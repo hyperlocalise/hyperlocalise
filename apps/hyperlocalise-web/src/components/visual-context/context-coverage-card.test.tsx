@@ -142,6 +142,14 @@ describe("buildContextCoverageEditorHref", () => {
 });
 
 describe("ContextCoverageCardView", () => {
+  it("reads only the covered share, not the pending one", () => {
+    renderCard(coverageOf([file("locales/a.json", 10, 6, 2)]));
+    for (const bar of screen.getAllByRole("meter", { name: "Context coverage" })) {
+      expect(bar).toHaveAttribute("aria-valuenow", "60");
+      expect(bar).toHaveAttribute("aria-valuetext", "60%");
+    }
+  });
+
   it("renders nothing without strings", () => {
     const { container } = renderCard(coverageOf([]));
     expect(container).toBeEmptyDOMElement();

@@ -190,8 +190,8 @@ export const contentOpsMockStageMessages = defineMessages({
   },
   editorChatAnswer: {
     defaultMessage:
-      "Yes — keep it direct and confident. The approved FR launch copy uses active verbs and avoids literal calques from English.",
-    id: "cZaYlDA8+F",
+      "Yes. Keep it direct and confident. The approved FR launch copy uses active verbs and avoids literal calques from English.",
+    id: "Ah0+WgnY38",
     description: "Assistant reply in editor mock chat footer panel",
   },
   editorFooterPanelClose: {
@@ -457,8 +457,8 @@ export const contentOpsMockStageMessages = defineMessages({
   },
   inboxAssistantDeCtaAnswer: {
     defaultMessage:
-      'Off-brand for checkout — too formal. Use a short verb CTA like "Jetzt starten" (max 24 characters).',
-    id: "fOCWpBnaX6",
+      'Off-brand for checkout: too formal. Use a short verb CTA like "Jetzt starten" (max 24 characters).',
+    id: "6ze/fQtzix",
     description: "Inbox assistant answer in content ops mock",
   },
   inboxAssistantWeb2Question: {
@@ -479,8 +479,8 @@ export const contentOpsMockStageMessages = defineMessages({
   },
   inboxAssistantGlossaryAnswer: {
     defaultMessage:
-      'Yes — glossary rule "Product names: never translate" applies. Flag MOB-1 and link the onboarding strings.',
-    id: "SS1sIH3qu1",
+      'Yes. Glossary rule "Product names: never translate" applies. Flag MOB-1 and link the onboarding strings.',
+    id: "Yv+8bUdEJ6",
     description: "Inbox assistant glossary answer in content ops mock",
   },
   issuesSummary: {
@@ -699,8 +699,8 @@ export const contentOpsMockStageMessages = defineMessages({
     description: "Verdict section in brand chat answer",
   },
   brandVerdictBody: {
-    defaultMessage: "Off-brand — too formal and jargon-heavy for DE checkout.",
-    id: "I/IBBrTtGZ",
+    defaultMessage: "Off-brand: too formal and jargon-heavy for DE checkout.",
+    id: "whWme5J+LJ",
     description: "Verdict body in brand chat answer",
   },
   brandGuidelineLabel: {

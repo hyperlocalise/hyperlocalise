@@ -30,10 +30,16 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
 import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, Title } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
+import { RelativeTime } from "@/components/ui/relative-time";
 import { cn } from "@/lib/primitives/cn";
 import {
   formatJobFailureReason,
@@ -44,12 +50,12 @@ import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-bran
 
 import {
   formatJobKind,
-  formatRelativeTime,
+  formatJobTime,
   getJobName,
   getJobTargetLocaleIds,
   type JobRow,
   type JobsLinkRenderer,
-} from "./jobs-page-view";
+} from "./job-row";
 import {
   boardStatusColumns,
   buildJobContentEditorHref,
@@ -86,7 +92,7 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconWeight: "bold",
     iconClassName: "text-neutral",
     accentClassName: "border-t-neutral",
-    surfaceClassName: "bg-muted/50",
+    surfaceClassName: "bg-muted-faint",
     countClassName: "bg-neutral-muted text-neutral",
   },
   running: {
@@ -94,7 +100,7 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconWeight: "fill",
     iconClassName: "text-info",
     accentClassName: "border-t-info",
-    surfaceClassName: "bg-muted/50",
+    surfaceClassName: "bg-muted-faint",
     countClassName: "bg-info-muted text-info",
   },
   waiting_for_review: {
@@ -118,7 +124,7 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconWeight: "fill",
     iconClassName: "text-success",
     accentClassName: "border-t-success",
-    surfaceClassName: "bg-muted/50",
+    surfaceClassName: "bg-muted-faint",
     countClassName: "bg-success-muted text-success",
   },
   cancelled: {
@@ -126,7 +132,7 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconWeight: "bold",
     iconClassName: "text-subtle-foreground",
     accentClassName: "border-t-neutral-border",
-    surfaceClassName: "bg-muted/50",
+    surfaceClassName: "bg-muted-faint",
     countClassName: "bg-neutral-muted text-neutral",
   },
   other: {
@@ -134,7 +140,7 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconWeight: "bold",
     iconClassName: "text-subtle-foreground",
     accentClassName: "border-t-neutral-border",
-    surfaceClassName: "bg-muted/50",
+    surfaceClassName: "bg-muted-faint",
     countClassName: "bg-neutral-muted text-neutral",
   },
 };
@@ -196,7 +202,14 @@ export function JobRowActions({
   const openEditorLabel = intl.formatMessage(jobsKanbanBoardMessages.openEditor);
 
   return (
-    <div className="flex flex-wrap items-center justify-end gap-2">
+    <Row
+      spacing="1u"
+      alignX="end"
+      alignY="center"
+      wrap="wrap"
+      constrainChildren={false}
+      width="auto"
+    >
       {detailHref ? (
         renderJobLink({ href: detailHref, kind: "details", children: detailsLabel })
       ) : (
@@ -211,7 +224,7 @@ export function JobRowActions({
             children: openEditorLabel,
           })
         : null}
-    </div>
+    </Row>
   );
 }
 
@@ -229,24 +242,29 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
   const hiddenCount = localeIds.length - visible.length;
 
   return (
-    <span
-      className="flex min-w-0 items-center gap-1 overflow-hidden"
+    <Box
+      tagName="span"
+      display="flex"
+      minWidth="0"
+      alignY="center"
+      spacing="0.5u"
+      overflow="hidden"
       title={formatLocaleList(localeIds)}
     >
       {visible.map((localeId) => (
         <span
           key={localeId}
-          className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-2xs leading-none text-muted-foreground"
+          className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 font-mono text-2xs leading-none text-muted-foreground"
         >
           {localeId}
         </span>
       ))}
       {hiddenCount > 0 ? (
-        <span className="shrink-0 text-2xs leading-none text-muted-foreground">
+        <Text tagName="span" flexSize="fixed" size="xxsmall" lineHeight="none" tone="subtle">
           {intl.formatMessage(jobsKanbanBoardMessages.moreLocales, { count: hiddenCount })}
-        </span>
+        </Text>
       ) : null}
-    </span>
+    </Box>
   );
 }
 
@@ -254,9 +272,9 @@ export function DueChip({ job, now }: { job: JobRow; now?: number }) {
   const intl = useIntl();
   const dueDate = jobDueDate(job);
   const urgency = getDueUrgency(dueDate, now ?? Date.now());
-  if (!urgency) return null;
+  if (!dueDate || !urgency) return null;
 
-  const due = formatRelativeTime(dueDate, intl, now);
+  const due = formatJobTime(dueDate, intl, now);
   const isClosed = isTerminalBoardStatus(job.status);
   const isOverdue = urgency === "overdue" && !isClosed;
   const isSoon = urgency === "soon" && !isClosed;
@@ -265,7 +283,7 @@ export function DueChip({ job, now }: { job: JobRow; now?: number }) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-2xs leading-none font-medium",
+        "inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-0.5 text-2xs leading-none font-medium",
         isOverdue
           ? "bg-destructive-muted text-destructive"
           : isSoon
@@ -278,7 +296,7 @@ export function DueChip({ job, now }: { job: JobRow; now?: number }) {
       )}
     >
       <Icon className="size-3" weight={isOverdue ? "fill" : "regular"} />
-      {due}
+      <RelativeTime value={dueDate} distant="relative" now={now} />
     </span>
   );
 }
@@ -290,12 +308,8 @@ export function JobAssignees({ job }: { job: JobRow }) {
   if (users.length === 0) {
     if (job.assigneeType !== "agent") return null;
     return (
-      <Avatar
-        size="sm"
-        className="size-5"
-        title={intl.formatMessage(jobsPageViewMessages.assigneeAgent)}
-      >
-        <AvatarFallback className="bg-category-2-muted text-category-2">
+      <Avatar size="xs" title={intl.formatMessage(jobsPageViewMessages.assigneeAgent)}>
+        <AvatarFallback tone="category2">
           <RobotIcon className="size-3" weight="bold" />
         </AvatarFallback>
       </Avatar>
@@ -306,14 +320,14 @@ export function JobAssignees({ job }: { job: JobRow }) {
   const hiddenCount = users.length - visible.length;
 
   return (
-    <AvatarGroup className="shrink-0 -space-x-1.5" title={users.join(", ")}>
+    <AvatarGroup title={users.join(", ")}>
       {visible.map((user) => (
-        <Avatar key={user} size="sm" className="size-5">
-          <AvatarFallback className="text-2xs font-medium">{getInitials(user)}</AvatarFallback>
+        <Avatar key={user} size="xs">
+          <AvatarFallback>{getInitials(user)}</AvatarFallback>
         </Avatar>
       ))}
       {hiddenCount > 0 ? (
-        <AvatarGroupCount className="size-5 text-2xs">
+        <AvatarGroupCount>
           {intl.formatMessage(jobsKanbanBoardMessages.moreAssignees, { count: hiddenCount })}
         </AvatarGroupCount>
       ) : null}
@@ -354,7 +368,7 @@ function JobBoardCard({
   return (
     <article
       className={cn(
-        "group/card relative rounded-lg border bg-background p-3 shadow-resting transition-[border-color,box-shadow] duration-150 hover:shadow-resting",
+        "group/card relative rounded-lg border bg-background p-3 shadow-resting transition-[border-color,box-shadow] duration-feedback hover:shadow-resting",
         job.status === "failed"
           ? "border-destructive-border hover:border-destructive-border"
           : "border-border hover:border-foreground/25",
@@ -371,15 +385,15 @@ function JobBoardCard({
           })
         : null}
 
-      <div className="flex items-center gap-1.5">
-        <span title={providerName} className="shrink-0">
+      <Row spacing="0.75u" alignY="center" width="auto">
+        <Box tagName="span" title={providerName} flexSize="fixed">
           <TmsProviderBrandMark
             providerKind={job.externalProviderKind}
             compact
             className="size-5 rounded-md p-0.5"
           />
-        </span>
-        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+        </Box>
+        <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="xsmall" tone="subtle">
           <FormattedMessage
             {...jobsKanbanBoardMessages.kindWithTaskId}
             values={{
@@ -387,7 +401,7 @@ function JobBoardCard({
               taskId: job.externalTaskId ?? job.id,
             }}
           />
-        </span>
+        </Text>
         {contentEditorHref
           ? renderJobLink({
               href: contentEditorHref,
@@ -395,10 +409,10 @@ function JobBoardCard({
               ariaLabel: openEditorLabel,
               className:
                 "relative z-10 -my-1 size-7 shrink-0 px-0 opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100",
-              children: <span className="sr-only">{openEditorLabel}</span>,
+              children: <VisuallyHidden>{openEditorLabel}</VisuallyHidden>,
             })
           : null}
-      </div>
+      </Row>
 
       <p
         className="mt-1.5 line-clamp-2 text-sm leading-snug font-medium text-foreground"
@@ -413,7 +427,9 @@ function JobBoardCard({
           title={failureSummary}
         >
           <WarningIcon className="mt-px size-3.5 shrink-0" weight="fill" />
-          <span className="line-clamp-2">{failureSummary}</span>
+          <Text tagName="span" lineClamp={2} size="inherit">
+            {failureSummary}
+          </Text>
         </p>
       ) : null}
 
@@ -421,13 +437,13 @@ function JobBoardCard({
         <div className="mt-2.5 flex items-center gap-1.5">
           {localeIds.length > 0 ? <LocaleChips localeIds={localeIds} /> : null}
           {!projectId ? (
-            <span className="min-w-0 truncate text-2xs text-muted-foreground">
+            <Text tagName="span" minWidth="0" lineClamp={1} size="xxsmall" tone="subtle">
               {job.projectName ??
                 job.projectId ??
                 intl.formatMessage(jobsKanbanBoardMessages.workspaceFallback)}
-            </span>
+            </Text>
           ) : null}
-          <span className="flex-1" />
+          <Box tagName="span" flexSize="grow" />
           <DueChip job={job} now={now} />
           <JobAssignees job={job} />
         </div>
@@ -457,7 +473,7 @@ function CollapsedColumnRail({
       onClick={onExpand}
       aria-label={intl.formatMessage(jobsKanbanBoardMessages.expandColumn, { status: label })}
       className={cn(
-        "flex h-full w-11 shrink-0 flex-col items-center gap-3 rounded-xl border border-t-2 border-border py-3 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "flex h-full w-11 shrink-0 flex-col items-center gap-3 rounded-xl border border-t-2 border-border py-3 transition-colors hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         style.accentClassName,
         style.surfaceClassName,
       )}
@@ -514,9 +530,19 @@ function BoardColumn({
         style.surfaceClassName,
       )}
     >
-      <header className="flex items-center gap-2 px-3 pt-2.5 pb-2">
+      <Box
+        tagName="header"
+        display="flex"
+        alignY="center"
+        spacing="1u"
+        paddingX="1.5u"
+        paddingTop="1.25u"
+        paddingBottom="1u"
+      >
         <Icon className={cn("size-4 shrink-0", style.iconClassName)} weight={style.iconWeight} />
-        <h3 className="truncate text-sm font-medium text-foreground">{label}</h3>
+        <Title tagName="h3" lineClamp={1} size="xxsmall" weight="medium" tone="content">
+          {label}
+        </Title>
         <span
           className={cn(
             "rounded-full px-1.5 py-0.5 text-xs leading-none font-medium tabular-nums",
@@ -535,12 +561,25 @@ function BoardColumn({
         >
           <ArrowsInLineHorizontalIcon />
         </Button>
-      </header>
-      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
+      </Box>
+      <Box
+        display="flex"
+        minHeight="0"
+        flexSize="grow"
+        flexDirection="column"
+        spacing="1u"
+        overflow="scrollY"
+        paddingX="1u"
+        paddingBottom="1u"
+      >
         {column.jobs.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">
-            <FormattedMessage {...jobsKanbanBoardMessages.noJobs} />
-          </p>
+          <Empty size="compact" frame="dashed">
+            <EmptyHeader>
+              <EmptyDescription>
+                <FormattedMessage {...jobsKanbanBoardMessages.noJobs} />
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
           visibleJobs.map((job) => <JobBoardCard key={job.id} job={job} {...cardProps} />)
         )}
@@ -558,7 +597,7 @@ function BoardColumn({
             />
           </Button>
         ) : null}
-      </div>
+      </Box>
     </section>
   );
 }
@@ -591,27 +630,42 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
         style.surfaceClassName,
       )}
     >
-      <div className="flex items-center gap-2 px-3 pt-2.5 pb-2">
+      <Box
+        display="flex"
+        alignY="center"
+        spacing="1u"
+        paddingX="1.5u"
+        paddingTop="1.25u"
+        paddingBottom="1u"
+      >
         <Icon className={cn("size-4 shrink-0", style.iconClassName)} weight={style.iconWeight} />
-        <span className="text-sm font-medium text-foreground">{label}</span>
+        <Text tagName="span" size="small" weight="medium" tone="content">
+          {label}
+        </Text>
         <Skeleton shape="round" height={4} width={5} />
-      </div>
-      <div className="flex flex-col gap-2 px-2 pb-2">
+      </Box>
+      <Box display="flex" flexDirection="column" spacing="1u" paddingX="1u" paddingBottom="1u">
         {Array.from({ length: 2 }, (_, index) => (
-          <div
+          <Box
             key={index}
-            className="space-y-2.5 rounded-lg border border-border bg-background p-3"
+            borderRadius="medium"
+            border="standard"
+            background="canvas"
+            padding="1.5u"
+            display="flex"
+            flexDirection="column"
+            spacing="1.25u"
           >
             <Skeleton height={3} width="2/5" />
             <Skeleton height={4} width="4/5" />
-            <div className="flex gap-1">
+            <Row spacing="0.5u">
               <Skeleton height={4} width={10} />
               <Skeleton height={4} width={10} />
               <Skeleton shape="round" size={5} align="end" />
-            </div>
-          </div>
+            </Row>
+          </Box>
         ))}
-      </div>
+      </Box>
     </div>
   );
 }
@@ -712,9 +766,18 @@ export function JobsKanbanBoard({
 
   if (jobs.length === 0) {
     return (
-      <div className="rounded-xl border bg-card px-4 py-12 text-center text-sm text-muted-foreground">
+      <Box
+        borderRadius="panel"
+        border="standard"
+        background="surface"
+        paddingX="2u"
+        paddingY="6u"
+        textAlign="center"
+        textSize="small"
+        textTone="subtle"
+      >
         {emptyLabel}
-      </div>
+      </Box>
     );
   }
 

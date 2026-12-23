@@ -24,6 +24,7 @@ import type {
 } from "@/api/routes/project/project.schema";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
@@ -43,6 +44,7 @@ import { ProjectFilesErrorBoundary } from "./project-files-error-boundary";
 import { ProjectFilesTree } from "./project-files-tree";
 import type { ProjectFileTreeActionsConfig } from "./project-file-tree-context-menu";
 import type { ProjectFilesTreeFileReceipts, ProjectFilesTreeFileSends } from "./project-files-tree";
+import { ProjectFilesEmpty } from "./project-files-empty";
 import { projectFilesTreePanelMessages as messages } from "./project-files-tree-panel.messages";
 import { dedupeProjectFilesBySourcePath } from "./project-files-shared";
 import {
@@ -260,22 +262,7 @@ function ProjectFilesTreeBody({
   const isProviderProject = projectCapabilities.isProviderProject;
 
   if (files.length === 0) {
-    return (
-      <Box display="flex" flexDirection="column" spacing="1u" padding="2u">
-        <TypographyP size="small" weight="medium" tone="content">
-          <FormattedMessage {...messages.noFilesYet} />
-        </TypographyP>
-        {isProviderProject || canUploadSources ? (
-          <TypographyP size="small" tone="subtle">
-            {isProviderProject ? (
-              <FormattedMessage {...messages.noProviderFiles} />
-            ) : (
-              <FormattedMessage {...messages.noNativeFiles} />
-            )}
-          </TypographyP>
-        ) : null}
-      </Box>
-    );
+    return <ProjectFilesEmpty isProviderProject={isProviderProject} canUpload={canUploadSources} />;
   }
 
   return (
@@ -434,7 +421,7 @@ export function ProjectFilesTreePanel({
     staleTime: 0,
   });
 
-  const fetchedFiles = filesQuery.data ?? [];
+  const fetchedFiles = useMemo(() => filesQuery.data ?? [], [filesQuery.data]);
   const hasMoreFiles = fetchedFiles.length > fileLimit && fileLimit < PROJECT_FILES_MAX_LIMIT;
   const files = useMemo(
     () => sortFilesByPath(fetchedFiles.slice(0, fileLimit)),
@@ -506,11 +493,11 @@ export function ProjectFilesTreePanel({
         paddingX="2u"
         paddingY="1.25u"
       >
-        <Box minWidth="0">
+        <Rows spacing="0.25u" minWidth="0">
           <ProjectSectionTitle>
             <FormattedMessage {...messages.projectFilesTitle} />
           </ProjectSectionTitle>
-          <TypographyP className="mt-0.5" size="small" tone="subtle">
+          <TypographyP size="small" tone="subtle">
             {filesQuery.isLoading ? (
               <FormattedMessage {...messages.loading} />
             ) : filesQuery.isError ? (
@@ -521,7 +508,7 @@ export function ProjectFilesTreePanel({
               <FormattedMessage {...messages.fileCount} values={{ count: files.length }} />
             )}
           </TypographyP>
-        </Box>
+        </Rows>
         {headerActions ? (
           <Box
             display="flex"
@@ -570,21 +557,15 @@ export function ProjectFilesTreePanel({
                 variant="ghost"
                 size="sm"
                 width="full"
-                disabled={filesQuery.isFetching}
+                pending={filesQuery.isFetching}
+                pendingLabel={<FormattedMessage {...messages.loadingMore} />}
                 onClick={() => {
                   setFileLimit((currentLimit) =>
                     Math.min(currentLimit + PROJECT_FILES_PAGE_SIZE, PROJECT_FILES_MAX_LIMIT),
                   );
                 }}
               >
-                {filesQuery.isFetching ? (
-                  <>
-                    <Spinner />
-                    <FormattedMessage {...messages.loadingMore} />
-                  </>
-                ) : (
-                  <FormattedMessage {...messages.loadMore} />
-                )}
+                <FormattedMessage {...messages.loadMore} />
               </Button>
             </Box>
           ) : null}

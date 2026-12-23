@@ -16,6 +16,8 @@ import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { contentEditorPluralFormsMessages as messages } from "./content-editor-plural-forms.messages";
 import { ContentEditorPluralFormsCondensed } from "./content-editor-plural-forms-condensed";
@@ -83,15 +85,15 @@ export function ContentEditorPluralFormsGate({
 
   return (
     <div className={cn("space-y-3", className)}>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground tabular-nums">
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
+        <Text size="xsmall" tone="subtle" numeric="tabular">
           {intl.formatMessage(messages.formsFilled, {
             filled: state.filledCount,
             total: state.forms.length,
           })}
-        </p>
+        </Text>
         <ContentEditorPluralFormsModeToggle state={state} disabled={disabled} />
-      </div>
+      </Row>
       {state.mode === "forms" ? (
         <ContentEditorPluralFormsStacked state={state} disabled={disabled} />
       ) : (

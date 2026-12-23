@@ -23,6 +23,7 @@ type qaReportAPI struct {
 	membership  func(context.Context, string) (*workos.UserOrganizationMembership, error)
 	activityLog activityLogPublisher
 	guidelines  *guidelineCheckAPI
+	uncounted   qaUncountedCache
 }
 
 type qaReportActor struct {

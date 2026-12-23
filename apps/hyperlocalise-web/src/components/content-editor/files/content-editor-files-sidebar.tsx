@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { Fragment, useState, useSyncExternalStore, type ReactNode } from "react";
-import { EyeIcon, EyeSlashIcon, MagnifyingGlassIcon, StackIcon } from "@phosphor-icons/react";
+import { EyeIcon, EyeSlashIcon, StackIcon } from "@phosphor-icons/react";
 import { useDefaultLayout, type LayoutStorage } from "react-resizable-panels";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -28,8 +28,11 @@ import { ProjectFilesTree } from "@/app/[lang]/(authenticated)/org/[organization
 import { projectFilesTreeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.messages";
 import { projectFilesTreeCollapsedFoldersStorageKey } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/use-project-files-tree-collapsed-folders";
 import { Button } from "@/components/ui/button";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
+import { SearchField } from "@/components/ui/search-field";
 import {
   CAT_PANEL_COLLAPSED_SIZE,
   useContentEditorCollapsiblePanel,
@@ -124,13 +127,13 @@ export function ContentEditorFilesSidebar({
   return (
     <aside
       className={cn(
-        "flex h-full min-h-0 w-full flex-col border-r border-border bg-background",
+        "flex h-full min-h-0 w-full flex-col border-e border-border bg-background",
         className,
       )}
     >
-      <h2 className="sr-only">
+      <VisuallyHidden tagName="h2">
         <FormattedMessage {...contentEditorFilesSidebarMessages.filesTitle} />
-      </h2>
+      </VisuallyHidden>
       <div className="space-y-2 border-b border-border px-3 py-2.5">
         {showRepositorySelect && repositoryFullNames ? (
           <ContentEditorRepositorySelect
@@ -140,19 +143,14 @@ export function ContentEditorFilesSidebar({
           />
         ) : null}
 
-        <div className="flex items-center gap-1">
-          <InputGroup className="h-8 min-w-0 flex-1">
-            <InputGroupAddon>
-              <MagnifyingGlassIcon className="size-4" aria-hidden />
-            </InputGroupAddon>
-            <InputGroupInput
-              type="search"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.currentTarget.value)}
-              placeholder={intl.formatMessage(projectFilesTreeMessages.searchFiles)}
-              aria-label={intl.formatMessage(projectFilesTreeMessages.searchFiles)}
-            />
-          </InputGroup>
+        <Row spacing="0.5u" alignY="center">
+          <SearchField
+            size="sm"
+            value={searchQuery}
+            onValueChange={setSearchQuery}
+            label={intl.formatMessage(projectFilesTreeMessages.searchFiles)}
+            placeholder={intl.formatMessage(projectFilesTreeMessages.searchFiles)}
+          />
           {onHiddenFilesHiddenChange ? (
             <Button
               type="button"
@@ -179,10 +177,17 @@ export function ContentEditorFilesSidebar({
               )}
             </Button>
           ) : null}
-        </div>
+        </Row>
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col px-2 py-2">
+      <Box
+        display="flex"
+        minHeight="0"
+        flexSize="grow"
+        flexDirection="column"
+        paddingX="1u"
+        paddingY="1u"
+      >
         {onSelectAllFiles ? (
           <button
             type="button"
@@ -191,7 +196,7 @@ export function ContentEditorFilesSidebar({
               "flex h-7 w-full shrink-0 items-center gap-2 rounded-md px-2 text-start text-sm outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring",
               allFilesSelected
                 ? "bg-muted font-medium text-foreground"
-                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                : "text-muted-foreground hover:bg-accent-muted hover:text-foreground",
             )}
             onClick={handleSelectAllFiles}
           >
@@ -199,7 +204,7 @@ export function ContentEditorFilesSidebar({
             <FormattedMessage {...contentEditorHeaderPickersMessages.allFiles} />
           </button>
         ) : null}
-        <div className="min-h-0 flex-1">
+        <Box minHeight="0" flexSize="grow">
           <ProjectFilesTree
             files={files}
             selectedSourcePath={allFilesSelected ? "" : (selectedSourcePath ?? "")}
@@ -221,10 +226,10 @@ export function ContentEditorFilesSidebar({
                 : undefined
             }
           />
-        </div>
-      </div>
+        </Box>
+      </Box>
 
-      {footer ? <div className="border-t border-border">{footer}</div> : null}
+      {footer ? <Box border="top">{footer}</Box> : null}
     </aside>
   );
 }
@@ -343,12 +348,17 @@ export function ContentEditorPageBody({
             onResize={filesPanel.onResize}
             className="min-h-0 min-w-0 overflow-hidden"
           >
-            <div
-              className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden"
+            <Box
+              display="flex"
+              height="full"
+              minHeight="0"
+              minWidth="0"
+              flexDirection="column"
+              overflow="hidden"
               inert={isCollapsed}
             >
               {sidebar}
-            </div>
+            </Box>
           </ResizablePanel>
           <ResizableHandle
             withHandle
@@ -363,7 +373,7 @@ export function ContentEditorPageBody({
         minSize={isSidebarAvailable && hasSidebar ? WORKSPACE_MIN_SIZE : undefined}
         className="min-h-0 min-w-0 overflow-hidden"
       >
-        <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden px-3 py-2 sm:px-4 lg:px-6 lg:pl-2">
+        <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden px-3 py-2 sm:px-4 lg:px-6 lg:ps-2">
           {children}
         </div>
       </ResizablePanel>

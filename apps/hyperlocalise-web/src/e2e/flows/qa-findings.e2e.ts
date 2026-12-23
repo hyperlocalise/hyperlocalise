@@ -15,7 +15,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { issueDetailPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-detail-panel.messages";
+import { issueStatusPanelMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-status-panel.messages";
 import { qaSettingsDialogMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/_components/qa-project-settings-dialog.messages";
 import { qaProjectMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/qa/qa-project.messages";
 import { qaFindingsTableMessages } from "@/components/qa/qa-findings-table.messages";
@@ -181,7 +181,7 @@ describe("QA scan findings", () => {
       // The editor introduces itself on a first visit. Clear what an earlier test left behind.
       await page.evaluate(() => localStorage.clear());
       await forgetEditorTips(project.organizationId);
-      await row.getByRole("button", { name: uiText(qaMessages.review), exact: true }).click();
+      await row.getByRole("link", { name: uiText(qaMessages.review), exact: true }).click();
       await page.waitForURL(
         (url) =>
           url.pathname.endsWith(`/projects/${project.projectId}/files/content-editor`) &&
@@ -260,7 +260,7 @@ describe("QA scan findings", () => {
           name: uiText(qaMessages.linkedIssue, { identifier: issue!.identifier! }),
         })
         .click({ timeout: UI_TIMEOUT_MS });
-      const openInEditor = { name: uiText(issueDetailPanelMessages.openInContentEditor) };
+      const openInEditor = { name: uiText(issueStatusPanelMessages.openInEditor) };
       const [editor] = await Promise.all([
         page.context().waitForEvent("page", { timeout: 60_000 }),
         page
@@ -388,7 +388,7 @@ describe("QA scan findings", () => {
         );
       await ignoreSelected(3);
       await page
-        .getByText(uiText(qaMessages.reviewError), { exact: true })
+        .getByText(uiText(qaMessages.bulkIgnoreFailed, { count: 3 }), { exact: true })
         .first()
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
       expect(await readReviews()).toEqual([

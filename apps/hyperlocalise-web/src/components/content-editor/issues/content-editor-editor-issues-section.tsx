@@ -29,6 +29,9 @@ import {
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog";
 import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { emptyStateSourceLabel } from "@/components/content-editor/shared/empty-state-source-label";
+import { Box } from "@/components/ui/layout/box";
+import { Text, Title } from "@/components/ui/typography";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -57,7 +60,7 @@ const SEGMENT_ISSUE_PAGE_SIZE = 100;
 /** Bounds the paging loop; one string in one locale never gets close to this. */
 const SEGMENT_ISSUE_MAX_PAGES = 5;
 const ISSUE_PANEL_FRAME_CLASSNAME =
-  "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-50 flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating sm:inset-x-auto sm:right-3 sm:w-[38rem]";
+  "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-panel flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating sm:inset-x-auto sm:end-3 sm:w-[38rem]";
 
 function cellString(value: unknown) {
   if (value == null) {
@@ -230,13 +233,28 @@ export function ContentEditorEditorIssuesSection({
   if (!translationKeyId) {
     return (
       <IssuePanelFrame canCreate={false} onClose={() => onOpenChange?.(false)}>
-        <div className="flex min-h-0 flex-1 items-center justify-center p-4">
-          <div className="w-full rounded-xl border bg-card px-4 py-12 text-center">
-            <p className="text-sm font-medium text-foreground">
+        <Box
+          display="flex"
+          minHeight="0"
+          flexSize="grow"
+          alignY="center"
+          alignX="center"
+          padding="2u"
+        >
+          <Box
+            width="full"
+            borderRadius="panel"
+            border="standard"
+            background="surface"
+            paddingX="2u"
+            paddingY="6u"
+            textAlign="center"
+          >
+            <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...messages.unavailable} />
-            </p>
-          </div>
-        </div>
+            </Text>
+          </Box>
+        </Box>
       </IssuePanelFrame>
     );
   }
@@ -247,26 +265,28 @@ export function ContentEditorEditorIssuesSection({
       onCreate={() => setCreateOpen(true)}
       onClose={() => onOpenChange?.(false)}
     >
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        <IssueGroupedList
-          organizationSlug={organizationSlug}
-          issues={listIssues}
-          showProject={false}
-          isLoading={issuesQuery.isLoading}
-          isError={issuesQuery.isError}
-          onIssueActivate={(issue) => {
-            router.push(
-              buildIssueDetailHref({
-                organizationSlug,
-                projectId,
-                issueId: issue.id,
-              }),
-            );
-          }}
-          empty={<IssuesEmptyState sourceText={stringLink?.defaultTitle} />}
-          error={<FormattedMessage {...messages.loadError} />}
-        />
-      </div>
+      <ScrollArea className="min-h-0 flex-1">
+        <Box padding="2u">
+          <IssueGroupedList
+            organizationSlug={organizationSlug}
+            issues={listIssues}
+            showProject={false}
+            isLoading={issuesQuery.isLoading}
+            isError={issuesQuery.isError}
+            onIssueActivate={(issue) => {
+              router.push(
+                buildIssueDetailHref({
+                  organizationSlug,
+                  projectId,
+                  issueId: issue.id,
+                }),
+              );
+            }}
+            empty={<IssuesEmptyState sourceText={stringLink?.defaultTitle} />}
+            error={<FormattedMessage {...messages.loadError} />}
+          />
+        </Box>
+      </ScrollArea>
 
       {stringLink ? (
         <IssueSheetCreateIssueDialog
@@ -289,22 +309,22 @@ function IssuesEmptyState({ sourceText }: { sourceText?: string }) {
   const source = emptyStateSourceLabel(sourceText);
 
   return (
-    <div className="px-1 py-2">
-      <p className="text-sm font-medium text-foreground">
+    <Box display="flex" flexDirection="column" spacing="0.5u" paddingX="0.5u" paddingY="1u">
+      <Text size="small" weight="medium" tone="content">
         {source ? (
           <FormattedMessage {...messages.emptyTitle} values={{ source }} />
         ) : (
           <FormattedMessage {...messages.emptyTitleUnnamed} />
         )}
-      </p>
-      <p className="mt-1 text-sm text-muted-foreground">
+      </Text>
+      <Text size="small" tone="subtle">
         {source ? (
           <FormattedMessage {...messages.emptyDescription} values={{ source }} />
         ) : (
           <FormattedMessage {...messages.emptyDescriptionUnnamed} />
         )}
-      </p>
-    </div>
+      </Text>
+    </Box>
   );
 }
 
@@ -345,9 +365,17 @@ function IssuePanelHeader({
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
-      <h2 className="min-w-0 flex-1 truncate text-base font-medium text-foreground">
+      <Title
+        tagName="h2"
+        minWidth="0"
+        flexSize="grow"
+        lineClamp={1}
+        typographyRole="card-title"
+        weight="medium"
+        tone="content"
+      >
         <FormattedMessage {...messages.title} />
-      </h2>
+      </Title>
       {canCreate && onCreate ? (
         <Button type="button" variant="ghost" size="sm" onClick={onCreate}>
           <PlusIcon data-icon="inline-start" />

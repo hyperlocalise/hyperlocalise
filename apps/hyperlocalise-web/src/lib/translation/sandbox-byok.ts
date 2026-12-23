@@ -15,23 +15,36 @@ import { eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { loadLatestOrganizationProviderCredential } from "@/lib/providers/organization-language-model";
+import { isMachineTranslationChoice } from "@/lib/providers/shared/model-preferences";
 
-import type { SandboxByokCredential } from "./sandbox-llm";
+import { sandboxCliRunsLara } from "./sandbox-cli-version";
+import type { SandboxByokCredential, SandboxMachineTranslation } from "./sandbox-llm";
 import {
+  MACHINE_TRANSLATION_NOT_SUPPORTED,
   readTranslationModelChoice,
   TRANSLATION_MODEL_KEY_MISSING,
   type TranslationModelChoice,
 } from "./translation-model-choice";
 
+/** Lara, or a failure while the pinned sandbox CLI cannot run it. It never switches to an LLM. */
+function sandboxMachineTranslation(): SandboxMachineTranslation {
+  if (!sandboxCliRunsLara()) throw new Error(MACHINE_TRANSLATION_NOT_SUPPORTED);
+  return { managed: true, provider: "lara" };
+}
+
 /**
  * The model key a translation runs with: the workspace default, or, when the job names a model,
  * the workspace's key for that model's provider with that model. A named model whose provider has
- * no key fails, so the job does not quietly run on another model.
+ * no key fails, so the job does not quietly run on another model. A machine translation engine
+ * fails too: the sandbox only runs LLMs for now.
  */
 export async function loadSandboxByokCredential(
   organizationId: string,
   choice?: TranslationModelChoice | null,
 ): Promise<SandboxByokCredential | null> {
+  if (choice && isMachineTranslationChoice(choice)) {
+    return sandboxMachineTranslation();
+  }
   if (choice?.source === "managed")
     return choice.id === hyperlocaliseAgentModelId
       ? null
@@ -41,6 +54,7 @@ export async function loadSandboxByokCredential(
     choice ? { provider: choice.provider } : undefined,
   );
   if (!loaded.ok) {
+    if (loaded.code === MACHINE_TRANSLATION_NOT_SUPPORTED) return sandboxMachineTranslation();
     throw new Error(loaded.message);
   }
   if (loaded.managed && loaded.managed.id !== hyperlocaliseAgentModelId)

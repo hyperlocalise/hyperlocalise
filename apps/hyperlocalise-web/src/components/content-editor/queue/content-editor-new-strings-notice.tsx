@@ -14,6 +14,7 @@ import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 
 import { useContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync-context";
 import { contentEditorNewStringsMessages as messages } from "./content-editor-new-strings.messages";
@@ -29,9 +30,9 @@ export const ContentEditorNewStringsNotice = observer(function ContentEditorNewS
   const isWaiting = liveSync.newStrings.isWaiting;
   return (
     // Always there, so that the notice is read out when it appears.
-    <div role="status" className="shrink-0">
+    <Box role="status" flexSize="fixed">
       {isWaiting ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-1.5 text-sm text-pretty text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted-faint px-4 py-1.5 text-sm text-pretty text-muted-foreground">
           {intl.formatMessage(messages.added)}
           <Button
             type="button"
@@ -43,6 +44,6 @@ export const ContentEditorNewStringsNotice = observer(function ContentEditorNewS
           </Button>
         </div>
       ) : null}
-    </div>
+    </Box>
   );
 });

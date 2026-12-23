@@ -13,6 +13,10 @@
  * Version 2.0 or later.
  */
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -186,7 +190,7 @@ function MegaMenuLink({ link, locale }: { link: NavLink; locale: AppLocale }) {
         <span>
           <NavLinkLabel link={link} />
         </span>
-        <span className="sr-only">{intl.formatMessage(navbarMessages.externalLinkAriaLabel)}</span>
+        <VisuallyHidden>{intl.formatMessage(navbarMessages.externalLinkAriaLabel)}</VisuallyHidden>
         <ExternalLinkIcon />
       </NavigationMenuLink>
     );
@@ -303,8 +307,12 @@ function MobileNavSection({
       <div className="px-4 pt-3 pb-1 text-[11px] font-medium tracking-[0.16em] text-muted-foreground uppercase">
         {headingKey === "navUseCasesHeading" ? (
           <SheetClose
-            render={<a href={rewriteAppLocalePath("/use-cases", locale)} />}
-            className="inline-flex items-center gap-2 hover:underline"
+            render={
+              <a
+                href={rewriteAppLocalePath("/use-cases", locale)}
+                className="inline-flex items-center gap-2 hover:underline"
+              />
+            }
           >
             <FormattedMessage {...navbarMessages[headingKey]} /> <span aria-hidden>→</span>
           </SheetClose>
@@ -318,9 +326,9 @@ function MobileNavSection({
             <NavLinkLabel link={link} />
             {link.external ? (
               <>
-                <span className="sr-only">
+                <VisuallyHidden>
                   {intl.formatMessage(navbarMessages.externalLinkAriaLabel)}
-                </span>
+                </VisuallyHidden>
                 <ExternalLinkIcon />
               </>
             ) : null}
@@ -331,8 +339,14 @@ function MobileNavSection({
           return (
             <SheetClose
               key={`${link.kind}-${link.href}`}
-              render={<a href={link.href} target="_blank" rel="noopener noreferrer" />}
-              className={cn(mobileNavLinkClassName, "justify-between gap-3")}
+              render={
+                <a
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn(mobileNavLinkClassName, "justify-between gap-3")}
+                />
+              }
             >
               {content}
             </SheetClose>
@@ -342,8 +356,7 @@ function MobileNavSection({
         return (
           <SheetClose
             key={`${link.kind}-${link.href}`}
-            render={<a href={getNavLinkHref(link, locale)} />}
-            className={mobileNavLinkClassName}
+            render={<a href={getNavLinkHref(link, locale)} className={mobileNavLinkClassName} />}
           >
             {content}
           </SheetClose>
@@ -368,9 +381,9 @@ function MobileNavigation({ auth, locale }: { auth: NavbarAuthState; locale: App
           />
         }
       >
-        <span className="sr-only">
+        <VisuallyHidden>
           <FormattedMessage {...navbarMessages.openNavigationMenu} />
-        </span>
+        </VisuallyHidden>
         <svg
           aria-hidden="true"
           className="pointer-events-none"
@@ -389,22 +402,31 @@ function MobileNavigation({ auth, locale }: { auth: NavbarAuthState; locale: App
           <path d="M4 17H20" />
         </svg>
       </SheetTrigger>
-      <SheetContent className="w-[min(90vw,22rem)] border-s border-border bg-background/98 px-0">
-        <SheetHeader className="gap-4 border-b border-border px-5 pb-5 pt-6 text-left">
-          <SheetTitle className="sr-only">
+      <SheetContent>
+        <SheetHeader divider>
+          <SheetTitle visuallyHidden>
             <FormattedMessage {...navbarMessages.navigationMenuTitle} />
           </SheetTitle>
           <div className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
             <FormattedMessage {...navbarMessages.navigationHeading} />
           </div>
-          <div className="pr-10">
-            <Logo locale={locale} />
-          </div>
+          <Logo locale={locale} />
         </SheetHeader>
-        <div className="flex flex-1 flex-col overflow-y-auto px-3 py-2">
-          <nav
+        <Box
+          display="flex"
+          flexSize="grow"
+          flexDirection="column"
+          overflow="scrollY"
+          paddingX="1.5u"
+          paddingY="1u"
+        >
+          <Box
+            tagName="nav"
             aria-label={intl.formatMessage(navbarMessages.mobileNavAriaLabel)}
-            className="flex flex-col gap-2 pb-4"
+            display="flex"
+            flexDirection="column"
+            spacing="1u"
+            paddingBottom="2u"
           >
             <MobileNavSection
               headingKey="navPlatformHeading"
@@ -424,27 +446,35 @@ function MobileNavigation({ auth, locale }: { auth: NavbarAuthState; locale: App
             <MobileNavSection headingKey="navLegalHeading" links={legalLinks} locale={locale} />
             <div className="space-y-1.5">
               <SheetClose
-                render={<a href={rewriteAppLocalePath(pricingLink.href, locale)} />}
-                className={mobileNavLinkClassName}
+                render={
+                  <a
+                    href={rewriteAppLocalePath(pricingLink.href, locale)}
+                    className={mobileNavLinkClassName}
+                  />
+                }
               >
                 <NavLinkLabel link={pricingLink} />
               </SheetClose>
               <SheetClose
-                render={<a href={rewriteAppLocalePath(companyPageLink.href, locale)} />}
-                className={mobileNavLinkClassName}
+                render={
+                  <a
+                    href={rewriteAppLocalePath(companyPageLink.href, locale)}
+                    className={mobileNavLinkClassName}
+                  />
+                }
               >
                 <NavLinkLabel link={companyPageLink} />
               </SheetClose>
             </div>
-          </nav>
-        </div>
-        <SheetFooter className="gap-3 border-t border-border px-5 py-5">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm text-muted-foreground">
+          </Box>
+        </Box>
+        <SheetFooter divider>
+          <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
+            <Text tagName="span" size="small" tone="subtle">
               <FormattedMessage {...themeToggleMessages.changeTheme} />
-            </span>
+            </Text>
             <ThemeToggle />
-          </div>
+          </Row>
           <NavbarMobileAuthFooter auth={auth} locale={locale} />
         </SheetFooter>
       </SheetContent>
@@ -454,14 +484,10 @@ function MobileNavigation({ auth, locale }: { auth: NavbarAuthState; locale: App
 
 function DesktopNavigation({ locale }: { locale: AppLocale }) {
   return (
-    // The header is sticky, so its triggers stay put in the viewport while the page scrolls.
-    // Fixed positioning keeps the popup's coordinates constant too; the default absolute
-    // positioning changes them on every scroll frame and the positioner's transition then
-    // makes the popup trail behind the header.
-    <NavigationMenu positionMethod="fixed" className="mx-auto hidden max-w-none md:flex">
+    <NavigationMenu className="mx-auto hidden max-w-none md:flex">
       <NavigationMenuList className="gap-1">
         <NavigationMenuItem>
-          <NavigationMenuTrigger className="px-3 py-2 font-medium text-muted-foreground hover:text-foreground data-popup-open:text-foreground data-open:text-foreground">
+          <NavigationMenuTrigger className="px-3 py-2 font-medium text-muted-foreground hover:text-foreground data-open:text-foreground">
             <FormattedMessage {...navbarMessages.navProduct} />
           </NavigationMenuTrigger>
           <NavigationMenuContent>
@@ -480,7 +506,7 @@ function DesktopNavigation({ locale }: { locale: AppLocale }) {
           </NavigationMenuContent>
         </NavigationMenuItem>
         <NavigationMenuItem>
-          <NavigationMenuTrigger className="px-3 py-2 font-medium text-muted-foreground hover:text-foreground data-popup-open:text-foreground data-open:text-foreground">
+          <NavigationMenuTrigger className="px-3 py-2 font-medium text-muted-foreground hover:text-foreground data-open:text-foreground">
             <FormattedMessage {...navbarMessages.navResources} />
           </NavigationMenuTrigger>
           <NavigationMenuContent>

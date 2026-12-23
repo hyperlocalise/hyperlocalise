@@ -14,6 +14,9 @@
 import { useId } from "react";
 import { FunnelSimpleIcon, XIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
@@ -105,7 +108,7 @@ export function QaSegmentedControl({
 }) {
   const labelId = useId();
   return (
-    <div className="flex flex-col gap-2">
+    <Rows spacing="1u">
       <span id={labelId} className={hideLabel ? "sr-only" : "text-sm leading-snug font-medium"}>
         {label}
       </span>
@@ -129,7 +132,7 @@ export function QaSegmentedControl({
           );
         })}
       </ButtonGroup>
-    </div>
+    </Rows>
   );
 }
 
@@ -222,8 +225,8 @@ export function QaFindingFilterBar({
   ];
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-1.5">
+    <Rows spacing="1u">
+      <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
         <SegmentedControl
           aria-label={intl.formatMessage(m.status)}
           variant="pill"
@@ -239,9 +242,9 @@ export function QaFindingFilterBar({
         </SegmentedControl>
         <div className="ms-auto flex items-center gap-3">
           {total !== undefined ? (
-            <p className="text-xs text-muted-foreground tabular-nums" role="status">
+            <Text size="xsmall" tone="subtle" numeric="tabular" role="status">
               {intl.formatMessage(m.resultCount, { count: total })}
-            </p>
+            </Text>
           ) : null}
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -284,22 +287,24 @@ export function QaFindingFilterBar({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-      </div>
+      </Row>
       {chips.length || isFiltered ? (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
           {chips.map((chip) => (
             <span
               key={chip.key}
               className="inline-flex h-6 max-w-72 items-center gap-1.5 rounded-md bg-muted ps-2 pe-0.5 text-xs text-muted-foreground"
             >
               {chip.label}
-              <span className="truncate text-foreground">{chip.value}</span>
+              <Text tagName="span" lineClamp={1} tone="content" size="inherit">
+                {chip.value}
+              </Text>
               <Button
                 variant="quiet"
                 size="icon-xs"
                 aria-label={intl.formatMessage(m.removeFilter, chip)}
                 onClick={() => onChange(chip.key, QA_FILTER_ALL)}
-                className="size-5 rounded hover:bg-background/60"
+                className="size-5 rounded-sm hover:bg-background/60"
               >
                 <XIcon aria-hidden className="size-3" />
               </Button>
@@ -314,8 +319,8 @@ export function QaFindingFilterBar({
           >
             {intl.formatMessage(m.clearAll)}
           </Button>
-        </div>
+        </Row>
       ) : null}
-    </div>
+    </Rows>
   );
 }

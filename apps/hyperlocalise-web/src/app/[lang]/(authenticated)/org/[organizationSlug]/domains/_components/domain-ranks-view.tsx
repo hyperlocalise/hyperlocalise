@@ -19,7 +19,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { useDomainResearchCatalog } from "./domain-research-context";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -115,18 +117,19 @@ export const DomainRanksView = observer(function DomainRanksView({
   }
 
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap justify-end gap-2">
+    <Box display="grid" spacing="2u">
+      <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
         {liveResearch.live ? (
           <Button
             size="sm"
             variant="outline"
-            disabled={ui.ranksRefreshPending || ranks.length === 0}
+            pending={ui.ranksRefreshPending}
+            disabled={ranks.length === 0}
             onClick={() => {
               void refreshRanks();
             }}
           >
-            {ui.ranksRefreshPending ? <Spinner className="size-3.5" /> : <ArrowClockwiseIcon />}
+            <ArrowClockwiseIcon data-icon="inline-start" />
             <FormattedMessage {...messages.refreshCta} />
           </Button>
         ) : null}
@@ -134,10 +137,11 @@ export const DomainRanksView = observer(function DomainRanksView({
           <PlusIcon />
           <FormattedMessage {...messages.addCta} />
         </Button>
-      </div>
+      </Row>
 
       {ranks.length === 0 ? (
         <DomainResearchEmpty
+          firstUse
           title={<FormattedMessage {...messages.emptyTitle} />}
           description={<FormattedMessage {...messages.emptyDescription} />}
           action={
@@ -147,31 +151,31 @@ export const DomainRanksView = observer(function DomainRanksView({
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border">
+        <Box overflow="scrollX" borderRadius="medium" border="standard">
           <div
             className={cn(
               RANK_GRID,
-              "border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground",
+              "border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground",
             )}
           >
             <span>
               <FormattedMessage {...messages.columnKeyword} />
             </span>
-            <span className="text-end">
+            <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.columnPosition} />
-            </span>
-            <span className="text-end">
+            </Text>
+            <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.columnChange} />
-            </span>
+            </Text>
             <span>
               <FormattedMessage {...messages.columnUrl} />
             </span>
-            <span className="text-end">
+            <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.columnVolume} />
-            </span>
-            <span className="text-end">
+            </Text>
+            <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.columnDevice} />
-            </span>
+            </Text>
           </div>
           <div className="divide-y divide-border">
             {ranks.map((row) => {
@@ -181,10 +185,12 @@ export const DomainRanksView = observer(function DomainRanksView({
                   : 0;
               return (
                 <div key={row.id} className={RANK_GRID}>
-                  <span className="truncate font-medium">{row.keyword}</span>
-                  <span className="text-end tabular-nums text-sm text-muted-foreground">
+                  <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
+                    {row.keyword}
+                  </Text>
+                  <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
                     {row.position ?? intl.formatMessage(messages.unranked)}
-                  </span>
+                  </Text>
                   <span
                     className={cn(
                       "text-end tabular-nums text-sm",
@@ -195,20 +201,24 @@ export const DomainRanksView = observer(function DomainRanksView({
                   >
                     {formatSignedDelta(delta)}
                   </span>
-                  <span className="truncate font-mono text-xs text-muted-foreground">
+                  <Text tagName="span" lineClamp={1} font="mono" size="xsmall" tone="subtle">
                     {row.url}
-                  </span>
-                  <span className="text-end tabular-nums text-sm text-muted-foreground">
+                  </Text>
+                  <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
                     {intl.formatNumber(row.volume)}
-                  </span>
-                  <span className="text-end text-sm capitalize text-muted-foreground">
-                    {row.device ?? "desktop"}
-                  </span>
+                  </Text>
+                  <Text tagName="span" alignment="end" size="small" tone="subtle">
+                    <FormattedMessage
+                      {...(row.device === "mobile"
+                        ? messages.deviceMobile
+                        : messages.deviceDesktop)}
+                    />
+                  </Text>
                 </div>
               );
             })}
           </div>
-        </div>
+        </Box>
       )}
 
       <DomainResearchTextareaDialog
@@ -222,6 +232,6 @@ export const DomainRanksView = observer(function DomainRanksView({
         onOpenChange={(open) => ui.setRanksAddOpen(open)}
         onSubmit={addKeywords}
       />
-    </div>
+    </Box>
   );
 });

@@ -15,12 +15,15 @@ import { useState } from "react";
 import { FormattedDate, FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
 import { isLiveDomainResearchId } from "@/lib/domains/research-prototype";
 import {
   LOCALISATION_DEEP_AUDIT_DEFAULT_PAGE_LIMIT,
@@ -79,12 +82,14 @@ function StatusBadge({ status }: { status: LocalisationDeepAuditStatus }) {
 
 function Metric({ label, value }: { label: MessageDescriptor; value: string }) {
   return (
-    <div className="grid gap-0.5">
+    <Box display="grid" spacing="0.25u">
       <TypographyP size="small" tone="subtle">
         <FormattedMessage {...label} />
       </TypographyP>
-      <span className="text-xl font-semibold tabular-nums">{value}</span>
-    </div>
+      <Text tagName="span" size="xlarge" weight="semibold" numeric="tabular">
+        {value}
+      </Text>
+    </Box>
   );
 }
 
@@ -92,7 +97,7 @@ function RunProgress({ run }: { run: LocalisationDeepAuditRunListItem }) {
   const discovered = Math.max(run.pagesDiscovered, run.pagesRendered);
   const percent = discovered > 0 ? Math.round((run.pagesRendered / discovered) * 100) : 0;
   return (
-    <div className="grid gap-2">
+    <Box display="grid" spacing="1u">
       <Progress value={run.status === "scoring" ? 100 : percent} />
       <TypographyP size="small" tone="subtle">
         <FormattedMessage
@@ -100,7 +105,7 @@ function RunProgress({ run }: { run: LocalisationDeepAuditRunListItem }) {
           values={{ rendered: run.pagesRendered, discovered }}
         />
       </TypographyP>
-    </div>
+    </Box>
   );
 }
 
@@ -122,7 +127,7 @@ function RunSummary({ run }: { run: LocalisationDeepAuditRunListItem }) {
           ))}
           <Metric label={messages.pagesLabel} value={format(run.pagesRendered)} />
         </div>
-        <div className="grid gap-1">
+        <Box display="grid" spacing="0.5u">
           <TypographyP size="small" weight="medium">
             <FormattedMessage {...messages.diffTitle} />
           </TypographyP>
@@ -133,7 +138,7 @@ function RunSummary({ run }: { run: LocalisationDeepAuditRunListItem }) {
               <FormattedMessage {...messages.diffFirstRun} />
             )}
           </TypographyP>
-        </div>
+        </Box>
       </CardContent>
     </Card>
   );
@@ -160,25 +165,32 @@ function RunHistory({
               key={run.id}
               className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-2 last:border-b-0"
             >
-              <div className="flex flex-wrap items-center gap-3 text-sm">
-                <span className="tabular-nums">
+              <Row
+                spacing="1.5u"
+                alignY="center"
+                wrap="wrap"
+                constrainChildren={false}
+                textSize="small"
+                width="auto"
+              >
+                <Text tagName="span" numeric="tabular" size="inherit">
                   <FormattedDate value={run.createdAt} dateStyle="medium" timeStyle="short" />
-                </span>
+                </Text>
                 <StatusBadge status={run.status} />
                 {run.score != null ? (
-                  <span className="text-muted-foreground">
+                  <Text tagName="span" tone="subtle" size="inherit">
                     <FormattedMessage {...messages.runScore} values={{ score: run.score }} />
-                  </span>
+                  </Text>
                 ) : null}
-                <span className="text-muted-foreground">
+                <Text tagName="span" tone="subtle" size="inherit">
                   <FormattedMessage {...messages.runPages} values={{ count: run.pagesRendered }} />
-                </span>
+                </Text>
                 {run.diff ? (
-                  <span className="text-muted-foreground">
+                  <Text tagName="span" tone="subtle" size="inherit">
                     <FormattedMessage {...messages.diffSummary} values={run.diff} />
-                  </span>
+                  </Text>
                 ) : null}
-              </div>
+              </Row>
               {run.status === "succeeded" ? (
                 run.id === selectedId ? (
                   <TypographyP size="small" tone="subtle">
@@ -226,9 +238,10 @@ export function DomainAuditView({
   }
   if (runsQuery.isError) {
     return (
-      <TypographyP size="small" tone="subtle">
-        <FormattedMessage {...messages.loadError} />
-      </TypographyP>
+      <LoadError
+        title={<FormattedMessage {...messages.loadError} />}
+        onRetry={() => void runsQuery.refetch()}
+      />
     );
   }
 
@@ -252,8 +265,15 @@ export function DomainAuditView({
   ) : null;
 
   return (
-    <div className="grid gap-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+    <Box display="grid" spacing="2.5u">
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="start"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
         <div className="grid max-w-2xl gap-1">
           <TypographyH2 className="text-lg">
             <FormattedMessage {...messages.title} />
@@ -268,12 +288,19 @@ export function DomainAuditView({
           </TypographyP>
         </div>
         {runs.length > 0 ? runButton : null}
-      </div>
+      </Row>
 
       {inFlight ? (
         <Card size="sm" className="rounded-lg border border-border bg-card py-0 ring-0">
           <CardContent className="grid gap-3 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <Row
+              spacing="1.5u"
+              alignX="spaceBetween"
+              alignY="center"
+              wrap="wrap"
+              constrainChildren={false}
+              width="auto"
+            >
               <StatusBadge status={inFlight.status} />
               {canRun ? (
                 <Button
@@ -285,7 +312,7 @@ export function DomainAuditView({
                   <FormattedMessage {...messages.cancelRun} />
                 </Button>
               ) : null}
-            </div>
+            </Row>
             <RunProgress run={inFlight} />
           </CardContent>
         </Card>
@@ -310,6 +337,7 @@ export function DomainAuditView({
 
       {runs.length === 0 ? (
         <DomainResearchEmpty
+          firstUse
           title={<FormattedMessage {...messages.emptyTitle} />}
           description={<FormattedMessage {...messages.emptyDescription} />}
           action={runButton}
@@ -331,6 +359,6 @@ export function DomainAuditView({
       {runs.length > 0 ? (
         <RunHistory runs={runs} selectedId={selected?.id ?? null} onSelect={setSelectedRunId} />
       ) : null}
-    </div>
+    </Box>
   );
 }

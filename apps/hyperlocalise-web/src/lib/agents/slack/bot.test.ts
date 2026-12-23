@@ -220,7 +220,7 @@ vi.mock("@/lib/conversations/interactions", () => ({
 }));
 
 const SLACK_PROCESSING_ACK_POST = {
-  markdown: "On it — I'll reply here shortly.",
+  markdown: "On it. I'll reply here shortly.",
 };
 
 vi.mock("@/lib/agents/runtime/state", () => ({
@@ -584,7 +584,7 @@ describe("handleNewConversation", () => {
     expect(addInteractionMessage).not.toHaveBeenCalledWith(
       expect.objectContaining({
         senderType: "agent",
-        text: "On it — I'll reply here shortly.",
+        text: "On it. I'll reply here shortly.",
       }),
     );
   });

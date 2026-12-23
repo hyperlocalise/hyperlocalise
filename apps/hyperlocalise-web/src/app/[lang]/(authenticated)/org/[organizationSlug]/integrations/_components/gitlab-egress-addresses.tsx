@@ -17,6 +17,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { CopyButton } from "@/components/ui/copy-button";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import { gitlabServerConnectionPanelMessages as messages } from "./gitlab-server-connection-panel.messages";
 
@@ -40,37 +43,49 @@ export function GitLabEgressAddresses({ organizationSlug }: { organizationSlug: 
   const allowlist = egressQuery.data?.egress.allowlist ?? [];
 
   return (
-    <div
-      className="grid gap-2 rounded-md border border-border bg-background p-3"
+    <Box
+      display="grid"
+      spacing="1u"
+      borderRadius="standard"
+      border="standard"
+      background="canvas"
+      padding="1.5u"
       aria-live="polite"
     >
-      <p className="text-sm font-medium">
+      <Text size="small" weight="medium">
         <FormattedMessage {...messages.egressTitle} />
-      </p>
-      <p className="text-xs text-muted-foreground">
+      </Text>
+      <Text size="xsmall" tone="subtle">
         <FormattedMessage {...messages.egressHint} />
-      </p>
+      </Text>
       {egressQuery.isPending ? (
-        <p className="text-xs text-muted-foreground" role="status">
+        <Text size="xsmall" tone="subtle" role="status">
           <FormattedMessage {...messages.egressLoading} />
-        </p>
+        </Text>
       ) : egressQuery.isError || allowlist.length === 0 ? (
-        <p className="text-xs text-muted-foreground" role="status">
+        <Text size="xsmall" tone="subtle" role="status">
           <FormattedMessage {...messages.egressUnavailable} />
-        </p>
+        </Text>
       ) : (
         <ul className="grid gap-1">
           {allowlist.map((address) => (
-            <li key={address} className="flex items-center justify-between gap-2">
+            <Row
+              tagName="li"
+              key={address}
+              spacing="1u"
+              alignX="spaceBetween"
+              alignY="center"
+              width="auto"
+            >
               <code className="text-sm">{address}</code>
               <CopyButton
                 value={address}
                 label={intl.formatMessage(messages.egressCopyAddress, { address })}
               />
-            </li>
+            </Row>
           ))}
         </ul>
       )}
-    </div>
+    </Box>
   );
 }

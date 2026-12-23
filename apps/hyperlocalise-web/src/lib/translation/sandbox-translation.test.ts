@@ -790,7 +790,7 @@ describe("sandbox translation failure reasons", () => {
       userFacingFailureReason(new Error("translation failed for fr-FR: exitCode=1 kind=unknown"), {
         fileFormat: "markdown",
       }),
-    ).toBe("translating the markdown file failed. This is usually temporary — try again.");
+    ).toBe("translating the markdown file failed. This is usually temporary. Try again.");
 
     expect(
       userFacingFailureReason(
@@ -807,7 +807,7 @@ describe("sandbox translation failure reasons", () => {
       userFacingFailureReason(new Error("translation failed for fr-FR: boom"), {
         sourceExtension: ".md",
       }),
-    ).toBe("translating the markdown file failed. This is usually temporary — try again.");
+    ).toBe("translating the markdown file failed. This is usually temporary. Try again.");
   });
 
   it("maps extract-entry parser failures to parse errors", () => {
@@ -840,11 +840,11 @@ describe("sandbox translation failure reasons", () => {
         ),
       ),
     ).toBe(
-      "the translation environment disconnected mid-run. This is usually temporary — try again.",
+      "the translation environment disconnected mid-run. This is usually temporary. Try again.",
     );
 
     expect(userFacingFailureReason(new TypeError("terminated"))).toBe(
-      "the translation environment disconnected mid-run. This is usually temporary — try again.",
+      "the translation environment disconnected mid-run. This is usually temporary. Try again.",
     );
   });
 });

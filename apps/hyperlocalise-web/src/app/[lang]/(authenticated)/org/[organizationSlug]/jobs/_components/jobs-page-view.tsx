@@ -15,23 +15,26 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { ArrowDownIcon, KanbanIcon, ListIcon, TranslateIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { Rows } from "@/components/ui/layout/rows";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { EmptyScene } from "@/components/ui/empty-scene";
+import { Row } from "@/components/ui/layout/row";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { TypographyP } from "@/components/ui/typography";
+import { Title, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
-import {
-  formatJobFailureReason,
-  readJobFailureDetails,
-  shouldShowJobFailureDetails,
-} from "@/lib/projects/jobs/job-failure-details";
-import { nativeJobSourceFileDisplayLabel } from "@/lib/projects/jobs/native-job-source-file-display";
-import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
-import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
-import { formatRelativeTimestamp, type TimestampIntl } from "@/lib/time-zone/format-timestamp";
 
+import {
+  type JobRow,
+  type JobsErrorRenderer,
+  type JobsLinkRenderer,
+  type JobsScope,
+  type JobsStatusFilter,
+  jobMatchesFilters,
+} from "./job-row";
 import { JobsBulkActionBar } from "./jobs-bulk-action-bar";
 import { JobsGroupedList, type JobsListSelection } from "./jobs-grouped-list";
 import { jobsGroupedListMessages as listMessages } from "./jobs-grouped-list.messages";
@@ -47,326 +50,13 @@ import {
 } from "./jobs-view-helpers";
 import { jobsPageViewMessages } from "./jobs-page-view.messages";
 import { MyJobsView } from "./my-jobs-view";
-import { formatLocaleList, getCrowdinTargetLocales } from "./provider-crowdin-job-display";
 
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import {
   ProjectPageShell,
   ProjectSectionHeader,
 } from "../../projects/[projectId]/_components/project-page-shell";
-
-export type JobsScope = "all" | "personal";
-
-export type ApiJob = {
-  id: string;
-  projectId: string | null;
-  createdByUserId: string | null;
-  ownerUserId?: string | null;
-  assigneeType?: "user" | "agent" | null;
-  kind: "translation" | "research" | "review" | "proofread" | "sync" | "asset_management";
-  type: "string" | "file" | "keys" | null;
-  status: "queued" | "running" | "succeeded" | "failed" | "waiting_for_review" | "cancelled";
-  createdAt: string;
-  updatedAt: string;
-  completedAt: string | null;
-  workflowRunId: string | null;
-  lastError: string | null;
-  inputPayload: unknown;
-  outcomeKind: string | null;
-  outcomePayload: unknown;
-  reviewCriteria: string | null;
-  reviewTargetLocale: string | null;
-  syncConnectorKind: string | null;
-  syncDirection: string | null;
-  assetType: string | null;
-  assetOperation: string | null;
-  externalProviderKind: string | null;
-  externalJobId?: string | null;
-  externalTaskId: string | null;
-  externalStatus: string | null;
-  externalTitle: string | null;
-  externalDueDate: string | null;
-  dueAt?: string | null;
-  externalTargetLocales: string[] | null;
-  externalAssignedUsers: string[] | null;
-  externalSyncState: string | null;
-  sourceFilename?: string | null;
-  sourcePath?: string | null;
-};
-
-export type JobRow = ApiJob & {
-  projectName: string | null;
-};
-
-export const jobsStatusOptions = [
-  "all",
-  "queued",
-  "running",
-  "succeeded",
-  "failed",
-  "waiting_for_review",
-  "cancelled",
-] as const;
-
-export type JobsStatusFilter = (typeof jobsStatusOptions)[number];
-
-/**
- * `quiet` is a low-emphasis editor link for finished or background work, so the rows that need
- * someone keep the only primary buttons.
- */
-type JobLinkKind = "title" | "card" | "details" | "content-editor" | "quiet";
-
-export type JobsLinkRenderer = (props: {
-  href: string;
-  kind: JobLinkKind;
-  children: ReactNode;
-  className?: string;
-  ariaLabel?: string;
-}) => ReactNode;
-
-export type JobsErrorRenderer = (props: { error: unknown; organizationSlug: string }) => ReactNode;
-
-const jobStatusLabels = {
-  queued: "Queued",
-  running: "Running",
-  succeeded: "Succeeded",
-  failed: "Failed",
-  waiting_for_review: "Waiting for review",
-  cancelled: "Cancelled",
-} as const satisfies Record<ApiJob["status"], string>;
-
-export function formatJobStatusLabel(status: ApiJob["status"]) {
-  return jobStatusLabels[status];
-}
-
-const MONTH_SECONDS = 2_592_000;
-const YEAR_SECONDS = 31_536_000;
-
-export function formatRelativeTime(value: string | null, intl: TimestampIntl, now = Date.now()) {
-  if (!value) return "—";
-  const seconds = Math.round((new Date(value).getTime() - now) / 1000);
-  const distance = Math.abs(seconds);
-  // Far due dates read better as "in 2 months" than as a date.
-  if (distance >= YEAR_SECONDS) {
-    return intl.formatRelativeTime(Math.round(seconds / YEAR_SECONDS), "year", { numeric: "auto" });
-  }
-  if (distance >= MONTH_SECONDS) {
-    return intl.formatRelativeTime(Math.round(seconds / MONTH_SECONDS), "month", {
-      numeric: "auto",
-    });
-  }
-  return formatRelativeTimestamp(value, intl, now);
-}
-
-export function sourceLabel(job: ApiJob) {
-  return getTmsProviderBranding(job.externalProviderKind).name;
-}
-
-export function JobSourceLabel({ job, compact = false }: { job: ApiJob; compact?: boolean }) {
-  const { name } = getTmsProviderBranding(job.externalProviderKind);
-
-  return (
-    <span className="inline-flex min-w-0 max-w-full items-center gap-2">
-      <TmsProviderBrandMark providerKind={job.externalProviderKind} compact={compact} />
-      <span className={cn("truncate font-medium text-foreground", compact ? "text-xs" : "text-sm")}>
-        {name}
-      </span>
-    </span>
-  );
-}
-
-function targetLocales(job: ApiJob) {
-  if (job.externalTargetLocales?.length) return job.externalTargetLocales.join(", ");
-  if (job.reviewTargetLocale) return job.reviewTargetLocale;
-  const nativeTargetLocales = getInputPayloadStringArray(job, "targetLocales");
-  if (nativeTargetLocales.length > 0) return nativeTargetLocales.join(", ");
-  return "—";
-}
-
-function assignees(job: ApiJob, intl?: IntlShape) {
-  if (job.externalAssignedUsers?.length) return job.externalAssignedUsers.join(", ");
-  if (job.assigneeType === "agent") {
-    return intl ? intl.formatMessage(jobsPageViewMessages.assigneeAgent) : "Agent";
-  }
-  return "—";
-}
-
-function formatJobName(value: string) {
-  return value.slice(0, 72);
-}
-
-function getInputPayloadString(job: ApiJob, key: string) {
-  if (typeof job.inputPayload !== "object" || !job.inputPayload || !(key in job.inputPayload)) {
-    return null;
-  }
-  const value = (job.inputPayload as Record<string, unknown>)[key];
-  return typeof value === "string" && value.length > 0 ? value : null;
-}
-
-function getInputPayloadStringArray(job: ApiJob, key: string) {
-  if (typeof job.inputPayload !== "object" || !job.inputPayload || !(key in job.inputPayload)) {
-    return [];
-  }
-  const value = (job.inputPayload as Record<string, unknown>)[key];
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === "string" && item.length > 0)
-    : [];
-}
-
-export function getJobName(job: ApiJob, intl?: IntlShape) {
-  if (job.externalTitle) return formatJobName(job.externalTitle);
-  const metadataTitle =
-    typeof job.inputPayload === "object" &&
-    job.inputPayload &&
-    "metadata" in job.inputPayload &&
-    typeof (job.inputPayload as { metadata?: unknown }).metadata === "object" &&
-    (job.inputPayload as { metadata?: { title?: unknown } }).metadata &&
-    typeof (job.inputPayload as { metadata: { title?: unknown } }).metadata.title === "string"
-      ? (job.inputPayload as { metadata: { title: string } }).metadata.title
-      : null;
-  if (metadataTitle) return formatJobName(metadataTitle);
-  if (job.kind === "review" && job.reviewCriteria) {
-    return formatJobName(
-      intl
-        ? intl.formatMessage(jobsPageViewMessages.reviewJobName, { criteria: job.reviewCriteria })
-        : `Review: ${job.reviewCriteria}`,
-    );
-  }
-  if (job.kind === "sync" && job.syncConnectorKind) {
-    const direction =
-      job.syncDirection ??
-      (intl ? intl.formatMessage(jobsPageViewMessages.syncDirectionFallback) : "sync");
-    return formatJobName(
-      intl
-        ? intl.formatMessage(jobsPageViewMessages.syncJobName, {
-            direction,
-            connector: job.syncConnectorKind,
-          })
-        : `${direction} ${job.syncConnectorKind}`,
-    );
-  }
-  if (job.kind === "asset_management" && job.assetType) {
-    const operation =
-      job.assetOperation ??
-      (intl ? intl.formatMessage(jobsPageViewMessages.assetOperationFallback) : "manage");
-    return formatJobName(
-      intl
-        ? intl.formatMessage(jobsPageViewMessages.assetJobName, {
-            operation,
-            assetType: job.assetType,
-          })
-        : `${operation} ${job.assetType}`,
-    );
-  }
-  const researchScope = getInputPayloadString(job, "scope");
-  if (job.kind === "research" && researchScope) {
-    return formatJobName(
-      intl
-        ? intl.formatMessage(jobsPageViewMessages.researchJobName, { scope: researchScope })
-        : `Research: ${researchScope}`,
-    );
-  }
-  const sourceText = getInputPayloadString(job, "sourceText");
-  if (sourceText) return formatJobName(sourceText);
-  const sourceFileLabel = nativeJobSourceFileDisplayLabel({
-    inputPayload: job.inputPayload,
-    sourceFilename: job.sourceFilename,
-    sourcePath: job.sourcePath,
-  });
-  if (sourceFileLabel) return formatJobName(sourceFileLabel);
-  return job.id;
-}
-
-const jobKindMessages = {
-  translation: jobsPageViewMessages.kindTranslation,
-  research: jobsPageViewMessages.kindResearch,
-  review: jobsPageViewMessages.kindReview,
-  proofread: jobsPageViewMessages.kindProofread,
-  sync: jobsPageViewMessages.kindSync,
-  asset_management: jobsPageViewMessages.kindAssetManagement,
-} as const;
-
-export function formatJobKind(job: ApiJob, intl?: IntlShape) {
-  if (intl) {
-    if (job.kind === "translation" && job.type) {
-      return intl.formatMessage(jobsPageViewMessages.kindTranslationWithType, { type: job.type });
-    }
-    return intl.formatMessage(jobKindMessages[job.kind]);
-  }
-  if (job.kind === "translation" && job.type) return `${job.kind.replace("_", " ")} · ${job.type}`;
-  return job.kind.replace("_", " ");
-}
-
-function jobMatchesFilters(job: JobRow, input: { search: string; statusFilter: JobsStatusFilter }) {
-  const matchesStatus = input.statusFilter === "all" || job.status === input.statusFilter;
-  const matchesSearch =
-    !input.search ||
-    [
-      getJobName(job),
-      job.projectName,
-      job.id,
-      job.kind,
-      job.externalProviderKind,
-      job.externalStatus,
-      job.lastError,
-      targetLocales(job),
-      assignees(job),
-      // The name may come from a title, so the file name is searched on its own too.
-      nativeJobSourceFileDisplayLabel({
-        inputPayload: job.inputPayload,
-        sourceFilename: job.sourceFilename,
-        sourcePath: job.sourcePath,
-      }),
-    ]
-      .join(" ")
-      .toLowerCase()
-      .includes(input.search);
-  return matchesStatus && matchesSearch;
-}
-
-export function getJobTargetLocaleIds(job: ApiJob) {
-  const fallbackTargetLocales = job.externalTargetLocales?.length
-    ? job.externalTargetLocales
-    : job.reviewTargetLocale
-      ? [job.reviewTargetLocale]
-      : getInputPayloadStringArray(job, "targetLocales");
-  return getCrowdinTargetLocales(null, fallbackTargetLocales);
-}
-
-export function taskDetailSummary(job: ApiJob, intl?: IntlShape) {
-  const locales = formatLocaleList(getJobTargetLocaleIds(job));
-  const people = assignees(job, intl);
-  const assignmentSummary =
-    locales === "—" && people === "—"
-      ? intl
-        ? intl.formatMessage(jobsPageViewMessages.noLocalesOrAssignees)
-        : "No locales or assignees"
-      : locales === "—"
-        ? people
-        : people === "—"
-          ? locales
-          : `${locales} · ${people}`;
-  const failure = readJobFailureDetails(job);
-  const failureParts = shouldShowJobFailureDetails(job, failure)
-    ? [
-        failure.reason ? formatJobFailureReason(failure.reason) : null,
-        failure.failedLocales.length > 0
-          ? intl
-            ? intl.formatMessage(jobsPageViewMessages.unfinishedLocales, {
-                locales: failure.failedLocales.join(", "),
-              })
-            : `Unfinished: ${failure.failedLocales.join(", ")}`
-          : null,
-      ].filter((part): part is string => Boolean(part))
-    : [];
-  if (failureParts.length === 0) {
-    return assignmentSummary;
-  }
-  if (locales === "—" && people === "—") {
-    return failureParts.join(" · ");
-  }
-  return `${assignmentSummary} · ${failureParts.join(" · ")}`;
-}
 
 function defaultRenderJobLink({
   href,
@@ -386,11 +76,10 @@ function defaultRenderJobLink({
   if (kind === "title") {
     return (
       <Button
-        nativeButton={false}
         render={<a href={href} />}
         variant="ghost"
         align="start"
-        className="-mx-2 h-auto max-w-full min-w-0 px-2 py-1 hover:bg-muted"
+        className="-mx-2 h-auto max-w-full min-w-0 px-2 py-1 hover:bg-accent-muted"
       >
         {children}
       </Button>
@@ -400,7 +89,6 @@ function defaultRenderJobLink({
   if (kind === "content-editor") {
     return (
       <Button
-        nativeButton={false}
         render={<a href={href} aria-label={ariaLabel} />}
         size="sm"
         className={cn("w-fit", className)}
@@ -414,7 +102,6 @@ function defaultRenderJobLink({
   if (kind === "quiet") {
     return (
       <Button
-        nativeButton={false}
         render={<a href={href} aria-label={ariaLabel} />}
         variant="ghost"
         size="sm"
@@ -427,13 +114,7 @@ function defaultRenderJobLink({
   }
 
   return (
-    <Button
-      nativeButton={false}
-      render={<a href={href} />}
-      variant="outline"
-      size="sm"
-      width="content"
-    >
+    <Button render={<a href={href} />} variant="outline" size="sm" width="content">
       {children}
     </Button>
   );
@@ -546,24 +227,49 @@ function JobsCollection({
 
 function JobsSectionHeader({ title, description }: { title: string; description?: string }) {
   return (
-    <div className="space-y-1">
+    <Rows spacing="0.5u">
       <TypographyP size="small" weight="medium" tone="content">
         {title}
       </TypographyP>
       {description ? (
-        <TypographyP className="leading-6" size="small" tone="subtle">
+        <TypographyP lineHeight="loose" size="small" tone="subtle">
           {description}
         </TypographyP>
       ) : null}
-    </div>
+    </Rows>
+  );
+}
+
+/** A jobs list that has no jobs at all, as opposed to none that match the filters. */
+function JobsEmpty({ source }: { source: JobsSource }) {
+  return (
+    <Empty frame="dashed">
+      <EmptyHeader>
+        <EmptyScene scene="languages" />
+        <EmptyTitle>
+          <FormattedMessage
+            {...(source === "tms"
+              ? jobsPageViewMessages.emptyTmsTitle
+              : jobsPageViewMessages.emptyTitle)}
+          />
+        </EmptyTitle>
+        <EmptyDescription>
+          <FormattedMessage
+            {...(source === "tms"
+              ? jobsPageViewMessages.emptyTmsDescription
+              : jobsPageViewMessages.emptyDescription)}
+          />
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
   );
 }
 
 function JobsResourceSection({
   buildJobDetailHref: buildDetailHref = buildJobDetailHref,
   description,
-  emptyLabel,
   error,
+  isFiltered,
   isLoading,
   jobs,
   now,
@@ -572,14 +278,16 @@ function JobsResourceSection({
   renderError,
   renderJobLink,
   selection,
+  source = "native",
   title,
   toolbar,
   viewMode,
 }: {
   buildJobDetailHref?: typeof buildJobDetailHref;
   description?: string;
-  emptyLabel: string;
   error?: unknown;
+  /** A search or filter narrows the list. */
+  isFiltered: boolean;
   isLoading: boolean;
   jobs: JobRow[];
   now?: number;
@@ -588,35 +296,46 @@ function JobsResourceSection({
   renderError: JobsErrorRenderer;
   renderJobLink: JobsLinkRenderer;
   selection?: JobsListSelection;
+  source?: JobsSource;
   title: string;
   /** Shown between the header and the list, such as the bar for selected jobs. */
   toolbar?: ReactNode;
   viewMode: JobsViewMode;
 }) {
+  const intl = useIntl();
   return (
     <div className="space-y-3">
       {viewMode === "kanban" ? (
         <JobsSectionHeader title={title} description={description} />
       ) : (
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold">
+        <Row spacing="0" alignX="spaceBetween" alignY="center">
+          <Title tagName="h2" typographyRole="card-title">
             <FormattedMessage {...listMessages.allJobs} />
-          </h2>
-          <span className="flex items-center gap-1 text-sm text-muted-foreground">
+          </Title>
+          <Row
+            tagName="span"
+            spacing="0.5u"
+            alignY="center"
+            textSize="small"
+            textTone="subtle"
+            width="auto"
+          >
             <ArrowDownIcon aria-hidden className="size-4" />
             <FormattedMessage {...listMessages.lastUpdated} />
-          </span>
-        </div>
+          </Row>
+        </Row>
       )}
       {toolbar}
       {error ? (
         <div className="rounded-xl border bg-card px-4 py-10 text-center">
           {renderError({ error, organizationSlug })}
         </div>
+      ) : !isLoading && jobs.length === 0 && !isFiltered ? (
+        <JobsEmpty source={source} />
       ) : (
         <JobsCollection
           buildJobDetailHref={buildDetailHref}
-          emptyLabel={emptyLabel}
+          emptyLabel={intl.formatMessage(jobsPageViewMessages.noMatches)}
           isLoading={isLoading}
           jobs={jobs}
           now={now}
@@ -777,23 +496,25 @@ export const JobsPageView = observer(function JobsPageView({
     handleStatusFilterChange("all");
   };
 
-  const filterJobs = (jobs: JobRow[]) => {
-    const normalizedSearch = search.trim().toLowerCase();
-    return jobs.filter((job) => jobMatchesFilters(job, { search: normalizedSearch, statusFilter }));
-  };
-
-  const visibleNativeJobs = useMemo(
-    () => filterJobs(nativeJobs),
-    [nativeJobs, search, statusFilter],
+  const filterJobs = useCallback(
+    (jobs: JobRow[]) => {
+      const normalizedSearch = search.trim().toLowerCase();
+      return jobs.filter((job) =>
+        jobMatchesFilters(job, { search: normalizedSearch, statusFilter }),
+      );
+    },
+    [search, statusFilter],
   );
-  const visibleTmsJobs = useMemo(() => filterJobs(tmsJobs), [tmsJobs, search, statusFilter]);
+
+  const visibleNativeJobs = useMemo(() => filterJobs(nativeJobs), [nativeJobs, filterJobs]);
+  const visibleTmsJobs = useMemo(() => filterJobs(tmsJobs), [tmsJobs, filterJobs]);
   const visibleAssignedNativeJobs = useMemo(
     () => filterJobs(assignedNativeJobs),
-    [assignedNativeJobs, search, statusFilter],
+    [assignedNativeJobs, filterJobs],
   );
   const visibleCreatedNativeJobs = useMemo(
     () => filterJobs(createdNativeJobs),
-    [createdNativeJobs, search, statusFilter],
+    [createdNativeJobs, filterJobs],
   );
 
   const isPersonalWork = scope === "personal";
@@ -834,23 +555,15 @@ export const JobsPageView = observer(function JobsPageView({
     };
   }, [isBulkSelectionEnabled, pageStore, selectedJobIds]);
 
-  const nativeEmptyLabel = projectId
-    ? intl.formatMessage(jobsPageViewMessages.emptyNativeProject)
-    : scope === "personal"
-      ? intl.formatMessage(jobsPageViewMessages.emptyNativePersonal)
-      : intl.formatMessage(jobsPageViewMessages.emptyNativeWorkspace);
-  const tmsEmptyLabel = projectId
-    ? intl.formatMessage(jobsPageViewMessages.emptyTmsProject)
-    : scope === "personal"
-      ? intl.formatMessage(jobsPageViewMessages.emptyTmsPersonal)
-      : intl.formatMessage(jobsPageViewMessages.emptyTmsWorkspace);
+  const isFiltered =
+    search.trim() !== "" || statusFilter !== "all" || (pageStore?.availableOnly ?? false);
   const nativeJobsTitle = intl.formatMessage(jobsPageViewMessages.nativeJobsTitle);
   const tmsJobsTitle = intl.formatMessage(jobsPageViewMessages.tmsJobsTitle);
 
   const nativeSection = (
     <JobsResourceSection
       buildJobDetailHref={buildDetailHref}
-      emptyLabel={nativeEmptyLabel}
+      isFiltered={isFiltered}
       error={nativeError}
       isLoading={isNativeLoading}
       jobs={visibleNativeJobs}
@@ -878,7 +591,8 @@ export const JobsPageView = observer(function JobsPageView({
   const tmsSection = (
     <JobsResourceSection
       buildJobDetailHref={buildDetailHref}
-      emptyLabel={tmsEmptyLabel}
+      isFiltered={isFiltered}
+      source="tms"
       error={tmsError}
       isLoading={isTmsLoading}
       jobs={visibleTmsJobs}

@@ -24,6 +24,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { Rows } from "@/components/ui/layout/rows";
+import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -265,9 +268,15 @@ export function ProjectRepositoriesPanel({
                                   provider={repository.provider}
                                   className="size-4"
                                 />
-                                <span className="min-w-0 flex-1 truncate">
+                                <Text
+                                  tagName="span"
+                                  minWidth="0"
+                                  flexSize="grow"
+                                  lineClamp={1}
+                                  size="inherit"
+                                >
                                   {repository.fullName}
-                                </span>
+                                </Text>
                               </CommandItem>
                             )}
                           </CommandItems>
@@ -290,41 +299,53 @@ export function ProjectRepositoriesPanel({
       />
 
       {projectRepositoriesQuery.isLoading ? (
-        <div className="space-y-2">
+        <Rows spacing="1u">
           <Skeleton shape="control" height={16} width="full" />
           <Skeleton shape="control" height={16} width="full" />
-        </div>
+        </Rows>
       ) : projectRepositoriesQuery.isError ? (
-        <TypographyP size="small" tone="critical">
-          <FormattedMessage {...messages.loadFailed} />
-        </TypographyP>
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.loadFailed} />}
+          onRetry={() => void projectRepositoriesQuery.refetch()}
+        />
       ) : rows.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border p-5 text-sm">
-          <Text weight="medium" tone="content" size="inherit">
-            <FormattedMessage {...messages.emptyTitle} />
-          </Text>
-          <p className="mt-1 text-muted-foreground">
-            {workspaceFallback.length > 0 ? (
-              <FormattedMessage
-                {...messages.emptyWorkspaceFallback}
-                values={{
-                  count: workspaceFallback.length,
-                  repositories: workspaceFallback
-                    .slice(0, 3)
-                    .map((repository) => repository.fullName)
-                    .join(", "),
-                }}
-              />
-            ) : (
-              <FormattedMessage {...messages.emptyNoFallback} />
-            )}
-          </p>
-        </div>
+        <Empty size="compact" frame="dashed">
+          <EmptyHeader>
+            <EmptyTitle>
+              <FormattedMessage {...messages.emptyTitle} />
+            </EmptyTitle>
+            <EmptyDescription>
+              {workspaceFallback.length > 0 ? (
+                <FormattedMessage
+                  {...messages.emptyWorkspaceFallback}
+                  values={{
+                    count: workspaceFallback.length,
+                    repositories: workspaceFallback
+                      .slice(0, 3)
+                      .map((repository) => repository.fullName)
+                      .join(", "),
+                  }}
+                />
+              ) : (
+                <FormattedMessage {...messages.emptyNoFallback} />
+              )}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <List ordered spacing="1u">
           {rows.map((repository, index) => (
             <ListItem key={draftKey(repository)}>
-              <Box borderRadius="medium" border="standard" background="canvas" padding="1.5u">
+              <Box
+                display="flex"
+                flexDirection="column"
+                spacing="1u"
+                borderRadius="medium"
+                border="standard"
+                background="canvas"
+                padding="1.5u"
+              >
                 <Row spacing="1u" alignY="center">
                   <span className="w-5 shrink-0 text-center text-xs tabular-nums text-muted-foreground">
                     {index + 1}
@@ -333,9 +354,16 @@ export function ProjectRepositoriesPanel({
                     provider={repository.provider}
                     className="size-4 shrink-0"
                   />
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                  <Text
+                    tagName="span"
+                    minWidth="0"
+                    flexSize="grow"
+                    lineClamp={1}
+                    size="small"
+                    weight="medium"
+                  >
                     {repository.fullName}
-                  </span>
+                  </Text>
                   {index === 0 ? (
                     <Badge variant="outline" className="font-normal">
                       <FormattedMessage {...messages.searchedFirst} />
@@ -381,7 +409,7 @@ export function ProjectRepositoriesPanel({
                     </Box>
                   ) : null}
                 </Row>
-                <div className="mt-2 grid gap-2 ps-7 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
+                <div className="grid gap-2 ps-7 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
                   <Input
                     value={repository.label}
                     maxLength={40}

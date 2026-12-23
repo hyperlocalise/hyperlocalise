@@ -121,12 +121,20 @@ func newPhraseCmd() *cobra.Command {
 	cmd.AddCommand(newPhraseConfigCmd())
 	cmd.AddCommand(newPhrasePushCmd())
 	cmd.AddCommand(newPhrasePullCmd())
+	cmd.AddCommand(newPhraseProjectsCmd())
+	cmd.AddCommand(newPhraseStatusCmd())
+	cmd.AddCommand(newPhraseBranchesCmd())
+	cmd.AddCommand(newPhraseKeysCmd())
 	cmd.AddCommand(newPhraseLocalesCmd())
 	cmd.AddCommand(newPhraseUploadsCmd())
 	cmd.AddCommand(newPhraseUploadCmd())
 	cmd.AddCommand(newPhraseDownloadCmd())
 	cmd.AddCommand(newPhraseGlossaryCmd())
 	cmd.AddCommand(newPhraseTranslationMemoryCmd())
+	cmd.AddCommand(newPhraseJobsCmd())
+	cmd.AddCommand(newPhraseScreenshotsCmd())
+	cmd.AddCommand(newPhraseCommentsCmd())
+	cmd.AddCommand(newPhrasePreTranslateCmd())
 	return cmd
 }
 
@@ -284,6 +292,7 @@ func newPhraseUploadCmd() *cobra.Command {
 		Short: "upload files to Phrase",
 	}
 	cmd.AddCommand(newPhraseUploadSourcesCmd())
+	cmd.AddCommand(newPhraseUploadTranslationsCmd())
 	return cmd
 }
 
@@ -303,7 +312,10 @@ func newPhraseTranslationMemoryCmd() *cobra.Command {
 		Aliases: []string{"translation-memory"},
 		Short:   "Phrase translation memory commands",
 	}
+	cmd.AddCommand(newPhraseTranslationMemoryListCmd())
+	cmd.AddCommand(newPhraseTranslationMemoryCreateCmd())
 	cmd.AddCommand(newPhraseTranslationMemoryDownloadCmd())
+	cmd.AddCommand(newPhraseTranslationMemoryUploadCmd())
 	return cmd
 }
 
@@ -337,7 +349,10 @@ func newPhraseGlossaryCmd() *cobra.Command {
 		Use:   "glossary",
 		Short: "Phrase glossary commands",
 	}
+	cmd.AddCommand(newPhraseGlossaryListCmd())
+	cmd.AddCommand(newPhraseGlossaryCreateCmd())
 	cmd.AddCommand(newPhraseGlossaryDownloadCmd())
+	cmd.AddCommand(newPhraseGlossaryUploadCmd())
 	return cmd
 }
 
@@ -562,7 +577,7 @@ func phraseInitSourceLocale(cmd *cobra.Command, o phraseInitOptions, projectID, 
 	if err != nil {
 		return "", err
 	}
-	locales, err := client.ListLocales(backgroundContext(), phrase.LocaleListInput{
+	locales, err := client.ListLocales(cmd.Context(), phrase.LocaleListInput{
 		ProjectID: projectID,
 		APIToken:  initToken.Value,
 	})
@@ -580,41 +595,19 @@ func phraseInitSourceLocale(cmd *cobra.Command, o phraseInitOptions, projectID, 
 }
 
 func executePhraseLocalesList(cmd *cobra.Command, o phraseLocalesListOptions) error {
-	projectID := strings.TrimSpace(o.projectID)
 	branch := strings.TrimSpace(o.branch)
-	token := ""
-	apiBaseURL := strings.TrimSpace(o.apiBaseURL)
-	useConfig := shouldUsePhraseCLIConfig(o.configPath, strings.TrimSpace(o.projectID) != "")
-	if useConfig {
-		cfg, _, err := phrase.LoadCLIConfig(o.configPath)
-		if err != nil {
-			return err
-		}
-		if projectID == "" {
-			projectID = strings.TrimSpace(cfg.ProjectID)
-		}
-		token, err = phraseConfigAPIToken(cmd, cfg, o.tokenEnv, "phrase locales list")
-		if err != nil {
-			return err
-		}
-		apiBaseURL = phraseConfigAPIBaseURL(cmd, cfg, o.apiBaseURL)
-	} else {
-		var err error
-		token, err = phraseAPIToken("phrase locales list", o.tokenEnv)
-		if err != nil {
-			return err
-		}
+	project := phraseProjectOptions{
+		phraseConnectionOptions: phraseConnectionOptions{tokenEnv: o.tokenEnv, apiBaseURL: o.apiBaseURL},
+		configPath:              o.configPath,
+		projectID:               o.projectID,
 	}
-	if projectID == "" {
-		return fmt.Errorf("phrase locales list: --project-id is required")
-	}
-	client, err := phrase.NewHTTPClientWithBaseURL(phrase.Config{}, apiBaseURL, &http.Client{Timeout: 30 * time.Second})
+	client, in, err := project.client(cmd, "phrase locales list")
 	if err != nil {
 		return err
 	}
-	locales, err := client.ListLocales(backgroundContext(), phrase.LocaleListInput{
-		ProjectID: projectID,
-		APIToken:  token,
+	locales, err := client.ListLocales(cmd.Context(), phrase.LocaleListInput{
+		ProjectID: in.ProjectID,
+		APIToken:  in.APIToken,
 		Branch:    branch,
 	})
 	if err != nil {
@@ -636,16 +629,16 @@ func printPhraseUploadResult(cmd *cobra.Command, file string, result phrase.Sour
 	return fmt.Fprintf(cmd.OutOrStdout(), "uploaded file=%s upload_id=%s state=%s keys_created=%d keys_updated=%d translations_created=%d translations_updated=%d skipped=%d\n", file, result.ID, result.State, result.Summary.TranslationKeysCreated, result.Summary.TranslationKeysUpdated, result.Summary.TranslationsCreated, result.Summary.TranslationsUpdated, result.Summary.TranslationKeysIgnored)
 }
 
-func waitForPhraseUploadIfRequested(cmd *cobra.Command, client *phrase.HTTPClient, token, projectID, branch string, o phraseUploadSourcesOptions, result phrase.SourceUploadResult) (phrase.SourceUploadResult, error) {
+func waitForPhraseUploadIfRequested(cmd *cobra.Command, client *phrase.HTTPClient, action, token, projectID, branch string, o phraseUploadSourcesOptions, result phrase.SourceUploadResult) (phrase.SourceUploadResult, error) {
 	if !o.wait {
 		return result, nil
 	}
 	if o.waitTimeout <= 0 {
-		return result, fmt.Errorf("phrase upload sources: --wait-timeout must be greater than 0")
+		return result, fmt.Errorf("%s: --wait-timeout must be greater than 0", action)
 	}
 	parent := cmd.Context()
 	if parent == nil {
-		parent = backgroundContext()
+		parent = cmd.Context()
 	}
 	ctx, cancel := context.WithTimeout(parent, o.waitTimeout)
 	defer cancel()
@@ -662,7 +655,7 @@ func waitForPhraseUploadIfRequested(cmd *cobra.Command, client *phrase.HTTPClien
 			waited.State = result.State
 			waited.Summary = result.Summary
 		}
-		return waited, fmt.Errorf("phrase upload sources: %w", err)
+		return waited, fmt.Errorf("%s: %w", action, err)
 	}
 	return waited, nil
 }
@@ -672,41 +665,19 @@ func executePhraseUploadsCleanup(cmd *cobra.Command, o phraseUploadsCleanupOptio
 	if uploadID == "" {
 		return fmt.Errorf("phrase uploads cleanup: --id is required")
 	}
-	projectID := strings.TrimSpace(o.projectID)
 	branch := strings.TrimSpace(o.branch)
-	token := ""
-	apiBaseURL := strings.TrimSpace(o.apiBaseURL)
-	useConfig := shouldUsePhraseCLIConfig(o.configPath, strings.TrimSpace(o.projectID) != "")
-	if useConfig {
-		cfg, _, err := phrase.LoadCLIConfig(o.configPath)
-		if err != nil {
-			return err
-		}
-		if projectID == "" {
-			projectID = strings.TrimSpace(cfg.ProjectID)
-		}
-		token, err = phraseConfigAPIToken(cmd, cfg, o.tokenEnv, "phrase uploads cleanup")
-		if err != nil {
-			return err
-		}
-		apiBaseURL = phraseConfigAPIBaseURL(cmd, cfg, o.apiBaseURL)
-	} else {
-		var err error
-		token, err = phraseAPIToken("phrase uploads cleanup", o.tokenEnv)
-		if err != nil {
-			return err
-		}
+	project := phraseProjectOptions{
+		phraseConnectionOptions: phraseConnectionOptions{tokenEnv: o.tokenEnv, apiBaseURL: o.apiBaseURL},
+		configPath:              o.configPath,
+		projectID:               o.projectID,
 	}
-	if projectID == "" {
-		return fmt.Errorf("phrase uploads cleanup: --project-id is required")
-	}
-	client, err := phrase.NewHTTPClientWithBaseURL(phrase.Config{}, apiBaseURL, &http.Client{Timeout: 30 * time.Second})
+	client, in, err := project.client(cmd, "phrase uploads cleanup")
 	if err != nil {
 		return err
 	}
-	upload, err := client.GetUpload(backgroundContext(), phrase.UploadGetInput{
-		ProjectID: projectID,
-		APIToken:  token,
+	upload, err := client.GetUpload(cmd.Context(), phrase.UploadGetInput{
+		ProjectID: in.ProjectID,
+		APIToken:  in.APIToken,
 		UploadID:  uploadID,
 		Branch:    branch,
 	})
@@ -717,13 +688,13 @@ func executePhraseUploadsCleanup(cmd *cobra.Command, o phraseUploadsCleanupOptio
 		return fmt.Errorf("phrase uploads cleanup: upload %s is not processed (state=%s); wait until state=success before deleting keys", uploadID, upload.State)
 	}
 	input := phrase.UploadCleanupInput{
-		ProjectID: projectID,
-		APIToken:  token,
+		ProjectID: in.ProjectID,
+		APIToken:  in.APIToken,
 		UploadID:  uploadID,
 		Branch:    branch,
 	}
 	if o.dryRun {
-		keys, err := client.ListUnmentionedKeys(backgroundContext(), input)
+		keys, err := client.ListUnmentionedKeys(cmd.Context(), input)
 		if err != nil {
 			return fmt.Errorf("phrase uploads cleanup: %w", err)
 		}
@@ -735,7 +706,7 @@ func executePhraseUploadsCleanup(cmd *cobra.Command, o phraseUploadsCleanupOptio
 		_, err = fmt.Fprintf(cmd.OutOrStdout(), "dry-run action=phrase-uploads-cleanup upload_id=%s state=%s keys=%d\n", uploadID, upload.State, len(keys))
 		return err
 	}
-	result, err := client.DeleteUnmentionedKeys(backgroundContext(), input)
+	result, err := client.DeleteUnmentionedKeys(cmd.Context(), input)
 	if err != nil {
 		return fmt.Errorf("phrase uploads cleanup: %w", err)
 	}
@@ -809,7 +780,7 @@ func executePhraseTranslationMemoryDownload(cmd *cobra.Command, o phraseTranslat
 		SourceLanguage:      strings.TrimSpace(o.sourceLanguage),
 		TargetLanguages:     targets,
 	}
-	result, writeErr := writePhraseTranslationMemory(backgroundContext(), client, input, outputFormat, out)
+	result, writeErr := writePhraseTranslationMemory(cmd.Context(), client, input, outputFormat, out)
 	if file != nil {
 		if syncErr := file.Sync(); syncErr != nil && writeErr == nil {
 			writeErr = fmt.Errorf("phrase translation memory download: sync output file %q: %w", outputPath, syncErr)
@@ -888,7 +859,7 @@ func executePhraseGlossaryDownload(cmd *cobra.Command, o phraseGlossaryDownloadO
 		out = file
 	}
 
-	result, writeErr := client.WriteGlossaryCSV(backgroundContext(), phrase.GlossaryDownloadInput{
+	result, writeErr := client.WriteGlossaryCSV(cmd.Context(), phrase.GlossaryDownloadInput{
 		AccountID:  strings.TrimSpace(o.accountID),
 		GlossaryID: strings.TrimSpace(o.glossaryID),
 		APIToken:   token,
@@ -955,7 +926,7 @@ func executePhraseUploadSources(cmd *cobra.Command, o phraseUploadSourcesOptions
 
 	processed := 0
 	for _, file := range files {
-		result, err := client.UploadSourceFile(backgroundContext(), phrase.SourceUploadInput{
+		result, err := client.UploadSourceFile(cmd.Context(), phrase.SourceUploadInput{
 			ProjectID:          strings.TrimSpace(o.projectID),
 			APIToken:           token,
 			LocaleID:           strings.TrimSpace(o.sourceLocale),
@@ -969,7 +940,7 @@ func executePhraseUploadSources(cmd *cobra.Command, o phraseUploadSourcesOptions
 		if err != nil {
 			return fmt.Errorf("phrase upload sources: %w", err)
 		}
-		result, waitErr := waitForPhraseUploadIfRequested(cmd, client, token, strings.TrimSpace(o.projectID), strings.TrimSpace(o.branch), o, result)
+		result, waitErr := waitForPhraseUploadIfRequested(cmd, client, "phrase upload sources", token, strings.TrimSpace(o.projectID), strings.TrimSpace(o.branch), o, result)
 		if _, err := printPhraseUploadResult(cmd, file, result); err != nil {
 			return err
 		}
@@ -1027,7 +998,7 @@ func executePhraseDownloadTranslations(cmd *cobra.Command, o phraseDownloadTrans
 	}
 	writtenOutputs := make([]string, 0, len(outputs))
 	for idx, locale := range locales {
-		result, err := client.DownloadTranslationFile(backgroundContext(), phrase.TranslationDownloadInput{
+		result, err := client.DownloadTranslationFile(cmd.Context(), phrase.TranslationDownloadInput{
 			ProjectID:  strings.TrimSpace(o.projectID),
 			APIToken:   token,
 			LocaleID:   locale,
@@ -1097,7 +1068,7 @@ func executePhraseDownloadSources(cmd *cobra.Command, o phraseDownloadSourcesOpt
 	if err != nil {
 		return err
 	}
-	result, err := client.DownloadSourceFile(backgroundContext(), phrase.SourceDownloadInput{
+	result, err := client.DownloadSourceFile(cmd.Context(), phrase.SourceDownloadInput{
 		ProjectID:  strings.TrimSpace(o.projectID),
 		APIToken:   token,
 		LocaleID:   strings.TrimSpace(o.sourceLocale),
@@ -1162,7 +1133,7 @@ func executePhraseUploadSourcesFromConfig(cmd *cobra.Command, o phraseUploadSour
 		if locales, ok := localeCache[key]; ok {
 			return locales, nil
 		}
-		locales, err := client.ListLocales(backgroundContext(), phrase.LocaleListInput{
+		locales, err := client.ListLocales(cmd.Context(), phrase.LocaleListInput{
 			ProjectID: strings.TrimSpace(projectID),
 			APIToken:  token,
 			Branch:    strings.TrimSpace(branch),
@@ -1185,11 +1156,11 @@ func executePhraseUploadSourcesFromConfig(cmd *cobra.Command, o phraseUploadSour
 
 	processed := 0
 	for _, task := range tasks {
-		result, err := client.UploadSourceFile(backgroundContext(), task.input)
+		result, err := client.UploadSourceFile(cmd.Context(), task.input)
 		if err != nil {
 			return fmt.Errorf("phrase upload sources: %w", err)
 		}
-		result, waitErr := waitForPhraseUploadIfRequested(cmd, client, token, task.input.ProjectID, task.input.Branch, o, result)
+		result, waitErr := waitForPhraseUploadIfRequested(cmd, client, "phrase upload sources", token, task.input.ProjectID, task.input.Branch, o, result)
 		if _, err := printPhraseUploadResult(cmd, task.input.FilePath, result); err != nil {
 			return err
 		}
@@ -1233,7 +1204,7 @@ func executePhraseDownloadTranslationsFromConfig(cmd *cobra.Command, o phraseDow
 		if locales, ok := localeCache[key]; ok {
 			return locales, nil
 		}
-		locales, err := client.ListLocales(backgroundContext(), phrase.LocaleListInput{
+		locales, err := client.ListLocales(cmd.Context(), phrase.LocaleListInput{
 			ProjectID: strings.TrimSpace(projectID),
 			APIToken:  token,
 			Branch:    strings.TrimSpace(branch),
@@ -1259,7 +1230,7 @@ func executePhraseDownloadTranslationsFromConfig(cmd *cobra.Command, o phraseDow
 
 	writtenOutputs := make([]string, 0, len(tasks))
 	for _, task := range tasks {
-		result, err := client.DownloadTranslationFile(backgroundContext(), task.input)
+		result, err := client.DownloadTranslationFile(cmd.Context(), task.input)
 		if err != nil {
 			removePhraseDownloadedTranslationOutputs(writtenOutputs)
 			return fmt.Errorf("phrase download translations: %w", err)
@@ -1871,6 +1842,10 @@ func phraseTranslationOutputPaths(output string, locales []string) ([]string, er
 }
 
 func validatePhraseSourceFiles(paths []string) ([]string, error) {
+	return validatePhraseUploadFiles("phrase upload sources", paths)
+}
+
+func validatePhraseUploadFiles(action string, paths []string) ([]string, error) {
 	files := make([]string, 0, len(paths))
 	for _, path := range paths {
 		trimmed := strings.TrimSpace(path)
@@ -1879,15 +1854,15 @@ func validatePhraseSourceFiles(paths []string) ([]string, error) {
 		}
 		info, err := os.Stat(trimmed)
 		if err != nil {
-			return nil, fmt.Errorf("phrase upload sources: stat source file %q: %w", trimmed, err)
+			return nil, fmt.Errorf("%s: stat file %q: %w", action, trimmed, err)
 		}
 		if info.IsDir() {
-			return nil, fmt.Errorf("phrase upload sources: source file %q is a directory", trimmed)
+			return nil, fmt.Errorf("%s: file %q is a directory", action, trimmed)
 		}
 		files = append(files, trimmed)
 	}
 	if len(files) == 0 {
-		return nil, fmt.Errorf("phrase upload sources: at least one --file is required")
+		return nil, fmt.Errorf("%s: at least one --file is required", action)
 	}
 	return files, nil
 }

@@ -15,6 +15,8 @@
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/primitives/cn";
 
@@ -39,7 +41,7 @@ export const DomainOverviewTables = observer(function DomainOverviewTables({
   const rows = tab === "keywords" ? overview.topKeywords : overview.topPages;
 
   return (
-    <div className="grid gap-4">
+    <Box display="grid" spacing="2u">
       <Tabs
         value={tab}
         onValueChange={(value) => {
@@ -69,76 +71,80 @@ export const DomainOverviewTables = observer(function DomainOverviewTables({
           }
         />
       ) : tab === "keywords" ? (
-        <div className="overflow-x-auto rounded-lg border border-border">
+        <Box overflow="scrollX" borderRadius="medium" border="standard">
           <div
             className={cn(
               KEYWORD_GRID,
-              "border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground",
+              "border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground",
             )}
           >
             <span>
               <FormattedMessage {...messages.columnKeyword} />
             </span>
-            <span className="text-end">
+            <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.columnPosition} />
-            </span>
-            <span className="text-end">
+            </Text>
+            <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.columnVolume} />
-            </span>
-            <span className="text-end">
+            </Text>
+            <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.columnEstimatedTraffic} />
-            </span>
+            </Text>
           </div>
           <div className="divide-y divide-border">
             {overview.topKeywords.map((row) => (
               <div key={row.keyword} className={KEYWORD_GRID}>
-                <span className="truncate font-medium">{row.keyword}</span>
-                <span className="text-end tabular-nums text-sm text-muted-foreground">
+                <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
+                  {row.keyword}
+                </Text>
+                <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
                   {row.position ?? "—"}
-                </span>
-                <span className="text-end tabular-nums text-sm text-muted-foreground">
+                </Text>
+                <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
                   {intl.formatNumber(row.volume)}
-                </span>
-                <span className="text-end tabular-nums text-sm text-muted-foreground">
+                </Text>
+                <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
                   {intl.formatNumber(row.etv, { maximumFractionDigits: 0 })}
-                </span>
+                </Text>
               </div>
             ))}
           </div>
-        </div>
+        </Box>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border">
+        <Box overflow="scrollX" borderRadius="medium" border="standard">
           <div
             className={cn(
               PAGE_GRID,
-              "border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground",
+              "border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground",
             )}
           >
             <span>
               <FormattedMessage {...messages.columnPage} />
             </span>
-            <span className="text-end">
+            <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.columnKeywords} />
-            </span>
-            <span className="text-end">
+            </Text>
+            <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.columnEstimatedTraffic} />
-            </span>
+            </Text>
           </div>
           <div className="divide-y divide-border">
             {overview.topPages.map((row) => (
               <div key={row.page} className={PAGE_GRID}>
-                <span className="truncate font-mono text-sm">{row.page}</span>
-                <span className="text-end tabular-nums text-sm text-muted-foreground">
+                <Text tagName="span" lineClamp={1} font="mono" size="small">
+                  {row.page}
+                </Text>
+                <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
                   {intl.formatNumber(row.keywordCount)}
-                </span>
-                <span className="text-end tabular-nums text-sm text-muted-foreground">
+                </Text>
+                <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
                   {intl.formatNumber(row.etv, { maximumFractionDigits: 0 })}
-                </span>
+                </Text>
               </div>
             ))}
           </div>
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 });

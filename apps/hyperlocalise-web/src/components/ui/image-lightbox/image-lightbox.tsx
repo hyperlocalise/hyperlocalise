@@ -443,7 +443,6 @@ function ImageLightboxViewport({
               transform: `translate(${translate.x}px, ${translate.y}px) scale(${scale})`,
             }}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               ref={imageRef}
               src={imageUrl || undefined}

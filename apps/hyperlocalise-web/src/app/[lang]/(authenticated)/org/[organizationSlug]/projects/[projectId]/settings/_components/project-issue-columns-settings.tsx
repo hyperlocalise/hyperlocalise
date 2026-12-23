@@ -12,6 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
+import { LoadError } from "@/components/ui/load-error";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { createElement, type FormEvent, useMemo, useState } from "react";
 import {
   CaretDownIcon,
@@ -27,15 +30,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -57,7 +51,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { IssueColumnIcon } from "@/components/issue-column-icon/issue-column-icon";
 import { IssueColumnIconPicker } from "@/components/issue-column-icon/issue-column-icon-picker";
 import { TypographyP } from "@/components/ui/typography";
@@ -127,7 +120,7 @@ export function ProjectIssueColumnsSettings({
   const [optionsColumn, setOptionsColumn] = useState<IssueSheetColumn | null>(null);
   const [deleteColumn, setDeleteColumn] = useState<IssueSheetColumn | null>(null);
 
-  const columns = columnsQuery.data ?? [];
+  const columns = useMemo(() => columnsQuery.data ?? [], [columnsQuery.data]);
   const builtInColumns = useMemo(
     () => columns.filter((column) => isIssueSheetProtectedColumnKey(column.key)),
     [columns],
@@ -284,7 +277,7 @@ export function ProjectIssueColumnsSettings({
         key={column.id}
         className="flex flex-wrap items-center gap-2 border-b border-border py-3 last:border-b-0"
       >
-        <Box minWidth="0" flexSize="grow">
+        <Box display="flex" flexDirection="column" spacing="0.25u" minWidth="0" flexSize="grow">
           <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             {deletable ? (
               <IssueColumnIconPicker
@@ -317,7 +310,7 @@ export function ProjectIssueColumnsSettings({
               </Badge>
             ) : null}
           </Row>
-          <TypographyP className="mt-0.5" lineClamp={1} size="xsmall" tone="subtle">
+          <TypographyP lineClamp={1} size="xsmall" tone="subtle">
             {column.key}
           </TypographyP>
         </Box>
@@ -423,21 +416,25 @@ export function ProjectIssueColumnsSettings({
       ) : null}
 
       {columnsQuery.isError ? (
-        <TypographyP tone="critical" size="small">
-          <FormattedMessage {...messages.loadError} />
-        </TypographyP>
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.loadError} />}
+          onRetry={() => void columnsQuery.refetch()}
+        />
       ) : null}
 
       {columnsQuery.isSuccess ? (
         <Box display="grid" spacing="2.5u">
-          <div>
-            <TypographyP size="small" weight="medium" tone="content">
-              <FormattedMessage {...messages.systemTitle} />
-            </TypographyP>
-            <TypographyP className="mt-1" size="xsmall" tone="subtle">
-              <FormattedMessage {...messages.systemDescription} />
-            </TypographyP>
-            <div className="mt-2 grid gap-2">
+          <Rows spacing="1u">
+            <Rows spacing="0.5u">
+              <TypographyP size="small" weight="medium" tone="content">
+                <FormattedMessage {...messages.systemTitle} />
+              </TypographyP>
+              <TypographyP size="xsmall" tone="subtle">
+                <FormattedMessage {...messages.systemDescription} />
+              </TypographyP>
+            </Rows>
+            <Box display="grid" spacing="1u">
               {ISSUE_SHEET_SYSTEM_FIELD_DEFINITIONS.map((field) => (
                 <div
                   key={field.key}
@@ -451,17 +448,15 @@ export function ProjectIssueColumnsSettings({
                   </Badge>
                 </div>
               ))}
-            </div>
-          </div>
+            </Box>
+          </Rows>
 
-          <div>
+          <Rows spacing="0.5u">
             <TypographyP size="small" weight="medium" tone="content">
               <FormattedMessage {...messages.builtInTitle} />
             </TypographyP>
-            <div className="mt-1">
-              {builtInColumns.map((column) => renderColumnRow(column, builtInColumns))}
-            </div>
-          </div>
+            <div>{builtInColumns.map((column) => renderColumnRow(column, builtInColumns))}</div>
+          </Rows>
 
           <div>
             <TypographyP size="small" weight="medium" tone="content">
@@ -562,17 +557,13 @@ export function ProjectIssueColumnsSettings({
               <Input id="issue-column-options" name="options" />
             </Field>
             <DialogFooter>
-              <Button type="submit" disabled={createColumn.isPending}>
-                {createColumn.isPending ? (
-                  <Spinner data-icon="inline-start" />
-                ) : (
-                  <PlusIcon data-icon="inline-start" />
-                )}
-                {createColumn.isPending ? (
-                  <FormattedMessage {...messages.creating} />
-                ) : (
-                  <FormattedMessage {...messages.create} />
-                )}
+              <Button
+                type="submit"
+                pending={createColumn.isPending}
+                pendingLabel={<FormattedMessage {...messages.creating} />}
+              >
+                <PlusIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.create} />
               </Button>
             </DialogFooter>
           </form>
@@ -619,17 +610,13 @@ export function ProjectIssueColumnsSettings({
               />
             </Field>
             <DialogFooter>
-              <Button type="submit" disabled={patchColumn.isPending}>
-                {patchColumn.isPending ? (
-                  <Spinner data-icon="inline-start" />
-                ) : (
-                  <FloppyDiskIcon data-icon="inline-start" />
-                )}
-                {patchColumn.isPending ? (
-                  <FormattedMessage {...messages.saving} />
-                ) : (
-                  <FormattedMessage {...messages.save} />
-                )}
+              <Button
+                type="submit"
+                pending={patchColumn.isPending}
+                pendingLabel={<FormattedMessage {...messages.saving} />}
+              >
+                <FloppyDiskIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.save} />
               </Button>
             </DialogFooter>
           </form>
@@ -682,65 +669,43 @@ export function ProjectIssueColumnsSettings({
               />
             </Field>
             <DialogFooter>
-              <Button type="submit" disabled={patchColumn.isPending}>
-                {patchColumn.isPending ? (
-                  <Spinner data-icon="inline-start" />
-                ) : (
-                  <FloppyDiskIcon data-icon="inline-start" />
-                )}
-                {patchColumn.isPending ? (
-                  <FormattedMessage {...messages.saving} />
-                ) : (
-                  <FormattedMessage {...messages.save} />
-                )}
+              <Button
+                type="submit"
+                pending={patchColumn.isPending}
+                pendingLabel={<FormattedMessage {...messages.saving} />}
+              >
+                <FloppyDiskIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.save} />
               </Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
-      <AlertDialog
+      <ConfirmDialog
         open={deleteColumn !== null}
         onOpenChange={(open) => {
           if (!open) {
             setDeleteColumn(null);
           }
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.deleteTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleteColumn
-                ? intl.formatMessage(messages.deleteDescription, { label: deleteColumn.label })
-                : null}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={removeColumn.isPending}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={removeColumn.isPending || !deleteColumn}
-              onClick={() => {
-                if (deleteColumn) {
-                  removeColumn.mutate(deleteColumn.id);
-                }
-              }}
-            >
-              {removeColumn.isPending ? <Spinner /> : <TrashIcon />}
-              {removeColumn.isPending ? (
-                <FormattedMessage {...messages.deleting} />
-              ) : (
-                <FormattedMessage {...messages.delete} />
-              )}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...messages.deleteTitle} />}
+        description={
+          deleteColumn
+            ? intl.formatMessage(messages.deleteDescription, { label: deleteColumn.label })
+            : null
+        }
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.delete} />}
+        icon={TrashIcon}
+        destructive
+        pending={removeColumn.isPending}
+        onConfirm={() => {
+          if (deleteColumn) {
+            removeColumn.mutate(deleteColumn.id);
+          }
+        }}
+      />
     </Box>
   );
 }

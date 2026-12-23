@@ -12,20 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState } from "react";
 import { WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -38,7 +30,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -234,8 +226,15 @@ export function DistributionSettingsDialog({
               </Alert>
             ) : null}
 
-            <section
-              className="grid gap-2 rounded-lg border bg-muted/40 px-4 py-3"
+            <Box
+              tagName="section"
+              display="grid"
+              spacing="1u"
+              borderRadius="medium"
+              border="standard"
+              background="faint"
+              paddingX="2u"
+              paddingY="1.5u"
               aria-labelledby="distribution-published-heading"
             >
               <Row
@@ -293,7 +292,7 @@ export function DistributionSettingsDialog({
                   <FormattedMessage {...messages.notPublished} />
                 </TypographyP>
               )}
-            </section>
+            </Box>
 
             <Field className="gap-1.5">
               <FieldLabel htmlFor="cdn-distribution-settings-name">
@@ -361,10 +360,10 @@ export function DistributionSettingsDialog({
               ) : null}
             </Field>
 
-            <Field className="gap-1.5">
-              <FieldLabel>
+            <FieldSet className="gap-1.5">
+              <FieldLegend variant="label" className="mb-1.5">
                 <FormattedMessage {...tabMessages.filesLabel} />
-              </FieldLabel>
+              </FieldLegend>
               <Box display="grid" spacing="1u">
                 {branchFiles.length === 0 && missingFileIds.length === 0 ? (
                   <TypographyP size="small" tone="subtle">
@@ -408,12 +407,12 @@ export function DistributionSettingsDialog({
                   />
                 </FieldDescription>
               ) : null}
-            </Field>
+            </FieldSet>
 
-            <Field className="gap-1.5">
-              <FieldLabel>
+            <FieldSet className="gap-1.5">
+              <FieldLegend variant="label" className="mb-1.5">
                 <FormattedMessage {...tabMessages.localesLabel} />
-              </FieldLabel>
+              </FieldLegend>
               <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                 {localeOptions.map((locale) => (
                   <label key={locale} className="flex items-center gap-2 text-sm">
@@ -436,7 +435,7 @@ export function DistributionSettingsDialog({
                   />
                 </FieldDescription>
               ) : null}
-            </Field>
+            </FieldSet>
 
             <Field className="gap-1.5">
               <FieldLabel>
@@ -511,33 +510,19 @@ export function DistributionSettingsDialog({
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={isDiscardOpen} onOpenChange={setIsDiscardOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.discardTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.discardDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <FormattedMessage {...messages.keepEditing} />
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={() => {
-                setIsDiscardOpen(false);
-                onOpenChange(false);
-              }}
-            >
-              <FormattedMessage {...messages.discard} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={isDiscardOpen}
+        onOpenChange={setIsDiscardOpen}
+        title={<FormattedMessage {...messages.discardTitle} />}
+        description={<FormattedMessage {...messages.discardDescription} />}
+        cancelLabel={<FormattedMessage {...messages.keepEditing} />}
+        confirmLabel={<FormattedMessage {...messages.discard} />}
+        destructive
+        onConfirm={() => {
+          setIsDiscardOpen(false);
+          onOpenChange(false);
+        }}
+      />
     </>
   );
 }

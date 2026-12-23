@@ -17,9 +17,8 @@ import { useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { getModKeyLabel } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
 import { useIsMac } from "@/hooks/use-is-mac";
 import type {
   WorkspaceAutomationChangeGroup,
@@ -29,6 +28,7 @@ import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automa
 import type { UndoStep } from "@/lib/undo-stack/undo-stack";
 
 import { ShortcutHintAnchor } from "./automation-shortcut-hint";
+import { AUTOMATION_SHORTCUT_KEYS, getAutomationShortcutText } from "./automation-shortcut-keys";
 import { automationUndoMessages } from "./automation-undo.messages";
 
 export type AutomationUndoStep = UndoStep<
@@ -103,26 +103,13 @@ export function formatWorkspaceAutomationUndoText(
   return intl.formatMessage(message);
 }
 
-/** The keys of the undo and redo shortcuts, for tooltips and notices. */
+/** The keys of the undo and redo shortcuts as text, for menus and notices. */
 export function useShortcutLabels() {
   const isMac = useIsMac();
-  const mod = getModKeyLabel(isMac);
   return {
-    undoKeys: [mod, "Z"],
-    redoKeys: isMac ? [mod, "⇧", "Z"] : [mod, "Shift", "Z"],
-    undoText: isMac ? `${mod}Z` : `${mod}+Z`,
-    redoText: isMac ? `${mod}⇧Z` : `${mod}+Shift+Z`,
+    undoText: getAutomationShortcutText(isMac, "undo"),
+    redoText: getAutomationShortcutText(isMac, "redo"),
   };
-}
-
-export function ShortcutKeys({ keys }: { keys: string[] }) {
-  return (
-    <KbdGroup aria-hidden="true" className="ms-2">
-      {keys.map((key) => (
-        <Kbd key={key}>{key}</Kbd>
-      ))}
-    </KbdGroup>
-  );
 }
 
 /** Undo and redo buttons for the automation page's header, named after the step they apply. */
@@ -144,7 +131,6 @@ export function AutomationUndoRedoButtons({
   onRedo: () => void;
 }) {
   const intl = useIntl();
-  const { undoKeys, redoKeys } = useShortcutLabels();
 
   return (
     <>
@@ -157,6 +143,7 @@ export function AutomationUndoRedoButtons({
                 size="icon"
                 aria-label={intl.formatMessage(automationUndoMessages.undo)}
                 disabled={disabled || !canUndo}
+                focusableWhenDisabled
                 onClick={onUndo}
               >
                 <ArrowUUpLeftIcon />
@@ -165,7 +152,7 @@ export function AutomationUndoRedoButtons({
           />
           <TooltipContent side="bottom">
             {formatWorkspaceAutomationUndoText(intl, undoStep?.description, "undo")}
-            <ShortcutKeys keys={undoKeys} />
+            <Shortcut keys={AUTOMATION_SHORTCUT_KEYS.undo} aria-hidden />
           </TooltipContent>
         </Tooltip>
       </ShortcutHintAnchor>
@@ -178,6 +165,7 @@ export function AutomationUndoRedoButtons({
                 size="icon"
                 aria-label={intl.formatMessage(automationUndoMessages.redo)}
                 disabled={disabled || !canRedo}
+                focusableWhenDisabled
                 onClick={onRedo}
               >
                 <ArrowUUpRightIcon />
@@ -186,7 +174,7 @@ export function AutomationUndoRedoButtons({
           />
           <TooltipContent side="bottom">
             {formatWorkspaceAutomationUndoText(intl, redoStep?.description, "redo")}
-            <ShortcutKeys keys={redoKeys} />
+            <Shortcut keys={AUTOMATION_SHORTCUT_KEYS.redo} aria-hidden />
           </TooltipContent>
         </Tooltip>
       </ShortcutHintAnchor>

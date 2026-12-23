@@ -26,9 +26,11 @@ type Story = StoryObj<typeof meta>;
 export const Overview: Story = {
   render: () => (
     <div className="flex items-center gap-4 p-6">
+      <Spinner size="xs" />
+      <Spinner size="sm" />
       <Spinner />
-      <Spinner className="size-6" />
-      <Spinner className="size-8 text-primary" />
+      <Spinner size="lg" />
+      <Spinner size="lg" tone="subtle" />
     </div>
   ),
   play: async ({ canvas }) => {

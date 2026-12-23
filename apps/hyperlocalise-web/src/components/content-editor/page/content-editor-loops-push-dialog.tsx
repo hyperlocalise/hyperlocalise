@@ -17,6 +17,12 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
+import { LoadError } from "@/components/ui/load-error";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -27,7 +33,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -37,6 +42,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { SearchField } from "@/components/ui/search-field";
 
 import { allSelectedPushRowsHaveEligibleLocales } from "./content-editor-integration-toolbar-visibility";
 import { contentEditorLoopsPushButtonMessages as messages } from "./content-editor-loops-push-button.messages";
@@ -95,7 +101,7 @@ export function ContentEditorLoopsPushDialog({
     enabled: open && automationId.length > 0,
   });
 
-  const items = itemsQuery.data ?? [];
+  const items = useMemo(() => itemsQuery.data ?? [], [itemsQuery.data]);
   const visibleItems = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) {
@@ -152,24 +158,24 @@ export function ContentEditorLoopsPushDialog({
           <DialogDescription>
             <FormattedMessage {...messages.selectItemsDescription} />
           </DialogDescription>
-          <p className="text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">
+          <Text size="small" tone="subtle">
+            <Text tagName="span" weight="medium" tone="content" size="inherit">
               <FormattedMessage {...messages.pushPolicyLabel} />
-            </span>
+            </Text>
             {": "}
             <FormattedMessage
               {...(selectedAutomation?.overwriteWhenRemoteNewer
                 ? messages.pushPolicyOverwrite
                 : messages.pushPolicyKeepRemote)}
             />
-          </p>
+          </Text>
           <ContentEditorPushApproveHint />
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.translationsReminder} />
-          </p>
+          </Text>
         </DialogHeader>
         {candidates.length > 1 ? (
-          <div className="flex flex-col gap-2">
+          <Rows spacing="1u">
             <Label htmlFor="loops-push-automation">
               <FormattedMessage {...messages.automationLabel} />
             </Label>
@@ -192,16 +198,16 @@ export function ContentEditorLoopsPushDialog({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Rows>
         ) : null}
-        <div className="flex flex-col gap-1.5">
-          <Input
+        <Rows spacing="0.75u">
+          <SearchField
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onValueChange={setSearch}
             placeholder={intl.formatMessage(messages.searchItemsPlaceholder)}
-            aria-label={intl.formatMessage(messages.searchItemsLabel)}
+            label={intl.formatMessage(messages.searchItemsLabel)}
           />
-          <div className="flex items-center gap-1.5">
+          <Row spacing="0.75u" alignY="center">
             <Button
               type="button"
               variant="link"
@@ -229,18 +235,27 @@ export function ContentEditorLoopsPushDialog({
                 void itemsQuery.refetch();
               }}
             />
-          </div>
-        </div>
-        <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-border">
+          </Row>
+        </Rows>
+        <ScrollArea overscroll="contain" className="min-h-0 flex-1 rounded-lg border border-border">
           {itemsQuery.isLoading ? (
-            <div className="flex items-center justify-center gap-2 p-8 text-muted-foreground">
+            <Box
+              display="flex"
+              alignY="center"
+              alignX="center"
+              spacing="1u"
+              padding="4u"
+              textTone="subtle"
+            >
               <Spinner />
               <FormattedMessage {...messages.loadingItems} />
-            </div>
+            </Box>
           ) : itemsQuery.isError ? (
-            <p className="p-6 text-center text-sm text-destructive">
-              <FormattedMessage {...messages.loadItemsError} />
-            </p>
+            <LoadError
+              title={<FormattedMessage {...messages.loadItemsError} />}
+              onRetry={() => void itemsQuery.refetch()}
+              frame="none"
+            />
           ) : visibleItems.length === 0 ? (
             <p className="p-6 text-center text-sm text-muted-foreground">
               <FormattedMessage
@@ -260,7 +275,7 @@ export function ContentEditorLoopsPushDialog({
               ))}
             </div>
           )}
-        </div>
+        </ScrollArea>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
             <FormattedMessage {...messages.cancelItemSelection} />
@@ -279,13 +294,10 @@ export function ContentEditorLoopsPushDialog({
                 sourcePaths: selectedSourcePaths,
               });
             }}
-            disabled={!canConfirmPush || pending || itemsQuery.isLoading}
+            pending={pending}
+            disabled={!canConfirmPush || itemsQuery.isLoading}
           >
-            {pending ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <PaperPlaneRightIcon data-icon="inline-start" />
-            )}
+            <PaperPlaneRightIcon data-icon="inline-start" />
             <FormattedMessage
               {...messages.pushSelectedItems}
               values={{ count: selectedSourcePaths.length }}
@@ -309,15 +321,17 @@ function LoopsPushItemRow({
   onCheckedChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-muted/50">
+    <label className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-accent-muted">
       <Checkbox
-        className="mt-0.5"
+        align="text"
         checked={checked}
         disabled={disabled}
         onCheckedChange={(nextChecked) => onCheckedChange(nextChecked === true)}
       />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{item.name}</span>
+      <Box tagName="span" minWidth="0" flexSize="grow">
+        <Text tagName="span" display="block" lineClamp={1} weight="medium" size="inherit">
+          {item.name}
+        </Text>
         <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
           {item.sourcePath}
         </span>
@@ -328,7 +342,7 @@ function LoopsPushItemRow({
             {item.lastError ? ` · ${item.lastError}` : null}
           </span>
         ) : null}
-      </span>
+      </Box>
     </label>
   );
 }

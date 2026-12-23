@@ -575,8 +575,8 @@ describe("ContentEditorWorkspaceUiStore", () => {
     ui.openChromeDialog("import");
     expect(ui.chromeDialog).toBe("import");
 
-    ui.openChromeDialog("shortcuts");
-    expect(ui.chromeDialog).toBe("shortcuts");
+    ui.openChromeDialog("activity");
+    expect(ui.chromeDialog).toBe("activity");
 
     ui.closeChromeDialog();
     ui.openChromeDialog("export");

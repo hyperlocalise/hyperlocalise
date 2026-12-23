@@ -59,13 +59,12 @@ const meta = {
       { id: "key-2", key: "checkout.pay", sourceText: "Pay now" },
     ]),
     onMatch: fn(async () => undefined),
-    isMatching: false,
+    bulkRun: null,
     onDownload: fn(),
-    isDownloading: false,
+    downloadingCount: 0,
     onRename: fn(async () => true),
     isRenaming: false,
     onDelete: fn(async () => undefined),
-    isDeleting: false,
   },
 } satisfies Meta<typeof ProjectScreenshotsPageContentView>;
 

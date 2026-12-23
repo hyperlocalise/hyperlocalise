@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { CaretDownIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -26,9 +26,11 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
+import { SearchField } from "@/components/ui/search-field";
 import type { DictionaryWord, DictionaryWordSort } from "@/lib/spellcheck-dictionary/client";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
@@ -95,7 +97,8 @@ export function DictionaryWordsPanel({
   moveLocales: readonly string[];
   onBulkDelete: (wordIds: string[]) => Promise<void>;
   onBulkMove: (wordIds: string[], locale: string) => Promise<void>;
-  bulkPending: boolean;
+  /** The bulk action that is running, with how many words it covers. */
+  bulkPending: { action: "delete" | "move"; count: number } | null;
   hasMore: boolean;
   loadingMore: boolean;
   pageSize: number;
@@ -119,13 +122,18 @@ export function DictionaryWordsPanel({
   }
 
   async function runBulk(action: () => Promise<void>) {
-    await action();
+    try {
+      await action();
+    } catch {
+      // The toast has said why. The words stay selected to try again.
+      return;
+    }
     setSelected(new Set());
   }
 
   if (loading) {
     return (
-      <div className="overflow-hidden rounded-xl border border-border">
+      <Box overflow="hidden" borderRadius="panel" border="standard">
         <div className="border-b border-border bg-muted px-3.5 py-2.5">
           <Skeleton height={4} width={28} />
         </div>
@@ -136,16 +144,16 @@ export function DictionaryWordsPanel({
             </div>
           ))}
         </div>
-      </div>
+      </Box>
     );
   }
 
   if (localeTotal === 0 && !searching) {
     return (
       <div className="grid gap-1 rounded-xl border border-border bg-muted px-4 py-7 text-center">
-        <p className="text-sm font-semibold">
+        <Text size="small" weight="semibold">
           <FormattedMessage {...messages.emptyWords} values={{ locale }} />
-        </p>
+        </Text>
         {canEdit ? (
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.emptyWordsHelp} />
@@ -183,7 +191,18 @@ export function DictionaryWordsPanel({
 
   const footer =
     words.length > 0 && words.length < total ? (
-      <div className="flex flex-wrap items-center justify-center gap-3 border-t border-border px-3 py-2.5 text-xs text-muted-foreground">
+      <Box
+        display="flex"
+        flexWrap="wrap"
+        alignY="center"
+        alignX="center"
+        spacing="1.5u"
+        border="top"
+        paddingX="1.5u"
+        paddingY="1.25u"
+        textSize="xsmall"
+        textTone="subtle"
+      >
         {hasMore ? (
           <Button
             type="button"
@@ -202,12 +221,12 @@ export function DictionaryWordsPanel({
           {...messages.showing}
           values={{ shown: intl.formatNumber(words.length), total: intl.formatNumber(total) }}
         />
-      </div>
+      </Box>
     ) : null;
 
   if (!showTable) {
     return (
-      <div className="overflow-hidden rounded-xl border border-border">
+      <Box overflow="hidden" borderRadius="panel" border="standard">
         <p className="border-b border-border bg-muted px-3.5 py-2 text-sm font-semibold">
           <FormattedMessage {...messages.localeWordCount} values={{ count: localeTotal, locale }} />
         </p>
@@ -217,39 +236,46 @@ export function DictionaryWordsPanel({
               key={word.id}
               className="flex min-h-11 min-w-0 items-center justify-between gap-1 bg-background px-3 text-sm font-medium text-foreground"
             >
-              <span className="min-w-0 wrap-break-word">{entry(word)}</span>
+              <Text tagName="span" minWidth="0" breakBehavior="word" size="inherit">
+                {entry(word)}
+              </Text>
               {removeButton(word)}
             </li>
           ))}
         </ul>
         {footer}
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2.5">
-        <div className="relative min-w-48 flex-1">
-          <MagnifyingGlassIcon
-            aria-hidden
-            className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            type="search"
+    <Box overflow="hidden" borderRadius="panel" border="standard">
+      <Box
+        display="flex"
+        flexWrap="wrap"
+        alignY="center"
+        spacing="1u"
+        border="bottom"
+        paddingX="1.5u"
+        paddingY="1.25u"
+      >
+        <div className="min-w-48 flex-1">
+          <SearchField
+            pageSearch
             value={query}
-            aria-label={intl.formatMessage(messages.searchLabel)}
+            onValueChange={onQueryChange}
+            label={intl.formatMessage(messages.searchLabel)}
             placeholder={intl.formatMessage(messages.search, { count: localeTotal })}
-            onChange={(event) => onQueryChange(event.target.value)}
-            className="ps-8"
           />
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button type="button" variant="outline" />}>
-            <span className="text-muted-foreground">
+            <Text tagName="span" tone="subtle" size="inherit">
               <FormattedMessage {...messages.sortLabel} />
-            </span>
-            <span className="font-semibold">{intl.formatMessage(SORT_LABELS[sort])}</span>
+            </Text>
+            <Text tagName="span" weight="semibold" size="inherit">
+              {intl.formatMessage(SORT_LABELS[sort])}
+            </Text>
             <CaretDownIcon data-icon="inline-end" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
@@ -265,17 +291,18 @@ export function DictionaryWordsPanel({
             </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-        <span className="text-xs text-muted-foreground">
+        <Text tagName="span" size="xsmall" tone="subtle">
           {searching
             ? intl.formatMessage(messages.matchCount, { count: total })
             : intl.formatMessage(messages.localeWordCount, { count: localeTotal, locale })}
-        </span>
-      </div>
+        </Text>
+      </Box>
 
       {canEdit && selectedIds.length > 0 ? (
         <div className="flex flex-wrap items-center gap-2 border-b border-border bg-primary-muted px-3 py-1.5">
           <Checkbox
             checked={allShownSelected ? true : "indeterminate"}
+            disabled={bulkPending !== null}
             aria-label={intl.formatMessage(messages.selectAll)}
             onCheckedChange={(checked) =>
               setSelected(checked === true ? new Set(words.map((word) => word.id)) : new Set())
@@ -284,10 +311,23 @@ export function DictionaryWordsPanel({
           <span className="flex-1 text-sm font-semibold text-primary">
             <FormattedMessage {...messages.selectedCount} values={{ count: selectedIds.length }} />
           </span>
+          {bulkPending ? (
+            <OperationProgress
+              layout="inline"
+              label={
+                <FormattedMessage
+                  {...(bulkPending.action === "delete"
+                    ? messages.deletingWords
+                    : messages.movingWords)}
+                  values={{ count: bulkPending.count }}
+                />
+              }
+            />
+          ) : null}
           {moveLocales.length > 0 ? (
             <DropdownMenu>
               <DropdownMenuTrigger
-                disabled={bulkPending}
+                disabled={bulkPending !== null}
                 render={<Button type="button" size="sm" variant="outline" />}
               >
                 <FormattedMessage {...messages.moveToLocale} />
@@ -309,12 +349,18 @@ export function DictionaryWordsPanel({
             type="button"
             size="sm"
             variant="destructive"
-            disabled={bulkPending}
+            disabled={bulkPending !== null}
             onClick={() => void runBulk(() => onBulkDelete(selectedIds))}
           >
             <FormattedMessage {...messages.delete} />
           </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={bulkPending !== null}
+            onClick={() => setSelected(new Set())}
+          >
             <FormattedMessage {...messages.clear} />
           </Button>
         </div>
@@ -333,6 +379,7 @@ export function DictionaryWordsPanel({
                   {selectedIds.length === 0 ? (
                     <Checkbox
                       checked={false}
+                      disabled={bulkPending !== null}
                       aria-label={intl.formatMessage(messages.selectAll)}
                       onCheckedChange={(checked) =>
                         checked === true && setSelected(new Set(words.map((word) => word.id)))
@@ -372,6 +419,7 @@ export function DictionaryWordsPanel({
                     <td className="px-3 py-2">
                       <Checkbox
                         checked={isSelected}
+                        disabled={bulkPending !== null}
                         aria-label={intl.formatMessage(messages.selectWord, { word: word.word })}
                         onCheckedChange={(checked) => toggle(word.id, checked === true)}
                       />
@@ -379,7 +427,13 @@ export function DictionaryWordsPanel({
                   ) : null}
                   <td className="px-3 py-2 font-medium wrap-break-word">{entry(word)}</td>
                   <td className="hidden px-3 py-2 md:table-cell">
-                    <span className="inline-flex items-center gap-2 text-muted-foreground">
+                    <Box
+                      tagName="span"
+                      display="inline-flex"
+                      alignY="center"
+                      spacing="1u"
+                      textTone="subtle"
+                    >
                       <span
                         aria-hidden
                         className={cn(
@@ -390,7 +444,7 @@ export function DictionaryWordsPanel({
                         {identityInitials(imported ? "IM" : by)}
                       </span>
                       {by}
-                    </span>
+                    </Box>
                   </td>
                   <td className="hidden px-3 py-2 text-muted-foreground sm:table-cell">
                     {formatAdded(word.createdAt, now, intl)}
@@ -404,6 +458,6 @@ export function DictionaryWordsPanel({
       )}
 
       {footer}
-    </div>
+    </Box>
   );
 }

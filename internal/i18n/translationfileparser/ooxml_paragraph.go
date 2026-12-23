@@ -606,7 +606,8 @@ func marshalOOXMLPart(content []byte, root *ooxmlNode, paragraphs []*ooxmlParagr
 			continue
 		}
 		source := paragraph.spans().segment()
-		if !ooxmlHasLetter(source) || normalizeOOXMLText(value) == source {
+		// Placeholders are compared as they are: normalizing drops their delimiters.
+		if !ooxmlHasLetter(source) || value == source || normalizeOOXMLText(value) == source {
 			continue
 		}
 		paragraph := paragraph

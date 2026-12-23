@@ -215,7 +215,8 @@ type StringFocus = { segmentIds: readonly string[]; targetLocale: string; editin
 export class ContentEditorLiveSync {
   /** Who else is in the files this follows. */
   readonly presence = new ContentEditorPresenceStore();
-  private focus: (StringFocus & { field: object }) | null = null;
+  /** The fields the person is in, the latest last. An open image stays while they type elsewhere. */
+  private readonly fields = new Map<object, StringFocus>();
   private isFocusSent = false;
   private input: ContentEditorLiveSyncInput | null = null;
   private scopeKey = "";
@@ -315,7 +316,7 @@ export class ContentEditorLiveSync {
     this.stopEdits?.();
     this.stopEdits = undefined;
     this.stopWaiting();
-    this.focus = null;
+    this.fields.clear();
     this.clearFiles();
     clearTimeout(this.progressTimer);
     this.progressTimer = undefined;
@@ -379,15 +380,18 @@ export class ContentEditorLiveSync {
 
   /** The person is in the input for this string: any one of them, when it saves to several. */
   focusString(field: object, focus: StringFocus) {
-    this.focus = { ...focus, field };
+    this.fields.delete(field);
+    this.fields.set(field, focus);
     this.sendFocus();
   }
 
-  /** The person left that input. Does nothing once another input has the focus. */
+  /** The person left that input. They are then back on what is still open, if anything. */
   leaveString(field: object) {
-    if (this.focus?.field !== field) return;
-    this.focus = null;
-    this.sendFocus();
+    if (this.fields.delete(field)) this.sendFocus();
+  }
+
+  private get focus(): StringFocus | undefined {
+    return [...this.fields.values()].at(-1);
   }
 
   private sendFocus() {

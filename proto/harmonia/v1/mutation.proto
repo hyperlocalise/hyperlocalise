@@ -20,7 +20,8 @@ message Mutation {
   // Per-client counter (ClientInfo.client_id), increasing by one per
   // mutation.
   uint64 counter = 2;
-  // Version of the row the user edited, or 0 for a new row.
+  // Version of the row the user edited, or 0 for a new row. SaveTranslation, except for a group,
+  // and SetTranslationStatus are rejected with REJECT_REASON_CONFLICT when it is out of date.
   int64 base_version = 3;
   // Offline edits keep the scope they were made in, so the server can check
   // access for each one when the queue is replayed.
@@ -75,6 +76,8 @@ message SaveQaFailure {
   string category = 3;
 }
 
+// SetTranslationStatus carries no text, so any change to the translation since base_version
+// refuses it: nobody approves text they did not see.
 message SetTranslationStatus {
   string key_id = 1;
   string locale = 2;

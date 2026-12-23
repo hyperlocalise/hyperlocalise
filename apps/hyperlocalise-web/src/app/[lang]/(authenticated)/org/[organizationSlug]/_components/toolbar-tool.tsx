@@ -14,6 +14,7 @@
  */
 import type { ReactNode } from "react";
 
+import { Box } from "@/components/ui/layout/box";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 /** Round icon button for list toolbars (search, filter, display), on the right of the view pills. */
@@ -24,7 +25,9 @@ export const TOOLBAR_TOOL_CLASS =
 export function ToolbarTool({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Tooltip>
-      <TooltipTrigger render={<span className="inline-flex" />}>{children}</TooltipTrigger>
+      <TooltipTrigger render={<Box tagName="span" display="inline-flex" />}>
+        {children}
+      </TooltipTrigger>
       <TooltipContent side="bottom">{label}</TooltipContent>
     </Tooltip>
   );

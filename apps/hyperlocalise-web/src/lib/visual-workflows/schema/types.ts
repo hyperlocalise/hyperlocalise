@@ -14,6 +14,7 @@ import type { Edge, Node } from "@xyflow/react";
 import type { DifferentReviewer } from "@/lib/projects/jobs/different-reviewer";
 
 import type { LlmProvider } from "@/lib/database/types";
+import type { MachineTranslationChoice } from "@/lib/providers/shared/model-preferences";
 import type { EmailProviderSlug } from "@/lib/email/constants";
 import type { TranslationQaCheckType } from "@/lib/qa/types";
 
@@ -153,8 +154,14 @@ export type VisualArrayTransformOperation = "filter" | "map" | "reduce" | "find"
  * How Pick assignee chooses among the people of the matched rule: the first one listed, each in
  * turn across runs, or whoever has the fewest open jobs.
  */
-/** A model of a provider the workspace has its own key for, such as Anthropic's claude-sonnet-5. */
-export type VisualTranslationModel = { provider: LlmProvider; id: string };
+/**
+ * What a translate step runs with: a model of a provider the workspace has its own key for, such as
+ * Anthropic's claude-sonnet-5, or a machine translation engine. A model without a source is read as
+ * the workspace's own key, so an engine stores its source.
+ */
+export type VisualTranslationModel =
+  | { provider: LlmProvider; id: string }
+  | MachineTranslationChoice;
 
 export type VisualAssignmentStrategy = "first" | "round_robin" | "least_busy";
 

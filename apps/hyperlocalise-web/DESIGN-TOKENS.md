@@ -1,7 +1,7 @@
 # Design tokens
 
 > Status: **color is live** in `src/app/globals.css`: all six intents with their five slots,
-> the eight categories, the four elevation levels, and the palette in oklch. Tailwind's default colors are off, so only
+> the eight categories, the three elevation levels, and the palette in oklch. Tailwind's default colors are off, so only
 > the colors declared there become utilities. **Typography, radius, elevation, overlay layers and
 > motion are live** too: product code uses them, and `cn` merges their class names. The
 > `src/styles/` file split and the lint rules under Enforcement are still proposed.
@@ -46,18 +46,20 @@ and 900–1000 are text. Semantic tokens follow those roles.
 
 ### Surfaces
 
-| Token        | Use for                                                             | Light          | Dark            |
-| ------------ | ------------------------------------------------------------------- | -------------- | --------------- |
-| `background` | Page canvas                                                         | background-100 | background-100  |
-| `card`       | Containers raised from the page: cards, panels (= `surface-raised`) | background-100 | gray-100        |
-| `popover`    | Floating layers: menus, popovers, toasts (= `surface-floating`)     | background-100 | gray-200        |
-| `muted`      | Recessed areas: wells, table headers, code blocks, disabled fields  | ink at 5%      | gray-1000 at 5% |
-| `sidebar`    | App navigation                                                      | background-200 | gray-100        |
-| `overlay`    | Backdrop behind dialogs and sheets                                  | black at 50%   | black at 70%    |
+| Token         | Use for                                                             | Light          | Dark            |
+| ------------- | ------------------------------------------------------------------- | -------------- | --------------- |
+| `background`  | Page canvas                                                         | background-100 | background-100  |
+| `card`        | Containers raised from the page: cards, panels (= `surface-raised`) | background-100 | gray-100        |
+| `popover`     | Floating layers: menus, popovers, toasts                            | background-100 | gray-200        |
+| `muted`       | Recessed areas: wells, table headers, code blocks, disabled fields  | ink at 5%      | gray-1000 at 5% |
+| `muted-faint` | Quiet cards and wells that should barely lift off the page          | `muted` at 40% | `muted` at 40%  |
+| `sidebar`     | App navigation                                                      | background-200 | gray-100        |
+| `overlay`     | Backdrop behind dialogs and sheets                                  | black at 50%   | black at 70%    |
 
 `muted` is translucent, so it stands out by the same amount on the page, a card or a popover. When a
 muted element covers something that must not show through, such as a sticky header or a stacked
-avatar, use `bg-muted-opaque`. Don't make `muted` fainter with opacity like `bg-muted/40`.
+avatar, use `bg-muted-opaque`. For a quieter fill use `bg-muted-faint`. Don't make `muted` fainter with
+opacity like `bg-muted/40`: there is one faint shade, so quiet cards match everywhere.
 
 ### Text
 
@@ -73,14 +75,20 @@ Use those three levels only. Don't make text lighter with `opacity-*` or `text-f
 
 | Token                                | Use for                                                             | Light                      | Dark                       |
 | ------------------------------------ | ------------------------------------------------------------------- | -------------------------- | -------------------------- |
-| `accent` / `accent-foreground`       | Hover and selected fill: list rows, menu items, ghost buttons, tabs | gray-alpha-200 / gray-1000 | gray-alpha-200 / gray-1000 |
+| `accent` / `accent-foreground`       | Selected or open fill, and the highlighted item in a menu           | gray-alpha-200 / gray-1000 | gray-alpha-200 / gray-1000 |
 | `secondary` / `secondary-foreground` | Resting fill of secondary buttons and segmented controls            | gray-100 / gray-1000       | gray-100 / gray-1000       |
 | `border`                             | Dividers, card and table borders                                    | gray-alpha-400             | gray-alpha-400             |
+| `border-faint`                       | Quieter dividers and cards inside an area that already has a border | `border` at 60%            | `border` at 60%            |
 | `input`                              | Form field borders (`border-input`)                                 | gray-alpha-500             | gray-alpha-500             |
 | `ring`                               | Focus ring, and only the focus ring                                 | blue-900                   | blue-900                   |
-| `accent-muted`                       | Hover on controls whose selected or open state is `accent`          | gray-alpha-100             | gray-alpha-100             |
+| `accent-muted`                       | Hover on list rows, menu-like items and ghost buttons               | gray-alpha-100             | gray-alpha-100             |
 | `secondary-hover`                    | Hover on a `secondary` fill                                         | gray-100, 6% darker        | gray-100, 6% lighter       |
 | `skeleton`                           | Loading placeholders                                                | gray-200                   | gray-300                   |
+
+Every neutral hover is `hover:bg-accent-muted`. Don't write `hover:bg-muted/40` or `hover:bg-accent/50`: there is one hover
+shade, and it stays weaker than the `accent` of a selected row.
+
+Write the faint line as `border-border-faint` or `divide-border-faint`, not `border-border/60`.
 
 `border-input` is stronger than `border`, so a field does not look like a divider. It is still below the
 3:1 that WCAG 1.4.11 asks for: about 1.6:1 in light mode and 1.9:1 in dark mode. `bg-input/30` fills
@@ -276,29 +284,34 @@ Elevation is a background and a shadow used together. In light mode the backgrou
 white and the shadow does the work. In dark mode shadows barely show, so each level up gets a
 lighter background.
 
-| Level    | Use for                                    | Background            | Shadow            | Light bg       | Dark bg                    |
-| -------- | ------------------------------------------ | --------------------- | ----------------- | -------------- | -------------------------- |
-| Floating | Popovers, menus, selects, tooltips, toasts | `bg-surface-floating` | `shadow-floating` | background-100 | gray-200                   |
-| Raised   | Dialogs, sheets, toolbars, panels          | `bg-surface-raised`   | `shadow-raised`   | background-100 | gray-100                   |
-| Page     | The page itself, cards in the flow         | `bg-surface`          | `shadow-resting`  | background-100 | background-100             |
-| Sunken   | Editor canvas, empty space behind content  | `bg-surface-sunken`   | none              | background-200 | background-100, 35% darker |
+| Level    | Use for                                    | Background          | Shadow            | Light bg       | Dark bg        |
+| -------- | ------------------------------------------ | ------------------- | ----------------- | -------------- | -------------- |
+| Floating | Popovers, menus, selects, tooltips, toasts | `bg-popover`        | `shadow-floating` | background-100 | gray-200       |
+| Raised   | Dialogs, sheets, toolbars, panels          | `bg-surface-raised` | `shadow-raised`   | background-100 | gray-100       |
+| Page     | The page itself, cards in the flow         | `bg-surface`        | `shadow-resting`  | background-100 | background-100 |
 
 - `shadow-resting` is optional: use it for cards that can be picked up or clicked as a
   whole. Cards that only group content keep `border` and no shadow.
 - The shadcn names are aliases of these levels: `background` is `surface`, `card` is
-  `surface-raised`, `popover` is `surface-floating`. Use whichever reads better in the
+  `surface-raised`. Use whichever reads better in the
   component. The `bg-surface-*` names say how high it sits.
-- `accent` (hover and selected fill) is a translucent overlay (`gray-alpha-200`), so it shows
+- `accent` (selected fill) is a translucent overlay (`gray-alpha-200`), so it shows
   on every level.
 - Don't use `shadow-sm`, `shadow-lg`, `shadow-2xl` or arbitrary `shadow-[…rgba…]` values for
   elevation. A raised surface uses `shadow-raised`, a floating one `shadow-floating`.
 - A 1px or 3px outline is not elevation: use `ring-*` or `inset-ring-*`.
 
-## Overlay layers
+## Layers
 
-| Utility     | Value | Use for                                |
-| ----------- | ----- | -------------------------------------- |
-| `z-popover` | 50    | Floating content outside the top layer |
+| Utility     | Value | Use for                                                                   |
+| ----------- | ----- | ------------------------------------------------------------------------- |
+| `z-notice`  | 35    | Cards that report something from a corner: announcements, upload progress |
+| `z-docked`  | 40    | Bars fixed to the edge of the window: the app footer                      |
+| `z-panel`   | 45    | Panels opened over the page: the chat dock, and a side panel on phones    |
+| `z-popover` | 50    | Floating content outside the top layer                                    |
+
+Use a named layer for anything placed against the window. Inside one component, such as a sticky table
+header, `z-10` to `z-30` is fine. In a style that can't use a class, read `var(--layer-popover)`.
 
 Dialogs, sheets, menus, selects, tooltips, popovers, hover cards and toasts open in the browser's
 top layer, above every z-index. The one opened last is in front, and toasts stay above them all.
@@ -317,10 +330,12 @@ inherit the pinned palette.
 | `--duration-enter`    | 160ms                            | Elements entering                                       |
 | `--duration-feedback` | 150ms                            | Hover, press and selected states                        |
 | `--duration-move`     | 200ms                            | Things that change size or position: accordion, sidebar |
+| `--duration-progress` | 300ms                            | Progress bars, meters and rings filling up              |
 | `--ease-out-quint`    | `cubic-bezier(0.23, 1, 0.32, 1)` | The default curve for all of the above                  |
 
 Use `duration-enter` and `duration-exit` for overlay entry and exit. DropdownMenu (100ms) and Tooltip (125ms)
-stay faster on purpose, because people open them all day. Never use `ease-in`. With reduced motion, keep the opacity change and drop movement.
+stay faster on purpose, because people open them all day. Things that follow the pointer, such as a drag preview or zoom, may use
+75ms, and marketing pages may run longer. Never use `ease-in`. With reduced motion, keep the opacity change and drop movement.
 
 ## Spacing and layout
 

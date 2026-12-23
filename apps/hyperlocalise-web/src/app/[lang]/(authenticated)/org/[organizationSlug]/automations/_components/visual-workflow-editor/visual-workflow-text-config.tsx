@@ -18,6 +18,10 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Grid } from "@/components/ui/layout/grid";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -69,7 +73,7 @@ function MoveAndRemoveButtons({
 }) {
   const intl = useIntl();
   return (
-    <div className="flex justify-end gap-1">
+    <Row spacing="0.5u" alignX="end" width="auto">
       <Button
         type="button"
         variant="ghost"
@@ -100,7 +104,7 @@ function MoveAndRemoveButtons({
       >
         <TrashIcon className="size-4" />
       </Button>
-    </div>
+    </Row>
   );
 }
 
@@ -119,7 +123,7 @@ function MissingBehaviorFields({
 }) {
   const intl = useIntl();
   return (
-    <div className="grid gap-2">
+    <Box display="grid" spacing="1u">
       <Select
         value={behavior}
         onValueChange={(value) => {
@@ -151,7 +155,7 @@ function MissingBehaviorFields({
           onChange={(event) => onChange("fallback", event.target.value)}
         />
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -166,21 +170,21 @@ export function TextTemplateConfig({
 }) {
   const intl = useIntl();
   return (
-    <div className="grid gap-3">
-      <div className="grid gap-1.5">
+    <Box display="grid" spacing="1.5u">
+      <Box display="grid" spacing="0.75u">
         <Label htmlFor="vw-text-template">
           <FormattedMessage {...messages.textTemplateValue} />
         </Label>
         <Textarea
           id="vw-text-template"
           value={config.template}
-          placeholder="Hello, {{name}}!"
+          placeholder={intl.formatMessage(messages.templatePlaceholder, { token: "{{name}}" })}
           onChange={(event) => onChange({ ...config, template: event.target.value })}
         />
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.textTemplateHint} />
-        </p>
-      </div>
+        </Text>
+      </Box>
       <Label>
         <FormattedMessage {...messages.textPlaceholders} />
       </Label>
@@ -188,7 +192,14 @@ export function TextTemplateConfig({
         const portId = `value.${placeholder.id}`;
         const connected = connectedInput(portId);
         return (
-          <div key={placeholder.id} className="grid gap-2 rounded-md border border-border p-2">
+          <Box
+            key={placeholder.id}
+            display="grid"
+            spacing="1u"
+            borderRadius="standard"
+            border="standard"
+            padding="1u"
+          >
             <div className="grid grid-cols-[1fr_7rem] gap-2">
               <Input
                 aria-label={intl.formatMessage(messages.textPlaceholderName, { index: index + 1 })}
@@ -279,7 +290,7 @@ export function TextTemplateConfig({
                 })
               }
             />
-          </div>
+          </Box>
         );
       })}
       <Button
@@ -305,7 +316,7 @@ export function TextTemplateConfig({
         <PlusIcon className="size-4" />
         <FormattedMessage {...messages.addTextPlaceholder} />
       </Button>
-    </div>
+    </Box>
   );
 }
 
@@ -327,8 +338,8 @@ export function ConcatenateConfig({
       ),
     });
   return (
-    <div className="grid gap-3">
-      <div className="grid gap-1.5">
+    <Box display="grid" spacing="1.5u">
+      <Box display="grid" spacing="0.75u">
         <Label htmlFor="vw-concatenate-separator">
           <FormattedMessage {...messages.concatenateSeparator} />
         </Label>
@@ -337,7 +348,7 @@ export function ConcatenateConfig({
           value={config.separator}
           onChange={(event) => onChange({ ...config, separator: event.target.value })}
         />
-      </div>
+      </Box>
       <Label>
         <FormattedMessage {...messages.concatenateSegments} />
       </Label>
@@ -345,7 +356,14 @@ export function ConcatenateConfig({
         const connected =
           segment.kind === "input" ? connectedInput(`value.${segment.id}`) : undefined;
         return (
-          <div key={segment.id} className="grid gap-2 rounded-md border border-border p-2">
+          <Box
+            key={segment.id}
+            display="grid"
+            spacing="1u"
+            borderRadius="standard"
+            border="standard"
+            padding="1u"
+          >
             <Select
               value={segment.kind}
               onValueChange={(kind) => {
@@ -454,7 +472,11 @@ export function ConcatenateConfig({
               index={index}
               count={config.segments.length}
               canRemove={config.segments.length > 1}
-              label={segment.kind === "literal" ? `Literal ${index + 1}` : segment.name}
+              label={
+                segment.kind === "literal"
+                  ? intl.formatMessage(messages.literalSegment, { number: index + 1 })
+                  : segment.name
+              }
               onMove={(direction) => {
                 const segments = [...config.segments];
                 [segments[index], segments[index + direction]] = [
@@ -470,10 +492,10 @@ export function ConcatenateConfig({
                 })
               }
             />
-          </div>
+          </Box>
         );
       })}
-      <div className="grid grid-cols-2 gap-2">
+      <Grid columns={2} spacing="1u">
         <Button
           type="button"
           variant="outline"
@@ -516,7 +538,7 @@ export function ConcatenateConfig({
           <PlusIcon className="size-4" />
           <FormattedMessage {...messages.addConcatenateInput} />
         </Button>
-      </div>
-    </div>
+      </Grid>
+    </Box>
   );
 }

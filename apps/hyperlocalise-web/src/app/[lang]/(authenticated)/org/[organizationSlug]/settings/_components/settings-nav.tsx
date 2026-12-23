@@ -14,21 +14,6 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  ArticleIcon,
-  ClockIcon,
-  CreditCardIcon,
-  FlaskIcon,
-  FolderIcon,
-  GlobeIcon,
-  KeyIcon,
-  PlugIcon,
-  ShareNetworkIcon,
-  SlidersHorizontalIcon,
-  SparkleIcon,
-  UserIcon,
-  UsersIcon,
-} from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { OrganizationCapability } from "@/api/auth/policy";
@@ -41,51 +26,13 @@ import {
   filterVisibleSettingsNavGroups,
   resolveActiveSettingsNavItem,
   settingsNavGroups,
-  type SettingsNavGroupId,
-  type SettingsNavItemId,
 } from "./settings-nav-config";
+import {
+  settingsGroupMessages,
+  settingsItemIcons,
+  settingsItemMessages,
+} from "./settings-nav-items";
 import { settingsNavMessages as messages } from "./settings-nav.messages";
-
-const groupMessages = {
-  personal: messages.personalGroup,
-  workspace: messages.workspaceGroup,
-  "integrations-features": messages.integrationsFeaturesGroup,
-  developer: messages.developerGroup,
-} as const satisfies Record<SettingsNavGroupId, typeof messages.workspaceGroup>;
-
-const itemIcons = {
-  account: UserIcon,
-  preferences: SlidersHorizontalIcon,
-  general: ClockIcon,
-  members: UsersIcon,
-  "project-templates": FolderIcon,
-  "job-templates": ArticleIcon,
-  billing: CreditCardIcon,
-  "activity-logs": ClockIcon,
-  integrations: PlugIcon,
-  "ai-engine": SparkleIcon,
-  domains: GlobeIcon,
-  hyperlab: FlaskIcon,
-  "api-keys": KeyIcon,
-  webhooks: ShareNetworkIcon,
-} satisfies Record<SettingsNavItemId, typeof UserIcon>;
-
-const itemMessages = {
-  general: messages.general,
-  "project-templates": messages.projectTemplates,
-  "job-templates": messages.jobTemplates,
-  members: messages.members,
-  integrations: messages.integrations,
-  "ai-engine": messages.aiEngine,
-  domains: messages.domains,
-  hyperlab: messages.hyperlab,
-  billing: messages.billing,
-  "activity-logs": messages.activityLogs,
-  account: messages.account,
-  preferences: messages.preferences,
-  "api-keys": messages.apiKeys,
-  webhooks: messages.webhooks,
-} as const satisfies Record<SettingsNavItemId, typeof messages.general>;
 
 export function SettingsNav({
   organizationSlug,
@@ -115,12 +62,12 @@ export function SettingsNav({
         {visibleGroups.map((group) => (
           <Rows key={group.id} spacing="0.25u">
             <span className="px-2.5 pb-1 text-sm font-medium text-sidebar-muted-foreground">
-              <FormattedMessage {...groupMessages[group.id]} />
+              <FormattedMessage {...settingsGroupMessages[group.id]} />
             </span>
             {group.items.map((item) => {
               const href = buildSettingsItemHref(organizationSlug, item.href);
               const isActive = item.id === activeItem;
-              const Icon = itemIcons[item.id];
+              const Icon = settingsItemIcons[item.id];
 
               return (
                 <Link
@@ -135,7 +82,7 @@ export function SettingsNav({
                   )}
                 >
                   <Icon className="size-5 shrink-0" aria-hidden="true" />
-                  <FormattedMessage {...itemMessages[item.id]} />
+                  <FormattedMessage {...settingsItemMessages[item.id]} />
                 </Link>
               );
             })}

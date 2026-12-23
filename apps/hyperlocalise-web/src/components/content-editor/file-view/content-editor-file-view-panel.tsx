@@ -49,6 +49,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
+import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Row } from "@/components/ui/layout/row";
@@ -57,6 +58,7 @@ import { Title } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
 
+import { ContentEditorPresenceRowAvatars } from "@/components/content-editor/presence/content-editor-presence-avatars";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { ContentEditorWorkspaceUiStore } from "@/components/content-editor/workspace/store/content-editor-workspace-ui-store";
@@ -105,7 +107,7 @@ const ContentEditorOfficeFileViewerPane = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex min-h-56 items-center justify-center border border-dashed border-border">
-        <Spinner className="size-5 text-muted-foreground" />
+        <Spinner size="lg" tone="subtle" />
       </div>
     ),
   },
@@ -120,7 +122,7 @@ const ContentEditorPdfFileViewerPane = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex min-h-56 items-center justify-center border border-dashed border-border">
-        <Spinner className="size-5 text-muted-foreground" />
+        <Spinner size="lg" tone="subtle" />
       </div>
     ),
   },
@@ -148,6 +150,7 @@ function useFileViewUiStore() {
 
 export const ContentEditorFileViewPanel = observer(function ContentEditorFileViewPanel({
   segment,
+  selectedSegmentId = segment.id,
   viewerId,
   filename,
   canEdit = true,
@@ -173,6 +176,8 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   onDocumentBlockClick,
 }: {
   segment: ContentEditorSegment;
+  /** The selected string, when `segment` stands for the whole document. */
+  selectedSegmentId?: string;
   viewerId: ContentEditorFileViewerId | null;
   filename?: string;
   canEdit?: boolean;
@@ -355,7 +360,14 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   return (
     <div className={cn("flex h-full min-h-0 flex-col bg-background", className)}>
       <FileViewHeader>
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-3">
+        <Box
+          display="flex"
+          width="full"
+          minWidth="0"
+          flexWrap="wrap"
+          alignY="center"
+          spacing="1.5u"
+        >
           {onPrevious || onNext ? (
             <Column width="content">
               <Row spacing="1u" alignY="center">
@@ -395,11 +407,15 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
               {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
               {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
               {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
+              <ContentEditorPresenceRowAvatars
+                segmentId={selectedSegmentId}
+                targetLocale={segment.targetLocale}
+              />
             </Row>
           </Column>
 
           <div className="max-w-full">
-            <div className="flex flex-wrap items-center gap-2">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <Button
                 type="button"
                 variant="outline"
@@ -468,6 +484,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                 <Button
                   variant="default"
                   size="xs"
+                  pending={isApproving}
                   disabled={
                     !canTriggerApprove ||
                     (isDocumentViewer && documentReviewBlocked) ||
@@ -476,13 +493,12 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                   }
                   onClick={onApprove}
                 >
-                  {isApproving ? <Spinner className="size-3 text-primary-foreground" /> : null}
                   {resolvedPrimaryActionLabel}
                 </Button>
               ) : null}
-            </div>
+            </Row>
           </div>
-        </div>
+        </Box>
       </FileViewHeader>
 
       <ContentEditorPanelErrorBoundary
@@ -564,7 +580,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
         ) : isPdfViewer && officeSegments ? (
           <FileViewWorkspace>
             <FileViewWorkspaceContent layout="split">
-              <div className="flex min-h-0 flex-1 flex-col">
+              <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
                 <Columns
                   spacing="3u"
                   height="full"
@@ -608,13 +624,13 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                     </FileViewPaneColumn>
                   </Column>
                 </Columns>
-              </div>
+              </Box>
             </FileViewWorkspaceContent>
           </FileViewWorkspace>
         ) : officeKind && officeSegments ? (
           <FileViewWorkspace>
             <FileViewWorkspaceContent layout="split">
-              <div className="flex min-h-0 flex-1 flex-col">
+              <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
                 <Columns
                   spacing="3u"
                   height="full"
@@ -661,7 +677,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                     </FileViewPaneColumn>
                   </Column>
                 </Columns>
-              </div>
+              </Box>
             </FileViewWorkspaceContent>
           </FileViewWorkspace>
         ) : (
@@ -669,7 +685,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             <FileViewWorkspaceContent
               layout={sourcePaneVisible ? "split" : officeKind ? "wide" : "single"}
             >
-              <div className="flex min-h-0 flex-1 flex-col">
+              <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
                 <Columns
                   spacing="3u"
                   height="full"
@@ -714,7 +730,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                     </FileViewPaneColumn>
                   </Column>
                 </Columns>
-              </div>
+              </Box>
             </FileViewWorkspaceContent>
           </FileViewWorkspace>
         )}

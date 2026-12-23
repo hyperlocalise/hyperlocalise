@@ -12,11 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
 import { ProviderLogo } from "@/components/model-picker/provider-logo";
 import { formatModelName } from "@/lib/models/format-model-name";
-import { modelChoiceSchema } from "@/lib/providers/shared/model-preferences";
-import { llmProviderContentEditoralog as catalog } from "@/lib/providers/shared/catalog";
+import { choiceProviderLabel } from "@/lib/providers/shared/model-preferences";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -33,6 +33,10 @@ import {
   ArrowCounterClockwiseIcon,
   ArrowUUpLeftIcon,
   StopCircleIcon,
+  CubeIcon,
+  LinkIcon,
+  PlugsIcon,
+  UsersIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -65,19 +69,18 @@ import {
   canOpenJobContentEditor,
 } from "@/lib/projects/job-content-editor-routing";
 import {
+  isAgentAssignedJob,
   readJobFailureDetails,
   shouldShowJobFailureDetails,
 } from "@/lib/projects/jobs/job-failure-details";
 
+import { getJobDisplayStatusMessage } from "../../../../../jobs/_components/jobs-page-view.messages";
 import { getProviderPayloadString } from "../../../../../jobs/_components/provider-crowdin-job-display";
 import { buildJobDetailHref } from "../../../../../jobs/_components/jobs-view-helpers";
 
 import { isJobStatusActive } from "./build-job-activity";
-import {
-  hasJobActivityFeed,
-  JOB_ACTIVITY_POLL_INTERVAL_MS,
-  JobActivitySection,
-} from "./job-activity-section";
+import { hasJobActivityFeed, JobActivitySection } from "./job-activity-section";
+import { JobAgentStatusPanel } from "./job-agent-status-panel";
 import { NativeJobOwnerField, TeamTaskHandOutField } from "./job-detail-assignee-field";
 import { JobDetailEditableTitle } from "./job-detail-editable-title";
 import {
@@ -100,9 +103,13 @@ import {
 import { reportsQueryKey } from "@/components/reports/reports-queries";
 import { isWaitingTask, taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import { readJobTargetLocales } from "@/lib/projects/jobs/job-target-locales";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { JOB_ACTIVITY_POLL_INTERVAL_MS, useJobActivity } from "./use-job-activity";
 import { JobOpenQueriesNotice } from "./job-open-queries-notice";
 import { TaskAudienceDialog } from "./task-audience-dialog";
 import { nativeJobDetailContentMessages as messages } from "./native-job-detail-content.messages";
+import { readJobModel } from "./job-model";
 import {
   canCancelJob,
   canMarkJobFailed,
@@ -466,6 +473,9 @@ export function NativeJobDetailContent({
 
   const job = jobQuery.data;
   const layout = job ? jobDetailTaskLayoutFromRecord(job, intl) : null;
+  const hasActivity = Boolean(job && !taskOwnerOnly && hasJobActivityFeed(job));
+  const activity = useJobActivity({ organizationSlug, job: job && hasActivity ? job : null });
+  const showStatusPanel = Boolean(job && hasActivity && isAgentAssignedJob(job));
   const claimTask = useMutation({
     mutationFn: async (action: "claim" | "release") => {
       try {
@@ -671,9 +681,17 @@ export function NativeJobDetailContent({
           ...editableProperties,
           {
             id: "audience",
+            icon: UsersIcon,
             label: intl.formatMessage(messages.taskAudienceLabel),
             value: (
-              <span className="flex flex-wrap items-center gap-2">
+              <Row
+                tagName="span"
+                spacing="1u"
+                alignY="center"
+                wrap="wrap"
+                constrainChildren={false}
+                width="auto"
+              >
                 <span>{audienceText ?? intl.formatMessage(messages.taskAudienceOnePerson)}</span>
                 {canEditAudience ? (
                   <Button
@@ -685,37 +703,34 @@ export function NativeJobDetailContent({
                     <FormattedMessage {...messages.editTaskAudience} />
                   </Button>
                 ) : null}
-              </span>
+              </Row>
             ),
           },
         ]
       : editableProperties;
-  const metadata = (job?.inputPayload as { metadata?: Record<string, unknown> } | null)?.metadata;
-  const chosen = modelChoiceSchema.safeParse({
-    source: metadata?.modelSource,
-    provider: metadata?.modelProvider,
-    id: metadata?.modelId,
-  });
-  const modelProperties = chosen.success
+  const model = job ? readJobModel(job) : null;
+  const modelProperties = model
     ? [
         {
           id: "model",
+          icon: CubeIcon,
           label: intl.formatMessage(modelMessages.model),
           value: (
-            <span className="inline-flex items-center gap-2">
-              <ProviderLogo provider={chosen.data.provider} />
-              {formatModelName(chosen.data.id)}
-            </span>
+            <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
+              <ProviderLogo provider={model.provider} />
+              {formatModelName(model.id)}
+            </Box>
           ),
         },
         {
           id: "connection",
+          icon: PlugsIcon,
           label: intl.formatMessage(modelMessages.connection),
           value:
-            chosen.data.source === "managed"
+            model.source === "managed"
               ? intl.formatMessage(modelMessages.managed)
               : intl.formatMessage(modelMessages.ownHeading, {
-                  provider: catalog[chosen.data.provider].label,
+                  provider: choiceProviderLabel(model.provider),
                 }),
         },
       ]
@@ -737,6 +752,7 @@ export function NativeJobDetailContent({
           ...withAudience,
           {
             id: "comes-after",
+            icon: LinkIcon,
             label: intl.formatMessage(jobComesAfterFieldMessages.label),
             value: (
               <JobComesAfterField
@@ -781,15 +797,13 @@ export function NativeJobDetailContent({
     <Button
       size="sm"
       variant={isFailed ? "default" : "outline"}
+      pending={retryJob.isPending}
+      pendingLabel={<FormattedMessage {...messages.retrying} />}
       disabled={jobActionPending}
       onClick={() => retryJob.mutate()}
     >
-      <ArrowClockwiseIcon />
-      {retryJob.isPending ? (
-        <FormattedMessage {...messages.retrying} />
-      ) : (
-        <FormattedMessage {...messages.retryJob} />
-      )}
+      <ArrowClockwiseIcon data-icon="inline-start" />
+      <FormattedMessage {...messages.retryJob} />
     </Button>
   );
 
@@ -809,7 +823,6 @@ export function NativeJobDetailContent({
     <>
       {job.externalUrl ? (
         <Button
-          nativeButton={false}
           render={
             <a href={job.externalUrl} target="_blank" rel="noreferrer noopener">
               <ArrowSquareOutIcon />
@@ -876,7 +889,6 @@ export function NativeJobDetailContent({
         <Button
           size="sm"
           variant={(isFailed && showRetry) || job.claimableByMe ? "outline" : "default"}
-          nativeButton={false}
           render={<Link href={contentEditorHref} />}
         >
           <ListBulletsIcon />
@@ -935,7 +947,22 @@ export function NativeJobDetailContent({
           />
         }
         metrics={layout?.metrics ?? []}
-        properties={[...properties, ...modelProperties]}
+        // The panel says these two, so they are not repeated under it.
+        properties={[...properties, ...modelProperties].filter(
+          (property) =>
+            !showStatusPanel || (property.id !== "status" && property.id !== "progress"),
+        )}
+        statusPanel={
+          job && showStatusPanel ? (
+            <JobAgentStatusPanel
+              jobStatus={job.status}
+              jobStatusLabel={intl.formatMessage(getJobDisplayStatusMessage(job))}
+              targetLocales={readJobTargetLocales(job.inputPayload)}
+              laterOpenJobCount={laterOpenJobCount}
+              activity={activity}
+            />
+          ) : undefined
+        }
         secondaryProperties={layout?.secondaryProperties ?? []}
         headerActions={headerActions}
         isLoading={jobQuery.isLoading || taskNoLongerOpen}
@@ -990,7 +1017,7 @@ export function NativeJobDetailContent({
         renderExtraMain={
           showFailureNotice ||
           openQueryLocales.length > 0 ||
-          (job && (isProviderBackedJob(job) || (!taskOwnerOnly && hasJobActivityFeed(job))))
+          (job && (isProviderBackedJob(job) || hasActivity))
             ? () => (
                 <>
                   {openQueryLocales.length > 0 ? (
@@ -1000,11 +1027,12 @@ export function NativeJobDetailContent({
                       targetLocales={openQueryLocales}
                     />
                   ) : null}
-                  {job && !taskOwnerOnly && hasJobActivityFeed(job) ? (
+                  {job && hasActivity ? (
                     <JobActivitySection
                       organizationSlug={organizationSlug}
                       projectId={projectId}
                       job={job}
+                      activity={activity}
                       failureNotice={failureNotice}
                     />
                   ) : failureNotice ? (
@@ -1026,42 +1054,18 @@ export function NativeJobDetailContent({
         }
       />
 
-      <AlertDialog
+      <ConfirmDialog
         open={markFailedDialogOpen}
-        onOpenChange={(open) => {
-          if (!markJobFailed.isPending) {
-            setMarkFailedDialogOpen(open);
-          }
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.markFailedTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.markFailedDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={markJobFailed.isPending}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={markJobFailed.isPending}
-              onClick={() => markJobFailed.mutate()}
-            >
-              <StopCircleIcon />
-              {markJobFailed.isPending ? (
-                <FormattedMessage {...messages.marking} />
-              ) : (
-                <FormattedMessage {...messages.markFailedConfirm} />
-              )}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onOpenChange={setMarkFailedDialogOpen}
+        title={<FormattedMessage {...messages.markFailedTitle} />}
+        description={<FormattedMessage {...messages.markFailedDescription} />}
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.markFailedConfirm} />}
+        icon={StopCircleIcon}
+        destructive
+        pending={markJobFailed.isPending}
+        onConfirm={() => markJobFailed.mutate()}
+      />
 
       {job && audienceDialogOpen ? (
         <TaskAudienceDialog
@@ -1128,7 +1132,8 @@ export function NativeJobDetailContent({
             </AlertDialogCancel>
             {untranslatedBlockingCount === null || canMarkAnyTaskDone ? (
               <Button
-                disabled={markTaskDone.isPending}
+                pending={markTaskDone.isPending}
+                pendingLabel={<FormattedMessage {...messages.markingTaskDone} />}
                 onClick={() =>
                   markTaskDone.mutate({
                     acknowledgeOpenQueries: openQueriesBlockingCount !== null,
@@ -1139,9 +1144,7 @@ export function NativeJobDetailContent({
                 }
               >
                 <CheckIcon data-icon="inline-start" />
-                {markTaskDone.isPending ? (
-                  <FormattedMessage {...messages.markingTaskDone} />
-                ) : untranslatedBlockingCount !== null ? (
+                {untranslatedBlockingCount !== null ? (
                   <FormattedMessage {...messages.completeTaskAnyway} />
                 ) : openQueriesBlockingCount !== null ? (
                   <FormattedMessage {...messages.markTaskDoneAnyway} />
@@ -1154,38 +1157,17 @@ export function NativeJobDetailContent({
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog
+      <ConfirmDialog
         open={reopenDialogOpen}
-        onOpenChange={(open) => {
-          if (!reopenTask.isPending) {
-            setReopenDialogOpen(open);
-          }
-        }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.reopenTaskTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.reopenTaskDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={reopenTask.isPending}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <Button disabled={reopenTask.isPending} onClick={() => reopenTask.mutate()}>
-              <ArrowCounterClockwiseIcon data-icon="inline-start" />
-              {reopenTask.isPending ? (
-                <FormattedMessage {...messages.reopeningTask} />
-              ) : (
-                <FormattedMessage {...messages.reopenTask} />
-              )}
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        onOpenChange={setReopenDialogOpen}
+        title={<FormattedMessage {...messages.reopenTaskTitle} />}
+        description={<FormattedMessage {...messages.reopenTaskDescription} />}
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.reopenTask} />}
+        icon={ArrowCounterClockwiseIcon}
+        pending={reopenTask.isPending}
+        onConfirm={() => reopenTask.mutate()}
+      />
 
       <AlertDialog
         open={cancelDialogOpen}
@@ -1226,29 +1208,23 @@ export function NativeJobDetailContent({
                 </Button>
                 <Button
                   variant="destructive"
-                  disabled={cancelJob.isPending}
+                  pending={cancelJob.isPending}
+                  pendingLabel={<FormattedMessage {...messages.cancelling} />}
                   onClick={() => cancelJob.mutate({ cascade: true })}
                 >
                   <XCircleIcon data-icon="inline-start" />
-                  {cancelJob.isPending ? (
-                    <FormattedMessage {...messages.cancelling} />
-                  ) : (
-                    <FormattedMessage {...messages.cancelWithLaterSteps} />
-                  )}
+                  <FormattedMessage {...messages.cancelWithLaterSteps} />
                 </Button>
               </>
             ) : (
               <Button
                 variant="destructive"
-                disabled={cancelJob.isPending}
+                pending={cancelJob.isPending}
+                pendingLabel={<FormattedMessage {...messages.cancelling} />}
                 onClick={() => cancelJob.mutate({ cascade: false })}
               >
                 <XCircleIcon data-icon="inline-start" />
-                {cancelJob.isPending ? (
-                  <FormattedMessage {...messages.cancelling} />
-                ) : (
-                  <FormattedMessage {...messages.cancelJob} />
-                )}
+                <FormattedMessage {...messages.cancelJob} />
               </Button>
             )}
           </AlertDialogFooter>

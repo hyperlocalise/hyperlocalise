@@ -108,8 +108,8 @@ export function getLocalisationAuditPageCopy(locale: string) {
         }),
         body: intl.formatMessage({
           defaultMessage:
-            "Can people and search engines find the right version of each page — hreflang, routing, sitemaps?",
-          id: "SYIZFG7njP",
+            "Can people and search engines find the right version of each page (hreflang, routing, sitemaps)?",
+          id: "tfSl4gW2uH",
           description:
             "Body of the technical dimension on the localisation audit landing page methodology",
         }),
@@ -448,8 +448,8 @@ export function getLocalisationAuditResultCopy(locale: string) {
     }),
     runningBody: intl.formatMessage({
       defaultMessage:
-        "Sampling pages and checking technical and linguistic signals. Safe to leave this tab — progress is saved.",
-      id: "Chmxs2/LX8",
+        "Sampling pages and checking technical and linguistic signals. Safe to leave this tab. Progress is saved.",
+      id: "Ukx30AaLUm",
       description: "Body shown while a public localisation audit is in progress",
     }),
     expectedDuration: intl.formatMessage({
@@ -554,8 +554,8 @@ export function getLocalisationAuditResultCopy(locale: string) {
     }),
     staleBody: intl.formatMessage({
       defaultMessage:
-        "No progress for a while. You can safely retry — we will reclaim the stalled run and start a fresh attempt.",
-      id: "K3Hic0nQfc",
+        "No progress for a while. You can safely retry. We will reclaim the stalled run and start a fresh attempt.",
+      id: "VCPrQ/ZpTE",
       description: "Body when a public localisation audit appears stalled",
     }),
     failedTitle: intl.formatMessage({
@@ -710,8 +710,8 @@ export function getLocalisationAuditResultCopy(locale: string) {
     }),
     unlockBody: intl.formatMessage({
       defaultMessage:
-        "We'll email a short summary — score, top fixes, and a link back to this report — so it's easy to forward.",
-      id: "NDXmA1pbVL",
+        "We'll email a short summary (score, top fixes, and a link back to this report) so it's easy to forward.",
+      id: "o1fn0NwoPk",
       description: "Body for the email-summary form on a localisation audit result",
     }),
     shareCopyLink: intl.formatMessage({
@@ -1035,8 +1035,8 @@ export function getLocalisationAuditResultCopy(locale: string) {
       intl.formatMessage(
         {
           defaultMessage:
-            "Sampled {count} pages across technical, linguistic, contextual, and visual localisation credits.",
-          id: "RQHyujQ0I4",
+            "Sampled {count, plural, one {# page} other {# pages}} across technical, linguistic, contextual, and visual localisation credits.",
+          id: "+q6nuK8XRf",
           description: "Summary of how many pages a localisation audit sampled",
         },
         values,

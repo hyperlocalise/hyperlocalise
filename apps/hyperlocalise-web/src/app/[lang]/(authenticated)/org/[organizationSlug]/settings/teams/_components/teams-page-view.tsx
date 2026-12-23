@@ -47,12 +47,15 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { EmptyScene } from "@/components/ui/empty-scene";
 import { Text } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
 import { WorkspacePeopleNav } from "../../../_components/workspace-people-nav";
-import { PageHeader, WorkspacePageShell } from "../../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../../_components/workspace-resource-shared";
 
 import { TeamDialog } from "./team-dialog";
 import type { TeamSummaryRow } from "./teams-api";
@@ -138,7 +141,7 @@ function TeamRowActions({
             type="button"
             variant="quiet"
             size="icon-sm"
-            className="hover:bg-accent"
+            className="hover:bg-accent-muted"
             aria-label={intl.formatMessage(teamsPageViewMessages.actionsForTeam, {
               teamName: team.name,
             })}
@@ -254,37 +257,40 @@ export function TeamsPageView({
             <FormattedMessage {...teamsPageViewMessages.loading} />
           </Text>
         ) : error ? (
-          <Box paddingY="4u">
+          <Box display="flex" flexDirection="column" spacing="0.5u" paddingY="4u">
             <Text tone="critical" size="small" weight="medium">
               <FormattedMessage {...teamsPageViewMessages.loadFailed} />
             </Text>
-            <Text className="mt-1" size="xsmall" tone="subtle">
+            <Text size="xsmall" tone="subtle">
               {error instanceof Error
                 ? error.message
                 : intl.formatMessage(teamsPageViewMessages.loadFailedFallback)}
             </Text>
           </Box>
         ) : pageState.teams.length === 0 ? (
-          <div className="py-10">
-            <Text size="small" weight="medium" tone="content">
-              <FormattedMessage {...teamsPageViewMessages.emptyTitle} />
-            </Text>
-            <Text className="mt-2 max-w-xl leading-6" size="small" tone="subtle">
-              <FormattedMessage
-                {...teamsPageViewMessages.emptyDescription}
-                values={{
-                  members: (chunks) => (
-                    <OrgNavLink
-                      href={`/org/${organizationSlug}/settings/members`}
-                      className="font-medium text-subtle-foreground underline-offset-4 hover:text-foreground hover:underline"
-                    >
-                      {chunks}
-                    </OrgNavLink>
-                  ),
-                }}
-              />
-            </Text>
-          </div>
+          <Empty frame="dashed">
+            <EmptyHeader>
+              <EmptyScene scene="languages" />
+              <EmptyTitle>
+                <FormattedMessage {...teamsPageViewMessages.emptyTitle} />
+              </EmptyTitle>
+              <EmptyDescription>
+                <FormattedMessage
+                  {...teamsPageViewMessages.emptyDescription}
+                  values={{
+                    members: (chunks) => (
+                      <OrgNavLink
+                        href={`/org/${organizationSlug}/settings/members`}
+                        className="font-medium text-subtle-foreground underline-offset-4 hover:text-foreground hover:underline"
+                      >
+                        {chunks}
+                      </OrgNavLink>
+                    ),
+                  }}
+                />
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
           <Table layout="fixed" rowHover stackBelow="medium">
             <TeamsTableHeader />

@@ -233,7 +233,7 @@ export async function searchQueries(page: Page, text: string) {
   const name = uiText(issueListFiltersBarMessages.searchLabel);
   const list = page.getByTestId("page-issues");
   await list.getByRole("button", { name, exact: true }).click();
-  await list.getByRole("textbox", { name, exact: true }).fill(text);
+  await list.getByRole("searchbox", { name, exact: true }).fill(text);
 }
 
 /** Picks one filter of the Queries page, such as Status, then a value. */

@@ -41,7 +41,7 @@ describe("workspace pages", () => {
       .waitFor({ state: "visible" });
 
     await openPage(page, orgPath("/jobs"), "page-jobs");
-    await page.getByText(uiText(jobsPageViewMessages.emptyNativeWorkspace)).waitFor({
+    await page.getByText(uiText(jobsPageViewMessages.emptyTitle)).waitFor({
       state: "visible",
     });
 

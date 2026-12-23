@@ -18,6 +18,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { MemoryRoleSelect } from "@/components/translation-memory/memory-role-select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -174,9 +175,11 @@ export function ProjectTranslationMemoriesPanel({
       />
       {attachmentsQuery.isLoading ? <Spinner /> : null}
       {attachmentsQuery.isError ? (
-        <TypographyP size="small" tone="subtle">
-          {attachmentsQuery.error.message}
-        </TypographyP>
+        <LoadError
+          size="compact"
+          title={attachmentsQuery.error.message}
+          onRetry={() => void attachmentsQuery.refetch()}
+        />
       ) : null}
       {attachmentsQuery.isSuccess && attachments.length === 0 ? (
         <TypographyP size="small" tone="subtle">
@@ -299,20 +302,12 @@ export function ProjectTranslationMemoriesPanel({
             </AlertDialogDescription>
           </AlertDialogHeader>
           {sharedProjectsQuery.isError ? (
-            <Alert intent="destructive" announce="static">
-              <AlertDescription className="flex flex-wrap items-center gap-2">
-                <FormattedMessage {...messages.sharedProjectsError} />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={sharedProjectsQuery.isFetching}
-                  onClick={() => void sharedProjectsQuery.refetch()}
-                >
-                  <FormattedMessage {...messages.retry} />
-                </Button>
-              </AlertDescription>
-            </Alert>
+            <LoadError
+              size="compact"
+              title={<FormattedMessage {...messages.sharedProjectsError} />}
+              onRetry={() => void sharedProjectsQuery.refetch()}
+              retrying={sharedProjectsQuery.isFetching}
+            />
           ) : null}
           {otherProjects > 0 ? (
             <Alert intent="warning" announce="static">
@@ -330,17 +325,15 @@ export function ProjectTranslationMemoriesPanel({
             </AlertDialogCancel>
             <Button
               type="button"
+              pending={promote.isPending || sharedProjectsQuery.isPending}
               // Wait for the shared-project check, so the warning is seen before confirming.
-              disabled={
-                promote.isPending || promoteTarget === null || !sharedProjectsQuery.isSuccess
-              }
+              disabled={promoteTarget === null || !sharedProjectsQuery.isSuccess}
               onClick={() => {
                 if (!promoteTarget || isPromoting.current) return;
                 isPromoting.current = true;
                 promote.mutate(promoteTarget.memoryId);
               }}
             >
-              {promote.isPending || sharedProjectsQuery.isPending ? <Spinner /> : null}
               <FormattedMessage {...messages.promoteNow} />
             </Button>
           </AlertDialogFooter>

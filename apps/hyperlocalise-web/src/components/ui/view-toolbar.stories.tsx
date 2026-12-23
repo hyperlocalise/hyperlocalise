@@ -21,11 +21,12 @@ import {
   ListBulletsIcon,
   RobotIcon,
   SidebarSimpleIcon,
-  SparkleIcon,
+  BookmarkSimpleIcon,
   TagIcon,
   TranslateIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -66,7 +67,7 @@ function ContentEditorStoryDemo() {
       id: "saved-jp-plurals",
       label: "Japanese Plurals & QA",
       kind: "saved",
-      icon: <SparkleIcon className="size-3.5" weight="duotone" aria-hidden />,
+      icon: <BookmarkSimpleIcon className="size-3.5" weight="duotone" aria-hidden />,
     },
   ]);
   const [selectedViewId, setSelectedViewId] = useState("all");
@@ -191,7 +192,7 @@ function ContentEditorStoryDemo() {
                 id: "ai",
                 label: "AI Agent",
                 active: (selectedFilters.origin ?? []).includes("ai"),
-                icon: <SparkleIcon className="size-3 text-primary" weight="duotone" aria-hidden />,
+                icon: <UnicornIcon className="size-3" aria-hidden />,
                 onToggle: () => toggleFilter("origin", "ai"),
               },
             ]}

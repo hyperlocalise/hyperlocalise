@@ -14,7 +14,7 @@
  */
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -27,6 +27,9 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -45,14 +48,15 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 
 import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
+import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
 
 const ITERABLE_EXISTING_TRANSLATION_POLICY_LABELS: Record<
   IterableExistingTranslationPolicy,
-  string
+  MessageDescriptor
 > = {
-  seed_empty: "Only empty locales",
-  refresh_imported: "Refresh imported locales",
-  overwrite_all: "Overwrite all locales",
+  seed_empty: connectorSettingsMessages.policySeedEmpty,
+  refresh_imported: connectorSettingsMessages.policyRefreshImported,
+  overwrite_all: connectorSettingsMessages.policyOverwriteAll,
 };
 
 type LibraryItem = { id: string; name: string };
@@ -139,9 +143,11 @@ export function WorkspaceAutomationIterableSettings({
   ]);
 
   return (
-    <div className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="iterable-source-locale">Source locale</Label>
+    <Rows spacing="2u">
+      <Rows spacing="1u">
+        <Label htmlFor="iterable-source-locale">
+          <FormattedMessage {...connectorSettingsMessages.sourceLocale} />
+        </Label>
         {hasProject ? (
           <Select
             value={form.iterableSourceLocale}
@@ -155,7 +161,7 @@ export function WorkspaceAutomationIterableSettings({
               <SelectValue>
                 {form.iterableSourceLocale
                   ? formatLocaleOptionLabel(intl, form.iterableSourceLocale)
-                  : "Choose a source locale"}
+                  : intl.formatMessage(connectorSettingsMessages.chooseSourceLocale)}
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -171,20 +177,22 @@ export function WorkspaceAutomationIterableSettings({
             </SelectContent>
           </Select>
         ) : (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage
               {...workspaceAutomationFormMessages.chooseProjectForIterableSourceLocale}
             />
-          </p>
+          </Text>
         )}
         {hasProject && errors.iterableSourceLocale ? (
-          <p className="text-sm text-destructive">{errors.iterableSourceLocale}</p>
+          <Text size="small" tone="critical">
+            {errors.iterableSourceLocale}
+          </Text>
         ) : null}
-      </div>
+      </Rows>
 
       <LibraryPicker
         id="iterable-templates"
-        label="Templates (optional)"
+        label={intl.formatMessage(connectorSettingsMessages.iterableTemplates)}
         hint="Leave empty to import every template that is not a locale copy."
         open={templatePickerOpen}
         onOpenChange={setTemplatePickerOpen}
@@ -194,7 +202,7 @@ export function WorkspaceAutomationIterableSettings({
         items={templates}
         selectedIds={form.iterableTemplateIds}
         selectedNames={selectedTemplateNames}
-        emptyLabel="All templates"
+        emptyLabel={intl.formatMessage(connectorSettingsMessages.allTemplates)}
         onToggle={(id) =>
           onChange({ ...form, iterableTemplateIds: toggleId(form.iterableTemplateIds, id) })
         }
@@ -202,7 +210,7 @@ export function WorkspaceAutomationIterableSettings({
 
       <LibraryPicker
         id="iterable-content-blocks"
-        label="Snippets (optional)"
+        label={intl.formatMessage(connectorSettingsMessages.iterableSnippets)}
         hint="Leave empty to import every snippet that is not a locale suffix copy."
         open={blockPickerOpen}
         onOpenChange={setBlockPickerOpen}
@@ -212,14 +220,16 @@ export function WorkspaceAutomationIterableSettings({
         items={snippets}
         selectedIds={form.iterableSnippetIds}
         selectedNames={selectedBlockNames}
-        emptyLabel="All Snippets"
+        emptyLabel={intl.formatMessage(connectorSettingsMessages.allSnippets)}
         onToggle={(id) =>
           onChange({ ...form, iterableSnippetIds: toggleId(form.iterableSnippetIds, id) })
         }
       />
 
-      <div className="space-y-2">
-        <Label htmlFor="iterable-existing-translation-policy">Existing Iterable translations</Label>
+      <Rows spacing="1u">
+        <Label htmlFor="iterable-existing-translation-policy">
+          <FormattedMessage {...connectorSettingsMessages.existingIterableTranslations} />
+        </Label>
         <Select
           value={form.iterableExistingTranslationPolicy}
           onValueChange={(policy) => {
@@ -235,27 +245,28 @@ export function WorkspaceAutomationIterableSettings({
         >
           <SelectTrigger id="iterable-existing-translation-policy" width="full">
             <SelectValue>
-              {ITERABLE_EXISTING_TRANSLATION_POLICY_LABELS[form.iterableExistingTranslationPolicy]}
+              {intl.formatMessage(
+                ITERABLE_EXISTING_TRANSLATION_POLICY_LABELS[form.iterableExistingTranslationPolicy],
+              )}
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {(
               Object.entries(ITERABLE_EXISTING_TRANSLATION_POLICY_LABELS) as Array<
-                [IterableExistingTranslationPolicy, string]
+                [IterableExistingTranslationPolicy, MessageDescriptor]
               >
             ).map(([policy, label]) => (
-              <SelectItem key={policy} value={policy} label={label}>
-                {label}
+              <SelectItem key={policy} value={policy} label={intl.formatMessage(label)}>
+                {intl.formatMessage(label)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">
-          When a locale-suffixed Iterable copy already exists, import it into the project. The
-          default never overwrites work already in Hyperlocalise.
-        </p>
-      </div>
-    </div>
+        <Text size="xsmall" tone="subtle">
+          <FormattedMessage {...connectorSettingsMessages.existingIterableTranslationsHint} />
+        </Text>
+      </Rows>
+    </Rows>
   );
 }
 
@@ -288,16 +299,19 @@ function LibraryPicker({
   emptyLabel: string;
   onToggle: (id: string) => void;
 }) {
+  const intl = useIntl();
   return (
-    <div className="space-y-2">
+    <Rows spacing="1u">
       <Label htmlFor={id}>{label}</Label>
       {loading ? (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
           <Spinner />
-          Loading library…
-        </div>
+          <FormattedMessage {...connectorSettingsMessages.loadingLibrary} />
+        </Row>
       ) : error ? (
-        <p className="text-sm text-destructive">Failed to load Iterable library.</p>
+        <Text size="small" tone="critical">
+          <FormattedMessage {...connectorSettingsMessages.iterableLibraryLoadError} />
+        </Text>
       ) : (
         <Popover open={open} onOpenChange={onOpenChange}>
           <PopoverTrigger
@@ -313,13 +327,13 @@ function LibraryPicker({
               />
             }
           >
-            <span className="truncate text-left">
+            <Text tagName="span" lineClamp={1} alignment="start" size="inherit">
               {selectedNames.length > 0 ? selectedNames.join(", ") : emptyLabel}
-            </span>
+            </Text>
           </PopoverTrigger>
           <PopoverContent align="start" width="anchor" padding="0">
             <Command>
-              <CommandInput placeholder="Search" />
+              <CommandInput placeholder={intl.formatMessage(connectorSettingsMessages.search)} />
               <CommandList aria-label={label} aria-multiselectable={true}>
                 <CommandGroup>
                   <CommandItems
@@ -335,19 +349,25 @@ function LibraryPicker({
                           checked={checked}
                           onSelect={() => onToggle(item.id)}
                         >
-                          <span className="truncate">{item.name}</span>
+                          <Text tagName="span" lineClamp={1} size="inherit">
+                            {item.name}
+                          </Text>
                         </CommandItem>
                       );
                     }}
                   </CommandItems>
                 </CommandGroup>
               </CommandList>
-              <CommandEmpty>No items found.</CommandEmpty>
+              <CommandEmpty>
+                <FormattedMessage {...connectorSettingsMessages.noItemsFound} />
+              </CommandEmpty>
             </Command>
           </PopoverContent>
         </Popover>
       )}
-      <p className="text-xs text-muted-foreground">{hint}</p>
-    </div>
+      <Text size="xsmall" tone="subtle">
+        {hint}
+      </Text>
+    </Rows>
   );
 }

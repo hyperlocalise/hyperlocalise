@@ -16,6 +16,8 @@ import { useState } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import {
   Table,
   TableBody,
@@ -29,7 +31,7 @@ import { describeChange } from "@/lib/reporting/report-period";
 import { LogTimeDialog } from "./log-time-dialog";
 import { formatDuration, statCardChange, stepLabel, taskStepLabel } from "./report-format";
 import { DownloadCsvButton, ReportEmpty, ReportPager, ReportSectionState } from "./report-section";
-import { ReportStatCard, ReportStatCards, ReportStatCardsSkeleton } from "./report-stat-card";
+import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
 import {
   loggedTimeQuery,
   useReportCsv,
@@ -54,12 +56,12 @@ export function TimeTab({
   const time = useLoggedTime(input);
   const [logging, setLogging] = useState(false);
   return (
-    <div className="flex flex-col gap-6">
+    <Rows spacing="3u">
       {time.isPending && !time.data ? (
-        <ReportStatCardsSkeleton count={3} />
+        <StatGroupSkeleton count={3} />
       ) : time.data ? (
-        <ReportStatCards>
-          <ReportStatCard
+        <StatGroup>
+          <Stat
             featured
             label={intl.formatMessage(messages.timeLogged)}
             value={formatDuration(intl, time.data.logged.totals.minutes)}
@@ -74,7 +76,7 @@ export function TimeTab({
               (minutes) => formatDuration(intl, minutes),
             )}
           />
-          <ReportStatCard
+          <Stat
             label={intl.formatMessage(messages.peopleWhoLogged)}
             value={intl.formatNumber(time.data.logged.totals.people)}
             detail={intl.formatMessage(messages.acrossTasks, {
@@ -83,7 +85,7 @@ export function TimeTab({
           />
           {/* Automated time is workspace activity, shown with the rest of Reports to billing roles. */}
           {time.data.automated ? (
-            <ReportStatCard
+            <Stat
               label={intl.formatMessage(messages.automatedTime)}
               value={formatDuration(
                 intl,
@@ -108,16 +110,22 @@ export function TimeTab({
                 .join(". ")}
             />
           ) : null}
-        </ReportStatCards>
+        </StatGroup>
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+      >
         {settings.canLogTime ? (
           <Button onClick={() => setLogging(true)}>{intl.formatMessage(messages.logTime)}</Button>
         ) : (
           <span />
         )}
         <DownloadCsvButton download={() => csv.section("time", loggedTimeQuery(input))} />
-      </div>
+      </Row>
       <ReportSectionState query={time}>
         {(data) =>
           data.logged.rows.length === 0 ? (
@@ -172,6 +180,6 @@ export function TimeTab({
           onClose={() => setLogging(false)}
         />
       ) : null}
-    </div>
+    </Rows>
   );
 }

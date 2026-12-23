@@ -22,6 +22,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import type { QaExportFormat } from "@/lib/qa/qa-scorecard";
 
 import { qaMessages } from "./qa.messages";
@@ -41,36 +42,46 @@ export function triggerQaExportDownload(blob: Blob, filename: string) {
   }
 }
 
+export type QaExportProgress = { completed: number; total: number };
+
 export function QaExportMenu({
   label,
   exportingLabel,
   isExporting,
+  progress,
   onExport,
 }: {
   label: string;
   exportingLabel: string;
   isExporting?: boolean;
+  /** Findings read so far. Unset until the first page says how many there are. */
+  progress?: QaExportProgress | null;
   onExport: (format: QaExportFormat) => void;
 }) {
   const intl = useIntl();
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button type="button" size="xs" variant="ghost" disabled={isExporting} />}
-      >
-        <DownloadSimpleIcon data-icon="inline-start" />
-        {isExporting ? exportingLabel : label}
-        <CaretDownIcon className="size-3" aria-hidden />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-28">
-        <DropdownMenuItem onClick={() => onExport("csv")}>
-          {intl.formatMessage(qaMessages.exportCsv)}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onExport("xlsx")}>
-          {intl.formatMessage(qaMessages.exportXlsx)}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <>
+      {isExporting ? (
+        <OperationProgress layout="inline" label={exportingLabel} {...progress} />
+      ) : null}
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={<Button type="button" size="xs" variant="ghost" pending={isExporting} />}
+        >
+          <DownloadSimpleIcon data-icon="inline-start" />
+          {label}
+          <CaretDownIcon className="size-3" aria-hidden />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="min-w-28">
+          <DropdownMenuItem onClick={() => onExport("csv")}>
+            {intl.formatMessage(qaMessages.exportCsv)}
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => onExport("xlsx")}>
+            {intl.formatMessage(qaMessages.exportXlsx)}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
   );
 }

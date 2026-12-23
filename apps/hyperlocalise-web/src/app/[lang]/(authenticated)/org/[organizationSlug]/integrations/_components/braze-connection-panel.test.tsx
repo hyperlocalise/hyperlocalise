@@ -115,7 +115,7 @@ describe("BrazeConnectionPanel", () => {
     ).toBeInTheDocument();
     expect(screen.getByLabelText("API key")).toBeInTheDocument();
     expect(screen.getByText("REST cluster")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "REST cluster" }));
+    fireEvent.click(screen.getByRole("button", { name: /^REST cluster/ }));
     fireEvent.change(screen.getByRole("combobox", { name: "Search or paste a REST endpoint" }), {
       target: { value: "https://rest.iad-03.braze.com/" },
     });
@@ -126,7 +126,7 @@ describe("BrazeConnectionPanel", () => {
       screen.queryByRole("option", { name: "US-01 · https://rest.iad-01.braze.com" }),
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("option", { name: "US-03 · https://rest.iad-03.braze.com" }));
-    expect(screen.getByRole("button", { name: "REST cluster" })).toHaveTextContent(
+    expect(screen.getByRole("button", { name: /^REST cluster/ })).toHaveTextContent(
       "US-03 · https://rest.iad-03.braze.com",
     );
     expect(screen.getByLabelText("API key")).toHaveAttribute("type", "password");
@@ -153,7 +153,7 @@ describe("BrazeConnectionPanel", () => {
     await waitFor(() => {
       expect(mocks.settings).toHaveBeenCalled();
     });
-    expect(await screen.findByRole("button", { name: "REST cluster" })).toHaveTextContent(
+    expect(await screen.findByRole("button", { name: /^REST cluster/ })).toHaveTextContent(
       "US-03 · https://rest.iad-03.braze.com",
     );
 
@@ -176,7 +176,7 @@ describe("BrazeConnectionPanel", () => {
   it("shows an empty state when the pasted cluster does not match", async () => {
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Connect" }));
-    fireEvent.click(await screen.findByRole("button", { name: "REST cluster" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^REST cluster/ }));
     fireEvent.change(screen.getByRole("combobox", { name: "Search or paste a REST endpoint" }), {
       target: { value: "https://dashboard.braze.com" },
     });
@@ -193,11 +193,11 @@ describe("BrazeConnectionPanel", () => {
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Manage" }));
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "REST cluster" })).toHaveTextContent(
+      expect(screen.getByRole("button", { name: /^REST cluster/ })).toHaveTextContent(
         "US-03 · https://rest.iad-03.braze.com",
       );
     });
-    fireEvent.click(screen.getByRole("button", { name: "REST cluster" }));
+    fireEvent.click(screen.getByRole("button", { name: /^REST cluster/ }));
     fireEvent.change(screen.getByRole("combobox", { name: "Search or paste a REST endpoint" }), {
       target: { value: "https://rest.fra-02.braze.eu" },
     });
@@ -222,7 +222,7 @@ describe("BrazeConnectionPanel", () => {
     fireEvent.change(await screen.findByLabelText("API key"), {
       target: { value: "braze-rest-key" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "REST cluster" }));
+    fireEvent.click(screen.getByRole("button", { name: /^REST cluster/ }));
     fireEvent.click(screen.getByRole("option", { name: "US-01 · https://rest.iad-01.braze.com" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -247,7 +247,7 @@ describe("BrazeConnectionPanel", () => {
     fireEvent.change(await screen.findByLabelText("API key"), {
       target: { value: "limited-key" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "REST cluster" }));
+    fireEvent.click(screen.getByRole("button", { name: /^REST cluster/ }));
     fireEvent.click(screen.getByRole("option", { name: "US-01 · https://rest.iad-01.braze.com" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
@@ -287,7 +287,7 @@ describe("BrazeConnectionPanel", () => {
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Manage" }));
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "REST cluster" })).toHaveTextContent("US-03");
+      expect(screen.getByRole("button", { name: /^REST cluster/ })).toHaveTextContent("US-03");
     });
     fireEvent.change(screen.getByLabelText("API key"), { target: { value: "key" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -306,7 +306,7 @@ describe("BrazeConnectionPanel", () => {
     await waitFor(() => {
       expect(mocks.settings).toHaveBeenCalledTimes(1);
     });
-    expect(screen.getByRole("button", { name: "REST cluster" })).not.toHaveTextContent("US-03");
+    expect(screen.getByRole("button", { name: /^REST cluster/ })).not.toHaveTextContent("US-03");
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   });
 

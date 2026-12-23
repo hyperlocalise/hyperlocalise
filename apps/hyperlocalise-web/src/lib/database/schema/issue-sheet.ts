@@ -125,6 +125,10 @@ export const issueSheetIssues = pgTable(
     uniqueIndex("issue_sheet_issues_project_external_ref_key")
       .on(table.projectId, table.externalRef)
       .where(sql`${table.externalRef} IS NOT NULL`),
+    // QA pages look up the query that was created from each finding.
+    index("idx_issue_sheet_issues_project_qa_finding")
+      .on(table.projectId, sql`(${table.metadata} -> 'qaFinding' ->> 'findingId')`)
+      .where(sql`(${table.metadata} -> 'qaFinding' ->> 'findingId') IS NOT NULL`),
     check("issue_sheet_issues_number_check", sql`${table.number} >= 1`),
   ],
 );
@@ -199,6 +203,9 @@ export const issueSheetRowValues = pgTable(
   ],
 );
 
+export type IssueCommentAuthorKind = "user" | "agent";
+export type IssueCommentAgentReplyStatus = "queued" | "running" | "done" | "failed";
+
 /**
  * Stores discussion comments on issue sheet issues using Path Enumeration
  * (materialized path) for threaded replies without recursive CTEs.
@@ -222,6 +229,8 @@ export const issueSheetComments = pgTable(
     authorUserId: uuid("author_user_id").references(() => users.id, {
       onDelete: "set null",
     }),
+    /** `agent` for the Hyperlocalise agent, which has no user row: `author_user_id` is then null. */
+    authorKind: text("author_kind").$type<IssueCommentAuthorKind>().notNull().default("user"),
     body: text("body").notNull(),
     mentionedUserIds: jsonb("mentioned_user_ids")
       .$type<string[]>()
@@ -251,6 +260,55 @@ export const issueSheetComments = pgTable(
       table.issueId,
     ),
     index("idx_issue_sheet_comments_parent").on(table.parentId),
+    check("issue_sheet_comments_author_kind_check", sql`${table.authorKind} in ('user', 'agent')`),
+  ],
+);
+
+/**
+ * One reply the Hyperlocalise agent owes to a comment that mentions it. go-svc writes the row with
+ * the comment and asks this app to run it (`issue-agent-reply-service.ts`). A comment gets at most
+ * one reply. `attempt` goes up on each retry, so a run that was given up on cannot post late.
+ */
+export const issueCommentAgentReplies = pgTable(
+  "issue_comment_agent_replies",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    organizationId: uuid("organization_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    issueId: uuid("issue_id")
+      .notNull()
+      .references(() => issueSheetIssues.id, { onDelete: "cascade" }),
+    requestCommentId: uuid("request_comment_id")
+      .notNull()
+      .references(() => issueSheetComments.id, { onDelete: "cascade" }),
+    replyCommentId: uuid("reply_comment_id").references(() => issueSheetComments.id, {
+      onDelete: "set null",
+    }),
+    requestedByUserId: uuid("requested_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    status: text("status").$type<IssueCommentAgentReplyStatus>().notNull().default("queued"),
+    attempt: integer("attempt").notNull().default(1),
+    errorCode: text("error_code"),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdateFn(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex("issue_comment_agent_replies_request_comment_key").on(table.requestCommentId),
+    index("idx_issue_comment_agent_replies_issue").on(table.issueId),
+    index("idx_issue_comment_agent_replies_reply_comment").on(table.replyCommentId),
+    check(
+      "issue_comment_agent_replies_status_check",
+      sql`${table.status} in ('queued', 'running', 'done', 'failed')`,
+    ),
   ],
 );
 
@@ -431,6 +489,8 @@ export type IssueNotificationPayload = {
   errorCode?: string | null;
   commentId?: string;
   commentExcerpt?: string;
+  /** `agent` when the Hyperlocalise agent did it. The notification then has no actor user. */
+  actorKind?: "agent";
   previousStatus?: string;
   nextStatus?: string;
   /** A `sent_back` notification's task that the send back opened again for the reader. */

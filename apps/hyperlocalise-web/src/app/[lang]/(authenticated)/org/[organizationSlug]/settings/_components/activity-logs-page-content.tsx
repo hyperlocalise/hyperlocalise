@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { CaretDownIcon } from "@phosphor-icons/react";
@@ -20,6 +21,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { type ImplementedActivityEventType } from "@/lib/activity-log/activity-log-contract";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
@@ -150,14 +152,11 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
   return (
     <SettingsPageBody width="wide" data-testid="page-activity-logs">
       <Rows spacing="4u">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            <FormattedMessage {...messages.pageTitle} />
-          </h1>
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.pageDescription} />
-          </Text>
-        </div>
+        <PageHeader
+          titleVisibility="visible"
+          title={<FormattedMessage {...messages.pageTitle} />}
+          description={<FormattedMessage {...messages.pageDescription} />}
+        />
 
         <section className="space-y-4" aria-label={intl.formatMessage(messages.activityListLabel)}>
           <Row
@@ -277,19 +276,10 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
               <FormattedMessage {...messages.loading} />
             </Text>
           ) : activityQuery.isError && !activityQuery.data ? (
-            <Rows spacing="1u">
-              <Text size="small" weight="medium" tone="critical">
-                <FormattedMessage {...messages.loadErrorTitle} />
-              </Text>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => activityQuery.refetch()}
-              >
-                <FormattedMessage {...messages.retry} />
-              </Button>
-            </Rows>
+            <LoadError
+              title={<FormattedMessage {...messages.loadErrorTitle} />}
+              onRetry={() => void activityQuery.refetch()}
+            />
           ) : activityLogs.length === 0 ? (
             <Rows spacing="1u">
               <Text size="small" weight="medium" tone="content">

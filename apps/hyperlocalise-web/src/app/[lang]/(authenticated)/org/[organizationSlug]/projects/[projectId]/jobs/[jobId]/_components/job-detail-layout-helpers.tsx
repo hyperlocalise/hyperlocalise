@@ -12,7 +12,22 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ClockIcon, FileIcon } from "@phosphor-icons/react";
+import {
+  ArrowClockwiseIcon,
+  CalendarBlankIcon,
+  ChartBarIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  FileIcon,
+  FolderIcon,
+  GlobeIcon,
+  HashIcon,
+  PuzzlePieceIcon,
+  TagIcon,
+  TextTIcon,
+  TranslateIcon,
+  UserIcon,
+} from "@phosphor-icons/react";
 import type { IntlShape, MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -225,6 +240,8 @@ export function jobDetailTaskProperties(
 
   const properties: JobDetailViewProperty[] = [
     {
+      id: "status",
+      icon: CheckCircleIcon,
       label: intl.formatMessage(messages.labelStatus),
       value: (
         <Badge
@@ -239,6 +256,8 @@ export function jobDetailTaskProperties(
     ...(progressLabel || input.externalStatus
       ? [
           {
+            id: "progress",
+            icon: ChartBarIcon,
             label: intl.formatMessage(messages.labelProgress),
             value:
               progressLabel ??
@@ -246,11 +265,20 @@ export function jobDetailTaskProperties(
           },
         ]
       : []),
-    { label: intl.formatMessage(messages.labelProvider), value: providerName },
-    { label: intl.formatMessage(messages.labelTaskType), value: taskType },
-    { label: intl.formatMessage(messages.labelTargetLocales), value: targetLocales },
+    {
+      icon: PuzzlePieceIcon,
+      label: intl.formatMessage(messages.labelProvider),
+      value: providerName,
+    },
+    { icon: TagIcon, label: intl.formatMessage(messages.labelTaskType), value: taskType },
+    {
+      icon: TranslateIcon,
+      label: intl.formatMessage(messages.labelTargetLocales),
+      value: targetLocales,
+    },
     {
       id: "assignees",
+      icon: UserIcon,
       label: intl.formatMessage(messages.labelAssignees),
       value:
         input.externalAssignedUsers && input.externalAssignedUsers.length > 0 ? (
@@ -259,6 +287,7 @@ export function jobDetailTaskProperties(
     },
     {
       id: "due-date",
+      icon: CalendarBlankIcon,
       label: intl.formatMessage(messages.labelDueDate),
       value: formatJobDetailDate(input.externalDueDate, intl),
     },
@@ -266,6 +295,7 @@ export function jobDetailTaskProperties(
 
   if (wordsToDo) {
     properties.push({
+      icon: TextTIcon,
       label: intl.formatMessage(messages.labelWordsToDo),
       value: wordsToDo,
     });
@@ -273,18 +303,22 @@ export function jobDetailTaskProperties(
 
   const secondaryProperties: JobDetailViewProperty[] = [
     {
+      icon: FolderIcon,
       label: intl.formatMessage(messages.labelProject),
       value: input.projectName ?? input.projectId ?? emptyValue,
     },
     {
+      icon: GlobeIcon,
       label: intl.formatMessage(messages.labelLanguage),
       value: resolveProviderTaskLanguageLabel(input.externalProviderKind, payload) ?? emptyValue,
     },
     {
+      icon: HashIcon,
       label: intl.formatMessage(messages.labelExternalJobId),
       value: input.externalJobId,
     },
     {
+      icon: HashIcon,
       label: intl.formatMessage(messages.labelExternalTaskId),
       value: input.externalTaskId,
     },
@@ -344,6 +378,7 @@ export function jobDetailTaskLayoutFromRecord(
     if (failure.followUpJobId) {
       secondaryProperties.push({
         id: "follow-up-job",
+        icon: ArrowClockwiseIcon,
         label: intl.formatMessage(messages.labelFollowUpJob),
         value: failure.followUpJobId,
       });

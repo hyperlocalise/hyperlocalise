@@ -12,11 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CaretRightIcon, ClockCounterClockwiseIcon } from "@phosphor-icons/react";
+import { CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -49,7 +50,7 @@ import { personName, ReleasePerson } from "./release-person";
 import { RELEASES_PAGE_SIZE } from "./releases-overview-model";
 import {
   ReleasesAccessDenied,
-  ReleasesEmpty,
+  ReleasesFirstUse,
   ReleasesLoadError,
   ReleasesLoadingRows,
   ReleasesNoMatches,
@@ -65,7 +66,7 @@ export function ReleaseName({
   release: Pick<OtaReleaseHistoryItem, "sequence" | "isLive" | "status">;
 }) {
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
+    <Box tagName="span" display="inline-flex" flexWrap="wrap" alignY="center" spacing="1u">
       <Text tagName="span" weight="medium" size="inherit">
         <FormattedMessage {...messages.releaseName} values={{ sequence: release.sequence }} />
       </Text>
@@ -78,7 +79,7 @@ export function ReleaseName({
           <FormattedMessage {...messages.failed} />
         </Badge>
       ) : null}
-    </span>
+    </Box>
   );
 }
 
@@ -147,8 +148,7 @@ export function DistributionHistory({
 
   if (total === 0 && activeFilters.length === 0) {
     return (
-      <ReleasesEmpty
-        icon={ClockCounterClockwiseIcon}
+      <ReleasesFirstUse
         title={<FormattedMessage {...messages.historyEmptyTitle} />}
         description={<FormattedMessage {...messages.historyEmptyDescription} />}
       />

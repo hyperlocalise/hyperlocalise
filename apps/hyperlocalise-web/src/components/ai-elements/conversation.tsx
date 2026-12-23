@@ -14,6 +14,7 @@
  */
 import { CaretDownIcon, DownloadSimpleIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import type { UIMessage } from "ai";
@@ -21,7 +22,7 @@ import type { ComponentProps } from "react";
 import { useCallback } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { StickToBottom, useStickToBottomContext } from "use-stick-to-bottom";
-import { TypographyH3, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH3, TypographyP } from "@/components/ui/typography";
 
 import { conversationMessages } from "./conversation.messages";
 
@@ -72,8 +73,12 @@ export const ConversationEmptyState = ({
     >
       {children ?? (
         <>
-          {icon && <div className="text-muted-foreground">{icon}</div>}
-          <div className="space-y-1">
+          {icon && (
+            <Text tagName="div" tone="subtle" size="inherit">
+              {icon}
+            </Text>
+          )}
+          <Rows spacing="0.5u">
             <TypographyH3 className="md:text-sm" weight="medium" size="small">
               {resolvedTitle}
             </TypographyH3>
@@ -82,7 +87,7 @@ export const ConversationEmptyState = ({
                 {resolvedDescription}
               </TypographyP>
             )}
-          </div>
+          </Rows>
         </>
       )}
     </div>

@@ -16,6 +16,8 @@ import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import type { DynamicToolUIPart, ToolUIPart } from "ai";
 import {
   ArrowRightIcon,
@@ -183,7 +185,9 @@ export const ToolHeader = ({
       )}
       {...props}
     >
-      <span className="shrink-0 text-foreground">{name}</span>
+      <Text tagName="span" flexSize="fixed" tone="content" size="inherit">
+        {name}
+      </Text>
       {muted ? (
         <span
           className={cn("min-w-0 truncate text-muted-foreground", isPending && "agent-shimmer")}
@@ -246,11 +250,11 @@ function ToolJsonSection({
         </span>
       </CollapsibleTrigger>
       <CollapsibleContent className="pt-2">
-        <div className="rounded-md bg-muted/50">
+        <Box borderRadius="standard" background="faint">
           <AiElementErrorBoundary scope="code-block" resetKeys={[code]}>
             <CodeBlock code={code} language="json" />
           </AiElementErrorBoundary>
-        </div>
+        </Box>
       </CollapsibleContent>
     </Collapsible>
   );
@@ -317,11 +321,14 @@ export const ToolOutput = ({
   defaultOpen,
   ...props
 }: ToolOutputProps) => {
+  const intl = useIntl();
+
   if (!(output || errorText)) {
     return null;
   }
 
   const imageOutput = getImageToolOutput(output);
+  const imageAlt = imageOutput?.filename || intl.formatMessage(toolMessages.resultImageAlt);
   const jsonDefaultOpen = defaultOpen ?? !imageOutput;
   let serializedOutput: string | null = null;
 
@@ -335,15 +342,15 @@ export const ToolOutput = ({
     <div className={cn("space-y-3", className)} {...props}>
       {imageOutput ? (
         <ImageLightbox
-          alt={imageOutput.filename || "Tool result image"}
+          alt={imageAlt}
           imageUrl={imageOutput.url}
           title={imageOutput.filename}
           trigger={
             <div className="group overflow-hidden rounded-md border border-border bg-background">
-              {/* eslint-disable-next-line @next/next/no-img-element -- tool screenshot URLs are session-authenticated app proxy paths */}
+              {/* tool screenshot URLs are session-authenticated app proxy paths */}
               <img
                 src={imageOutput.url}
-                alt={imageOutput.filename || "Tool result image"}
+                alt={imageAlt}
                 className="max-h-96 w-full object-contain transition-opacity group-hover:opacity-95"
               />
             </div>
@@ -371,9 +378,15 @@ export const ToolOutput = ({
       ) : null}
 
       {output && !serializedOutput && !imageOutput ? (
-        <div className="overflow-x-auto rounded-md bg-muted/50 text-foreground text-xs">
+        <Box
+          overflow="scrollX"
+          borderRadius="standard"
+          background="faint"
+          textTone="content"
+          textSize="xsmall"
+        >
           <div>{output as ReactNode}</div>
-        </div>
+        </Box>
       ) : null}
     </div>
   );

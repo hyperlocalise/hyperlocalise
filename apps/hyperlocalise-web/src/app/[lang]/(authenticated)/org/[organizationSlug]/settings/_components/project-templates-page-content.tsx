@@ -12,21 +12,17 @@
  */
 "use client";
 
+import { PageHeader } from "@/components/ui/page-header";
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { EmptyScene } from "@/components/ui/empty-scene";
+import { LoadError } from "@/components/ui/load-error";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState } from "react";
 import { PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
@@ -49,7 +45,7 @@ import {
   type ProjectTemplateFormValues,
 } from "./project-template-form";
 import { projectTemplatesPageContentMessages as messages } from "./project-templates-page-content.messages";
-import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
+import { SettingsPageBody } from "./settings-page-chrome";
 
 const RESOURCE_PAGE_SIZE = 100;
 const EMPTY_FORM = createEmptyProjectTemplateForm();
@@ -194,27 +190,19 @@ export function ProjectTemplatesPageContent({
 
   return (
     <SettingsPageBody data-testid="page-project-templates">
-      <Row
-        spacing="2u"
-        alignX="spaceBetween"
-        alignY="start"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-      >
-        <div>
-          <SettingsPageHeader title={intl.formatMessage(messages.pageTitle)} />
-          <Text className="mt-1 max-w-2xl" size="small" tone="subtle">
-            <FormattedMessage {...messages.pageDescription} />
-          </Text>
-        </div>
-        {canManage ? (
-          <Button type="button" disabled={!resources} onClick={openCreate}>
-            <PlusIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.addButton} />
-          </Button>
-        ) : null}
-      </Row>
+      <PageHeader
+        titleVisibility="visible"
+        title={<FormattedMessage {...messages.pageTitle} />}
+        description={<FormattedMessage {...messages.pageDescription} />}
+        actions={
+          canManage ? (
+            <Button type="button" disabled={!resources} onClick={openCreate}>
+              <PlusIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.addButton} />
+            </Button>
+          ) : null
+        }
+      />
 
       {canManage && resourcesQuery.isError ? (
         <Text size="small" tone="subtle">
@@ -227,15 +215,19 @@ export function ProjectTemplatesPageContent({
           <Spinner />
         </div>
       ) : templatesQuery.isError ? (
-        <Text size="small" tone="subtle">
-          {templatesQuery.error.message}
-        </Text>
+        <LoadError
+          title={templatesQuery.error.message}
+          onRetry={() => void templatesQuery.refetch()}
+        />
       ) : templates.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border px-6 py-10 text-center">
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...(canManage ? messages.emptyManager : messages.emptyMember)} />
-          </Text>
-        </div>
+        <Empty frame="dashed">
+          <EmptyHeader>
+            <EmptyScene scene="memory" />
+            <EmptyDescription>
+              <FormattedMessage {...(canManage ? messages.emptyManager : messages.emptyMember)} />
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <List spacing="1.5u">
           {templates.map((template) => (
@@ -338,42 +330,26 @@ export function ProjectTemplatesPageContent({
         }
       />
 
-      <AlertDialog
+      <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => {
-          if (!open && !deleteTemplate.isPending) {
+          if (!open) {
             setDeleting(null);
           }
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.deleteTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {intl.formatMessage(messages.deleteDescription, { name: deleting?.name ?? "" })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteTemplate.isPending}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={deleteTemplate.isPending || !deleting}
-              onClick={() => {
-                if (deleting) {
-                  deleteTemplate.mutate(deleting.id);
-                }
-              }}
-            >
-              {deleteTemplate.isPending ? <Spinner /> : <TrashIcon />}
-              <FormattedMessage {...messages.deleteConfirm} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...messages.deleteTitle} />}
+        description={intl.formatMessage(messages.deleteDescription, { name: deleting?.name ?? "" })}
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.deleteConfirm} />}
+        icon={TrashIcon}
+        destructive
+        pending={deleteTemplate.isPending}
+        onConfirm={() => {
+          if (deleting) {
+            deleteTemplate.mutate(deleting.id);
+          }
+        }}
+      />
     </SettingsPageBody>
   );
 }

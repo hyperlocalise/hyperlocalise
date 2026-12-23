@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
 	"github.com/stretchr/testify/require"
 )
 
@@ -169,16 +171,17 @@ func TestEditorCatTargetsValidation(t *testing.T) {
 
 type batchRecordingSpellChecker struct {
 	calls int
-	words []string
+	words []spellcheck.Word
 	issue map[string]SpellingIssue
 }
 
-func (b *batchRecordingSpellChecker) Check(_ context.Context, _ string, words []string) ([]SpellingIssue, error) {
+func (b *batchRecordingSpellChecker) Check(_ context.Context, _ string, words []spellcheck.Word) ([]SpellingIssue, error) {
 	b.calls++
-	b.words = append([]string(nil), words...)
+	b.words = append([]spellcheck.Word(nil), words...)
 	var out []SpellingIssue
 	for _, w := range words {
-		if issue, ok := b.issue[w]; ok {
+		if issue, ok := b.issue[w.Text]; ok {
+			issue.Word = w
 			out = append(out, issue)
 		}
 	}
@@ -189,7 +192,7 @@ func TestEditorCatTargetsIncludeQa(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	spell := &batchRecordingSpellChecker{
 		issue: map[string]SpellingIssue{
-			"Bonjor": {Word: "Bonjor", Suggestions: []string{"Bonjour"}},
+			"Bonjor": {Word: spellcheck.Word{Text: "Bonjor"}, Suggestions: []string{"Bonjour"}},
 		},
 	}
 	api.spellChecker = spell
@@ -282,4 +285,53 @@ func TestEditorCatQueueIncludesTargetsWhenAsked(t *testing.T) {
 	require.Equal(t, "Bonjour", byID[helloID].Targets["fr"].Text)
 	require.Contains(t, byID[byeID].Targets, "fr")
 	require.Nil(t, byID[byeID].Targets["fr"])
+}
+
+// ruleSpellChecker applies the shared rules over one word list.
+type ruleSpellChecker struct{ known []string }
+
+func (c ruleSpellChecker) Check(_ context.Context, locale string, words []spellcheck.Word) ([]SpellingIssue, error) {
+	var issues []SpellingIssue
+	for _, word := range words {
+		correct, err := spellcheck.IsCorrect(locale, nil, word, func(_, text string) (bool, error) {
+			return slices.Contains(c.known, text), nil
+		})
+		if err != nil {
+			return nil, err
+		}
+		if !correct {
+			issues = append(issues, SpellingIssue{Word: word})
+		}
+	}
+	return issues, nil
+}
+
+// One batch holds the same word twice, and only one of the sources has it.
+func TestEditorCatTargetsSpellingUsesEachSource(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	api.spellChecker = ruleSpellChecker{known: []string{"Ouvrir"}}
+
+	fileID := mustEditorCatSourceFile(t, scope, "a.json")
+	withName := mustEditorCatKey(t, scope, fileID, "with", "Open Crowdin")
+	withoutName := mustEditorCatKey(t, scope, fileID, "without", "Open")
+	mustEditorCatTranslation(t, scope, withName, "fr", "Ouvrir Crowdin", "needs_review")
+	mustEditorCatTranslation(t, scope, withoutName, "fr", "Ouvrir Crowdin", "needs_review")
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/targets"),
+		`{"segments":[{"externalStringId":"`+withName+`","sourcePath":"a.json"},{"externalStringId":"`+withoutName+`","sourcePath":"a.json"}],"targetLocales":["fr"],"includeQa":true}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Targets []editorCatTargetRow `json:"targets"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+
+	flagged := make([][]string, len(body.Targets))
+	for i, row := range body.Targets {
+		for _, check := range row.Targets["fr"].QaChecks {
+			if check.Category == QA_MODE_SPELLING {
+				flagged[i] = append(flagged[i], check.RelatedTokens[0])
+			}
+		}
+	}
+	require.Equal(t, [][]string{nil, {"Crowdin"}}, flagged)
 }

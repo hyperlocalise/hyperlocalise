@@ -16,11 +16,12 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import {
   Sheet,
   SheetContent,
@@ -32,8 +33,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { MemberProjectAccess } from "@/lib/go-svc/go-svc-member-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
-import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { identityInitials } from "@/lib/primitives/identity-visuals";
 import { List, ListItem } from "@/components/ui/list";
 
 import {
@@ -77,47 +77,38 @@ export function MemberProjectAccessSheet({
 
   return (
     <Sheet open={member !== null} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full gap-0 sm:max-w-[520px]">
+      <SheetContent size="lg">
         {member ? (
           <>
-            <SheetHeader className="flex-row items-start gap-3 border-b border-border p-6 pe-14">
-              <Avatar className="size-10 shrink-0 rounded-full border-0">
-                {member.avatarUrl ? (
-                  <AvatarImage src={member.avatarUrl} alt={member.displayName} />
-                ) : null}
-                <AvatarFallback
-                  className={cn(
-                    "rounded-full text-sm font-semibold",
-                    identityTintClass(member.workosUserId),
-                  )}
-                >
-                  {identityInitials(member.displayName)}
-                </AvatarFallback>
-              </Avatar>
-              <Rows spacing="0.5u" minWidth="0">
-                <SheetTitle className="text-lg font-semibold">{member.displayName}</SheetTitle>
-                <SheetDescription>
-                  {member.email} · {getRoleLabel(member.role, intl)}
-                </SheetDescription>
-              </Rows>
+            <SheetHeader divider>
+              <Row spacing="1.5u" alignY="start">
+                <Avatar size="lg">
+                  {member.avatarUrl ? (
+                    <AvatarImage src={member.avatarUrl} alt={member.displayName} />
+                  ) : null}
+                  <AvatarFallback identity={member.workosUserId}>
+                    {identityInitials(member.displayName)}
+                  </AvatarFallback>
+                </Avatar>
+                <Rows spacing="0.5u" minWidth="0">
+                  <SheetTitle>{member.displayName}</SheetTitle>
+                  <SheetDescription>
+                    {member.email} · {getRoleLabel(member.role, intl)}
+                  </SheetDescription>
+                </Rows>
+              </Row>
             </SheetHeader>
-            <Box
-              display="flex"
-              minHeight="0"
-              flexSize="grow"
-              flexDirection="column"
-              spacing="2u"
-              overflow="scrollY"
-              padding="3u"
-            >
-              <MemberProjectAccessBody
-                organizationSlug={organizationSlug}
-                member={member}
-                isPending={query.isPending}
-                error={query.isError ? query.error.message : null}
-                data={query.data}
-              />
-            </Box>
+            <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+              <Box display="flex" flexDirection="column" spacing="2u" padding="3u">
+                <MemberProjectAccessBody
+                  organizationSlug={organizationSlug}
+                  member={member}
+                  isPending={query.isPending}
+                  error={query.isError ? query.error.message : null}
+                  data={query.data}
+                />
+              </Box>
+            </ScrollArea>
           </>
         ) : null}
       </SheetContent>
@@ -167,9 +158,9 @@ export function MemberProjectAccessBody({
   return (
     <>
       <Row spacing="1u" alignY="center" width="auto">
-        <h3 className="flex-1 text-sm font-semibold">
+        <Title tagName="h3" flexSize="grow" size="xxsmall">
           <FormattedMessage {...messages.title} />
-        </h3>
+        </Title>
         <Text tagName="span" size="small" tone="subtle">
           <FormattedMessage
             {...messages.count}
@@ -195,13 +186,13 @@ export function MemberProjectAccessBody({
                 >
                   {project.projectName}
                 </Link>
-                <div className="flex items-start gap-3 text-sm">
+                <Row spacing="1.5u" alignY="start" textSize="small">
                   <ProjectAccessPathList
                     paths={project.access}
                     className="flex-1 text-muted-foreground"
                   />
                   <ProjectAccessLanguages paths={project.access} className="shrink-0 text-end" />
-                </div>
+                </Row>
               </Rows>
             </ListItem>
           ))}

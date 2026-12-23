@@ -99,9 +99,14 @@ func (api *qaReportAPI) explainFindingHandler(r *http.Request, actor qaReportAct
 	if err != nil {
 		return nil, 0, err
 	}
-	tag, err := api.pool.Exec(r.Context(), `update translation_qa_findings
-        set message = $3, related_tokens = $4::jsonb, passage_text = $5, reasoning_available = false
-        where id = $1 and organization_id = $2 and check_type = 'guideline' and reasoning_available = true`,
+	// The words that a finding marks decide which findings repeat it, so the run changes too.
+	tag, err := api.pool.Exec(r.Context(), `with explained as (
+            update translation_qa_findings
+            set message = $3, related_tokens = $4::jsonb, passage_text = $5, reasoning_available = false
+            where id = $1 and organization_id = $2 and check_type = 'guideline' and reasoning_available = true
+            returning run_id
+        )
+        update translation_qa_runs r set updated_at = now() from explained where r.id = explained.run_id`,
 		id, actor.organizationID, message, rawTokens, passageText)
 	if err != nil {
 		return nil, 0, err

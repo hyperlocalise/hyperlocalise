@@ -12,32 +12,17 @@
  */
 import type * as schema from "@/lib/database/schema";
 import type { Result } from "@/lib/primitives/result/results";
-import type { ProviderReviewReport } from "@/lib/providers/provider-job-review/types";
 import type {
-  ExternalTmsApprovedTranslationUpload,
   ExternalTmsFileKeyMetadata,
-  ExternalTmsGlossaryMetadata,
-  ExternalTmsJobTaskCreateRequest,
-  ExternalTmsJobTaskMetadata,
-  ExternalTmsProjectMemberMetadata,
   ExternalTmsProjectMetadata,
   ExternalTmsSourceFileUpload,
   ExternalTmsSourceFileUploadError,
   ExternalTmsSourceFileUploadResult,
-  ExternalTmsTaskContent,
-  ExternalTmsTranslationMemoryMetadata,
 } from "@/lib/providers/jobs/tms-provider-types";
-import type {
-  ProviderCommentChangedItem,
-  ProviderQaFeedbackUpload,
-} from "@/lib/providers/shared/provider-feedback-types";
+import type {} from "@/lib/providers/shared/provider-feedback-types";
 import type { ExternalTmsCredential } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 
 import type { ExternalTmsProviderKind } from "./external-tms-provider-kind";
-import type { ExternalTmsGlossaryMatcherInput } from "./glossary-matcher";
-import type { NormalizedGlossaryMatch } from "./glossary-match";
-import type { ExternalTmsTranslationMemoryMatcherInput } from "./translation-memory-matcher";
-import type { NormalizedTranslationMemoryMatch } from "./translation-memory-match";
 
 type ExternalTmsProject = typeof schema.projects.$inferSelect;
 
@@ -52,57 +37,11 @@ export type TmsProviderProjectScope = TmsProviderContext & {
   externalProjectId: string;
   project: ExternalTmsProject;
   branch?: string | null;
-  enrichResources?: boolean;
-  includeLocaleProgress?: boolean;
-  fetchAllTasks?: boolean;
-  orderByRecentActivity?: boolean;
   signal?: AbortSignal;
-};
-
-export type TmsProviderJobScope = TmsProviderProjectScope & {
-  externalJobId: string;
-};
-
-export type TmsProviderCreateJobTaskScope = TmsProviderProjectScope & {
-  task: ExternalTmsJobTaskCreateRequest;
-};
-
-export type TmsProviderPushTranslationsScope = TmsProviderJobScope & {
-  translations: ExternalTmsApprovedTranslationUpload[];
-};
-
-export type TmsProviderPullReviewScope = TmsProviderJobScope & {
-  content: ExternalTmsTaskContent;
 };
 
 export type TmsProviderSourceFileUploadScope = TmsProviderProjectScope & {
   file: ExternalTmsSourceFileUpload;
-};
-
-export type TmsProviderCommentPushScope = {
-  organizationId: string;
-  projectId: string;
-  externalProjectId: string;
-  externalJobId: string;
-  credential: Pick<ExternalTmsCredential, "baseUrl">;
-  secretMaterial: string;
-  feedback: ProviderQaFeedbackUpload[];
-  knownExternalIds: Map<string, { issueUid: string; commentUid?: string | null }>;
-};
-
-export type TmsProviderPushTranslationsResult = {
-  uploaded: number;
-  failed: number;
-  asyncOperations: Array<Record<string, unknown>>;
-  failures: Array<{ locale: string; message: string; fileId?: string | null }>;
-};
-
-export type TmsProviderCommentPushResult = {
-  posted: number;
-  skipped: number;
-  failed: number;
-  changedItems: ProviderCommentChangedItem[];
-  failures: Array<{ findingId: string; message: string }>;
 };
 
 export const tmsProviderFeatureIds = [
@@ -222,55 +161,9 @@ export abstract class TmsProvider {
 
   abstract fetchFileKeys(scope: TmsProviderProjectScope): Promise<ExternalTmsFileKeyMetadata[]>;
 
-  abstract fetchJobTasks(scope: TmsProviderProjectScope): Promise<ExternalTmsJobTaskMetadata[]>;
-
-  createJobTask(_scope: TmsProviderCreateJobTaskScope): Promise<ExternalTmsJobTaskMetadata | null> {
-    return Promise.resolve(null);
-  }
-
-  deleteJobTask(_scope: TmsProviderJobScope): Promise<boolean> {
-    return Promise.resolve(false);
-  }
-
-  listProjectMembers(_scope: TmsProviderProjectScope): Promise<ExternalTmsProjectMemberMetadata[]> {
-    return Promise.resolve([]);
-  }
-
-  abstract fetchGlossaries(scope: TmsProviderProjectScope): Promise<ExternalTmsGlossaryMetadata[]>;
-
-  abstract fetchTranslationMemories(
-    scope: TmsProviderProjectScope,
-  ): Promise<ExternalTmsTranslationMemoryMetadata[]>;
-
-  abstract pullTaskContent(scope: TmsProviderJobScope): Promise<ExternalTmsTaskContent>;
-
   abstract uploadSourceFile(
     scope: TmsProviderSourceFileUploadScope,
   ): Promise<Result<ExternalTmsSourceFileUploadResult, ExternalTmsSourceFileUploadError>>;
-
-  abstract pushTranslations(
-    scope: TmsProviderPushTranslationsScope,
-  ): Promise<TmsProviderPushTranslationsResult>;
-
-  pullReview(_scope: TmsProviderPullReviewScope): Promise<ProviderReviewReport | null> {
-    return Promise.resolve(null);
-  }
-
-  pushComments(_scope: TmsProviderCommentPushScope): Promise<TmsProviderCommentPushResult | null> {
-    return Promise.resolve(null);
-  }
-
-  searchGlossaryMatches(
-    _input: ExternalTmsGlossaryMatcherInput,
-  ): Promise<NormalizedGlossaryMatch[] | null> {
-    return Promise.resolve(null);
-  }
-
-  searchTranslationMemoryMatches(
-    _input: ExternalTmsTranslationMemoryMatcherInput,
-  ): Promise<NormalizedTranslationMemoryMatch[] | null> {
-    return Promise.resolve(null);
-  }
 
   getParityRows(): TmsProviderParityRow[] {
     return tmsProviderFeatureIds.map((featureId) => {

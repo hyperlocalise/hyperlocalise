@@ -32,7 +32,6 @@ import type {
   ExternalTmsTaskContent,
   ExternalTmsTranslationUnit,
 } from "@/lib/providers/jobs/tms-provider-types";
-import { getProviderContentPuller } from "@/lib/providers/adapters/tms-provider-registry";
 import {
   resolveProviderAgentRunSourceFiles,
   readProviderAgentRunSourceFilesFromSnapshot,
@@ -46,12 +45,12 @@ import {
   assembleStringTranslationContextSnapshot,
   loadTranslationContextProject,
 } from "@/lib/translation/context";
-import {
-  defaultGlossaryMatchResolution,
-  defaultTranslationMemoryMatchResolution,
-} from "@/lib/providers/capabilities/match-resolution";
+import { defaultTranslationMemoryMatchResolution } from "@/lib/providers/capabilities/match-resolution";
 import type { AgentRunGlossaryMatchUsage } from "@/lib/providers/contracts/glossary-match";
 import type { AgentRunTranslationMemoryMatchUsage } from "@/lib/providers/contracts/translation-memory-match";
+import { mergeLaraCharacters, type LaraCharacters } from "@/lib/billing/lara-usage";
+import { billLaraUsage } from "@/lib/translation/lara-string-translation";
+import { failureCauseMessage } from "@/lib/job-events/failure-cause";
 import { loadOrganizationTranslationGenerator } from "@/lib/translation/generation";
 import type { ExternalTmsProviderKind } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 import type {
@@ -233,6 +232,7 @@ async function translateProviderUnits(input: {
   let unitsProcessed = 0;
   let skippedExistingLocales = 0;
   let tokenUsage: ProviderAgentStringTokenUsage | null = null;
+  let laraCharacters: LaraCharacters = {};
 
   const project = await loadTranslationContextProject(input.projectId);
   if (!project) {
@@ -245,6 +245,7 @@ async function translateProviderUnits(input: {
       translationMemoryUsageByUnit: [],
       glossaryUsageByUnit: [],
       tokenUsage: null,
+      laraCharacters,
     };
   }
 
@@ -282,9 +283,7 @@ async function translateProviderUnits(input: {
         organizationId: input.organizationId,
         providerKind: input.providerKind as ExternalTmsProviderKind,
         actorUserId: input.actorUserId,
-        externalJobUid: input.content.externalTaskId,
         translationMemoryMatchResolution: defaultTranslationMemoryMatchResolution,
-        glossaryMatchResolution: defaultGlossaryMatchResolution,
       },
     );
     if (!contextSnapshot.ok) {
@@ -339,8 +338,15 @@ async function translateProviderUnits(input: {
         contextSnapshot: contextSnapshot.snapshot,
       });
 
+      laraCharacters = mergeLaraCharacters(laraCharacters, result.laraCharacters ?? {});
       if (result.tokenUsage) {
         tokenUsage = accumulateProviderAgentStringTokenUsage(tokenUsage, result.tokenUsage);
+      }
+
+      for (const { locale, cause } of result.failures ?? []) {
+        warnings.push(
+          `Skipped ${unit.key} in ${locale}: ${failureCauseMessage(cause) ?? "translation failed"}`,
+        );
       }
 
       for (const translation of result.translations) {
@@ -436,6 +442,7 @@ async function translateProviderUnits(input: {
     translationMemoryUsageByUnit,
     glossaryUsageByUnit,
     tokenUsage,
+    laraCharacters,
   };
 }
 
@@ -511,8 +518,6 @@ export async function executeProviderAgentTranslation(input: {
     };
   }
 
-  const pullContent = getProviderContentPuller(run.providerKind);
-
   if (run.status === "queued") {
     try {
       await startAgentRun({
@@ -543,7 +548,6 @@ export async function executeProviderAgentTranslation(input: {
       projectId,
       providerKind: run.providerKind,
       externalJobId: run.externalJobId,
-      pullContent,
       actorUserId: run.actorUserId,
     });
   } catch (error) {
@@ -711,6 +715,9 @@ export async function executeProviderAgentTranslation(input: {
         sourceLocale: filteredContent.sourceLocale ?? defaultSourceLocale,
         ...(fileTranslationResult.tokenUsage
           ? { tokenUsage: fileTranslationResult.tokenUsage }
+          : {}),
+        ...(Object.keys(fileTranslationResult.laraCharacters).length > 0
+          ? { laraCharacters: fileTranslationResult.laraCharacters }
           : {}),
         ...pullDiagnosticsSummary,
       },
@@ -907,6 +914,14 @@ export async function executeProviderAgentTranslation(input: {
     },
     changedItems: translationResult.changedItems,
     warnings: translationResult.warnings,
+  });
+
+  const { db } = await import("@/lib/database/client");
+  await billLaraUsage(db, {
+    organizationId: input.organizationId,
+    workKey: `agent-run:${run.id}`,
+    characters: translationResult.laraCharacters,
+    projectId,
   });
 
   logger.info(

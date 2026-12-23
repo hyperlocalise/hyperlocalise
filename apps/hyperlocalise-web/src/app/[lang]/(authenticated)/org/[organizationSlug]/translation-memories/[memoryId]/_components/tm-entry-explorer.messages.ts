@@ -294,26 +294,40 @@ export const tmEntryExplorerMessages = defineMessages({
     id: "6fDvjAhTr8",
     description: "Shown in the delete dialog while a bulk translation memory delete is running",
   },
-  bulkDeleteProgress: {
-    defaultMessage: "Deleted {done, number} of {total, number}",
-    id: "rt+ZQimMkK",
-    description: "Progress of a bulk translation memory delete that runs in batches",
+  bulkApproving: {
+    defaultMessage: "Approving entries",
+    id: "In8UYJXmhI",
+    description: "Label beside the count while translation memory entries are approved in bulk",
   },
-  bulkDeleteProgressLabel: {
-    defaultMessage: "Delete progress",
-    id: "FkpPw3KSyG",
-    description: "Accessible label of the bulk translation memory delete progress bar",
+  bulkRejecting: {
+    defaultMessage: "Rejecting entries",
+    id: "nu1vcPI3Bv",
+    description: "Label beside the count while translation memory entries are rejected in bulk",
   },
-  stopBulkDelete: {
-    defaultMessage: "Stop",
-    id: "fw55feG6hJ",
-    description: "Button that stops a bulk translation memory delete after the current batch",
+  bulkReviewStopped: {
+    defaultMessage:
+      "{count, plural, one {Stopped after updating # entry} other {Stopped after updating # entries}}",
+    id: "FNQIyzX++c",
+    description: "Toast after a bulk translation memory approve or reject is stopped part way",
   },
-  bulkDeleteStopping: {
-    defaultMessage: "Stopping…",
-    id: "zDyqnsk8OJ",
+  bulkReviewInterrupted: {
+    defaultMessage:
+      "{count, plural, one {# entry was updated before this failed: {reason}} other {# entries were updated before this failed: {reason}}}",
+    id: "mKLonMpCen",
     description:
-      "Stop button label while a bulk translation memory delete finishes its current batch",
+      "Error toast when a bulk translation memory approve or reject fails after some batches were saved",
+  },
+  bulkDeleteInterrupted: {
+    defaultMessage:
+      "{count, plural, one {# entry was deleted before this failed: {reason}} other {# entries were deleted before this failed: {reason}}}",
+    id: "ojJyWWk8Mw",
+    description:
+      "Error toast when a bulk translation memory delete fails after some batches were deleted",
+  },
+  bulkDeletingLabel: {
+    defaultMessage: "Deleting entries",
+    id: "PTy6pP8KdK",
+    description: "Label beside the count while translation memory entries are deleted in bulk",
   },
   bulkDeleteStopped: {
     defaultMessage:
@@ -431,11 +445,6 @@ export const tmEntryExplorerMessages = defineMessages({
     id: "zY3jTIX8o6",
     description: "Error state when translation memory entries fail to load",
   },
-  retry: {
-    defaultMessage: "Try again",
-    id: "uOKEevBA23",
-    description: "Button to retry loading translation memory entries",
-  },
   previousPage: {
     defaultMessage: "Previous",
     id: "GRBZS77KwX",
@@ -525,8 +534,9 @@ export const tmEntryExplorerMessages = defineMessages({
     description: "Accessible label for the bar of actions on selected translation memory entries",
   },
   allVisibleSelected: {
-    defaultMessage: "All {count} entries on this page are selected.",
-    id: "vkACKrX6ns",
+    defaultMessage:
+      "{count, plural, one {# entry on this page is selected.} other {All # entries on this page are selected.}}",
+    id: "jdiydyrQyA",
     description: "Selection bar text when every entry on the current page is selected",
   },
   allMatchingSelected: {

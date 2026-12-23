@@ -18,6 +18,8 @@ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import Link from "next/link";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,12 +32,19 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
+import { shortcutsMessages } from "@/components/ui/shortcuts/shortcuts.messages";
+import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyMuted, TypographySmall } from "@/components/ui/typography";
+import { Text, TypographyMuted, TypographySmall } from "@/components/ui/typography";
 import { stripMarkdown } from "@/lib/markdown/strip-markdown";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import { displayTimeZone } from "@/lib/time-zone/calendar-day";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 import {
   getConversationListItemVisual,
@@ -70,7 +79,6 @@ import type { InboxIssueNotification } from "./inbox-notifications-api";
 import { glossaryProposalSummary } from "./glossary-proposal-notification";
 import { inboxNotificationsMessages } from "./inbox-notifications.messages";
 import {
-  formatRelativeTime,
   getConversationParticipantAvatar,
   getSourceLabel,
   type Conversation,
@@ -265,12 +273,23 @@ function InboxListFiltersToolbar({
   const typeActive = filters.type !== "all";
 
   return (
-    <div className="flex shrink-0 flex-col gap-1.5 border-b border-border px-2 py-1.5">
-      <div className="flex flex-wrap items-center gap-2">
-        <div
+    <Box
+      display="flex"
+      flexSize="fixed"
+      flexDirection="column"
+      spacing="0.75u"
+      border="bottom"
+      paddingX="1u"
+      paddingY="0.75u"
+    >
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+        <Row
           role="group"
           aria-label={intl.formatMessage(inboxListMessages.filterReadAria)}
-          className="flex min-w-0 items-center gap-0.5"
+          spacing="0.25u"
+          alignY="center"
+          width="auto"
+          minWidth="0"
         >
           {INBOX_READ_FILTERS.map((read) => {
             const isActive = filters.read === read;
@@ -288,8 +307,15 @@ function InboxListFiltersToolbar({
               </Button>
             );
           })}
-        </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-1">
+        </Row>
+        <Row
+          spacing="0.5u"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+          minWidth="0"
+        >
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -371,16 +397,16 @@ function InboxListFiltersToolbar({
               </DropdownMenuRadioGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
-      </div>
+        </Row>
+      </Row>
       {onMarkAllRead ? (
-        <div className="flex items-center justify-end">
+        <Row spacing="0" alignX="end" alignY="center">
           <Button type="button" variant="ghost" size="xs" onClick={onMarkAllRead}>
             <FormattedMessage {...inboxNotificationsMessages.markAllRead} />
           </Button>
-        </div>
+        </Row>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -559,95 +585,104 @@ export const InboxList = memo(function InboxList({
   ]);
 
   return (
-    <section className="flex max-h-[40svh] min-h-0 shrink-0 flex-col overflow-hidden border-border lg:h-full lg:max-h-none lg:shrink lg:border-r">
+    <section className="flex max-h-[40svh] min-h-0 shrink-0 flex-col overflow-hidden border-border lg:h-full lg:max-h-none lg:shrink lg:border-e">
       <InboxListFiltersToolbar
         filters={filters}
         onFiltersChange={setFilters}
         onMarkAllRead={showMarkAllRead ? onMarkAllRead : undefined}
       />
-      <div className="min-h-0 flex-1 overflow-y-auto p-2">
-        {isLoading ? (
-          <ConversationListSkeleton />
-        ) : isError ? (
-          <TypographyMuted className="px-3 py-4">
-            <FormattedMessage {...inboxNotificationsMessages.loadError} />
-          </TypographyMuted>
-        ) : items.length === 0 && !isComposingNew ? (
-          <div className="flex flex-col items-start gap-2 px-3 py-4">
-            <TypographyMuted>
-              <FormattedMessage
-                {...(filtersActive && isFilteredEmpty
-                  ? hasMoreNotifications
-                    ? inboxListMessages.filterEmptyHasMore
-                    : inboxListMessages.filterEmpty
-                  : inboxNotificationsMessages.empty)}
-              />
+      <ScrollArea className="min-h-0 flex-1">
+        <Box padding="1u">
+          {isLoading ? (
+            <ConversationListSkeleton />
+          ) : isError ? (
+            <TypographyMuted className="px-3 py-4">
+              <FormattedMessage {...inboxNotificationsMessages.loadError} />
             </TypographyMuted>
-            {filtersActive && isFilteredEmpty ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                onClick={() => setFilters(DEFAULT_INBOX_LIST_FILTERS)}
-              >
-                <FormattedMessage {...inboxListMessages.clearFilters} />
-              </Button>
-            ) : null}
-            {hasMoreNotifications ? (
-              <InboxLoadMoreNotifications
-                disabled={isLoadingMoreNotifications}
-                onLoadMore={onLoadMoreNotifications}
-              />
-            ) : null}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-1">
-            {isComposingNew ? <NewRequestListItem /> : null}
-            {sections.map((section) => (
-              <div
-                key={section.id}
-                role="group"
-                aria-labelledby={`inbox-section-${section.id}`}
-                className="flex flex-col gap-0.5"
-              >
-                <InboxListSectionHeading id={section.id} count={section.rows.length} />
-                {section.rows.map((row) =>
-                  row.kind === "conversation" ? (
-                    <ConversationListItem
-                      key={`conversation:${row.conversation.id}`}
-                      conversation={row.conversation}
-                      currentUser={currentUser}
-                      isSelected={
-                        selection?.kind === "conversation" && selection.id === row.conversation.id
-                      }
-                      href={itemHref?.({ kind: "conversation", id: row.conversation.id })}
-                      onSelect={(id) => onSelectItem({ kind: "conversation", id })}
-                    />
-                  ) : (
-                    <NotificationListItem
-                      key={`notification:${row.notification.id}`}
-                      row={row}
-                      isSelected={
-                        selection?.kind === "notification" &&
-                        (selection.id === row.notification.id ||
-                          row.earlier.some((earlier) => earlier.id === selection.id))
-                      }
-                      href={itemHref?.({ kind: "notification", id: row.notification.id })}
-                      onSelect={(id) => onSelectItem({ kind: "notification", id })}
-                    />
-                  ),
-                )}
-              </div>
-            ))}
-            {hasMoreNotifications ? (
-              <InboxLoadMoreNotifications
-                disabled={isLoadingMoreNotifications}
-                onLoadMore={onLoadMoreNotifications}
-              />
-            ) : null}
-          </div>
-        )}
-      </div>
+          ) : items.length === 0 && !isComposingNew ? (
+            <Box
+              display="flex"
+              flexDirection="column"
+              alignY="start"
+              spacing="1u"
+              paddingX="1.5u"
+              paddingY="2u"
+            >
+              <TypographyMuted>
+                <FormattedMessage
+                  {...(filtersActive && isFilteredEmpty
+                    ? hasMoreNotifications
+                      ? inboxListMessages.filterEmptyHasMore
+                      : inboxListMessages.filterEmpty
+                    : inboxNotificationsMessages.empty)}
+                />
+              </TypographyMuted>
+              {filtersActive && isFilteredEmpty ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => setFilters(DEFAULT_INBOX_LIST_FILTERS)}
+                >
+                  <FormattedMessage {...inboxListMessages.clearFilters} />
+                </Button>
+              ) : null}
+              {hasMoreNotifications ? (
+                <InboxLoadMoreNotifications
+                  disabled={isLoadingMoreNotifications}
+                  onLoadMore={onLoadMoreNotifications}
+                />
+              ) : null}
+            </Box>
+          ) : (
+            <Rows spacing="0.5u">
+              {isComposingNew ? <NewRequestListItem /> : null}
+              {sections.map((section) => (
+                <Rows
+                  key={section.id}
+                  role="group"
+                  aria-labelledby={`inbox-section-${section.id}`}
+                  spacing="0.25u"
+                >
+                  <InboxListSectionHeading id={section.id} count={section.rows.length} />
+                  {section.rows.map((row) =>
+                    row.kind === "conversation" ? (
+                      <ConversationListItem
+                        key={`conversation:${row.conversation.id}`}
+                        conversation={row.conversation}
+                        currentUser={currentUser}
+                        isSelected={
+                          selection?.kind === "conversation" && selection.id === row.conversation.id
+                        }
+                        href={itemHref?.({ kind: "conversation", id: row.conversation.id })}
+                        onSelect={(id) => onSelectItem({ kind: "conversation", id })}
+                      />
+                    ) : (
+                      <NotificationListItem
+                        key={`notification:${row.notification.id}`}
+                        row={row}
+                        isSelected={
+                          selection?.kind === "notification" &&
+                          (selection.id === row.notification.id ||
+                            row.earlier.some((earlier) => earlier.id === selection.id))
+                        }
+                        href={itemHref?.({ kind: "notification", id: row.notification.id })}
+                        onSelect={(id) => onSelectItem({ kind: "notification", id })}
+                      />
+                    ),
+                  )}
+                </Rows>
+              ))}
+              {hasMoreNotifications ? (
+                <InboxLoadMoreNotifications
+                  disabled={isLoadingMoreNotifications}
+                  onLoadMore={onLoadMoreNotifications}
+                />
+              ) : null}
+            </Rows>
+          )}
+        </Box>
+      </ScrollArea>
     </section>
   );
 });
@@ -665,10 +700,12 @@ function InboxListSectionHeading({ id, count }: { id: InboxListSectionId; count:
       id={`inbox-section-${id}`}
       className="flex items-center justify-between px-2 pt-3 pb-1 text-xs text-muted-foreground first:pt-1"
     >
-      <span className="font-medium">
+      <Text tagName="span" weight="medium" size="inherit">
         <FormattedMessage {...sectionHeadingMessage[id]} />
-      </span>
-      <span className="tabular-nums">{count}</span>
+      </Text>
+      <Text tagName="span" numeric="tabular" size="inherit">
+        {count}
+      </Text>
     </div>
   );
 }
@@ -693,18 +730,6 @@ function rowContainsSelection(row: InboxListRow, selection: InboxSelection): boo
   );
 }
 
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-  return (
-    target.isContentEditable ||
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT"
-  );
-}
-
 /**
  * j / k (or Alt with the down / up arrows) move to the next or previous row. The row is clicked, so
  * it navigates and selects exactly as a pointer click does.
@@ -716,46 +741,51 @@ function useInboxListKeyboardNavigation({
   sections: { rows: InboxListRow[] }[];
   selection: InboxSelection;
 }) {
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (
-        event.metaKey ||
-        event.ctrlKey ||
-        event.defaultPrevented ||
-        isTypingTarget(event.target)
-      ) {
-        return;
-      }
-      const isNext = event.key === "j" || (event.altKey && event.key === "ArrowDown");
-      const isPrevious = event.key === "k" || (event.altKey && event.key === "ArrowUp");
-      if (!isNext && !isPrevious) {
-        return;
-      }
-      const rows = sections.flatMap((section) => section.rows);
-      if (rows.length === 0) {
-        return;
-      }
-      const current = rows.findIndex((row) => rowContainsSelection(row, selection));
-      const nextIndex =
-        current === -1 ? 0 : Math.min(rows.length - 1, Math.max(0, current + (isNext ? 1 : -1)));
-      if (nextIndex === current) {
-        return;
-      }
-      const next = rowSelection(rows[nextIndex]!);
-      const element = document.querySelector<HTMLElement>(
-        `[data-inbox-row="${next.kind}:${next.id}"]`,
-      );
-      if (!element) {
-        return;
-      }
-      event.preventDefault();
-      element.click();
-      element.focus({ preventScroll: true });
-      element.scrollIntoView({ block: "nearest" });
+  const intl = useIntl();
+  function move(step: 1 | -1) {
+    const rows = sections.flatMap((section) => section.rows);
+    if (rows.length === 0) {
+      return;
     }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [sections, selection]);
+    const current = rows.findIndex((row) => rowContainsSelection(row, selection));
+    const nextIndex = current === -1 ? 0 : Math.min(rows.length - 1, Math.max(0, current + step));
+    if (nextIndex === current) {
+      return;
+    }
+    const next = rowSelection(rows[nextIndex]!);
+    const element = document.querySelector<HTMLElement>(
+      `[data-inbox-row="${next.kind}:${next.id}"]`,
+    );
+    if (!element) {
+      return;
+    }
+    element.click();
+    element.focus({ preventScroll: true });
+    element.scrollIntoView({ block: "nearest" });
+  }
+  useShortcutGroup({
+    id: "page",
+    label: intl.formatMessage(shortcutsMessages.thisPage),
+    priority: SHORTCUT_PRIORITY.page,
+    shortcuts: [
+      {
+        id: "inbox-next",
+        label: intl.formatMessage(inboxListMessages.nextRow),
+        keys: "j alt+arrowdown",
+        allowInInput: false,
+        repeat: true,
+        run: () => move(1),
+      },
+      {
+        id: "inbox-previous",
+        label: intl.formatMessage(inboxListMessages.previousRow),
+        keys: "k alt+arrowup",
+        allowInInput: false,
+        repeat: true,
+        run: () => move(-1),
+      },
+    ],
+  });
 }
 
 function InboxLoadMoreNotifications({
@@ -766,7 +796,7 @@ function InboxLoadMoreNotifications({
   onLoadMore: () => void;
 }) {
   return (
-    <div className="w-full px-2 py-1">
+    <Box width="full" paddingX="1u" paddingY="0.5u">
       <Button
         type="button"
         variant="ghost"
@@ -777,16 +807,16 @@ function InboxLoadMoreNotifications({
       >
         <FormattedMessage {...inboxNotificationsMessages.loadMore} />
       </Button>
-    </div>
+    </Box>
   );
 }
 
 function listItemClassName(isSelected: boolean, isUnread = false) {
   return cn(
-    "relative grid w-full grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-md px-2 py-2.5 text-left transition-colors",
+    "relative grid w-full grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-md px-2 py-2.5 text-start transition-colors",
     isSelected
       ? "bg-accent text-foreground"
-      : "text-foreground hover:bg-accent hover:text-foreground",
+      : "text-foreground hover:bg-accent-muted hover:text-foreground",
     // A bar on the leading edge marks unread rows; the filled background is kept for the selected row.
     isUnread &&
       "before:absolute before:inset-y-2 before:start-0 before:w-0.5 before:rounded-full before:bg-primary-solid",
@@ -817,8 +847,8 @@ function InboxListItemAvatar({
   children: ReactNode;
 }) {
   return (
-    <div className="relative shrink-0">
-      <Avatar className="bg-muted">{children}</Avatar>
+    <Box position="relative" flexSize="fixed">
+      <Avatar>{children}</Avatar>
       <span
         className={cn(
           "absolute -end-0.5 -bottom-0.5 z-10 flex size-[18px] items-center justify-center rounded-full ring-2 ring-background",
@@ -834,7 +864,7 @@ function InboxListItemAvatar({
           className: cn("shrink-0", visual.tone === "neutral" && visual.badgeClassName),
         })}
       </span>
-    </div>
+    </Box>
   );
 }
 
@@ -855,15 +885,15 @@ function InboxListItemContent({
   /** Small pills shown before the subtitle, such as the task's languages. */
   chips?: ReactNode;
   footer?: ReactNode;
-  timestamp: string;
+  timestamp: ReactNode;
   titleWeight?: "regular" | "bold";
   showMeta?: boolean;
   isUnread?: boolean;
 }) {
   const intl = useIntl();
   return (
-    <div className="min-w-0">
-      <div className="flex items-start justify-between gap-2">
+    <Box minWidth="0">
+      <Row spacing="1u" alignX="spaceBetween" alignY="start">
         <TypographySmall lineClamp={1} weight={titleWeight === "bold" ? "bold" : undefined}>
           {title}
         </TypographySmall>
@@ -879,7 +909,7 @@ function InboxListItemContent({
             ) : null}
           </span>
         ) : null}
-      </div>
+      </Row>
       <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
         {chips}
         <TypographyMuted className={cn("min-w-0", subtitleClassName)} lineClamp={1}>
@@ -887,7 +917,7 @@ function InboxListItemContent({
         </TypographyMuted>
       </div>
       {footer}
-    </div>
+    </Box>
   );
 }
 
@@ -916,7 +946,7 @@ const NewRequestListItem = memo(function NewRequestListItem() {
   return (
     <div aria-current="page" className={listItemClassName(true)}>
       <InboxListItemAvatar visual={visual}>
-        <AvatarFallback className="bg-muted text-xs font-medium text-foreground">
+        <AvatarFallback>
           <ChatCircleIcon className="size-4" />
         </AvatarFallback>
       </InboxListItemAvatar>
@@ -933,23 +963,23 @@ const NewRequestListItem = memo(function NewRequestListItem() {
 
 function ConversationListSkeleton() {
   return (
-    <div className="flex flex-col gap-2">
+    <Rows spacing="1u">
       {Array.from({ length: 5 }).map((_, index) => (
         <div
           key={index}
           className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-md px-2 py-2.5"
         >
           <Skeleton shape="round" size={8} fixed />
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <div className="flex items-center justify-between gap-2">
+          <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="1u">
+            <Row spacing="1u" alignX="spaceBetween" alignY="center">
               <Skeleton height={4} width="3/4" />
               <Skeleton height={3} width={10} />
-            </div>
+            </Row>
             <Skeleton height={3} width="full" />
-          </div>
+          </Box>
         </div>
       ))}
-    </div>
+    </Rows>
   );
 }
 
@@ -983,14 +1013,12 @@ const ConversationListItem = memo(function ConversationListItem({
         {participantAvatar.imageUrl ? (
           <AvatarImage src={participantAvatar.imageUrl} alt={participantAvatar.alt} />
         ) : null}
-        <AvatarFallback className="bg-muted text-xs font-medium text-foreground">
-          {participantAvatar.label}
-        </AvatarFallback>
+        <AvatarFallback>{participantAvatar.label}</AvatarFallback>
       </InboxListItemAvatar>
       <InboxListItemContent
         title={conversation.title}
         subtitle={preview}
-        timestamp={formatRelativeTime(conversation.lastMessageAt, intl)}
+        timestamp={<RelativeTime value={conversation.lastMessageAt} format="compact" />}
       />
     </>
   );
@@ -1055,14 +1083,16 @@ const NotificationListItem = memo(function NotificationListItem({
 
   const content = (
     <>
-      {notification.actor ? (
+      {notification.actor?.kind === "agent" ? (
+        <InboxListItemAvatar visual={visual}>
+          <AgentAvatar size="default" />
+        </InboxListItemAvatar>
+      ) : notification.actor ? (
         <InboxListItemAvatar visual={visual}>
           {notification.actor.avatarUrl ? (
             <AvatarImage src={notification.actor.avatarUrl} alt={actorName} />
           ) : null}
-          <AvatarFallback className="bg-muted text-xs font-medium text-foreground">
-            {avatarLabel}
-          </AvatarFallback>
+          <AvatarFallback>{avatarLabel}</AvatarFallback>
         </InboxListItemAvatar>
       ) : (
         <InboxListItemToneAvatar visual={visual} />
@@ -1095,7 +1125,7 @@ const NotificationListItem = memo(function NotificationListItem({
             </p>
           ) : null
         }
-        timestamp={formatRelativeTime(notification.createdAt, intl)}
+        timestamp={<RelativeTime value={notification.createdAt} format="compact" />}
         titleWeight={isUnread ? "bold" : "regular"}
         isUnread={isUnread}
       />

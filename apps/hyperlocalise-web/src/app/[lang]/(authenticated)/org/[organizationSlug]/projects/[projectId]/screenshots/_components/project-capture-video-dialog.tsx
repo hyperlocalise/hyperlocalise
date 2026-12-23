@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { InfoIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -85,29 +86,31 @@ export function ProjectCaptureVideoDialog(props: ProjectCaptureVideoDialogProps)
             <FormattedMessage {...messages.description} />
           </DialogDescription>
         </DialogHeader>
-        <div className="-mx-1 flex max-h-[70vh] flex-col gap-5 overflow-y-auto px-1">
-          {isError ? (
-            <div className="flex items-center gap-3 text-sm text-destructive">
-              <FormattedMessage {...messages.loadFailed} />
-              <Button size="sm" variant="outline" onClick={props.onReload}>
-                <FormattedMessage {...messages.retry} />
-              </Button>
-            </div>
-          ) : isLoading || !video ? (
-            <Skeleton shape="control" width="full" aspectRatio="16/9" />
-          ) : (
-            <>
-              {!canChange ? (
-                <div className="flex items-start gap-2 rounded-lg bg-info-muted px-3 py-2 text-sm text-info">
-                  <InfoIcon className="mt-0.5 size-4 shrink-0" />
-                  <FormattedMessage {...(inherited ? messages.inherited : messages.readOnly)} />
-                </div>
-              ) : null}
-              <VideoStrings {...props} key={video.revisionId} video={video} />
-              <VideoCaptions {...props} video={video} />
-            </>
-          )}
-        </div>
+        <ScrollArea overscroll="contain" className="-mx-1 max-h-[70vh]">
+          <Box display="flex" flexDirection="column" spacing="2.5u" paddingX="0.5u">
+            {isError ? (
+              <Row spacing="1.5u" alignY="center" textSize="small" textTone="critical">
+                <FormattedMessage {...messages.loadFailed} />
+                <Button size="sm" variant="outline" onClick={props.onReload}>
+                  <FormattedMessage {...messages.retry} />
+                </Button>
+              </Row>
+            ) : isLoading || !video ? (
+              <Skeleton shape="control" width="full" aspectRatio="16/9" />
+            ) : (
+              <>
+                {!canChange ? (
+                  <div className="flex items-start gap-2 rounded-lg bg-info-muted px-3 py-2 text-sm text-info">
+                    <InfoIcon className="mt-0.5 size-4 shrink-0" />
+                    <FormattedMessage {...(inherited ? messages.inherited : messages.readOnly)} />
+                  </div>
+                ) : null}
+                <VideoStrings {...props} key={video.revisionId} video={video} />
+                <VideoCaptions {...props} video={video} />
+              </>
+            )}
+          </Box>
+        </ScrollArea>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             <FormattedMessage {...messages.close} />
@@ -161,12 +164,19 @@ function VideoStrings(props: LoadedProps) {
         />
       </div>
       {unplayable ? (
-        <div className="flex items-center gap-3 text-sm text-destructive" role="status">
+        <Row
+          spacing="1.5u"
+          alignY="center"
+          textSize="small"
+          textTone="critical"
+          width="auto"
+          role="status"
+        >
           <FormattedMessage {...messages.videoUnavailable} />
           <Button size="sm" variant="outline" onClick={onReload}>
             <FormattedMessage {...messages.retry} />
           </Button>
-        </div>
+        </Row>
       ) : null}
 
       <Rows tagName="section" spacing="1u">

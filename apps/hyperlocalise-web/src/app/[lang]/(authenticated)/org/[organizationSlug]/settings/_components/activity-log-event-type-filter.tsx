@@ -481,7 +481,7 @@ export function ActivityLogEventTypeFilter({
             />
           }
         >
-          <span className="flex min-w-0 items-center gap-2">
+          <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
             <Text tagName="span" tone="subtle" size="inherit">
               <FormattedMessage {...messages.eventTypeLabel} />
             </Text>
@@ -489,15 +489,15 @@ export function ActivityLogEventTypeFilter({
               {value.length === 0 ? (
                 <FormattedMessage {...messages.allEventTypes} />
               ) : (
-                <span className="flex items-center gap-2">
+                <Row tagName="span" spacing="1u" alignY="center" width="auto">
                   <Text tagName="span" lineClamp={1} size="inherit">
                     {selectedPreview}
                   </Text>
                   {remainingCount > 0 ? <Badge variant="secondary">+{remainingCount}</Badge> : null}
-                </span>
+                </Row>
               )}
             </Text>
-          </span>
+          </Row>
           {value.length > 0 ? (
             <Badge variant="outline">
               {intl.formatMessage(messages.selectedEventTypes, { count: value.length })}
@@ -544,10 +544,10 @@ export function ActivityLogEventTypeFilter({
                   <CommandGroup
                     key={group.label.id}
                     heading={
-                      <span className="flex items-center gap-2">
+                      <Row tagName="span" spacing="1u" alignY="center" width="auto">
                         {createElement(group.icon, { className: "size-3.5 text-muted-foreground" })}
                         <span>{intl.formatMessage(group.label)}</span>
-                      </span>
+                      </Row>
                     }
                   >
                     <CommandItems
@@ -566,12 +566,7 @@ export function ActivityLogEventTypeFilter({
                             className={cn("gap-3", isSelected && "bg-muted/60")}
                           >
                             {/* The row owns the press and says whether it is checked. */}
-                            <Checkbox
-                              checked={isSelected}
-                              tabIndex={-1}
-                              aria-hidden
-                              className="pointer-events-none"
-                            />
+                            <Checkbox checked={isSelected} decorative />
                             <Text tagName="span" lineClamp={1} size="inherit">
                               {label}
                             </Text>
@@ -612,7 +607,11 @@ export function ActivityLogEventTypeFilter({
               </Badge>
             );
           })}
-          {value.length > 3 ? <Badge variant="outline">+{value.length - 3} more</Badge> : null}
+          {value.length > 3 ? (
+            <Badge variant="outline">
+              <FormattedMessage {...messages.moreEventTypes} values={{ count: value.length - 3 }} />
+            </Badge>
+          ) : null}
         </Row>
       ) : null}
     </div>

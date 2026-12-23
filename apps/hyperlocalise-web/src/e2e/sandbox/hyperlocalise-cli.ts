@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { execFile } from "node:child_process";
+import { execFile, type ExecFileOptions } from "node:child_process";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -20,13 +20,38 @@ import type { CommandHandlerContext, CommandResponse } from "@vercel/sandbox-moc
 /** Sandbox folders the app keeps its files in. */
 const SHARED_DIRECTORIES = ["/vercel/sandbox", "/tmp"];
 const CLI_PATH = process.env.E2E_HL_PATH ?? "/usr/local/bin/hl";
-const CLI_TIMEOUT_MS = 10 * 60 * 1000;
-const CLI_MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
+const COMMAND_TIMEOUT_MS = 10 * 60 * 1000;
+const COMMAND_MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
 
 type SandboxExec = NonNullable<CommandHandlerContext["exec"]>;
 
 export function shellQuote(value: string): string {
   return `'${value.replaceAll("'", `'\\''`)}'`;
+}
+
+/** Runs a real command in the web container, outside the mock. */
+export function runInContainer(
+  file: string,
+  args: string[],
+  options: ExecFileOptions = {},
+): Promise<CommandResponse> {
+  return new Promise((resolve) => {
+    execFile(
+      file,
+      args,
+      {
+        ...options,
+        encoding: "utf8",
+        maxBuffer: COMMAND_MAX_OUTPUT_BYTES,
+        timeout: COMMAND_TIMEOUT_MS,
+      },
+      (error, stdout, stderr) => {
+        const exitCode = typeof error?.code === "number" ? error.code : error ? 1 : 0;
+        // A command that could not start has no stderr of its own.
+        resolve({ stdout, stderr: stderr || error?.message || "", exitCode });
+      },
+    );
+  });
 }
 
 async function execOrThrow(exec: SandboxExec, script: string): Promise<string> {
@@ -101,36 +126,23 @@ export async function runHyperlocaliseCli(
         ? join(root, arg)
         : arg;
 
-    const response = await new Promise<CommandResponse>((resolve) => {
-      execFile(
-        CLI_PATH,
-        args.map(toLocalPath),
-        {
-          cwd: join(root, cwd),
-          env: {
-            ...sandboxEnv,
-            HOME: root,
-            PATH: process.env.PATH,
-            NODE_ENV: "production",
-            // The certificate of the AI mock, which answers for the AI providers.
-            ...(process.env.SSL_CERT_DIR ? { SSL_CERT_DIR: process.env.SSL_CERT_DIR } : {}),
-          },
-          maxBuffer: CLI_MAX_OUTPUT_BYTES,
-          timeout: CLI_TIMEOUT_MS,
-        },
-        (error, stdout, stderr) => {
-          const exitCode = typeof error?.code === "number" ? error.code : error ? 1 : 0;
-          resolve({
-            stdout: stdout.replaceAll(root, ""),
-            // A CLI that could not start has no stderr of its own.
-            stderr: (stderr || error?.message || "").replaceAll(root, ""),
-            exitCode,
-          });
-        },
-      );
+    const { stdout, stderr, exitCode } = await runInContainer(CLI_PATH, args.map(toLocalPath), {
+      cwd: join(root, cwd),
+      env: {
+        ...sandboxEnv,
+        HOME: root,
+        PATH: process.env.PATH,
+        NODE_ENV: "production",
+        // The certificate of the AI mock, which answers for the AI providers.
+        ...(process.env.SSL_CERT_DIR ? { SSL_CERT_DIR: process.env.SSL_CERT_DIR } : {}),
+      },
     });
     await copyToSandbox(exec, root, before);
-    return response;
+    return {
+      stdout: stdout?.replaceAll(root, ""),
+      stderr: stderr?.replaceAll(root, ""),
+      exitCode,
+    };
   } finally {
     await rm(root, { recursive: true, force: true });
   }

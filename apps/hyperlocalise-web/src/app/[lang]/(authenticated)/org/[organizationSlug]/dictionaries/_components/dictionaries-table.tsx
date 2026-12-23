@@ -17,6 +17,9 @@ import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   WorkspaceGroupedTable,
@@ -46,21 +49,40 @@ function OverflowChips({
   emptyLabel: string;
 }) {
   if (values.length === 0) {
-    return <span className="text-sm text-muted-foreground">{emptyLabel}</span>;
+    return (
+      <Text tagName="span" size="small" tone="subtle">
+        {emptyLabel}
+      </Text>
+    );
   }
   const visible = values.slice(0, shown);
   const hidden = values.slice(shown);
   return (
-    <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+    <Row
+      tagName="span"
+      spacing="0.75u"
+      alignY="center"
+      wrap="wrap"
+      constrainChildren={false}
+      width="auto"
+      minWidth="0"
+    >
       {visible.map((value, index) => (
-        <span key={value} className="inline-flex min-w-0 items-center gap-1.5">
+        <Box
+          tagName="span"
+          key={value}
+          display="inline-flex"
+          minWidth="0"
+          alignY="center"
+          spacing="0.75u"
+        >
           {separator && index > 0 ? (
-            <span aria-hidden className="text-muted-foreground">
+            <Text tagName="span" aria-hidden tone="subtle" size="inherit">
               ·
-            </span>
+            </Text>
           ) : null}
           {render(value)}
-        </span>
+        </Box>
       ))}
       {hidden.length > 0 ? (
         <Tooltip>
@@ -70,7 +92,7 @@ function OverflowChips({
           <TooltipContent>{hidden.join(", ")}</TooltipContent>
         </Tooltip>
       ) : null}
-    </span>
+    </Row>
   );
 }
 
@@ -148,9 +170,9 @@ export function DictionariesTable({
           values={(dictionary.projects ?? []).map((project) => project.projectName)}
           shown={LIST_CHIPS}
           render={(name) => (
-            <span key={name} className="truncate text-sm text-foreground">
+            <Text tagName="span" key={name} lineClamp={1} size="small" tone="content">
               {name}
-            </span>
+            </Text>
           )}
           separator
           emptyLabel={intl.formatMessage(dictionariesTableMessages.noProjects)}

@@ -17,6 +17,8 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
+import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
@@ -59,8 +61,8 @@ export const ContentEditorEditorVideoSourceSection = observer(
           : null;
 
     return (
-      <section className="space-y-3">
-        <div className="space-y-1">
+      <Rows tagName="section" spacing="1.5u">
+        <Rows spacing="0.5u">
           {showKey ? (
             <ContentEditorSegmentKeyMeta segmentKey={segment.key} sourcePath={segment.sourcePath} />
           ) : null}
@@ -70,7 +72,7 @@ export const ContentEditorEditorVideoSourceSection = observer(
               values={{ locale: segment.sourceLocale }}
             />
           </h3>
-        </div>
+        </Rows>
 
         {isVideoMode(segment) || treatAsVideo ? (
           <ContentEditorVideoPreview
@@ -83,7 +85,7 @@ export const ContentEditorEditorVideoSourceSection = observer(
           </p>
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {showTreatToggle ? (
             <Button
               type="button"
@@ -107,19 +109,16 @@ export const ContentEditorEditorVideoSourceSection = observer(
               type="button"
               variant="outline"
               size="xs"
-              disabled={!canEdit || isBusy}
+              pending={isBusy}
+              disabled={!canEdit}
               onClick={onRegenerate}
             >
-              {isBusy ? (
-                <Spinner className="size-3" aria-hidden />
-              ) : (
-                <ArrowClockwiseIcon className="size-3" aria-hidden />
-              )}
+              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
               <FormattedMessage {...contentEditorEditorPanelMessages.regenerateVideo} />
             </Button>
           ) : null}
-        </div>
-      </section>
+        </Row>
+      </Rows>
     );
   },
 );
@@ -148,7 +147,7 @@ export const ContentEditorEditorVideoTargetSection = observer(
         : null);
 
     return (
-      <section className="space-y-3">
+      <Rows tagName="section" spacing="1.5u">
         <h3 className="text-xs font-medium text-muted-foreground">
           <FormattedMessage
             {...contentEditorEditorPanelMessages.targetHeading}
@@ -158,7 +157,7 @@ export const ContentEditorEditorVideoTargetSection = observer(
 
         {isLoading ? (
           <div className="flex min-h-40 items-center justify-center border border-dashed border-border text-sm text-muted-foreground">
-            <Spinner className="size-5" />
+            <Spinner size="lg" />
           </div>
         ) : (
           <ContentEditorVideoPreview
@@ -167,27 +166,24 @@ export const ContentEditorEditorVideoTargetSection = observer(
           />
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {onRegenerate ? (
             <Button
               type="button"
               variant="outline"
               size="xs"
-              disabled={!canEdit || isBusy}
+              pending={isBusy}
+              disabled={!canEdit}
               onClick={onRegenerate}
             >
-              {isBusy ? (
-                <Spinner className="size-3" aria-hidden />
-              ) : (
-                <ArrowClockwiseIcon className="size-3" aria-hidden />
-              )}
+              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
               <FormattedMessage {...contentEditorEditorPanelMessages.regenerateVideo} />
             </Button>
           ) : null}
 
           {onUpload ? (
             <label
-              className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded border border-input bg-background px-2.5 text-xs font-medium shadow-resting transition-colors hover:bg-accent hover:text-accent-foreground ${
+              className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded-sm border border-input bg-background px-2.5 text-xs font-medium shadow-resting transition-colors hover:bg-accent-muted hover:text-accent-foreground ${
                 !canEdit || isBusy ? "pointer-events-none opacity-50" : ""
               }`}
             >
@@ -208,8 +204,8 @@ export const ContentEditorEditorVideoTargetSection = observer(
               />
             </label>
           ) : null}
-        </div>
-      </section>
+        </Row>
+      </Rows>
     );
   },
 );

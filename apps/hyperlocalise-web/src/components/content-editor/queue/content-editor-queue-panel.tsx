@@ -15,6 +15,7 @@
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Text, Title } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 
 import { ContentEditorNewStringsNotice } from "./content-editor-new-strings-notice";
@@ -115,13 +116,13 @@ export function ContentEditorQueuePanel({
 
   return (
     <div
-      className="flex h-full min-h-0 flex-col bg-background lg:border-r lg:border-border"
+      className="flex h-full min-h-0 flex-col bg-background lg:border-e lg:border-border"
       data-testid="content-editor-queue"
     >
       <div className="shrink-0 border-b border-border px-(--editor-panel-px) py-(--editor-panel-py)">
-        <h2 className="text-sm font-semibold text-foreground">
+        <Title tagName="h2" size="xxsmall" tone="content">
           <FormattedMessage {...contentEditorQueuePanelMessages.queueTitle} />
-        </h2>
+        </Title>
       </div>
       <ContentEditorNewStringsNotice />
 
@@ -141,7 +142,7 @@ export function ContentEditorQueuePanel({
         <>
           {showIngestBanner ? (
             <div className="flex items-center gap-2 border-b border-border px-(--editor-panel-px) py-(--editor-item-py-tight) text-sm text-muted-foreground">
-              <Spinner className="size-3.5" />
+              <Spinner size="sm" />
               <FormattedMessage {...contentEditorWorkspaceMessages.extractingSegments} />
             </div>
           ) : null}
@@ -163,7 +164,7 @@ export function ContentEditorQueuePanel({
 
       {pagination ? (
         <div className="flex shrink-0 items-center justify-between gap-2 border-t border-border px-(--editor-panel-px) py-(--editor-panel-py)">
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...contentEditorQueuePanelMessages.paginationSummary}
               values={{
@@ -171,7 +172,7 @@ export function ContentEditorQueuePanel({
                 more: hasMoreQueue ? "+" : "",
               }}
             />
-          </p>
+          </Text>
           {hasMoreQueue && onLoadMoreQueue ? (
             <Button
               type="button"
@@ -179,13 +180,12 @@ export function ContentEditorQueuePanel({
               size="sm"
               className="h-8 gap-1.5 text-xs"
               onClick={onLoadMoreQueue}
-              disabled={isFetchingPage}
+              pending={isFetchingPage}
             >
-              {isFetchingPage ? <Spinner className="size-3.5" /> : null}
               <FormattedMessage {...contentEditorQueuePanelMessages.loadMore} />
             </Button>
           ) : isFetchingPage ? (
-            <Spinner className="size-3.5" />
+            <Spinner size="sm" />
           ) : null}
         </div>
       ) : null}

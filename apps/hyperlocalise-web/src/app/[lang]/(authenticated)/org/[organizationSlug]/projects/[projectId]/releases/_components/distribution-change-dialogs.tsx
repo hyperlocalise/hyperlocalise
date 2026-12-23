@@ -17,6 +17,7 @@ import Link from "next/link";
 import { CheckCircleIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Box } from "@/components/ui/layout/box";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
@@ -226,16 +227,11 @@ export function AffectedExperiments({
   }
   if (query.isError) {
     return (
-      <Alert announce="urgent" intent="destructive">
-        <AlertTitle>
-          <FormattedMessage {...messages.impactFailed} />
-        </AlertTitle>
-        <AlertDescription>
-          <Button type="button" size="sm" variant="outline" onClick={() => void query.refetch()}>
-            <FormattedMessage {...messages.retry} />
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <LoadError
+        size="compact"
+        title={<FormattedMessage {...messages.impactFailed} />}
+        onRetry={() => void query.refetch()}
+      />
     );
   }
   const { experiments } = query.data;
@@ -371,13 +367,13 @@ function ChangeFooter({
       <Button
         type="button"
         variant={isDestructive ? "destructive" : "default"}
-        disabled={isDisabled || isRunning}
-        aria-busy={isRunning}
+        pending={isRunning}
+        pendingLabel={<FormattedMessage {...running} />}
+        disabled={isDisabled}
+
         onClick={onConfirm}
       >
-        <FormattedMessage
-          {...(isRunning ? running : state.kind === "failed" ? messages.retry : confirm)}
-        />
+        <FormattedMessage {...(state.kind === "failed" ? messages.retry : confirm)} />
       </Button>
     </>
   );

@@ -30,6 +30,9 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -37,7 +40,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type {
   CatReplaceFindIn,
@@ -262,7 +264,7 @@ export function ContentEditorFindReplaceDialog({
             void runFind({ ...input, scope });
           }}
         >
-          <div className="grid gap-1.5">
+          <Box display="grid" spacing="0.75u">
             <Label htmlFor={`${fieldId}-find`}>
               <FormattedMessage {...messages.findLabel} />
             </Label>
@@ -273,8 +275,8 @@ export function ContentEditorFindReplaceDialog({
               maxLength={256}
               onChange={(event) => update({ find: event.target.value })}
             />
-          </div>
-          <div className="grid gap-1.5">
+          </Box>
+          <Box display="grid" spacing="0.75u">
             <Label htmlFor={`${fieldId}-replace`}>
               <FormattedMessage {...messages.replaceLabel} />
             </Label>
@@ -285,13 +287,13 @@ export function ContentEditorFindReplaceDialog({
               disabled={input.findIn === "source"}
               onChange={(event) => update({ replace: event.target.value })}
             />
-          </div>
+          </Box>
 
-          <div className="flex flex-wrap items-end gap-4">
-            <div className="grid gap-1.5">
-              <span className="text-sm font-medium" id={`${fieldId}-in`}>
+          <Row spacing="2u" alignY="end" wrap="wrap" constrainChildren={false} width="auto">
+            <Box display="grid" spacing="0.75u">
+              <Text tagName="span" size="small" weight="medium" id={`${fieldId}-in`}>
                 <FormattedMessage {...messages.findInLabel} />
-              </span>
+              </Text>
               <ToggleGroup<CatReplaceFindIn>
                 size="sm"
                 value={[input.findIn]}
@@ -311,7 +313,7 @@ export function ContentEditorFindReplaceDialog({
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
-            </div>
+            </Box>
             <div className="grid min-w-48 gap-1.5">
               <Label htmlFor={`${fieldId}-scope`}>
                 <FormattedMessage {...messages.scopeLabel} />
@@ -336,9 +338,9 @@ export function ContentEditorFindReplaceDialog({
                 </SelectContent>
               </Select>
             </div>
-          </div>
+          </Row>
 
-          <div className="flex flex-wrap gap-4">
+          <Row spacing="2u" wrap="wrap" constrainChildren={false} width="auto">
             {(
               [
                 ["matchCase", messages.matchCase],
@@ -354,40 +356,38 @@ export function ContentEditorFindReplaceDialog({
                 <FormattedMessage {...label} />
               </Label>
             ))}
-          </div>
+          </Row>
 
           <div>
             <Button
               type="submit"
               variant="outline"
               size="sm"
+              pending={busy === "find"}
+              pendingLabel={<FormattedMessage {...messages.finding} />}
               disabled={!input.find || busy !== null}
             >
-              {busy === "find" ? (
-                <Spinner className="size-3.5" data-icon="inline-start" />
-              ) : (
-                <MagnifyingGlassIcon data-icon="inline-start" />
-              )}
-              <FormattedMessage {...(busy === "find" ? messages.finding : messages.find)} />
+              <MagnifyingGlassIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.find} />
             </Button>
           </div>
         </form>
 
         {error ? (
-          <p role="alert" className="text-sm text-destructive">
+          <Text role="alert" size="small" tone="critical">
             {error}
-          </p>
+          </Text>
         ) : null}
 
         {preview ? (
-          <div className="grid gap-2" aria-live="polite">
+          <Box display="grid" spacing="1u" aria-live="polite">
             {preview.stringCount === 0 ? (
-              <p className="text-sm text-muted-foreground">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...messages.noMatches} />
-              </p>
+              </Text>
             ) : (
               <>
-                <p className="text-sm">
+                <Text size="small">
                   <FormattedMessage
                     {...messages.summary}
                     values={{ stringCount: preview.stringCount }}
@@ -398,53 +398,71 @@ export function ContentEditorFindReplaceDialog({
                       values={{ count: preview.replaceableCount }}
                     />
                   ) : null}
-                </p>
+                </Text>
                 {preview.canReplace && countContentEditorReplaceSkipped(preview.skipped) > 0 ? (
-                  <p className="text-xs text-muted-foreground">
+                  <Text size="xsmall" tone="subtle">
                     <FormattedMessage
                       {...messages.skippedSummary}
                       values={{ count: countContentEditorReplaceSkipped(preview.skipped) }}
                     />
-                  </p>
+                  </Text>
                 ) : null}
                 {preview.truncated ? (
-                  <p className="text-xs text-muted-foreground">
+                  <Text size="xsmall" tone="subtle">
                     <FormattedMessage {...messages.truncated} />
-                  </p>
+                  </Text>
                 ) : null}
               </>
             )}
             {replaceDisabledReason ? (
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...replaceDisabledReason} />
-              </p>
+              </Text>
             ) : null}
 
             {current ? (
-              <div className="grid gap-2 rounded-lg border p-3" data-testid="find-replace-current">
-                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span className="min-w-0 truncate font-mono">
+              <Box
+                display="grid"
+                spacing="1u"
+                borderRadius="medium"
+                border="standard"
+                padding="1.5u"
+                data-testid="find-replace-current"
+              >
+                <Row
+                  spacing="1u"
+                  alignX="spaceBetween"
+                  alignY="center"
+                  textSize="xsmall"
+                  textTone="subtle"
+                  width="auto"
+                >
+                  <Text tagName="span" minWidth="0" lineClamp={1} font="mono" size="inherit">
                     {current.sourcePath} · {current.key}
-                  </span>
-                  <span className="shrink-0">
+                  </Text>
+                  <Box tagName="span" flexSize="fixed">
                     <FormattedMessage
                       {...messages.matchPosition}
                       values={{ current: index + 1, total: matches.length }}
                     />
-                  </span>
-                </div>
-                <p className="text-sm text-muted-foreground">{current.sourceText}</p>
+                  </Box>
+                </Row>
+                <Text size="small" tone="subtle">
+                  {current.sourceText}
+                </Text>
                 {previewInput?.findIn === "target" ? (
                   <>
                     <p className="text-sm line-through decoration-muted-foreground/60">
                       {current.targetText}
                     </p>
                     {current.replacedText !== undefined ? (
-                      <p className="text-sm font-medium">{current.replacedText}</p>
+                      <Text size="small" weight="medium">
+                        {current.replacedText}
+                      </Text>
                     ) : null}
                   </>
                 ) : current.targetText ? (
-                  <p className="text-sm">{current.targetText}</p>
+                  <Text size="small">{current.targetText}</Text>
                 ) : null}
                 {current.skip ? (
                   <div>
@@ -453,18 +471,18 @@ export function ContentEditorFindReplaceDialog({
                     </Badge>
                   </div>
                 ) : null}
-              </div>
+              </Box>
             ) : null}
-          </div>
+          </Box>
         ) : null}
 
         {confirming ? (
-          <p className="text-sm font-medium" role="status">
+          <Text size="small" weight="medium" role="status">
             <FormattedMessage
               {...messages.confirmReplaceAll}
               values={{ count: replaceableIds.length }}
             />
-          </p>
+          </Text>
         ) : null}
 
         <DialogFooter wrap>
@@ -473,10 +491,12 @@ export function ContentEditorFindReplaceDialog({
               <Button type="button" variant="outline" onClick={() => setConfirming(false)}>
                 <FormattedMessage {...messages.cancel} />
               </Button>
-              <Button type="button" disabled={busy !== null} onClick={() => void replaceAll()}>
-                {busy === "replace" ? (
-                  <Spinner className="size-3.5 text-primary-foreground" data-icon="inline-start" />
-                ) : null}
+              <Button
+                type="button"
+                pending={busy === "replace"}
+                disabled={busy !== null}
+                onClick={() => void replaceAll()}
+              >
                 <FormattedMessage {...messages.confirm} />
               </Button>
             </>

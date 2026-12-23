@@ -52,11 +52,6 @@ export const releaseReviewDialogMessages = defineMessages({
     id: "n2axIUHVLB",
     description: "Error when the release review cannot load",
   },
-  retry: {
-    defaultMessage: "Try again",
-    id: "R8YCx0hV5z",
-    description: "Button that reloads the release review",
-  },
   summaryLabel: {
     defaultMessage: "Release summary",
     id: "mFW5W0j2bN",
@@ -244,8 +239,9 @@ export const releaseReviewDialogMessages = defineMessages({
     description: "Button that clears the release review filters",
   },
   truncated: {
-    defaultMessage: "Showing the first {count, number} changes. The summary counts every change.",
-    id: "oraVydsz2U",
+    defaultMessage:
+      "Showing the first {count, plural, one {# change} other {# changes}}. The summary counts every change.",
+    id: "/8xvsypA4m",
     description: "Shown when the review lists only part of the changes",
   },
   fileRemoved: {

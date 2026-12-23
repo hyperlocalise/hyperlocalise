@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { MODAL_BACKDROP_CLASS_NAME, MODAL_PANEL_CLASS_NAME } from "@/components/ui/modal-surface";
 import { XIcon } from "@phosphor-icons/react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -113,7 +114,8 @@ export type DialogSize = keyof typeof dialogSizeClassNames;
 
 const dialogScrollClassNames = {
   none: undefined,
-  content: "max-h-[90dvh] overflow-y-auto overscroll-contain",
+  // The panel has no space of its own, so the edges blur across its full width.
+  content: "flex max-h-[90dvh] flex-col overflow-hidden",
   body: "flex max-h-[90dvh] flex-col overflow-hidden",
 } as const;
 
@@ -157,6 +159,29 @@ function DialogContent({
   spacing?: LayoutSpace;
   showCloseButton?: boolean;
 }) {
+  const layoutClassName = cn(paddingClassNames[padding], gapClassNames[spacing]);
+  const scrollsAsOne = scroll === "content";
+  const closeButton = showCloseButton && (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <SDK.DialogClose
+            render={
+              <Button variant="ghost" className="absolute top-4 end-4" size="icon-sm">
+                <XIcon />
+                <span className="sr-only">
+                  <FormattedMessage {...dialogMessages.close} />
+                </span>
+              </Button>
+            }
+          />
+        }
+      />
+      <TooltipContent side="bottom" align="end">
+        <FormattedMessage {...dialogMessages.close} />
+      </TooltipContent>
+    </Tooltip>
+  );
   return (
     <DialogSurface
       {...props}
@@ -164,33 +189,23 @@ function DialogContent({
         MODAL_PANEL_CLASS_NAME,
         "max-w-[calc(100%-2rem)] text-sm",
         dialogSizeClassNames[size],
-        paddingClassNames[padding],
-        gapClassNames[spacing],
+        !scrollsAsOne && layoutClassName,
         dialogScrollClassNames[scroll],
         dialogHeightClassNames[height],
       )}
     >
-      {children}
-      {showCloseButton && (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <SDK.DialogClose
-                render={
-                  <Button variant="ghost" className="absolute top-4 end-4" size="icon-sm">
-                    <XIcon />
-                    <span className="sr-only">
-                      <FormattedMessage {...dialogMessages.close} />
-                    </span>
-                  </Button>
-                }
-              />
-            }
-          />
-          <TooltipContent side="bottom" align="end">
-            <FormattedMessage {...dialogMessages.close} />
-          </TooltipContent>
-        </Tooltip>
+      {scrollsAsOne ? (
+        <ScrollArea overscroll="contain" className="rounded-[inherit]">
+          <div className={cn("relative grid", layoutClassName)}>
+            {children}
+            {closeButton}
+          </div>
+        </ScrollArea>
+      ) : (
+        <>
+          {children}
+          {closeButton}
+        </>
       )}
     </DialogSurface>
   );
@@ -235,12 +250,10 @@ function DialogHeader({ inset = "none", divider = false, ...props }: DialogSecti
 /** The part of a `scroll="body"` dialog that scrolls. */
 function DialogBody(props: WithoutStyling<React.ComponentProps<"div">>) {
   return (
-    <div
-      {...withoutLayoutOverrides(props)}
-      data-slot="dialog-body"
-      // The negative margin keeps focus rings of full-width fields inside the scroll area.
-      className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1"
-    />
+    // The negative margin keeps focus rings of full-width fields inside the scroll area.
+    <ScrollArea overscroll="contain" className="-mx-1 min-h-0 flex-1">
+      <div {...withoutLayoutOverrides(props)} data-slot="dialog-body" className="px-1" />
+    </ScrollArea>
   );
 }
 

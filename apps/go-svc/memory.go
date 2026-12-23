@@ -126,7 +126,13 @@ func (api *memoryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	}
 	route("GET "+m, bindActor(api, (*memoryAPI).listMemories))
 	route("POST "+m, bindActor(api, (*memoryAPI).createMemory))
-	route("GET "+m+"/{memoryId}", owned((*memoryAPI).getMemoryHandler))
+	getMemory := owned((*memoryAPI).getMemoryHandler)
+	route("GET "+m+"/{memoryId}", func(r *http.Request, actor memoryActor) (any, int, error) {
+		if providerKind, externalID, ok := parseLiveMemoryID(r.PathValue("memoryId")); ok {
+			return api.getLiveMemoryHandler(r, actor, providerKind, externalID)
+		}
+		return getMemory(r, actor)
+	})
 	route("GET "+orgRoutePrefix+"/projects/{projectId}/translation-memories", bindActor(api, (*memoryAPI).listProjectMemoryAttachments))
 	route("PATCH "+m+"/{memoryId}", owned((*memoryAPI).patchMemoryHandler))
 	route("DELETE "+m+"/{memoryId}", owned((*memoryAPI).deleteMemoryHandler))
@@ -140,6 +146,7 @@ func (api *memoryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("POST "+m+"/{memoryId}/entries/import/uploads", owned((*memoryAPI).createMemoryImportUploadHandler))
 	route("POST "+m+"/{memoryId}/entries/import/from-tms", owned((*memoryAPI).importMemoryFromTMSHandler))
 	route("GET "+orgRoutePrefix+"/tms/translation-memories", bindActor(api, (*memoryAPI).listTMSMemoriesHandler))
+	route("GET "+orgRoutePrefix+"/tms/live-translation-memories", bindActor(api, (*memoryAPI).listLiveMemoriesHandler))
 	route("POST "+m+"/{memoryId}/entries/import", owned((*memoryAPI).importMemoryEntriesHandler))
 	route("POST "+m+"/{memoryId}/entries/promote-from-project", owned((*memoryAPI).promoteMemoryFromProjectHandler))
 	route("GET "+m+"/{memoryId}/entries/review-summary", owned((*memoryAPI).memoryEntryReviewSummaryHandler))

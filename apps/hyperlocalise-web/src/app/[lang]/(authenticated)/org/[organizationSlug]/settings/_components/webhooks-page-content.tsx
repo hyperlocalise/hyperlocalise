@@ -12,20 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
-import {
-  ArrowRightIcon,
-  BracketsCurlyIcon,
-  CheckIcon,
-  CopyIcon,
-  PlusIcon,
-  ShieldCheckIcon,
-  TrashIcon,
-} from "@phosphor-icons/react";
+import { CheckIcon, CopyIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -40,7 +34,6 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Column } from "@/components/ui/layout/column";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -62,7 +55,8 @@ import type { WebhookDeliverySummary } from "@/lib/outbound-webhooks/webhook-end
 import type { WebhookEventType } from "@/lib/outbound-webhooks/webhook-event-types";
 import { List, ListItem } from "@/components/ui/list";
 
-import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
+import { SettingsPageBody } from "./settings-page-chrome";
+import { WebhooksEmptyState } from "./webhooks-empty-state";
 import { webhooksPageContentMessages as messages } from "./webhooks-page-content.messages";
 
 const endpointsQueryKey = (organizationSlug: string) => ["webhook-endpoints", organizationSlug];
@@ -209,20 +203,19 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
   return (
     <SettingsPageBody width="wide" data-testid="page-webhooks">
       <Rows spacing="4u">
-        <Row spacing="2u" align="spaceBetween" alignY="start">
-          <Column alignY="start">
-            <SettingsPageHeader title={intl.formatMessage(messages.pageTitle)} />
-            <Text className="mt-1 max-w-2xl" size="small" tone="subtle">
-              <FormattedMessage {...messages.pageDescription} />
-            </Text>
-          </Column>
-          {!isEmpty ? (
-            <Button type="button" onClick={() => setIsCreateOpen(true)}>
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.addButton} />
-            </Button>
-          ) : null}
-        </Row>
+        <PageHeader
+          titleVisibility="visible"
+          title={<FormattedMessage {...messages.pageTitle} />}
+          description={<FormattedMessage {...messages.pageDescription} />}
+          actions={
+            !isEmpty ? (
+              <Button type="button" onClick={() => setIsCreateOpen(true)}>
+                <PlusIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.addButton} />
+              </Button>
+            ) : null
+          }
+        />
 
         <section aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
           {endpointsQuery.isPending ? (
@@ -230,11 +223,12 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
               <FormattedMessage {...messages.loading} />
             </Text>
           ) : endpointsQuery.isError ? (
-            <Text size="small" weight="medium" tone="critical">
-              <FormattedMessage {...messages.loadFailed} />
-            </Text>
+            <LoadError
+              title={<FormattedMessage {...messages.loadFailed} />}
+              onRetry={() => void endpointsQuery.refetch()}
+            />
           ) : endpoints.length === 0 ? (
-            <WebhookEmptyState onAdd={() => setIsCreateOpen(true)} />
+            <WebhooksEmptyState onAdd={() => setIsCreateOpen(true)} />
           ) : (
             <List variant="divided" frame="outline">
               {endpoints.map((endpoint) => (
@@ -420,101 +414,6 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
         </DialogContent>
       </Dialog>
     </SettingsPageBody>
-  );
-}
-
-function WebhookEmptyState({ onAdd }: { onAdd: () => void }) {
-  const intl = useIntl();
-
-  return (
-    <section className="overflow-hidden rounded-xl border bg-primary/5">
-      <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(340px,0.9fr)] lg:items-center">
-        <div className="grid justify-items-start gap-5">
-          <Badge variant="outline" className="border-primary/20 bg-background/80 text-primary">
-            <FormattedMessage {...messages.emptyEyebrow} />
-          </Badge>
-          <div className="grid max-w-xl gap-3">
-            <h2 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-              <FormattedMessage {...messages.emptyTitle} />
-            </h2>
-            <Text tone="subtle">
-              <FormattedMessage {...messages.emptyDescription} />
-            </Text>
-          </div>
-          <Button type="button" size="lg" onClick={onAdd}>
-            <PlusIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.emptyAddEndpoint} />
-          </Button>
-          <div className="flex max-w-xl items-start gap-2 text-sm text-muted-foreground">
-            <ShieldCheckIcon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-            <span>
-              <FormattedMessage {...messages.emptySecurityNote} />
-            </span>
-          </div>
-        </div>
-
-        <div
-          role="img"
-          aria-label={intl.formatMessage(messages.emptyFlowAriaLabel)}
-          className="rounded-lg border bg-background p-4 sm:p-5"
-        >
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <Text tagName="span" size="small" weight="medium" tone="content">
-              <FormattedMessage {...messages.emptyDiagramTitle} />
-            </Text>
-            <span className="rounded-full bg-success/10 px-2.5 py-1 text-xs font-medium text-success">
-              HTTPS
-            </span>
-          </div>
-          <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,0.8fr)_auto_minmax(0,1fr)] items-center gap-2">
-            <Box display="grid" spacing="1u">
-              <span className="rounded-md bg-muted px-2.5 py-2 text-xs font-medium text-foreground">
-                <FormattedMessage {...messages.emptyEventJob} />
-              </span>
-              <span className="rounded-md bg-muted px-2.5 py-2 text-xs font-medium text-foreground">
-                <FormattedMessage {...messages.emptyEventContent} />
-              </span>
-            </Box>
-            <ArrowRightIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-            <div className="grid justify-items-center gap-2 rounded-lg bg-primary/10 px-3 py-4 text-center text-primary">
-              <ShieldCheckIcon className="size-5" aria-hidden="true" />
-              <Text tagName="span" size="xsmall" weight="semibold">
-                <FormattedMessage {...messages.emptySignedPost} />
-              </Text>
-            </div>
-            <ArrowRightIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-            <div className="grid justify-items-center gap-2 rounded-lg border border-dashed px-3 py-4 text-center text-muted-foreground">
-              <BracketsCurlyIcon className="size-5" aria-hidden="true" />
-              <Text tagName="span" size="xsmall" weight="semibold" tone="content">
-                <FormattedMessage {...messages.emptyYourSystem} />
-              </Text>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <ol className="grid gap-5 border-t bg-background/70 px-6 py-5 sm:grid-cols-3 sm:px-8">
-        {[
-          [messages.emptyStepOne, messages.emptyStepOneDescription],
-          [messages.emptyStepTwo, messages.emptyStepTwoDescription],
-          [messages.emptyStepThree, messages.emptyStepThreeDescription],
-        ].map(([title, description], index) => (
-          <li key={title.id} className="flex items-start gap-3">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-              {index + 1}
-            </span>
-            <Box display="grid" spacing="0.5u">
-              <Text tagName="span" size="small" weight="medium" tone="content">
-                <FormattedMessage {...title} />
-              </Text>
-              <span className="text-sm leading-5 text-muted-foreground">
-                <FormattedMessage {...description} />
-              </span>
-            </Box>
-          </li>
-        ))}
-      </ol>
-    </section>
   );
 }
 
@@ -784,11 +683,14 @@ function CreateEndpointDialog({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               <FormattedMessage {...messages.cancel} />
             </Button>
-            <Button type="submit" disabled={!url.trim() || createEndpoint.isPending}>
+            <Button
+              type="submit"
+              pending={createEndpoint.isPending}
+              pendingLabel={<FormattedMessage {...messages.creating} />}
+              disabled={!url.trim()}
+            >
               <PlusIcon data-icon="inline-start" />
-              <FormattedMessage
-                {...(createEndpoint.isPending ? messages.creating : messages.create)}
-              />
+              <FormattedMessage {...messages.create} />
             </Button>
           </DialogFooter>
         </form>
@@ -896,7 +798,7 @@ function SecretDialog({
           </Text>
         ) : null}
         {secret ? (
-          <div className="relative">
+          <Box position="relative">
             <Input readOnly value={secret} font="mono" className="pe-24" />
             <Button
               type="button"
@@ -908,7 +810,7 @@ function SecretDialog({
               {copied ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
               <FormattedMessage {...(copied ? messages.copied : messages.copy)} />
             </Button>
-          </div>
+          </Box>
         ) : null}
         <DialogFooter>
           <Button type="button" onClick={onClose}>

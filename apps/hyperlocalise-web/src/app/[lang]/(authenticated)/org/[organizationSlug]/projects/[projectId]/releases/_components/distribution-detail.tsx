@@ -12,24 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadError } from "@/components/ui/load-error";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon, GearSixIcon, WarningIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, GearSixIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
 import { buildHyperlabPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyField } from "@/components/ui/copy-button";
@@ -193,7 +186,15 @@ export function DistributionDetail({
             width="auto"
             minWidth="0"
           >
-            <h2 className="min-w-0 text-lg font-medium break-words">{distribution.name}</h2>
+            <Title
+              tagName="h2"
+              minWidth="0"
+              typographyRole="section-title"
+              weight="medium"
+              breakBehavior="word"
+            >
+              {distribution.name}
+            </Title>
             <DistributionStatusBadge status={status} />
           </Row>
         </Rows>
@@ -356,7 +357,14 @@ export function DistributionDetail({
                 {intl.formatList(distribution.locales, { type: "unit" })}
               </DescriptionItem>
               <DescriptionItem label={<FormattedMessage {...tabMessages.destinationLabel} />}>
-                <span className="flex flex-wrap items-center gap-2">
+                <Row
+                  tagName="span"
+                  spacing="1u"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  width="auto"
+                >
                   {distribution.destinationName ?? intl.formatMessage(messages.destinationMissing)}
                   {isEditable && isLive ? (
                     <Button
@@ -368,7 +376,7 @@ export function DistributionDetail({
                       <FormattedMessage {...messages.move} />
                     </Button>
                   ) : null}
-                </span>
+                </Row>
               </DescriptionItem>
             </DescriptionList>
           </Section>
@@ -438,16 +446,11 @@ function LinkedExperiments({
   if (impact.isError) {
     return (
       <Section title={messages.experiments}>
-        <Alert announce="polite" intent="destructive">
-          <AlertTitle>
-            <FormattedMessage {...changeMessages.impactFailed} />
-          </AlertTitle>
-          <AlertDescription>
-            <Button type="button" size="sm" variant="outline" onClick={() => void impact.refetch()}>
-              <FormattedMessage {...messages.retry} />
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...changeMessages.impactFailed} />}
+          onRetry={() => void impact.refetch()}
+        />
       </Section>
     );
   }
@@ -510,22 +513,12 @@ function TranslationReadiness({
     );
   } else if (reviewQuery.isError) {
     body = (
-      <Alert announce="urgent" intent="destructive">
-        <AlertTitle>
-          <FormattedMessage {...messages.readinessFailed} />
-        </AlertTitle>
-        <AlertDescription className="flex flex-col items-start gap-2">
-          {reviewQuery.error.message}
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => void reviewQuery.refetch()}
-          >
-            <FormattedMessage {...messages.retry} />
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <LoadError
+        size="compact"
+        title={<FormattedMessage {...messages.readinessFailed} />}
+        description={reviewQuery.error.message}
+        onRetry={() => void reviewQuery.refetch()}
+      />
     );
   } else {
     body = (
@@ -539,7 +532,14 @@ function TranslationReadiness({
                 <Text tagName="span" weight="medium" size="inherit">
                   {locale.locale}
                 </Text>
-                <span className="flex flex-wrap items-center gap-2">
+                <Row
+                  tagName="span"
+                  spacing="1u"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  width="auto"
+                >
                   <Badge intent={locale.publishedEntries > 0 ? "success" : "neutral"}>
                     <FormattedMessage
                       {...messages.approvedCount}
@@ -563,7 +563,6 @@ function TranslationReadiness({
                     <Button
                       size="sm"
                       variant="outline"
-                      nativeButton={false}
                       aria-label={intl.formatMessage(messages.openEditorLabel, {
                         locale: locale.locale,
                       })}
@@ -582,7 +581,7 @@ function TranslationReadiness({
                       <FormattedMessage {...messages.openEditor} />
                     </Button>
                   ) : null}
-                </span>
+                </Row>
               </Row>
             </ListItem>
           );
@@ -675,7 +674,15 @@ function PreviousAddresses({
               <Text tagName="span" font="mono" size="xsmall" breakBehavior="all">
                 {location.manifestUrl}
               </Text>
-              <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <Row
+                tagName="span"
+                spacing="1u"
+                alignY="center"
+                wrap="wrap"
+                constrainChildren={false}
+                textSize="xsmall"
+                textTone="subtle"
+              >
                 <FormattedMessage
                   {...LOCATION_REASON_MESSAGES[location.reason]}
                   values={{ date: intl.formatDate(location.retiredAt, { dateStyle: "medium" }) }}
@@ -717,7 +724,7 @@ function PreviousAddresses({
                     <FormattedMessage {...messages.deleteFiles} />
                   </Button>
                 ) : null}
-              </span>
+              </Row>
             </Rows>
           </ListItem>
         ))}
@@ -735,48 +742,26 @@ function PreviousAddresses({
         </Button>
       ) : null}
 
-      <AlertDialog
+      <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => {
-          if (!open && !deleteFiles.isPending) {
+          if (!open) {
             setDeleting(null);
           }
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.deleteFilesTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.deleteFilesDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          {deleteFiles.isError ? (
-            <Alert announce="urgent" intent="destructive">
-              <WarningIcon />
-              <AlertDescription>{deleteFiles.error.message}</AlertDescription>
-            </Alert>
-          ) : null}
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteFiles.isPending}>
-              <FormattedMessage {...tabMessages.cancel} />
-            </AlertDialogCancel>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={deleteFiles.isPending}
-              onClick={() => {
-                if (deleting) {
-                  deleteFiles.mutate(deleting.id);
-                }
-              }}
-            >
-              <FormattedMessage {...messages.deleteFiles} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...messages.deleteFilesTitle} />}
+        description={<FormattedMessage {...messages.deleteFilesDescription} />}
+        cancelLabel={<FormattedMessage {...tabMessages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.deleteFiles} />}
+        destructive
+        pending={deleteFiles.isPending}
+        error={deleteFiles.error?.message}
+        onConfirm={() => {
+          if (deleting) {
+            deleteFiles.mutate(deleting.id);
+          }
+        }}
+      />
     </Section>
   );
 }

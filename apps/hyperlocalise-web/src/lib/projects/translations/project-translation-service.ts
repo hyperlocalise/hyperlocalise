@@ -19,7 +19,10 @@ import type {
   ProjectSourceStringEntry,
 } from "@/api/routes/project/project.schema";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
-import { nativeQueueFilterCondition } from "@/lib/projects/content-editor/native-content-editor-queue-filter";
+import {
+  changedSinceSyncSql,
+  nativeQueueFilterCondition,
+} from "@/lib/projects/content-editor/native-content-editor-queue-filter";
 import { db, schema, type DatabaseClient, type DatabaseTransaction } from "@/lib/database/client";
 import {
   DEFAULT_PROJECT_BRANCH_NAME,
@@ -64,6 +67,8 @@ import {
   serverMustFixCheckTypes,
 } from "@/lib/qa/qa-must-fix-check";
 import { foldTranslationSourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
+import { isMachineTranslationProvider } from "@/lib/providers/shared/model-preferences";
+import { parseGenerationProvenance } from "@/lib/translation/generation-provenance";
 import { writeApprovedTranslationsToProjectMemoriesSafely } from "@/lib/memory/write-approved-project-translations";
 
 type ProjectKeysScopeInput = {
@@ -257,14 +262,25 @@ function translationKeysQueueFilterCondition(input: {
   queueFilter?: ProjectFileContentEditorQueueFilter;
   queueFilterQualifier?: string;
   advancedFilter?: ContentEditorAdvancedQueueFilter;
+  /** The branch of the listed strings; their file's branch when they are one file's. */
+  branchName?: string | null;
+  repositorySourceFileId?: string;
 }) {
+  const branch = input.repositorySourceFileId
+    ? sql`(select branch_name from repository_source_files where id = ${input.repositorySourceFileId})`
+    : resolvedProjectBranchName(input.branchName);
   if (!input.targetLocale) {
-    // Hidden / not hidden are source-key flags, independent of the CAT locale.
+    // These are flags of the source string, independent of the CAT locale.
     switch (input.queueFilter) {
       case "hidden":
         return eq(schema.projectTranslationKeys.isHidden, true);
       case "not_hidden":
         return eq(schema.projectTranslationKeys.isHidden, false);
+      case "changed_since_sync":
+        return and(
+          changedSinceSyncSql({ ...input, branch }),
+          eq(schema.projectTranslationKeys.isHidden, false),
+        );
       default:
         return undefined;
     }
@@ -277,6 +293,7 @@ function translationKeysQueueFilterCondition(input: {
     queueFilter: input.queueFilter,
     queueFilterQualifier: input.queueFilterQualifier,
     advancedFilter: input.advancedFilter,
+    branch,
   });
 }
 
@@ -912,6 +929,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
             queueFilter: input.queueFilter,
             queueFilterQualifier: input.queueFilterQualifier,
             advancedFilter: input.advancedFilter,
+            repositorySourceFileId: input.repositorySourceFileId,
           }),
         ),
       );
@@ -960,6 +978,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
             queueFilter: input.queueFilter,
             queueFilterQualifier: input.queueFilterQualifier,
             advancedFilter: input.advancedFilter,
+            repositorySourceFileId: input.repositorySourceFileId,
           }),
         ),
       )
@@ -1005,6 +1024,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
             queueFilter: input.queueFilter,
             queueFilterQualifier: input.queueFilterQualifier,
             advancedFilter: input.advancedFilter,
+            branchName: input.branchName,
           }),
         ),
       );
@@ -1039,6 +1059,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
         queueFilter: input.queueFilter,
         queueFilterQualifier: input.queueFilterQualifier,
         advancedFilter: input.advancedFilter,
+        branchName: input.branchName,
       }),
     );
     const orderBy = translationKeysQueueOrderBy({
@@ -1122,6 +1143,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
             queueFilter: input.queueFilter,
             queueFilterQualifier: input.queueFilterQualifier,
             advancedFilter: input.advancedFilter,
+            branchName: input.branchName,
           }),
         ),
       )
@@ -1536,6 +1558,24 @@ export class ProjectTranslationService extends ProjectServiceBase {
     return sourceFile?.id ?? null;
   }
 
+  /**
+   * The machine translation engine a file job ran on, for the strings' activity, or null when it
+   * ran on an LLM.
+   */
+  private async loadFileJobEngineModelId(input: { organizationId: string; jobId: string }) {
+    const [job] = await this.database
+      .select({ provenance: schema.jobs.generationProvenance })
+      .from(schema.jobs)
+      .where(
+        and(eq(schema.jobs.id, input.jobId), eq(schema.jobs.organizationId, input.organizationId)),
+      )
+      .limit(1);
+    const model = parseGenerationProvenance(job?.provenance)?.model;
+    return model && isMachineTranslationProvider(model.provider)
+      ? `${model.provider}/${model.model}`
+      : null;
+  }
+
   async persistFileJobTranslations(input: {
     organizationId: string;
     projectId: string;
@@ -1622,6 +1662,13 @@ export class ProjectTranslationService extends ProjectServiceBase {
       return { matchedKeyCount: keys.length };
     }
 
+    const engineModelId = await this.loadFileJobEngineModelId(input);
+    const memoryKeyIds = new Set(
+      translationValues.flatMap((translation) =>
+        translation.origin === "memory" ? [translation.translationKeyId] : [],
+      ),
+    );
+
     for (const translationBatch of chunkItems(
       translationValues,
       PROJECT_TRANSLATION_WRITE_BATCH_SIZE,
@@ -1691,16 +1738,26 @@ export class ProjectTranslationService extends ProjectServiceBase {
           (change) => approvedKeyIds.has(change.segmentId) === (nextStatus === "approved"),
         );
         if (segments.length > 0) {
-          await enqueueFileJobAgentTranslationActivities({
-            jobId: input.jobId,
-            modelId: null,
-            nextStatus,
-            organizationId: input.organizationId,
-            projectId: input.projectId,
-            sourcePath: input.sourcePath,
-            targetLocale: input.targetLocale,
-            segments,
-          });
+          // Text from the translation memory was not generated, so no engine is named for it.
+          for (const [modelId, fromMemory] of [
+            [engineModelId, false],
+            [null, true],
+          ] as const) {
+            const ofSource = segments.filter(
+              (segment) => memoryKeyIds.has(segment.segmentId) === fromMemory,
+            );
+            if (ofSource.length === 0) continue;
+            await enqueueFileJobAgentTranslationActivities({
+              jobId: input.jobId,
+              modelId,
+              nextStatus,
+              organizationId: input.organizationId,
+              projectId: input.projectId,
+              sourcePath: input.sourcePath,
+              targetLocale: input.targetLocale,
+              segments: ofSource,
+            });
+          }
         }
       }
     }

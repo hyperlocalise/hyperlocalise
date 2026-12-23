@@ -161,8 +161,8 @@ export const guidelinesPageMessages = defineMessages({
     description: "Example Drive file detail in the source preview",
   },
   sourceDriveClause: {
-    defaultMessage: "3.2 German advertising — no superlatives",
-    id: "u/BgSogOwb",
+    defaultMessage: "3.2 German advertising: no superlatives",
+    id: "iiK9l0iAPX",
     description: "Highlighted PDF clause in the Google Drive source preview",
   },
   sourceNotionFile: {
@@ -232,8 +232,8 @@ export const guidelinesPageMessages = defineMessages({
     description: "Clause row label in the attached guidelines mock",
   },
   attachedClauseValue: {
-    defaultMessage: "3.2 German advertising — no superlatives",
-    id: "b95XI61qEi",
+    defaultMessage: "3.2 German advertising: no superlatives",
+    id: "NyWrQ21NtE",
     description: "Clause row value in the attached guidelines mock",
   },
   attachedStatus: {
@@ -396,8 +396,8 @@ export const guidelinesPageMessages = defineMessages({
   },
   faqAgentsAnswer: {
     defaultMessage:
-      "It reads the connected file, cites the clause, and flags the line that breaks it—so a reviewer can open the PDF instead of re-explaining the rule.",
-    id: "8zHJojmnLS",
+      "It reads the connected file, cites the clause, and flags the line that breaks it, so a reviewer can open the PDF instead of re-explaining the rule.",
+    id: "mKbKNme982",
     description: "Guidelines FAQ answer about agent flags",
   },
   faqAuditQuestion: {
@@ -462,14 +462,14 @@ export const guidelinesPageMessages = defineMessages({
   },
   faqWhoAnswer: {
     defaultMessage:
-      "Whoever already owns them—usually brand, legal, or localisation. Hyperlocalise does not replace that library. It reads it.",
-    id: "TUhxc0TwuH",
+      "Whoever already owns them, usually brand, legal, or localisation. Hyperlocalise does not replace that library. It reads it.",
+    id: "LCukbdZWyo",
     description: "Guidelines FAQ answer about ownership",
   },
   howItWorksNarrative: {
     defaultMessage:
-      "Guidelines take effect when you connect the documents your team already maintains — brand books in Google Drive, voice pages in Notion, legal standards in SharePoint, or rules typed directly in Hyperlocalise. You choose which collections apply to which workspaces and languages, and the system keeps them indexed as sources change. New hires and agents read the same corpus instead of hunting for the latest PDF. Inside every draft, Guidelines run as a continuous check rather than a one-time import. Agents pull relevant passages for the content type and market, compare proposed copy against tone, terminology, and compliance rules, and surface mismatches with citations to the source doc. Reviewers see why a phrase was flagged and can accept a fix, override with a note, or update the underlying rule when the brand evolves. Outputs show up where people already write. Flagged segments appear in Content Studio and Automation Workflow runs, blocking publish steps until critical issues clear or an owner approves an exception. Over time, accepted decisions feed back into the knowledge base so the next campaign starts closer to on-brand, and leadership can audit which rules fire most often across locales.",
-    id: "+Hatz1jNOF",
+      "Guidelines take effect when you connect the documents your team already maintains: brand books in Google Drive, voice pages in Notion, legal standards in SharePoint, or rules typed directly in Hyperlocalise. You choose which collections apply to which workspaces and languages, and the system keeps them indexed as sources change. New hires and agents read the same corpus instead of hunting for the latest PDF. Inside every draft, Guidelines run as a continuous check rather than a one-time import. Agents pull relevant passages for the content type and market, compare proposed copy against tone, terminology, and compliance rules, and surface mismatches with citations to the source doc. Reviewers see why a phrase was flagged and can accept a fix, override with a note, or update the underlying rule when the brand evolves. Outputs show up where people already write. Flagged segments appear in Content Studio and Automation Workflow runs, blocking publish steps until critical issues clear or an owner approves an exception. Over time, accepted decisions feed back into the knowledge base so the next campaign starts closer to on-brand, and leadership can audit which rules fire most often across locales.",
+    id: "M3bNaFiY26",
     description: "Long-form how-it-works narrative for the Guidelines product page",
   },
   ctaHeadline: {

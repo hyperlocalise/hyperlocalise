@@ -10,12 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { apiClient } from "@/lib/api-client-instance";
 import type { GoSvcJobApi } from "@/lib/go-svc/go-svc-job-api";
 import { isNativeWorkspaceJob } from "@/lib/projects/workspace-resource-capabilities";
-import { readTmsProviderListResponse } from "@/lib/providers/jobs/tms-provider-list-fetch";
+import type { GoSvcTmsApi } from "@/lib/go-svc/go-svc-tms-api";
+import { loadTmsLiveList } from "@/lib/providers/jobs/tms-provider-list-fetch";
 
-import type { ApiJob, JobRow, JobsScope, JobsStatusFilter } from "./jobs-page-view";
+import type { ApiJob, JobRow, JobsScope, JobsStatusFilter } from "./job-row";
 
 /** Shared by the job pages and the workspace overview, so both read one cached list. */
 export function nativeJobsQueryKey(
@@ -100,14 +100,13 @@ export async function fetchNativeWorkspaceJobs(
 }
 
 export async function fetchTmsWorkspaceJobs(
+  tmsApi: GoSvcTmsApi,
   organizationSlug: string,
   loadTmsJobsFailedMessage: string,
   mine = false,
 ) {
-  const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].jobs.$get({
-    param: { organizationSlug },
-    query: { mine: mine ? "true" : "false", recent: "false" },
-  });
-
-  return readTmsProviderListResponse<JobListResponse>(response, "jobs", loadTmsJobsFailedMessage);
+  return loadTmsLiveList(
+    async () => (await tmsApi.listJobs<JobListResponse>(organizationSlug, { mine })).jobs,
+    loadTmsJobsFailedMessage,
+  );
 }

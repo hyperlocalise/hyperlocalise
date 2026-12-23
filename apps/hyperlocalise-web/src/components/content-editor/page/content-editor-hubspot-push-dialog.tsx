@@ -18,6 +18,11 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { LoadError } from "@/components/ui/load-error";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -28,7 +33,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -38,6 +42,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { SearchField } from "@/components/ui/search-field";
 
 import { allSelectedPushRowsHaveEligibleLocales } from "./content-editor-integration-toolbar-visibility";
 import { contentEditorHubspotPushButtonMessages as messages } from "./content-editor-hubspot-push-button.messages";
@@ -94,7 +99,7 @@ export function ContentEditorHubspotPushDialog({
     enabled: open && automationId.length > 0,
   });
 
-  const items = itemsQuery.data ?? [];
+  const items = useMemo(() => itemsQuery.data ?? [], [itemsQuery.data]);
   const visibleItems = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) {
@@ -158,7 +163,7 @@ export function ContentEditorHubspotPushDialog({
           showBlogLanguageReminder={hasBlogItems}
         />
         {candidates.length > 1 ? (
-          <div className="flex shrink-0 flex-col gap-1.5">
+          <Box display="flex" flexSize="fixed" flexDirection="column" spacing="0.75u">
             <Label htmlFor="hubspot-push-automation">
               <FormattedMessage {...messages.automationLabel} />
             </Label>
@@ -181,18 +186,19 @@ export function ContentEditorHubspotPushDialog({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Box>
         ) : null}
-        <div className="flex min-h-0 flex-1 flex-col gap-2">
+        <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" spacing="1u">
           <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
-            <Input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder={intl.formatMessage(messages.searchItemsPlaceholder)}
-              aria-label={intl.formatMessage(messages.searchItemsLabel)}
-              className="min-w-0 flex-1"
-            />
-            <div className="flex items-center gap-1.5">
+            <Box minWidth="0" flexSize="grow">
+              <SearchField
+                value={search}
+                onValueChange={setSearch}
+                placeholder={intl.formatMessage(messages.searchItemsPlaceholder)}
+                label={intl.formatMessage(messages.searchItemsLabel)}
+              />
+            </Box>
+            <Row spacing="0.75u" alignY="center" width="auto">
               <Button
                 type="button"
                 variant="link"
@@ -220,18 +226,30 @@ export function ContentEditorHubspotPushDialog({
                   void itemsQuery.refetch();
                 }}
               />
-            </div>
+            </Row>
           </div>
-          <div className="min-h-48 flex-1 overflow-y-auto rounded-lg border border-border">
+          <ScrollArea
+            overscroll="contain"
+            className="min-h-48 flex-1 rounded-lg border border-border"
+          >
             {itemsQuery.isLoading ? (
-              <div className="flex items-center justify-center gap-2 p-8 text-muted-foreground">
+              <Box
+                display="flex"
+                alignY="center"
+                alignX="center"
+                spacing="1u"
+                padding="4u"
+                textTone="subtle"
+              >
                 <Spinner />
                 <FormattedMessage {...messages.loadingItems} />
-              </div>
+              </Box>
             ) : itemsQuery.isError ? (
-              <p className="p-6 text-center text-sm text-destructive">
-                <FormattedMessage {...messages.loadItemsError} />
-              </p>
+              <LoadError
+                title={<FormattedMessage {...messages.loadItemsError} />}
+                onRetry={() => void itemsQuery.refetch()}
+                frame="none"
+              />
             ) : visibleItems.length === 0 ? (
               <p className="p-6 text-center text-sm text-muted-foreground">
                 <FormattedMessage
@@ -251,8 +269,8 @@ export function ContentEditorHubspotPushDialog({
                 ))}
               </div>
             )}
-          </div>
-        </div>
+          </ScrollArea>
+        </Box>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={pending}>
             <FormattedMessage {...messages.cancelItemSelection} />
@@ -271,13 +289,10 @@ export function ContentEditorHubspotPushDialog({
                 sourcePaths: selectedSourcePaths,
               });
             }}
-            disabled={!canConfirmPush || pending || itemsQuery.isLoading}
+            pending={pending}
+            disabled={!canConfirmPush || itemsQuery.isLoading}
           >
-            {pending ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <PaperPlaneRightIcon data-icon="inline-start" />
-            )}
+            <PaperPlaneRightIcon data-icon="inline-start" />
             <FormattedMessage
               {...messages.pushSelectedItems}
               values={{ count: selectedSourcePaths.length }}
@@ -297,37 +312,37 @@ function HubspotPushNotes({
   showBlogLanguageReminder: boolean;
 }) {
   return (
-    <div className="flex shrink-0 flex-col gap-2">
-      <p className="text-xs leading-5 text-muted-foreground">
-        <span className="font-medium text-foreground">
+    <Box display="flex" flexSize="fixed" flexDirection="column" spacing="1u">
+      <Text lineHeight="loose" size="xsmall" tone="subtle">
+        <Text tagName="span" weight="medium" tone="content" size="inherit">
           <FormattedMessage {...messages.pushPolicyLabel} />
-        </span>
+        </Text>
         {": "}
         <FormattedMessage
           {...(overwriteWhenRemoteNewer
             ? messages.pushPolicyOverwrite
             : messages.pushPolicyKeepRemote)}
         />
-      </p>
+      </Text>
       <div className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-muted px-3 py-2 text-sm">
         <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <p className="text-foreground">
+        <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.75u">
+          <Text tone="content" size="inherit">
             <FormattedMessage {...pushProgressMessages.approveHint} />
-          </p>
+          </Text>
           {showBlogLanguageReminder ? (
-            <p className="text-foreground">
-              <span className="font-medium">
+            <Text tone="content" size="inherit">
+              <Text tagName="span" weight="medium" size="inherit">
                 <FormattedMessage {...messages.blogLanguageReminderTitle} />
-              </span>{" "}
-              <span className="text-muted-foreground">
+              </Text>{" "}
+              <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage {...messages.blogLanguageReminder} />
-              </span>
-            </p>
+              </Text>
+            </Text>
           ) : null}
-        </div>
+        </Box>
       </div>
-    </div>
+    </Box>
   );
 }
 
@@ -343,15 +358,17 @@ function HubspotPushItemRow({
   onCheckedChange: (checked: boolean) => void;
 }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-muted/50">
+    <label className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-accent-muted">
       <Checkbox
-        className="mt-0.5"
+        align="text"
         checked={checked}
         disabled={disabled}
         onCheckedChange={(nextChecked) => onCheckedChange(nextChecked === true)}
       />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{item.name}</span>
+      <Box tagName="span" minWidth="0" flexSize="grow">
+        <Text tagName="span" display="block" lineClamp={1} weight="medium" size="inherit">
+          {item.name}
+        </Text>
         <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
           {item.sourcePath}
         </span>
@@ -362,7 +379,7 @@ function HubspotPushItemRow({
             {item.lastError ? ` · ${item.lastError}` : null}
           </span>
         ) : null}
-      </span>
+      </Box>
     </label>
   );
 }

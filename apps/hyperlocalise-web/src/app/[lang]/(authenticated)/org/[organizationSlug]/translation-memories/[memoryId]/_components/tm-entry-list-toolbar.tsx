@@ -12,16 +12,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DateRangeInput } from "@/components/ui/date-input";
 import { useEffect, useState } from "react";
 import {
   CaretDownIcon,
   FunnelSimpleIcon,
-  MagnifyingGlassIcon,
   SlidersHorizontalIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -40,6 +43,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ExpandingSearchField } from "@/components/ui/search-field";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { cn } from "@/lib/primitives/cn";
 
@@ -186,13 +190,10 @@ export function TmEntryListToolbar({
   reviewCounts: { pending: number; rejected: number };
 }) {
   const intl = useIntl();
-  const [searchOpen, setSearchOpen] = useState(false);
   // The review views show the review state, so it gets no chip.
   const chips = getActiveTmEntryFilterChips(state).filter((chip) => chip.key !== "reviewStatus");
   const filterChipCount = chips.filter((chip) => chip.key !== "search").length;
-  const searchVisible = searchOpen || searchDraft !== "";
   const activeView: ReviewView = state.reviewStatus ?? "all";
-  const searchLabel = intl.formatMessage(messages.searchLabel);
   const filterLabel = intl.formatMessage(messages.filterButton);
   const displayLabel = intl.formatMessage(messages.displayButton);
   const advancedFiltersActive = Boolean(
@@ -224,8 +225,8 @@ export function TmEntryListToolbar({
   }));
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-1.5">
+    <Rows spacing="1u">
+      <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
         <SegmentedControl
           aria-label={intl.formatMessage(messages.reviewTabsLabel)}
           variant="pill"
@@ -243,39 +244,13 @@ export function TmEntryListToolbar({
         </SegmentedControl>
 
         <div className="ms-auto flex items-center gap-1.5">
-          {searchVisible ? (
-            <Input
-              autoFocus={searchOpen && searchDraft === ""}
-              value={searchDraft}
-              onChange={(event) => onSearchDraftChange(event.currentTarget.value)}
-              onBlur={() => {
-                if (searchDraft === "") setSearchOpen(false);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  onSearchDraftChange("");
-                  setSearchOpen(false);
-                }
-              }}
-              placeholder={intl.formatMessage(messages.searchPlaceholder)}
-              aria-label={searchLabel}
-              size="compact"
-              className="w-56 rounded-full md:w-72"
-            />
-          ) : (
-            <ToolbarTool label={searchLabel}>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className={TOOLBAR_TOOL_CLASS}
-                aria-label={searchLabel}
-                onClick={() => setSearchOpen(true)}
-              >
-                <MagnifyingGlassIcon />
-              </Button>
-            </ToolbarTool>
-          )}
+          <ExpandingSearchField
+            pageSearch
+            value={searchDraft}
+            onValueChange={onSearchDraftChange}
+            placeholder={intl.formatMessage(messages.searchPlaceholder)}
+            label={intl.formatMessage(messages.searchLabel)}
+          />
 
           <Popover>
             <ToolbarTool label={filterLabel}>
@@ -416,30 +391,20 @@ export function TmEntryListToolbar({
                         aria-label={intl.formatMessage(messages.creatorLabel)}
                       />
                     </WorkspaceFilterField>
-                    <WorkspaceFilterField label={intl.formatMessage(messages.modifiedFromLabel)}>
-                      <Input
-                        type="date"
-                        value={state.modifiedFrom ?? ""}
-                        onChange={(event) =>
+                    <div className="sm:col-span-2">
+                      <DateRangeInput
+                        labels="visible"
+                        fromLabel={intl.formatMessage(messages.modifiedFromLabel)}
+                        toLabel={intl.formatMessage(messages.modifiedToLabel)}
+                        value={{ from: state.modifiedFrom ?? "", to: state.modifiedTo ?? "" }}
+                        onValueChange={(range) =>
                           onStateChange({
-                            modifiedFrom: event.currentTarget.value || undefined,
+                            modifiedFrom: range.from || undefined,
+                            modifiedTo: range.to || undefined,
                           })
                         }
-                        aria-label={intl.formatMessage(messages.modifiedFromLabel)}
                       />
-                    </WorkspaceFilterField>
-                    <WorkspaceFilterField label={intl.formatMessage(messages.modifiedToLabel)}>
-                      <Input
-                        type="date"
-                        value={state.modifiedTo ?? ""}
-                        onChange={(event) =>
-                          onStateChange({
-                            modifiedTo: event.currentTarget.value || undefined,
-                          })
-                        }
-                        aria-label={intl.formatMessage(messages.modifiedToLabel)}
-                      />
-                    </WorkspaceFilterField>
+                    </div>
                     <WorkspaceFilterField
                       className="sm:col-span-2"
                       label={intl.formatMessage(messages.importBatchLabel)}
@@ -479,10 +444,10 @@ export function TmEntryListToolbar({
               </PopoverTrigger>
             </ToolbarTool>
             <PopoverContent align="end" spacing="1.5u" className="w-84">
-              <div className="flex items-center gap-2 text-sm">
-                <span className="flex-1 text-muted-foreground">
+              <Row spacing="1u" alignY="center" textSize="small" width="auto">
+                <Text tagName="span" flexSize="grow" tone="subtle" size="inherit">
                   <FormattedMessage {...messages.sortByLabel} />
-                </span>
+                </Text>
                 <Select
                   value={state.sort}
                   items={sortOptions}
@@ -527,14 +492,14 @@ export function TmEntryListToolbar({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Row>
             </PopoverContent>
           </Popover>
         </div>
-      </div>
+      </Row>
 
       {chips.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
           {chips.map((chip) => {
             const label = formatChipLabel(intl, chip);
             return (
@@ -542,12 +507,14 @@ export function TmEntryListToolbar({
                 key={chip.key}
                 className="inline-flex h-6 max-w-72 items-center gap-1.5 rounded-md bg-muted ps-2 pe-0.5 text-xs text-foreground"
               >
-                <span className="truncate">{label}</span>
+                <Text tagName="span" lineClamp={1} size="inherit">
+                  {label}
+                </Text>
                 <Button
                   type="button"
                   variant="quiet"
                   size="icon-xs"
-                  className="size-5 rounded hover:bg-background/60"
+                  className="size-5 rounded-sm hover:bg-background/60"
                   aria-label={intl.formatMessage(messages.removeChipAriaLabel, { label })}
                   onClick={() => {
                     if (chip.key === "search") {
@@ -573,8 +540,8 @@ export function TmEntryListToolbar({
           >
             <FormattedMessage {...messages.clearFilters} />
           </Button>
-        </div>
+        </Row>
       ) : null}
-    </div>
+    </Rows>
   );
 }

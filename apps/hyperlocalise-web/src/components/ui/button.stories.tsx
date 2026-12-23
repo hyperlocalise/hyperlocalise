@@ -20,7 +20,7 @@ import {
   SlidersHorizontalIcon,
 } from "@phosphor-icons/react/ssr";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
 
 import { Button, ButtonChevron, ButtonCount, ButtonIndicator } from "./button";
 import { ButtonGroup, ButtonGroupSeparator } from "./button-group";
@@ -246,5 +246,70 @@ export const WidthShapeAndTone: Story = {
     await expect(canvas.getByRole("button", { name: "Learn more" })).toHaveStyle({
       textDecorationLine: "underline",
     });
+  },
+};
+
+export const Pending: Story = {
+  render: () => (
+    <div className="grid w-fit grid-cols-2 items-center justify-items-start gap-3 p-6">
+      <Button>
+        <PlusIcon data-icon="inline-start" />
+        Create project
+      </Button>
+      <Button pending>
+        <PlusIcon data-icon="inline-start" />
+        Create project
+      </Button>
+      <Button variant="outline" size="sm">
+        Save
+      </Button>
+      <Button variant="outline" size="sm" pending>
+        Save
+      </Button>
+      <Button variant="destructive">Import</Button>
+      <Button variant="destructive" pending pendingLabel="Importing">
+        Import
+      </Button>
+      <Button size="icon" variant="ghost" aria-label="Add">
+        <PlusIcon />
+      </Button>
+      <Button size="icon" variant="ghost" aria-label="Add language" pending>
+        <PlusIcon />
+      </Button>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const [idle, pending] = canvas.getAllByRole("button", { name: "Create project" });
+    await expect(pending).toHaveAttribute("aria-busy", "true");
+    await expect(pending!.offsetWidth).toBe(idle!.offsetWidth);
+    await expect(pending!.offsetHeight).toBe(idle!.offsetHeight);
+  },
+};
+
+/** Unavailable, and here is why: on hover, on keyboard focus and on a tap. */
+export const DisabledReason: Story = {
+  render: () => (
+    <div className="flex flex-wrap items-center gap-3 p-16">
+      {buttonVariants.map((variant) => (
+        <Button key={variant} variant={variant} disabledReason="Disconnect the other TMS first.">
+          {variant}
+        </Button>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "default" });
+    const outline = canvas.getByRole("button", { name: "outline" });
+    const resting = getComputedStyle(outline).backgroundColor;
+
+    await userEvent.tab();
+    await expect(button).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole("tooltip")).toBeVisible());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
+
+    await userEvent.hover(outline);
+    await waitFor(() => expect(screen.getByRole("tooltip")).toBeVisible());
+    await expect(getComputedStyle(outline).backgroundColor).toBe(resting);
   },
 };

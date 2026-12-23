@@ -203,6 +203,12 @@ export const contentEditorQueuePanelMessages = defineMessages({
     description:
       "CAT queue filter option for translations whose source text changed after they were written or approved",
   },
+  filterChangedSinceSync: {
+    defaultMessage: "New or changed since last sync",
+    id: "4JkCpcKYhX",
+    description:
+      "CAT queue filter option for source strings that the last repository sync, or the last file upload, added or changed",
+  },
   filterWithComments: {
     defaultMessage: "With comments",
     id: "DU3T9+E0+x",
@@ -654,6 +660,12 @@ export const contentEditorTargetEditorMessages = defineMessages({
     defaultMessage: "Required tokens",
     id: "zVk2EFJa3O",
     description: "Label for required ICU and placeholder tokens below the CAT target editor",
+  },
+  characterCountShort: {
+    defaultMessage: "{count, number} / {maxLength, number}",
+    id: "9/PFqe5ska",
+    description:
+      "Characters used out of the most allowed, beside a label that says it is a character limit",
   },
   characterCount: {
     defaultMessage: "{count} / {maxLength} characters",

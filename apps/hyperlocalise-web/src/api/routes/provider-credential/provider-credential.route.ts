@@ -107,11 +107,9 @@ export function createProviderCredentialRoutes() {
       async (c) => {
         if (!isProviderCredentialMutationAllowed(c.var.auth.membership.role))
           return forbiddenResponse(c);
-        const { capability, choice } = c.req.valid("json");
         const preferences = await setModelPreference(
           c.var.auth.organization.localOrganizationId,
-          capability,
-          choice,
+          c.req.valid("json"),
         );
         if (!preferences) return providerCredentialNotFoundResponse(c);
         return c.json({ preferences }, 200);

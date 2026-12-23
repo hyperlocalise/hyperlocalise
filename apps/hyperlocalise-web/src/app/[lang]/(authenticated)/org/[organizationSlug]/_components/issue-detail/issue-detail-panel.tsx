@@ -12,10 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadError } from "@/components/ui/load-error";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
-  createElement,
   forwardRef,
   useEffect,
+  useId,
   useImperativeHandle,
   useMemo,
   useRef,
@@ -23,36 +25,24 @@ import {
 } from "react";
 import { observer } from "mobx-react-lite";
 import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
   ArrowSquareOutIcon,
-  CheckCircleIcon,
+  SidebarSimpleIcon,
   DotsThreeCircleIcon,
   FileIcon,
   FlagIcon,
-  type Icon,
+  LayoutIcon,
   TagIcon,
   TranslateIcon,
   TrashIcon,
-  UserIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Rows } from "@/components/ui/layout/rows";
 import { Button } from "@/components/ui/button";
 import { useCopy } from "@/components/ui/use-copy";
-import { Collapsible, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -67,8 +57,13 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  StatusPanelProperties,
+  StatusPanelProperty,
+  StatusPanelTitle,
+} from "@/components/ui/status-panel";
 import { Textarea } from "@/components/ui/textarea";
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
 import {
   IssueColumnIcon,
   resolveIssueSheetColumnIcon,
@@ -80,25 +75,21 @@ import { cn } from "@/lib/primitives/cn";
 import { IssueCustomColumnField } from "./issue-custom-column-field";
 import { IssueMarkdownField } from "./issue-markdown-field";
 import { issueMarkdownFieldMessages as markdownFieldMessages } from "./issue-markdown-field.messages";
-import { IssueAssigneePicker } from "./issue-assignee-picker";
 import { IssueCommentThread } from "./issue-comment-thread";
 import { IssueDuplicateBanner } from "./issue-duplicate-banner";
 import {
   buildIssueCatHref,
-  isExternalHttpUrl,
   isHttpOrHttpsUrl,
   issuePriorityValues,
-  issueStatusLabel,
-  issueStatusValues,
   issueTypeLabel,
-  issueTypeValues,
   linkKindLabel,
 } from "./issue-detail-utils";
 import { IssueLocalePicker } from "./issue-locale-picker";
 import { IssueSourcePathPicker } from "./issue-source-path-picker";
 import { IssuePriorityIcon } from "./issue-priority-icon";
 import { IssueRelationshipSection } from "./issue-relationship-section";
-import { IssueStatusIcon } from "./issue-status-icon";
+import { currentAgentReply, feedComments, useIssueFeedQuery } from "./use-issue-feed";
+import { IssueStatusPanel } from "./issue-status-panel";
 import {
   customColumnValueFromIssue,
   isIssueSheetColumnVisible,
@@ -128,8 +119,6 @@ import {
   issuePropertyControlClassName,
 } from "./issue-property-control";
 
-type PropertyIcon = Icon;
-
 export type IssueDetailPanelHandle = {
   isDirty: () => boolean;
   savePending: () => Promise<void>;
@@ -137,33 +126,6 @@ export type IssueDetailPanelHandle = {
   endCloseConfirm: () => void;
   discardPending: () => void;
 };
-
-function PropertyRow({
-  icon,
-  label,
-  children,
-  interactive = true,
-}: {
-  icon: PropertyIcon;
-  label: ReactNode;
-  children: ReactNode;
-  interactive?: boolean;
-}) {
-  return (
-    <div
-      className={cn(
-        "-mx-1 flex min-h-9 items-center gap-2 rounded-md px-1",
-        interactive && "hover:bg-accent",
-      )}
-    >
-      <dt className="flex w-[7.5rem] shrink-0 items-center gap-2 text-sm text-muted-foreground">
-        {createElement(icon, { className: "size-3.5 shrink-0" })}
-        <span className="truncate">{label}</span>
-      </dt>
-      <dd className="min-w-0 flex-1">{children}</dd>
-    </div>
-  );
-}
 
 function ReadOnlyValue({
   value,
@@ -183,22 +145,34 @@ function ReadOnlyValue({
 
 function LinkedContextRow({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid gap-1">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <div className="text-sm text-foreground">{children}</div>
-    </div>
+    <Box display="grid" spacing="0.5u">
+      <Text tagName="span" size="xsmall" tone="subtle">
+        {label}
+      </Text>
+      <Text tagName="div" size="small" tone="content">
+        {children}
+      </Text>
+    </Box>
   );
 }
 
 function IssueDetailSkeleton() {
   return (
-    <div className="grid h-full min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden md:grid-cols-[minmax(0,1fr)_22rem] md:grid-rows-none">
-      <div className="flex min-h-0 flex-col gap-4 overflow-y-auto px-6 py-5">
+    <div className="grid h-full min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden md:grid-cols-[minmax(0,1fr)_20rem] md:grid-rows-none">
+      <Box
+        display="flex"
+        minHeight="0"
+        flexDirection="column"
+        spacing="2u"
+        overflow="scrollY"
+        paddingX="3u"
+        paddingY="2.5u"
+      >
         <Skeleton height={8} width="2/3" />
         <Skeleton height={40} width="full" />
         <Skeleton height={24} width="full" />
-      </div>
-      <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto border-t border-border bg-muted/20 px-4 py-5 md:border-t-0 md:border-s">
+      </Box>
+      <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto border-t border-border px-5 py-5 md:border-t-0 md:border-s">
         <Skeleton height={8} width="full" />
         <Skeleton height={7} width={24} align="end" />
         <Skeleton height={7} width={20} align="end" />
@@ -211,9 +185,6 @@ function IssueDetailSkeleton() {
     </div>
   );
 }
-
-const iconRailSelectTriggerClassName =
-  "size-8 justify-center border-transparent bg-transparent p-0 shadow-none hover:bg-accent focus-visible:border-ring";
 
 type IssueDetailPanelProps = {
   organizationSlug: string;
@@ -275,6 +246,13 @@ const IssueDetailPanelView = observer(
       issueId,
     });
     const relationships = relationshipsQuery.data ?? [];
+    // The same feed as the comments, for the agent's row in the side panel.
+    const feedQuery = useIssueFeedQuery({
+      organizationSlug,
+      projectId,
+      issueId: issueQuery.data?.id ?? "",
+    });
+    const agentReply = currentAgentReply(feedComments(feedQuery.data?.pages ?? []));
     const actorUserId = assignableMembersQuery.data?.members.find(
       (member) => member.isCurrentUser,
     )?.userId;
@@ -295,6 +273,7 @@ const IssueDetailPanelView = observer(
     const ownerNoteDraft = draftStore.ownerNoteDraft;
     const customColumnDrafts = draftStore.customColumnDrafts;
     const isDeleteOpen = draftStore.isDeleteOpen;
+    const sidebarId = useId();
     const [sidebarOpen, setSidebarOpen] = useIssueDetailSidebarOpen(
       sidebarStorageScope,
       issueId,
@@ -383,27 +362,9 @@ const IssueDetailPanelView = observer(
       },
     }));
 
-    const statusItems = useMemo(
-      () =>
-        issueStatusValues.map((value) => ({
-          value,
-          label: issueStatusLabel(intl, value),
-        })),
-      [intl],
-    );
-
     const priorityItems = useMemo(
       () => issuePriorityValues.map((value) => ({ value, label: value })),
       [],
-    );
-
-    const typeItems = useMemo(
-      () =>
-        issueTypeValues.map((value) => ({
-          value,
-          label: issueTypeLabel(intl, value),
-        })),
-      [intl],
     );
 
     const sidebarCustomColumns = useMemo(
@@ -444,32 +405,40 @@ const IssueDetailPanelView = observer(
 
     if (issueQuery.isLoading) {
       return (
-        <div aria-busy="true" aria-live="polite" className="flex min-h-0 flex-1 flex-col">
+        <Box
+          aria-busy="true"
+          aria-live="polite"
+          display="flex"
+          minHeight="0"
+          flexSize="grow"
+          flexDirection="column"
+        >
           <TypographyP className="sr-only">
             <FormattedMessage {...messages.loading} />
           </TypographyP>
           <IssueDetailSkeleton />
-        </div>
+        </Box>
       );
     }
 
     if (issueQuery.isError) {
       return (
-        <div className="px-6 py-5">
-          <TypographyP size="small" tone="critical">
-            <FormattedMessage {...messages.loadError} />
-          </TypographyP>
-        </div>
+        <Box paddingX="3u" paddingY="2.5u">
+          <LoadError
+            title={<FormattedMessage {...messages.loadError} />}
+            onRetry={() => void issueQuery.refetch()}
+          />
+        </Box>
       );
     }
 
     if (!issue) {
       return (
-        <div className="px-6 py-5">
+        <Box paddingX="3u" paddingY="2.5u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.notFound} />
           </TypographyP>
-        </div>
+        </Box>
       );
     }
 
@@ -529,18 +498,25 @@ const IssueDetailPanelView = observer(
         <div
           className={cn(
             "grid h-full min-h-0 flex-1 grid-rows-[minmax(0,1fr)_auto] overflow-hidden lg:grid-rows-none",
-            sidebarOpen
-              ? "lg:grid-cols-[minmax(0,1fr)_22rem]"
-              : "lg:grid-cols-[minmax(0,1fr)_3rem]",
+            sidebarOpen ? "lg:grid-cols-[minmax(0,1fr)_20rem]" : "lg:grid-cols-[minmax(0,1fr)]",
           )}
           aria-busy={isSaving}
         >
-          <div className="flex min-h-0 min-w-0 flex-col gap-3 overflow-y-auto px-6 py-5">
+          <Box
+            display="flex"
+            minHeight="0"
+            minWidth="0"
+            flexDirection="column"
+            spacing="1.5u"
+            overflow="scrollY"
+            paddingX="3u"
+            paddingY="2.5u"
+          >
             <IssueDuplicateBanner
               organizationSlug={organizationSlug}
               relationships={relationships}
             />
-            <div className="flex items-center justify-between gap-2">
+            <Row spacing="1u" alignX="spaceBetween" alignY="center">
               <button
                 type="button"
                 className="font-mono text-xs text-muted-foreground tabular-nums hover:text-foreground"
@@ -548,33 +524,49 @@ const IssueDetailPanelView = observer(
               >
                 {issue.identifier}
               </button>
-              {canDelete && canEdit ? (
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={intl.formatMessage(messages.queryActions)}
-                        disabled={isSaving}
-                      />
-                    }
-                  >
-                    <DotsThreeCircleIcon className="size-4" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="min-w-40">
-                    <DropdownMenuItem
-                      variant="destructive"
-                      disabled={isSaving}
-                      onClick={() => draftStore.setDeleteOpen(true)}
+              <Row spacing="0.5u" alignY="center" width="auto">
+                {canDelete && canEdit ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label={intl.formatMessage(messages.queryActions)}
+                          disabled={isSaving}
+                        />
+                      }
                     >
-                      <FormattedMessage {...messages.deleteQuery} />
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              ) : null}
-            </div>
+                      <DotsThreeCircleIcon className="size-4" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="min-w-40">
+                      <DropdownMenuItem
+                        variant="destructive"
+                        disabled={isSaving}
+                        onClick={() => draftStore.setDeleteOpen(true)}
+                      >
+                        <FormattedMessage {...messages.deleteQuery} />
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  // Small screens stack the properties under the query, where they always show.
+                  className="hidden aria-expanded:bg-transparent aria-expanded:hover:bg-muted lg:inline-flex"
+                  aria-label={sidebarToggleLabel}
+                  title={sidebarToggleLabel}
+                  aria-expanded={sidebarOpen}
+                  aria-controls={sidebarId}
+                  onClick={() => setSidebarOpen(!sidebarOpen)}
+                >
+                  <SidebarSimpleIcon className="size-4 -scale-x-100 rtl:scale-x-100" />
+                </Button>
+              </Row>
+            </Row>
             {canEdit ? (
               <Textarea
                 value={titleDraft}
@@ -660,7 +652,7 @@ const IssueDetailPanelView = observer(
 
             {hasLinkedContext ? (
               <section className="mt-2 grid gap-3 border-t border-border pt-4">
-                <div className="flex items-center justify-between gap-2">
+                <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                   <TypographyP
                     className="inline-flex items-center gap-1.5"
                     size="small"
@@ -690,8 +682,8 @@ const IssueDetailPanelView = observer(
                       <FormattedMessage {...messages.unlinkString} />
                     </Button>
                   ) : null}
-                </div>
-                <div className="grid gap-3">
+                </Row>
+                <Box display="grid" spacing="1.5u">
                   {issue.key ? (
                     <LinkedContextRow label={<FormattedMessage {...messages.fieldKey} />}>
                       <ReadOnlyValue value={issue.key} empty={emptyValue} />
@@ -715,7 +707,7 @@ const IssueDetailPanelView = observer(
                       />
                     </LinkedContextRow>
                   ) : null}
-                </div>
+                </Box>
               </section>
             ) : null}
 
@@ -743,174 +735,57 @@ const IssueDetailPanelView = observer(
               projectId={projectId}
               issueId={issue.id}
             />
-          </div>
+          </Box>
 
-          <Collapsible
-            open={sidebarOpen}
-            onOpenChange={setSidebarOpen}
-            className="flex min-h-0 flex-col overflow-hidden border-t border-border bg-muted/20 md:border-t-0 md:border-s"
+          <aside
+            id={sidebarId}
+            className={cn(
+              // Below the query on small screens, so it must leave the query itself room to scroll.
+              "flex min-h-0 flex-col gap-1 overflow-y-auto border-t border-border px-5 py-5 max-lg:max-h-[50dvh] lg:border-t-0 lg:border-s",
+              !sidebarOpen && "lg:hidden",
+            )}
           >
-            <aside
-              className={cn(
-                "flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto",
-                sidebarOpen ? "px-4 py-5" : "px-4 py-5 lg:items-center lg:px-1.5 lg:py-3",
-              )}
-            >
-              {sidebarOpen ? (
-                <div className="mb-4 flex flex-col gap-2">
-                  <div className="flex items-stretch gap-2">
-                    {contentEditorHref ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        align="start"
-                        className="min-w-0 flex-1"
-                        render={
-                          <a href={contentEditorHref} target="_blank" rel="noopener noreferrer" />
-                        }
-                      >
-                        <TranslateIcon data-icon="inline-start" />
-                        <FormattedMessage {...messages.openInContentEditor} />
-                      </Button>
-                    ) : (
-                      <div className="flex min-w-0 flex-1 items-center rounded-lg border border-dashed border-border px-3 py-2">
-                        <TypographyP size="xsmall" tone="subtle">
-                          <FormattedMessage {...messages.openInContentEditorUnavailable} />
-                        </TypographyP>
-                      </div>
-                    )}
-                    <CollapsibleTrigger
-                      className="hidden shrink-0 lg:flex"
-                      render={
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon-sm"
-                          aria-label={sidebarToggleLabel}
-                          title={sidebarToggleLabel}
-                        />
+            {columnsQuery.isError ? (
+              <LoadError
+                size="compact"
+                title={<FormattedMessage {...messages.loadColumnsError} />}
+                onRetry={() => void columnsQuery.refetch()}
+                retrying={columnsQuery.isFetching}
+              />
+            ) : null}
+
+            <Rows spacing="3u">
+              <IssueStatusPanel
+                organizationSlug={organizationSlug}
+                issue={issue}
+                contentEditorHref={contentEditorHref}
+                externalLink={
+                  showExternalLink && issue.linkUrl
+                    ? {
+                        href: issue.linkUrl,
+                        label: issue.linkLabel || intl.formatMessage(messages.openLink),
                       }
-                    >
-                      <ArrowRightIcon className="size-4 rtl:rotate-180" />
-                    </CollapsibleTrigger>
-                  </div>
-                  {showExternalLink && issue.linkUrl ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      width="full"
-                      align="start"
-                      render={
-                        <a
-                          href={issue.linkUrl}
-                          {...(isExternalHttpUrl(issue.linkUrl)
-                            ? { target: "_blank", rel: "noopener noreferrer" }
-                            : {})}
-                        />
-                      }
-                    >
-                      <ArrowSquareOutIcon data-icon="inline-start" />
-                      {issue.linkLabel || intl.formatMessage(messages.openLink)}
-                    </Button>
-                  ) : null}
-                </div>
-              ) : null}
+                    : null
+                }
+                relationships={relationships}
+                agentReply={agentReply}
+                members={assignableMembersQuery.data?.members ?? []}
+                membersLoading={assignableMembersQuery.isLoading}
+                canEdit={canEdit}
+                disabled={isSaving}
+                onChange={(changes) => updateIssue.mutate(changes)}
+              />
 
-              <div className={cn("flex flex-col gap-1", !sidebarOpen && "lg:hidden")}>
-                {columnsQuery.isError ? (
-                  <div className="mb-3 space-y-2 rounded-lg border border-destructive-border bg-destructive-muted p-3">
-                    <TypographyP size="xsmall" tone="critical">
-                      <FormattedMessage {...messages.loadColumnsError} />
-                    </TypographyP>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={columnsQuery.isFetching}
-                      onClick={() => void columnsQuery.refetch()}
-                    >
-                      <FormattedMessage {...messages.retryColumns} />
-                    </Button>
-                  </div>
-                ) : null}
-
-                <dl className="flex flex-col">
-                  <PropertyRow
-                    icon={UserIcon}
-                    label={<FormattedMessage {...messages.fieldAssignee} />}
+              <Box>
+                <StatusPanelTitle>
+                  <FormattedMessage {...messages.properties} />
+                </StatusPanelTitle>
+                <StatusPanelProperties>
+                  <StatusPanelProperty
+                    inset
+                    icon={TagIcon}
+                    label={<FormattedMessage {...messages.fieldType} />}
                   >
-                    {canEdit ? (
-                      <IssueAssigneePicker
-                        value={issue.assigneeUserId}
-                        currentLabel={issue.assignee}
-                        members={assignableMembersQuery.data?.members ?? []}
-                        isLoading={assignableMembersQuery.isLoading}
-                        disabled={isSaving}
-                        size="ghost"
-                        triggerClassName={issuePropertyControlClassName}
-                        onChange={(assigneeUserId) => {
-                          updateIssue.mutate({ assigneeUserId });
-                        }}
-                      />
-                    ) : (
-                      <ReadOnlyValue
-                        value={issue.assignee}
-                        empty={intl.formatMessage(messages.assigneeUnassigned)}
-                        className="truncate px-2"
-                      />
-                    )}
-                  </PropertyRow>
-
-                  <PropertyRow
-                    icon={CheckCircleIcon}
-                    label={<FormattedMessage {...messages.fieldStatus} />}
-                  >
-                    {canEdit ? (
-                      <Select
-                        value={issue.status}
-                        items={statusItems}
-                        onValueChange={(value) => {
-                          if (value) {
-                            updateIssue.mutate({ status: value });
-                          }
-                        }}
-                        disabled={isSaving}
-                      >
-                        <SelectTrigger
-                          aria-label={intl.formatMessage(messages.fieldStatus)}
-                          className={issuePropertyControlClassName}
-                        >
-                          <span className="flex min-w-0 items-center gap-2">
-                            <IssueStatusIcon status={issue.status} className="size-3.5" />
-                            <span className="truncate">{issueStatusLabel(intl, issue.status)}</span>
-                          </span>
-                        </SelectTrigger>
-                        <SelectContent className="min-w-44">
-                          {statusItems.map((status) => (
-                            <SelectItem
-                              key={status.value}
-                              value={status.value}
-                              label={status.label}
-                              className="rounded-lg px-2 py-1.5 focus:bg-muted! focus:text-foreground! data-highlighted:bg-muted! data-highlighted:text-foreground!"
-                            >
-                              <span className="flex items-center gap-2">
-                                <IssueStatusIcon status={status.value} className="size-3.5" />
-                                {status.label}
-                              </span>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <ReadOnlyValue
-                        value={issueStatusLabel(intl, issue.status)}
-                        empty={emptyValue}
-                        className="truncate px-2"
-                      />
-                    )}
-                  </PropertyRow>
-
-                  <PropertyRow icon={TagIcon} label={<FormattedMessage {...messages.fieldType} />}>
                     {canEdit ? (
                       <IssueTypePicker
                         value={issue.issueType as IssueTypeValue}
@@ -929,10 +804,11 @@ const IssueDetailPanelView = observer(
                         className="truncate px-2"
                       />
                     )}
-                  </PropertyRow>
+                  </StatusPanelProperty>
 
                   {showPriorityField ? (
-                    <PropertyRow
+                    <StatusPanelProperty
+                      inset
                       icon={FlagIcon}
                       label={<FormattedMessage {...messages.fieldPriority} />}
                     >
@@ -952,13 +828,19 @@ const IssueDetailPanelView = observer(
                             className={issuePropertyControlClassName}
                           >
                             {priority ? (
-                              <span className="flex min-w-0 items-center gap-2">
+                              <Row
+                                tagName="span"
+                                spacing="1u"
+                                alignY="center"
+                                width="auto"
+                                minWidth="0"
+                              >
                                 <IssuePriorityIcon priority={priority} size="sm" />
-                                <span className="truncate">
+                                <Text tagName="span" lineClamp={1} size="inherit">
                                   {priorityItems.find((item) => item.value === priority)?.label ??
                                     priority}
-                                </span>
-                              </span>
+                                </Text>
+                              </Row>
                             ) : (
                               <SelectValue placeholder={emptyValue} />
                             )}
@@ -966,10 +848,10 @@ const IssueDetailPanelView = observer(
                           <SelectContent>
                             {priorityItems.map((item) => (
                               <SelectItem key={item.value} value={item.value} label={item.label}>
-                                <span className="flex items-center gap-2">
+                                <Row tagName="span" spacing="1u" alignY="center" width="auto">
                                   <IssuePriorityIcon priority={item.value} size="sm" />
                                   {item.label}
-                                </span>
+                                </Row>
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -981,24 +863,25 @@ const IssueDetailPanelView = observer(
                           className="truncate px-2"
                         />
                       )}
-                    </PropertyRow>
+                    </StatusPanelProperty>
                   ) : null}
 
                   {issue.templateKey ? (
-                    <PropertyRow
-                      icon={TagIcon}
+                    <StatusPanelProperty
+                      inset
+                      icon={LayoutIcon}
                       label={<FormattedMessage {...messages.fieldTemplate} />}
-                      interactive={false}
                     >
                       <ReadOnlyValue
                         value={issueSheetTemplateLabel(intl, issue.templateKey)}
                         empty={emptyValue}
                         className="truncate px-2"
                       />
-                    </PropertyRow>
+                    </StatusPanelProperty>
                   ) : null}
 
-                  <PropertyRow
+                  <StatusPanelProperty
+                    inset
                     icon={TranslateIcon}
                     label={<FormattedMessage {...messages.fieldLocale} />}
                   >
@@ -1026,9 +909,10 @@ const IssueDetailPanelView = observer(
                         className="truncate px-2"
                       />
                     )}
-                  </PropertyRow>
+                  </StatusPanelProperty>
 
-                  <PropertyRow
+                  <StatusPanelProperty
+                    inset
                     icon={FileIcon}
                     label={<FormattedMessage {...messages.fieldSourcePath} />}
                   >
@@ -1058,11 +942,12 @@ const IssueDetailPanelView = observer(
                         className="truncate px-2"
                       />
                     )}
-                  </PropertyRow>
+                  </StatusPanelProperty>
 
                   {showCustomColumns
                     ? sidebarCustomColumns.map((column) => (
-                        <PropertyRow
+                        <StatusPanelProperty
+                          inset
                           key={column.id}
                           icon={resolveIssueSheetColumnIcon(column.icon)}
                           label={column.label}
@@ -1084,211 +969,28 @@ const IssueDetailPanelView = observer(
                             onCommit={() => saveCustomColumnDraft(column.key)}
                             onChange={(value) => saveCustomColumnValue(column.key, value)}
                           />
-                        </PropertyRow>
+                        </StatusPanelProperty>
                       ))
                     : null}
-                </dl>
-              </div>
-
-              {!sidebarOpen ? (
-                <div className="hidden flex-col items-center gap-2 lg:flex">
-                  <CollapsibleTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon-sm"
-                        aria-label={sidebarToggleLabel}
-                        title={sidebarToggleLabel}
-                      />
-                    }
-                  >
-                    <ArrowLeftIcon className="size-4 rtl:rotate-180" />
-                  </CollapsibleTrigger>
-                  {contentEditorHref ? (
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={intl.formatMessage(messages.openInContentEditor)}
-                      title={intl.formatMessage(messages.openInContentEditor)}
-                      render={
-                        <a href={contentEditorHref} target="_blank" rel="noopener noreferrer" />
-                      }
-                    >
-                      <TranslateIcon className="size-4" />
-                    </Button>
-                  ) : null}
-                  {showExternalLink && issue.linkUrl ? (
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={issue.linkLabel || intl.formatMessage(messages.openLink)}
-                      title={issue.linkLabel || intl.formatMessage(messages.openLink)}
-                      render={
-                        <a
-                          href={issue.linkUrl}
-                          {...(isExternalHttpUrl(issue.linkUrl)
-                            ? { target: "_blank", rel: "noopener noreferrer" }
-                            : {})}
-                        />
-                      }
-                    >
-                      <ArrowSquareOutIcon className="size-4" />
-                    </Button>
-                  ) : null}
-
-                  {canEdit ? (
-                    <>
-                      <IssueAssigneePicker
-                        value={issue.assigneeUserId}
-                        currentLabel={issue.assignee}
-                        members={assignableMembersQuery.data?.members ?? []}
-                        isLoading={assignableMembersQuery.isLoading}
-                        disabled={isSaving}
-                        size="sm"
-                        align="end"
-                        onChange={(assigneeUserId) => {
-                          updateIssue.mutate({ assigneeUserId });
-                        }}
-                      />
-
-                      <Select
-                        value={issue.status}
-                        items={statusItems}
-                        onValueChange={(value) => {
-                          if (value) {
-                            updateIssue.mutate({ status: value });
-                          }
-                        }}
-                        disabled={isSaving}
-                      >
-                        <SelectTrigger
-                          className={iconRailSelectTriggerClassName}
-                          showIcon={false}
-                          aria-label={intl.formatMessage(messages.fieldStatus)}
-                          title={issueStatusLabel(intl, issue.status)}
-                        >
-                          <IssueStatusIcon status={issue.status} className="size-3.5" />
-                        </SelectTrigger>
-                        <SelectContent className="min-w-44" align="end">
-                          {statusItems.map((status) => (
-                            <SelectItem
-                              key={status.value}
-                              value={status.value}
-                              label={status.label}
-                              className="rounded-lg px-2 py-1.5 focus:bg-muted! focus:text-foreground! data-highlighted:bg-muted! data-highlighted:text-foreground!"
-                            >
-                              <span className="flex items-center gap-2">
-                                <IssueStatusIcon status={status.value} className="size-3.5" />
-                                {status.label}
-                              </span>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-
-                      <Select
-                        value={issue.issueType}
-                        items={typeItems}
-                        onValueChange={(value) => {
-                          if (value && issueTypeValues.includes(value as IssueTypeValue)) {
-                            updateIssue.mutate({ issueType: value });
-                          }
-                        }}
-                        disabled={isSaving}
-                      >
-                        <SelectTrigger
-                          className={iconRailSelectTriggerClassName}
-                          showIcon={false}
-                          aria-label={intl.formatMessage(messages.fieldType)}
-                          title={issueTypeLabel(intl, issue.issueType)}
-                        >
-                          <TagIcon className="size-3.5" />
-                        </SelectTrigger>
-                        <SelectContent align="end">
-                          {typeItems.map((type) => (
-                            <SelectItem key={type.value} value={type.value} label={type.label}>
-                              {type.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-
-                      {showPriorityField ? (
-                        <Select
-                          value={priority || null}
-                          items={priorityItems}
-                          onValueChange={(value) => {
-                            if (value) {
-                              setValue.mutate({ columnKey: "priority", value });
-                            }
-                          }}
-                          disabled={isSaving}
-                        >
-                          <SelectTrigger
-                            className={iconRailSelectTriggerClassName}
-                            showIcon={false}
-                            aria-label={intl.formatMessage(messages.fieldPriority)}
-                            title={priority || emptyValue}
-                          >
-                            {priority ? (
-                              <IssuePriorityIcon priority={priority} size="sm" />
-                            ) : (
-                              <FlagIcon className="size-3.5" />
-                            )}
-                          </SelectTrigger>
-                          <SelectContent align="end">
-                            {priorityItems.map((item) => (
-                              <SelectItem key={item.value} value={item.value} label={item.label}>
-                                <span className="flex items-center gap-2">
-                                  <IssuePriorityIcon priority={item.value} size="sm" />
-                                  {item.label}
-                                </span>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      ) : null}
-                    </>
-                  ) : null}
-                </div>
-              ) : null}
-            </aside>
-          </Collapsible>
+                </StatusPanelProperties>
+              </Box>
+            </Rows>
+          </aside>
         </div>
-        <AlertDialog
+        <ConfirmDialog
           open={canDelete && canEdit && isDeleteOpen}
           onOpenChange={(open) => {
-            if (deleteIssue.isPending) {
-              return;
-            }
             draftStore.setDeleteOpen(open);
           }}
-        >
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>
-                <FormattedMessage {...messages.deleteConfirmTitle} />
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                <FormattedMessage {...messages.deleteConfirmDescription} />
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={deleteIssue.isPending}>
-                <FormattedMessage {...messages.deleteCancel} />
-              </AlertDialogCancel>
-              <AlertDialogAction
-                variant="destructive"
-                disabled={deleteIssue.isPending}
-                onClick={() => void confirmDelete()}
-              >
-                <TrashIcon data-icon="inline-start" />
-                <FormattedMessage {...messages.deleteConfirmAction} />
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+          title={<FormattedMessage {...messages.deleteConfirmTitle} />}
+          description={<FormattedMessage {...messages.deleteConfirmDescription} />}
+          cancelLabel={<FormattedMessage {...messages.deleteCancel} />}
+          confirmLabel={<FormattedMessage {...messages.deleteConfirmAction} />}
+          icon={TrashIcon}
+          destructive
+          pending={deleteIssue.isPending}
+          onConfirm={() => void confirmDelete()}
+        />
       </>
     );
   }),

@@ -20,6 +20,11 @@ import type {
   VisualWorkflowValidationIssue,
 } from "@/lib/visual-workflows/schema/types";
 import type { VisualWorkflowV3ValidationIssue } from "@/lib/visual-workflows/validation/validate-workflow-v3";
+import { Box } from "@/components/ui/layout/box";
+import { List, ListItem } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
 
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 import { visualWorkflowNodeTitleMessage } from "./visual-workflow-node-picker";
@@ -157,23 +162,29 @@ export function VisualWorkflowIssueList({
   };
   const node = stop.node;
   const lines = stop.issues.map((issue) => (
-    <span key={issueKey(issue)}>{issueText(intl, issue, node)}</span>
+    <Text tagName="span" size="inherit" key={issueKey(issue)}>
+      {issueText(intl, issue, node)}
+    </Text>
   ));
 
   return (
-    <div
+    <Box
       data-testid="visual-workflow-validation-issues"
-      className="border-t border-border px-4 py-3 text-sm text-destructive"
+      border="top"
+      paddingX="2u"
+      paddingY="1.5u"
+      textSize="small"
+      textTone="critical"
     >
       {stops.length > 1 ? (
         <div className="mb-1 flex items-center justify-between gap-2">
-          <span className="text-xs font-medium">
+          <Text tagName="span" size="xsmall" weight="medium">
             <FormattedMessage
               {...messages.issuePosition}
               values={{ current: index + 1, total: stops.length }}
             />
-          </span>
-          <span className="flex items-center gap-1">
+          </Text>
+          <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
             <Button
               type="button"
               variant="ghost"
@@ -192,31 +203,40 @@ export function VisualWorkflowIssueList({
             >
               <CaretRightIcon />
             </Button>
-          </span>
+          </Row>
         </div>
       ) : null}
       {!node ? (
-        <p className="flex flex-col">{lines}</p>
+        <Rows tagName="p" spacing="0">
+          {lines}
+        </Rows>
       ) : (
-        <div className="flex items-start gap-1">
+        <Row spacing="0.5u" alignY="start">
           {onSelectNode ? (
             <button
               type="button"
-              className="-ms-2 flex min-w-0 flex-1 flex-col rounded-lg border border-transparent px-2 py-1 text-left hover:border-destructive/30 hover:bg-destructive/5"
+              className="-ms-2 flex min-w-0 flex-1 flex-col rounded-lg border border-transparent px-2 py-1 text-start hover:border-destructive-border hover:bg-destructive-muted"
               onClick={() => onSelectNode(node.id)}
             >
-              <span className="font-medium">
+              <Text tagName="span" weight="medium" size="inherit">
                 {intl.formatMessage(visualWorkflowNodeTitleMessage(node.data.catalogType))}
-              </span>
+              </Text>
               {lines}
             </button>
           ) : (
-            <p className="flex min-w-0 flex-1 flex-col py-1">
-              <span className="font-medium">
+            <Box
+              tagName="p"
+              display="flex"
+              minWidth="0"
+              flexSize="grow"
+              flexDirection="column"
+              paddingY="0.5u"
+            >
+              <Text tagName="span" weight="medium" size="inherit">
                 {intl.formatMessage(visualWorkflowNodeTitleMessage(node.data.catalogType))}
-              </span>
+              </Text>
               {lines}
-            </p>
+            </Box>
           )}
           {onShowNode ? (
             <Button
@@ -231,9 +251,9 @@ export function VisualWorkflowIssueList({
               <CrosshairSimpleIcon />
             </Button>
           ) : null}
-        </div>
+        </Row>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -301,55 +321,69 @@ export function VisualWorkflowSetupChecklist({
       aria-labelledby="vw-setup-checklist-title"
       className="flex max-h-[45%] shrink-0 flex-col gap-2 overflow-y-auto border-b border-border px-4 py-3"
     >
-      <div className="flex flex-col gap-0.5">
-        <h2 id="vw-setup-checklist-title" className="text-sm font-medium">
+      <Rows spacing="0.25u">
+        <Title tagName="h2" id="vw-setup-checklist-title" size="xxsmall" weight="medium">
           <FormattedMessage {...messages.setupChecklistTitle} />
-        </h2>
-        <p className="text-xs text-muted-foreground">
+        </Title>
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.setupChecklistHint} values={{ count: stops.length }} />
-        </p>
-      </div>
-      <ul className="flex flex-col gap-1">
+        </Text>
+      </Rows>
+      <List spacing="0.5u">
         {stops.map((stop) => {
           const lines = stop.issues.map((issue) => (
-            <span key={issueKey(issue)} className="block">
+            <Text tagName="span" key={issueKey(issue)} display="block" size="inherit">
               {issueText(intl, issue, stop.node)}
-            </span>
+            </Text>
           ));
           return (
-            <li key={stop.key}>
+            <ListItem key={stop.key}>
               {stop.node ? (
                 <button
                   type="button"
-                  className="flex w-full items-start gap-2 rounded-lg border border-border px-3 py-2 text-left text-sm hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="flex w-full items-start gap-2 rounded-lg border border-border px-3 py-2 text-start text-sm hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   onClick={() => onSelectNode(stop.node!.id)}
                 >
                   <span
                     aria-hidden
                     className="mt-1.5 size-2 shrink-0 rounded-full border-2 border-destructive"
                   />
-                  <span className="flex min-w-0 flex-col">
-                    <span className="font-medium">
+                  <Rows tagName="span" spacing="0" minWidth="0">
+                    <Text tagName="span" weight="medium" size="inherit">
                       {intl.formatMessage(
                         visualWorkflowNodeTitleMessage(stop.node.data.catalogType),
                       )}
-                    </span>
-                    <span className="text-xs text-muted-foreground">{lines}</span>
-                  </span>
+                    </Text>
+                    <Text tagName="span" size="xsmall" tone="subtle">
+                      {lines}
+                    </Text>
+                  </Rows>
                 </button>
               ) : (
-                <p className="flex items-start gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+                <Box
+                  tagName="p"
+                  display="flex"
+                  alignY="start"
+                  spacing="1u"
+                  borderRadius="medium"
+                  border="standard"
+                  paddingX="1.5u"
+                  paddingY="1u"
+                  textSize="small"
+                >
                   <span
                     aria-hidden
                     className="mt-1.5 size-2 shrink-0 rounded-full border-2 border-destructive"
                   />
-                  <span className="text-xs text-muted-foreground">{lines}</span>
-                </p>
+                  <Text tagName="span" size="xsmall" tone="subtle">
+                    {lines}
+                  </Text>
+                </Box>
               )}
-            </li>
+            </ListItem>
           );
         })}
-      </ul>
+      </List>
     </section>
   );
 }

@@ -70,12 +70,13 @@ import { Text } from "@/components/ui/typography";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import type { MemberProjectAccessSummary } from "@/lib/go-svc/go-svc-member-api";
 import { cn } from "@/lib/primitives/cn";
-import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { identityInitials } from "@/lib/primitives/identity-visuals";
 
 import type { TeamSummaryRow } from "../teams/_components/teams-api";
 
 import { WorkspacePeopleNav } from "../../_components/workspace-people-nav";
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 
 import { membersPageContentMessages } from "./members-page-content.messages";
 import {
@@ -96,13 +97,9 @@ function MemberAvatar({
   identity: string;
 }) {
   return (
-    <Avatar className="size-8 shrink-0 rounded-full border-0 bg-background/60">
+    <Avatar>
       {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
-      <AvatarFallback
-        className={cn("rounded-full text-xs font-semibold", identityTintClass(identity))}
-      >
-        {identityInitials(displayName)}
-      </AvatarFallback>
+      <AvatarFallback identity={identity}>{identityInitials(displayName)}</AvatarFallback>
     </Avatar>
   );
 }
@@ -120,14 +117,20 @@ function RoleSelectItem({
       label={getRoleLabel(role, intl)}
       className="items-start py-2 [&>:first-child]:w-full [&>:first-child]:min-w-0 [&>:first-child]:shrink [&>:first-child]:whitespace-normal"
     >
-      <div className="flex min-w-0 flex-col gap-0.5 text-start">
+      <Rows spacing="0.25u" minWidth="0" textAlign="start">
         <Text tagName="span" weight="medium" size="inherit">
           {getRoleLabel(role, intl)}
         </Text>
-        <p className="text-pretty text-xs leading-5 wrap-break-word text-muted-foreground">
+        <Text
+          lineHeight="loose"
+          wrapStyle="pretty"
+          size="xsmall"
+          breakBehavior="word"
+          tone="subtle"
+        >
           {getRoleDescription(role, intl)}
-        </p>
-      </div>
+        </Text>
+      </Rows>
     </SelectItem>
   );
 }
@@ -189,7 +192,7 @@ function MemberProjects({
 }) {
   const intl = useIntl();
   if (projectAccess.status === "loading") {
-    return <Spinner className="size-3" />;
+    return <Spinner size="xs" />;
   }
   // "—" means no projects for this member, so a failed load must not look like it.
   if (projectAccess.status === "error") {
@@ -264,7 +267,7 @@ function LastActiveHeader({ lastActive }: { lastActive: MembersLastActive }) {
           )}
         </Button>
       ) : null}
-      {lastActive.status === "loading" ? <Spinner className="size-3" /> : null}
+      {lastActive.status === "loading" ? <Spinner size="xs" /> : null}
     </Row>
   );
 }
@@ -400,7 +403,7 @@ function MemberRowActions({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="text-foreground hover:bg-accent"
+            className="text-foreground hover:bg-accent-muted"
             aria-label={intl.formatMessage(membersPageContentMessages.actionsForMember, {
               name: member.displayName,
             })}
@@ -541,17 +544,14 @@ function ChangeMemberRoleDialog({
             >
               <FormattedMessage {...membersPageContentMessages.cancel} />
             </Button>
-            <Button type="submit" disabled={isSaving || !member || role === member.role}>
-              {isSaving ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <CheckIcon data-icon="inline-start" />
-              )}
-              {isSaving ? (
-                <FormattedMessage {...membersPageContentMessages.updatingRole} />
-              ) : (
-                <FormattedMessage {...membersPageContentMessages.updateRole} />
-              )}
+            <Button
+              type="submit"
+              pending={isSaving}
+              pendingLabel={<FormattedMessage {...membersPageContentMessages.updatingRole} />}
+              disabled={!member || role === member.role}
+            >
+              <CheckIcon data-icon="inline-start" />
+              <FormattedMessage {...membersPageContentMessages.updateRole} />
             </Button>
           </DialogFooter>
         </form>
@@ -650,7 +650,6 @@ export function MembersPageView({
           <Columns spacing="1u" alignY="center" collapseBelow="small">
             <Column width="containedContent">
               <Button
-                nativeButton={false}
                 variant="ghost"
                 render={<Link href={`/org/${organizationSlug}/settings/members/permissions`} />}
                 width="full-on-mobile"
@@ -685,20 +684,20 @@ export function MembersPageView({
             <FormattedMessage {...membersPageContentMessages.loading} />
           </Text>
         ) : loadError ? (
-          <Box paddingY="4u">
+          <Box display="flex" flexDirection="column" spacing="0.5u" paddingY="4u">
             <Text tone="critical" size="small" weight="medium">
               <FormattedMessage {...membersPageContentMessages.loadErrorTitle} />
             </Text>
-            <Text className="mt-1" size="xsmall" tone="subtle">
+            <Text size="xsmall" tone="subtle">
               {loadError}
             </Text>
           </Box>
         ) : members.length === 0 ? (
-          <div className="py-10">
+          <div className="flex flex-col gap-2 py-10">
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...membersPageContentMessages.emptyTitle} />
             </Text>
-            <Text className="mt-2 max-w-xl leading-6" size="small" tone="subtle">
+            <Text lineHeight="loose" className="max-w-xl" size="small" tone="subtle">
               <FormattedMessage {...membersPageContentMessages.emptyDescription} />
             </Text>
           </div>
@@ -749,7 +748,7 @@ export function MembersPageView({
                             avatarUrl={member.avatarUrl}
                             identity={member.workosUserId}
                           />
-                          <div className="flex min-w-0 flex-col gap-1">
+                          <Rows spacing="0.5u" minWidth="0">
                             <Text lineClamp={1} size="small" weight="medium" tone="content">
                               {member.displayName}
                               {member.isCurrentUser ? (
@@ -762,7 +761,7 @@ export function MembersPageView({
                             <Text lineClamp={1} size="small" tone="subtle">
                               {member.email}
                             </Text>
-                          </div>
+                          </Rows>
                         </Row>
                       </TableRowHeader>
 

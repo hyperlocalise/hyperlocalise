@@ -59,6 +59,8 @@ export type JobDetailRecord = {
   externalSyncState: string | null;
   externalProviderPayload: Record<string, unknown> | null;
   linkedJobId: string | null;
+  /** What generated the translations, once the job has run. Not set for a vendor reader. */
+  generationModel?: { provider: string; model: string; credentialSource: string } | null;
   /** The job a task comes after; while that job is unfinished the task waits as queued. */
   afterJobId?: string | null;
   /** On a job's own page: how many unfinished jobs come right after it. */

@@ -93,8 +93,11 @@ func (h *glossaryInterchangeHandler) interchangeRecord(ctx context.Context, pool
 	}
 	switch outcome {
 	case runNotClaimed:
-		// Another delivery holds the run, or it has already ended.
 		return lambdalog.Skipped("glossary_interchange_run_skipped", "not_claimed")
+	case runHeld:
+		// The other delivery may have died or lost the database before it could say how the run
+		// ended. Without another delivery nothing would ever pick the run up again.
+		return lambdalog.Skipped("glossary_interchange_run_skipped", "held").Again()
 	case runRefused:
 		return lambdalog.Refused("glossary_interchange_run_failed", "run", codeReplaceRequiresValidInput, "permanent", true)
 	default:

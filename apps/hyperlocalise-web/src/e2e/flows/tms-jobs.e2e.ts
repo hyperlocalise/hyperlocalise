@@ -19,7 +19,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { jobsGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-grouped-list.messages";
 import { jobsKanbanBoardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-kanban-board.messages";
-import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
 import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
 import { jobDetailAssigneeFieldMessages as assigneeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
 import { jobDetailTaskViewMessages as taskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
@@ -116,7 +115,8 @@ function assigneesButton(page: Page, names: readonly string[]) {
 }
 
 function dueDateButton(page: Page) {
-  return page.getByRole("button", { name: uiText(dueDateMessages.dueDateAriaLabel), exact: true });
+  // The date follows the label in the name.
+  return page.getByRole("button", { name: uiText(dueDateMessages.dueDateAriaLabel) });
 }
 
 /** Opens a job's editor from its page, and closes the questions of a first visit. */
@@ -250,7 +250,12 @@ describe("TMS jobs", () => {
 
       const before = await dueDateButton(page).innerText();
       await dueDateButton(page).click();
-      await page.locator("input[type='date']").fill("2027-03-15");
+      const typedDate = page.getByRole("textbox", {
+        name: uiText(dueDateMessages.dueDateAriaLabel),
+        exact: true,
+      });
+      await typedDate.fill("2027-03-15");
+      await typedDate.press("Enter");
       await expectToast(page, uiText(dueDateMessages.saveSuccess));
       expect(await patches()).toEqual([
         [{ op: "replace", path: "/deadline", value: expect.any(String) }],
@@ -322,7 +327,9 @@ describe("TMS jobs", () => {
       await openJobsPage(page, workspace);
 
       await openTab(page, "tms");
-      await shows(page.getByText(uiText(jobsPageContentMessages.loadTmsJobsFailed)));
+      await shows(page.getByText(uiText(jobsPageViewMessages.loadErrorTitle)));
+      // go-svc writes this text, from Crowdin's answer.
+      await shows(page.getByText(/^Crowdin: /));
 
       await openTab(page, "native");
       await shows(page.getByText(workspace.nativeJobTitle, { exact: true }));

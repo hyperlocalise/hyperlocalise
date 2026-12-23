@@ -1075,15 +1075,18 @@ func normalizeMarkdownTableRowBoundaries(part markdownPart, rendered string) str
 }
 
 func normalizeUnexpectedMarkdownLinkClosers(part markdownPart, rendered string) string {
-	for placeholder, original := range part.placeholders {
+	source := expandMarkdownPlaceholders(part.source, part.placeholders)
+	for _, original := range part.placeholders {
 		if !strings.HasPrefix(original, "](") && !strings.HasPrefix(original, "][") {
 			continue
 		}
-		if strings.Contains(part.source, placeholder+"]") {
-			continue
+		// An image inside a link, such as [![Build](badge.svg)](https://ci.example.com), has
+		// a bracket after the image that closes the link.
+		for _, closer := range []string{"]", " ]"} {
+			if !strings.Contains(source, original+closer) {
+				rendered = strings.ReplaceAll(rendered, original+closer, original)
+			}
 		}
-		rendered = strings.ReplaceAll(rendered, original+"]", original)
-		rendered = strings.ReplaceAll(rendered, original+" ]", original)
 	}
 	return rendered
 }

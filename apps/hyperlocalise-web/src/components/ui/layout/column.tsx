@@ -17,6 +17,7 @@ import {
   COLUMNS_GAP_CUSTOM_PROPERTY,
   type LayoutProps,
   alignSelfClassNames,
+  layoutTextClassNames,
   withoutLayoutOverrides,
 } from "@/components/ui/layout/tokens";
 
@@ -91,6 +92,7 @@ function Column({ width = "fluid", alignY = "stretch", tagName = "div", ...props
         ? namedWidthClassNames[width]
         : "min-w-0 shrink-0 grow-0 basis-(--layout-column-basis)",
       alignSelfClassNames[alignY],
+      layoutTextClassNames(props),
     ),
     style: flexBasis ? ({ "--layout-column-basis": flexBasis } as React.CSSProperties) : undefined,
   });

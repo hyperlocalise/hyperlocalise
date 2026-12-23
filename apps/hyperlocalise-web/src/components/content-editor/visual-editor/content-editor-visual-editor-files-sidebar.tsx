@@ -16,6 +16,7 @@ import { FormattedMessage } from "react-intl";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { ContentEditorFilesSidebar } from "@/components/content-editor/files/content-editor-files-sidebar";
+import { Box } from "@/components/ui/layout/box";
 import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress";
 
 import { contentEditorVisualEditorMessages } from "./content-editor-visual-editor.messages";
@@ -41,7 +42,7 @@ export function ContentEditorVisualEditorFilesSidebar({
       onSelectFile={onSelectFile}
       className={className}
       footer={
-        <div className="space-y-3 px-4 py-4">
+        <Box paddingX="2u" paddingY="2u" display="flex" flexDirection="column" spacing="1.5u">
           <div className="space-y-2">
             <h3 className="text-xs font-medium text-muted-foreground">
               <FormattedMessage {...contentEditorVisualEditorMessages.progressTitle} />
@@ -53,32 +54,32 @@ export function ContentEditorVisualEditorFilesSidebar({
           </div>
 
           <dl className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-lg bg-muted/60 px-2 py-2">
+            <Box borderRadius="medium" background="faint" paddingX="1u" paddingY="1u">
               <dt className="text-2xs text-muted-foreground">
                 <FormattedMessage {...contentEditorVisualEditorMessages.translatedCount} />
               </dt>
               <dd className="mt-0.5 text-sm font-semibold text-success tabular-nums">
                 {progress.translated}
               </dd>
-            </div>
-            <div className="rounded-lg bg-muted/60 px-2 py-2">
+            </Box>
+            <Box borderRadius="medium" background="faint" paddingX="1u" paddingY="1u">
               <dt className="text-2xs text-muted-foreground">
                 <FormattedMessage {...contentEditorVisualEditorMessages.inReviewCount} />
               </dt>
               <dd className="mt-0.5 text-sm font-semibold text-warning tabular-nums">
                 {progress.inReview}
               </dd>
-            </div>
-            <div className="rounded-lg bg-muted/60 px-2 py-2">
+            </Box>
+            <Box borderRadius="medium" background="faint" paddingX="1u" paddingY="1u">
               <dt className="text-2xs text-muted-foreground">
                 <FormattedMessage {...contentEditorVisualEditorMessages.untranslatedCount} />
               </dt>
               <dd className="mt-0.5 text-sm font-semibold text-foreground tabular-nums">
                 {progress.untranslated}
               </dd>
-            </div>
+            </Box>
           </dl>
-        </div>
+        </Box>
       }
     />
   );

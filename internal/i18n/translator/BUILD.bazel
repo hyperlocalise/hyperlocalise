@@ -40,6 +40,7 @@ go_test(
     name = "translator_test",
     srcs = [
         "bootstrap_test.go",
+        "broken-answers_test.go",
         "debug_log_test.go",
         "failure_test.go",
         "prompts_test.go",

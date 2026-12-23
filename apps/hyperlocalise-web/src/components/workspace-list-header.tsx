@@ -12,13 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { FunnelSimpleIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { PageHeader } from "@/components/ui/page-header";
+import { type ReactNode } from "react";
+import { FunnelSimpleIcon } from "@phosphor-icons/react";
 import { defineMessages, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ExpandingSearchField, SearchField } from "@/components/ui/search-field";
 
 import { workspaceListHeaderMessages } from "@/components/workspace-list-header.messages";
 
@@ -61,7 +64,6 @@ export type WorkspaceListHeaderProps = {
   activeFilterCount?: number;
   actions?: ReactNode;
   searchAlwaysOpen?: boolean;
-  showTitle?: boolean;
 };
 
 /** A compact, controlled list toolbar with expandable search and filter controls. */
@@ -76,42 +78,68 @@ export function WorkspaceListHeader({
   actions,
   statusLabel,
   searchAlwaysOpen = false,
-  showTitle = false,
 }: WorkspaceListHeaderProps) {
   const intl = useIntl();
-  const [searchOpen, setSearchOpen] = useState(searchAlwaysOpen || Boolean(search?.value));
-  const searchRef = useRef<HTMLInputElement>(null);
-  const searchButtonRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (searchOpen && !searchAlwaysOpen) searchRef.current?.focus();
-  }, [searchAlwaysOpen, searchOpen]);
-
-  function closeSearch() {
-    search?.onChange("");
-    if (searchAlwaysOpen) {
-      searchRef.current?.focus();
-    } else {
-      setSearchOpen(false);
-      searchButtonRef.current?.focus();
-    }
-  }
+  const searchProps = {
+    label: intl.formatMessage(workspaceListHeaderMessages.search),
+    placeholder: search?.placeholder,
+    value: search?.value ?? "",
+    onValueChange: (value: string) => search?.onChange(value),
+    pageSearch: true,
+  };
 
   return (
-    <header
-      className="flex w-full flex-col gap-3 lg:flex-row lg:items-center lg:justify-between"
-      data-slot="workspace-list-header"
+    <PageHeader
+      title={title}
+      actions={
+        <>
+          {search ? (
+            searchAlwaysOpen ? (
+              <SearchField {...searchProps} size="compact" width="medium" />
+            ) : (
+              <ExpandingSearchField {...searchProps} />
+            )
+          ) : null}
+          {filters ? (
+            <Popover>
+              <PopoverTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="pill"
+                    size={activeFilterCount ? "compact" : "icon-compact"}
+                    aria-label={intl.formatMessage(workspaceListHeaderMessages.filters)}
+                    data-active={activeFilterCount ? "" : undefined}
+                  />
+                }
+              >
+                <FunnelSimpleIcon />
+                {activeFilterCount || null}
+              </PopoverTrigger>
+              <PopoverContent align="end" width="lg">
+                {filters}
+              </PopoverContent>
+            </Popover>
+          ) : null}
+          {statusLabel ? (
+            <Text tagName="span" size="xsmall" tone="subtle">
+              {statusLabel}
+            </Text>
+          ) : null}
+          {actions}
+        </>
+      }
     >
-      {showTitle ? (
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-      ) : (
-        <h1 className="sr-only">{title}</h1>
-      )}
       {views.length > 0 ? (
-        <div
+        <Row
           role="group"
           aria-label={intl.formatMessage(workspaceListHeaderMessages.view)}
-          className="flex min-w-0 flex-wrap items-center gap-1.5"
+          spacing="0.75u"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+          minWidth="0"
         >
           <span className="me-1 text-xs font-medium text-muted-foreground">
             {intl.formatMessage(workspaceListHeaderMessages.view)}
@@ -128,75 +156,8 @@ export function WorkspaceListHeader({
               {view.label}
             </Button>
           ))}
-        </div>
+        </Row>
       ) : null}
-      <div className="ms-auto flex min-w-0 flex-wrap items-center gap-1.5 lg:justify-end">
-        {search &&
-          (searchAlwaysOpen || searchOpen || search.value ? (
-            <div className="flex items-center gap-1 rounded-full border border-border bg-background ps-2">
-              <MagnifyingGlassIcon
-                className="size-3.5 shrink-0 text-muted-foreground"
-                aria-hidden
-              />
-              <Input
-                ref={searchRef}
-                type="search"
-                aria-label={intl.formatMessage(workspaceListHeaderMessages.search)}
-                placeholder={search.placeholder}
-                value={search.value}
-                size="compact"
-                className="w-40 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0 md:w-56"
-                onChange={(event) => search.onChange(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Escape") closeSearch();
-                }}
-              />
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-compact"
-                aria-label={intl.formatMessage(workspaceListHeaderMessages.closeSearch)}
-                onClick={closeSearch}
-              >
-                <XIcon />
-              </Button>
-            </div>
-          ) : (
-            <Button
-              ref={searchButtonRef}
-              type="button"
-              variant="pill"
-              size="icon-compact"
-              aria-label={intl.formatMessage(workspaceListHeaderMessages.search)}
-              onClick={() => setSearchOpen(true)}
-            >
-              <MagnifyingGlassIcon />
-            </Button>
-          ))}
-        {filters ? (
-          <Popover>
-            <PopoverTrigger
-              render={
-                <Button
-                  type="button"
-                  variant="pill"
-                  size={activeFilterCount ? "compact" : "icon-compact"}
-                  aria-label={intl.formatMessage(workspaceListHeaderMessages.filters)}
-                  data-active={activeFilterCount ? "" : undefined}
-                />
-              }
-            >
-              <FunnelSimpleIcon />
-              {activeFilterCount || null}
-            </PopoverTrigger>
-            <PopoverContent align="end" width="lg">
-              {filters}
-            </PopoverContent>
-          </Popover>
-        ) : null}
-        {statusLabel ? <span className="text-xs text-muted-foreground">{statusLabel}</span> : null}
-        {actions ? <div className="ms-1 flex flex-wrap items-center gap-2">{actions}</div> : null}
-      </div>
-    </header>
+    </PageHeader>
   );
 }

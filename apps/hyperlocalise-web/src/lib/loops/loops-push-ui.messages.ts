@@ -36,9 +36,9 @@ export const loopsPushUiMessages = defineMessages({
     description: "Title of the Content editor dialog for choosing Loops emails to push",
   },
   selectItemsDescription: {
-    id: "vLVJvfg3Po",
+    id: "eb92CLy8gS",
     defaultMessage:
-      "Choose which mapped emails to update with approved translations. This creates unpublished locale copies — it never changes the source email.",
+      "Choose which mapped emails to update with approved translations. This creates unpublished locale copies and never changes the source email.",
     description: "Description of the Loops email picker dialog",
   },
   pushPolicyLabel: {

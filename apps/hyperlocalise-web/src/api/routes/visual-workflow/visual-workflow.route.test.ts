@@ -270,6 +270,58 @@ describe("visual workflow routes", () => {
     expect(refusedResponse.status).toBe(400);
   });
 
+  it("keeps the version when a save changes nothing", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const headers = await fixture.authHeadersFor(identity);
+    const organizationSlug = identity.organization.slug ?? "missing-slug";
+    // The database stores the shorter key first, so the positions come back in another order.
+    const definition = {
+      schemaVersion: 3 as const,
+      name: "Unchanged",
+      nodes: [
+        {
+          id: "trigger",
+          type: "trigger.manual" as const,
+          config: { kind: "trigger.manual" as const },
+        },
+        {
+          id: "set",
+          type: "logic.set" as const,
+          config: { kind: "logic.set" as const, assignments: [{ key: "note", value: "one" }] },
+        },
+      ],
+      edges: [],
+      editor: { positions: { trigger: { x: 0, y: 0 }, set: { x: 320, y: 0 } } },
+    };
+    const createdResponse = await client.api.orgs[":organizationSlug"]["visual-workflows"].$post(
+      { param: { organizationSlug }, json: { name: definition.name, definition } },
+      { headers },
+    );
+    const created = (await createdResponse.json()) as { visualWorkflow: { id: string } };
+
+    async function save(expectedRevision: number, saved: typeof definition) {
+      const response = await client.api.orgs[":organizationSlug"]["visual-workflows"][
+        ":visualWorkflowId"
+      ].$patch(
+        {
+          param: { organizationSlug, visualWorkflowId: created.visualWorkflow.id },
+          json: { expectedRevision, definition: saved },
+        },
+        { headers },
+      );
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as { visualWorkflow: { definitionVersion: number } };
+      return body.visualWorkflow.definitionVersion;
+    }
+
+    expect(await save(1, definition)).toBe(1);
+    const moved = {
+      ...definition,
+      editor: { positions: { trigger: { x: 0, y: 0 }, set: { x: 640, y: 0 } } },
+    };
+    expect(await save(2, moved)).toBe(2);
+  });
+
   it("creates, reads, updates, and lists visual workflows for an operator", async () => {
     const identity = fixture.createWorkosIdentityWithRole("admin");
     const headers = await fixture.authHeadersFor(identity);

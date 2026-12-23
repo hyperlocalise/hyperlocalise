@@ -74,8 +74,14 @@ keeps a receipt for each: sending one again never writes a second revision. A gr
 of its strings under one operation id, which the activity log undoes together.
 
 `onEdits` reports every edit that waits, whether the server can be reached, and the refused edits.
-A refused edit with text of its own stays in the browser until the person saves that string again or
-calls `dismiss`. In the editor:
+A refused edit with text of its own, or a refused `setTranslationStatus`, stays in the browser until
+the person changes that string again or calls `dismiss`. A new status never clears refused text.
+
+An edit is based on the version the person saw. When one of their own edits to a string is confirmed,
+the edits queued behind it for that string move to the new version, so text saved and then approved
+offline is approved. Someone else's change still refuses both.
+
+In the editor:
 
 - `ContentEditorLiveSync.editRoute` picks the way for each edit. While the feed is down, REST is tried
   first and the queue takes over when REST cannot be reached either.
@@ -102,6 +108,9 @@ Deploy Harmonia (`apps/harmonia`) before the web app when `mutation.proto` gains
 would save an approval as a draft.
 
 ## Lists, files and progress
+
+A client that builds its own list from `keys` leaves out those with `unlisted` or `unusedPluralForm`,
+and sorts by `position`, then name, then id, with position zero last.
 
 - A connection follows at most 16 files. A longer All Files list follows those with rows on screen,
   then the ones it followed last. Files with unsaved text, waiting edits or the caret stay followed.
@@ -138,6 +147,11 @@ Vendors see only the people in their own vendor team. Everyone else sees all the
 In the editor, put `ContentEditorPresenceField` around every input that saves a translation, with
 `isOpen` for an image or video, which counts as being worked on while it is open, and
 `ContentEditorPresenceMarker` on a cell that shows one without an input.
+
+`IndexedDbReplica` stores a scope's rows in chunks of 500, so that a change rewrites one chunk and
+not the whole file. Rewriting the file blocked the page, and Safari kept the space of every old copy
+(see [the measurements](../../../scripts/harmonia-replica-bench/README.md)). When two tabs have the
+same file open, the one that saved it last saves it alone until it has been quiet for five minutes.
 
 A replacement `Replica` must persist rows and their opaque cursor together.
 Keep the queue, client ID and consecutive counter separate from evictable rows.

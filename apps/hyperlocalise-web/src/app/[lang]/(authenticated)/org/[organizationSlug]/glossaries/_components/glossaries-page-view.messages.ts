@@ -42,9 +42,14 @@ export const glossariesPageViewMessages = defineMessages({
   },
 
   noFilterMatches: {
-    defaultMessage: "No glossaries match your search and filters. <clear>Clear all</clear>",
-    id: "ulqUPbZs3+",
-    description: "Empty search state for glossaries, with a clear-search action",
+    defaultMessage: "No glossaries match your search and filters.",
+    id: "57MdF0aMYI",
+    description: "Shown when a search or filter hides every glossary",
+  },
+  clearFilters: {
+    defaultMessage: "Clear filters",
+    id: "hpZLGfM1av",
+    description: "Button to reset glossary list filters",
   },
   groupNoFilterMatches: {
     defaultMessage: "No glossaries in this group match your search and filters.",

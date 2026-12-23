@@ -13,18 +13,22 @@
  * Version 2.0 or later.
  */
 import { useQuery } from "@tanstack/react-query";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { useState } from "react";
 import { CaretRightIcon, FileIcon, FolderIcon } from "@phosphor-icons/react";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
 import type { HubspotLibrary, MarketingLibraryItem } from "@/lib/go-svc/go-svc-marketing-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { HubspotResourceKind } from "@/lib/hubspot/constants";
 import { cn } from "@/lib/primitives/cn";
+import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
 
 export type HubspotTreeSelection = Record<HubspotResourceKind, string[]>;
 
@@ -32,12 +36,12 @@ const TREE_ICON_CLASS = "size-4 shrink-0";
 
 const GROUPS: Array<{
   kind: HubspotResourceKind;
-  label: string;
+  label: MessageDescriptor;
   itemsKey: keyof Omit<HubspotLibrary, "warnings">;
 }> = [
-  { kind: "email", label: "Emails", itemsKey: "emails" },
-  { kind: "blog", label: "Blog posts", itemsKey: "blogPosts" },
-  { kind: "form", label: "Forms", itemsKey: "forms" },
+  { kind: "email", label: connectorSettingsMessages.groupEmails, itemsKey: "emails" },
+  { kind: "blog", label: connectorSettingsMessages.groupBlogPosts, itemsKey: "blogPosts" },
+  { kind: "form", label: connectorSettingsMessages.groupForms, itemsKey: "forms" },
 ];
 
 export const HUBSPOT_TREE_FIELDS: Record<
@@ -90,55 +94,76 @@ function HubspotTreeGroup({
   disabled?: boolean;
   onToggle: (id: string) => void;
 }) {
+  const intl = useIntl();
   const [expanded, setExpanded] = useState(true);
   const resources = withExtras(items, selectedIds);
   const selectedCount = resources.filter((item) => selectedIds.includes(item.id)).length;
 
   return (
-    <div>
-      <div className="flex items-center gap-2 py-1">
+    <Box>
+      <Box display="flex" alignY="center" spacing="1u" paddingY="0.5u">
         <Button
           type="button"
           variant="ghost"
           size="icon-xs"
           onClick={() => setExpanded((open) => !open)}
           aria-expanded={expanded}
-          aria-label={`${expanded ? "Collapse" : "Expand"} ${group.label}`}
+          aria-label={intl.formatMessage(
+            expanded
+              ? connectorSettingsMessages.collapseItem
+              : connectorSettingsMessages.expandItem,
+            { name: intl.formatMessage(group.label) },
+          )}
         >
           <CaretRightIcon className={cn("size-4 transition-transform", expanded && "rotate-90")} />
         </Button>
         <FolderIcon className={TREE_ICON_CLASS} weight="fill" />
-        <span className="min-w-0 truncate text-sm font-medium">{group.label}</span>
-        <span className="shrink-0 text-xs text-muted-foreground">
-          {selectedCount > 0 ? `${selectedCount} selected` : `${resources.length}`}
-        </span>
-      </div>
+        <Text tagName="span" minWidth="0" lineClamp={1} size="small" weight="medium">
+          <FormattedMessage {...group.label} />
+        </Text>
+        <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
+          {selectedCount > 0
+            ? intl.formatMessage(connectorSettingsMessages.selectedCount, { count: selectedCount })
+            : intl.formatNumber(resources.length)}
+        </Text>
+      </Box>
       {expanded ? (
-        <div className="pl-4">
+        <Box paddingStart="2u">
           {resources.length === 0 ? (
-            <TypographyP size="small" tone="subtle" className="py-1 pl-8">
-              None yet.
+            <TypographyP size="small" tone="subtle" className="py-1 ps-8">
+              <FormattedMessage {...connectorSettingsMessages.noneYet} />
             </TypographyP>
           ) : (
             resources.map((resource) => {
               const checked = selectedIds.includes(resource.id);
               return (
-                <div key={resource.id} className="flex items-center gap-2 py-1 pl-8">
+                <Box
+                  key={resource.id}
+                  display="flex"
+                  alignY="center"
+                  spacing="1u"
+                  paddingY="0.5u"
+                  paddingStart="4u"
+                >
                   <Checkbox
                     checked={checked}
                     disabled={disabled || !connected}
                     onCheckedChange={() => onToggle(resource.id)}
-                    aria-label={`Select ${resource.name}`}
+                    aria-label={intl.formatMessage(connectorSettingsMessages.selectItem, {
+                      name: resource.name,
+                    })}
                   />
                   <FileIcon className={cn(TREE_ICON_CLASS, "text-muted-foreground")} />
-                  <span className="min-w-0 truncate text-sm">{resource.name}</span>
-                </div>
+                  <Text tagName="span" minWidth="0" lineClamp={1} size="small">
+                    {resource.name}
+                  </Text>
+                </Box>
               );
             })
           )}
-        </div>
+        </Box>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -170,7 +195,7 @@ export function HubspotResourceTree({
   if (!connected) {
     return (
       <TypographyP size="small" tone="subtle">
-        Connect HubSpot in Integrations before choosing content.
+        <FormattedMessage {...connectorSettingsMessages.connectHubspotFirst} />
       </TypographyP>
     );
   }
@@ -182,7 +207,7 @@ export function HubspotResourceTree({
   if (libraryQuery.isError || !libraryQuery.data) {
     return (
       <TypographyP size="small" tone="subtle">
-        Could not load HubSpot content.
+        <FormattedMessage {...connectorSettingsMessages.hubspotContentLoadError} />
       </TypographyP>
     );
   }
@@ -190,19 +215,21 @@ export function HubspotResourceTree({
   const library = libraryQuery.data;
 
   return (
-    <div className="max-h-72 overflow-y-auto rounded-lg border bg-canvas py-1">
-      {GROUPS.map((group) => (
-        <div key={group.kind} className="pl-4">
-          <HubspotTreeGroup
-            group={group}
-            items={library[group.itemsKey]}
-            connected={connected}
-            selectedIds={selection[group.kind]}
-            disabled={disabled}
-            onToggle={(id) => onToggle(group.kind, id)}
-          />
-        </div>
-      ))}
-    </div>
+    <ScrollArea className="max-h-72 rounded-lg border bg-canvas">
+      <Box paddingY="0.5u">
+        {GROUPS.map((group) => (
+          <Box key={group.kind} paddingStart="2u">
+            <HubspotTreeGroup
+              group={group}
+              items={library[group.itemsKey]}
+              connected={connected}
+              selectedIds={selection[group.kind]}
+              disabled={disabled}
+              onToggle={(id) => onToggle(group.kind, id)}
+            />
+          </Box>
+        ))}
+      </Box>
+    </ScrollArea>
   );
 }

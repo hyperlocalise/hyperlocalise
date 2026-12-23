@@ -21,7 +21,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { parseSlackConversationId } from "@/lib/agents/slack/channel-query";
 import { createApiClient } from "@/lib/api-client";
-import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 const api = createApiClient();
 const SLACK_CHANNEL_VERIFY_DEBOUNCE_MS = 400;
@@ -161,7 +162,7 @@ export function SlackChannelSelect({
   const verifiedLabel = verifiedChannel === null ? null : slackChannelLabel(intl, verifiedChannel);
 
   return (
-    <div className="grid gap-1.5">
+    <Box display="grid" spacing="0.75u">
       <Label className="text-xs text-muted-foreground">
         <FormattedMessage {...workspaceAutomationFormMessages.channelLabel} />
       </Label>
@@ -181,34 +182,36 @@ export function SlackChannelSelect({
         size="sm"
       />
       {verifyQuery.isLoading && parsedChannelId ? (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...workspaceAutomationFormMessages.verifyingChannel} />
-        </p>
+        </Text>
       ) : null}
       {verifiedLabel ? (
-        <p className={cn("text-xs text-muted-foreground")}>{verifiedLabel}</p>
+        <Text size="xsmall" tone="subtle">
+          {verifiedLabel}
+        </Text>
       ) : null}
       {/* The ones a save is refused for carry the mark the editor scrolls to. */}
       {showInvalidFormat ? (
-        <p data-slot="field-error" className="text-xs text-destructive">
+        <Text data-slot="field-error" size="xsmall" tone="critical">
           <FormattedMessage {...workspaceAutomationFormMessages.invalidChannelId} />
-        </p>
+        </Text>
       ) : null}
       {showNotFound ? (
-        <p data-slot="field-error" className="text-xs text-destructive">
+        <Text data-slot="field-error" size="xsmall" tone="critical">
           <FormattedMessage {...workspaceAutomationFormMessages.channelNotFound} />
-        </p>
+        </Text>
       ) : null}
       {helperError ? (
-        <p data-slot={saveError ? "field-error" : undefined} className="text-xs text-destructive">
+        <Text data-slot={saveError ? "field-error" : undefined} size="xsmall" tone="critical">
           {helperError}
-        </p>
+        </Text>
       ) : null}
       {!helperError && !showInvalidFormat && !showNotFound && !verifiedLabel ? (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...workspaceAutomationFormMessages.channelIdHelp} />
-        </p>
+        </Text>
       ) : null}
-    </div>
+    </Box>
   );
 }

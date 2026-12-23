@@ -18,14 +18,15 @@ import { useIntl } from "react-intl";
 import { toast } from "sonner";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
+import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import {
   ContextCoverageCard,
   contextCoverageQueryKey,
 } from "@/components/visual-context/context-coverage-card";
+import { useBulkRun } from "@/hooks/use-bulk-run";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import { uploadVisualContextScreenshotFile } from "@/lib/translation/upload-native-visual-context";
 import {
@@ -104,10 +105,9 @@ export function ProjectScreenshotsPageContent({
     kind: "project",
   });
   const [tracked, setTracked] = useState<Record<string, TrackedMatch>>({});
-  const [isMatching, setIsMatching] = useState(false);
-  const [isDownloading, setIsDownloading] = useState(false);
+  const bulkRun = useBulkRun<"match" | "delete">();
+  const [downloadingCount, setDownloadingCount] = useState(0);
   const [isRenaming, setIsRenaming] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
 
   // Edit mode lives in ?screenshot= so the editor's "Edit tags" link can open it.
   const router = useRouter();
@@ -354,40 +354,38 @@ export function ProjectScreenshotsPageContent({
     }).then(() => invalidateList());
   };
 
+  /** Screenshots an action finished with leave the selection; the ones it could not do stay. */
+  const deselect = (screenshotIds: readonly string[]) =>
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      for (const id of screenshotIds) next.delete(id);
+      return next;
+    });
+
   const onMatch = async (screenshotIds: string[], scope: ProjectScreenshotMatchScope) => {
-    setIsMatching(true);
     const body = matchScopeBody(scope);
-    let failed = 0;
-    let started = 0;
-    try {
-      await mapWithConcurrency(screenshotIds, BULK_CONCURRENCY, async (screenshotId) => {
-        try {
-          const { process } = await client.cat.matchVisualContextScreenshot(
-            organizationSlug,
-            projectId,
-            screenshotId,
-            body,
-          );
-          started += 1;
-          const name = nameOf(screenshotId);
-          setTracked((current) => ({
-            ...current,
-            [screenshotId]: { processId: process.id, name },
-          }));
-        } catch {
-          failed += 1;
-        }
-      });
-    } finally {
-      setIsMatching(false);
-    }
-    if (started > 0) {
-      toast.success(intl.formatMessage(messages.matchStarted, { count: started }));
-    }
-    if (failed > 0) {
-      toast.error(intl.formatMessage(messages.matchStartFailed, { count: failed }));
-    }
-    setSelectedIds(new Set());
+    const result = await bulkRun.run("match", {
+      items: screenshotIds,
+      concurrency: BULK_CONCURRENCY,
+      run: async ([screenshotId]) => {
+        const { process } = await client.cat.matchVisualContextScreenshot(
+          organizationSlug,
+          projectId,
+          screenshotId!,
+          body,
+        );
+        const name = nameOf(screenshotId!);
+        setTracked((current) => ({ ...current, [screenshotId!]: { processId: process.id, name } }));
+      },
+    });
+    deselect(result.succeeded);
+    toastBulkResult(intl, result, {
+      success: (count) => intl.formatMessage(messages.matchStarted, { count }),
+      partial: (counts) => intl.formatMessage(messages.matchStartPartial, counts),
+      failure: (count) => intl.formatMessage(messages.matchStartFailed, { count }),
+      stopped: (counts) => intl.formatMessage(messages.matchStartStopped, counts),
+      onRetry: (failed) => void onMatch(failed, scope),
+    });
   };
 
   const onDownload = async (screenshotIds: string[]) => {
@@ -397,7 +395,7 @@ export function ProjectScreenshotsPageContent({
       );
       return;
     }
-    setIsDownloading(true);
+    setDownloadingCount(screenshotIds.length);
     try {
       const download = await client.cat.downloadVisualContextScreenshots(
         organizationSlug,
@@ -408,7 +406,7 @@ export function ProjectScreenshotsPageContent({
     } catch (error) {
       toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.downloadFailed)));
     } finally {
-      setIsDownloading(false);
+      setDownloadingCount(0);
     }
   };
 
@@ -432,32 +430,20 @@ export function ProjectScreenshotsPageContent({
   };
 
   const onDelete = async (screenshotIds: string[]) => {
-    setIsDeleting(true);
-    let deleted = 0;
-    let failed = 0;
-    try {
-      await mapWithConcurrency(screenshotIds, BULK_CONCURRENCY, async (screenshotId) => {
-        try {
-          await client.cat.deleteVisualContextScreenshot(organizationSlug, projectId, screenshotId);
-          deleted += 1;
-        } catch {
-          failed += 1;
-        }
-      });
-    } finally {
-      setIsDeleting(false);
-    }
-    setSelectedIds((current) => {
-      const next = new Set(current);
-      for (const id of screenshotIds) next.delete(id);
-      return next;
+    const result = await bulkRun.run("delete", {
+      items: screenshotIds,
+      concurrency: BULK_CONCURRENCY,
+      run: ([screenshotId]) =>
+        client.cat.deleteVisualContextScreenshot(organizationSlug, projectId, screenshotId!),
     });
-    if (deleted > 0) {
-      toast.success(intl.formatMessage(messages.deleteFinished, { count: deleted }));
-    }
-    if (failed > 0) {
-      toast.error(intl.formatMessage(messages.deleteFailed, { count: failed }));
-    }
+    deselect(result.succeeded);
+    toastBulkResult(intl, result, {
+      success: (count) => intl.formatMessage(messages.deleteFinished, { count }),
+      partial: (counts) => intl.formatMessage(messages.deletePartial, counts),
+      failure: (count) => intl.formatMessage(messages.deleteFailed, { count }),
+      stopped: (counts) => intl.formatMessage(messages.deleteStopped, counts),
+      onRetry: (failed) => void onDelete(failed),
+    });
     await invalidateList();
   };
 
@@ -527,13 +513,21 @@ export function ProjectScreenshotsPageContent({
         onMatchAfterUploadScopeChange={setMatchAfterUploadScope}
         onSearchKeys={onSearchKeys}
         onMatch={onMatch}
-        isMatching={isMatching}
+        bulkRun={
+          bulkRun.action && bulkRun.progress
+            ? {
+                action: bulkRun.action,
+                progress: bulkRun.progress,
+                isStopping: bulkRun.isStopping,
+                onStop: bulkRun.stop,
+              }
+            : null
+        }
         onDownload={(ids) => void onDownload(ids)}
-        isDownloading={isDownloading}
+        downloadingCount={downloadingCount}
         onRename={onRename}
         isRenaming={isRenaming}
         onDelete={onDelete}
-        isDeleting={isDeleting}
       />
       {isProviderProject ? null : (
         <ProjectScreenshotEditMode

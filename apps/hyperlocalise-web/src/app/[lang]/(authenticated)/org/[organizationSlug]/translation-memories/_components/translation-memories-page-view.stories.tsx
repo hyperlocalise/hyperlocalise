@@ -120,6 +120,9 @@ export const Loading: Story = {
 
 export const Empty: Story = {
   args: {
+    hasMemories: false,
+    hasExternalMemories: false,
+    hasConnectedProvider: false,
     nativeMemories: [],
     externalMemories: [],
     nativeTotal: 0,
@@ -128,7 +131,9 @@ export const Empty: Story = {
     externalQuery: { isLoading: false, isError: false, isSuccess: true, error: null },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("No translation memories yet")).toBeInTheDocument();
+    await expect(
+      canvas.getByRole("heading", { name: "Translate each sentence once" }),
+    ).toBeInTheDocument();
     await expect(
       canvas.getByText(
         "Create a workspace memory, upload a TMX, XLIFF, XLSX, or CSV file, then assign it to the projects that should use it.",

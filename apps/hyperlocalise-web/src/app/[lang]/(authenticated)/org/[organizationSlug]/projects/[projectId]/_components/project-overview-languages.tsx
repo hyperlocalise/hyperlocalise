@@ -18,14 +18,22 @@ import {
   CaretLeftIcon,
   CaretRightIcon,
   FunnelSimpleIcon,
-  InfoIcon,
   LightningIcon,
-  MagnifyingGlassIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { Box } from "@/components/ui/layout/box";
+import { LoadError } from "@/components/ui/load-error";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,20 +46,20 @@ import {
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
-import { Input } from "@/components/ui/input";
-import { Box } from "@/components/ui/layout/box";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title } from "@/components/ui/typography";
+import { SearchField } from "@/components/ui/search-field";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import { localeBadgeCode } from "@/lib/projects/locale-progress/project-locale-progress";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
+import { Meter } from "@/components/ui/meter";
 
-import type { ApiJob } from "../../../jobs/_components/jobs-page-view";
+import type { ApiJob } from "../../../jobs/_components/job-row";
 import {
   buildLanguageRows,
   countLanguagesByFilter,
@@ -61,14 +69,12 @@ import {
   paginate,
   PROJECT_OVERVIEW_LANGUAGE_SEARCH_THRESHOLD,
   PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE,
-  selectedWordCount,
   type LanguageRowModel,
   type LanguageSort,
   type LanguageStatus,
   type LanguageStatusFilter,
 } from "./project-overview-languages-model";
 import { projectOverviewLanguagesMessages as messages } from "./project-overview-languages.messages";
-import { APPROVED_TONE_CLASS, AWAITING_TONE_CLASS } from "./project-overview-word-progress";
 
 export type LanguageRowAction =
   | { kind: "inspect-job"; job: ApiJob }
@@ -201,7 +207,7 @@ export function LocaleFlag({ locale }: { locale: string }) {
   return (
     <span
       aria-hidden
-      className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded bg-muted px-1 font-mono text-2xs font-medium text-muted-foreground uppercase"
+      className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-sm bg-muted px-1 font-mono text-2xs font-medium text-muted-foreground uppercase"
     >
       {localeBadgeCode(locale)}
     </span>
@@ -218,23 +224,13 @@ export function LanguageProgressBar({
 }) {
   const approved = Math.min(row.approvalProgress, row.translationProgress);
   return (
-    <div
-      role="progressbar"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={row.translationProgress}
-      className="flex h-1.5 w-full overflow-hidden rounded-full bg-muted"
-    >
-      <span
-        className={cn("transition-[width] duration-500 ease-out-quint", APPROVED_TONE_CLASS)}
-        style={{ width: `${approved}%` }}
-      />
-      <span
-        className={cn("transition-[width] duration-500 ease-out-quint", AWAITING_TONE_CLASS)}
-        style={{ width: `${Math.max(0, row.translationProgress - approved)}%` }}
-      />
-    </div>
+    <Meter
+      label={label}
+      segments={[
+        { value: approved, tone: "positive" },
+        { value: row.translationProgress - approved, tone: "primary" },
+      ]}
+    />
   );
 }
 
@@ -256,17 +252,17 @@ function HeaderRow({
       role="row"
       className={cn(
         selecting ? GRID_SELECT_CLASS : GRID_CLASS,
-        "h-10 border-b border-border/60 bg-muted/40 text-xs text-muted-foreground",
+        "h-10 border-b border-border-faint bg-muted-faint text-xs text-muted-foreground",
       )}
     >
       {selecting ? (
-        <span role="columnheader" className="flex">
+        <Row tagName="span" role="columnheader" spacing="0" width="auto">
           <Checkbox
             checked={allChecked}
             onCheckedChange={(checked) => selecting.onToggleAll(checked === true)}
             aria-label={intl.formatMessage(messages.selectAll)}
           />
-        </span>
+        </Row>
       ) : null}
       <span role="columnheader">
         <FormattedMessage {...messages.columnLanguage} />
@@ -298,7 +294,7 @@ function SkeletonRows({ count, selecting }: { count: number; selecting: boolean 
           key={index}
           className={cn(
             selecting ? GRID_SELECT_CLASS : GRID_CLASS,
-            "h-12 border-b border-border/50 last:border-b-0",
+            "h-12 border-b border-border-faint last:border-b-0",
           )}
         >
           {selecting ? <span /> : null}
@@ -348,18 +344,19 @@ function LanguageRow({
     <div
       role="rowgroup"
       className={cn(
-        "border-b border-border/50 last:border-b-0",
+        "border-b border-border-faint last:border-b-0",
         checked && "bg-primary-muted/60",
         expanded && "bg-muted/25",
       )}
     >
+      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The language name in the row is a button that does the same. */}
       <div
         role="row"
         aria-expanded={canExpand ? expanded : undefined}
         className={cn(
           selecting ? GRID_SELECT_CLASS : GRID_CLASS,
           "min-h-12 py-2 text-sm",
-          canExpand && "cursor-pointer hover:bg-muted/40",
+          canExpand && "cursor-pointer hover:bg-accent-muted",
         )}
         onClick={(event) => {
           if (!canExpand) return;
@@ -369,15 +366,15 @@ function LanguageRow({
         }}
       >
         {selecting ? (
-          <span role="cell" className="flex">
+          <Row tagName="span" role="cell" spacing="0" width="auto">
             <Checkbox
               checked={checked}
               onCheckedChange={(next) => selecting.onToggle(row.locale, next === true)}
               aria-label={intl.formatMessage(messages.selectLanguage, { language: model.label })}
             />
-          </span>
+          </Row>
         ) : null}
-        <span role="cell" className="flex min-w-0 items-center gap-2.5">
+        <Row tagName="span" role="cell" spacing="1.25u" alignY="center" width="auto" minWidth="0">
           <LocaleFlag locale={row.locale} />
           {canExpand ? (
             <button
@@ -389,9 +386,18 @@ function LanguageRow({
               {model.label}
             </button>
           ) : (
-            <span className="min-w-0 truncate font-medium text-foreground">{model.label}</span>
+            <Text
+              tagName="span"
+              minWidth="0"
+              lineClamp={1}
+              weight="medium"
+              tone="content"
+              size="inherit"
+            >
+              {model.label}
+            </Text>
           )}
-        </span>
+        </Row>
         <span role="cell">
           <LanguageProgressBar
             row={row}
@@ -410,19 +416,19 @@ function LanguageRow({
             {languageStatusLabel(status, mode, intl)}
           </Text>
         </span>
-        <span role="cell" className="flex justify-end">
+        <Row tagName="span" role="cell" spacing="0" alignX="end" width="auto">
           <button
             type="button"
             onClick={() => onAction(action)}
-            className="group inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm font-medium whitespace-nowrap text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+            className="group inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm font-medium whitespace-nowrap text-foreground outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring"
           >
             {actionLabel(action, mode, intl)}
             <CaretRightIcon className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
           </button>
-        </span>
+        </Row>
       </div>
       <Collapsible open={canExpand && expanded}>
-        <CollapsibleContent className="border-t border-border/40 px-4 py-4">
+        <CollapsibleContent className="border-t border-border-faint px-4 py-4">
           {details}
         </CollapsibleContent>
       </Collapsible>
@@ -447,15 +453,22 @@ function MobileLanguageRow({
   const body = (
     <>
       <LocaleFlag locale={model.row.locale} />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex items-baseline justify-between gap-2">
+      <Box
+        tagName="span"
+        display="flex"
+        minWidth="0"
+        flexSize="grow"
+        flexDirection="column"
+        spacing="0.25u"
+      >
+        <Row tagName="span" spacing="1u" alignX="spaceBetween" alignY="baseline">
           <Text tagName="span" weight="medium" lineClamp={1}>
             {model.label}
           </Text>
           <Text tagName="span" size="xsmall" weight="medium" className={cn("shrink-0", tone.text)}>
             {languageStatusLabel(model.status, mode, intl)}
           </Text>
-        </span>
+        </Row>
         <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
           <FormattedMessage
             {...messages.mobileProgress}
@@ -465,16 +478,17 @@ function MobileLanguageRow({
             }}
           />
         </Text>
-      </span>
+      </Box>
     </>
   );
 
   if (selecting) {
     // While choosing languages, the whole row toggles the language instead of opening it.
     return (
+      // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The checkbox in the row does the same.
       <div
         className={cn(
-          "flex w-full cursor-pointer items-center gap-3 border-b border-border/50 py-3 last:border-b-0",
+          "flex w-full cursor-pointer items-center gap-3 border-b border-border-faint py-3 last:border-b-0",
           checked && "bg-primary-muted/60",
         )}
         onClick={(event) => {
@@ -496,7 +510,7 @@ function MobileLanguageRow({
     <button
       type="button"
       onClick={() => onOpen(model.row)}
-      className="flex w-full items-center gap-3 border-b border-border/50 py-3 text-start outline-none last:border-b-0 focus-visible:bg-muted/50"
+      className="flex w-full items-center gap-3 border-b border-border-faint py-3 text-start outline-none last:border-b-0 focus-visible:bg-accent-muted"
     >
       {body}
       <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -546,7 +560,9 @@ function StatusFilterMenu({
                 label={filterLabel(option, intl)}
                 indicator="start"
               >
-                <span className="flex-1">{filterLabel(option, intl)}</span>
+                <Box tagName="span" flexSize="grow">
+                  {filterLabel(option, intl)}
+                </Box>
                 <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
                   {intl.formatNumber(counts[option])}
                 </Text>
@@ -597,35 +613,6 @@ function SortMenu({
   );
 }
 
-function CenteredState({
-  icon,
-  title,
-  description,
-  actions,
-}: {
-  icon: ReactNode;
-  title: ReactNode;
-  description: ReactNode;
-  actions: ReactNode;
-}) {
-  return (
-    <Box paddingX="3u" paddingY="6u" role="status">
-      <Rows spacing="1u" align="center">
-        <span className="text-muted-foreground [&_svg]:size-5">{icon}</span>
-        <Text weight="bold" alignment="center">
-          {title}
-        </Text>
-        <Text size="small" tone="subtle" alignment="center" wrapStyle="pretty">
-          {description}
-        </Text>
-        <Row spacing="1u" wrap="wrap" align="center">
-          {actions}
-        </Row>
-      </Rows>
-    </Box>
-  );
-}
-
 export type ProjectOverviewLanguagesProps = {
   locales: readonly ProjectLocaleProgressRow[];
   jobs: readonly ApiJob[];
@@ -643,6 +630,8 @@ export type ProjectOverviewLanguagesProps = {
   /** When set, rows show checkboxes and the header turns into a selection bar. */
   selection?: {
     selected: ReadonlySet<string>;
+    /** Words that translating the selected languages covers. */
+    words: number;
     onSelectedChange: (selected: ReadonlySet<string>) => void;
     onCancel: () => void;
     onConfirm: () => void;
@@ -731,7 +720,7 @@ export function ProjectOverviewLanguages({
               values={{
                 count: selectedCount,
                 words: intl.formatMessage(messages.wordsCount, {
-                  count: selectedWordCount(rows, selection.selected),
+                  count: selection.words,
                 }),
               }}
             />
@@ -768,32 +757,18 @@ export function ProjectOverviewLanguages({
           ) : showTools ? (
             <>
               {showSearch ? (
-                <div className="relative hidden sm:block">
-                  <MagnifyingGlassIcon className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-                  <Input
+                <div className="hidden sm:block">
+                  <SearchField
+                    size="sm"
+                    width="small"
                     value={query}
-                    onChange={(event) => {
-                      setQuery(event.currentTarget.value);
+                    onValueChange={(value) => {
+                      setQuery(value);
                       resetPage();
                     }}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") setQuery("");
-                    }}
                     placeholder={intl.formatMessage(messages.searchPlaceholder)}
-                    aria-label={intl.formatMessage(messages.searchPlaceholder)}
-                    size="sm"
-                    className="w-48 ps-8 pe-8"
+                    label={intl.formatMessage(messages.searchPlaceholder)}
                   />
-                  {query ? (
-                    <button
-                      type="button"
-                      onClick={() => setQuery("")}
-                      aria-label={intl.formatMessage(messages.clearSearch)}
-                      className="absolute end-1.5 top-1/2 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:text-foreground"
-                    >
-                      <XIcon className="size-3.5" />
-                    </button>
-                  ) : null}
                 </div>
               ) : null}
               <Row spacing="0" alignY="center" width="auto">
@@ -835,28 +810,23 @@ export function ProjectOverviewLanguages({
       </div>
 
       {isError && !isRetrying ? (
-        <Box borderRadius="panel" border="standard" background="surface">
-          <CenteredState
-            icon={<InfoIcon className="text-warning" />}
-            title={<FormattedMessage {...messages.loadErrorTitle} />}
-            description={<FormattedMessage {...messages.loadErrorDescription} />}
-            actions={
-              <Button type="button" variant="outline" size="sm" onClick={onRetry}>
-                <FormattedMessage {...messages.retryLoad} />
-              </Button>
-            }
-          />
-        </Box>
+        <LoadError
+          title={<FormattedMessage {...messages.loadErrorTitle} />}
+          description={<FormattedMessage {...messages.loadErrorDescription} />}
+          onRetry={onRetry}
+        />
       ) : !busy && rows.length === 0 ? (
         <Text size="small" tone="subtle">
           <FormattedMessage {...messages.noLanguages} />
         </Text>
       ) : !busy && visible.length === 0 ? (
-        <Box borderRadius="panel" border="standard" background="surface">
-          <CenteredState
-            icon={<FunnelSimpleIcon />}
-            title={
-              query.trim() && filter !== "all" ? (
+        <Empty role="status" size="compact" frame="outline">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <FunnelSimpleIcon />
+            </EmptyMedia>
+            <EmptyTitle>
+              {query.trim() && filter !== "all" ? (
                 <FormattedMessage
                   {...messages.noMatchesInFilter}
                   values={{ query: query.trim(), filter: filterLabel(filter, intl) }}
@@ -868,39 +838,34 @@ export function ProjectOverviewLanguages({
                   {...messages.noMatchesFilterOnly}
                   values={{ filter: filterLabel(filter, intl) }}
                 />
-              )
-            }
-            description={
-              filter !== "all" && counts[filter] > 0 ? (
+              )}
+            </EmptyTitle>
+            <EmptyDescription>
+              {filter !== "all" && counts[filter] > 0 ? (
                 <FormattedMessage
                   {...messages.noMatchesHint}
                   values={{ count: counts[filter], filter: filterLabel(filter, intl) }}
                 />
               ) : (
                 <FormattedMessage {...messages.noMatchesGeneric} />
-              )
-            }
-            actions={
-              <>
-                {query.trim() ? (
-                  <Button type="button" size="sm" onClick={() => setQuery("")}>
-                    <FormattedMessage {...messages.clearSearch} />
-                  </Button>
-                ) : null}
-                {filter !== "all" ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setFilter("all")}
-                  >
-                    <FormattedMessage {...messages.removeStatusFilter} />
-                  </Button>
-                ) : null}
-              </>
-            }
-          />
-        </Box>
+              )}
+            </EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Row spacing="1u" wrap="wrap" align="center">
+              {query.trim() ? (
+                <Button type="button" size="sm" onClick={() => setQuery("")}>
+                  <FormattedMessage {...messages.clearSearch} />
+                </Button>
+              ) : null}
+              {filter !== "all" ? (
+                <Button type="button" variant="outline" size="sm" onClick={() => setFilter("all")}>
+                  <FormattedMessage {...messages.removeStatusFilter} />
+                </Button>
+              ) : null}
+            </Row>
+          </EmptyContent>
+        </Empty>
       ) : (
         <>
           {/* Desktop table */}
@@ -968,8 +933,15 @@ export function ProjectOverviewLanguages({
           </div>
 
           {!busy && paged.pageCount > 1 ? (
-            <nav
-              className="flex flex-wrap items-center justify-between gap-3 pt-1 text-sm"
+            <Box
+              tagName="nav"
+              display="flex"
+              flexWrap="wrap"
+              alignY="center"
+              alignX="spaceBetween"
+              spacing="1.5u"
+              paddingTop="0.5u"
+              textSize="small"
               aria-label={intl.formatMessage(messages.pagination)}
             >
               <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
@@ -978,7 +950,7 @@ export function ProjectOverviewLanguages({
                   values={{ first: paged.first, last: paged.last, total: visible.length }}
                 />
               </Text>
-              <span className="flex items-center gap-2">
+              <Row tagName="span" spacing="1u" alignY="center" width="auto">
                 <Text tagName="span" weight="medium" numeric="tabular" size="inherit">
                   <FormattedMessage
                     {...messages.pageOf}
@@ -1007,8 +979,8 @@ export function ProjectOverviewLanguages({
                     <FormattedMessage {...messages.nextPage} />
                   </Button>
                 ) : null}
-              </span>
-            </nav>
+              </Row>
+            </Box>
           ) : null}
         </>
       )}

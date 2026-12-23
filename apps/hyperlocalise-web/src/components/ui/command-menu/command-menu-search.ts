@@ -47,3 +47,16 @@ export function scoreCommand(command: CommandMenuCommand, context: string, query
   const score = Math.max(whole, split);
   return score >= MIN_SCORE ? score : 0;
 }
+
+/** Keeps the commands that match and puts the best first, for a `search` over a loaded list. */
+export function matchCommands(
+  commands: readonly CommandMenuCommand[],
+  context: string,
+  query: string,
+): CommandMenuCommand[] {
+  return commands
+    .map((command) => ({ command, score: scoreCommand(command, context, query) }))
+    .filter(({ score }) => score > 0)
+    .sort((left, right) => right.score - left.score)
+    .map(({ command }) => command);
+}

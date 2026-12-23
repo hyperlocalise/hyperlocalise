@@ -343,6 +343,7 @@ export const projectFileCatQueueFilterSchema = z.enum([
   "translated_by",
   "with_comments",
   "source_changed",
+  "changed_since_sync",
 ]);
 
 export const projectFileCatQueueSortSchema = z.enum([

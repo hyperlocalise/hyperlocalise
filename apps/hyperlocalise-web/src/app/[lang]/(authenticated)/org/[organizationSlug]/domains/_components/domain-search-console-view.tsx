@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatGroup } from "@/components/ui/stat";
 import { useId, type FormEvent } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -22,7 +23,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -32,7 +34,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
 import { GSC_DATE_RANGES, isGscDateRange, type GscDateRange } from "@/lib/gsc/constants";
 import type {
   GscInspection,
@@ -45,7 +47,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 
 import { useDomainResearchShellStore } from "../store/domains-store-context";
-import { DomainMetricCard } from "./domain-metric-card";
+import { DomainStat } from "./domain-stat";
 import { DomainResearchEmpty } from "./domain-research-empty";
 import { DomainSearchConsoleConnect } from "./domain-search-console-connect";
 import { domainSearchConsoleViewMessages as messages } from "./domain-search-console-view.messages";
@@ -161,6 +163,7 @@ export const DomainSearchConsoleView = observer(function DomainSearchConsoleView
   if (snapshot.status === "disconnected") {
     return (
       <DomainResearchEmpty
+        firstUse
         title={<FormattedMessage {...messages.connectTitle} />}
         description={<FormattedMessage {...messages.connectDescription} />}
         action={connectAction}
@@ -199,8 +202,15 @@ export const DomainSearchConsoleView = observer(function DomainSearchConsoleView
   }));
 
   return (
-    <div className="grid gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <Box display="grid" spacing="3u">
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="end"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
         <Field className="w-full sm:w-72">
           <FieldLabel htmlFor={dateRangeId}>
             <FormattedMessage {...messages.dateRangeLabel} />
@@ -229,15 +239,15 @@ export const DomainSearchConsoleView = observer(function DomainSearchConsoleView
           </Select>
         </Field>
         {canMutate ? <ConnectionBar organizationSlug={organizationSlug} /> : null}
-      </div>
+      </Row>
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <DomainMetricCard
+      <StatGroup>
+        <DomainStat
           label={intl.formatMessage(messages.clicks)}
           value={intl.formatNumber(snapshot.totals.clicks)}
           history={snapshot.series.map((point) => ({ date: point.date, value: point.clicks }))}
         />
-        <DomainMetricCard
+        <DomainStat
           label={intl.formatMessage(messages.impressions)}
           value={intl.formatNumber(snapshot.totals.impressions)}
           history={snapshot.series.map((point) => ({
@@ -245,23 +255,26 @@ export const DomainSearchConsoleView = observer(function DomainSearchConsoleView
             value: point.impressions,
           }))}
         />
-        <DomainMetricCard
+        <DomainStat
           label={intl.formatMessage(messages.ctr)}
           value={intl.formatNumber(snapshot.totals.ctr, {
             style: "percent",
             maximumFractionDigits: 2,
           })}
           history={snapshot.series.map((point) => ({ date: point.date, value: point.ctr }))}
+          formatOptions={{ style: "percent", maximumFractionDigits: 2 }}
         />
-        <DomainMetricCard
+        <DomainStat
           label={intl.formatMessage(messages.position)}
           value={intl.formatNumber(snapshot.totals.position, { maximumFractionDigits: 1 })}
           history={snapshot.series.map((point) => ({
             date: point.date,
-            value: -point.position,
+            value: point.position,
           }))}
+          goodWhen="down"
+          formatOptions={{ maximumFractionDigits: 1 }}
         />
-      </section>
+      </StatGroup>
 
       <TypographyP size="small" tone="subtle">
         {snapshot.status === "sample" ? (
@@ -281,7 +294,7 @@ export const DomainSearchConsoleView = observer(function DomainSearchConsoleView
       />
 
       {snapshot.status === "ready" ? (
-        <section className="grid gap-3">
+        <Box tagName="section" display="grid" spacing="1.5u">
           <TypographyH2 className="pb-0" size="xlarge">
             <FormattedMessage {...messages.inspectHeading} />
           </TypographyH2>
@@ -308,24 +321,24 @@ export const DomainSearchConsoleView = observer(function DomainSearchConsoleView
             <Button
               size="sm"
               type="submit"
-              disabled={searchConsoleUi.inspecting || searchConsoleUi.inspectUrl.trim() === ""}
+              pending={searchConsoleUi.inspecting}
+              disabled={searchConsoleUi.inspectUrl.trim() === ""}
             >
-              {searchConsoleUi.inspecting ? <Spinner className="size-3.5" /> : null}
               <FormattedMessage {...messages.inspectCta} />
             </Button>
           </form>
           {searchConsoleUi.inspection ? (
             <InspectionResult inspection={searchConsoleUi.inspection} />
           ) : null}
-        </section>
+        </Box>
       ) : null}
-    </div>
+    </Box>
   );
 });
 
 function ConnectionBar({ organizationSlug }: { organizationSlug: string }) {
   return (
-    <div className="flex flex-wrap items-center gap-3">
+    <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
       <TypographyP size="small" tone="subtle">
         <FormattedMessage {...messages.connectedThroughIntegrations} />
       </TypographyP>
@@ -336,7 +349,7 @@ function ConnectionBar({ organizationSlug }: { organizationSlug: string }) {
       >
         <FormattedMessage {...messages.manageCta} />
       </Button>
-    </div>
+    </Row>
   );
 }
 
@@ -352,7 +365,7 @@ function SearchConsoleTables({
   const rows = tab === "queries" ? snapshot.queries : snapshot.pages;
 
   return (
-    <div className="grid gap-4">
+    <Box display="grid" spacing="2u">
       <Tabs
         value={tab}
         onValueChange={(value) => {
@@ -382,11 +395,11 @@ function SearchConsoleTables({
           }
         />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-border">
+        <Box overflow="scrollX" borderRadius="medium" border="standard">
           <div
             className={cn(
               QUERY_GRID,
-              "border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground",
+              "border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground",
             )}
           >
             <span>
@@ -396,34 +409,36 @@ function SearchConsoleTables({
                 <FormattedMessage {...messages.columnQuery} />
               )}
             </span>
-            <span className="text-end">
+            <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.clicks} />
-            </span>
-            <span className="text-end">
+            </Text>
+            <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.impressions} />
-            </span>
-            <span className="text-end">
+            </Text>
+            <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.ctr} />
-            </span>
-            <span className="text-end">
+            </Text>
+            <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.position} />
-            </span>
+            </Text>
           </div>
           <div className="divide-y divide-border">
             {tab === "queries"
               ? snapshot.queries.map((row) => <SearchConsoleQueryRow key={row.query} row={row} />)
               : snapshot.pages.map((row) => <SearchConsolePageRow key={row.page} row={row} />)}
           </div>
-        </div>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }
 
 function SearchConsoleQueryRow({ row }: { row: GscQueryRow }) {
   return (
     <div className={QUERY_GRID}>
-      <span className="truncate font-medium">{row.query}</span>
+      <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
+        {row.query}
+      </Text>
       <SearchConsoleMetricCells
         clicks={row.clicks}
         impressions={row.impressions}
@@ -437,7 +452,9 @@ function SearchConsoleQueryRow({ row }: { row: GscQueryRow }) {
 function SearchConsolePageRow({ row }: { row: GscPageRow }) {
   return (
     <div className={QUERY_GRID}>
-      <span className="truncate font-mono text-sm">{row.page}</span>
+      <Text tagName="span" lineClamp={1} font="mono" size="small">
+        {row.page}
+      </Text>
       <SearchConsoleMetricCells
         clicks={row.clicks}
         impressions={row.impressions}
@@ -462,18 +479,18 @@ function SearchConsoleMetricCells({
   const intl = useIntl();
   return (
     <>
-      <span className="text-end tabular-nums text-sm text-muted-foreground">
+      <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
         {intl.formatNumber(clicks)}
-      </span>
-      <span className="text-end tabular-nums text-sm text-muted-foreground">
+      </Text>
+      <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
         {intl.formatNumber(impressions)}
-      </span>
-      <span className="text-end tabular-nums text-sm text-muted-foreground">
+      </Text>
+      <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
         {intl.formatNumber(ctr, { style: "percent", maximumFractionDigits: 2 })}
-      </span>
-      <span className="text-end tabular-nums text-sm text-muted-foreground">
+      </Text>
+      <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
         {intl.formatNumber(position, { maximumFractionDigits: 1 })}
-      </span>
+      </Text>
     </>
   );
 }
@@ -513,7 +530,9 @@ function InspectionResult({ inspection }: { inspection: GscInspection }) {
             <TypographyP size="small" tone="subtle">
               {item.label}
             </TypographyP>
-            <p className="truncate text-sm">{item.value}</p>
+            <Text lineClamp={1} size="small">
+              {item.value}
+            </Text>
           </div>
         ))}
         {inspection.inspectionResultLink ? (

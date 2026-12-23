@@ -15,6 +15,8 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
+import type { TmsJobTranslation } from "@/lib/go-svc/go-svc-tms-api";
+import { isErr, type Result } from "@/lib/primitives/result/results";
 
 import { crowdinAuth } from "@/lib/providers/adapters/crowdin/crowdin-auth";
 import {
@@ -29,20 +31,22 @@ import {
   type ExternalTmsCredential,
   type ExternalTmsProviderKind,
 } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
+import type { TmsProviderLiveError } from "@/lib/providers/jobs/tms-provider-live-error";
+import {
+  readTmsProviderLiveJobContent,
+  saveTmsProviderLiveJobTranslations,
+} from "@/lib/providers/jobs/tms-provider-live-job-content";
+import { encodeProviderJobId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import type {
-  ExternalTmsApprovedTranslationUpload,
-  ExternalTmsContentPuller,
   ExternalTmsContentSyncFailure,
   ExternalTmsTaskContent,
-  ExternalTmsTranslationPusher,
 } from "@/lib/providers/jobs/tms-provider-types";
+
+/** Translations saved in one request, which must fit go-svc's time limit. */
+const SAVE_CHUNK_SIZE = 200;
 
 export type ExternalTmsContentPullResult = {
   runId: string;
-  status: "succeeded" | "failed";
-  providerKind: ExternalTmsProviderKind;
-  providerCredentialId: string;
-  projectId: string;
   content: ExternalTmsTaskContent;
   counts: {
     unitsDiscovered: number;
@@ -55,120 +59,99 @@ export type ExternalTmsContentPullResult = {
 export type ExternalTmsTranslationPushResult = {
   runId: string;
   status: "succeeded" | "failed";
-  providerKind: ExternalTmsProviderKind;
-  providerCredentialId: string;
-  projectId: string;
   counts: {
     translationsRequested: number;
     translationsUploaded: number;
     translationsFailed: number;
-    asyncOperations: number;
   };
   failures: ExternalTmsContentSyncFailure[];
-  asyncOperations: Array<Record<string, unknown>>;
 };
 
-export async function pullExternalTmsTaskContent(input: {
+export type ExternalTmsJobInput = {
   organizationId: string;
   projectId: string;
   providerKind: ExternalTmsProviderKind;
   externalJobId: string;
-  pullContent: ExternalTmsContentPuller;
   actorUserId?: string | null;
-}): Promise<ExternalTmsContentPullResult> {
-  const { project, credential } = await loadExternalTmsProjectContext(input);
-  const secretMaterial = await resolveExternalTmsSecretMaterialForActor({
-    credential,
-    organizationId: input.organizationId,
-    actorUserId: input.actorUserId,
-  });
+};
 
-  const content = await input.pullContent({
-    organizationId: input.organizationId,
-    projectId: project.id,
-    providerKind: input.providerKind,
-    externalProjectId: project.externalProjectId!,
-    externalJobId: input.externalJobId,
-    credential,
-    project,
-    secretMaterial,
-  });
-
-  const translationsDiscovered = content.units.reduce(
-    (total, unit) => total + unit.translations.length,
-    0,
+/** Reads a job's strings and translations. Throws when the TMS can't be read. */
+export async function pullExternalTmsTaskContent(
+  input: ExternalTmsJobInput,
+): Promise<ExternalTmsContentPullResult> {
+  const jobId = await loadEncodedJobId(input);
+  const content = unwrapJobResult(
+    await readTmsProviderLiveJobContent(input.organizationId, jobId, input),
   );
-  const approvedTranslations = content.units.reduce(
-    (total, unit) => total + unit.translations.filter((t) => t.isApproved).length,
-    0,
-  );
+  const translations = content.units.flatMap((unit) => unit.translations);
 
   return {
     runId: `direct_${randomUUID()}`,
-    status: "succeeded",
-    providerKind: input.providerKind,
-    providerCredentialId: credential.id,
-    projectId: project.id,
     content,
     counts: {
       unitsDiscovered: content.units.length,
-      translationsDiscovered,
-      approvedTranslations,
+      translationsDiscovered: translations.length,
+      approvedTranslations: translations.filter((translation) => translation.isApproved).length,
     },
     failures: [],
   };
 }
 
-export async function pushExternalTmsTranslations(input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalJobId: string;
-  translations: ExternalTmsApprovedTranslationUpload[];
-  pushTranslations: ExternalTmsTranslationPusher;
-  actorUserId?: string | null;
-}): Promise<ExternalTmsTranslationPushResult> {
-  const { project, credential } = await loadExternalTmsProjectContext(input);
-  const secretMaterial = await resolveExternalTmsSecretMaterialForActor({
-    credential,
-    organizationId: input.organizationId,
-    actorUserId: input.actorUserId,
-  });
+/** Saves reviewed translations. Throws when nothing was saved. */
+export async function pushExternalTmsTranslations(
+  input: ExternalTmsJobInput & { translations: TmsJobTranslation[] },
+): Promise<ExternalTmsTranslationPushResult> {
+  const jobId = await loadEncodedJobId(input);
+  const failures: ExternalTmsContentSyncFailure[] = [];
 
-  const pushResult = await input.pushTranslations({
-    organizationId: input.organizationId,
-    projectId: project.id,
-    providerKind: input.providerKind,
-    externalProjectId: project.externalProjectId!,
-    externalJobId: input.externalJobId,
-    credential,
-    project,
-    secretMaterial,
-    translations: input.translations,
-  });
-
-  const failures = pushResult.failures.map((failure) => ({
-    externalStringId: null,
-    locale: failure.locale,
-    message: failure.message,
-  }));
-  const status = pushResult.failed > 0 || pushResult.failures.length > 0 ? "failed" : "succeeded";
+  for (let index = 0; index < input.translations.length; index += SAVE_CHUNK_SIZE) {
+    const translations = input.translations.slice(index, index + SAVE_CHUNK_SIZE);
+    const result = await saveTmsProviderLiveJobTranslations(
+      input.organizationId,
+      jobId,
+      translations,
+      input,
+    );
+    if (index === 0) {
+      failures.push(...unwrapJobResult(result));
+      continue;
+    }
+    if (isErr(result) || !result.value) {
+      const message = isErr(result) ? result.error.message : JOB_NOT_FOUND_MESSAGE;
+      failures.push(
+        ...translations.map(({ externalStringId, locale }) => ({
+          externalStringId,
+          locale,
+          message,
+        })),
+      );
+      continue;
+    }
+    failures.push(...result.value);
+  }
 
   return {
     runId: `direct_${randomUUID()}`,
-    status,
-    providerKind: input.providerKind,
-    providerCredentialId: credential.id,
-    projectId: project.id,
+    status: failures.length > 0 ? "failed" : "succeeded",
     counts: {
       translationsRequested: input.translations.length,
-      translationsUploaded: pushResult.uploaded,
-      translationsFailed: pushResult.failed,
-      asyncOperations: pushResult.asyncOperations.length,
+      translationsUploaded: input.translations.length - failures.length,
+      translationsFailed: failures.length,
     },
     failures,
-    asyncOperations: pushResult.asyncOperations,
   };
+}
+
+export const JOB_NOT_FOUND_MESSAGE = "The job was not found in the connected TMS.";
+
+export function unwrapJobResult<T>(result: Result<T | null, TmsProviderLiveError>): T {
+  if (isErr(result)) {
+    throw result.error;
+  }
+  if (!result.value) {
+    throw new Error(JOB_NOT_FOUND_MESSAGE);
+  }
+  return result.value;
 }
 
 export async function resolveExternalTmsSecretMaterialForActor(input: {
@@ -234,13 +217,9 @@ export async function resolveExternalTmsSecretMaterialForActor(input: {
   });
 }
 
-async function loadExternalTmsProjectContext(input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-}) {
+export async function loadEncodedJobId(input: ExternalTmsJobInput) {
   const [project] = await db
-    .select()
+    .select({ externalProjectId: schema.projects.externalProjectId })
     .from(schema.projects)
     .where(
       and(
@@ -255,28 +234,10 @@ async function loadExternalTmsProjectContext(input: {
   if (!project?.externalProjectId) {
     throw new Error("external_tms_project_not_found");
   }
-  if (!project.externalProviderCredentialId) {
-    throw new Error("provider_credential_not_found");
-  }
 
-  const [credential] = await db
-    .select()
-    .from(schema.organizationExternalTmsProviderCredentials)
-    .where(
-      and(
-        eq(schema.organizationExternalTmsProviderCredentials.organizationId, input.organizationId),
-        eq(schema.organizationExternalTmsProviderCredentials.providerKind, input.providerKind),
-        eq(
-          schema.organizationExternalTmsProviderCredentials.id,
-          project.externalProviderCredentialId,
-        ),
-      ),
-    )
-    .limit(1);
-
-  if (!credential) {
-    throw new Error("provider_credential_not_found");
-  }
-
-  return { project, credential };
+  return encodeProviderJobId({
+    providerKind: input.providerKind,
+    externalProjectId: project.externalProjectId,
+    externalJobId: input.externalJobId,
+  });
 }

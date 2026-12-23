@@ -33,6 +33,7 @@ import {
   WORKSPACE_HARMONIA_READS_FLAG,
   WORKSPACE_HYPERLAB_FLAG,
   WORKSPACE_QE_VISUAL_CONTEXT_FLAG,
+  WORKSPACE_QUERY_AGENT_REPLIES_FLAG,
   WORKSPACE_TRANSLATE_VISUAL_CONTEXT_FLAG,
   WORKSPACE_VISUAL_MOCK_FLAG,
   type WorkosFlagEntities,
@@ -80,6 +81,13 @@ export const workspaceHarmoniaReadsFlag = flag<boolean, WorkosFlagEntities>({
   key: WORKSPACE_HARMONIA_READS_FLAG,
   defaultValue: false,
   description: "The content editor follows changes live through Harmonia instead of re-reading.",
+  adapter: workosAdapter(),
+});
+
+export const workspaceQueryAgentRepliesFlag = flag<boolean, WorkosFlagEntities>({
+  key: WORKSPACE_QUERY_AGENT_REPLIES_FLAG,
+  defaultValue: false,
+  description: "People can mention the agent in a query to get the string's context as a reply.",
   adapter: workosAdapter(),
 });
 

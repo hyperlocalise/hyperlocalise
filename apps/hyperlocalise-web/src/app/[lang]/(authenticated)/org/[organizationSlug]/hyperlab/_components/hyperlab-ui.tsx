@@ -15,8 +15,7 @@
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { LoadError, type LoadErrorProps } from "@/components/ui/load-error";
 import {
   Empty,
   EmptyContent,
@@ -24,6 +23,8 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { EmptyScene, type EmptySceneName } from "@/components/ui/empty-scene";
+import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -38,47 +39,52 @@ import { TypographyP } from "@/components/ui/typography";
 
 import { hyperlabMessages as messages } from "./hyperlab.messages";
 
-export function HyperlabLoadError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-  const message = error instanceof Error ? error.message : undefined;
+export function HyperlabLoadError({
+  error,
+  onRetry,
+  size,
+}: {
+  error: unknown;
+  onRetry?: () => void;
+  /** `compact` in dialogs and above content that did load. */
+  size?: LoadErrorProps["size"];
+}) {
   return (
-    <Alert>
-      <AlertTitle>
-        <FormattedMessage {...messages.loadError} />
-      </AlertTitle>
-      <AlertDescription className="flex flex-col gap-2">
-        {message ? <span>{message}</span> : null}
-        {onRetry ? (
-          <Button type="button" variant="outline" size="sm" width="content" onClick={onRetry}>
-            <FormattedMessage {...messages.retry} />
-          </Button>
-        ) : null}
-      </AlertDescription>
-    </Alert>
+    <LoadError
+      title={<FormattedMessage {...messages.loadError} />}
+      description={error instanceof Error ? error.message : undefined}
+      onRetry={onRetry}
+      size={size}
+    />
   );
 }
 
 export function HyperlabLoadingRows({ rows = 4 }: { rows?: number }) {
   return (
-    <div className="flex flex-col gap-2">
+    <Rows spacing="1u">
       {Array.from({ length: rows }, (_, index) => (
         <Skeleton key={index} shape="control" height={12} width="full" />
       ))}
-    </div>
+    </Rows>
   );
 }
 
 export function HyperlabEmptyState({
+  scene,
   title,
   description,
   action,
 }: {
+  /** For a list with nothing in it yet. Leave it out when filters hide everything. */
+  scene?: EmptySceneName;
   title: ReactNode;
   description: ReactNode;
   action?: ReactNode;
 }) {
   return (
-    <Empty className="border border-dashed">
+    <Empty frame="dashed">
       <EmptyHeader>
+        {scene ? <EmptyScene scene={scene} /> : null}
         <EmptyTitle>{title}</EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>

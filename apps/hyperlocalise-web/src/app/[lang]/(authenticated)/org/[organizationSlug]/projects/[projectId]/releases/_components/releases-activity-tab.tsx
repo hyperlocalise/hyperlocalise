@@ -19,7 +19,6 @@ import {
   ArrowsLeftRightIcon,
   BroadcastIcon,
   CaretRightIcon,
-  ClockCounterClockwiseIcon,
   FlaskIcon,
   GearSixIcon,
   KeyIcon,
@@ -35,7 +34,6 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import {
@@ -70,7 +68,7 @@ import {
 } from "./releases-overview-model";
 import {
   ReleasesAccessDenied,
-  ReleasesEmpty,
+  ReleasesFirstUse,
   ReleasesLoadError,
   ReleasesLoadingRows,
   ReleasesNoMatches,
@@ -204,8 +202,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
 
   if (entries.length === 0 && !isFiltered) {
     return (
-      <ReleasesEmpty
-        icon={ClockCounterClockwiseIcon}
+      <ReleasesFirstUse
         title={<FormattedMessage {...overviewMessages.activityEmptyTitle} />}
         description={<FormattedMessage {...overviewMessages.activityEmptyDescription} />}
       />
@@ -323,10 +320,10 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
               size="sm"
               variant="outline"
               className="self-center"
-              disabled={query.isFetchingNextPage || query.isPlaceholderData}
+              pending={query.isFetchingNextPage}
+              disabled={query.isPlaceholderData}
               onClick={() => void query.fetchNextPage()}
             >
-              {query.isFetchingNextPage ? <Spinner aria-hidden data-icon="inline-start" /> : null}
               <FormattedMessage {...messages.loadOlder} />
             </Button>
           ) : (
@@ -473,7 +470,7 @@ function ActivityRow({
     <li>
       <Link
         href={href}
-        className="flex items-center gap-3 px-4 py-3 text-sm outline-none hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        className="flex items-center gap-3 px-4 py-3 text-sm outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
         <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
           <IconComponent aria-hidden className="size-4" />

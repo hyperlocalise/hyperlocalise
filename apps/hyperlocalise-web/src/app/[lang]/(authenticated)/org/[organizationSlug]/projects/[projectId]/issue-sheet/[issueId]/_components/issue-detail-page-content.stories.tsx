@@ -76,10 +76,10 @@ export const Default: Story = {
     await expect(canvas.getByText("Context")).toBeInTheDocument();
     await expect(canvas.getByText("Sprint")).toBeInTheDocument();
     await expect(canvas.getByText("Waiting on product copy review.")).toBeInTheDocument();
-    const openInContentEditor = canvas.getByRole("link", { name: "Open in Content Editor" });
+    const openInContentEditor = canvas.getByRole("link", { name: "Open in editor" });
     await expect(openInContentEditor).toBeInTheDocument();
     await expect(openInContentEditor).toHaveAttribute("target", "_blank");
-    await expect(canvas.getAllByRole("link", { name: "Open in Content Editor" })).toHaveLength(1);
+    await expect(canvas.getAllByRole("link", { name: "Open in editor" })).toHaveLength(1);
     const unsubscribe = await canvas.findByRole("button", { name: "Unsubscribe" });
     await expect(unsubscribe).toBeInTheDocument();
     await expect(canvas.getByTitle("Mina Chen")).toBeInTheDocument();
@@ -105,9 +105,7 @@ export const WithExternalLink: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Copy review tracked in Jira")).toBeInTheDocument();
-    await expect(
-      canvas.queryByRole("link", { name: "Open in Content Editor" }),
-    ).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("link", { name: "Open in editor" })).not.toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: "View in Jira" })).toBeInTheDocument();
   },
 };
@@ -173,7 +171,7 @@ export const ColumnsError: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Source string needs context")).toBeInTheDocument();
     await expect(canvas.getByText("Custom fields could not be loaded.")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Try again" })).toBeInTheDocument();
     await expect(canvas.queryByText("Sprint")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Context")).not.toBeInTheDocument();
   },

@@ -15,8 +15,7 @@ import (
 type fakeClient struct {
 	items             []StringTranslation
 	listRevision      string
-	upsertIn          UpsertTranslationsInput
-	upsertErr         error
+	listIn            ListTranslationsInput
 	uploadSourceCalls int
 	exportOut         []storage.Entry
 	exportErr         error
@@ -24,21 +23,14 @@ type fakeClient struct {
 	importErr         error
 }
 
-func (f *fakeClient) ListTranslations(_ context.Context, _ ListTranslationsInput) ([]StringTranslation, string, error) {
+func (f *fakeClient) ListTranslations(_ context.Context, in ListTranslationsInput) ([]StringTranslation, string, error) {
+	f.listIn = in
 	return f.items, f.listRevision, nil
-}
-
-func (f *fakeClient) UpsertTranslations(_ context.Context, in UpsertTranslationsInput) (string, error) {
-	f.upsertIn = in
-	if f.upsertErr != nil {
-		return "", f.upsertErr
-	}
-	return "rev2", nil
 }
 
 func (f *fakeClient) UploadSourceFile(_ context.Context, _ SourceUploadInput) (SourceUploadResult, error) {
 	f.uploadSourceCalls++
-	return SourceUploadResult{}, f.upsertErr
+	return SourceUploadResult{}, nil
 }
 
 func (f *fakeClient) ExportFile(_ context.Context, in ExportFileInput) ([]storage.Entry, string, error) {
@@ -82,8 +74,8 @@ func TestParseConfigRejectsInlineSecret(t *testing.T) {
 }
 
 func TestAdapterPullMapsStringContextLanguage(t *testing.T) {
-	client := &fakeClient{items: []StringTranslation{{Key: "hello", Context: "home", Locale: "fr", Value: "bonjour"}}, listRevision: "rev1"}
-	adapter, err := NewWithClient(Config{ProjectID: "123", UserIdentifier: "uid", UserSecret: "sec", Mode: ModeStrings}, client)
+	client := &fakeClient{items: []StringTranslation{{Key: "hello", Locale: "fr", Value: "bonjour"}}, listRevision: "rev1"}
+	adapter, err := NewWithClient(Config{ProjectID: "123", UserIdentifier: "uid", UserSecret: "sec", Mode: ModeStrings, FileURI: "app.json"}, client)
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
@@ -96,125 +88,22 @@ func TestAdapterPullMapsStringContextLanguage(t *testing.T) {
 		t.Fatalf("expected 1 entry, got %d", got)
 	}
 	entry := result.Snapshot.Entries[0]
-	if entry.Key != "hello" || entry.Context != "home" || entry.Locale != "fr" || entry.Value != "bonjour" {
+	if client.listIn.FileURI != "app.json" || entry.Key != "hello" || entry.Context != "" || entry.Locale != "fr" || entry.Value != "bonjour" {
 		t.Fatalf("unexpected entry mapping: %+v", entry)
 	}
 }
 
-func TestAdapterPushGroupsEntries(t *testing.T) {
-	client := &fakeClient{}
-	adapter, err := NewWithClient(Config{ProjectID: "123", UserIdentifier: "uid", UserSecret: "sec", Mode: ModeStrings}, client)
+func TestAdapterPushStringsExplainsMissingAPI(t *testing.T) {
+	adapter, err := NewWithClient(Config{ProjectID: "123", UserIdentifier: "uid", UserSecret: "sec", Mode: ModeStrings}, &fakeClient{})
 	if err != nil {
 		t.Fatalf("new adapter: %v", err)
 	}
-
-	_, err = adapter.Push(context.Background(), storage.PushRequest{Entries: []storage.Entry{{Key: "hello", Context: "home", Locale: "fr", Value: "bonjour"}}})
-	if err != nil {
-		t.Fatalf("push: %v", err)
+	if _, err := adapter.Push(context.Background(), storage.PushRequest{Entries: []storage.Entry{{Key: "hello", Locale: "fr", Value: " "}}}); err != nil {
+		t.Fatalf("nothing to push: %v", err)
 	}
-	if got := len(client.upsertIn.Entries); got != 1 {
-		t.Fatalf("expected 1 upsert entry, got %d", got)
-	}
-}
-
-func TestAdapterPushAppliedOnlyIncludesSentEntries(t *testing.T) {
-	client := &fakeClient{}
-	adapter, err := NewWithClient(Config{ProjectID: "123", UserIdentifier: "uid", UserSecret: "sec", Mode: ModeStrings}, client)
-	if err != nil {
-		t.Fatalf("new adapter: %v", err)
-	}
-
-	req := storage.PushRequest{Entries: []storage.Entry{
-		{Key: "hello", Context: "home", Locale: "fr", Value: "bonjour"},
-		{Key: "goodbye", Context: "home", Locale: "fr", Value: "   "},
-		{Key: "   ", Context: "home", Locale: "fr", Value: "au revoir"},
-	}}
-	result, err := adapter.Push(context.Background(), req)
-	if err != nil {
-		t.Fatalf("push: %v", err)
-	}
-	if got := len(client.upsertIn.Entries); got != 1 {
-		t.Fatalf("expected 1 upsert entry, got %d", got)
-	}
-	if got := len(result.Applied); got != 1 {
-		t.Fatalf("expected 1 applied entry, got %d", got)
-	}
-	if result.Applied[0] != req.Entries[0].ID() {
-		t.Fatalf("unexpected applied entry id: got %v want %v", result.Applied[0], req.Entries[0].ID())
-	}
-}
-
-func TestAdapterPushPreservesTranslationWhitespace(t *testing.T) {
-	client := &fakeClient{}
-	adapter, err := NewWithClient(Config{ProjectID: "123", UserIdentifier: "uid", UserSecret: "sec", Mode: ModeStrings}, client)
-	if err != nil {
-		t.Fatalf("new adapter: %v", err)
-	}
-
-	value := "  Bonjour  "
-	_, err = adapter.Push(context.Background(), storage.PushRequest{Entries: []storage.Entry{
-		{Key: "hello", Context: "home", Locale: "fr", Value: value},
-	}})
-	if err != nil {
-		t.Fatalf("push: %v", err)
-	}
-	if got := client.upsertIn.Entries[0].Value; got != value {
-		t.Fatalf("unexpected pushed value: got %q want %q", got, value)
-	}
-}
-
-func TestAdapterPushDeduplicatesByEntryID(t *testing.T) {
-	client := &fakeClient{}
-	adapter, err := NewWithClient(Config{ProjectID: "123", UserIdentifier: "uid", UserSecret: "sec", Mode: ModeStrings}, client)
-	if err != nil {
-		t.Fatalf("new adapter: %v", err)
-	}
-
-	first := storage.Entry{Key: "hello", Context: "home", Locale: "fr", Value: "bonjour"}
-	second := storage.Entry{Key: "hello", Context: "home", Locale: "fr", Value: "salut"}
-	third := storage.Entry{Key: "hello", Context: "home", Locale: "de", Value: "hallo"}
-
-	result, err := adapter.Push(context.Background(), storage.PushRequest{Entries: []storage.Entry{
-		first,
-		second,
-		third,
-	}})
-	if err != nil {
-		t.Fatalf("push: %v", err)
-	}
-
-	if got := len(client.upsertIn.Entries); got != 2 {
-		t.Fatalf("expected 2 upsert entries after dedup, got %d", got)
-	}
-	if got := client.upsertIn.Entries[0].Value; got != "salut" {
-		t.Fatalf("expected latest duplicate value to win, got %q", got)
-	}
-	if got := len(result.Applied); got != 2 {
-		t.Fatalf("expected 2 applied entries after dedup, got %d", got)
-	}
-	if result.Applied[0] != first.ID() {
-		t.Fatalf("unexpected first applied id: got %v want %v", result.Applied[0], first.ID())
-	}
-	if result.Applied[1] != third.ID() {
-		t.Fatalf("unexpected second applied id: got %v want %v", result.Applied[1], third.ID())
-	}
-}
-
-func TestAdapterPushReturnsErrorWithoutAppliedOnFailure(t *testing.T) {
-	client := &fakeClient{upsertErr: errors.New("boom")}
-	adapter, err := NewWithClient(Config{ProjectID: "123", UserIdentifier: "uid", UserSecret: "sec", Mode: ModeStrings}, client)
-	if err != nil {
-		t.Fatalf("new adapter: %v", err)
-	}
-
-	result, err := adapter.Push(context.Background(), storage.PushRequest{
-		Entries: []storage.Entry{{Key: "hello", Context: "home", Locale: "fr", Value: "bonjour"}},
-	})
-	if err == nil {
-		t.Fatalf("expected error")
-	}
-	if got := len(result.Applied); got != 0 {
-		t.Fatalf("expected no applied ids on error, got %d", got)
+	result, err := adapter.Push(context.Background(), storage.PushRequest{Entries: []storage.Entry{{Key: "hello", Locale: "fr", Value: "bonjour"}}})
+	if err == nil || !strings.Contains(err.Error(), "mode") || len(result.Applied) != 0 {
+		t.Fatalf("result = %+v, err = %v", result, err)
 	}
 }
 
@@ -242,18 +131,6 @@ func TestParseConfigRequiresFileURIInFilesMode(t *testing.T) {
 	_, err := ParseConfig(json.RawMessage(`{"projectID":"123","userIdentifier":"uid","mode":"files"}`))
 	if err == nil || !strings.Contains(err.Error(), "fileURI is required") {
 		t.Fatalf("expected fileURI required error, got %v", err)
-	}
-}
-
-func TestAdapterCapabilitiesInStringsMode(t *testing.T) {
-	t.Setenv("SMARTLING_USER_SECRET", "secret")
-	adapter, err := NewWithClient(Config{ProjectID: "123", UserIdentifier: "uid", UserSecret: "sec", Mode: ModeStrings}, &fakeClient{})
-	if err != nil {
-		t.Fatalf("new adapter: %v", err)
-	}
-	caps := adapter.Capabilities()
-	if !caps.SupportsContext {
-		t.Fatal("expected context support in strings mode")
 	}
 }
 

@@ -17,7 +17,12 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { List } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { apiClient } from "@/lib/api-client-instance";
 
@@ -116,8 +121,8 @@ export function WorkflowPastSyncPicker({
   });
 
   return (
-    <div className="grid gap-2" data-slot="past-sync-picker">
-      <div>
+    <Box display="grid" spacing="1u" data-slot="past-sync-picker">
+      <Box>
         <Button
           type="button"
           variant="outline"
@@ -132,86 +137,106 @@ export function WorkflowPastSyncPicker({
           <ClockCounterClockwiseIcon data-icon="inline-start" aria-hidden />
           <FormattedMessage {...messages.open} />
         </Button>
-      </div>
+      </Box>
       {loadedCount !== null && !open ? (
-        <p className="text-xs text-muted-foreground" role="status">
+        <Text size="xsmall" tone="subtle" role="status">
           {loadedCount > 0 ? (
             <FormattedMessage {...messages.loaded} values={{ count: loadedCount }} />
           ) : (
             <FormattedMessage {...messages.noFilesLeft} />
           )}
-        </p>
+        </Text>
       ) : null}
       {open ? (
-        <div className="grid gap-2 rounded-lg border border-border p-3">
-          <div className="grid gap-0.5">
-            <p className="text-sm font-medium">
+        <Box display="grid" spacing="1u" borderRadius="medium" border="standard" padding="1.5u">
+          <Box display="grid" spacing="0.25u">
+            <Text size="small" weight="medium">
               <FormattedMessage {...messages.heading} />
-            </p>
-            <p className="text-xs text-muted-foreground">
+            </Text>
+            <Text size="xsmall" tone="subtle">
               <FormattedMessage {...messages.help} />
-            </p>
-          </div>
+            </Text>
+          </Box>
           {!projectId ? (
-            <p className="text-sm text-muted-foreground">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...messages.needsProject} />
-            </p>
+            </Text>
           ) : batches.isPending ? (
             <Spinner aria-label={intl.formatMessage(messages.loading)} />
           ) : batches.isError ? (
-            <p className="text-sm text-destructive" role="alert">
+            <Text size="small" tone="critical" role="alert">
               <FormattedMessage {...messages.loadFailed} />
-            </p>
+            </Text>
           ) : batches.data.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <Text size="small" tone="subtle">
               <FormattedMessage {...messages.empty} />
-            </p>
+            </Text>
           ) : (
-            <ul className="grid max-h-72 gap-1 overflow-y-auto">
-              {batches.data.map((batch) => {
-                const source = sourceLabel(intl, batch.source);
-                const files = intl.formatMessage(messages.fileCount, { count: batch.fileCount });
-                const when = intl.formatDate(batch.createdAt, {
-                  dateStyle: "medium",
-                  timeStyle: "short",
-                });
-                return (
-                  <li key={batch.id}>
-                    <button
-                      type="button"
-                      disabled={use.isPending}
-                      aria-label={intl.formatMessage(messages.useBatch, { source, files, when })}
-                      className="grid w-full gap-0.5 rounded-md px-2 py-1.5 text-start text-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
-                      onClick={() => use.mutate(batch.id)}
-                    >
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="truncate font-medium">{source}</span>
-                        <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-                          <GitBranchIcon className="size-3.5 shrink-0" aria-hidden />
-                          <span className="truncate">{batch.branch}</span>
-                          {batch.commit ? (
-                            <span className="font-mono">
-                              {batch.commit.slice(0, SHORT_COMMIT_LENGTH)}
-                            </span>
-                          ) : null}
-                        </span>
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {files} · {when}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <ScrollArea overscroll="contain" className="max-h-72">
+              <List spacing="0.5u">
+                {batches.data.map((batch) => {
+                  const source = sourceLabel(intl, batch.source);
+                  const files = intl.formatMessage(messages.fileCount, { count: batch.fileCount });
+                  const when = intl.formatDate(batch.createdAt, {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  });
+                  return (
+                    <Box tagName="li" key={batch.id}>
+                      <button
+                        type="button"
+                        disabled={use.isPending}
+                        aria-label={intl.formatMessage(messages.useBatch, { source, files, when })}
+                        className="grid w-full gap-0.5 rounded-md px-2 py-1.5 text-start text-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
+                        onClick={() => use.mutate(batch.id)}
+                      >
+                        <Row
+                          tagName="span"
+                          spacing="0.75u"
+                          alignY="center"
+                          width="auto"
+                          minWidth="0"
+                        >
+                          <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
+                            {source}
+                          </Text>
+                          <Row
+                            tagName="span"
+                            spacing="0.5u"
+                            alignY="center"
+                            textSize="xsmall"
+                            textTone="subtle"
+                            width="auto"
+                            minWidth="0"
+                          >
+                            <GitBranchIcon className="size-3.5 shrink-0" aria-hidden />
+                            <Text tagName="span" lineClamp={1} size="inherit">
+                              {batch.branch}
+                            </Text>
+                            {batch.commit ? (
+                              <Text tagName="span" font="mono" size="inherit">
+                                {batch.commit.slice(0, SHORT_COMMIT_LENGTH)}
+                              </Text>
+                            ) : null}
+                          </Row>
+                        </Row>
+                        <Text tagName="span" size="xsmall" tone="subtle">
+                          {files} · {when}
+                        </Text>
+                      </button>
+                    </Box>
+                  );
+                })}
+              </List>
+            </ScrollArea>
           )}
           {use.isError ? (
-            <p className="text-sm text-destructive" role="alert">
+            <Text size="small" tone="critical" role="alert">
               <FormattedMessage {...messages.useFailed} />
-            </p>
+            </Text>
           ) : null}
-        </div>
+        </Box>
       ) : null}
-    </div>
+    </Box>
   );
 }

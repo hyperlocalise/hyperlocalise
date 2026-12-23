@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import { useState, type ComponentType } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import {
   ArrowRightIcon,
   ArrowsClockwiseIcon,
@@ -30,6 +30,7 @@ import {
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -38,9 +39,9 @@ import { Text, Title } from "@/components/ui/typography";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
+import { RelativeTime } from "@/components/ui/relative-time";
 
-import { formatRelativeTimestamp } from "../../../_components/workspace-files-shared";
-import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/jobs-page-view";
+import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 import type { ProjectListRow } from "../../_components/project-list";
 
 import { jobTitle } from "./project-overview-focus";
@@ -125,7 +126,6 @@ function ActivityRow({
   title,
   subtitle,
   trailing,
-  trailingTitle,
   highlighted,
   onHighlightEnd,
 }: {
@@ -133,8 +133,7 @@ function ActivityRow({
   tone: ActivityTone;
   title: string;
   subtitle: string | null;
-  trailing: string | null;
-  trailingTitle?: string;
+  trailing: ReactNode;
   highlighted?: boolean;
   onHighlightEnd?: () => void;
 }) {
@@ -143,7 +142,7 @@ function ActivityRow({
       <Link
         href={href}
         className={cn(
-          "group -mx-2 flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none",
+          "group -mx-2 flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-accent-muted focus-visible:bg-accent-muted focus-visible:outline-none",
           highlighted && "animate-suggestion-flash motion-reduce:animate-none",
         )}
         onAnimationEnd={(event) => {
@@ -151,7 +150,7 @@ function ActivityRow({
         }}
       >
         <ActivityIcon tone={tone} />
-        <span className="flex min-w-0 flex-1 flex-col">
+        <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
           <Text tagName="span" size="small" weight="medium" lineClamp={1} title={title}>
             {title}
           </Text>
@@ -160,15 +159,15 @@ function ActivityRow({
               {subtitle}
             </Text>
           ) : null}
-        </span>
+        </Box>
         {trailing ? (
           <Text
             tagName="span"
             size="xsmall"
             tone="subtle"
             numeric="tabular"
-            className="shrink-0 whitespace-nowrap"
-            title={trailingTitle}
+            flexSize="fixed"
+            className="whitespace-nowrap"
           >
             {trailing}
           </Text>
@@ -218,18 +217,14 @@ function ActivityList({
 
   return (
     <Rows spacing="1u">
-      <ul className="flex flex-col">
+      <List spacing="0">
         {project.lastSyncedAt ? (
           <ActivityRow
             href={settingsHref}
             tone={{ Icon: ArrowsClockwiseIcon, className: "bg-muted text-muted-foreground" }}
             title={intl.formatMessage(messages.activitySynced)}
             subtitle={providerLabel}
-            trailing={formatRelativeTimestamp(project.lastSyncedAt, intl)}
-            trailingTitle={intl.formatDate(project.lastSyncedAt, {
-              dateStyle: "medium",
-              timeStyle: "short",
-            })}
+            trailing={<RelativeTime value={project.lastSyncedAt} />}
           />
         ) : null}
         {items.map((item) => {
@@ -254,17 +249,13 @@ function ActivityList({
               tone={activityTone(item.kind)}
               title={jobTitle(job, intl)}
               subtitle={[statusLabel(item.kind, intl), locales].filter(Boolean).join(" · ")}
-              trailing={formatRelativeTimestamp(job.updatedAt, intl)}
-              trailingTitle={intl.formatDate(job.updatedAt, {
-                dateStyle: "medium",
-                timeStyle: "short",
-              })}
+              trailing={<RelativeTime value={job.updatedAt} />}
               highlighted={highlightedJobIds?.has(job.id)}
               onHighlightEnd={() => onHighlightEnd?.(job.id)}
             />
           );
         })}
-      </ul>
+      </List>
       {!hasJobs ? (
         <Rows spacing="0.5u">
           <Text size="small" weight="medium">
@@ -339,7 +330,7 @@ export function ProjectOverviewMobileActivity(props: ProjectOverviewActivityProp
         className="flex w-full items-center gap-3 rounded-xl border border-border px-3 py-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ActivityIcon tone={{ Icon: ClockIcon, className: "bg-muted text-muted-foreground" }} />
-        <span className="flex min-w-0 flex-1 flex-col">
+        <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
           <Text tagName="span" weight="medium">
             {title}
           </Text>
@@ -349,18 +340,18 @@ export function ProjectOverviewMobileActivity(props: ProjectOverviewActivityProp
                 {...messages.activityLatest}
                 values={{
                   name: jobTitle(latest, intl),
-                  when: formatRelativeTimestamp(latest.updatedAt, intl),
+                  when: <RelativeTime value={latest.updatedAt} />,
                 }}
               />
             ) : (
               <FormattedMessage {...pageMessages.triageEmptyTitle} />
             )}
           </Text>
-        </span>
+        </Box>
         <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>
       <Sheet side="bottom" open={open} onOpenChange={setOpen}>
-        <SheetContent className="max-h-[85dvh] overflow-y-auto rounded-t-2xl">
+        <SheetContent scroll="content">
           <SheetHeader>
             <SheetTitle>{title}</SheetTitle>
           </SheetHeader>

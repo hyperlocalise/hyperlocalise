@@ -12,6 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useRef, useState } from "react";
 import {
   BrowsersIcon,
@@ -20,22 +23,11 @@ import {
   FilmStripIcon,
   ImageBrokenIcon,
   LinkSimpleIcon,
-  MagnifyingGlassIcon,
   UploadSimpleIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { FormattedDate, FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -45,7 +37,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
@@ -71,6 +62,7 @@ import type {
 } from "@/lib/visual-context/project-captures.types";
 import { formatVideoTime } from "@/lib/visual-context/video-captions";
 import { List, ListItem } from "@/components/ui/list";
+import { SearchField } from "@/components/ui/search-field";
 
 import { projectCapturesSectionMessages as messages } from "./project-captures-section.messages";
 
@@ -192,16 +184,13 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
         </Rows>
         <Row spacing="1u" alignY="center" width="auto">
           {captures.length > 0 || search ? (
-            <div className="relative">
-              <MagnifyingGlassIcon className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                className="w-56 ps-8"
-                value={search}
-                onChange={(event) => onSearchChange(event.target.value)}
-                placeholder={intl.formatMessage(messages.searchPlaceholder)}
-                aria-label={intl.formatMessage(messages.searchPlaceholder)}
-              />
-            </div>
+            <SearchField
+              width="medium"
+              value={search}
+              onValueChange={onSearchChange}
+              label={intl.formatMessage(messages.searchPlaceholder)}
+              placeholder={intl.formatMessage(messages.searchPlaceholder)}
+            />
           ) : null}
           {canManage ? (
             <Button variant="outline" onClick={() => pickFiles()}>
@@ -231,13 +220,11 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
       {uploads.length > 0 ? <UploadQueue uploads={uploads} onClear={onClearUploads} /> : null}
 
       {isError ? (
-        <div className="flex items-center gap-3 rounded-lg border bg-muted px-3 py-2.5 text-sm">
-          <WarningCircleIcon className="size-4 text-destructive" />
-          <FormattedMessage {...messages.loadFailed} />
-          <Button size="sm" variant="outline" className="ms-auto" onClick={onRetry}>
-            <FormattedMessage {...messages.retry} />
-          </Button>
-        </div>
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.loadFailed} />}
+          onRetry={onRetry}
+        />
       ) : isLoading ? (
         <div className={CAPTURE_GRID}>
           {Array.from({ length: SKELETON_CARDS }, (_, index) => (
@@ -245,14 +232,16 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
           ))}
         </div>
       ) : isEmpty ? (
-        <div className="rounded-xl border border-dashed bg-muted/40 px-4 py-5 text-sm">
-          <Text weight="medium" size="inherit">
-            <FormattedMessage {...messages.emptyTitle} />
-          </Text>
-          <p className="mt-1 text-muted-foreground">
-            <FormattedMessage {...messages.emptyDescription} />
-          </p>
-        </div>
+        <Empty size="compact" frame="dashed">
+          <EmptyHeader>
+            <EmptyTitle>
+              <FormattedMessage {...messages.emptyTitle} />
+            </EmptyTitle>
+            <EmptyDescription>
+              <FormattedMessage {...messages.emptyDescription} />
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         <>
           <div className={CAPTURE_GRID}>
@@ -276,47 +265,32 @@ export function ProjectCapturesSectionView(props: ProjectCapturesSectionViewProp
         </>
       )}
 
-      <AlertDialog
+      <ConfirmDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.deleteTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleteTarget ? (
-                <FormattedMessage
-                  {...messages.deleteDescription}
-                  values={{
-                    name: deleteTarget.title?.trim() || deleteTarget.screenId,
-                    viewport: captureViewportLabel(deleteTarget),
-                  }}
-                />
-              ) : null}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              disabled={isDeleting}
-              onClick={async () => {
-                if (!deleteTarget) return;
-                if (await onDelete(deleteTarget)) setDeleteTarget(null);
+        title={<FormattedMessage {...messages.deleteTitle} />}
+        description={
+          deleteTarget ? (
+            <FormattedMessage
+              {...messages.deleteDescription}
+              values={{
+                name: deleteTarget.title?.trim() || deleteTarget.screenId,
+                viewport: captureViewportLabel(deleteTarget),
               }}
-            >
-              {isDeleting ? <Spinner /> : null}
-              <FormattedMessage {...messages.deleteConfirm} />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+            />
+          ) : null
+        }
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.deleteConfirm} />}
+        destructive
+        pending={isDeleting}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          if (await onDelete(deleteTarget)) setDeleteTarget(null);
+        }}
+      />
     </Rows>
   );
 }
@@ -364,7 +338,6 @@ function CaptureGroupCard({
       <div className="relative flex aspect-video items-center justify-center overflow-hidden border-b bg-muted">
         {latest?.thumbnailUrl ? (
           // Signed object-storage URL; next/image cannot optimize it.
-          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={latest.thumbnailUrl}
             alt=""
@@ -372,10 +345,10 @@ function CaptureGroupCard({
             loading="lazy"
           />
         ) : (
-          <div className="flex flex-col items-center gap-1 text-xs text-muted-foreground">
+          <Rows spacing="0.5u" alignX="center" textSize="xsmall" textTone="subtle">
             <ImageBrokenIcon className="size-6" />
             <FormattedMessage {...messages.thumbnailMissing} />
-          </div>
+          </Rows>
         )}
         <div className="absolute start-2 top-2 flex gap-1">
           <Badge variant="outline" className="bg-card/90 backdrop-blur">
@@ -497,7 +470,7 @@ function CaptureGroupCard({
             size="sm"
             variant="outline"
             align="start"
-            className="border-warning-border bg-warning-muted text-warning hover:bg-warning/20"
+            className="border-warning-border bg-warning-muted text-warning hover:bg-warning-muted-hover"
             onClick={() => onOpenBindings(capture)}
           >
             <WarningCircleIcon />
@@ -641,7 +614,16 @@ function UploadQueue({
                 ) : row.status === "failed" ? (
                   <WarningCircleIcon className="size-4 text-destructive" />
                 ) : null}
-                <span className="min-w-0 flex-1 truncate font-mono text-xs">{row.name}</span>
+                <Text
+                  tagName="span"
+                  minWidth="0"
+                  flexSize="grow"
+                  lineClamp={1}
+                  font="mono"
+                  size="xsmall"
+                >
+                  {row.name}
+                </Text>
                 <span
                   className={cn(
                     "text-xs text-muted-foreground",

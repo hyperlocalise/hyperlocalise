@@ -18,6 +18,8 @@ import { useInfiniteQuery, useMutation, useQueryClient } from "@tanstack/react-q
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
 import { readableEnumLabel } from "@/components/glossary/glossary-term-property-pickers";
 import { LocaleName } from "@/components/locale-name/locale-name";
 import { Button } from "@/components/ui/button";
@@ -43,11 +45,10 @@ import type {
 } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 import { usageStatusMessages } from "./glossary-concept-status-table";
 import { GlossaryPersonAvatar } from "./glossary-history-visuals";
-import { GlossaryLoadError } from "./glossary-load-error";
 import { GlossaryProposalRejectPopover } from "./glossary-proposal-reject-popover";
 import { glossaryProposalsMessages as messages } from "./glossary-proposals.messages";
 import { invalidateGlossaryContents } from "./invalidate-glossary";
@@ -150,24 +151,26 @@ export function GlossaryProposalsTab({
   }
   if (proposalsQuery.isError) {
     return (
-      <GlossaryLoadError
-        title={messages.loadFailed}
-        error={proposalsQuery.error}
+      <LoadError
+        title={<FormattedMessage {...messages.loadFailed} />}
+        description={proposalsQuery.error?.message}
         onRetry={() => void proposalsQuery.refetch()}
-        isRetrying={proposalsQuery.isFetching}
+        retrying={proposalsQuery.isFetching}
       />
     );
   }
   if (proposals.length === 0) {
     return (
-      <div className="rounded-lg border border-dashed border-border px-5 py-10 text-center">
-        <Text weight="medium">
-          <FormattedMessage {...messages.emptyTitle} />
-        </Text>
-        <Text size="small" tone="subtle">
-          <FormattedMessage {...messages.emptyDescription} />
-        </Text>
-      </div>
+      <Empty size="compact" frame="dashed">
+        <EmptyHeader>
+          <EmptyTitle>
+            <FormattedMessage {...messages.emptyTitle} />
+          </EmptyTitle>
+          <EmptyDescription>
+            <FormattedMessage {...messages.emptyDescription} />
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     );
   }
 
@@ -221,9 +224,7 @@ export function GlossaryProposalsTab({
             {canReview ? (
               <TableHead width="icon">
                 <Checkbox
-                  className="flex"
-                  checked={allSelected}
-                  indeterminate={selected.length > 0 && !allSelected}
+                  checked={allSelected || (selected.length > 0 && "indeterminate")}
                   onCheckedChange={() =>
                     setSelectedIds(
                       allSelected ? new Set() : new Set(proposals.map(({ termId }) => termId)),
@@ -248,13 +249,11 @@ export function GlossaryProposalsTab({
           {proposals.map((proposal) => {
             const isSelected = selectedIds.has(proposal.termId);
             const name = proposal.proposedBy?.displayName ?? intl.formatMessage(messages.someone);
-            const time = formatRelativeTimestamp(proposal.createdAt, intl);
             return (
               <TableRow key={proposal.termId} selected={isSelected} alignY="top">
                 {canReview ? (
                   <TableCell>
                     <Checkbox
-                      className="flex"
                       checked={isSelected}
                       onCheckedChange={() => toggle(proposal.termId)}
                       aria-label={intl.formatMessage(messages.selectTerm, {
@@ -285,16 +284,19 @@ export function GlossaryProposalsTab({
                   />
                 </TableCell>
                 <TableCell>
-                  <span className="flex items-center gap-2 text-muted-foreground">
+                  <Row tagName="span" spacing="1u" alignY="center" textTone="subtle" width="auto">
                     <GlossaryPersonAvatar
                       name={name}
                       userId={proposal.proposedBy?.userId}
                       avatarUrl={proposal.proposedBy?.avatarUrl}
                     />
-                    <span title={intl.formatDate(proposal.createdAt, { dateStyle: "long" })}>
-                      <FormattedMessage {...messages.meta} values={{ name, time }} />
+                    <span>
+                      <FormattedMessage
+                        {...messages.meta}
+                        values={{ name, time: <RelativeTime value={proposal.createdAt} /> }}
+                      />
                     </span>
-                  </span>
+                  </Row>
                 </TableCell>
                 {canReview ? (
                   <TableCell>

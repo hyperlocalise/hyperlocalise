@@ -112,7 +112,7 @@ export function changeTrend(change: ReportChange): ReportTrend | undefined {
   return change.value > 0 ? "up" : change.value < 0 ? "down" : "flat";
 }
 
-/** A stat card's change against the previous period: its text and which way it went. */
+/** A figure's change against the previous period: its text and which way it went. */
 export function statCardChange(
   intl: IntlShape,
   change: ReportChange,

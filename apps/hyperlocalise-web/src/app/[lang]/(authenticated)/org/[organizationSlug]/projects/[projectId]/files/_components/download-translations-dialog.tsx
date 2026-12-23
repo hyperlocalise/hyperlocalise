@@ -16,6 +16,8 @@ import { useEffect, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Rows } from "@/components/ui/layout/rows";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text } from "@/components/ui/typography";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
@@ -27,7 +29,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
 import { readApiResponseError } from "@/lib/api-error";
 import { cn } from "@/lib/primitives/cn";
 import {
@@ -319,33 +320,43 @@ export function DownloadTranslationsDialog({
           </Text>
         ) : (
           <div className="space-y-4">
-            <div className="space-y-2">
+            <Rows spacing="1u">
               <Text size="small" weight="medium" tone="content">
                 <FormattedMessage {...messages.sourceFilesLabel} />
               </Text>
-              <div className="max-h-48 space-y-2 overflow-y-auto pe-1">
-                {sourcePaths.map((sourcePath) => {
-                  const checked = selectedSourcePaths.includes(sourcePath);
-                  return (
-                    <label
-                      key={sourcePath}
-                      className={cn(
-                        "flex cursor-pointer items-start gap-2 rounded-md border border-border px-3 py-2 text-sm",
-                        checked && "border-primary bg-muted/40",
-                      )}
-                    >
-                      <input
-                        type="checkbox"
-                        className="mt-0.5 size-4 shrink-0 border border-input accent-primary"
-                        checked={checked}
-                        onChange={() => toggleSourcePath(sourcePath)}
-                      />
-                      <span className="min-w-0 font-mono text-xs break-all">{sourcePath}</span>
-                    </label>
-                  );
-                })}
-              </div>
-            </div>
+              <ScrollArea overscroll="contain" className="max-h-48">
+                <div className="space-y-2 pe-1">
+                  {sourcePaths.map((sourcePath) => {
+                    const checked = selectedSourcePaths.includes(sourcePath);
+                    return (
+                      <label
+                        key={sourcePath}
+                        className={cn(
+                          "flex cursor-pointer items-start gap-2 rounded-md border border-border px-3 py-2 text-sm",
+                          checked && "border-primary bg-muted/40",
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          className="mt-0.5 size-4 shrink-0 border border-input accent-primary"
+                          checked={checked}
+                          onChange={() => toggleSourcePath(sourcePath)}
+                        />
+                        <Text
+                          tagName="span"
+                          minWidth="0"
+                          font="mono"
+                          size="xsmall"
+                          breakBehavior="all"
+                        >
+                          {sourcePath}
+                        </Text>
+                      </label>
+                    );
+                  })}
+                </div>
+              </ScrollArea>
+            </Rows>
 
             <RadioGroup
               label={<FormattedMessage {...messages.targetLocaleLabel} />}
@@ -403,12 +414,13 @@ export function DownloadTranslationsDialog({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             <FormattedMessage {...messages.cancel} />
           </Button>
-          <Button type="button" disabled={!canDownload || isDownloading} onClick={handleDownload}>
-            {isDownloading ? (
-              <Spinner className="size-4" data-icon="inline-start" />
-            ) : (
-              <DownloadSimpleIcon data-icon="inline-start" />
-            )}
+          <Button
+            type="button"
+            pending={isDownloading}
+            disabled={!canDownload}
+            onClick={handleDownload}
+          >
+            <DownloadSimpleIcon data-icon="inline-start" />
             <FormattedMessage {...messages.download} />
           </Button>
         </DialogFooter>

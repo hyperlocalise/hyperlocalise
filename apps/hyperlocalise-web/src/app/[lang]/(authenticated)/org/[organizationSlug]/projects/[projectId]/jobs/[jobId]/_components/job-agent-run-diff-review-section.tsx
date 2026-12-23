@@ -13,14 +13,13 @@
  * Version 2.0 or later.
  */
 import { useEffect, useMemo, useState } from "react";
-import { XIcon, CheckCircleIcon, MagnifyingGlassIcon, CheckIcon } from "@phosphor-icons/react";
+import { XIcon, CheckCircleIcon, CheckIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import {
@@ -41,6 +40,7 @@ import type {
 import { cn } from "@/lib/primitives/cn";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
 import { List, ListItem } from "@/components/ui/list";
+import { SearchField } from "@/components/ui/search-field";
 
 import { toneClass, type Tone } from "../../../../../_components/workspace-resource-shared";
 
@@ -125,7 +125,7 @@ function ProposalDiffRow({
           <label className="mt-0.5 flex cursor-pointer items-center gap-2">
             <input
               type="checkbox"
-              className="size-4 rounded border-input accent-foreground"
+              className="size-4 rounded-sm border-input accent-foreground"
               checked={selected}
               disabled={disabled}
               onChange={(event) => onToggle(item.itemId, event.currentTarget.checked)}
@@ -161,22 +161,38 @@ function ProposalDiffRow({
             <GlossaryMatchBadges matches={item.glossaryMatchesUsed ?? []} />
             <TranslationMemoryMatchBadges matches={item.translationMemoryMatchesUsed ?? []} />
             <div className="grid gap-3 lg:grid-cols-3">
-              <div className="space-y-1 rounded-md border border-border bg-muted p-3">
+              <Box
+                borderRadius="standard"
+                border="standard"
+                background="muted"
+                padding="1.5u"
+                display="flex"
+                flexDirection="column"
+                spacing="0.5u"
+              >
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   <FormattedMessage {...messages.source} />
                 </p>
                 <p className="text-sm whitespace-pre-wrap text-subtle-foreground">
                   {item.sourceText}
                 </p>
-              </div>
-              <div className="space-y-1 rounded-md border border-border bg-muted p-3">
+              </Box>
+              <Box
+                borderRadius="standard"
+                border="standard"
+                background="muted"
+                padding="1.5u"
+                display="flex"
+                flexDirection="column"
+                spacing="0.5u"
+              >
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   <FormattedMessage {...messages.currentProviderTarget} />
                 </p>
                 <p className="text-sm whitespace-pre-wrap text-subtle-foreground">
                   {item.from || intl.formatMessage(messages.emptyValue)}
                 </p>
-              </div>
+              </Box>
               <div className="space-y-1 rounded-md border border-destructive-border bg-destructive-muted p-3">
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   <FormattedMessage {...messages.agentProposal} />
@@ -441,13 +457,12 @@ export function JobAgentRunDiffReviewSection({
       ) : null}
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <div className="relative min-w-[12rem] flex-1">
-          <MagnifyingGlassIcon className="pointer-events-none absolute top-2.5 start-2.5 size-4 text-muted-foreground" />
-          <Input
+        <div className="min-w-[12rem] flex-1">
+          <SearchField
             value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
+            onValueChange={setSearch}
+            label={intl.formatMessage(messages.searchPlaceholder)}
             placeholder={intl.formatMessage(messages.searchPlaceholder)}
-            className="ps-9"
           />
         </div>
         <Select value={localeFilter} onValueChange={(value) => setLocaleFilter(value ?? "all")}>
@@ -558,7 +573,7 @@ export function JobAgentRunDiffReviewSection({
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
-            className="size-4 rounded border-input accent-foreground"
+            className="size-4 rounded-sm border-input accent-foreground"
             checked={
               pagination.pageItems.length > 0 &&
               pagination.pageItems.every((item) => selectedItemIds.has(item.itemId))

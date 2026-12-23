@@ -19,6 +19,7 @@ import {
   CreditCardIcon,
   GlobeIcon,
   KeyIcon,
+  KeyboardIcon,
   SignOutIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react";
@@ -33,8 +34,17 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
+import { Shortcut } from "@/components/ui/shortcuts/shortcut";
+import { shortcutStore } from "@/components/ui/shortcuts/shortcut-store";
+import { HELP_SHORTCUT } from "@/components/ui/shortcuts/shortcuts-dialog";
+import { shortcutsMessages } from "@/components/ui/shortcuts/shortcuts.messages";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { LocaleDialog } from "@/components/locale-toggle/locale-dialog";
 import { localeDialogMessages } from "@/components/locale-toggle/locale-dialog.messages";
@@ -90,16 +100,16 @@ export function NavUser({
                     shape="pill"
                     className="p-0 data-open:bg-accent"
                   >
-                    <Avatar className="size-7 rounded-full">
+                    <Avatar size="md">
                       <AvatarImage src={user.avatar} alt={user.name} />
-                      <AvatarFallback className="rounded-full text-xs">{initials}</AvatarFallback>
+                      <AvatarFallback>{initials}</AvatarFallback>
                     </Avatar>
-                    <span className="sr-only">
+                    <VisuallyHidden>
                       <FormattedMessage
                         {...navUserMessages.openAccountMenu}
                         values={{ name: user.name }}
                       />
-                    </span>
+                    </VisuallyHidden>
                   </Button>
                 }
               />
@@ -117,31 +127,58 @@ export function NavUser({
         >
           <DropdownMenuGroup>
             <DropdownMenuLabel className="p-0 font-normal">
-              <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                <Avatar className="size-8 rounded-full">
+              <Box
+                display="flex"
+                alignY="center"
+                spacing="1u"
+                paddingX="0.5u"
+                paddingY="0.75u"
+                textAlign="start"
+                textSize="small"
+              >
+                <Avatar>
                   <AvatarImage src={user.avatar} alt={user.name} />
-                  <AvatarFallback className="rounded-full">{initials}</AvatarFallback>
+                  <AvatarFallback>{initials}</AvatarFallback>
                 </Avatar>
-                <div className="grid min-w-0 flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-medium">{user.name}</span>
-                  <span className="truncate text-xs text-muted-foreground">{user.email}</span>
+                <div className="grid min-w-0 flex-1 text-start text-sm leading-tight">
+                  <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
+                    {user.name}
+                  </Text>
+                  <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
+                    {user.email}
+                  </Text>
                 </div>
-              </div>
+              </Box>
             </DropdownMenuLabel>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
           <ThemeToggle variant="segmented" />
           <DropdownMenuItem onClick={() => setLanguageDialogOpen(true)}>
             <GlobeIcon className="size-4" />
-            <span className="flex-1">
+            <Box tagName="span" flexSize="grow">
               <FormattedMessage {...localeDialogMessages.menuItem} />
-            </span>
-            <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+            </Box>
+            <Row
+              tagName="span"
+              spacing="0.75u"
+              alignY="center"
+              textSize="xsmall"
+              textTone="subtle"
+              width="auto"
+              minWidth="0"
+            >
               <span aria-hidden="true">{getAppLocaleFlagEmoji(activeLocale)}</span>
-              <span className="truncate" lang={activeLocale}>
+              <Text tagName="span" lineClamp={1} size="inherit" lang={activeLocale}>
                 {getNativeLocaleDisplayName(activeLocale)}
-              </span>
-            </span>
+              </Text>
+            </Row>
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => shortcutStore.setHelpOpen(true)}>
+            <KeyboardIcon className="size-4" />
+            <FormattedMessage {...shortcutsMessages.title} />
+            <DropdownMenuShortcut>
+              <Shortcut keys={HELP_SHORTCUT} />
+            </DropdownMenuShortcut>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>

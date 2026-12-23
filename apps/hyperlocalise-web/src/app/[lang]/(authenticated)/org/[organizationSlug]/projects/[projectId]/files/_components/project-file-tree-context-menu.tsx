@@ -34,11 +34,11 @@ import {
   PaperPlaneRightIcon,
   PencilSimpleIcon,
   ScissorsIcon,
-  SparkleIcon,
   TranslateIcon,
   TrashIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
@@ -120,7 +120,7 @@ export function resolveMenuStyle(
       position: "fixed",
       top: MENU_VIEWPORT_GAP_PX,
       left: MENU_VIEWPORT_GAP_PX,
-      zIndex: 50,
+      zIndex: "var(--layer-popover)",
     };
   }
 
@@ -138,7 +138,7 @@ export function resolveMenuStyle(
     position: "fixed",
     top: Math.max(MENU_VIEWPORT_GAP_PX, top),
     left,
-    zIndex: 50,
+    zIndex: "var(--layer-popover)",
     maxHeight: viewport.height - MENU_VIEWPORT_GAP_PX * 2,
   };
 }
@@ -177,7 +177,7 @@ function MenuItem({
         menuItemClassName,
         emphasized && "font-medium",
         destructive &&
-          "text-destructive hover:bg-destructive/10 hover:text-destructive focus-visible:bg-destructive/10 focus-visible:text-destructive",
+          "text-destructive hover:bg-destructive-muted hover:text-destructive focus-visible:bg-destructive-muted focus-visible:text-destructive",
       )}
       onClick={() => {
         if (!disabled) {
@@ -186,7 +186,9 @@ function MenuItem({
       }}
     >
       {icon}
-      <span className="min-w-0 flex-1 truncate">{children}</span>
+      <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+        {children}
+      </Text>
       {hint ? (
         <Text tagName="span" size="xsmall" weight="regular" tone="subtle">
           {hint}
@@ -238,7 +240,7 @@ export function ProjectFileTreeContextMenu({
     position: "fixed",
     top: 0,
     left: 0,
-    zIndex: 50,
+    zIndex: "var(--layer-popover)",
     visibility: "hidden",
   });
 
@@ -332,7 +334,7 @@ export function ProjectFileTreeContextMenu({
         >
           <MenuItem
             icon={<TranslateIcon />}
-            hint={<SparkleIcon aria-hidden />}
+            hint={<UnicornIcon aria-hidden />}
             disabled={!capabilities.canTranslateWithAgent}
             title={capabilities.translateDisabledTitle}
             onSelect={closeThen(() => fileActions.onTranslateFile?.(file))}
@@ -382,9 +384,9 @@ export function ProjectFileTreeContextMenu({
                 }}
               >
                 <GearSixIcon />
-                <span className="min-w-0 flex-1 truncate">
+                <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                   <FormattedMessage {...messages.fileSettings} />
-                </span>
+                </Text>
                 <CaretDownIcon
                   className={cn(
                     "text-muted-foreground transition-transform",

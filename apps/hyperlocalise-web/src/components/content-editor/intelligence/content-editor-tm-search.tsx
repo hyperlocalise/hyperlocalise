@@ -15,7 +15,7 @@
 import { ContentEditorTmNeedsReviewBadge } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
-import { MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -26,14 +26,14 @@ import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/c
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
+import { InputGroupButton } from "@/components/ui/input-group";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SearchField } from "@/components/ui/search-field";
 import { useIsMac } from "@/hooks/use-is-mac";
 
 import {
@@ -125,25 +125,25 @@ function SearchResultRow({
 
   return (
     <li className="space-y-2 px-3 py-3" data-testid="tm-search-result">
-      <div className="space-y-1">
+      <Rows spacing="0.5u">
         {hasTarget ? (
-          <p className="text-pretty text-sm leading-relaxed text-foreground">
+          <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="content">
             {scope === "source" ? displayTarget : highlightPhrase(displayTarget, query)}
             {badge ? <span className="ms-2 align-middle">{badge}</span> : null}
-          </p>
+          </Text>
         ) : (
           <p className="text-sm italic leading-relaxed text-subtle-foreground">
             <FormattedMessage {...messages.noTranslation} />
           </p>
         )}
-        <p className="text-pretty text-xs leading-relaxed text-subtle-foreground">
+        <Text wrapStyle="pretty" size="xsmall" lineHeight="relaxed" tone="subtlest">
           {scope === "target" ? displaySource : highlightPhrase(displaySource, query)}
-        </p>
-      </div>
-      <div className="flex items-end justify-between gap-2">
+        </Text>
+      </Rows>
+      <Row spacing="1u" alignX="spaceBetween" alignY="end">
         <div className="min-w-0 space-y-0.5 text-xs text-subtle-foreground">{meta}</div>
         {hasTarget ? (
-          <div className="flex shrink-0 items-center gap-1">
+          <Box display="flex" flexSize="fixed" alignY="center" spacing="0.5u">
             <CopyButton value={target} variant="ghost">
               <FormattedMessage {...messages.copy} />
             </CopyButton>
@@ -164,9 +164,9 @@ function SearchResultRow({
                 <FormattedMessage {...messages.insert} />
               </Button>
             ) : null}
-          </div>
+          </Box>
         ) : null}
-      </div>
+      </Row>
     </li>
   );
 }
@@ -185,15 +185,29 @@ function ResultGroup({
     return null;
   }
   return (
-    <section className="overflow-hidden rounded-lg border border-border" aria-label={title}>
-      <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-1.5">
+    <Box
+      tagName="section"
+      overflow="hidden"
+      borderRadius="medium"
+      border="standard"
+      aria-label={title}
+    >
+      <Box
+        display="flex"
+        alignY="center"
+        alignX="spaceBetween"
+        spacing="1u"
+        border="bottom"
+        paddingX="1.5u"
+        paddingY="0.75u"
+      >
         <h4 className="text-xs font-medium text-foreground">{title}</h4>
         <Badge variant="outline" size="sm">
           {intl.formatMessage(messages.resultCount, { count })}
         </Badge>
-      </div>
+      </Box>
       <ul className="divide-y divide-border">{children}</ul>
-    </section>
+    </Box>
   );
 }
 
@@ -228,13 +242,13 @@ function SearchResults({
             meta={
               <>
                 {entry.needsReview ? <ContentEditorTmNeedsReviewBadge className="mb-1" /> : null}
-                <p className="truncate">
+                <Text lineClamp={1} size="inherit">
                   {entry.memoryName ? `${entry.memoryName} · ` : null}
-                  <span className="font-mono">
+                  <Text tagName="span" font="mono" size="inherit">
                     {entry.sourceLocale} → {entry.targetLocale}
-                  </span>
-                </p>
-                <p className="truncate">
+                  </Text>
+                </Text>
+                <Text lineClamp={1} size="inherit">
                   {entry.modifiedByName ? (
                     <FormattedMessage
                       {...messages.changedBy}
@@ -246,7 +260,7 @@ function SearchResults({
                       values={{ date: formatDate(entry.updatedAt) }}
                     />
                   )}
-                </p>
+                </Text>
               </>
             }
           />
@@ -272,7 +286,11 @@ function SearchResults({
                 </Badge>
               ) : null
             }
-            meta={<p className="truncate">{term.glossaryName}</p>}
+            meta={
+              <Text lineClamp={1} size="inherit">
+                {term.glossaryName}
+              </Text>
+            }
           />
         ))}
       </ResultGroup>
@@ -290,13 +308,15 @@ function SearchResults({
             onInsert={onInsert}
             meta={
               <>
-                <p className="truncate font-mono">{match.key}</p>
-                <p className="truncate">
+                <Text lineClamp={1} font="mono" size="inherit">
+                  {match.key}
+                </Text>
+                <Text lineClamp={1} size="inherit">
                   <FormattedMessage
                     {...messages.changed}
                     values={{ date: formatDate(match.updatedAt) }}
                   />
-                </p>
+                </Text>
               </>
             }
           />
@@ -435,28 +455,28 @@ function ContentEditorTmSearchForm({
   return (
     <div className="space-y-3">
       <form className="space-y-2" onSubmit={handleSubmit} role="search">
-        <InputGroup>
-          <InputGroupAddon>
-            <MagnifyingGlassIcon className="size-3.5" />
-          </InputGroupAddon>
-          <InputGroupInput
-            ref={inputRef}
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={placeholder}
-            aria-label={intl.formatMessage(messages.inputLabel)}
-            data-content-editor-tm-search="true"
-            maxLength={500}
-          />
-          <InputGroupAddon align="inline-end">
+        <SearchField
+          ref={inputRef}
+          value={query}
+          onValueChange={setQuery}
+          placeholder={placeholder}
+          label={intl.formatMessage(messages.inputLabel)}
+          data-content-editor-tm-search="true"
+          maxLength={500}
+          action={
             <InputGroupButton type="submit" disabled={!query.trim()}>
               <FormattedMessage {...messages.search} />
             </InputGroupButton>
-          </InputGroupAddon>
-        </InputGroup>
+          }
+        />
         {panel ? null : (
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <Row
+            spacing="1u"
+            alignX="spaceBetween"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+          >
             <ToggleGroup<ContentEditorDetailsSearchFilter>
               size="xs"
               value={[filter]}
@@ -475,25 +495,32 @@ function ContentEditorTmSearchForm({
               ))}
             </ToggleGroup>
             {action}
-          </div>
+          </Row>
         )}
       </form>
 
       {state.status === "loading" ? (
-        <p className="flex items-center gap-2 text-xs text-subtle-foreground" role="status">
-          <Spinner className="size-3.5" />
+        <Row
+          tagName="p"
+          spacing="1u"
+          alignY="center"
+          textSize="xsmall"
+          textTone="subtlest"
+          role="status"
+        >
+          <Spinner size="sm" />
           <FormattedMessage {...messages.searching} />
-        </p>
+        </Row>
       ) : null}
       {state.status === "error" ? (
-        <p className="text-xs text-destructive" role="alert">
+        <Text size="xsmall" tone="critical" role="alert">
           <FormattedMessage {...messages.failed} />
-        </p>
+        </Text>
       ) : null}
       {visibleResults && state.status === "done" && countResults(visibleResults) === 0 ? (
-        <p className="text-xs text-subtle-foreground" role="status">
+        <Text size="xsmall" tone="subtlest" role="status">
           <FormattedMessage {...messages.noResults} values={{ query: state.query }} />
-        </p>
+        </Text>
       ) : null}
       {visibleResults && state.status === "done" && countResults(visibleResults) > 0 ? (
         <SearchResults

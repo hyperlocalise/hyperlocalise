@@ -13,7 +13,34 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { defaultModelByProvider } from "./catalog";
-import { defaultChoice, readPreferences, validChoiceOr } from "./model-preferences";
+import {
+  defaultChoice,
+  modelChoiceSchema,
+  readPreferences,
+  validChoiceOr,
+} from "./model-preferences";
+
+const lara = { source: "managed", provider: "lara", id: "lara" } as const;
+
+describe("machine translation choice", () => {
+  it("accepts managed Lara and nothing else about it", () => {
+    expect(modelChoiceSchema.parse(lara)).toEqual(lara);
+    expect(modelChoiceSchema.safeParse({ ...lara, source: "byok" }).success).toBe(false);
+    expect(modelChoiceSchema.safeParse({ ...lara, id: "gpt-6-luna" }).success).toBe(false);
+    expect(modelChoiceSchema.safeParse({ ...lara, provider: "openai" }).success).toBe(false);
+  });
+
+  it("is read back for translation only", () => {
+    expect(
+      readPreferences({ translation: lara, ask: lara, coding: lara, proofreading: lara }),
+    ).toEqual({
+      translation: lara,
+      ask: defaultChoice,
+      coding: defaultChoice,
+      proofreading: defaultChoice,
+    });
+  });
+});
 
 describe("readPreferences", () => {
   it("keeps choices that still validate", () => {

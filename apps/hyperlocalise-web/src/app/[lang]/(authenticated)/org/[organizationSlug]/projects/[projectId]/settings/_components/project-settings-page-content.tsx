@@ -30,9 +30,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { TypographyP } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
@@ -178,7 +178,7 @@ function DetailRow({ label, value }: { label: string; value: string | null }) {
   const intl = useIntl();
 
   return (
-    <Box minWidth="0">
+    <Rows spacing="0.5u" minWidth="0">
       <TypographyP
         className="tracking-[0.08em]"
         size="xsmall"
@@ -188,10 +188,10 @@ function DetailRow({ label, value }: { label: string; value: string | null }) {
       >
         {label}
       </TypographyP>
-      <TypographyP className="mt-1" lineClamp={1} size="small" tone="subtlest">
+      <TypographyP lineClamp={1} size="small" tone="subtlest">
         {value ?? intl.formatMessage(projectSettingsPageContentMessages.emptyValue)}
       </TypographyP>
-    </Box>
+    </Rows>
   );
 }
 
@@ -206,19 +206,24 @@ function ProjectSettingsSectionSave({
 }) {
   return (
     <Box display="flex" alignX="end" border="top" paddingTop="2u">
-      <Button type="submit" size="sm" disabled={disabled || isSaving} aria-label={ariaLabel}>
-        {isSaving ? <Spinner /> : <FloppyDiskIcon className="size-4" />}
-        {isSaving ? (
-          <FormattedMessage {...projectSettingsPageContentMessages.saving} />
-        ) : (
-          <FormattedMessage {...projectSettingsPageContentMessages.saveSettings} />
-        )}
+      <Button
+        type="submit"
+        size="sm"
+        pending={isSaving}
+        pendingLabel={<FormattedMessage {...projectSettingsPageContentMessages.saving} />}
+        disabled={disabled}
+        aria-label={ariaLabel}
+      >
+        <FloppyDiskIcon className="size-4" data-icon="inline-start" />
+        <FormattedMessage {...projectSettingsPageContentMessages.saveSettings} />
       </Button>
     </Box>
   );
 }
 
 function ProjectSourceDetails({ project }: { project: ProjectListRow }) {
+  const intl = useIntl();
+
   if (project.source === "native") {
     return null;
   }
@@ -241,8 +246,18 @@ function ProjectSourceDetails({ project }: { project: ProjectListRow }) {
         }
       />
       <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <DetailRow label="External project ID" value={project.externalProjectId} />
-        <DetailRow label="Status" value={project.isActive ? "Active" : "Inactive"} />
+        <DetailRow
+          label={intl.formatMessage(projectSettingsPageContentMessages.externalProjectId)}
+          value={project.externalProjectId}
+        />
+        <DetailRow
+          label={intl.formatMessage(projectSettingsPageContentMessages.providerProjectStatus)}
+          value={intl.formatMessage(
+            project.isActive
+              ? projectSettingsPageContentMessages.providerProjectActive
+              : projectSettingsPageContentMessages.providerProjectInactive,
+          )}
+        />
       </div>
       {providerUrl ? (
         <Button
@@ -250,7 +265,6 @@ function ProjectSourceDetails({ project }: { project: ProjectListRow }) {
           variant="outline"
           size="sm"
           className="mt-4"
-          nativeButton={false}
           render={<a href={providerUrl} target="_blank" rel="noopener noreferrer" />}
         >
           <FormattedMessage {...projectSettingsPageContentMessages.openInProvider} />
@@ -710,7 +724,7 @@ export function ProjectSettingsPageContent({
                     />
                   }
                 />
-                <Field className="gap-1.5" data-invalid={Boolean(errors.translationContext)}>
+                <Field className="gap-1.5" invalid={Boolean(errors.translationContext)}>
                   <MarkdownEditor
                     id="translation-context"
                     value={values.translationContext}
@@ -816,9 +830,16 @@ export function ProjectSettingsPageContent({
                   </>
                 ) : (
                   <div className="grid gap-4 md:grid-cols-2">
-                    <DetailRow label="Source locale" value={project.sourceLocale} />
                     <DetailRow
-                      label="Target locales"
+                      label={intl.formatMessage(
+                        projectSettingsPageContentMessages.sourceLocaleDetail,
+                      )}
+                      value={project.sourceLocale}
+                    />
+                    <DetailRow
+                      label={intl.formatMessage(
+                        projectSettingsPageContentMessages.targetLocalesDetail,
+                      )}
                       value={
                         project.targetLocales?.length > 0 ? project.targetLocales.join(", ") : null
                       }

@@ -27,6 +27,8 @@ import {
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import type { AiFeaturesAccessStatus } from "@/lib/billing/use-ai-features-access";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import { automationAssistantPromptMessages } from "./automation-assistant-prompt.messages";
 
@@ -66,12 +68,23 @@ export function AutomationAssistantPrompt({
 
   if (aiFeaturesStatus === "denied") {
     return (
-      <div className="flex flex-col items-start gap-3 rounded-xl border border-border bg-muted px-4 py-4 text-sm">
-        <p className="text-muted-foreground">
+      <Box
+        display="flex"
+        flexDirection="column"
+        alignY="start"
+        spacing="1.5u"
+        borderRadius="panel"
+        border="standard"
+        background="muted"
+        paddingX="2u"
+        paddingY="2u"
+        textSize="small"
+      >
+        <Text tone="subtle" size="inherit">
           <FormattedMessage {...automationAssistantPromptMessages.aiFeaturesRequired} />
-        </p>
+        </Text>
         <UpgradePlanButton organizationSlug={organizationSlug} />
-      </div>
+      </Box>
     );
   }
 
@@ -85,7 +98,7 @@ export function AutomationAssistantPrompt({
           setPrompt("");
         }
       }}
-      className="overflow-hidden rounded-xl border border-border bg-muted/30 text-foreground shadow-resting [&_[data-slot=input-group]]:h-auto [&_[data-slot=input-group]]:rounded-xl [&_[data-slot=input-group]]:border-0 [&_[data-slot=input-group]]:bg-transparent"
+      className="overflow-hidden rounded-xl border border-border bg-muted-faint text-foreground shadow-resting [&_[data-slot=input-group]]:h-auto [&_[data-slot=input-group]]:rounded-xl [&_[data-slot=input-group]]:border-0 [&_[data-slot=input-group]]:bg-transparent"
     >
       <PromptInputBody>
         <PromptInputTextarea
@@ -106,7 +119,7 @@ export function AutomationAssistantPrompt({
           size="sm"
           aria-label={submitText}
           disabled={disabled || !prompt.trim()}
-          className="shrink-0 rounded-full bg-primary-solid text-primary-foreground hover:bg-primary-solid/90"
+          className="shrink-0 rounded-full bg-primary-solid text-primary-foreground hover:bg-primary-solid-hover"
         >
           <ArrowUpIcon />
           {submitText}

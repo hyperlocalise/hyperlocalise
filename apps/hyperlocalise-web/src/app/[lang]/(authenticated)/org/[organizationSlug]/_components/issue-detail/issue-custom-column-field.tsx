@@ -130,7 +130,9 @@ export function IssueCustomColumnField({
         isLoading={membersLoading}
         disabled={disabled}
         size={variant === "sidebar" ? "ghost" : "default"}
-        triggerClassName={variant === "sidebar" ? issuePropertyControlClassName : undefined}
+        triggerClassName={
+          variant === "sidebar" ? cn(issuePropertyControlClassName, "ms-0 my-0") : undefined
+        }
         onChange={(assigneeUserId) => {
           onChange(assigneeUserId ?? "");
         }}
@@ -168,7 +170,7 @@ export function IssueCustomColumnField({
         disabled={disabled}
         placeholder={placeholder}
         rows={3}
-        className="min-h-20 border-transparent bg-transparent px-2 shadow-none hover:bg-accent focus-visible:border-ring focus-visible:bg-accent"
+        className="min-h-20 border-transparent bg-transparent px-2 shadow-none hover:bg-accent-muted focus-visible:border-ring focus-visible:bg-accent-muted"
       />
     );
   }
@@ -182,7 +184,7 @@ export function IssueCustomColumnField({
       placeholder={emptyValue}
       variant={variant === "sidebar" ? "inline" : "default"}
       className={cn(
-        variant === "sidebar" && "w-full px-2 text-start hover:bg-accent",
+        variant === "sidebar" && "w-full px-2 text-start hover:bg-accent-muted",
         variant === "main" ? "w-full" : "max-w-full",
       )}
     />

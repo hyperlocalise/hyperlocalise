@@ -28,6 +28,12 @@ import {
   WORKSPACE_AUTOMATION_KNOWLEDGE_MAX_FILES,
   type WorkspaceAutomationKnowledgeFileSummary,
 } from "@/lib/agents/workspace-automation-knowledge-constants";
+import { List } from "@/components/ui/list";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
 
@@ -152,9 +158,9 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
 
   if (!automationId) {
     return (
-      <p className="text-xs text-pretty text-muted-foreground">
+      <Text size="xsmall" wrapStyle="pretty" tone="subtle">
         <FormattedMessage {...workspaceAutomationFormMessages.knowledgeFilesSaveFirst} />
-      </p>
+      </Text>
     );
   }
 
@@ -162,7 +168,7 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
   const atLimit = files.length >= WORKSPACE_AUTOMATION_KNOWLEDGE_MAX_FILES;
 
   return (
-    <div className="flex flex-col gap-3">
+    <Rows spacing="1.5u">
       <input
         ref={inputRef}
         type="file"
@@ -177,13 +183,13 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
           }
         }}
       />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-muted-foreground">
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage
             {...workspaceAutomationFormMessages.knowledgeFilesCount}
             values={{ count: files.length, max: WORKSPACE_AUTOMATION_KNOWLEDGE_MAX_FILES }}
           />
-        </p>
+        </Text>
         <Button
           type="button"
           variant="secondary"
@@ -195,33 +201,43 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
           <UploadSimpleIcon className="size-3.5" />
           <FormattedMessage {...workspaceAutomationFormMessages.uploadKnowledgeFile} />
         </Button>
-      </div>
+      </Row>
       {filesQuery.isError ? (
-        <p className="text-xs text-destructive">
+        <Text size="xsmall" tone="critical">
           <FormattedMessage {...workspaceAutomationFormMessages.knowledgeFilesLoadError} />
-        </p>
+        </Text>
       ) : null}
       {files.length === 0 && !filesQuery.isLoading ? (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...workspaceAutomationFormMessages.knowledgeFilesEmpty} />
-        </p>
+        </Text>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <List spacing="1u">
           {files.map((file) => (
-            <li
+            <Box
+              tagName="li"
               key={file.id}
-              className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2"
+              display="flex"
+              alignY="center"
+              spacing="1u"
+              borderRadius="medium"
+              border="standard"
+              background="canvas"
+              paddingX="1.5u"
+              paddingY="1u"
             >
               <FileIcon className="size-4 shrink-0 text-muted-foreground" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs text-foreground">{file.filename}</p>
-                <p className="text-2xs text-muted-foreground">
+              <Column alignY="center">
+                <Text lineClamp={1} size="xsmall" tone="content">
+                  {file.filename}
+                </Text>
+                <Text size="xxsmall" tone="subtle">
                   {formatFileSize(intl, file.byteSize)}
                   {file.extractedCharacterCount > 0
                     ? ` · ${intl.formatMessage(workspaceAutomationFormMessages.knowledgeFileExtracted, { count: file.extractedCharacterCount })}`
                     : ` · ${intl.formatMessage(workspaceAutomationFormMessages.knowledgeFileNoText)}`}
-                </p>
-              </div>
+                </Text>
+              </Column>
               <Button
                 type="button"
                 variant="quiet"
@@ -238,10 +254,10 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
               >
                 <TrashIcon className="size-4" />
               </Button>
-            </li>
+            </Box>
           ))}
-        </ul>
+        </List>
       )}
-    </div>
+    </Rows>
   );
 }

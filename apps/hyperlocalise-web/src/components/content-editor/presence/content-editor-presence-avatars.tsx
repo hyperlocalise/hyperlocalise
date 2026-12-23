@@ -15,6 +15,7 @@ import { useIntl } from "react-intl";
 
 import { AvatarGroup, AvatarGroupCount } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { ContentEditorCommentAvatar } from "../editor/content-editor-comment-avatar";
@@ -42,11 +43,10 @@ function PresenceAvatarGroup({
           key={person.userId}
           author={person.name}
           authorUserId={person.userId}
-          className="mt-0"
         />
       ))}
       {people.length > limit ? (
-        <AvatarGroupCount className="text-[10px]">
+        <AvatarGroupCount>
           {intl.formatMessage(messages.more, { count: people.length - limit })}
         </AvatarGroupCount>
       ) : null}
@@ -114,7 +114,7 @@ export const ContentEditorPresenceRowAvatars = observer(function ContentEditorPr
   return (
     <span title={label}>
       <PresenceAvatarGroup people={people} limit={ROW_AVATARS} />
-      <span className="sr-only">{label}</span>
+      <VisuallyHidden>{label}</VisuallyHidden>
     </span>
   );
 });

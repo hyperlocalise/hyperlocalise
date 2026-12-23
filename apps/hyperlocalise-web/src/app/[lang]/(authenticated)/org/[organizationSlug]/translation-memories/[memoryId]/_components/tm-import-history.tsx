@@ -16,8 +16,11 @@ import { useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Rows } from "@/components/ui/layout/rows";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,6 +31,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import type { MemoryInterchangeAttemptStatus } from "@/lib/go-svc/go-svc-client.types";
@@ -150,122 +155,117 @@ export function TmImportHistory({
         </DialogHeader>
 
         {loading || attemptsQuery.isPending ? (
-          <div className="grid gap-3" aria-label={intl.formatMessage(messages.loading)}>
+          <Box display="grid" spacing="1.5u" aria-label={intl.formatMessage(messages.loading)}>
             {Array.from({ length: 3 }, (_, index) => (
               <Skeleton key={index} height={24} width="full" />
             ))}
-          </div>
+          </Box>
         ) : attemptsQuery.isError ? (
-          <Alert announce="urgent" variant={isUnauthorized ? "default" : "destructive"}>
-            <AlertTitle>
+          <LoadError
+            title={
               <FormattedMessage
                 {...(isUnauthorized ? messages.unauthorizedTitle : messages.errorTitle)}
               />
-            </AlertTitle>
-            <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+            }
+            description={
               <FormattedMessage
                 {...(isUnauthorized ? messages.unauthorizedDescription : messages.errorDescription)}
               />
-              {!isUnauthorized ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => attemptsQuery.refetch()}
-                >
-                  <FormattedMessage {...messages.retry} />
-                </Button>
-              ) : null}
-            </AlertDescription>
-          </Alert>
+            }
+            onRetry={isUnauthorized ? undefined : () => void attemptsQuery.refetch()}
+          />
         ) : attempts.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border px-5 py-10 text-center">
-            <TypographyP weight="medium">
-              <FormattedMessage {...messages.emptyTitle} />
-            </TypographyP>
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...messages.emptyDescription} />
-            </TypographyP>
-          </div>
+          <Empty size="compact" frame="dashed">
+            <EmptyHeader>
+              <EmptyTitle>
+                <FormattedMessage {...messages.emptyTitle} />
+              </EmptyTitle>
+              <EmptyDescription>
+                <FormattedMessage {...messages.emptyDescription} />
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
-          <div className="max-h-[60vh] space-y-3 overflow-y-auto pe-1">
-            {attempts.map((attempt) => {
-              const filename = memoryInterchangeHistoryFilename(attempt);
-              const summary = memoryInterchangeHistorySummary(attempt);
-              return (
-                <div
-                  key={attempt.id}
-                  className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <TypographyP className="truncate" weight="medium">
-                        {filename ||
-                          (attempt.operation === "export"
-                            ? intl.formatMessage(messages.unnamedExport, {
-                                format: attempt.format.toUpperCase(),
-                              })
-                            : intl.formatMessage(messages.unknownFile))}
-                      </TypographyP>
-                      <Badge variant="outline">
-                        <FormattedMessage
-                          {...(attempt.operation === "export"
-                            ? messages.exportOperation
-                            : messages.importOperation)}
-                        />
-                      </Badge>
-                      <ImportStatusBadge status={attempt.status} />
-                    </div>
-                    <TypographyP size="xsmall" tone="subtle">
-                      <FormattedMessage
-                        {...messages.attemptMeta}
-                        values={{
-                          actor:
-                            attempt.actorDisplayName || intl.formatMessage(messages.unknownActor),
-                          date: intl.formatDate(new Date(attempt.createdAt), {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          }),
-                        }}
-                      />
-                    </TypographyP>
-                    {summary?.kind === "import" ? (
-                      <TypographyP size="xsmall" tone="subtle">
-                        <FormattedMessage {...messages.counts} values={summary} />
-                      </TypographyP>
-                    ) : summary?.kind === "export" ? (
-                      <TypographyP size="xsmall" tone="subtle">
-                        <FormattedMessage {...messages.exportCounts} values={summary} />
-                      </TypographyP>
-                    ) : null}
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    render={
-                      <OrgNavLink
-                        href={`/org/${organizationSlug}/translation-memories/${memoryId}/imports/${attempt.id}`}
-                      />
-                    }
+          <ScrollArea className="max-h-[60vh]">
+            <Box paddingEnd="0.5u" display="flex" flexDirection="column" spacing="1.5u">
+              {attempts.map((attempt) => {
+                const filename = memoryInterchangeHistoryFilename(attempt);
+                const summary = memoryInterchangeHistorySummary(attempt);
+                return (
+                  <div
+                    key={attempt.id}
+                    className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <FormattedMessage {...messages.viewReport} />
+                    <Rows spacing="0.5u" minWidth="0">
+                      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                        <TypographyP className="truncate" weight="medium">
+                          {filename ||
+                            (attempt.operation === "export"
+                              ? intl.formatMessage(messages.unnamedExport, {
+                                  format: attempt.format.toUpperCase(),
+                                })
+                              : intl.formatMessage(messages.unknownFile))}
+                        </TypographyP>
+                        <Badge variant="outline">
+                          <FormattedMessage
+                            {...(attempt.operation === "export"
+                              ? messages.exportOperation
+                              : messages.importOperation)}
+                          />
+                        </Badge>
+                        <ImportStatusBadge status={attempt.status} />
+                      </Row>
+                      <TypographyP size="xsmall" tone="subtle">
+                        <FormattedMessage
+                          {...messages.attemptMeta}
+                          values={{
+                            actor:
+                              attempt.actorDisplayName || intl.formatMessage(messages.unknownActor),
+                            date: intl.formatDate(new Date(attempt.createdAt), {
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            }),
+                          }}
+                        />
+                      </TypographyP>
+                      {summary?.kind === "import" ? (
+                        <TypographyP size="xsmall" tone="subtle">
+                          <FormattedMessage {...messages.counts} values={summary} />
+                        </TypographyP>
+                      ) : summary?.kind === "export" ? (
+                        <TypographyP size="xsmall" tone="subtle">
+                          <FormattedMessage {...messages.exportCounts} values={summary} />
+                        </TypographyP>
+                      ) : null}
+                    </Rows>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      render={
+                        <OrgNavLink
+                          href={`/org/${organizationSlug}/translation-memories/${memoryId}/imports/${attempt.id}`}
+                        />
+                      }
+                    >
+                      <FormattedMessage {...messages.viewReport} />
+                    </Button>
+                  </div>
+                );
+              })}
+              {attemptsQuery.hasNextPage ? (
+                <Box display="flex" alignX="center" paddingTop="0.5u">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={attemptsQuery.isFetchingNextPage}
+                    onClick={() => attemptsQuery.fetchNextPage()}
+                  >
+                    <FormattedMessage {...messages.loadMore} />
                   </Button>
-                </div>
-              );
-            })}
-            {attemptsQuery.hasNextPage ? (
-              <div className="flex justify-center pt-1">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={attemptsQuery.isFetchingNextPage}
-                  onClick={() => attemptsQuery.fetchNextPage()}
-                >
-                  <FormattedMessage {...messages.loadMore} />
-                </Button>
-              </div>
-            ) : null}
-          </div>
+                </Box>
+              ) : null}
+            </Box>
+          </ScrollArea>
         )}
       </DialogContent>
     </Dialog>

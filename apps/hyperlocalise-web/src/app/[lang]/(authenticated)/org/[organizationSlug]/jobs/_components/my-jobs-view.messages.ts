@@ -95,10 +95,15 @@ export const myJobsViewMessages = defineMessages({
     id: "XN8jBQXyWF",
     description: "Button that reveals more rows in a long My Jobs section",
   },
-  allCaughtUp: {
-    defaultMessage: "You're all caught up. Nothing here needs you right now.",
-    id: "4wBjYLxehJ",
-    description: "Shown on a My Jobs tab when every job on it is finished",
+  allCaughtUpTitle: {
+    defaultMessage: "You're all caught up",
+    id: "o6PZPgzIe1",
+    description: "Title shown on a My Jobs tab when every job on it is finished",
+  },
+  allCaughtUpDescription: {
+    defaultMessage: "Nothing here needs you right now.",
+    id: "IuQ1AtE3ke",
+    description: "Line under the all caught up title on a My Jobs tab",
   },
   emptyAssigned: {
     defaultMessage: "Nothing is assigned to you yet.",
@@ -132,8 +137,9 @@ export const myJobsViewMessages = defineMessages({
       "Count of jobs folded into one My Jobs row for a source file translated into several locales",
   },
   expandRelatedAria: {
-    defaultMessage: "Show the {count} jobs for {title}",
-    id: "U5IWP4joes",
+    defaultMessage:
+      "{count, plural, one {Show the # job for {title}} other {Show the # jobs for {title}}}",
+    id: "W6ZbWMp0Ax",
     description: "Accessible label to expand a My Jobs row that folds several locale jobs",
   },
   collapseRelatedAria: {

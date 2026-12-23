@@ -12,44 +12,54 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
+import type * as React from "react";
 import { CheckIcon, MinusIcon } from "@phosphor-icons/react";
+import * as SDK from "@ui-sdk/react/checkbox";
 
+import { type WithoutStyling, withoutLayoutOverrides } from "@/components/ui/layout/tokens";
 import { cn } from "@/lib/primitives/cn";
 
-type CheckedState = boolean | "indeterminate";
+type CheckedState = SDK.CheckedState;
 
+/** It takes no `className` or `style`. Space around it belongs to the parent. */
 function Checkbox({
-  className,
-  checked,
+  align = "center",
+  decorative = false,
+  revealOnHover = false,
   onCheckedChange,
   ...props
-}: Omit<CheckboxPrimitive.Root.Props, "checked" | "onCheckedChange"> & {
-  checked?: CheckedState;
+}: WithoutStyling<
+  Omit<React.ComponentProps<typeof SDK.Checkbox>, "children" | "onCheckedChange">
+> & {
+  /** `text` lines it up with the first line of a label that can wrap or has a description below. */
+  align?: "center" | "text";
+  /** Only shows the state. The row around it takes the press and says whether it is checked. */
+  decorative?: boolean;
+  /**
+   * Hides it until the `group` around it is hovered or it has focus. It stays visible once checked,
+   * and on touch screens.
+   */
+  revealOnHover?: boolean;
   onCheckedChange?: (checked: CheckedState) => void;
 }) {
-  const indeterminate = checked === "indeterminate";
-  const resolvedChecked = checked === "indeterminate" ? false : Boolean(checked);
-
   return (
-    <CheckboxPrimitive.Root
-      data-slot="checkbox"
-      checked={resolvedChecked}
-      indeterminate={indeterminate}
-      onCheckedChange={(nextChecked) => onCheckedChange?.(nextChecked)}
+    <SDK.Checkbox
+      {...withoutLayoutOverrides(props)}
+      {...(decorative && { "aria-hidden": true, tabIndex: -1 })}
+      onCheckedChange={(checked) => onCheckedChange?.(checked)}
       className={cn(
-        "peer inline-block size-4 shrink-0 align-middle rounded-sm border border-input bg-background shadow-resting outline-none transition-shadow focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/20 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-checked:border-primary data-checked:bg-primary-solid data-checked:text-primary-foreground data-indeterminate:border-primary data-indeterminate:bg-primary-solid data-indeterminate:text-primary-foreground dark:bg-input/30 dark:data-checked:bg-primary-solid dark:data-indeterminate:bg-primary-solid",
-        className,
+        "peer group/checkbox inline-block size-4 shrink-0 align-middle rounded-sm border border-input bg-background shadow-resting outline-none transition-shadow focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:focus-visible:ring-destructive/20 data-disabled:cursor-not-allowed data-disabled:opacity-50 data-checked:border-primary data-checked:bg-primary-solid data-checked:text-primary-foreground data-indeterminate:border-primary data-indeterminate:bg-primary-solid data-indeterminate:text-primary-foreground dark:bg-input/30 dark:data-checked:bg-primary-solid dark:data-indeterminate:bg-primary-solid",
+        align === "text" && "mt-0.5",
+        decorative && "pointer-events-none",
+        revealOnHover &&
+          "opacity-0 transition-[opacity,box-shadow] group-hover:opacity-100 focus-visible:opacity-100 data-checked:opacity-100 data-indeterminate:opacity-100 pointer-coarse:opacity-100",
       )}
-      {...props}
     >
-      <CheckboxPrimitive.Indicator
-        data-slot="checkbox-indicator"
-        className="grid place-content-center text-current transition-none"
-      >
-        {indeterminate ? <MinusIcon className="size-3.5" /> : <CheckIcon className="size-3.5" />}
-      </CheckboxPrimitive.Indicator>
-    </CheckboxPrimitive.Root>
+      <SDK.CheckboxIndicator className="grid place-content-center text-current transition-none">
+        <CheckIcon className="size-3.5 group-data-indeterminate/checkbox:hidden" />
+        <MinusIcon className="hidden size-3.5 group-data-indeterminate/checkbox:block" />
+      </SDK.CheckboxIndicator>
+    </SDK.Checkbox>
   );
 }
 

@@ -24,6 +24,11 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { createApiClient } from "@/lib/api-client";
 import type { ZernioConnectionSummary } from "@/lib/zernio/types";
+import { List } from "@/components/ui/list";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 import { CollapsibleIntegrationRow } from "./integration-row";
 import { IntegrationLogo } from "./integration-logo";
@@ -178,23 +183,34 @@ export function ZernioConnectionPanel({
       isLoading={connectionsQuery.isLoading}
       isLast={isLast}
     >
-      <div className="flex flex-col gap-5">
+      <Rows spacing="2.5u">
         {connections.length > 0 ? (
-          <ul className="flex flex-col gap-2">
+          <List spacing="1u">
             {connections.map((connection) => (
-              <li
+              <Box
+                tagName="li"
                 key={connection.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
+                display="flex"
+                flexWrap="wrap"
+                alignY="center"
+                alignX="spaceBetween"
+                spacing="1u"
+                borderRadius="medium"
+                border="standard"
+                paddingX="1.5u"
+                paddingY="1u"
               >
-                <div className="min-w-0">
-                  <div className="truncate text-sm text-foreground">{connection.displayName}</div>
-                  <p className="text-xs text-muted-foreground">
+                <Box minWidth="0">
+                  <Text tagName="div" lineClamp={1} size="small" tone="content">
+                    {connection.displayName}
+                  </Text>
+                  <Text size="xsmall" tone="subtle">
                     {intl.formatMessage(zernioConnectionPanelMessages.tokenConfigured, {
                       suffix: connection.maskedApiKeySuffix,
                     })}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
+                  </Text>
+                </Box>
+                <Row spacing="1u" alignY="center" width="auto">
                   {connection.enabled ? (
                     <Badge variant="secondary">
                       <FormattedMessage {...zernioConnectionPanelMessages.enabled} />
@@ -210,14 +226,14 @@ export function ZernioConnectionPanel({
                   >
                     <TrashIcon />
                   </Button>
-                </div>
-              </li>
+                </Row>
+              </Box>
             ))}
-          </ul>
+          </List>
         ) : null}
 
         {isConnected && !adding ? (
-          <div className="flex justify-end">
+          <Row spacing="0" alignX="end">
             <Button
               type="button"
               variant="outline"
@@ -227,11 +243,11 @@ export function ZernioConnectionPanel({
             >
               <FormattedMessage {...zernioConnectionPanelMessages.addConnection} />
             </Button>
-          </div>
+          </Row>
         ) : null}
 
         {showForm ? (
-          <div className="grid gap-3">
+          <Box display="grid" spacing="1.5u">
             <Field>
               <FieldLabel>
                 <FormattedMessage {...zernioConnectionPanelMessages.displayNameLabel} />
@@ -257,11 +273,11 @@ export function ZernioConnectionPanel({
                   setForm((current) => ({ ...current, apiKey: event.target.value }))
                 }
               />
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...zernioConnectionPanelMessages.apiKeyHelp} />
-              </p>
+              </Text>
             </Field>
-            <div className="flex justify-end gap-2">
+            <Row spacing="1u" alignX="end" width="auto">
               {isConnected ? (
                 <Button
                   type="button"
@@ -283,10 +299,10 @@ export function ZernioConnectionPanel({
                 <FloppyDiskIcon />
                 <FormattedMessage {...zernioConnectionPanelMessages.save} />
               </Button>
-            </div>
-          </div>
+            </Row>
+          </Box>
         ) : null}
-      </div>
+      </Rows>
     </CollapsibleIntegrationRow>
   );
 }

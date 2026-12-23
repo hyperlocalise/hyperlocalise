@@ -23,9 +23,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Spinner } from "@/components/ui/spinner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { OperationProgress, type OperationProgressProps } from "@/components/ui/operation-progress";
 
 import { IssueAssigneePicker } from "./issue-detail/issue-assignee-picker";
 import {
@@ -51,6 +52,8 @@ export function IssueBulkActionBar({
   selectedProjectIds,
   selectionLimitReached,
   isPending,
+  pendingCount,
+  countedProgress,
   onSelectAllLoaded,
   onClearSelection,
   onAssign,
@@ -65,6 +68,8 @@ export function IssueBulkActionBar({
   selectedProjectIds: Set<string>;
   selectionLimitReached: boolean;
   isPending: boolean;
+  pendingCount: number;
+  countedProgress: Partial<OperationProgressProps>;
   onSelectAllLoaded: () => void;
   onClearSelection: () => void;
   onAssign: (assigneeUserId: string) => void;
@@ -82,20 +87,25 @@ export function IssueBulkActionBar({
     enabled: Boolean(singleProjectId) && selectedCount > 0,
   });
 
-  if (selectedCount === 0) {
+  if (selectedCount === 0 && !isPending) {
     return null;
   }
 
   return (
-    <div
-      className={cn(
-        "flex flex-wrap items-center gap-3 rounded-xl border bg-muted/40 px-3 py-2",
-        isPending && "opacity-80",
-      )}
+    <Box
+      display="flex"
+      flexWrap="wrap"
+      alignY="center"
+      spacing="1.5u"
+      borderRadius="panel"
+      border="standard"
+      background="faint"
+      paddingX="1.5u"
+      paddingY="1u"
       aria-busy={isPending}
       aria-live="polite"
     >
-      <div className="flex items-center gap-2">
+      <Row spacing="1u" alignY="center" width="auto">
         <Checkbox
           checked={allLoadedSelected}
           onCheckedChange={(checked) => {
@@ -108,36 +118,30 @@ export function IssueBulkActionBar({
           aria-label={intl.formatMessage(messages.selectAllLoadedAria)}
           disabled={isPending}
         />
-        <span className="text-sm font-medium tabular-nums">
+        <Text tagName="span" size="small" weight="medium" numeric="tabular">
           <FormattedMessage {...messages.selectedCount} values={{ count: selectedCount }} />
-        </span>
-      </div>
+        </Text>
+      </Row>
 
       {selectionLimitReached ? (
-        <span className="text-xs text-muted-foreground">
+        <Text tagName="span" size="xsmall" tone="subtle">
           <FormattedMessage
             {...messages.selectionLimitReached}
             values={{ max: ISSUE_BULK_ACTION_MAX_ITEMS }}
           />
-        </span>
+        </Text>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         {assignDisabled ? (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <span>
-                  <Button type="button" size="sm" variant="outline" disabled>
-                    <FormattedMessage {...messages.assign} />
-                  </Button>
-                </span>
-              }
-            />
-            <TooltipContent>
-              <FormattedMessage {...messages.assignDisabledMixedProjects} />
-            </TooltipContent>
-          </Tooltip>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabledReason={<FormattedMessage {...messages.assignDisabledMixedProjects} />}
+          >
+            <FormattedMessage {...messages.assign} />
+          </Button>
         ) : (
           <IssueAssigneePicker
             value={null}
@@ -200,7 +204,7 @@ export function IssueBulkActionBar({
               </Button>
             }
           />
-          <DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
+          <DropdownMenuContent align="start" className="max-h-72">
             {issueTypeValues.map((issueType) => (
               <DropdownMenuItem key={issueType} onClick={() => onSetIssueType(issueType)}>
                 {issueTypeLabel(intl, issueType)}
@@ -218,14 +222,15 @@ export function IssueBulkActionBar({
         >
           <FormattedMessage {...messages.clearSelection} />
         </Button>
-      </div>
+      </Row>
 
       {isPending ? (
-        <div className="ms-auto flex items-center gap-2 text-sm text-muted-foreground">
-          <Spinner className="size-4" />
-          <FormattedMessage {...messages.bulkPending} />
-        </div>
+        <OperationProgress
+          layout="inline"
+          label={<FormattedMessage {...messages.bulkPending} values={{ count: pendingCount }} />}
+          {...countedProgress}
+        />
       ) : null}
-    </div>
+    </Box>
   );
 }

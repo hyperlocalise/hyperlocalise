@@ -224,23 +224,26 @@ describe("Reports page", () => {
     await userEvent.click(screen.getByRole("button", { name: /^Dates This month/ }));
     const october = screen.getAllByRole("grid")[1]!;
     // Each day is named in full for screen readers, in the page's language.
-    // (inside this month, so already in the chosen range).
     await userEvent.click(
-      within(october).getByRole("button", { name: "Monday, October 5, 2026, selected" }),
+      within(october).getByRole("gridcell", { name: "Monday, October 5, 2026" }),
     );
     expect(screen.getByText("Now choose the last day.")).toBeInTheDocument();
-    await userEvent.click(within(october).getByText("12"));
+    await userEvent.click(
+      within(october).getByRole("gridcell", { name: "Monday, October 12, 2026" }),
+    );
     await waitFor(() =>
       expect(currentHref()).toBe(`${PATHNAME}?range=custom&from=2026-10-05&to=2026-10-12`),
     );
     // Days after today cannot be chosen.
     await userEvent.click(screen.getByRole("button", { name: /^Dates Oct 5\s–\s12, 2026$/ }));
     expect(
-      within(screen.getAllByRole("grid")[1]!).getByText("22").closest("button"),
-    ).toBeDisabled();
+      within(screen.getAllByRole("grid")[1]!).getByRole("gridcell", {
+        name: "Thursday, October 22, 2026",
+      }),
+    ).toHaveAttribute("aria-disabled", "true");
 
     // A typed day keeps the other end.
-    fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-10-01" } });
+    fireEvent.input(screen.getByLabelText("From"), { target: { value: "10/1/2026" } });
     // Applied when the field is left, not on each change made while typing.
     expect(currentHref()).toBe(`${PATHNAME}?range=custom&from=2026-10-05&to=2026-10-12`);
     fireEvent.blur(screen.getByLabelText("From"));
@@ -362,7 +365,7 @@ describe("Reports page", () => {
       mode: "arrived",
       page: "1",
     });
-    await userEvent.click(screen.getByRole("button", { name: "Strings" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Strings" }));
     await waitFor(() =>
       expect(currentHref()).toBe("/en/org/acme/reports?tab=words&range=7&unit=strings&group=task"),
     );
@@ -397,9 +400,9 @@ describe("Reports page", () => {
     expect(within(section).getByRole("img")).toHaveAccessibleName(
       "Words from Sep 24 to Oct 21, 58,290 in all: Help centre: 39,870 and Web app: 18,420",
     );
-    const pressed = (name: string) =>
-      within(section).getByRole("button", { name }).getAttribute("aria-pressed");
-    expect([pressed("Project"), pressed("Week")]).toEqual(["true", "true"]);
+    const checked = (name: string) =>
+      within(section).getByRole("radio", { name }).getAttribute("aria-checked");
+    expect([checked("Project"), checked("Week")]).toEqual(["true", "true"]);
     expect(callsTo("word-series")[0].args.query).toMatchObject({
       split: "project",
       mode: "arrived",
@@ -411,7 +414,7 @@ describe("Reports page", () => {
       ...mocks.bodies,
       "word-series": { wordSeries: createReportsWordSeries(reportsBandSeries) },
     };
-    await userEvent.click(within(section).getByRole("button", { name: "Match band" }));
+    await userEvent.click(within(section).getByRole("radio", { name: "Match band" }));
     await waitFor(() => expect(section).toHaveTextContent("100% and repetitions"));
     expect(section).toHaveTextContent("75–94%");
     expect(section).toHaveTextContent("New and not matched");
@@ -419,8 +422,8 @@ describe("Reports page", () => {
     expect(callsTo("word-series").at(-1)?.args.query).toMatchObject({ split: "band" });
     expect(callsTo("words")).toHaveLength(1);
 
-    await userEvent.click(within(section).getByRole("button", { name: "Month" }));
-    expect(pressed("Month")).toBe("true");
+    await userEvent.click(within(section).getByRole("radio", { name: "Month" }));
+    expect(checked("Month")).toBe("true");
     await waitFor(() =>
       expect(callsTo("word-series").at(-1)?.args.query).toMatchObject({
         split: "band",
@@ -436,21 +439,21 @@ describe("Reports page", () => {
     renderPage();
     const section = await screen.findByRole("region", { name: "Volume over time" });
     // Over 45 days, weeks, as the server works it out; nothing is sent for it.
-    expect(within(section).getByRole("button", { name: "Week" })).toHaveAttribute(
-      "aria-pressed",
+    expect(within(section).getByRole("radio", { name: "Week" })).toHaveAttribute(
+      "aria-checked",
       "true",
     );
     await waitFor(() => expect(callsTo("word-series")).toHaveLength(1));
     expect(callsTo("word-series")[0].args.query).not.toHaveProperty("per");
 
-    await userEvent.click(within(section).getByRole("button", { name: "Day" }));
+    await userEvent.click(within(section).getByRole("radio", { name: "Day" }));
     await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words&range=90&per=day`));
     // New dates go back to their own bar length.
     await userEvent.click(screen.getByRole("button", { name: /^Dates Last 90 days/ }));
     await userEvent.click(await screen.findByRole("button", { name: "This month" }));
     await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words&range=month`));
-    expect(within(section).getByRole("button", { name: "Day" })).toHaveAttribute(
-      "aria-pressed",
+    expect(within(section).getByRole("radio", { name: "Day" })).toHaveAttribute(
+      "aria-checked",
       "true",
     );
   });
@@ -596,7 +599,7 @@ describe("Reports page", () => {
         },
       },
     };
-    await userEvent.click(screen.getByRole("button", { name: "By task step" }));
+    await userEvent.click(screen.getByRole("radio", { name: "By task step" }));
     await waitFor(() =>
       expect(
         within(screen.getByRole("table", { name: "Word counts" })).getByRole("columnheader", {
@@ -661,6 +664,50 @@ describe("Reports page", () => {
     );
   });
 
+  it("shows Lara by its characters, and leaves characters out when no Lara was used", async () => {
+    mocks.search = "tab=ai&ai=model";
+    const lara = {
+      ...reportsAiUsage.totals,
+      calls: 2,
+      inputTokens: 0,
+      outputTokens: 0,
+      cacheAndReasoningTokens: 0,
+      characters: 1_500,
+      images: 0,
+      videos: 0,
+      chargeUsd: "0.03000000",
+      unrecordedCharges: 0,
+      ownKeyCalls: 0,
+    };
+    mocks.bodies = {
+      ...reportsResponseBodies(),
+      "ai-usage": {
+        aiUsage: {
+          ...reportsAiUsage,
+          groupBy: "model",
+          thenBy: null,
+          totals: lara,
+          rows: [{ key: "lara/lara", label: null, ...lara, children: [] }],
+        },
+      },
+    };
+    const { unmount } = renderPage();
+    const card = (await screen.findByText("Characters translated")).closest<HTMLElement>(
+      "[data-slot=stat]",
+    )!;
+    expect(within(card).getByText("1.5K")).toBeInTheDocument();
+    const table = screen.getByRole("table", { name: "Breakdown" });
+    expect(within(table).getByRole("columnheader", { name: "Characters" })).toBeInTheDocument();
+    expect(within(table).getByRole("button", { name: "Show only Lara" })).toBeInTheDocument();
+    unmount();
+
+    mocks.bodies = reportsResponseBodies();
+    renderPage();
+    await screen.findByRole("table", { name: "Breakdown" });
+    expect(screen.queryByText("Characters translated")).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "Characters" })).toBeNull();
+  });
+
   it("narrows only where a filter can stand for the row, and keeps the chosen task", async () => {
     mocks.search = "tab=ai&task=job_release&ai=project&ai2=model";
     const totals = {
@@ -668,6 +715,7 @@ describe("Reports page", () => {
       inputTokens: 400,
       outputTokens: 40,
       cacheAndReasoningTokens: 0,
+      characters: 0,
       images: 0,
       videos: 0,
       chargeUsd: "0.00400000",
@@ -750,7 +798,7 @@ describe("Reports page", () => {
     };
     const { unmount } = renderPage();
     const card = (await screen.findByText("AI credit used")).closest<HTMLElement>(
-      "[data-slot=report-stat-card]",
+      "[data-slot=stat]",
     )!;
     expect(within(card).getByText("No change to show")).toBeInTheDocument();
     expect(within(card).queryByText(/vs previous/)).toBeNull();
@@ -772,7 +820,7 @@ describe("Reports page", () => {
       };
       const view = renderPage();
       const shown = (await screen.findByText("AI credit used")).closest<HTMLElement>(
-        "[data-slot=report-stat-card]",
+        "[data-slot=stat]",
       )!;
       expect(Boolean(within(shown).queryByText(/vs previous/)), String(unrecorded)).toBe(compared);
       view.unmount();

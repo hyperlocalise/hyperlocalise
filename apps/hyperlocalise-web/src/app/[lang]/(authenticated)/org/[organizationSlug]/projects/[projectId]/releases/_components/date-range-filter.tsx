@@ -12,11 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DateRangeInput } from "@/components/ui/date-input";
 import { CalendarBlankIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 import { releaseHistoryMessages as messages } from "./release-history.messages";
@@ -50,7 +50,7 @@ export function DateRangeFilter({
   const label = formatDateRange(intl, value);
   return (
     <Popover presentation="auto">
-      <PopoverTrigger className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-medium outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring data-open:bg-muted">
+      <PopoverTrigger className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-medium outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring data-open:bg-muted">
         <CalendarBlankIcon aria-hidden className="size-3.5" />
         {label ?? <FormattedMessage {...messages.dateRange} />}
       </PopoverTrigger>
@@ -62,24 +62,14 @@ export function DateRangeFilter({
         padding="1.5u"
         spacing="1.5u"
       >
-        <label className="grid gap-1 text-xs text-muted-foreground">
-          <FormattedMessage {...messages.dateFrom} />
-          <Input
-            type="date"
-            value={value.from}
-            max={value.to || undefined}
-            onChange={(event) => onChange({ ...value, from: event.target.value })}
-          />
-        </label>
-        <label className="grid gap-1 text-xs text-muted-foreground">
-          <FormattedMessage {...messages.dateTo} />
-          <Input
-            type="date"
-            value={value.to}
-            min={value.from || undefined}
-            onChange={(event) => onChange({ ...value, to: event.target.value })}
-          />
-        </label>
+        <DateRangeInput
+          labels="visible"
+          size="sm"
+          fromLabel={intl.formatMessage(messages.dateFrom)}
+          toLabel={intl.formatMessage(messages.dateTo)}
+          value={value}
+          onValueChange={onChange}
+        />
         {label ? (
           <Button
             type="button"

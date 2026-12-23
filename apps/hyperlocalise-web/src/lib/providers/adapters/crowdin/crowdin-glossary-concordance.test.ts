@@ -10,197 +10,122 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
-import type { CrowdinApiClient } from "@/lib/providers/adapters/crowdin/crowdin-api";
-import {
-  loadCrowdinConcordanceTranslatableByConceptId,
-  mapCrowdinGlossaryConcordanceSearchResult,
-  resolveCrowdinConcordanceTranslatableFromResult,
-  sortCrowdinConcordanceMatches,
-} from "@/lib/providers/adapters/crowdin/crowdin-glossary-concordance";
+import type { TmsGlossaryMatch, TmsGlossaryMatchTerm } from "@/lib/go-svc/go-svc-tms-api";
 import { hasGlossaryExpectedTarget } from "@/lib/providers/contracts/glossary-match";
 
-describe("mapCrowdinGlossaryConcordanceSearchResult", () => {
-  it("maps untranslatable concepts with source as the expected target", () => {
-    const match = mapCrowdinGlossaryConcordanceSearchResult({
-      result: {
-        glossary: { id: 7, name: "Brand terms" },
-        concept: { id: 3, translatable: false },
-        sourceTerms: [{ id: 11, languageId: "en", text: "Hyperlocalise", status: "preferred" }],
-        targetTerms: [{ id: 12, languageId: "fr", text: "Hyperlocalise FR", status: "preferred" }],
-      },
-      index: 0,
-      resourceId: "glossary-1",
-      glossaryName: "Brand terms",
-      sourceLocale: "en",
-      targetLocale: "fr",
-      translatable: false,
-    });
+import {
+  sortCrowdinConcordanceMatches,
+  toNormalizedCrowdinGlossaryMatch,
+} from "./crowdin-glossary-concordance";
 
-    expect(match).toMatchObject({
-      sourceTerm: "Hyperlocalise",
-      targetTerm: "Hyperlocalise",
+function term(overrides: Partial<TmsGlossaryMatchTerm>): TmsGlossaryMatchTerm {
+  return {
+    id: "11",
+    language: "en",
+    text: "Dashboard",
+    description: null,
+    status: "preferred",
+    type: null,
+    partOfSpeech: null,
+    gender: null,
+    ...overrides,
+  };
+}
+
+function normalize(match: Partial<TmsGlossaryMatch>) {
+  return toNormalizedCrowdinGlossaryMatch({
+    match: {
+      externalGlossaryId: "7",
+      glossaryName: "Product terms",
+      externalConceptId: "3",
+      subject: "UI",
+      definition: "A page",
+      translatable: true,
+      forbidden: false,
+      caseSensitive: false,
+      sourceTerms: [term({})],
+      targetTerms: [],
+      ...match,
+    },
+    index: 1,
+    resourceId: "glossary-1",
+    glossaryName: "Attached name",
+    sourceLocale: "en-US",
+    targetLocale: "fr-FR",
+  });
+}
+
+describe("toNormalizedCrowdinGlossaryMatch", () => {
+  it("maps the concept, in the locales that were asked for", () => {
+    expect(
+      normalize({ targetTerms: [term({ id: "12", language: "fr", text: " Tableau " })] }),
+    ).toMatchObject({
+      sourceTerm: "Dashboard",
+      targetTerm: "Tableau",
+      glossaryId: "glossary-1",
+      glossaryName: "Attached name",
+      externalResourceId: "7",
+      externalConceptId: "3",
+      externalTermId: "11",
+      matchSource: "live_provider",
+      rank: 0.99,
       concept: {
-        translatable: false,
+        id: "3",
+        primaryTerm: "Dashboard",
+        subject: "UI",
+        definition: "A page",
+        glossaryUrl: null,
+        sourceTerms: [{ id: "11", locale: "en-US", preferred: true }],
+        targetTerms: [{ id: "12", locale: "fr-FR" }],
       },
     });
+  });
+
+  it("flags a forbidden target term", () => {
+    const match = normalize({
+      targetTerms: [term({ id: "12", language: "fr", text: "Bord", status: "forbidden" })],
+    });
+    expect(match?.termStatus).toEqual({ forbidden: true, preferred: false });
+    expect(match?.concept?.targetTerms[0]).toMatchObject({ forbidden: true, preferred: false });
+  });
+
+  it("expects the source text for a concept that is kept untranslated", () => {
+    const match = normalize({
+      translatable: false,
+      targetTerms: [term({ id: "12", language: "fr", text: "Tableau" })],
+    });
+    expect(match).toMatchObject({ targetTerm: "Dashboard", concept: { translatable: false } });
     expect(hasGlossaryExpectedTarget(match!)).toBe(true);
   });
 
-  it("keeps source-only translatable concepts with an empty target term", () => {
-    const match = mapCrowdinGlossaryConcordanceSearchResult({
-      result: {
-        glossary: { id: 7, name: "Product terms" },
-        concept: { id: 4, translatable: true },
-        sourceTerms: [{ id: 11, languageId: "en", text: "Dashboard", status: "draft" }],
-        targetTerms: [],
-      },
-      index: 0,
-      resourceId: "glossary-1",
-      glossaryName: "Product terms",
-      sourceLocale: "en",
-      targetLocale: "fr",
-      translatable: true,
-    });
-
-    expect(match).toMatchObject({
-      sourceTerm: "Dashboard",
-      targetTerm: "",
-      concept: {
-        translatable: true,
-        targetTerms: [],
-      },
-    });
+  it("keeps a concept that has no target term yet", () => {
+    const match = normalize({});
+    expect(match).toMatchObject({ targetTerm: "", concept: { targetTerms: [] } });
     expect(hasGlossaryExpectedTarget(match!)).toBe(false);
   });
 
-  it("drops matches without a source term", () => {
-    const match = mapCrowdinGlossaryConcordanceSearchResult({
-      result: {
-        glossary: { id: 7, name: "Product terms" },
-        sourceTerms: [],
-        targetTerms: [{ id: 12, languageId: "fr", text: "Tableau de bord", status: "preferred" }],
-      },
-      index: 0,
-      resourceId: "glossary-1",
-      glossaryName: "Product terms",
-      sourceLocale: "en",
-      targetLocale: "fr",
-    });
-
-    expect(match).toBeNull();
-  });
-});
-
-describe("resolveCrowdinConcordanceTranslatableFromResult", () => {
-  it("uses concordance concept translatable when present", () => {
-    expect(
-      resolveCrowdinConcordanceTranslatableFromResult({
-        glossary: { id: 1, name: "Glossary" },
-        sourceTerms: [{ id: 1, languageId: "en", text: "API" }],
-        targetTerms: [],
-        concept: { id: 2, translatable: false },
-      }),
-    ).toBe(false);
+  it("names a concept after its first term when the TMS gives no concept", () => {
+    expect(normalize({ externalConceptId: null })?.concept?.id).toBe("11");
   });
 
-  it("falls back to loaded concept translatable by id", () => {
-    expect(
-      resolveCrowdinConcordanceTranslatableFromResult(
-        {
-          glossary: { id: 1, name: "Glossary" },
-          sourceTerms: [{ id: 1, conceptId: 2, languageId: "en", text: "API" }],
-          targetTerms: [],
-          concept: null,
-        },
-        new Map([["1:2", false]]),
-      ),
-    ).toBe(false);
-  });
-
-  it("defaults to true when no concept id is available", () => {
-    expect(
-      resolveCrowdinConcordanceTranslatableFromResult({
-        glossary: { id: 1, name: "Glossary" },
-        sourceTerms: [{ id: 1, languageId: "en", text: "API" }],
-        targetTerms: [{ id: 2, languageId: "fr", text: "API" }],
-      }),
-    ).toBe(true);
-  });
-});
-
-describe("loadCrowdinConcordanceTranslatableByConceptId", () => {
-  it("loads missing translatable flags with bounded concurrency", async () => {
-    const getGlossaryConcept = vi.fn().mockResolvedValue({ translatable: false });
-    const client = { getGlossaryConcept } as unknown as CrowdinApiClient;
-
-    const resolved = await loadCrowdinConcordanceTranslatableByConceptId({
-      client,
-      results: [
-        {
-          glossary: { id: 7, name: "Brand terms" },
-          sourceTerms: [{ id: 11, conceptId: 3, languageId: "en", text: "Hyperlocalise" }],
-          targetTerms: [],
-          concept: null,
-        },
-      ],
-    });
-
-    expect(getGlossaryConcept).toHaveBeenCalledWith(7, 3);
-    expect(resolved.get("7:3")).toBe(false);
-  });
-
-  it("defaults to translatable when Crowdin concept lookup fails", async () => {
-    const getGlossaryConcept = vi.fn().mockRejectedValue(new Error("crowdin_unavailable"));
-    const client = { getGlossaryConcept } as unknown as CrowdinApiClient;
-
-    const resolved = await loadCrowdinConcordanceTranslatableByConceptId({
-      client,
-      results: [
-        {
-          glossary: { id: 9, name: "Product terms" },
-          sourceTerms: [{ id: 21, conceptId: 5, languageId: "en", text: "Dashboard" }],
-          targetTerms: [],
-          concept: null,
-        },
-      ],
-    });
-
-    expect(getGlossaryConcept).toHaveBeenCalledWith(9, 5);
-    expect(resolved.get("9:5")).toBe(true);
+  it("drops a concept without a source term", () => {
+    expect(normalize({ sourceTerms: [term({ language: "de" })] })).toBeNull();
   });
 });
 
 describe("sortCrowdinConcordanceMatches", () => {
   it("ranks expected-target matches ahead of source-only matches", () => {
-    const sourceOnly = mapCrowdinGlossaryConcordanceSearchResult({
-      result: {
-        glossary: { id: 7, name: "Product terms" },
-        sourceTerms: [{ id: 11, languageId: "en", text: "Dashboard", status: "draft" }],
-        targetTerms: [],
-      },
-      index: 0,
-      resourceId: "glossary-1",
-      glossaryName: "Product terms",
-      sourceLocale: "en",
-      targetLocale: "fr",
-    })!;
-    const withTarget = mapCrowdinGlossaryConcordanceSearchResult({
-      result: {
-        glossary: { id: 7, name: "Product terms" },
-        sourceTerms: [{ id: 21, languageId: "en", text: "Save", status: "preferred" }],
-        targetTerms: [{ id: 22, languageId: "fr", text: "Enregistrer", status: "preferred" }],
-      },
-      index: 1,
-      resourceId: "glossary-1",
-      glossaryName: "Product terms",
-      sourceLocale: "en",
-      targetLocale: "fr",
+    const sourceOnly = normalize({})!;
+    const translated = normalize({
+      targetTerms: [term({ id: "12", language: "fr", text: "Tableau" })],
     })!;
 
-    const sorted = sortCrowdinConcordanceMatches([sourceOnly, withTarget], 2);
-    expect(sorted[0]?.sourceTerm).toBe("Save");
-    expect(sorted[1]?.sourceTerm).toBe("Dashboard");
+    expect(sortCrowdinConcordanceMatches([{ ...sourceOnly, rank: 1 }, translated], 10)).toEqual([
+      translated,
+      { ...sourceOnly, rank: 1 },
+    ]);
+    expect(sortCrowdinConcordanceMatches([sourceOnly, translated], 1)).toEqual([translated]);
   });
 });

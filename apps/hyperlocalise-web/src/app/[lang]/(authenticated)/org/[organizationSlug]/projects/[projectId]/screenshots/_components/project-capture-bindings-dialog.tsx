@@ -13,9 +13,10 @@
  * Version 2.0 or later.
  */
 import { useEffect, useState } from "react";
-import { InfoIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { InfoIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,12 +27,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import type {
   ProjectCaptureNode,
   ProjectCaptureNodeStatus,
@@ -40,6 +39,7 @@ import type {
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { SearchField } from "@/components/ui/search-field";
 
 import { projectCapturesSectionMessages as messages } from "./project-captures-section.messages";
 import type { ProjectScreenshotKeyOption } from "./project-screenshots-match-dialog";
@@ -98,28 +98,30 @@ export function ProjectCaptureBindingsDialog(props: ProjectCaptureBindingsDialog
             />
           </div>
         ) : null}
-        <div className="-mx-1 max-h-[60vh] overflow-y-auto px-1">
-          {isError ? (
-            <Text size="small" tone="critical">
-              <FormattedMessage {...messages.bindingsLoadFailed} />
-            </Text>
-          ) : isLoading || !nodes ? (
-            <Rows spacing="1u">
-              <Skeleton height={16} />
-              <Skeleton height={16} />
-            </Rows>
-          ) : nodes.length === 0 ? (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...messages.bindingsEmpty} />
-            </Text>
-          ) : (
-            <List variant="divided" density="compact" frame="outline">
-              {nodes.map((node) => (
-                <NodeRow key={node.nodeId} node={node} {...props} />
-              ))}
-            </List>
-          )}
-        </div>
+        <ScrollArea overscroll="contain" className="-mx-1 max-h-[60vh]">
+          <Box paddingX="0.5u">
+            {isError ? (
+              <Text size="small" tone="critical">
+                <FormattedMessage {...messages.bindingsLoadFailed} />
+              </Text>
+            ) : isLoading || !nodes ? (
+              <Rows spacing="1u">
+                <Skeleton height={16} />
+                <Skeleton height={16} />
+              </Rows>
+            ) : nodes.length === 0 ? (
+              <Text size="small" tone="subtle">
+                <FormattedMessage {...messages.bindingsEmpty} />
+              </Text>
+            ) : (
+              <List variant="divided" density="compact" frame="outline">
+                {nodes.map((node) => (
+                  <NodeRow key={node.nodeId} node={node} {...props} />
+                ))}
+              </List>
+            )}
+          </Box>
+        </ScrollArea>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             <FormattedMessage {...messages.close} />
@@ -167,9 +169,17 @@ function NodeRow({
     <ListItem>
       <Rows spacing="1u">
         <Row spacing="1u" alignY="center">
-          <span className="min-w-0 flex-1 truncate font-mono text-xs" title={node.key}>
+          <Text
+            tagName="span"
+            minWidth="0"
+            flexSize="grow"
+            lineClamp={1}
+            font="mono"
+            size="xsmall"
+            title={node.key}
+          >
             {node.key}
-          </span>
+          </Text>
           <Text tagName="span" font="mono" size="xsmall" tone="subtle">
             #{node.nodeId}
           </Text>
@@ -184,10 +194,10 @@ function NodeRow({
               <Button
                 size="sm"
                 variant="ghost"
+                pending={isPending}
                 disabled={isSaving}
                 onClick={() => onBind(node.nodeId, null)}
               >
-                {isPending ? <Spinner /> : null}
                 <FormattedMessage {...messages.unbind} />
               </Button>
             ) : null}
@@ -206,10 +216,10 @@ function NodeRow({
                   <Button
                     size="sm"
                     variant="outline"
+                    pending={isPending}
                     disabled={isSaving}
                     onClick={() => onBind(node.nodeId, candidate.translationKeyId)}
                   >
-                    {isPending ? <Spinner /> : null}
                     <FormattedMessage {...messages.bind} />
                   </Button>
                 ) : null}
@@ -262,17 +272,20 @@ export function ProjectCaptureStringSearch({
   }, [search, onSearchKeys]);
 
   return (
-    <div className="flex flex-col gap-1.5 rounded-lg bg-muted/50 p-2">
-      <div className="relative">
-        <MagnifyingGlassIcon className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          className="ps-8"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder={intl.formatMessage(messages.searchStrings)}
-          aria-label={intl.formatMessage(messages.searchStrings)}
-        />
-      </div>
+    <Box
+      display="flex"
+      flexDirection="column"
+      spacing="0.75u"
+      borderRadius="medium"
+      background="faint"
+      padding="1u"
+    >
+      <SearchField
+        value={search}
+        onValueChange={setSearch}
+        label={intl.formatMessage(messages.searchStrings)}
+        placeholder={intl.formatMessage(messages.searchStrings)}
+      />
       {results === null ? (
         <Skeleton height={8} />
       ) : results.length === 0 ? (
@@ -305,6 +318,6 @@ export function ProjectCaptureStringSearch({
           ))}
         </List>
       )}
-    </div>
+    </Box>
   );
 }

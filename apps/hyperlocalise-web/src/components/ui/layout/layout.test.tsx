@@ -74,6 +74,40 @@ describe("layout components", () => {
     expect(markup).toContain("gap-4");
   });
 
+  it("lays out list items and phrasing content without changing the element", () => {
+    const markup = renderToStaticMarkup(
+      <ul>
+        <Row tagName="li" spacing="1u" value={2} ref={React.createRef<HTMLLIElement>()}>
+          <button type="button">
+            <Rows tagName="span" spacing="0.5u" ref={React.createRef<HTMLSpanElement>()}>
+              Label
+            </Rows>
+          </button>
+        </Row>
+      </ul>,
+    );
+    expect(markup).toMatch(/<li [^>]*value="2"/);
+    expect(markup).toMatch(/<span [^>]*flex-col[^"]*">Label<\/span>/);
+    expect(markup).not.toContain("<div");
+  });
+
+  it("passes text styles down from every container without leaking them to the DOM", () => {
+    const text = { textSize: "small", textTone: "subtle", textAlign: "center" } as const;
+    for (const element of [
+      <Box key="box" {...text} />,
+      <Row key="row" spacing="1u" {...text} />,
+      <Rows key="rows" spacing="1u" {...text} />,
+      <Grid key="grid" columns={1} {...text} />,
+      <Column key="column" {...text} />,
+      <Columns key="columns" spacing="1u" {...text} />,
+    ]) {
+      const markup = renderToStaticMarkup(element);
+      expect(markup).toMatch(/text-sm text-muted-foreground text-center/);
+      expect(markup).not.toMatch(/textSize|textTone|textAlign/i);
+    }
+    expect(renderToStaticMarkup(<Box position="relative" />)).toContain('class="relative"');
+  });
+
   it("wraps a Row without restyling its children when they are not constrained", () => {
     const constrained = renderToStaticMarkup(<Row spacing="1u" wrap="wrap" />);
     const plain = renderToStaticMarkup(<Row spacing="1u" wrap="wrap" constrainChildren={false} />);
@@ -112,6 +146,35 @@ describe("layout components", () => {
     ]) {
       expect(markup).toContain(className);
     }
+  });
+
+  it("uses one faint shade for quiet lines and fills", () => {
+    const quiet = renderToStaticMarkup(
+      <Box border="start" borderTone="faint" background="faint" />,
+    );
+    expect(quiet).toContain("border-s");
+    expect(quiet).toContain("border-border-faint");
+    expect(quiet).toContain("bg-muted-faint");
+
+    const standard = renderToStaticMarkup(<Box border="end" />);
+    expect(standard).toContain("border-e border-border");
+    expect(standard).not.toContain("faint");
+    expect(renderToStaticMarkup(<Box border="none" borderTone="faint" />)).not.toContain(
+      "border-border",
+    );
+  });
+
+  it("sets text weight, an invalid border and the breakpoint that hides a Box", () => {
+    const markup = renderToStaticMarkup(
+      <Box textWeight="medium" border="standard" borderTone="critical" hideBelow="small" />,
+    );
+    expect(markup).toContain("font-medium");
+    expect(markup).toContain("border border-destructive");
+    expect(markup).toContain("max-sm:hidden");
+    expect(markup).not.toContain("textWeight");
+    expect(renderToStaticMarkup(<Rows spacing="1u" textWeight="semibold" />)).toContain(
+      "font-semibold",
+    );
   });
 
   it("stacks and stretches a Row below its collapse breakpoint", () => {
@@ -167,6 +230,7 @@ describe("layout components", () => {
           maxWidth: "workspace",
           flexSize: "fill",
           overflow: "scrollY",
+          scrollbarGutter: "both",
         },
         "Panel",
       ),
@@ -181,6 +245,7 @@ describe("layout components", () => {
     expect(markup).toContain("min-w-0");
     expect(markup).toContain("flex-1");
     expect(markup).toContain("overflow-y-auto");
+    expect(markup).toContain("scrollbar-gutter-both");
     expect(markup).toContain("Panel");
   });
 

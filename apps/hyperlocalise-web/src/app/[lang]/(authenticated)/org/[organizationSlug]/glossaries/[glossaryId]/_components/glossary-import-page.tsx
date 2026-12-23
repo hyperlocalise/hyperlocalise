@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
+import { LoadError } from "@/components/ui/load-error";
 import { FileDropArea } from "@/components/ui/file-drop-area";
 import type { ReactNode } from "react";
 import { observer } from "mobx-react-lite";
@@ -28,8 +30,9 @@ import { Label } from "@/components/ui/label";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
+import { OperationProgress, OperationSlowHint } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
-import { Text, TypographyH1, TypographyH2 } from "@/components/ui/typography";
+import { Text, TypographyH2 } from "@/components/ui/typography";
 import type { GlossaryImportMode, TmsGlossariesResponse } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -43,7 +46,6 @@ import {
 import { glossaryDetailPageContentMessages as detailMessages } from "./glossary-detail-page-content.messages";
 import { GlossaryImportColumnMapping } from "./glossary-import-column-mapping";
 import { glossaryImportMessages as messages } from "./glossary-import.messages";
-import { GlossaryLoadError } from "./glossary-load-error";
 import { useGlossary } from "./use-glossary";
 
 /** go-svc refuses larger files. */
@@ -195,11 +197,11 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
   if (!glossary) {
     return (
       <main className="mx-auto w-full max-w-3xl py-8">
-        <GlossaryLoadError
-          title={detailMessages.loadGlossaryFailed}
-          error={glossaryQuery.error}
+        <LoadError
+          title={<FormattedMessage {...detailMessages.loadGlossaryFailed} />}
+          description={glossaryQuery.error?.message}
           onRetry={() => void glossaryQuery.refetch()}
-          isRetrying={glossaryQuery.isFetching}
+          retrying={glossaryQuery.isFetching}
         />
       </main>
     );
@@ -213,28 +215,15 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
       className="mx-auto grid w-full max-w-3xl gap-6 py-8"
       data-testid="page-glossary-import-new"
     >
-      <Row
-        spacing="2u"
-        alignX="spaceBetween"
-        alignY="end"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-      >
-        <div>
-          <TypographyH1>
-            <FormattedMessage {...messages.title} />
-          </TypographyH1>
-          <Text tone="subtle">{glossary.name}</Text>
-        </div>
-        <Button
-          variant="outline"
-          nativeButton={false}
-          render={<OrgNavLink href={store.glossaryHref} />}
-        >
-          <FormattedMessage {...messages.backToGlossary} />
-        </Button>
-      </Row>
+      <PageHeader
+        titleVisibility="visible"
+        back={{
+          label: <FormattedMessage {...messages.backToGlossary} />,
+          link: <OrgNavLink href={store.glossaryHref} />,
+        }}
+        title={<FormattedMessage {...messages.title} />}
+        description={glossary.name}
+      />
 
       {!canManage ? (
         <Alert announce="polite">
@@ -344,15 +333,22 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
             border="top"
             paddingTop="2u"
           >
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...messages.previewHint} />
-            </Text>
+            {busy ? (
+              <OperationProgress
+                layout="inline"
+                label={<FormattedMessage {...messages.preparingPreview} />}
+              />
+            ) : (
+              <Text size="small" tone="subtle">
+                <FormattedMessage {...messages.previewHint} />
+              </Text>
+            )}
             <Button
               type="button"
-              disabled={!store.canPreview || busy || uploadFile.isPending}
+              pending={busy}
+              disabled={!store.canPreview || uploadFile.isPending}
               onClick={() => startPreview.mutate()}
             >
-              {busy ? <Spinner data-icon="inline-start" /> : null}
               <FormattedMessage {...messages.previewImport} />
             </Button>
           </Box>
@@ -438,7 +434,9 @@ const FileStep = observer(function FileStep({
           )
         }
         hint={
-          upload ? (
+          uploading !== null ? (
+            <OperationSlowHint />
+          ) : upload ? (
             <FormattedMessage {...messages.chooseAnotherFile} />
           ) : (
             <FormattedMessage {...detailMessages.importFormats} />
@@ -525,23 +523,22 @@ const TmsStep = observer(function TmsStep({
 }) {
   const store = useGlossaryImportPageStore();
   if (error !== null) {
-    return (
-      <Alert variant="destructive" announce="urgent">
-        <AlertDescription>
-          <p>{error}</p>
-          <Button type="button" variant="outline" size="sm" className="mt-2" onClick={onRetry}>
-            <FormattedMessage {...messages.retry} />
-          </Button>
-        </AlertDescription>
-      </Alert>
-    );
+    return <LoadError size="compact" title={error} onRetry={onRetry} />;
   }
   if (loading || !data) {
     return (
-      <p className="flex items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
+      <Row
+        tagName="p"
+        spacing="1u"
+        alignY="center"
+        textSize="small"
+        textTone="subtle"
+        width="auto"
+        aria-live="polite"
+      >
         <Spinner />
         <FormattedMessage {...messages.tmsLoading} />
-      </p>
+      </Row>
     );
   }
   if (!data.connection || data.glossaries.length === 0) {

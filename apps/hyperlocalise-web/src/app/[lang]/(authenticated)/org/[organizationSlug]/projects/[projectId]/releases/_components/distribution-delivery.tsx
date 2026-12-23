@@ -18,6 +18,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -82,17 +83,11 @@ export function DeliveryLoadState({ query }: { query: ReturnType<typeof useDeliv
     );
   }
   return (
-    <Alert announce="urgent" intent="destructive">
-      <WarningIcon />
-      <AlertTitle>
-        <FormattedMessage {...messages.loadFailed} />
-      </AlertTitle>
-      <AlertAction>
-        <Button type="button" size="sm" variant="outline" onClick={() => void query.refetch()}>
-          <FormattedMessage {...messages.retry} />
-        </Button>
-      </AlertAction>
-    </Alert>
+    <LoadError
+      size="compact"
+      title={<FormattedMessage {...messages.loadFailed} />}
+      onRetry={() => void query.refetch()}
+    />
   );
 }
 
@@ -288,7 +283,14 @@ export function DistributionDelivery({
             return (
               <TableRow key={locale.locale}>
                 <TableRowHeader>
-                  <span className="flex flex-wrap items-center gap-2">
+                  <Row
+                    tagName="span"
+                    spacing="1u"
+                    alignY="center"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    width="auto"
+                  >
                     {language}
                     <Text tagName="span" font="mono" size="xsmall" weight="regular" tone="subtle">
                       {locale.locale}
@@ -302,10 +304,10 @@ export function DistributionDelivery({
                         <FormattedMessage {...messages.nextRelease} />
                       </Badge>
                     ) : null}
-                  </span>
+                  </Row>
                 </TableRowHeader>
                 <TableCell>
-                  <span className="flex items-center gap-1">
+                  <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
                     <span
                       className={
                         locale.displayName ? "min-w-0 break-words" : "text-muted-foreground"
@@ -324,7 +326,7 @@ export function DistributionDelivery({
                         <PencilSimpleIcon />
                       </Button>
                     ) : null}
-                  </span>
+                  </Row>
                 </TableCell>
                 <TableCell numeric>
                   {locale.publishedStrings === null
@@ -332,7 +334,14 @@ export function DistributionDelivery({
                     : intl.formatNumber(locale.publishedStrings)}
                 </TableCell>
                 <TableCell>
-                  <span className="flex flex-wrap items-center gap-2">
+                  <Row
+                    tagName="span"
+                    spacing="1u"
+                    alignY="center"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    width="auto"
+                  >
                     <Switch
                       checked={isOn}
                       disabled={!canEdit || isLast || availability.isPending}
@@ -354,7 +363,7 @@ export function DistributionDelivery({
                         <FormattedMessage {...messages.required} />
                       </Badge>
                     ) : null}
-                  </span>
+                  </Row>
                 </TableCell>
               </TableRow>
             );
@@ -465,7 +474,7 @@ function TurnOffDialog({
             )}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 text-sm">
+        <Box display="grid" spacing="2u" textSize="small">
           <Box tagName="section" display="grid" spacing="0.5u">
             <h3 className="font-medium">
               <FormattedMessage {...messages.affectedRequests} />
@@ -482,7 +491,7 @@ function TurnOffDialog({
             </List>
           </Box>
           <AffectedExperiments scope={scope} query={impact} />
-        </div>
+        </Box>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
             <FormattedMessage {...messages.cancel} />
@@ -562,10 +571,9 @@ function DisplayNameDialog({
               dir="auto"
               value={name}
               maxLength={OTA_MAX_DISPLAY_NAME_LENGTH}
-              aria-describedby="locale-display-name-hint"
               onChange={(event) => setName(event.target.value)}
             />
-            <FieldDescription id="locale-display-name-hint">
+            <FieldDescription>
               <FormattedMessage {...messages.nameHint} />
             </FieldDescription>
             {save.isError ? (
@@ -580,8 +588,12 @@ function DisplayNameDialog({
             <Button type="button" variant="outline" disabled={save.isPending} onClick={onClose}>
               <FormattedMessage {...messages.cancel} />
             </Button>
-            <Button type="submit" disabled={save.isPending} aria-busy={save.isPending}>
-              <FormattedMessage {...(save.isPending ? messages.saving : messages.save)} />
+            <Button
+              type="submit"
+              pending={save.isPending}
+              pendingLabel={<FormattedMessage {...messages.saving} />}
+            >
+              <FormattedMessage {...messages.save} />
             </Button>
           </DialogFooter>
         </form>

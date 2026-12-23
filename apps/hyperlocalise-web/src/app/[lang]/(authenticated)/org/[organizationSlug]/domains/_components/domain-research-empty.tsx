@@ -26,24 +26,32 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { EmptyScene } from "@/components/ui/empty-scene";
 
 import { domainResearchSharedMessages as messages } from "./domain-research-shared.messages";
 
 export function DomainResearchEmpty({
+  firstUse = false,
   title,
   description,
   action,
 }: {
+  /** Nothing was added yet, as opposed to a setup problem or a result with no rows. */
+  firstUse?: boolean;
   title: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
 }) {
   return (
-    <Empty className="border border-dashed border-border">
+    <Empty frame="dashed">
       <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <GlobeIcon />
-        </EmptyMedia>
+        {firstUse ? (
+          <EmptyScene scene="globe" />
+        ) : (
+          <EmptyMedia variant="icon">
+            <GlobeIcon />
+          </EmptyMedia>
+        )}
         <EmptyTitle>{title}</EmptyTitle>
         {description ? <EmptyDescription>{description}</EmptyDescription> : null}
       </EmptyHeader>

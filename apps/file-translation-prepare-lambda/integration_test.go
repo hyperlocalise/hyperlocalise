@@ -256,6 +256,26 @@ from file_translation_runs where job_id = $1 and workflow_run_id = $2`, jobID, r
 	require.Equal(t, 0, count(t, pool, `select count(*) from file_translation_chunks where job_id = $1 and sent_at is null`, jobID))
 }
 
+func TestPrepareRunsOnlyTheLanguagesOfARetry(t *testing.T) {
+	pool := integrationPool(t)
+	ctx := context.Background()
+	f := seed(t, pool, sourceFile())
+	jobID := f.job(t, nil)
+	runID := "ftp_" + uuid.NewString()
+
+	outcome, err := f.preparer.Prepare(ctx, pipeline.PrepareMessage{Version: 1, JobID: jobID, RunID: runID, TargetLocales: []string{"de-DE"}}, false)
+	require.NoError(t, err)
+	require.Equal(t, outcomePrepared, outcome.Status, outcome.Reason)
+	var planRaw []byte
+	require.NoError(t, pool.QueryRow(ctx, `select plan from file_translation_runs where job_id = $1`, jobID).Scan(&planRaw))
+	var plan pipeline.RunPlan
+	require.NoError(t, json.Unmarshal(planRaw, &plan))
+	require.Equal(t, []string{"de-DE"}, plan.TargetLocales)
+	require.Equal(t, 0, count(t, pool, `select count(*) from file_translation_segments where job_id = $1 and locale = 'fr-FR'`, jobID))
+	require.Equal(t, 1, count(t, pool, `select count(*) from job_events where job_id = $1 and type = 'job_started'
+        and payload->'targetLocales' = '["de-DE"]'::jsonb`, jobID))
+}
+
 func TestPrepareRedeliveryChangesNothingTwice(t *testing.T) {
 	pool := integrationPool(t)
 	ctx := context.Background()

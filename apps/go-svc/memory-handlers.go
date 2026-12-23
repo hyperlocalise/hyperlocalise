@@ -118,6 +118,10 @@ func (api *memoryAPI) listMemories(r *http.Request, actor memoryActor) (any, int
 		args = append(args, source)
 		where += ` and m.source=$` + strconv.Itoa(len(args))
 	}
+	if patterns := nameSearchPatterns(r.URL.Query().Get("search")); len(patterns) > 0 {
+		args = append(args, patterns)
+		where += ` and m.name ilike all($` + strconv.Itoa(len(args)) + `::text[])`
+	}
 	limitPos := len(args) + 1
 	offsetPos := len(args) + 2
 	args = append(args, limit, offset)
@@ -511,6 +515,9 @@ func (api *memoryAPI) rejectMemoryAction(ctx context.Context, actor memoryActor,
 	return err
 }
 
+// attachNativeMemoryEntryStats sets the entry count and languages of each native memory. A memory can
+// have millions of entries but few language pairs, so it reads the entries once, grouped by pair, and
+// takes both from the pairs.
 func (api *memoryAPI) attachNativeMemoryEntryStats(ctx context.Context, records []memoryRecord) error {
 	nativeIDs := make([]string, 0, len(records))
 	for _, record := range records {
@@ -530,29 +537,18 @@ func (api *memoryAPI) attachNativeMemoryEntryStats(ctx context.Context, records 
 	}
 
 	rows, err := api.pool.Query(ctx, `
-		with locale_union as (
-			select memory_id, source_locale as locale
-			from memory_entries
-			where memory_id = any($1::uuid[]) and source_locale <> ''
-			union
-			select memory_id, target_locale as locale
-			from memory_entries
-			where memory_id = any($1::uuid[]) and target_locale <> ''
-		),
-		locale_agg as (
-			select memory_id, array_agg(distinct locale order by locale) as locale_coverage
-			from locale_union
-			group by memory_id
-		),
-		count_agg as (
-			select memory_id, count(*)::int as segment_count
+		with locale_pairs as (
+			select memory_id, source_locale, target_locale, count(*) as entries
 			from memory_entries
 			where memory_id = any($1::uuid[])
-			group by memory_id
+			group by memory_id, source_locale, target_locale
 		)
-		select c.memory_id, c.segment_count, coalesce(l.locale_coverage, '{}'::text[])
-		from count_agg c
-		left join locale_agg l using (memory_id)`, nativeIDs)
+		select p.memory_id,
+			(sum(p.entries) filter (where l.is_source))::int,
+			coalesce(array_agg(distinct l.locale order by l.locale) filter (where l.locale <> ''), '{}'::text[])
+		from locale_pairs p
+		cross join lateral (values (p.source_locale, true), (p.target_locale, false)) l(locale, is_source)
+		group by p.memory_id`, nativeIDs)
 	if err != nil {
 		return err
 	}

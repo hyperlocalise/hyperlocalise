@@ -12,11 +12,15 @@
  */
 import { getStepMetadata } from "workflow";
 
+import type { FailureCounts } from "@/lib/job-events/failure-cause";
+
 import type {
   PretranslationOverride,
   PretranslationPolicy,
 } from "@/lib/projects/pretranslation-policy";
 import type { AiFeaturesError } from "@/lib/billing/ai-features";
+import type { LaraCharacters } from "@/lib/billing/lara-usage";
+import type { DatabaseClient } from "@/lib/database/client";
 import type {
   SandboxTranslationContext,
   StringTranslationJobResult,
@@ -26,6 +30,8 @@ import type { CliTokenUsage } from "@/lib/translation/cli-token-usage";
 import type { ClaimedTranslationJob } from "@/lib/translation/jobs";
 import type { RecordJobEventsInput } from "@/lib/job-events/job-events-writer";
 import type { TranslationJobEventData } from "@/lib/workflow/types";
+
+const EXECUTE_TRANSLATION_JOB_MAX_RETRIES = 3;
 
 export async function claimTranslationJobStep(input: {
   event: TranslationJobEventData;
@@ -57,9 +63,24 @@ export async function ensureAiFeaturesAllowedStep(input: {
 
 export async function executeClaimedTranslationJobStep(job: ClaimedTranslationJob) {
   "use step";
-  const { executeClaimedTranslationJob } = await import("@/lib/translation/jobs");
-  return executeClaimedTranslationJob(job);
+  const [{ executeClaimedTranslationJob }, { isPermanentModelFailure }] = await Promise.all([
+    import("@/lib/translation/jobs"),
+    import("@/lib/translation/model-failure"),
+  ]);
+  const execution = await executeClaimedTranslationJob(job);
+  // A failed call is tried again while the step has attempts left, unless asking cannot help.
+  if (
+    !execution.ok &&
+    execution.cause &&
+    !execution.final &&
+    !isPermanentModelFailure(execution.cause) &&
+    getStepMetadata().attempt <= EXECUTE_TRANSLATION_JOB_MAX_RETRIES
+  ) {
+    throw new Error(`string translation failed: ${execution.cause}`);
+  }
+  return execution;
 }
+executeClaimedTranslationJobStep.maxRetries = EXECUTE_TRANSLATION_JOB_MAX_RETRIES;
 
 export async function completeTranslationJobStep(input: {
   jobId: string;
@@ -72,6 +93,43 @@ export async function completeTranslationJobStep(input: {
   return completeTranslationJob(input);
 }
 
+/** Records what Lara translated in one run of a job. A record that is refused fails no job. */
+async function recordJobLaraUsage(
+  database: DatabaseClient,
+  usage: {
+    jobId: string;
+    workflowRunId: string;
+    projectId?: string;
+    characters: LaraCharacters | undefined;
+  },
+) {
+  if (!usage.characters) return;
+  const { recordLaraUsage } = await import("@/lib/billing/lara-usage");
+  const { isErr } = await import("@/lib/primitives/result/results");
+  const { eq } = await import("drizzle-orm");
+  const { schema } = await import("@/lib/database/client");
+  const [job] = await database
+    .select({ organizationId: schema.jobs.organizationId })
+    .from(schema.jobs)
+    .where(eq(schema.jobs.id, usage.jobId))
+    .limit(1);
+  if (!job) return;
+  const recorded = await recordLaraUsage(database, {
+    organizationId: job.organizationId,
+    workKey: `job:${usage.jobId}:run:${usage.workflowRunId}`,
+    characters: usage.characters,
+    projectId: usage.projectId,
+    jobId: usage.jobId,
+  });
+  if (isErr(recorded)) {
+    console.error("[translation-job] Lara usage was not recorded", {
+      jobId: usage.jobId,
+      workflowRunId: usage.workflowRunId,
+      error: recorded.error,
+    });
+  }
+}
+
 export async function failTranslationJobStep(input: {
   jobId: string;
   projectId: string;
@@ -80,10 +138,28 @@ export async function failTranslationJobStep(input: {
   message: string;
   failedLocales?: string[];
   followUpJobId?: string | null;
+  /** Why most strings failed, and how many failed for each reason. */
+  cause?: string;
+  failureCounts?: FailureCounts;
+  /** The part of the run that crashed. */
+  stage?: string;
+  /** Source characters of the Lara translations kept, by language. */
+  laraCharacters?: LaraCharacters;
 }) {
   "use step";
   const { failTranslationJob } = await import("@/lib/translation/jobs");
-  const failedJob = await failTranslationJob(input);
+  const { laraCharacters, ...failure } = input;
+  const failedJob = await failTranslationJob(failure);
+  if (laraCharacters) {
+    // The job failed, but the strings Lara translated before that stay in the project.
+    const { db } = await import("@/lib/database/client");
+    await recordJobLaraUsage(db, {
+      jobId: input.jobId,
+      workflowRunId: input.workflowRunId,
+      projectId: input.projectId,
+      characters: laraCharacters,
+    });
+  }
   const { recordJobEvents } = await import("@/lib/job-events/job-events-writer");
   await recordJobEvents({
     jobId: input.jobId,
@@ -95,6 +171,9 @@ export async function failTranslationJobStep(input: {
           code: input.code,
           failedLocales: input.failedLocales ?? [],
           followUpJobId: input.followUpJobId ?? null,
+          ...(input.cause ? { cause: input.cause } : {}),
+          ...(input.failureCounts ? { failureCounts: input.failureCounts } : {}),
+          ...(input.stage ? { stage: input.stage } : {}),
         },
       },
     ],
@@ -150,6 +229,7 @@ export async function markEmailTranslationJobSucceeded(input: {
   outputFilename: string;
   targetLocale: string;
   tokenUsage?: CliTokenUsage | null;
+  laraCharacters?: LaraCharacters;
 }) {
   "use step";
   const { and, eq } = await import("drizzle-orm");
@@ -188,6 +268,12 @@ export async function markEmailTranslationJobSucceeded(input: {
       .set({ outcomeKind: "file_result" })
       .where(eq(schema.translationJobDetails.jobId, input.jobId));
 
+    await recordJobLaraUsage(tx, {
+      jobId: input.jobId,
+      workflowRunId: input.workflowRunId,
+      characters: input.laraCharacters,
+    });
+
     return updatedJob;
   });
 
@@ -198,7 +284,8 @@ export async function markEmailTranslationJobSucceeded(input: {
   const { isErr } = await import("@/lib/primitives/result/results");
   const operationKey = `job:${input.jobId}:translation_jobs`;
   const byok =
-    input.tokenUsage?.modelId && input.tokenUsage.credentialSource
+    // Without token usage, as after a Lara or image job, there is no model to bill.
+    !input.tokenUsage || (input.tokenUsage.modelId && input.tokenUsage.credentialSource)
       ? null
       : await loadSandboxByokCredentialForJob(input.jobId);
   const billedTokenUsage = withCliBillingMetadata(input.tokenUsage, byok);
@@ -665,28 +752,44 @@ export async function completeFileTranslationJobStep(input: {
   workflowRunId: string;
   outputFiles: Array<{ fileId: string; locale: string; filename: string }>;
   tokenUsage?: CliTokenUsage | null;
+  /** Source characters of the Lara translations kept, by language. */
+  laraCharacters?: LaraCharacters;
   failedLocales?: string[];
   followUpJobId?: string | null;
   message?: string;
   code?: string;
+  /** Why most strings of the failed languages failed, and how many for each reason. */
+  cause?: string;
+  failureCounts?: FailureCounts;
 }) {
   "use step";
   const { and, eq } = await import("drizzle-orm");
   const { db, schema } = await import("@/lib/database/client");
   const { updateJobs } = await import("@/lib/job-change-events/job-writes");
 
+  const { loadEarlierOutputFiles } = await import("@/lib/translation/earlier-output-files");
+
   const didSucceed = await db.transaction(async (tx) => {
+    const earlierOutputFiles = await loadEarlierOutputFiles(tx, {
+      jobId: input.jobId,
+      coveredLocales: [
+        ...input.outputFiles.map((file) => file.locale),
+        ...(input.failedLocales ?? []),
+      ],
+    });
     const [updatedJob] = await updateJobs(tx, {
       set: {
         status: "succeeded",
         outcomePayload: {
-          outputFiles: input.outputFiles,
+          outputFiles: [...earlierOutputFiles, ...input.outputFiles],
           ...(input.failedLocales && input.failedLocales.length > 0
             ? { failedLocales: input.failedLocales }
             : {}),
           ...(input.followUpJobId ? { followUpJobId: input.followUpJobId } : {}),
           ...(input.message ? { message: input.message } : {}),
           ...(input.code ? { code: input.code } : {}),
+          ...(input.cause ? { cause: input.cause } : {}),
+          ...(input.failureCounts ? { failureCounts: input.failureCounts } : {}),
         },
         lastError: null,
         completedAt: new Date(),
@@ -708,6 +811,13 @@ export async function completeFileTranslationJobStep(input: {
       .update(schema.translationJobDetails)
       .set({ outcomeKind: "file_result" })
       .where(eq(schema.translationJobDetails.jobId, input.jobId));
+
+    await recordJobLaraUsage(tx, {
+      jobId: input.jobId,
+      workflowRunId: input.workflowRunId,
+      projectId: input.projectId,
+      characters: input.laraCharacters,
+    });
 
     return true;
   });
@@ -755,7 +865,8 @@ export async function completeFileTranslationJobStep(input: {
   }
 
   const byok =
-    input.tokenUsage?.modelId && input.tokenUsage.credentialSource
+    // Without token usage, as after a Lara or image job, there is no model to bill.
+    !input.tokenUsage || (input.tokenUsage.modelId && input.tokenUsage.credentialSource)
       ? null
       : await loadSandboxByokCredentialForJob(input.jobId);
   const billedTokenUsage = withCliBillingMetadata(input.tokenUsage, byok);

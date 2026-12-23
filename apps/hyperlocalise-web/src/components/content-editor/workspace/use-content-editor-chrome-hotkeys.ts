@@ -12,15 +12,31 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useHotkeys } from "react-hotkeys-hook";
+import { useIntl, type MessageDescriptor } from "react-intl";
 
-import { getCatShortcutHotkey } from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
+import { useHotkeys } from "@/hooks/use-hotkeys";
+
+import {
+  CONTENT_EDITOR_SHORTCUT_GROUPS,
+  getCatShortcutDialogRows,
+  getCatShortcutHotkey,
+  type ContentEditorShortcutGroup,
+} from "@/components/content-editor/editor/content-editor-keyboard-shortcuts";
+import { contentEditorShortcutsDialogMessages as messages } from "@/components/content-editor/shared/content-editor-chrome.messages";
+import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
+import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
 
 import {
   focusContentEditorLayoutTab,
   hasFocusableContentEditorLayoutTab,
 } from "./content-editor-workspace-dom";
 import type { ContentEditorWorkspaceOrchestrator } from "./content-editor-workspace-orchestrator";
+
+const GROUP_LABELS: Record<ContentEditorShortcutGroup, MessageDescriptor> = {
+  editing: messages.groupEditing,
+  navigation: messages.groupNavigation,
+  workspace: messages.groupWorkspace,
+};
 
 const STRING_SEARCH_SELECTOR = "[data-content-editor-string-search='true']";
 const COMMENT_INPUT_SELECTOR = "[data-cat-comment-input='true']";
@@ -164,10 +180,28 @@ export function useContentEditorChromeHotkeys({
     [],
   );
 
-  useHotkeys(
-    getCatShortcutHotkey("openShortcuts"),
-    () => ui.openChromeDialog("shortcuts"),
-    { enableOnFormTags: true, enableOnContentEditable: true, preventDefault: true },
-    [ui],
-  );
+  const intl = useIntl();
+  const groups = CONTENT_EDITOR_SHORTCUT_GROUPS.map((group) => ({
+    id: `content-editor-${group}`,
+    label: intl.formatMessage(GROUP_LABELS[group]),
+    priority: SHORTCUT_PRIORITY.page,
+    shortcuts: getCatShortcutDialogRows(false, group, { isDocked }).map((row) => ({
+      id: row.id,
+      label: intl.formatMessage(row.label),
+      keys: row.binding,
+    })),
+  }));
+  useShortcutGroup(groups[0]!);
+  useShortcutGroup(groups[1]!);
+  useShortcutGroup({
+    ...groups[2]!,
+    settings: [
+      {
+        id: "content-editor-hint-bar",
+        label: intl.formatMessage(messages.showHintBar),
+        checked: !ui.shortcutHintsHidden,
+        onCheckedChange: (checked) => ui.setShortcutHintsHidden(!checked),
+      },
+    ],
+  });
 }

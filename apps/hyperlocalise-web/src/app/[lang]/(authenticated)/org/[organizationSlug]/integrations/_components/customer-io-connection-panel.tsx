@@ -18,6 +18,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldTitle } from "@/components/ui/field";
@@ -183,31 +186,31 @@ export function CustomerIoConnectionPanel({
       isLoading={statusQuery.isLoading}
       isLast={isLast}
     >
-      <div className="grid gap-3">
+      <Box display="grid" spacing="1.5u">
         {needsReauthorization ? (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...pipesConnectionPanelMessages.reconnectHint}
               values={{ providerName }}
             />
-          </p>
+          </Text>
         ) : null}
         {isConnected && apiKeyLast4 ? (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             {intl.formatMessage(customerIoConnectionPanelMessages.tokenSuffix, {
               suffix: apiKeyLast4,
             })}
-          </p>
+          </Text>
         ) : (
-          <p className="text-sm leading-6 text-muted-foreground">
+          <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage {...customerIoConnectionPanelMessages.connectIntro} />
-          </p>
+          </Text>
         )}
         <Field>
           <FieldLabel htmlFor={apiKeyFieldId}>
             <FormattedMessage {...customerIoConnectionPanelMessages.apiKeyLabel} />
           </FieldLabel>
-          <div className="relative">
+          <Box position="relative">
             <Input
               id={apiKeyFieldId}
               type={showApiKey ? "text" : "password"}
@@ -222,7 +225,7 @@ export function CustomerIoConnectionPanel({
               size="icon-xs"
               onClick={() => setShowApiKey((current) => !current)}
               disabled={!userCanManage || saveConnection.isPending}
-              className="absolute top-1/2 right-2 -translate-y-1/2"
+              className="absolute top-1/2 end-2 -translate-y-1/2"
               aria-label={intl.formatMessage(
                 showApiKey
                   ? customerIoConnectionPanelMessages.hideApiKeyAriaLabel
@@ -231,14 +234,14 @@ export function CustomerIoConnectionPanel({
             >
               {showApiKey ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
             </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">
+          </Box>
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...(isConnected
                 ? customerIoConnectionPanelMessages.apiKeyRotateHint
                 : customerIoConnectionPanelMessages.apiKeyHint)}
             />
-          </p>
+          </Text>
         </Field>
         <Field>
           <FieldTitle id={regionFieldId}>
@@ -257,28 +260,30 @@ export function CustomerIoConnectionPanel({
               </SegmentedControlItem>
             ))}
           </SegmentedControl>
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...customerIoConnectionPanelMessages.regionHint} />
-          </p>
+          </Text>
         </Field>
         {userCanManage ? (
-          <div className="flex flex-wrap justify-end gap-2">
+          <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
             {isConnected ? (
               <Button
                 type="button"
                 variant="ghost"
-                disabled={disconnect.isPending || saveConnection.isPending}
+                pending={disconnect.isPending}
+                pendingLabel={
+                  <FormattedMessage {...customerIoConnectionPanelMessages.disconnecting} />
+                }
+                disabled={saveConnection.isPending}
                 onClick={() => disconnect.mutate()}
               >
-                {disconnect.isPending ? (
-                  <FormattedMessage {...customerIoConnectionPanelMessages.disconnecting} />
-                ) : (
-                  <FormattedMessage {...customerIoConnectionPanelMessages.disconnect} />
-                )}
+                <FormattedMessage {...customerIoConnectionPanelMessages.disconnect} />
               </Button>
             ) : null}
             <Button
               type="button"
+              pending={saveConnection.isPending}
+              pendingLabel={<FormattedMessage {...customerIoConnectionPanelMessages.saving} />}
               disabled={!canSave}
               onClick={() => {
                 if (!selectedRegion) {
@@ -290,16 +295,12 @@ export function CustomerIoConnectionPanel({
                 });
               }}
             >
-              <FloppyDiskIcon />
-              {saveConnection.isPending ? (
-                <FormattedMessage {...customerIoConnectionPanelMessages.saving} />
-              ) : (
-                <FormattedMessage {...customerIoConnectionPanelMessages.save} />
-              )}
+              <FloppyDiskIcon data-icon="inline-start" />
+              <FormattedMessage {...customerIoConnectionPanelMessages.save} />
             </Button>
-          </div>
+          </Row>
         ) : null}
-      </div>
+      </Box>
     </CollapsibleIntegrationRow>
   );
 }

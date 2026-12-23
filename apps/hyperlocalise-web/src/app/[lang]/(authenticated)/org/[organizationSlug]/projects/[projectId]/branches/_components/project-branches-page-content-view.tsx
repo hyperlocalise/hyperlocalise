@@ -12,21 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useId } from "react";
 import { GitMergeIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { ProjectBranchRecord } from "@/lib/go-svc/go-svc-project-branch-api";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -215,8 +206,7 @@ export function ProjectBranchesPageContentView({
                   </SelectContent>
                 </Select>
               </Box>
-              <Button type="submit" disabled={isCreating || name.trim().length === 0}>
-                {isCreating ? <Spinner /> : null}
+              <Button type="submit" pending={isCreating} disabled={name.trim().length === 0}>
                 <FormattedMessage {...messages.createAction} />
               </Button>
             </form>
@@ -425,30 +415,17 @@ export function ProjectBranchesPageContentView({
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={Boolean(deleteBranch)} onOpenChange={(open) => !open && onCloseDelete()}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.deleteTitle} values={{ name: deleteBranch ?? "" }} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.deleteDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={onConfirmDelete}
-              disabled={isDeleting}
-            >
-              <FormattedMessage {...messages.confirmDelete} />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={Boolean(deleteBranch)}
+        onOpenChange={(open) => !open && onCloseDelete()}
+        title={<FormattedMessage {...messages.deleteTitle} values={{ name: deleteBranch ?? "" }} />}
+        description={<FormattedMessage {...messages.deleteDescription} />}
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.confirmDelete} />}
+        destructive
+        pending={isDeleting}
+        onConfirm={onConfirmDelete}
+      />
     </ProjectPageShell>
   );
 }

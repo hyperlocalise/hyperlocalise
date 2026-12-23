@@ -27,6 +27,9 @@ import {
   CommandItems,
   CommandList,
 } from "@/components/ui/command";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -133,10 +136,10 @@ export function termTypeMark(value: string) {
 }
 
 export const termPropertyTriggerClassName =
-  "h-8 w-[100px] shrink-0 border-transparent bg-transparent px-2.5 text-sm font-normal shadow-none hover:bg-muted/60 focus-visible:bg-muted/60";
+  "h-8 w-[100px] shrink-0 border-transparent bg-transparent px-2.5 text-sm font-normal shadow-none hover:bg-accent-muted focus-visible:bg-accent-muted";
 
 export function statusPickerTriggerClass() {
-  return "h-8 w-[140px] shrink-0 justify-end rounded-md border-transparent bg-transparent px-1.5 shadow-none hover:bg-muted/60 focus-visible:border-ring";
+  return "h-8 w-[140px] shrink-0 justify-end rounded-md border-transparent bg-transparent px-1.5 shadow-none hover:bg-accent-muted focus-visible:border-ring";
 }
 
 export function statusPickerItemClass(_status: GlossaryTermStatus) {
@@ -170,7 +173,7 @@ function TermMark({ mark }: { mark: string }) {
     <Badge
       variant="outline"
       size="sm"
-      className="min-w-7 justify-center rounded-md border-border/70 bg-muted/35 px-1 py-0 leading-4 text-foreground"
+      className="min-w-7 justify-center rounded-md border-border-faint bg-muted-faint px-1 py-0 leading-4 text-foreground"
       aria-hidden="true"
     >
       {mark}
@@ -188,46 +191,64 @@ export function GenderMark({ value }: { value: string }) {
 
 export function PartOfSpeechDisplay({ value }: { value: string | null | undefined }) {
   if (!value) {
-    return <span className="truncate text-muted-foreground">—</span>;
+    return (
+      <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
+        —
+      </Text>
+    );
   }
 
   return (
-    <span className="flex min-w-0 items-center gap-2">
+    <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
       <span className="flex w-10 shrink-0 items-center">
         <PartOfSpeechMark value={value} />
       </span>
-      <span className="truncate">{readableEnumLabel(value)}</span>
-    </span>
+      <Text tagName="span" lineClamp={1} size="inherit">
+        {readableEnumLabel(value)}
+      </Text>
+    </Row>
   );
 }
 
 export function GenderDisplay({ value }: { value: string | null | undefined }) {
   if (!value) {
-    return <span className="truncate text-muted-foreground">—</span>;
+    return (
+      <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
+        —
+      </Text>
+    );
   }
 
   return (
-    <span className="flex min-w-0 items-center gap-2">
+    <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
       <span className="flex w-10 shrink-0 items-center">
         <GenderMark value={value} />
       </span>
-      <span className="truncate">{readableEnumLabel(value)}</span>
-    </span>
+      <Text tagName="span" lineClamp={1} size="inherit">
+        {readableEnumLabel(value)}
+      </Text>
+    </Row>
   );
 }
 
 export function TermTypeDisplay({ value }: { value: string | null | undefined }) {
   if (!value) {
-    return <span className="truncate text-muted-foreground">—</span>;
+    return (
+      <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
+        —
+      </Text>
+    );
   }
 
   return (
-    <span className="flex min-w-0 items-center gap-2">
+    <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
       <span className="flex w-10 shrink-0 items-center">
         <TermMark mark={termTypeMark(value)} />
       </span>
-      <span className="truncate">{readableEnumLabel(value)}</span>
-    </span>
+      <Text tagName="span" lineClamp={1} size="inherit">
+        {readableEnumLabel(value)}
+      </Text>
+    </Row>
   );
 }
 
@@ -358,7 +379,7 @@ export function PartOfSpeechPicker({
             }`}
             className={cn(
               termPropertyTriggerClassName,
-              "w-[80px] max-w-[80px] shrink-0 justify-start gap-2 text-left",
+              "w-[80px] max-w-[80px] shrink-0 justify-start gap-2 text-start",
               className,
             )}
           />
@@ -367,7 +388,9 @@ export function PartOfSpeechPicker({
         {value ? (
           <PartOfSpeechMark value={value} />
         ) : (
-          <span className="truncate text-muted-foreground">—</span>
+          <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
+            —
+          </Text>
         )}
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </PopoverTrigger>
@@ -425,12 +448,14 @@ export function GenderPicker({
         aria-label={`${intl.formatMessage(messages.genderLabel)}: ${
           value ? readableEnumLabel(value) : "—"
         }`}
-        className={cn(termPropertyTriggerClassName, "justify-start gap-2 text-left")}
+        className={cn(termPropertyTriggerClassName, "justify-start gap-2 text-start")}
       >
         {value ? (
           <GenderMark value={value} />
         ) : (
-          <span className="truncate text-muted-foreground">—</span>
+          <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
+            —
+          </Text>
         )}
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </SelectTrigger>
@@ -463,12 +488,14 @@ export function TermTypePicker({
         aria-label={`${intl.formatMessage(messages.typeLabel)}: ${
           value ? readableEnumLabel(value) : "—"
         }`}
-        className={cn(termPropertyTriggerClassName, "justify-start gap-2 text-left")}
+        className={cn(termPropertyTriggerClassName, "justify-start gap-2 text-start")}
       >
         {value ? (
           <TermMark mark={termTypeMark(value)} />
         ) : (
-          <span className="truncate text-muted-foreground">—</span>
+          <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
+            —
+          </Text>
         )}
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </SelectTrigger>
@@ -479,12 +506,14 @@ export function TermTypePicker({
               <span className="flex w-10 shrink-0 pt-0.5">
                 <TermMark mark={termTypeMark(option)} />
               </span>
-              <span className="min-w-0">
-                <span className="block">{readableEnumLabel(option)}</span>
-                <span className="block text-xs text-muted-foreground">
+              <Box tagName="span" minWidth="0">
+                <Text tagName="span" display="block" size="inherit">
+                  {readableEnumLabel(option)}
+                </Text>
+                <Text tagName="span" display="block" size="xsmall" tone="subtle">
                   {intl.formatMessage(termTypeDescriptionMessages[option])}
-                </span>
-              </span>
+                </Text>
+              </Box>
             </span>
           </SelectItem>
         ))}
@@ -548,7 +577,7 @@ export function GlossaryTermMetadataFields({
   const intl = useIntl();
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
       <TermStatusPicker
         value={value.status}
         onValueChange={(status) => onChange({ ...value, status })}
@@ -570,7 +599,7 @@ export function GlossaryTermMetadataFields({
         onValueChange={(partOfSpeech) => onChange({ ...value, partOfSpeech })}
         disabled={disabled}
       />
-    </div>
+    </Row>
   );
 }
 

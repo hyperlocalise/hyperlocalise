@@ -16,6 +16,7 @@ import { expect, screen, userEvent, waitFor } from "storybook/test";
 import { Button } from "./button";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetFooter,
@@ -137,5 +138,93 @@ export const RefusesSwipe: Story = {
     await swipeOut(screen.getByText("Saving rates"));
     await waitFor(() => expect(distanceFromEdge(sheet)).toBe(0));
     await expect(sheet).toBeVisible();
+  },
+};
+
+/** The header and footer stay in place while the part between them scrolls. */
+export const ScrollingBody: Story = {
+  render: () => (
+    <Sheet defaultOpen>
+      <SheetContent>
+        <SheetHeader>
+          <SheetTitle>Activity</SheetTitle>
+          <SheetDescription>Everything that happened to this file.</SheetDescription>
+        </SheetHeader>
+        <SheetBody>
+          {Array.from({ length: 60 }, (_, index) => (
+            <p key={index}>Reviewed checkout.step_{index + 1}</p>
+          ))}
+        </SheetBody>
+        <SheetFooter>
+          <Button>Download</Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  ),
+  play: async () => {
+    const last = await screen.findByText("Reviewed checkout.step_60");
+    const download = screen.getByRole("button", { name: "Download" });
+    last.scrollIntoView();
+    await waitFor(() =>
+      expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        download.getBoundingClientRect().top,
+      ),
+    );
+    await expect(download.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+  },
+};
+
+/** Lines around the body, and a row of actions at the end. A long title stays clear of the close button. */
+export const DividedSections: Story = {
+  render: () => (
+    <Sheet defaultOpen>
+      <SheetContent size="lg">
+        <SheetHeader divider>
+          <SheetTitle>
+            Delivery to checkout-production-europe-west-translations-and-screenshots
+          </SheetTitle>
+          <SheetDescription>Files go here after each release.</SheetDescription>
+        </SheetHeader>
+        <SheetBody>
+          <p className="pt-6">Every file is checked before it is replaced.</p>
+        </SheetBody>
+        <SheetFooter divider layout="row">
+          <Button variant="outline">Cancel</Button>
+          <Button>Save changes</Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  ),
+  play: async () => {
+    const title = await screen.findByRole("heading", { name: /Delivery to checkout/ });
+    const close = screen.getByRole("button", { name: "Close" });
+    const range = document.createRange();
+    range.selectNodeContents(title);
+    const text = range.getBoundingClientRect();
+    const button = close.getBoundingClientRect();
+    await expect(isRtl() ? text.left - button.right : button.left - text.right).toBeGreaterThan(0);
+  },
+};
+
+/** Always full width, with rounded corners, and never taller than most of the screen. */
+export const FromTheBottom: Story = {
+  render: () => (
+    <Sheet defaultOpen side="bottom">
+      <SheetContent scroll="content">
+        <SheetHeader>
+          <SheetTitle>Needs attention</SheetTitle>
+        </SheetHeader>
+        <div className="px-6 pb-6">
+          {Array.from({ length: 60 }, (_, index) => (
+            <p key={index}>Review checkout.step_{index + 1}</p>
+          ))}
+        </div>
+      </SheetContent>
+    </Sheet>
+  ),
+  play: async () => {
+    const sheet = await screen.findByRole("dialog", { name: "Needs attention" });
+    await waitFor(() => expect(sheet.offsetWidth).toBe(document.documentElement.clientWidth));
+    await expect(sheet.offsetHeight).toBeLessThanOrEqual(window.innerHeight * 0.85 + 1);
   },
 };

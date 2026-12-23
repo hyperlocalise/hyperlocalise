@@ -90,7 +90,7 @@ curl --fail-with-body -X POST "https://public-api.hyperlocalise.com/v1/projects/
     -d '{"strategy":"use_branch"}'
 ```
 
-`strategy` settles conflicted strings. `use_branch` keeps this branch's text and `use_base` keeps the target's. The merge goes onto the parent branch unless you set `targetName`. By default the merged branch's files and strings are removed afterwards. Send `"deleteAfter": false` to keep them. Strings this branch removed stay visible on the target unless you send `"propagateRemovals": true`, which hides them there. The response is the branch merged into. Merge the branch's child branches first, or the merge returns `409 has_child_branches`. A branch that is already merged returns `409 cannot_merge_merged_branch`.
+`strategy` settles conflicted strings. `use_branch` keeps this branch's text and `use_base` keeps the target's. The merge goes onto the parent branch unless you set `targetName`. By default the merged branch's files and strings are removed afterwards. Send `"deleteAfter": false` to keep them. Strings this branch removed stay visible on the target unless you send `"propagateRemovals": true`, which hides them there. The response is the branch merged into. Merge the branch's child branches first, or the merge returns `409 has_child_branches`. A branch that is already merged returns `409 cannot_merge_merged_branch`. If people keep saving strings on the two branches during the merge, it returns `409 branch_busy` and merges nothing, so send the request again.
 
 Reading branches and previewing a merge need `projects:read`. Merging needs `projects:write`, which admins, localization managers and developers hold.
 

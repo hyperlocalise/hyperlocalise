@@ -94,6 +94,18 @@ docker compose -p hyperlocalise-e2e down
 
 Open `http://localhost:3000/auth/sign-in` and enter `dev@hyperlocalise.local`. There is no password. You are the admin of the seeded "Local Workspace".
 
+To see the app as someone else, sign in from another browser or a private window:
+
+| Email | Workspace | Role |
+| --- | --- | --- |
+| `dev@hyperlocalise.local` | Local Workspace | Admin |
+| `teammate@hyperlocalise.local` | Local Workspace | Localization manager |
+| `other@hyperlocalise.local` | Other Workspace | Admin |
+
+Nobody sees themselves in the editor's presence, so use two of these people to test it.
+
+Local Workspace has the project "Marketing site" with the file `locales/en.json`, partly translated to French.
+
 | Address | What it serves |
 | --- | --- |
 | `http://localhost:3000` | Web app |
@@ -151,7 +163,7 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 | WorkOS | [Official emulator](https://workos.com/docs/cli/emulate), started by `docker/workos-emulator-e2e/server.mjs` | It accepts only the API key in `e2e.env`. Feature flags come from `e2e/workos-emulate.config.yaml` and are off for every workspace. Its rate limit is raised to a million requests a minute: at its default of 1,000, a parallel run gets 429s, and the WorkOS SDK waits out each one for up to a minute. Connecting a provider through Pipes works only in part: see [Pipes connections](#pipes-connections). An invitation lasts for days, so a test ends one with `expireInvitation` in `helpers/emulator-client.ts`. It refuses to invite a person who is already in the organization, which is how a test makes an invitation fail. |
 | S3, SQS, Lambda, Secrets Manager, IAM | [Floci](https://floci.io) | State is in memory. The Lambda functions are the real workers. |
 | Textract | Floci | It returns placeholder text, so screenshot matching finds nothing useful. |
-| Vercel Sandbox | [Official mock](https://github.com/vercel/sandbox/tree/main/packages/vercel-sandbox-mock) | `hl` is the real release. Other commands run in a simulated shell without network access. |
+| Vercel Sandbox | [Official mock](https://github.com/vercel/sandbox/tree/main/packages/vercel-sandbox-mock) | `hl` is the real release, and runs in the `web` container with Hunspell and that release's dictionaries. Other commands run in a simulated shell without network access. |
 | Vercel AI Gateway, OpenAI, Anthropic, Gemini, Groq and Mistral | [aimock](https://github.com/CopilotKit/aimock) with replies in `docker/ai-mock-e2e/server.mjs` | Replies are predictable, not real translations. Video and speech are refused, and so is every decision that is not a guideline check or a quality estimate. A translated image has the same pixels as its source. The mock records where each request was sent and with which key, and can refuse a key. Tests use this through `helpers/ai-provider-fixture.ts`. |
 | Autumn billing | Our mock, `docker/autumn-mock-e2e/server.mjs` | Plan limits are its own. There is no payment, invoice or billing portal. |
 | Crowdin API v2 | Our mock, `docker/crowdin-mock-e2e/server.mjs`, at `https://api.crowdin-mock.test/api/v2` | Only the calls behind live Crowdin projects and glossaries. A project has members, branches, directories, files, strings, translations, approvals, comments, progress and tasks (TMS jobs). The app can add, change and remove translations, remove approvals, hide strings, add comments, and change a task's title, description, due date and assignees, and the next read shows it. Glossaries, concepts and terms are read-only, and a glossary can be exported as TBX. There are no project file downloads, uploads or concordance searches, strings can't be filtered by task, and the lists of labels, screenshots and task comments are always empty. A string filter outside the few CroQL conditions the mock knows gets 400. Each connection's data is kept by its token, so tests do not see each other's. A test loads it, makes Crowdin answer empty, fail, or fail only its glossary exports, and reads the projects it holds and the requests it received, with what each write sent, on `http://localhost:4050`. The [mock gateway](#mock-gateway) puts HTTPS in front of it, there and at `https://api.crowdin.com`. Any other call gets 404. |
@@ -201,6 +213,7 @@ Most clients call a fixed HTTPS address, such as `https://api.contentful.com`. I
 | Host | Goes to |
 | --- | --- |
 | `api.crowdin.com`, `api.crowdin-mock.test` | Crowdin mock |
+| `ai-gateway-mock.test` | AI mock, for go-svc. Its OpenAI client sends a key over HTTPS only. |
 | `api.hubapi.com` | HubSpot mock |
 | `e2e.turbopuffer.com` | turbopuffer mock |
 | `api.linear.app` | Linear mock |
@@ -302,6 +315,39 @@ Here the pipeline differs from production in two ways:
 ### Live updates in the editor
 
 [`harmonia`](#harmonia) always serves live editing here. The editor uses it in workspaces with the `workspace-harmonia-reads` flag, which you turn on as above. `content-editor-live.e2e.ts` covers it as one flow: two people in one file see each other, save, comment, lose the connection and change the same string. It saves a picture of each step in `test-results/e2e/content-editor-live/`. Add a step there for a new live behaviour, instead of a new file.
+
+### Test Iris offline
+
+The Iris desktop app can use this stack, to try live sync and offline work by hand. You need a checkout of `hyperlocalise/iris` with its packages installed (`pnpm install`).
+
+1. [Start the stack](#start-the-stack). Build `go-svc`, `harmonia` and `web` from the branch you test.
+2. In the Iris checkout, run:
+
+   ```bash
+   pnpm dev:e2e
+   ```
+
+   It turns `workspace-harmonia-reads` on for "Local Workspace", signs in as `dev@hyperlocalise.local` and starts Iris on a profile of its own, next to your own Iris. The profile stays in your temporary folder until you delete it, or set `DEMO_PROFILE_DIR` to use another.
+3. Use the keys in that terminal: `o` cuts or restores the connection, `i` starts Iris again after you quit it, `q` stops.
+
+To start with the connection already cut, run `pnpm dev:e2e --offline`. Iris then opens with the last session of its profile, so start it once without the flag first. The stack still has to run, for when you restore the connection.
+
+Cutting the connection affects only Iris. The web app at `http://localhost:3000` stays online, so use it as the other person: sign in there as `teammate@hyperlocalise.local`.
+
+| Try | Expect |
+| --- | --- |
+| Open the seeded project's file in French, then change a string in the web app | The change appears in Iris in about a second |
+| Press `o`, then save a translation, approve another and add a comment | The cloud icon says **Offline** and counts 3 changes. The web app does not show them |
+| Quit Iris with ⌘Q, press `i`, and open the file | Iris opens signed in, with your changes |
+| Press `o` again | The count goes to zero. The web app shows all three, once each |
+| Type in a string without saving, quit Iris, press `i` and open the file | The text is back in its string |
+| Press `o`, save a string, change the same string in the web app, press `o` | **1 change needs attention**. The web app still has its own text |
+| Select **Keep mine**. Repeat and select **Use theirs** | Your text replaces theirs. Then theirs stays |
+| Cloud icon → **Choose offline files…**, tick a file you have not opened, wait for **Ready offline**, press `o`, open it | The file opens and can be edited |
+| Press `o`, then ask the agent in Iris to save a translation | It says that the change waits to be sent |
+| Sign out | The synced files are gone. Unsent changes are back after you sign in |
+
+After a sign-out, press `q` and run the command again to sign in.
 
 ### Releases
 
@@ -466,7 +512,7 @@ Start from these helpers:
 | `helpers/dictionary-fixture.ts` | Add a spellcheck dictionary, add a word or assign a project on its page, read what the dictionaries of a workspace hold, and check which words the editor or a QA scan flags. |
 | `helpers/vendor-task-fixture.ts` | Put a person in a vendor team, or give them a task. |
 | `helpers/person-task-fixture.ts` | Give people or a team post-edit and proofread tasks, each waiting for the one before it, run the jobs that tell and remind people, and check who was told and that the Inbox opens the task. |
-| `helpers/qa-findings-fixture.ts` | Add a project with one glossary, number and spelling problem, run its QA scan, filter, open and ignore findings on its QA page, change its QA settings, leave a scan stuck, and read a scan's findings. |
+| `helpers/qa-findings-fixture.ts` | Add a project with one glossary, number and spelling problem, run its QA scan, filter, open and ignore findings on its QA page, change its QA settings, leave a scan stuck, and read a scan's findings. A scan checks strings with `hl validate`, as in production. When that fails, go-svc checks them instead and the scan still succeeds, so `runScan` fails the test, unless it is told to expect `"fallback"`. |
 | `helpers/guideline-fixture.ts` | Add a workspace with two projects and a guideline, upload the guideline or a new version of it, assign it, read what the index holds, and check whether a translation used it. |
 | `helpers/library-fixture.ts` | Add a glossary or translation memory, attach a memory to a project, put a person in a team, wait for an import, and read what a glossary or memory holds. |
 | `helpers/translation-memory-fixture.ts` | Add translation memory entries with a status, key or context, open a memory's page, export it, read the file, import a file through the preview, and read or snapshot what a memory holds. |

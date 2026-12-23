@@ -25,7 +25,6 @@ export function HyperlabWorkspaceProvider({ children }: { children: ReactNode })
   const store = useMemo(
     () => createHyperlabWorkspace(),
     // Store is scoped to page mount; parent key handles remounts.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 

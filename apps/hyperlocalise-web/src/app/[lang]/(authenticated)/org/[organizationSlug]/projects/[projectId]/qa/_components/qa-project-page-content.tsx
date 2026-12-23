@@ -12,19 +12,21 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { ClockCounterClockwiseIcon, GearIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
+import { LoadError } from "@/components/ui/load-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { QaCleanScan } from "@/components/qa/qa-clean-scan";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
-import { triggerQaExportDownload } from "@/components/qa/qa-export-menu";
+import { triggerQaExportDownload, type QaExportProgress } from "@/components/qa/qa-export-menu";
 import { QaFindingsTable } from "@/components/qa/qa-findings-table";
 import { QaFindingFilterBar } from "@/components/qa/qa-filter";
 import { QaNotice, QaRunStatus } from "@/components/qa/qa-status";
@@ -171,7 +173,9 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
     },
   });
   const findings = detail.data?.pages.flatMap((page) => page.findings) ?? [];
+  const [exportProgress, setExportProgress] = useState<QaExportProgress | null>(null);
   const exportScorecard = useMutation({
+    onMutate: () => setExportProgress(null),
     mutationFn: async ({ target, format }: { target: ProjectQaReport; format: QaExportFormat }) => {
       const all: ProjectQaFinding[] = [];
       let total = 0;
@@ -182,6 +186,8 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
         });
         total = page.total;
         all.push(...page.findings);
+        const exported = Math.min(total, QA_SCORECARD_MAX_FINDINGS);
+        setExportProgress({ completed: Math.min(all.length, exported), total: exported });
         if (page.findings.length === 0) break;
       } while (all.length < total && all.length < QA_SCORECARD_MAX_FINDINGS);
       const input = {
@@ -255,6 +261,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
   const unsupported =
     list.error instanceof GoSvcClientError && list.error.code === "qa_scan_not_supported";
   const viewingOlderScan = Boolean(report && reports[0] && report.id !== reports[0].id);
+  const isClean = report?.findingCount === 0 && !filtered && !viewingOlderScan;
   return (
     <ProjectPageShell data-testid="page-project-qa">
       <ProjectSectionHeader
@@ -281,10 +288,11 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
               {settings?.canRun ? (
                 <Button
                   size="sm"
-                  disabled={running || start.isPending}
+                  pending={running || start.isPending}
+                  pendingLabel={intl.formatMessage(messages.running)}
                   onClick={() => start.mutate()}
                 >
-                  {intl.formatMessage(running || start.isPending ? messages.running : messages.run)}
+                  {intl.formatMessage(messages.run)}
                 </Button>
               ) : null}
             </Row>
@@ -295,8 +303,9 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
         <Skeleton height={24} width="full" aria-label={intl.formatMessage(m.loading)} />
       ) : null}
       {list.isError ? (
-        <QaNotice
-          message={intl.formatMessage(unsupported ? messages.unsupported : m.loadError)}
+        <LoadError
+          size="compact"
+          title={intl.formatMessage(unsupported ? messages.unsupported : m.loadError)}
           onRetry={
             unsupported
               ? undefined
@@ -348,6 +357,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
           onSelectRun={(runId) => pageStore.selectRun(runId, reports[0]?.id)}
           onExportScorecard={(format) => exportScorecard.mutate({ target: report, format })}
           isExportingScorecard={exportScorecard.isPending}
+          exportProgress={exportProgress}
         />
       ) : null}
       {list.isSuccess ? (
@@ -394,14 +404,17 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                 <Skeleton height={40} width="full" aria-label={intl.formatMessage(m.loading)} />
               ) : null}
               {detail.isError ? (
-                <QaNotice
-                  message={intl.formatMessage(m.loadError)}
+                <LoadError
+                  size="compact"
+                  title={intl.formatMessage(m.loadError)}
                   onRetry={() => {
                     void detail.refetch();
                   }}
                 />
               ) : null}
-              {detail.isSuccess && findings.length === 0 ? (
+              {detail.isSuccess && findings.length === 0 && isClean ? (
+                <QaCleanScan />
+              ) : detail.isSuccess && findings.length === 0 ? (
                 <Text size="small" tone="subtle">
                   {intl.formatMessage(
                     report.findingCount === 0 && !filtered ? m.clean : m.noMatches,

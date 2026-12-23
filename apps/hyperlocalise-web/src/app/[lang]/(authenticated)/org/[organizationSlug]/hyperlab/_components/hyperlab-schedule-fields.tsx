@@ -13,10 +13,12 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
+import { DateInput } from "@/components/ui/date-input";
+import { TimeInput } from "@/components/ui/time-input";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Rows } from "@/components/ui/layout/rows";
 import {
   Select,
   SelectContent,
@@ -60,7 +62,7 @@ export function HyperlabScheduleFields({
   const timezoneItems = timezoneSelectItems(value.timezone);
 
   return (
-    <div className="flex flex-col gap-4">
+    <Rows spacing="2u">
       <MomentFields
         id="start"
         legend={<FormattedMessage {...messages.startsLabel} />}
@@ -122,7 +124,7 @@ export function HyperlabScheduleFields({
           </SelectContent>
         </Select>
       </Field>
-    </div>
+    </Rows>
   );
 }
 
@@ -179,21 +181,19 @@ function MomentFields({
       <div className="grid gap-3 sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor={`hyperlab-${id}-date`}>{dateLabel}</FieldLabel>
-          <Input
+          <DateInput
             id={`hyperlab-${id}-date`}
-            type="date"
             value={date}
-            onChange={(event) => onDate(event.target.value)}
+            onValueChange={onDate}
             disabled={disabled}
           />
         </Field>
         <Field>
           <FieldLabel htmlFor={`hyperlab-${id}-time`}>{timeLabel}</FieldLabel>
-          <Input
+          <TimeInput
             id={`hyperlab-${id}-time`}
-            type="time"
             value={time}
-            onChange={(event) => onTime(event.target.value)}
+            onValueChange={onTime}
             disabled={disabled}
           />
         </Field>

@@ -47,9 +47,9 @@ export const dictionariesPageViewMessages = defineMessages({
   },
   emptyDescription: {
     defaultMessage:
-      "Create a library of accepted words, then attach it to projects so CAT and hl check skip those tokens.",
-    id: "krFfWnDVQ0",
-    description: "Empty state description for dictionaries",
+      "Dictionaries hold the words spellcheck accepts. Ask a workspace admin to add one.",
+    id: "0Vf7yCHiNF",
+    description: "Empty state description for people who can't create dictionaries",
   },
   noFilterMatches: {
     defaultMessage: "No dictionaries match your search.",

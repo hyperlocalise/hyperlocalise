@@ -126,7 +126,10 @@ export const Saving: Story = {
     onSaveDescription: async (nextDescription) => nextDescription,
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Saving…" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: "Saving…" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   },
 };
 

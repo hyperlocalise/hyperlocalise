@@ -16,22 +16,15 @@ import { isErr, isOk } from "@/lib/primitives/result/results";
 
 import { crowdinTmsProvider } from "./crowdin-provider";
 
-const { loadOrganizationCredentialMock, loadProjectCredentialMock, fetchMock } = vi.hoisted(() => ({
-  loadOrganizationCredentialMock: vi.fn(),
-  loadProjectCredentialMock: vi.fn(),
-  fetchMock: vi.fn(),
-}));
+const { loadOrganizationCredentialMock, loadProjectCredentialMock, searchMatchesMock } = vi.hoisted(
+  () => ({
+    loadOrganizationCredentialMock: vi.fn(),
+    loadProjectCredentialMock: vi.fn(),
+    searchMatchesMock: vi.fn(),
+  }),
+);
 
-const baseCredential = {
-  encryptionAlgorithm: "aes-256-gcm",
-  keyVersion: 1,
-  ciphertext: "cipher",
-  iv: "iv",
-  authTag: "tag",
-  baseUrl: "https://api.crowdin.test/api/v2",
-  providerKind: "crowdin" as const,
-  authMode: "api_token",
-};
+const credential = { id: "cred-1", providerKind: "crowdin" as const };
 
 vi.mock("./crowdin-auth", () => ({
   crowdinAuth: {
@@ -40,211 +33,105 @@ vi.mock("./crowdin-auth", () => ({
   },
 }));
 
-vi.mock("@/lib/providers/shared/tms-provider-content", () => ({
-  resolveExternalTmsSecretMaterialForActor: vi.fn(async () => "token"),
+vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
+  createGoSvcServerClient: () => ({ tms: { searchMatches: searchMatchesMock } }),
 }));
 
-function concordanceHit(source: string, target: string) {
-  return {
-    glossary: { id: 9, name: "Product glossary" },
-    sourceTerms: [{ id: 1, languageId: "en", text: source, status: "preferred" }],
-    targetTerms: [{ id: 2, languageId: "vi", text: target, status: "preferred" }],
-  };
+function terms(language: string, ...texts: string[]) {
+  return texts.map((text, index) => ({
+    id: String(index + 1),
+    language,
+    text,
+    description: null as string | null,
+    status: "preferred",
+    type: null,
+    partOfSpeech: null,
+    gender: null,
+  }));
+}
+
+function glossaryMatch(
+  sourceTerms: ReturnType<typeof terms>,
+  targetTerms: ReturnType<typeof terms>,
+) {
+  return { externalGlossaryId: "9", glossaryName: "Product glossary", sourceTerms, targetTerms };
 }
 
 describe("crowdinTmsProvider.searchGlossaryForAgent", () => {
+  const input = {
+    organizationId: "org-1",
+    actorUserId: "user-1",
+    sourceLocale: "en-US",
+    targetLocale: "vi-VN",
+    expressions: [" Talk to Heidi ", ""],
+  };
+
   beforeEach(() => {
     loadOrganizationCredentialMock.mockReset();
+    loadOrganizationCredentialMock.mockResolvedValue(credential);
     loadProjectCredentialMock.mockReset();
-    fetchMock.mockReset();
-    vi.stubGlobal("fetch", fetchMock);
+    loadProjectCredentialMock.mockResolvedValue({ externalProjectId: "42", credential });
+    searchMatchesMock.mockReset();
+    searchMatchesMock.mockResolvedValue({ matches: [] });
   });
 
-  it("uses organization concordance when no projectId is provided", async () => {
-    loadOrganizationCredentialMock.mockResolvedValue(baseCredential);
-    fetchMock.mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          data: [{ data: concordanceHit("Talk to Heidi", "Nói chuyện với Heidi") }],
-        }),
-        {
-          status: 200,
-        },
-      ),
-    );
+  it("searches every glossary of the account when no project is given", async () => {
+    searchMatchesMock.mockResolvedValue({
+      matches: [glossaryMatch(terms("en", "Talk to Heidi"), terms("vi", "Nói chuyện với Heidi"))],
+    });
 
-    const result = await crowdinTmsProvider.searchGlossaryForAgent({
-      organizationId: "org-1",
-      actorUserId: "user-1",
-      sourceLocale: "en",
-      targetLocale: "vi",
+    const result = await crowdinTmsProvider.searchGlossaryForAgent(input);
+
+    expect(isOk(result) && result.value).toMatchObject({
+      scope: "organization",
+      crowdinProjectId: null,
+      matches: [{ targetTerm: "Nói chuyện với Heidi" }],
+    });
+    const body = searchMatchesMock.mock.calls[0]?.[1];
+    expect(body).toMatchObject({
+      sourceLanguage: "en",
+      targetLanguage: "vi",
       expressions: ["Talk to Heidi"],
     });
-
-    expect(isOk(result)).toBe(true);
-    if (!isOk(result)) {
-      return;
-    }
-
-    expect(result.value.scope).toBe("organization");
-    expect(result.value.matches[0]?.targetTerm).toBe("Nói chuyện với Heidi");
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("/glossaries/concordance");
-    expect(String(fetchMock.mock.calls[0]?.[0])).not.toContain("/projects/");
-  });
-
-  it("converts BCP-47 locales before concordance search and term filtering", async () => {
-    loadOrganizationCredentialMock.mockResolvedValue(baseCredential);
-    fetchMock.mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          data: [{ data: concordanceHit("Talk to Heidi", "Nói chuyện với Heidi") }],
-        }),
-        { status: 200 },
-      ),
-    );
-
-    const result = await crowdinTmsProvider.searchGlossaryForAgent({
-      organizationId: "org-1",
-      actorUserId: "user-1",
-      sourceLocale: "en-US",
-      targetLocale: "vi-VN",
-      expressions: ["Talk to Heidi"],
-    });
-
-    expect(isOk(result)).toBe(true);
-    if (!isOk(result)) {
-      return;
-    }
-
-    const requestBody = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body)) as {
-      sourceLanguageId: string;
-      targetLanguageId: string;
-    };
-    expect(requestBody).toMatchObject({
-      sourceLanguageId: "en",
-      targetLanguageId: "vi",
-    });
-    expect(result.value.matches[0]?.targetTerm).toBe("Nói chuyện với Heidi");
+    expect(body.externalProjectId).toBeUndefined();
   });
 
   it("preserves every same-locale target term and its status", async () => {
-    loadOrganizationCredentialMock.mockResolvedValue(baseCredential);
-    fetchMock.mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          data: [
-            {
-              data: {
-                glossary: { id: 9, name: "Product glossary" },
-                sourceTerms: [{ id: 1, languageId: "en", text: "Home", status: "preferred" }],
-                targetTerms: [
-                  {
-                    id: 2,
-                    languageId: "vi",
-                    text: "Trang chủ",
-                    status: "preferred",
-                    description: "Use this term",
-                  },
-                  {
-                    id: 3,
-                    languageId: "vi",
-                    text: "Nhà",
-                    status: "forbidden",
-                    description: "Do not use",
-                  },
-                  { id: 4, languageId: "fr", text: "Accueil", status: "preferred" },
-                ],
-              },
-            },
-          ],
-        }),
-        { status: 200 },
-      ),
-    );
-
-    const result = await crowdinTmsProvider.searchGlossaryForAgent({
-      organizationId: "org-1",
-      actorUserId: "user-1",
-      sourceLocale: "en",
-      targetLocale: "vi",
-      expressions: ["Home"],
+    const [preferred, forbidden] = terms("vi", "Trang chủ", "Nhà");
+    searchMatchesMock.mockResolvedValue({
+      matches: [
+        glossaryMatch(terms("en", "Home"), [
+          { ...preferred!, description: " Use this term " },
+          { ...forbidden!, status: "forbidden" },
+          ...terms("fr", "Accueil"),
+        ]),
+      ],
     });
 
-    expect(isOk(result)).toBe(true);
-    if (!isOk(result)) {
-      return;
-    }
+    const result = await crowdinTmsProvider.searchGlossaryForAgent(input);
 
-    expect(result.value.matches).toEqual([
-      {
-        glossaryId: 9,
-        glossaryName: "Product glossary",
-        sourceTerm: "Home",
-        targetTerm: "Trang chủ",
-        status: "preferred",
-        description: "Use this term",
-      },
-      {
-        glossaryId: 9,
-        glossaryName: "Product glossary",
-        sourceTerm: "Home",
-        targetTerm: "Nhà",
-        status: "forbidden",
-        description: "Do not use",
-      },
+    const match = { glossaryId: 9, glossaryName: "Product glossary", sourceTerm: "Home" };
+    expect(isOk(result) && result.value.matches).toEqual([
+      { ...match, targetTerm: "Trang chủ", status: "preferred", description: "Use this term" },
+      { ...match, targetTerm: "Nhà", status: "forbidden", description: null },
     ]);
   });
 
-  it("uses project concordance when a Crowdin-linked project is provided", async () => {
-    loadProjectCredentialMock.mockResolvedValue({
-      externalProjectId: "42",
-      credential: baseCredential,
-    });
-    fetchMock.mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          data: [{ data: concordanceHit("Talk to Heidi", "Nói chuyện với Heidi") }],
-        }),
-        {
-          status: 200,
-        },
-      ),
-    );
-
+  it("searches a project's glossaries when a linked project is given", async () => {
     const result = await crowdinTmsProvider.searchGlossaryForAgent({
-      organizationId: "org-1",
-      actorUserId: "user-1",
+      ...input,
       projectId: "project-1",
-      sourceLocale: "en",
-      targetLocale: "vi",
-      expressions: ["Talk to Heidi"],
     });
 
-    expect(isOk(result)).toBe(true);
-    if (!isOk(result)) {
-      return;
-    }
-
-    expect(result.value.scope).toBe("project");
-    expect(result.value.crowdinProjectId).toBe(42);
-    expect(String(fetchMock.mock.calls[0]?.[0])).toContain("/projects/42/glossaries/concordance");
+    expect(isOk(result) && result.value).toMatchObject({ scope: "project", crowdinProjectId: 42 });
+    expect(searchMatchesMock.mock.calls[0]?.[1]).toMatchObject({ externalProjectId: "42" });
   });
 
   it("returns not configured when Crowdin credentials are missing", async () => {
     loadOrganizationCredentialMock.mockResolvedValue(null);
 
-    const result = await crowdinTmsProvider.searchGlossaryForAgent({
-      organizationId: "org-1",
-      sourceLocale: "en",
-      targetLocale: "vi",
-      expressions: ["Talk to Heidi"],
-    });
+    const result = await crowdinTmsProvider.searchGlossaryForAgent(input);
 
-    expect(isErr(result)).toBe(true);
-    if (!isErr(result)) {
-      return;
-    }
-
-    expect(result.error.code).toBe("crowdin_not_configured");
+    expect(isErr(result) && result.error.code).toBe("crowdin_not_configured");
   });
 });

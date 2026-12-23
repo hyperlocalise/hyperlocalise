@@ -1408,8 +1408,8 @@ export const workspaceAutomationFormMessages = defineMessages({
     description: "Accessible label to delete one knowledge file",
   },
   knowledgeFileExtracted: {
-    defaultMessage: "{count, number} characters extracted",
-    id: "24Fv+29H+S",
+    defaultMessage: "{count, plural, one {# character extracted} other {# characters extracted}}",
+    id: "V19VqiDxE3",
     description: "Extracted text size for a knowledge file",
   },
   knowledgeFileNoText: {
@@ -1477,5 +1477,206 @@ export const workspaceAutomationFormMessages = defineMessages({
     defaultMessage: "Run report",
     id: "SJq7DxO3xL",
     description: "Accessible label for the rendered markdown report an automation run wrote",
+  },
+  syncIntercomTitle: {
+    defaultMessage: "Intercom Help Center",
+    id: "YNzf3109jB",
+    description: "Name of the automation tool that syncs content with Intercom",
+  },
+  syncSanityTitle: {
+    defaultMessage: "Sanity documents",
+    id: "NkLYtGyFAG",
+    description: "Name of the automation tool that syncs content with Sanity",
+  },
+  syncWebflowTitle: {
+    defaultMessage: "Webflow CMS items",
+    id: "ub3AfNv9uo",
+    description: "Name of the automation tool that syncs content with Webflow",
+  },
+  syncStoryblokTitle: {
+    defaultMessage: "Storyblok stories",
+    id: "N1lsMBT3Cw",
+    description: "Name of the automation tool that syncs content with Storyblok",
+  },
+  syncBrazeTitle: {
+    defaultMessage: "Braze Email Templates",
+    id: "alcdxP5j6w",
+    description: "Name of the automation tool that syncs content with Braze",
+  },
+  useSeparateAutomation: {
+    defaultMessage: "Use a separate automation",
+    id: "GFEFLcJ1q7",
+    description:
+      "Hint on a tool that cannot be added because the automation already has a tool it does not work with",
+  },
+  syncBrazeCampaignsTitle: {
+    defaultMessage: "Braze Campaigns & Canvas",
+    id: "AFa6EuxSBM",
+    description: "Name of the automation tool that syncs content with Braze campaigns",
+  },
+  syncCustomerIoTitle: {
+    defaultMessage: "Customer.io Campaigns, Broadcasts, Newsletters & Transactional",
+    id: "c/o9vVkdwV",
+    description: "Name of the automation tool that syncs content with Customer.io",
+  },
+  syncIterableTitle: {
+    defaultMessage: "Iterable templates & snippets",
+    id: "Abjd5E5+2/",
+    description: "Name of the automation tool that syncs content with Iterable",
+  },
+  syncLoopsTitle: {
+    defaultMessage: "Loops Transactional, Campaigns & Workflows",
+    id: "0xEx/8KJqC",
+    description: "Name of the automation tool that syncs content with Loops",
+  },
+  syncHubspotTitle: {
+    defaultMessage: "HubSpot emails, forms, pages, and blog posts",
+    id: "KhSRiF/15j",
+    description: "Name of the automation tool that syncs content with HubSpot",
+  },
+  syncMailchimpTitle: {
+    defaultMessage: "Mailchimp campaigns and templates",
+    id: "WPUyDF4Pnt",
+    description: "Name of the automation tool that syncs content with Mailchimp",
+  },
+  syncIntercomDescription: {
+    defaultMessage:
+      "Import articles on a schedule, translate in Jobs, then push approved translations when you are ready.",
+    id: "tec8NWcWkp",
+    description: "Says what the automation tool named above it does",
+  },
+  removeSyncIntercom: {
+    defaultMessage: "Remove Intercom",
+    id: "B8duCHw1Vo",
+    description:
+      "Screen reader name of the button that takes the Intercom tool out of an automation",
+  },
+  syncGoogleDriveTitle: {
+    defaultMessage: "Google Drive files",
+    id: "KuGJj2U73x",
+    description: "Name of the automation tool that syncs content with Google Drive",
+  },
+  syncGoogleDriveDescription: {
+    defaultMessage:
+      "Import selected Drive folders and files into the project, translate in the Content editor, then push locale copies back to Drive.",
+    id: "F+pNhvRq22",
+    description: "Says what the automation tool named above it does",
+  },
+  removeSyncGoogleDrive: {
+    defaultMessage: "Remove Google Drive",
+    id: "A2XonJ/TUQ",
+    description:
+      "Screen reader name of the button that takes the Google Drive tool out of an automation",
+  },
+  syncSanityDescription: {
+    defaultMessage:
+      "Import documents on a schedule, translate in Jobs, then push approved translations when you are ready.",
+    id: "qcD/S5coym",
+    description: "Says what the automation tool named above it does",
+  },
+  removeSyncSanity: {
+    defaultMessage: "Remove Sanity",
+    id: "wua1hyv1vI",
+    description: "Screen reader name of the button that takes the Sanity tool out of an automation",
+  },
+  syncWebflowDescription: {
+    defaultMessage:
+      "Import collection items on a schedule, translate in Jobs, then push approved translations when you are ready.",
+    id: "cV6Mlwk68J",
+    description: "Says what the automation tool named above it does",
+  },
+  removeSyncWebflow: {
+    defaultMessage: "Remove Webflow",
+    id: "bC84sK/In1",
+    description:
+      "Screen reader name of the button that takes the Webflow tool out of an automation",
+  },
+  syncStoryblokDescription: {
+    defaultMessage:
+      "Import stories on a schedule, translate in Jobs, then push approved translations when you are ready.",
+    id: "kM2Rp+f7oI",
+    description: "Says what the automation tool named above it does",
+  },
+  removeSyncStoryblok: {
+    defaultMessage: "Remove Storyblok",
+    id: "ZEtGZfNjg6",
+    description:
+      "Screen reader name of the button that takes the Storyblok tool out of an automation",
+  },
+  syncBrazeDescription: {
+    defaultMessage:
+      "Import templates on a schedule, translate in Jobs, then push approved locales as library copies.",
+    id: "4OcLb8cP0y",
+    description: "Says what the automation tool named above it does",
+  },
+  removeSyncBraze: {
+    defaultMessage: "Remove Braze",
+    id: "0ninvzt2w9",
+    description: "Screen reader name of the button that takes the Braze tool out of an automation",
+  },
+  syncBrazeCampaignsDescription: {
+    defaultMessage:
+      "Import tagged draft campaigns and Canvas as JSON, translate in Jobs, then push approved locales through the Translation API.",
+    id: "DYITvbLXee",
+    description: "Says what the automation tool named above it does",
+  },
+  syncCustomerIoDescription: {
+    defaultMessage:
+      "Import campaigns, broadcasts, newsletters, and transactional messages as JSON, translate in Jobs, then push approved locales back to Customer.io.",
+    id: "oWvrfXN5vI",
+    description: "Says what the automation tool named above it does",
+  },
+  removeSyncCustomerIo: {
+    defaultMessage: "Remove Customer.io",
+    id: "gX9l0mBd1t",
+    description:
+      "Screen reader name of the button that takes the Customer.io tool out of an automation",
+  },
+  syncIterableDescription: {
+    defaultMessage:
+      "Import Iterable templates and snippets on a schedule, translate in Jobs, then push approved locales back to Iterable.",
+    id: "SvH+ZC3ltF",
+    description: "Says what the automation tool named above it does",
+  },
+  removeSyncIterable: {
+    defaultMessage: "Remove Iterable",
+    id: "YMsKtQlGfC",
+    description:
+      "Screen reader name of the button that takes the Iterable tool out of an automation",
+  },
+  syncLoopsDescription: {
+    defaultMessage:
+      "Import Loops emails as HTML, translate in Jobs, then push approved locales as separate unpublished Loops copies.",
+    id: "nOwKzQFZWx",
+    description: "Says what the automation tool named above it does",
+  },
+  removeSyncLoops: {
+    defaultMessage: "Remove Loops",
+    id: "MAKuEYBqMk",
+    description: "Screen reader name of the button that takes the Loops tool out of an automation",
+  },
+  syncHubspotDescription: {
+    defaultMessage:
+      "Import HubSpot marketing emails, forms, blog posts, landing pages, and website pages, translate in Jobs, then push approved locales as unpublished copies.",
+    id: "jnsC0ovI1O",
+    description: "Says what the automation tool named above it does",
+  },
+  removeSyncHubSpot: {
+    defaultMessage: "Remove HubSpot",
+    id: "4gXdOlvr+w",
+    description:
+      "Screen reader name of the button that takes the HubSpot tool out of an automation",
+  },
+  syncMailchimpDescription: {
+    defaultMessage:
+      "Import Mailchimp campaigns and user templates, translate in Jobs, then push approved locales as draft copies.",
+    id: "PcyLNCYb78",
+    description: "Says what the automation tool named above it does",
+  },
+  removeSyncMailchimp: {
+    defaultMessage: "Remove Mailchimp",
+    id: "hUIrQOTphU",
+    description:
+      "Screen reader name of the button that takes the Mailchimp tool out of an automation",
   },
 });

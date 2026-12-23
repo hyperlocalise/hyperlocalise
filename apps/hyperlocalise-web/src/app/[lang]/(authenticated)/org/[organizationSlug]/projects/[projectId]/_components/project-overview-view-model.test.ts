@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ApiJob } from "../../../jobs/_components/jobs-page-view";
+import type { ApiJob } from "../../../jobs/_components/job-row";
 import {
   buildProjectOverviewJobItems,
   formatProjectLocaleRoute,

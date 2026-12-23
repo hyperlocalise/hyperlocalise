@@ -16,6 +16,8 @@ import type { GoSvcRequestOptions } from "./go-svc-client.types";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
 
 export type GoSvcJobListQuery = {
+  /** Every word must be in the job's name, file or id. Jobs that live in a TMS ignore it. */
+  search?: string;
   kind?: string;
   type?: string;
   status?: string;
@@ -124,12 +126,20 @@ export class GoSvcJobApi {
     return this.request.json<{ job: T }>(orgPath(organizationSlug, "jobs", jobId), options);
   }
 
-  /** Puts a failed or stuck translation job back in the queue. */
-  retry<T>(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {
-    return this.request.json<{ job: T }>(orgPath(organizationSlug, "jobs", jobId, "retry"), {
-      method: "POST",
-      ...options,
-    });
+  /**
+   * Puts a failed or stuck translation job back in the queue. With `scope: "remaining"` only the
+   * languages that did not finish run, refused with `job_languages_finished` when all did.
+   */
+  retry<T>(
+    organizationSlug: string,
+    jobId: string,
+    query: { scope?: "remaining" } = {},
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ job: T; retriedLocales?: string[] }>(
+      orgPath(organizationSlug, "jobs", jobId, "retry"),
+      { method: "POST", query: query.scope ? { scope: query.scope } : {}, ...options },
+    );
   }
 
   markFailed<T>(organizationSlug: string, jobId: string, options: GoSvcRequestOptions = {}) {

@@ -225,6 +225,7 @@ export const PROJECT_ICON_GLYPHS = [
   { name: "translate", category: "symbols", keywords: "language localisation" },
   { name: "chat-circle", category: "symbols", keywords: "message talk" },
   { name: "star", category: "symbols", keywords: "favorite" },
+  // oxlint-disable-next-line hyperlocalise/no-sparkles-icon -- an icon people pick themselves, saved by name
   { name: "sparkle", category: "symbols", keywords: "magic ai new" },
   { name: "diamond", category: "symbols", keywords: "gem premium" },
   { name: "crown", category: "symbols", keywords: "king premium" },
@@ -380,6 +381,7 @@ const DEFAULT_ICON_NAMES: readonly ProjectIconName[] = [
   "rocket",
   "globe",
   "leaf",
+  // oxlint-disable-next-line hyperlocalise/no-sparkles-icon -- an icon people pick themselves, saved by name
   "sparkle",
   "star",
   "heart",

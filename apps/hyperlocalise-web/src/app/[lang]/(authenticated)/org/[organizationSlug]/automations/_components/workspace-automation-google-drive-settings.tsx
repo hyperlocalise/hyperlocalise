@@ -83,7 +83,7 @@ export function WorkspaceAutomationGoogleDriveSettings({
     queryFn: ({ signal }) => client.googleDrive.listFolders(organizationSlug, { signal }),
   });
 
-  const folders = foldersQuery.data ?? [];
+  const folders = useMemo(() => foldersQuery.data ?? [], [foldersQuery.data]);
 
   const selectedDriveIds = useMemo(() => {
     const selectedRecords = new Set(form.googleDriveFolderIds);
@@ -156,7 +156,7 @@ export function WorkspaceAutomationGoogleDriveSettings({
           onToggle={toggleSelection}
         />
       )}
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="google-drive-translation-output">
           <FormattedMessage {...messages.translationOutputLabel} />
         </Label>
@@ -191,7 +191,7 @@ export function WorkspaceAutomationGoogleDriveSettings({
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </Rows>
       <Label className="flex items-center gap-2 font-normal">
         <Checkbox
           checked={form.googleDriveIncludeTranslatedFiles}

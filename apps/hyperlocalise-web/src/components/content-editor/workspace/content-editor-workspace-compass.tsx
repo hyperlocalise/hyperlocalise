@@ -17,6 +17,7 @@ import { useIntl } from "react-intl";
 import type { TabDropRegion, WorkspaceDropEdge } from "react-resizable-panels";
 
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 
 import { contentEditorWorkspaceCompassMessages as messages } from "./content-editor-workspace-compass.messages";
 import { useContentEditorWorkspace } from "./content-editor-workspace-context";
@@ -500,7 +501,9 @@ export function ContentEditorWorkspaceCompass({
             className="max-w-full rounded-md border border-border bg-popover px-3 py-1.5 text-center text-xs text-popover-foreground shadow-floating"
           >
             {place ? (
-              <div className="font-medium">{formatContentEditorDropPlace(intl, place)}</div>
+              <Text tagName="div" weight="medium" size="inherit">
+                {formatContentEditorDropPlace(intl, place)}
+              </Text>
             ) : null}
             {showHint ? (
               <div className={cn(place && "mt-0.5", "text-muted-foreground")}>

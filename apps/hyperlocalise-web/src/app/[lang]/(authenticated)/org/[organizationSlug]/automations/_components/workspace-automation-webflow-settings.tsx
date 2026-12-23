@@ -14,11 +14,16 @@
  */
 import { useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { List, ListItem } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -35,11 +40,12 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import type { WebflowConnectionSummary, WebflowLocale } from "@/lib/webflow/types";
 import { resolveWebflowLocaleKey } from "@/lib/webflow/webflow-locale";
+import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
 
 const WEBFLOW_EXISTING_TRANSLATION_POLICY_LABELS = {
-  seed_empty: "Only empty locales",
-  refresh_imported: "Refresh imported locales",
-  overwrite_all: "Overwrite all locales",
+  seed_empty: connectorSettingsMessages.policySeedEmpty,
+  refresh_imported: connectorSettingsMessages.policyRefreshImported,
+  overwrite_all: connectorSettingsMessages.policyOverwriteAll,
 } as const;
 
 type WebflowExistingTranslationPolicy = keyof typeof WEBFLOW_EXISTING_TRANSLATION_POLICY_LABELS;
@@ -99,7 +105,7 @@ export function WorkspaceAutomationWebflowSettings({
 
   const isDiscovering = canDiscover && discoverQuery.isPending;
   const discovery = discoverQuery.data ?? null;
-  const collections = discovery?.collections ?? [];
+  const collections = useMemo(() => discovery?.collections ?? [], [discovery?.collections]);
   const primaryTag = discovery?.locales?.primary.tag ?? null;
 
   // Default to every collection: an empty selection is invalid ("Choose at
@@ -184,13 +190,22 @@ export function WorkspaceAutomationWebflowSettings({
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-border p-4">
-      <div className="space-y-2">
-        <Label htmlFor="webflow-connection">Connection</Label>
+    <Box
+      borderRadius="medium"
+      border="standard"
+      padding="2u"
+      display="flex"
+      flexDirection="column"
+      spacing="2u"
+    >
+      <Rows spacing="1u">
+        <Label htmlFor="webflow-connection">
+          <FormattedMessage {...connectorSettingsMessages.connection} />
+        </Label>
         {connections.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Connect Webflow in Integrations first, then pick the site connection to import from.
-          </p>
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...connectorSettingsMessages.connectWebflowFirst} />
+          </Text>
         ) : (
           <Select
             value={form.webflowConnectionId || undefined}
@@ -211,7 +226,9 @@ export function WorkspaceAutomationWebflowSettings({
               width="full"
               aria-invalid={Boolean(errors.webflowConnectionId)}
             >
-              <SelectValue placeholder="Select a Webflow connection">
+              <SelectValue
+                placeholder={intl.formatMessage(connectorSettingsMessages.selectWebflowConnection)}
+              >
                 {selectedConnection?.displayName}
               </SelectValue>
             </SelectTrigger>
@@ -229,67 +246,82 @@ export function WorkspaceAutomationWebflowSettings({
           </Select>
         )}
         {errors.webflowConnectionId ? (
-          <p data-slot="field-error" className="text-sm text-destructive">
+          <Text data-slot="field-error" size="small" tone="critical">
             {errors.webflowConnectionId}
-          </p>
+          </Text>
         ) : null}
-      </div>
+      </Rows>
 
-      <div className="space-y-2">
-        <Label>Collections</Label>
+      <Rows spacing="1u">
+        <Label>
+          <FormattedMessage {...connectorSettingsMessages.webflowCollections} />
+        </Label>
         {!form.webflowConnectionId ? (
-          <p className="text-sm text-muted-foreground">Select a connection first.</p>
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
+          </Text>
         ) : isDiscovering ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner />
-            Loading collections…
-          </div>
+            <FormattedMessage {...connectorSettingsMessages.loadingCollections} />
+          </Row>
         ) : discoverQuery.isError ? (
-          <p className="text-sm text-destructive">Failed to load Webflow collections.</p>
+          <Text size="small" tone="critical">
+            <FormattedMessage {...connectorSettingsMessages.webflowCollectionsLoadError} />
+          </Text>
         ) : collections.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No CMS collections on this site.</p>
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...connectorSettingsMessages.noWebflowCollections} />
+          </Text>
         ) : (
-          <ul className="space-y-1.5">
+          <List spacing="0.75u">
             {collections.map((collection) => {
               const checked = form.webflowCollectionIds.includes(collection.id);
               return (
-                <li key={collection.id}>
+                <ListItem key={collection.id}>
                   <label className="flex items-center gap-2 text-sm">
                     <Checkbox
                       checked={checked}
                       disabled={!webflowConnected}
                       onCheckedChange={() => toggleCollection(collection.id)}
                     />
-                    <span className="truncate">{collection.displayName || collection.slug}</span>
+                    <Text tagName="span" lineClamp={1} size="inherit">
+                      {collection.displayName || collection.slug}
+                    </Text>
                   </label>
-                </li>
+                </ListItem>
               );
             })}
-          </ul>
+          </List>
         )}
         {errors.webflowCollectionIds ? (
-          <p data-slot="field-error" className="text-sm text-destructive">
+          <Text data-slot="field-error" size="small" tone="critical">
             {errors.webflowCollectionIds}
-          </p>
+          </Text>
         ) : (
-          <p className="text-xs text-muted-foreground">
-            Choose at least one collection. Only PlainText, RichText, and Option fields are
-            imported.
-          </p>
+          <Text size="xsmall" tone="subtle">
+            <FormattedMessage {...connectorSettingsMessages.webflowCollectionsHint} />
+          </Text>
         )}
-      </div>
+      </Rows>
 
-      <div className="space-y-2">
-        <Label htmlFor="webflow-source-locale">Webflow source locale</Label>
+      <Rows spacing="1u">
+        <Label htmlFor="webflow-source-locale">
+          <FormattedMessage {...connectorSettingsMessages.webflowSourceLocale} />
+        </Label>
         {!form.webflowConnectionId ? (
-          <p className="text-sm text-muted-foreground">Select a connection first.</p>
+          <Text size="small" tone="subtle">
+            <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
+          </Text>
         ) : isDiscovering ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner />
-            Loading site locales…
-          </div>
+            <FormattedMessage {...connectorSettingsMessages.loadingSiteLocales} />
+          </Row>
         ) : discoverQuery.isError || !primaryTag ? (
-          <p className="text-sm text-destructive">Failed to load the site primary locale.</p>
+          <Text size="small" tone="critical">
+            <FormattedMessage {...connectorSettingsMessages.siteLocaleLoadError} />
+          </Text>
         ) : (
           <Input
             id="webflow-source-locale"
@@ -300,33 +332,37 @@ export function WorkspaceAutomationWebflowSettings({
           />
         )}
         {errors.webflowSourceLocale ? (
-          <p data-slot="field-error" className="text-sm text-destructive">
+          <Text data-slot="field-error" size="small" tone="critical">
             {errors.webflowSourceLocale}
-          </p>
+          </Text>
         ) : (
-          <p className="text-xs text-muted-foreground">
-            Read live from the site primary locale. It must be the same language as the project
-            source locale.
-          </p>
+          <Text size="xsmall" tone="subtle">
+            <FormattedMessage {...connectorSettingsMessages.webflowSourceLocaleHint} />
+          </Text>
         )}
         {localeMappingRows.length > 0 ? (
-          <ul className="space-y-1 text-xs text-muted-foreground">
+          <List size="xsmall" tone="subtle" spacing="0.5u">
             {localeMappingRows.map((row) => (
-              <li key={`${row.role}-${row.projectLocale}`}>
-                {formatLocaleOptionLabel(intl, row.projectLocale)}
-                {row.role === "source" ? " (source)" : ""}
+              <ListItem key={`${row.role}-${row.projectLocale}`}>
+                {row.role === "source"
+                  ? intl.formatMessage(connectorSettingsMessages.sourceLanguage, {
+                      language: formatLocaleOptionLabel(intl, row.projectLocale),
+                    })
+                  : formatLocaleOptionLabel(intl, row.projectLocale)}
                 {" → "}
                 {row.webflowLocale
                   ? formatLocaleOptionLabel(intl, row.webflowLocale.tag)
-                  : "Unmapped, skipped"}
-              </li>
+                  : intl.formatMessage(connectorSettingsMessages.unmappedSkipped)}
+              </ListItem>
             ))}
-          </ul>
+          </List>
         ) : null}
-      </div>
+      </Rows>
 
-      <div className="space-y-2">
-        <Label htmlFor="webflow-existing-translation-policy">Existing Webflow translations</Label>
+      <Rows spacing="1u">
+        <Label htmlFor="webflow-existing-translation-policy">
+          <FormattedMessage {...connectorSettingsMessages.existingWebflowTranslations} />
+        </Label>
         <Select
           value={form.webflowExistingTranslationPolicy}
           onValueChange={(policy) => {
@@ -339,28 +375,29 @@ export function WorkspaceAutomationWebflowSettings({
         >
           <SelectTrigger id="webflow-existing-translation-policy" width="full">
             <SelectValue>
-              {WEBFLOW_EXISTING_TRANSLATION_POLICY_LABELS[form.webflowExistingTranslationPolicy]}
+              {intl.formatMessage(
+                WEBFLOW_EXISTING_TRANSLATION_POLICY_LABELS[form.webflowExistingTranslationPolicy],
+              )}
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {(
               Object.entries(WEBFLOW_EXISTING_TRANSLATION_POLICY_LABELS) as Array<
-                [WebflowExistingTranslationPolicy, string]
+                [WebflowExistingTranslationPolicy, MessageDescriptor]
               >
             ).map(([policy, label]) => (
-              <SelectItem key={policy} value={policy} label={label}>
-                {label}
+              <SelectItem key={policy} value={policy} label={intl.formatMessage(label)}>
+                {intl.formatMessage(label)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">
-          When a secondary locale already has content, import it into the project. The default never
-          overwrites work already in Hyperlocalise.
-        </p>
-      </div>
+        <Text size="xsmall" tone="subtle">
+          <FormattedMessage {...connectorSettingsMessages.existingWebflowTranslationsHint} />
+        </Text>
+      </Rows>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <label className="flex items-center gap-2 text-sm">
           <Checkbox
             checked={form.webflowPublishOnPush}
@@ -369,13 +406,14 @@ export function WorkspaceAutomationWebflowSettings({
               onChange({ ...form, webflowPublishOnPush: checked === true })
             }
           />
-          <span>Publish pushed locales live</span>
+          <Text tagName="span" size="inherit">
+            <FormattedMessage {...connectorSettingsMessages.publishPushedLocales} />
+          </Text>
         </label>
-        <p className="text-xs text-muted-foreground">
-          When off, approved translations are written as staged secondary-locale drafts. When on,
-          pushed locales go live immediately.
-        </p>
-      </div>
-    </div>
+        <Text size="xsmall" tone="subtle">
+          <FormattedMessage {...connectorSettingsMessages.publishPushedLocalesHint} />
+        </Text>
+      </Rows>
+    </Box>
   );
 }

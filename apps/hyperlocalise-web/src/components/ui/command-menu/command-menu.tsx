@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { matchesShortcut, formatShortcut } from "@ui-sdk/core/shortcuts";
+import { matchesShortcut } from "@ui-sdk/core/shortcuts";
 import {
   Command,
   CommandEmpty,
@@ -33,13 +33,22 @@ import {
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
-import { useEffect, useRef, useState, type ComponentProps, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Kbd } from "@/components/ui/kbd";
+import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { Shortcut } from "@/components/ui/shortcuts/shortcut";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
-import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
 
 import { useCommandMenu } from "./command-menu-context";
@@ -52,6 +61,7 @@ import {
 } from "./command-menu-store";
 
 export const COMMAND_MENU_SHORTCUT = "mod+k";
+const COMMAND_MENU_NEW_TAB_SHORTCUT = "mod+enter";
 
 type CommandMenuProps = {
   /** Goes to a command's `href`. */
@@ -165,6 +175,17 @@ const CommandMenuBody = observer(function CommandMenuBody({
   const sections = store.visibleSections;
   const label = page?.placeholder ?? page?.title ?? placeholder;
 
+  /** Opens the highlighted link in a new tab, as a click with the same keys does. */
+  function openInNewTab(event: ReactKeyboardEvent<HTMLInputElement>) {
+    const command = store.highlightedCommand;
+    if (!matchesShortcut(event.nativeEvent, COMMAND_MENU_NEW_TAB_SHORTCUT)) return;
+    event.preventDefault();
+    if (event.repeat || !command || !("href" in command)) return;
+    store.rememberCommand(command.id);
+    window.open(resolveHref(command.href), "_blank", "noopener");
+    store.close();
+  }
+
   function retry() {
     store.retry();
     // The button goes away, and typing should carry on in the field.
@@ -233,41 +254,46 @@ const CommandMenuBody = observer(function CommandMenuBody({
         <CommandInput
           aria-label={label}
           placeholder={label}
+          onKeyDown={openInNewTab}
           className="h-full min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-subtle-foreground"
         />
-        {store.isSearching ? (
-          <Spinner aria-hidden className="size-4 text-muted-foreground" />
-        ) : null}
+        {store.isSearching ? <Spinner aria-hidden tone="subtle" /> : null}
       </div>
-      <CommandList className="min-h-0 flex-1 scroll-py-1.5 overflow-y-auto overscroll-contain p-1.5 empty:hidden">
-        <CommandPage value={store.currentPageId ?? undefined}>
-          {sections.map((section) => (
-            <CommandGroup key={section.id}>
-              <CommandGroupLabel
-                className={cn(
-                  "px-2.5 pt-2.5 pb-1 text-xs font-medium text-muted-foreground",
-                  // The open page already shows this name beside the search field.
-                  page && section.label === page.title && "sr-only",
-                )}
-              >
-                {section.id === COMMAND_MENU_RECENT_SECTION_ID ? (
-                  <FormattedMessage {...messages.recent} />
-                ) : (
-                  section.label
-                )}
-              </CommandGroupLabel>
-              {section.commands.map((entry) => (
-                <CommandMenuRow
-                  key={entry.command.id}
-                  {...entry}
-                  resolveHref={resolveHref}
-                  onSelect={select}
-                />
+      <ScrollArea
+        overscroll="contain"
+        className="min-h-0 flex-1 has-[>[data-slot=command-list]:empty]:hidden"
+        list={
+          <CommandList className="p-1.5">
+            <CommandPage value={store.currentPageId ?? undefined}>
+              {sections.map((section) => (
+                <CommandGroup key={section.id}>
+                  <CommandGroupLabel
+                    className={cn(
+                      "px-2.5 pt-2.5 pb-1 text-xs font-medium text-muted-foreground",
+                      // The open page already shows this name beside the search field.
+                      page && section.label === page.title && "sr-only",
+                    )}
+                  >
+                    {section.id === COMMAND_MENU_RECENT_SECTION_ID ? (
+                      <FormattedMessage {...messages.recent} />
+                    ) : (
+                      section.label
+                    )}
+                  </CommandGroupLabel>
+                  {section.commands.map((entry) => (
+                    <CommandMenuRow
+                      key={entry.command.id}
+                      {...entry}
+                      resolveHref={resolveHref}
+                      onSelect={select}
+                    />
+                  ))}
+                </CommandGroup>
               ))}
-            </CommandGroup>
-          ))}
-        </CommandPage>
-      </CommandList>
+            </CommandPage>
+          </CommandList>
+        }
+      />
       <CommandEmpty>
         {store.visibleCommandCount === 0 ? (
           <div className="px-4 py-10 text-center text-sm wrap-anywhere text-muted-foreground">
@@ -303,7 +329,6 @@ function CommandMenuRow({
   onSelect: (command: CommandMenuCommand, event: Event) => void | Promise<void>;
 }) {
   const { icon: Icon } = command;
-  const isMac = useIsMac();
   const detail = command.detail ?? origin;
 
   return (
@@ -325,7 +350,7 @@ function CommandMenuRow({
           {detail ? <span className="min-w-0 truncate text-muted-foreground">{detail}</span> : null}
           <span className="ms-auto flex shrink-0 items-center gap-2 ps-2 text-muted-foreground">
             {state.pending ? (
-              <Spinner aria-hidden className="size-4" />
+              <Spinner aria-hidden />
             ) : state.error !== undefined ? (
               <span className="flex items-center gap-1.5 text-foreground">
                 <WarningCircleIcon aria-hidden className="size-4 text-destructive" />
@@ -340,11 +365,7 @@ function CommandMenuRow({
                 </span>
               </>
             ) : null}
-            {command.shortcut ? (
-              <Kbd aria-hidden dir="ltr">
-                {formatShortcut(command.shortcut, isMac)}
-              </Kbd>
-            ) : null}
+            {command.shortcut ? <Shortcut keys={command.shortcut} aria-hidden /> : null}
             {"opens" in command ? (
               <CaretRightIcon aria-hidden className="size-3.5 rtl:rotate-180" />
             ) : null}
@@ -352,6 +373,19 @@ function CommandMenuRow({
         </>
       )}
     </CommandItem>
+  );
+}
+
+function KeyHint({ keys, children }: { keys: readonly string[]; children: ReactNode }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      {children}
+      <KbdGroup>
+        {keys.map((key) => (
+          <Kbd key={key}>{key}</Kbd>
+        ))}
+      </KbdGroup>
+    </span>
   );
 }
 
@@ -363,31 +397,51 @@ const CommandMenuFooter = observer(function CommandMenuFooter({
   onRetry: () => void;
 }) {
   const command = store.highlightedCommand;
-  if (!command && !store.hasSearchError) {
-    return null;
-  }
+  const escapeAction = store.query
+    ? messages.keyClear
+    : store.currentPageId
+      ? messages.back
+      : messages.keyClose;
   return (
     <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-t border-border px-4 text-xs text-muted-foreground">
       <div className="flex min-w-0 items-center gap-1.5">
-        <span role="status" className="min-w-0 truncate">
+        <span role="status" className="min-w-0 truncate empty:hidden">
           {store.hasSearchError ? <FormattedMessage {...messages.searchError} /> : null}
         </span>
         {store.hasSearchError ? (
           <Button variant="link" size="xs" onClick={onRetry}>
             <FormattedMessage {...messages.retry} />
           </Button>
-        ) : null}
+        ) : (
+          <span aria-hidden className="flex items-center gap-4 max-sm:hidden">
+            {command ? (
+              <KeyHint keys={["↑", "↓"]}>
+                <FormattedMessage {...messages.keyMove} />
+              </KeyHint>
+            ) : null}
+            <KeyHint keys={["Esc"]}>
+              <FormattedMessage {...escapeAction} />
+            </KeyHint>
+          </span>
+        )}
       </div>
       {command ? (
-        <span aria-hidden className="flex shrink-0 items-center gap-1.5">
-          <FormattedMessage
-            {...("href" in command
-              ? messages.actionOpen
-              : "opens" in command
-                ? messages.actionShowMore
-                : messages.actionRun)}
-          />
-          <Kbd>↵</Kbd>
+        <span aria-hidden className="flex shrink-0 items-center gap-4">
+          {"href" in command ? (
+            <span className="flex items-center gap-1.5 max-sm:hidden">
+              <FormattedMessage {...messages.actionOpenInNewTab} />
+              <Shortcut keys={COMMAND_MENU_NEW_TAB_SHORTCUT} />
+            </span>
+          ) : null}
+          <KeyHint keys={["↵"]}>
+            <FormattedMessage
+              {...("href" in command
+                ? messages.actionOpen
+                : "opens" in command
+                  ? messages.actionShowMore
+                  : messages.actionRun)}
+            />
+          </KeyHint>
         </span>
       ) : null}
     </div>
@@ -403,7 +457,6 @@ export const CommandMenuTrigger = observer(function CommandMenuTrigger({
   shortcut?: string | null;
 }) {
   const store = useCommandMenu();
-  const isMac = useIsMac();
 
   return (
     <Button
@@ -421,11 +474,7 @@ export const CommandMenuTrigger = observer(function CommandMenuTrigger({
       <span className="max-sm:sr-only">
         <FormattedMessage {...messages.trigger} />
       </span>
-      {shortcut ? (
-        <Kbd aria-hidden dir="ltr" className="max-sm:hidden">
-          {formatShortcut(shortcut, isMac)}
-        </Kbd>
-      ) : null}
+      {shortcut ? <Shortcut keys={shortcut} aria-hidden className="max-sm:hidden" /> : null}
     </Button>
   );
 });

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -67,6 +68,50 @@ func TestStorageRoutes(t *testing.T) {
 	rec := httptest.NewRecorder()
 	mux.ServeHTTP(rec, request)
 	require.Equal(t, http.StatusRequestEntityTooLarge, rec.Code)
+}
+
+func TestStorageSignedLinks(t *testing.T) {
+	t.Setenv("WORKOS_COOKIE_PASSWORD", strings.Repeat("a", 32))
+	token := serverCallToken()
+	registry, err := objectstore.NewRegistry("signing", map[string]objectstore.Store{
+		"signing": signingMemoryStore{memory.New()}, "plain": memory.New(),
+	})
+	require.NoError(t, err)
+	h := newHandler()
+	h.objects = registry
+	mux := http.NewServeMux()
+	registerRoutes(mux, h, stubSessionVerifier{claims: AuthClaims{UserID: "user_123"}})
+	sign := func(kind, body string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodPost, "/v1/storage/"+kind, strings.NewReader(body))
+		req.Header.Set(serverCallTokenHeader, token)
+		req.AddCookie(&http.Cookie{Name: workOSSessionCookieName, Value: "sealed-session"})
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		return rec
+	}
+
+	for kind, want := range map[string]struct{ url, method string }{
+		"sign-upload":   {"https://s3.example/put/a/file.json", http.MethodPut},
+		"sign-download": {"https://s3.example/get/a/file.json", http.MethodGet},
+	} {
+		// An hour is the longest a link may last.
+		for _, seconds := range []int64{1, 3600} {
+			rec := sign(kind, fmt.Sprintf(`{"ref":{"locationId":"signing","key":"a/file.json"},"contentType":"application/json","expiresInSeconds":%d}`, seconds))
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			var signed objectstore.SignedRequest
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &signed))
+			require.Equal(t, want.url, signed.URL)
+			require.Equal(t, want.method, signed.Method)
+			require.Equal(t, seconds, signed.ExpiresAt.Unix())
+		}
+		for _, seconds := range []string{"0", "-1", "3601"} {
+			require.Equal(t, http.StatusBadRequest, sign(kind, `{"ref":{"locationId":"signing","key":"a"},"expiresInSeconds":`+seconds+`}`).Code, kind+" "+seconds)
+		}
+		rec := sign(kind, `{"ref":{"locationId":"plain","key":"a"},"expiresInSeconds":60}`)
+		require.Equal(t, http.StatusNotImplemented, rec.Code)
+		require.JSONEq(t, `{"error":"signing_not_supported"}`, rec.Body.String())
+		require.GreaterOrEqual(t, sign(kind, `{"ref":{"locationId":"missing","key":"a"},"expiresInSeconds":60}`).Code, 400)
+	}
 }
 
 func TestConfigureObjectStorageIsOptIn(t *testing.T) {

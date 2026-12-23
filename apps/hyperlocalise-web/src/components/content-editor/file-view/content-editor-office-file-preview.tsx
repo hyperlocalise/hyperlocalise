@@ -12,13 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FormattedMessage } from "react-intl";
+
 import {
   plainTextFromDocument,
   plainTextsFromSlide,
   rowsFromWorkbook,
   type ContentEditorOfficeSnapshot,
 } from "@/components/content-editor/file-view/content-editor-office-convert";
+import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 export function ContentEditorOfficeFilePreview({
   snapshot,
@@ -47,7 +51,7 @@ export function ContentEditorOfficeFilePreview({
       if (rows.length === 0) {
         return (
           <div className={cn("p-4 text-sm text-muted-foreground", className)}>
-            Empty spreadsheet
+            <FormattedMessage {...contentEditorFileViewMessages.emptySpreadsheet} />
           </div>
         );
       }
@@ -56,7 +60,7 @@ export function ContentEditorOfficeFilePreview({
           <table className="min-w-full border-collapse text-sm">
             <tbody>
               {rows.map((row, rowIndex) => (
-                <tr key={rowIndex} className="border-b border-border/60">
+                <tr key={rowIndex} className="border-b border-border-faint">
                   {row.map((cell, columnIndex) => (
                     <td key={columnIndex} className="px-3 py-2 align-top">
                       {cell}
@@ -74,15 +78,26 @@ export function ContentEditorOfficeFilePreview({
       return (
         <div className={cn("space-y-3 p-4", className)}>
           {slides.map((slideText, index) => (
-            <article
+            <Box
+              tagName="article"
               key={`${index}-${slideText.slice(0, 24)}`}
-              className="rounded-md border border-border/60 bg-card p-4"
+              display="flex"
+              flexDirection="column"
+              spacing="1u"
+              borderRadius="standard"
+              border="standard"
+              borderTone="faint"
+              background="surface"
+              padding="2u"
             >
-              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Slide {index + 1}
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <FormattedMessage
+                  {...contentEditorFileViewMessages.slideNumber}
+                  values={{ number: index + 1 }}
+                />
               </p>
               <p className="whitespace-pre-wrap text-sm leading-relaxed">{slideText}</p>
-            </article>
+            </Box>
           ))}
         </div>
       );

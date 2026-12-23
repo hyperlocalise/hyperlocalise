@@ -13,11 +13,12 @@
  * Version 2.0 or later.
  */
 import { usePathname } from "next/navigation";
-import { FolderSimpleIcon, PaletteIcon } from "@phosphor-icons/react";
+import { FolderSimpleIcon, KeyboardIcon, PaletteIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useEffect, useMemo, useRef } from "react";
 import { useIntl } from "react-intl";
 
+import type { OrganizationCapability } from "@/api/auth/policy";
 import { useActiveTmsProvider } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-active-tms-provider";
 import { useTmsLiveProjects } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-live-projects";
 import { THEME_OPTIONS, useThemeChoice } from "@/components/theme-toggle/theme-toggle";
@@ -31,6 +32,8 @@ import {
   type CommandMenuCommand,
   type CommandMenuSection,
 } from "@/components/ui/command-menu/command-menu-store";
+import { shortcutStore } from "@/components/ui/shortcuts/shortcut-store";
+import { HELP_SHORTCUT } from "@/components/ui/shortcuts/shortcuts-dialog";
 import {
   annotateNavigationByWorkspaceFlags,
   annotateNavigationItemsWithWorkspaceFlags,
@@ -39,6 +42,12 @@ import type { WorkspaceFeatureFlagState } from "@/lib/flags/workos-flag-entities
 import { localizeOrgHref } from "@/lib/navigation/localize-org-href";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 
+import {
+  splitKeywords,
+  useCreateSection,
+  useSettingsSection,
+} from "./app-shell-command-menu-actions";
+import { CommandMenuContent } from "./app-shell-command-menu-content";
 import { appShellCommandMenuMessages as messages } from "./app-shell-command-menu.messages";
 import {
   buildDomainNavigationItems,
@@ -58,6 +67,7 @@ type AppShellCommandMenuProps = {
   navigationGroups: readonly NavigationGroup[];
   workspaceFeatureFlags: WorkspaceFeatureFlagState;
   canManageGuidelines: boolean;
+  capabilities: readonly OrganizationCapability[];
   /** Pass null where the page already uses the shortcut. */
   shortcut?: string | null;
 };
@@ -68,6 +78,7 @@ export function AppShellCommandMenu({
   navigationGroups,
   workspaceFeatureFlags,
   canManageGuidelines,
+  capabilities,
   shortcut,
 }: AppShellCommandMenuProps) {
   const pathname = usePathname();
@@ -75,11 +86,19 @@ export function AppShellCommandMenu({
 
   useCurrentPageSection({ organizationSlug, workspaceFeatureFlags, canManageGuidelines });
   useGoToSection(navigationGroups);
-  useThemeSections();
+  useCreateSection({ organizationSlug, navigationGroups, capabilities });
+  useSettingsSection(organizationSlug, capabilities);
+  usePreferencesSections();
 
   return (
     <>
       <ProjectsSection organizationSlug={organizationSlug} />
+      <CommandMenuContent
+        organizationSlug={organizationSlug}
+        navigationGroups={navigationGroups}
+        capabilities={capabilities}
+        visualWorkflowsEnabled={workspaceFeatureFlags.visualWorkflows}
+      />
       <CommandMenu
         shortcut={shortcut}
         onNavigate={(href) => router.push(href)}
@@ -99,6 +118,7 @@ function navigationCommands(scope: string, items: readonly NavigationItem[]): Co
       icon: item.icon,
       keywords: item.description ? [item.description] : undefined,
       href: item.href,
+      shortcut: item.shortcut,
     }));
 }
 
@@ -234,7 +254,7 @@ const ProjectsSection = observer(function ProjectsSection({
   return null;
 });
 
-function useThemeSections() {
+function usePreferencesSections() {
   const intl = useIntl();
   const { activeTheme, changeTheme } = useThemeChoice();
 
@@ -248,15 +268,20 @@ function useThemeSections() {
           id: "preferences.theme",
           label: intl.formatMessage(messages.changeTheme),
           icon: PaletteIcon,
-          keywords: intl
-            .formatMessage(messages.themeKeywords)
-            .split(",")
-            .map((keyword) => keyword.trim()),
+          keywords: splitKeywords(intl.formatMessage(messages.themeKeywords)),
           opens: {
             id: THEME_PAGE_ID,
             title: intl.formatMessage(messages.theme),
             placeholder: intl.formatMessage(messages.themePlaceholder),
           },
+        },
+        {
+          id: "preferences.shortcuts",
+          label: intl.formatMessage(messages.keyboardShortcuts),
+          icon: KeyboardIcon,
+          keywords: splitKeywords(intl.formatMessage(messages.keyboardShortcutsKeywords)),
+          shortcut: HELP_SHORTCUT,
+          run: () => shortcutStore.setHelpOpen(true),
         },
       ],
     }),

@@ -24,8 +24,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -35,9 +38,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { TypographyP } from "@/components/ui/typography";
 
 import {
   MEMORY_IMPORT_ACCEPT,
@@ -58,6 +59,7 @@ import {
 } from "../store/translation-memories-page-store";
 import type { MemoryListRow } from "./memory-list";
 import { providerLabel } from "./memory-list";
+import { TranslationMemoriesEmptyState } from "./translation-memories-empty-state";
 import {
   TranslationMemoriesEmptyAction,
   useTranslationMemoriesTableColumns,
@@ -206,11 +208,18 @@ export function TranslationMemoriesPageView({
   const providerConnectAction = !hasConnectedProvider ? (
     <TranslationMemoriesEmptyAction organizationSlug={organizationSlug} />
   ) : undefined;
+  // A live provider lists its memories per TMS project, and the picker for it is in the table.
+  const showFirstRunExplainer =
+    allowCreateMemories &&
+    filtersReady &&
+    !hasMemories &&
+    !hasActiveFilters &&
+    !useLiveProviderMemories;
+  const showTable = !showFirstRunExplainer && (!showNoFilterMatches || useLiveProviderMemories);
   return (
     <WorkspacePageShell className="gap-6" data-testid="page-translation-memories">
       <WorkspaceListHeader
         title={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
-        showTitle
         searchAlwaysOpen
         actions={
           allowCreateMemories ? (
@@ -262,7 +271,7 @@ export function TranslationMemoriesPageView({
         }
         filters={
           hasActiveFilters || (filtersReady && (hasMemories || projects.length > 0)) ? (
-            <div className="grid gap-3">
+            <Box display="grid" spacing="1.5u">
               {!useLiveProviderMemories && projects.length > 0 ? (
                 <WorkspaceFilterField
                   label={intl.formatMessage(translationMemoriesPageViewMessages.projectLabel)}
@@ -357,97 +366,39 @@ export function TranslationMemoriesPageView({
                   <FormattedMessage {...translationMemoriesPageViewMessages.clearFilters} />
                 </Button>
               ) : null}
-            </div>
+            </Box>
           ) : undefined
         }
       />
 
       {showNoFilterMatches ? (
-        <div className="text-sm text-muted-foreground">
-          <FormattedMessage
-            {...translationMemoriesPageViewMessages.noFilterMatches}
-            values={{
-              clear: (chunks) => (
-                <Button
-                  type="button"
-                  variant="link"
-                  onClick={onClearFilters}
-                  underline="always"
-                  className="text-subtle-foreground hover:text-foreground"
-                >
-                  {chunks}
-                </Button>
-              ),
-            }}
-          />
-        </div>
+        <Empty size="compact" frame="dashed">
+          <EmptyDescription>
+            <FormattedMessage {...translationMemoriesPageViewMessages.noFilterMatches} />
+          </EmptyDescription>
+          <EmptyContent>
+            <Button type="button" size="sm" variant="outline" onClick={onClearFilters}>
+              <FormattedMessage {...translationMemoriesPageViewMessages.clearFilters} />
+            </Button>
+          </EmptyContent>
+        </Empty>
       ) : null}
 
-      {filtersReady && !hasMemories && !hasActiveFilters ? (
-        <section className="rounded-xl border border-border bg-card px-6 py-8 sm:px-8">
-          <div className="max-w-2xl space-y-3">
-            <h2 className="text-lg font-semibold">
-              <FormattedMessage {...translationMemoriesPageViewMessages.emptyTitle} />
-            </h2>
-            <TypographyP size="small" tone="subtle">
-              <FormattedMessage {...translationMemoriesPageViewMessages.emptyDescriptionCreate} />
-            </TypographyP>
-            <ol className="grid gap-3 pt-2 text-sm sm:grid-cols-3">
-              <li className="rounded-lg bg-muted/40 p-3">
-                <strong>
-                  1. <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepCreate} />
-                </strong>
-                <p className="mt-1 text-muted-foreground">
-                  <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepCreateHint} />
-                </p>
-              </li>
-              <li className="rounded-lg bg-muted/40 p-3">
-                <strong>
-                  2. <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepAssign} />
-                </strong>
-                <p className="mt-1 text-muted-foreground">
-                  <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepAssignHint} />
-                </p>
-              </li>
-              <li className="rounded-lg bg-muted/40 p-3">
-                <strong>
-                  3. <FormattedMessage {...translationMemoriesPageViewMessages.emptyStepMaintain} />
-                </strong>
-                <p className="mt-1 text-muted-foreground">
-                  <FormattedMessage
-                    {...translationMemoriesPageViewMessages.emptyStepMaintainHint}
-                  />
-                </p>
-              </li>
-            </ol>
-            <div className="flex flex-wrap gap-2 pt-2">
-              {allowCreateMemories ? (
-                <>
-                  <Button type="button" onClick={() => onCreateDialogOpenChange(true)}>
-                    <PlusIcon />
-                    <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
-                  </Button>
-                  <Button type="button" variant="outline" onClick={onImportMemory}>
-                    <UploadSimpleIcon />
-                    <FormattedMessage {...translationMemoriesPageViewMessages.importMemory} />
-                  </Button>
-                </>
-              ) : null}
-              {!hasConnectedProvider && !showExternalSection ? (
-                <TranslationMemoriesEmptyAction organizationSlug={organizationSlug} />
-              ) : null}
-            </div>
-          </div>
-        </section>
+      {showFirstRunExplainer ? (
+        <TranslationMemoriesEmptyState
+          onCreate={() => onCreateDialogOpenChange(true)}
+          onImport={onImportMemory}
+          connectAction={providerConnectAction}
+        />
       ) : null}
 
-      {!(filtersReady && !hasMemories && !hasActiveFilters) || showExternalSection ? (
+      {showTable ? (
         <WorkspaceGroupedTable
           ariaLabel={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
           columns={columns}
           getRowId={(memory) => memory.id}
           groups={[
-            ...(showNativeSection && !(filtersReady && !hasMemories && !hasActiveFilters)
+            ...(showNativeSection
               ? [
                   {
                     id: "hyperlocalise",
@@ -461,7 +412,13 @@ export function TranslationMemoriesPageView({
                     noResults: groupNoResults,
                     emptyDescription: nativeEmptyDescription,
                     emptyAction: allowCreateMemories ? (
-                      <div className="flex flex-wrap items-center gap-2">
+                      <Row
+                        spacing="1u"
+                        alignY="center"
+                        wrap="wrap"
+                        constrainChildren={false}
+                        width="auto"
+                      >
                         <Button
                           type="button"
                           size="sm"
@@ -472,7 +429,7 @@ export function TranslationMemoriesPageView({
                         <Button type="button" size="sm" variant="outline" onClick={onImportMemory}>
                           <FormattedMessage {...translationMemoriesPageViewMessages.importMemory} />
                         </Button>
-                      </div>
+                      </Row>
                     ) : !hasConnectedProvider ? (
                       <TranslationMemoriesEmptyAction organizationSlug={organizationSlug} />
                     ) : undefined,
@@ -548,7 +505,7 @@ export function TranslationMemoriesPageView({
               <FormattedMessage {...translationMemoriesPageViewMessages.createDialogDescription} />
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4">
+          <Box display="grid" spacing="2u">
             <Field className="gap-1.5">
               <FieldLabel>
                 <FormattedMessage {...translationMemoriesPageViewMessages.nameLabel} />
@@ -596,6 +553,8 @@ export function TranslationMemoriesPageView({
                 <FileDropArea
                   id="create-translation-memory-file"
                   accept={MEMORY_IMPORT_ACCEPT}
+                  // Otherwise Create would make an empty memory, without the file that was refused.
+                  includeRefused
                   size="compact"
                   disabled={isCreating}
                   hint={
@@ -615,7 +574,7 @@ export function TranslationMemoriesPageView({
                 }
               />
             </Field>
-          </div>
+          </Box>
           <DialogFooter>
             <Button
               variant="outline"
@@ -624,12 +583,8 @@ export function TranslationMemoriesPageView({
             >
               <FormattedMessage {...translationMemoriesPageViewMessages.cancel} />
             </Button>
-            <Button onClick={onSubmitCreateMemory} disabled={isCreating}>
-              {isCreating ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <PlusIcon data-icon="inline-start" />
-              )}
+            <Button onClick={onSubmitCreateMemory} pending={isCreating}>
+              <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
             </Button>
           </DialogFooter>

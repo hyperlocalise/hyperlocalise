@@ -29,6 +29,7 @@ const apiMocks = vi.hoisted(() => ({
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/en/org/acme/dictionaries",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("next/link", () => ({
@@ -150,7 +151,7 @@ describe("DictionariesPageContent", () => {
     expect(
       await screen.findByRole("heading", { name: "Teach spellcheck your words" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Add words by locale" })).toBeInTheDocument();
+    expect(screen.getByText("Add words by locale")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Dictionaries", pressed: true })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Create dictionary" }));
     const dialog = screen.getByRole("dialog");

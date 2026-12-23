@@ -92,6 +92,16 @@ export const Plain: Story = {
   ),
 };
 
+export const Wrapping: Story = {
+  render: () => (
+    <List direction="row" size="small" spacing="1u">
+      {FILES.map((file) => (
+        <ListItem key={file}>{file}</ListItem>
+      ))}
+    </List>
+  ),
+};
+
 export const Descriptions: Story = {
   render: () => (
     <Rows spacing="3u">

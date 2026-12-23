@@ -15,6 +15,7 @@
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
@@ -124,12 +125,12 @@ export function ContentEditorSideBySideInlineQa({
     ) : null;
 
   const issue = (
-    <div className="flex items-start gap-2">
+    <Row spacing="1u" alignY="start" width="auto">
       <ContentEditorFormatCheckStatusIcon
         status={presented.status}
         className="mt-0.5 size-3.5 shrink-0"
       />
-      <div className="min-w-0 flex-1 space-y-0.5">
+      <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="0.25u">
         <Text
           size="xsmall"
           weight="medium"
@@ -150,24 +151,28 @@ export function ContentEditorSideBySideInlineQa({
             </>
           ) : null}
         </Text>
-      </div>
+      </Box>
       {actions ? <div className="-my-0.5 shrink-0">{actions}</div> : null}
-    </div>
+    </Row>
   );
 
   if (isLoading) {
     // Re-checking keeps the box exactly as tall as the issue it replaces, so the rows
     // below do not move on every check. The stale issue and its Fix are hidden.
     return (
-      <div
+      <Box
         data-testid="content-editor-inline-qa"
-        className="relative rounded-md bg-muted/50 px-2.5 py-2"
+        position="relative"
+        borderRadius="standard"
+        background="faint"
+        paddingX="1.25u"
+        paddingY="1u"
       >
         <div className="invisible" aria-hidden inert>
           {issue}
         </div>
         <ContentEditorSideBySideQaChecking className="absolute inset-0 px-2.5" />
-      </div>
+      </Box>
     );
   }
 
@@ -190,7 +195,7 @@ export function ContentEditorSideBySideQaChecking({ className }: { className?: s
       aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.formatCheckLoading)}
       className={cn("flex items-center gap-1", className)}
     >
-      <Spinner className="size-3" />
+      <Spinner size="xs" />
       <Text size="xsmall" tone="subtle">
         <FormattedMessage {...contentEditorSideBySidePanelMessages.formatCheckLoading} />
       </Text>

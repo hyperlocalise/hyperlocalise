@@ -107,8 +107,8 @@ describe("LeaveWorkspaceDialog", () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/org/beta/dashboard"));
     expect(mocks.leave).toHaveBeenCalledWith("acme");
     expect(mocks.finishLeavingWorkspaceAction).toHaveBeenCalledWith("acme");
-    expect((screen.getByRole("button", { name: "Leaving…" }) as HTMLButtonElement).disabled).toBe(
-      true,
+    expect(screen.getByRole("button", { name: "Leaving…" }).getAttribute("aria-disabled")).toBe(
+      "true",
     );
   });
 

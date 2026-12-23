@@ -821,7 +821,7 @@ func (api *projectAPI) startNewJobs(ctx context.Context, actor projectActor, pro
 				if job.file != nil {
 					code = "translation_job_enqueue_failed"
 				}
-				return api.startTranslationJob(ctx, actor, job.id, projectID, code, true)
+				return api.startTranslationJob(ctx, actor, job.id, projectID, code, true, nil)
 			}
 			// An open auto task is given out now; a waiting one when it opens.
 			if job.audience != nil && job.audience.mode == "auto" && job.status == "waiting_for_review" {

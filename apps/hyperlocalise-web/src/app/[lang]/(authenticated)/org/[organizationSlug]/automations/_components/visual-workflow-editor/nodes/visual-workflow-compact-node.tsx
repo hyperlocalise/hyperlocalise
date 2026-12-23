@@ -49,6 +49,10 @@ import type {
   VisualWorkflowRfNode,
 } from "@/lib/visual-workflows/schema/types";
 import { cn } from "@/lib/primitives/cn";
+import { Rows } from "@/components/ui/layout/rows";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import {
   useVisualWorkflowCanvasActions,
@@ -96,7 +100,7 @@ const nodeStatusMessages = defineMessages({
 // thing to grab; its shape is a glyph inside it, drawn in the handle's text colour.
 const HANDLE_CLASS = cn(
   "group/handle size-2.5! border-0! bg-transparent!",
-  "transition-colors duration-100 motion-reduce:transition-none",
+  "transition-colors duration-feedback motion-reduce:transition-none",
   // A target larger than the glyph, so it can be grabbed without aiming.
   "after:absolute after:-inset-[7px] after:rounded-full after:content-['']",
   // Where a connection being dragged would land: green once it is one the canvas allows.
@@ -106,7 +110,7 @@ const HANDLE_CLASS = cn(
 const HANDLE_GLYPH_CLASS = cn(
   // The pointer has to reach the handle itself, which is what React Flow looks for under it.
   "pointer-events-none absolute top-1/2 left-1/2 size-(--handle-glyph) -translate-1/2 overflow-visible",
-  "transition-colors duration-100 motion-reduce:transition-none",
+  "transition-colors duration-feedback motion-reduce:transition-none",
   // Where a connection being dragged would land: dimmed until it is one the canvas allows.
   "group-[.connectingto]/handle:opacity-30 group-[.connectingto.valid]/handle:opacity-100",
 );
@@ -376,6 +380,7 @@ function DataPortLabel({
   addLabel?: string;
   onAdd?: (handleId?: string) => void;
 }) {
+  const intl = useIntl();
   const connected = port.connectionCount > 0;
 
   return (
@@ -384,9 +389,9 @@ function DataPortLabel({
         "relative flex min-h-6 items-center gap-1.5 text-2xs",
         direction === "output" ? "justify-end text-right" : null,
       )}
-      title={`${port.label}: ${port.type}${port.optional ? " (optional)" : ""}${
-        value === undefined ? "" : ` = ${previewPortValue(value)}`
-      }`}
+      title={`${port.label}: ${
+        port.optional ? intl.formatMessage(messages.optionalType, { type: port.type }) : port.type
+      }${value === undefined ? "" : ` = ${previewPortValue(value)}`}`}
     >
       {direction === "input" ? (
         <DataHandle
@@ -395,12 +400,19 @@ function DataPortLabel({
           position={Position.Left}
           connected={connected}
           className={cn(DATA_PORT_EDGE_CLASS.input, DATA_TYPE_CLASS[port.type])}
-          aria-label={`Data input: ${port.label}, ${port.type}${port.optional ? ", optional" : ""}`}
+          aria-label={intl.formatMessage(
+            port.optional ? messages.dataInputOptional : messages.dataInput,
+            { name: port.label, type: port.type },
+          )}
         />
       ) : null}
 
-      <span className="min-w-0 truncate font-medium">{port.label}</span>
-      <span className="shrink-0 text-muted-foreground">{port.type}</span>
+      <Text tagName="span" minWidth="0" lineClamp={1} weight="medium" size="inherit">
+        {port.label}
+      </Text>
+      <Text tagName="span" flexSize="fixed" tone="subtle" size="inherit">
+        {port.type}
+      </Text>
 
       {direction === "output" ? (
         <>
@@ -418,9 +430,10 @@ function DataPortLabel({
             position={Position.Right}
             connected={connected}
             className={cn(DATA_PORT_EDGE_CLASS.output, DATA_TYPE_CLASS[port.type])}
-            aria-label={`Data output: ${port.label}, ${port.type}${
-              port.optional ? ", optional" : ""
-            }`}
+            aria-label={intl.formatMessage(
+              port.optional ? messages.dataOutputOptional : messages.dataOutput,
+              { name: port.label, type: port.type },
+            )}
           />
         </>
       ) : null}
@@ -636,7 +649,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
           title={intl.formatMessage(messages.stepRunsForReal)}
         >
           <BroadcastIcon weight="bold" className="size-3.5" />
-          <span className="sr-only">{intl.formatMessage(messages.stepRunsForReal)}</span>
+          <VisuallyHidden>{intl.formatMessage(messages.stepRunsForReal)}</VisuallyHidden>
         </span>
       ) : null}
       {isTrigger ? (
@@ -653,7 +666,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
               id={input.id}
               position={Position.Left}
               type="target"
-              aria-label={`Merge input: ${input.name}`}
+              aria-label={intl.formatMessage(messages.mergeInput, { name: input.name })}
               style={spreadTop(index, mergeInputs.length)}
               connected={isExecutionHandleConnected(edges, id, "target", input.id)}
             />
@@ -671,7 +684,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
           style={showPorts ? { top: EXECUTION_MAIN_ROW_TOP } : undefined}
           position={Position.Left}
           type="target"
-          aria-label="Execution input"
+          aria-label={intl.formatMessage(messages.executionInput)}
           connected={isExecutionHandleConnected(edges, id, "target", "input")}
         />
       )}
@@ -736,7 +749,14 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
       {summary.rows.length > 0 ? (
         <dl className="mt-2 grid gap-1 border-t border-border pt-2 text-xs">
           {summary.rows.map((row, index) => (
-            <div key={index} className="flex min-w-0 items-baseline justify-between gap-3">
+            <Row
+              key={index}
+              spacing="1.5u"
+              alignX="spaceBetween"
+              alignY="baseline"
+              width="auto"
+              minWidth="0"
+            >
               <dt className="min-w-0 truncate text-muted-foreground" title={row.label}>
                 {row.label}
               </dt>
@@ -749,7 +769,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
               >
                 {row.value}
               </dd>
-            </div>
+            </Row>
           ))}
         </dl>
       ) : null}
@@ -765,7 +785,10 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
                 connected={port.connectionCount > 0}
                 isConnectable={false}
                 aria-hidden
-                aria-label={`Data input: ${port.label}, ${port.type}`}
+                aria-label={intl.formatMessage(messages.dataInput, {
+                  name: port.label,
+                  type: port.type,
+                })}
                 className="pointer-events-none! opacity-0"
                 style={COLLAPSED_DATA_HANDLE_STYLE}
               />
@@ -779,7 +802,10 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
                 connected={port.connectionCount > 0}
                 isConnectable={false}
                 aria-hidden
-                aria-label={`Data output: ${port.label}, ${port.type}`}
+                aria-label={intl.formatMessage(messages.dataOutput, {
+                  name: port.label,
+                  type: port.type,
+                })}
                 className="pointer-events-none! opacity-0"
                 style={COLLAPSED_DATA_HANDLE_STYLE}
               />
@@ -789,8 +815,8 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
 
       {showPorts ? (
         <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-2">
-          <div className="min-w-0">
-            <p className="mb-1 text-left text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <Rows spacing="0.5u" minWidth="0">
+            <p className="text-left text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
               <FormattedMessage
                 defaultMessage="Inputs"
                 id="xOduwNEWmK"
@@ -798,7 +824,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
               />
             </p>
 
-            <div className="space-y-0.5">
+            <Rows spacing="0.25u">
               {dataPorts.inputs.map((port) => (
                 <DataPortLabel
                   key={`data-input-${port.id}`}
@@ -807,11 +833,11 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
                   value={readWorkflowPath(data.lastInput?.config, port.id.split("."))}
                 />
               ))}
-            </div>
-          </div>
+            </Rows>
+          </Rows>
 
-          <div className="min-w-0">
-            <p className="mb-1 text-right text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <Rows spacing="0.5u" minWidth="0">
+            <p className="text-right text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
               <FormattedMessage
                 defaultMessage="Outputs"
                 id="AfVZqT7lYf"
@@ -819,7 +845,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
               />
             </p>
 
-            <div className="space-y-0.5">
+            <Rows spacing="0.25u">
               {dataPorts.outputs.map((port) => (
                 <DataPortLabel
                   key={`data-output-${port.id}`}
@@ -834,8 +860,8 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
                   onAdd={showAddButtons ? addFromHandle : undefined}
                 />
               ))}
-            </div>
-          </div>
+            </Rows>
+          </Rows>
         </div>
       ) : null}
       {data.runStatus && data.runStatus !== "idle" ? (
@@ -846,11 +872,11 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
 
       {summary.rows.length > 0 ? (
         <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2 text-2xs">
-          <span className={settingsToSet > 0 ? "text-destructive" : "text-muted-foreground"}>
+          <Text tagName="span" size="inherit" tone={settingsToSet > 0 ? "critical" : "subtle"}>
             {settingsToSet > 0
               ? intl.formatMessage(summaryMessages.thingsToSet, { count: settingsToSet })
               : null}
-          </span>
+          </Text>
           <span className="inline-flex items-center gap-1 text-muted-foreground group-hover/card:text-primary">
             <PencilSimpleIcon aria-hidden className="size-3" />
             {intl.formatMessage(summaryMessages.editSettings)}
@@ -868,7 +894,9 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
 
       {data.lastOutput && Object.keys(data.lastOutput).length > 0 ? (
         <div className="mt-2 max-h-16 overflow-hidden border-t border-border pt-2 text-left text-2xs text-muted-foreground">
-          <p className="line-clamp-3 font-mono break-all">{JSON.stringify(data.lastOutput)}</p>
+          <Text lineClamp={3} font="mono" breakBehavior="all" size="inherit">
+            {JSON.stringify(data.lastOutput)}
+          </Text>
         </div>
       ) : null}
     </Card>

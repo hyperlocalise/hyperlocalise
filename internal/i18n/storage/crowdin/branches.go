@@ -72,3 +72,39 @@ func (c *HTTPClient) AddBranch(ctx context.Context, projectID, name string) (Bra
 	}
 	return Branch{ID: created.ID, Name: created.Name}, nil
 }
+
+// FindBranch returns the branch with exactly this name.
+func (c *HTTPClient) FindBranch(ctx context.Context, projectID, name string) (Branch, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return Branch{}, fmt.Errorf("crowdin branch: name is required")
+	}
+	branches, err := c.ListBranches(ctx, projectID)
+	if err != nil {
+		return Branch{}, err
+	}
+	for _, branch := range branches {
+		if branch.Name == name {
+			return branch, nil
+		}
+	}
+	return Branch{}, fmt.Errorf("crowdin branch %q not found", name)
+}
+
+// DeleteBranch deletes a project branch by ID, with its files and strings.
+func (c *HTTPClient) DeleteBranch(ctx context.Context, projectID string, branchID int) error {
+	if c == nil || c.client == nil {
+		return fmt.Errorf("crowdin branch delete: client is nil")
+	}
+	projectInt, err := parseProjectID(projectID)
+	if err != nil {
+		return fmt.Errorf("crowdin branch delete: %w", err)
+	}
+	if branchID <= 0 {
+		return fmt.Errorf("crowdin branch delete: branch id must be positive")
+	}
+	if _, err := c.client.Branches.Delete(ctx, projectInt, branchID); err != nil {
+		return fmt.Errorf("delete crowdin branch: %w", err)
+	}
+	return nil
+}

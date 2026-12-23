@@ -50,11 +50,6 @@ export const contentEditorQaHistoryMessages = defineMessages({
     id: "nnEMBNd57y",
     description: "Error shown when the QA history of a string fails to load",
   },
-  retry: {
-    defaultMessage: "Try again",
-    id: "Ma/HEJiCR5",
-    description: "Button that reloads the QA history after an error",
-  },
   loadMore: {
     defaultMessage: "Show older",
     id: "eECguL/9bA",

@@ -22,7 +22,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Box } from "@/components/ui/layout/box";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 
@@ -55,22 +58,26 @@ export function VisualWorkflowRealTestDialog({
         </AlertDialogHeader>
         <ul className="grid gap-2 text-sm" data-slot="real-test-steps">
           {steps.map((step) => (
-            <li key={step.nodeId} className="flex items-start gap-2">
+            <Row tagName="li" key={step.nodeId} spacing="1u" alignY="start" width="auto">
               <BroadcastIcon weight="bold" className="mt-0.5 size-3.5 shrink-0 text-warning" />
-              <span className="grid gap-0.5">
-                <span>
-                  <span className="font-medium">{step.title}</span>{" "}
-                  <span className="font-mono text-xs text-muted-foreground">{step.nodeId}</span>
-                </span>
+              <Box tagName="span" display="grid" spacing="0.25u">
+                <Text tagName="span" size="inherit">
+                  <Text tagName="span" weight="medium" size="inherit">
+                    {step.title}
+                  </Text>{" "}
+                  <Text tagName="span" font="mono" size="xsmall" tone="subtle">
+                    {step.nodeId}
+                  </Text>
+                </Text>
                 {step.fedBy.length > 0 ? (
-                  <span className="text-warning">
+                  <Text tagName="span" tone="warn" size="inherit">
                     {intl.formatMessage(messages.confirmRealTestFedBy, {
                       steps: intl.formatList(step.fedBy, { type: "conjunction" }),
                     })}
-                  </span>
+                  </Text>
                 ) : null}
-              </span>
-            </li>
+              </Box>
+            </Row>
           ))}
         </ul>
         <AlertDialogFooter>

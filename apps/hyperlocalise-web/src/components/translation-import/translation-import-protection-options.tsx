@@ -18,6 +18,9 @@ import { FormattedMessage } from "react-intl";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { TranslationImportProtections } from "@/lib/projects/files/translation-file-import-state-schema";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { translationImportProtectionOptionsMessages as messages } from "./translation-import-protection-options.messages";
 
@@ -60,23 +63,23 @@ export function TranslationImportProtectionOptions({
       {options.map((option) => {
         const inputId = `${id}-${option.key}`;
         return (
-          <div key={option.key} className="flex items-start gap-2">
+          <Row key={option.key} spacing="1u" alignY="start" width="auto">
             <Checkbox
               id={inputId}
-              className="mt-0.5"
+              align="text"
               checked={value[option.key]}
               disabled={disabled}
               onCheckedChange={(checked) => onChange({ ...value, [option.key]: checked === true })}
             />
-            <div className="min-w-0">
+            <Box minWidth="0">
               <label htmlFor={inputId} className="text-sm font-medium">
                 <FormattedMessage {...option.label} />
               </label>
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...option.help} />
-              </p>
-            </div>
-          </div>
+              </Text>
+            </Box>
+          </Row>
         );
       })}
     </div>

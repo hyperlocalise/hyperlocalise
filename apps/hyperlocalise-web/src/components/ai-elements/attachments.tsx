@@ -25,6 +25,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import type { FileUIPart, SourceDocumentUIPart } from "ai";
 import type { ComponentProps, HTMLAttributes, ReactNode } from "react";
 import { createElement, createContext, useCallback, useContext, useMemo } from "react";
@@ -119,7 +121,7 @@ const renderAttachmentImage = (
   ) : (
     <img
       alt={filename || intl.formatMessage(attachmentsMessages.image)}
-      className="size-full rounded object-cover"
+      className="size-full rounded-sm object-cover"
       height={20}
       src={url}
       width={20}
@@ -221,11 +223,11 @@ export const Attachment = ({ data, onRemove, className, children, ...props }: At
             "flex h-8 cursor-pointer select-none items-center gap-1.5",
             "rounded-md border border-border px-1.5",
             "font-medium text-sm transition",
-            "hover:bg-accent hover:text-accent-foreground dark:hover:bg-accent/50",
+            "hover:bg-accent hover:text-accent-foreground",
           ],
           variant === "list" && [
             "flex w-full items-center gap-3 rounded-lg border p-3",
-            "hover:bg-accent/50",
+            "hover:bg-accent-muted",
           ],
           className,
         )}
@@ -276,8 +278,8 @@ export const AttachmentPreview = ({
       className={cn(
         "flex shrink-0 items-center justify-center overflow-hidden",
         variant === "grid" && "size-full bg-muted",
-        variant === "inline" && "size-5 rounded bg-background",
-        variant === "list" && "size-12 rounded bg-muted",
+        variant === "inline" && "size-5 rounded-sm bg-background",
+        variant === "list" && "size-12 rounded-sm bg-muted",
         className,
       )}
       {...props}
@@ -310,9 +312,13 @@ export const AttachmentInfo = ({
 
   return (
     <div className={cn("min-w-0 flex-1", className)} {...props}>
-      <span className="block truncate">{label}</span>
+      <Text tagName="span" display="block" lineClamp={1} size="inherit">
+        {label}
+      </Text>
       {showMediaType && data.mediaType && (
-        <span className="block truncate text-muted-foreground text-xs">{data.mediaType}</span>
+        <Text tagName="span" display="block" lineClamp={1} tone="subtle" size="xsmall">
+          {data.mediaType}
+        </Text>
       )}
     </div>
   );
@@ -353,18 +359,18 @@ export const AttachmentRemove = ({
       aria-label={resolvedLabel}
       className={cn(
         variant === "grid" && [
-          "absolute top-2 right-2 size-6 rounded-full p-0",
+          "absolute top-2 end-2 size-6 rounded-full p-0",
           "bg-background/80 backdrop-blur-sm",
           "opacity-0 transition-opacity group-hover:opacity-100",
           "hover:bg-background",
           "[&>svg]:size-3",
         ],
         variant === "inline" && [
-          "size-5 rounded p-0",
+          "size-5 rounded-sm p-0",
           "opacity-0 transition-opacity group-hover:opacity-100",
           "[&>svg]:size-2.5",
         ],
-        variant === "list" && ["size-8 shrink-0 rounded p-0", "[&>svg]:size-4"],
+        variant === "list" && ["size-8 shrink-0 rounded-sm p-0", "[&>svg]:size-4"],
         className,
       )}
       onClick={handleClick}
@@ -373,7 +379,7 @@ export const AttachmentRemove = ({
       {...props}
     >
       {children ?? <XIcon />}
-      <span className="sr-only">{resolvedLabel}</span>
+      <VisuallyHidden>{resolvedLabel}</VisuallyHidden>
     </Button>
   );
 };

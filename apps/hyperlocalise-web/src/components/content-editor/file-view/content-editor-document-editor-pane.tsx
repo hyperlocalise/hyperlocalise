@@ -81,6 +81,8 @@ import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -513,9 +515,16 @@ export function ContentEditorDocumentEditorPane({
 
   if (isLoading || load.status === "loading") {
     return (
-      <div className="flex flex-1 items-center justify-center py-24 text-muted-foreground">
-        <Spinner className="size-5" />
-      </div>
+      <Box
+        display="flex"
+        flexSize="grow"
+        alignY="center"
+        alignX="center"
+        paddingY="12u"
+        textTone="subtle"
+      >
+        <Spinner size="lg" />
+      </Box>
     );
   }
   if (load.status === "error") {
@@ -526,10 +535,10 @@ export function ContentEditorDocumentEditorPane({
   const canTranslate = Boolean(editable && assistant && sourceDoc && !codeMode);
 
   return (
-    <div ref={rootRef} className="flex min-h-0 flex-1">
+    <Box ref={rootRef} display="flex" minHeight="0" flexSize="grow">
       {saveActionsContainer && saveStatus ? createPortal(saveStatus, saveActionsContainer) : null}
-      <div className="@container relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-background">
-        <div className="sticky top-0 z-20 flex items-center gap-1 border-b border-border/50 bg-background/90 px-4 py-1.5 backdrop-blur">
+      <div className="@container relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-background scrollbar-gutter-stable">
+        <div className="sticky top-0 z-20 flex items-center gap-1 border-b border-border-faint bg-background/90 px-4 py-1.5 backdrop-blur">
           {!saveActionsContainer ? saveStatus : null}
           <div className="ms-auto flex items-center gap-1">
             {canTranslate ? (
@@ -577,7 +586,9 @@ export function ContentEditorDocumentEditorPane({
         {parseLossy ? (
           <div className="mx-auto mt-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-warning-border bg-warning-muted px-3 py-2 text-sm">
             <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" />
-            <p className="flex-1">{intl.formatMessage(messages.parseFallback)}</p>
+            <Text flexSize="grow" size="inherit">
+              {intl.formatMessage(messages.parseFallback)}
+            </Text>
             {!codeMode ? (
               <Button size="xs" variant="outline" onClick={() => setCodeMode(true)}>
                 {intl.formatMessage(messages.viewCode)}
@@ -588,7 +599,9 @@ export function ContentEditorDocumentEditorPane({
         {pendingSuggestionCount > 0 ? (
           <div className="mx-auto mt-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-category-2-border bg-category-2-muted px-3 py-2 text-sm">
             <WarningIcon className="mt-0.5 size-4 shrink-0 text-category-2" />
-            <p className="flex-1">{intl.formatMessage(messages.reviewPendingSuggestions)}</p>
+            <Text flexSize="grow" size="inherit">
+              {intl.formatMessage(messages.reviewPendingSuggestions)}
+            </Text>
           </div>
         ) : null}
 
@@ -605,9 +618,9 @@ export function ContentEditorDocumentEditorPane({
               {showUntranslatedBanner ? (
                 <div className="mx-auto mb-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-info-border bg-info-muted px-3 py-2 text-sm">
                   <WarningIcon className="mt-0.5 size-4 shrink-0 text-info" />
-                  <p className="flex-1">
+                  <Text flexSize="grow" size="inherit">
                     {intl.formatMessage(contentEditorFileViewMessages.targetUntranslatedHint)}
-                  </p>
+                  </Text>
                 </div>
               ) : null}
               {target?.hasFrontmatter && fields.length > 0 ? (
@@ -660,7 +673,7 @@ export function ContentEditorDocumentEditorPane({
           {splitView ? (
             <section
               className={cn(
-                "mb-8 min-w-0 rounded-xl bg-muted/30 @4xl:mb-0",
+                "mb-8 min-w-0 rounded-xl bg-muted-faint @4xl:mb-0",
                 codeMode ? "py-4" : "py-6",
               )}
               aria-label={intl.formatMessage(contentEditorFileViewMessages.sourceHeading, {
@@ -678,7 +691,7 @@ export function ContentEditorDocumentEditorPane({
                 })}
               </p>
               {codeMode ? (
-                <div className="px-6">
+                <Box paddingX="3u">
                   <Textarea
                     value={load.status === "ready" ? load.sourceBody : ""}
                     readOnly
@@ -688,9 +701,9 @@ export function ContentEditorDocumentEditorPane({
                     })}
                     spellCheck={false}
                     font="mono"
-                    className="min-h-[40rem] resize-y bg-muted/20 leading-relaxed"
+                    className="min-h-[40rem] resize-y bg-muted-faint leading-relaxed"
                   />
-                </div>
+                </Box>
               ) : (
                 <DocumentEditor
                   key={`source-${documentKey}`}
@@ -706,16 +719,25 @@ export function ContentEditorDocumentEditorPane({
               )}
             </section>
           ) : null}
-          <section
-            className="min-w-0"
+          <Box
+            tagName="section"
+            minWidth="0"
             aria-label={intl.formatMessage(contentEditorFileViewMessages.targetHeading, {
               locale: targetLocale,
             })}
           >
             {codeMode ? (
               splitView ? (
-                <div className="rounded-xl bg-muted/30 px-6 py-4">
-                  <p className="mb-2 text-xs font-medium tracking-wide text-muted-foreground">
+                <Box
+                  display="flex"
+                  flexDirection="column"
+                  spacing="1u"
+                  borderRadius="panel"
+                  background="faint"
+                  paddingX="3u"
+                  paddingY="2u"
+                >
+                  <p className="text-xs font-medium tracking-wide text-muted-foreground">
                     {intl.formatMessage(contentEditorFileViewMessages.targetHeading, {
                       locale: targetLocale,
                     })}
@@ -728,7 +750,7 @@ export function ContentEditorDocumentEditorPane({
                     font="mono"
                     className="min-h-[40rem] resize-y leading-relaxed"
                   />
-                </div>
+                </Box>
               ) : (
                 <div className="mx-auto w-full max-w-[46rem] px-6 pb-16">
                   <Textarea
@@ -778,7 +800,7 @@ export function ContentEditorDocumentEditorPane({
                 flaggedBlocks={flaggedBlocks}
               />
             </div>
-          </section>
+          </Box>
         </div>
         {editor && !codeMode ? (
           <DocumentSuggestionBar
@@ -792,11 +814,11 @@ export function ContentEditorDocumentEditorPane({
         <>
           <button
             type="button"
-            className="fixed inset-0 z-40 bg-black/50 md:hidden"
+            className="fixed inset-0 z-panel bg-overlay md:hidden"
             aria-label={intl.formatMessage(messages.assistantClose)}
             onClick={() => setAssistantOpen(false)}
           />
-          <aside className="fixed inset-y-0 end-0 z-50 flex w-[min(22rem,100%)] flex-col border-s border-border bg-background md:static md:z-auto md:w-[22rem] md:shrink-0">
+          <aside className="fixed inset-y-0 end-0 z-panel flex w-[min(22rem,100%)] flex-col border-s border-border bg-background md:static md:z-auto md:w-[22rem] md:shrink-0">
             <DocumentEditorAssistantPanel
               services={assistant}
               focus={assistantFocus}
@@ -851,6 +873,6 @@ export function ContentEditorDocumentEditorPane({
           void translation.start(tasks, instructions || undefined);
         }}
       />
-    </div>
+    </Box>
   );
 }

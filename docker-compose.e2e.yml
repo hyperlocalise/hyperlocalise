@@ -401,6 +401,7 @@ services:
         aliases:
           - api.crowdin.com
           - api.crowdin-mock.test
+          - ai-gateway-mock.test
           - api.hubapi.com
           - e2e.turbopuffer.com
           - api.linear.app
@@ -504,8 +505,8 @@ services:
       postgres:
         condition: service_healthy
 
-  # Creates the workspace that dev@hyperlocalise.local signs in to. The emulator has the same user
-  # and organization in e2e/workos-emulate.config.yaml.
+  # Creates the people and workspaces to sign in to by hand. The emulator has the same
+  # ones in e2e/workos-emulate.config.yaml.
   seed:
     image: hyperlocalise-e2e-web
     pull_policy: never
@@ -514,12 +515,15 @@ services:
     network_mode: service:postgres
     environment:
       DATABASE_URL: postgresql://hyperlocalise:hyperlocalise@localhost:5432/hyperlocalise
+      LOCAL_SEED_S3_ENDPOINT: http://floci:4566
     # Mounted, so editing the seed does not need a new image.
     volumes:
       - ./apps/hyperlocalise-web/scripts/seed-local-db.ts:/app/scripts/seed-local-db.ts:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
+      floci:
+        condition: service_healthy
 
   go-svc:
     <<: *app
@@ -532,10 +536,11 @@ services:
       PORT: "8080"
       DATABASE_POOLER_URL: postgresql://hyperlocalise:hyperlocalise@pgbouncer:6432/hyperlocalise?application_name=go-svc
       VALKEY_URL: redis://valkey:6379
-      AI_GATEWAY_BASE_URL: http://ai-mock:4010/v1
+      # ai-mock, through mock-gateway: the OpenAI client sends a key over HTTPS only.
+      AI_GATEWAY_BASE_URL: https://ai-gateway-mock.test/v1
       # Decisions use the gateway's own protocol. The mock answers guideline checks and
       # quality estimates and refuses other decisions. Without this they would go to the real service.
-      AI_GATEWAY_EVALUATE_BASE_URL: http://ai-mock:4010/v1
+      AI_GATEWAY_EVALUATE_BASE_URL: https://ai-gateway-mock.test/v1
       WORKOS_API_HOSTNAME: workos-emulator
       ACTIVITY_LOG_QUEUE_URL: http://floci:4566/000000000000/activity-log
       GLOSSARY_INTERCHANGE_QUEUE_URL: http://floci:4566/000000000000/glossary-interchange

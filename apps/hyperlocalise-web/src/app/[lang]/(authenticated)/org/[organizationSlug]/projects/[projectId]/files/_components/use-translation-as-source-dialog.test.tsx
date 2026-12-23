@@ -128,14 +128,14 @@ describe("UseTranslationAsSourceDialog", () => {
     const { onOpenChange } = renderDialog();
 
     const picker = await screen.findByRole("combobox", { name: "Project" });
-    expect(picker).toHaveTextContent("English stage — English (en)");
+    expect(picker).toHaveTextContent("English stage: English (en)");
     expect(apiMocks.getDestinations).toHaveBeenCalledWith({
       param: { organizationSlug: "acme", projectId: "project_zh" },
     });
 
     await userEvent.click(picker);
-    expect(await screen.findByRole("option", { name: "French stage — French (fr)" })).toBeTruthy();
-    await userEvent.click(screen.getByRole("option", { name: "English stage — English (en)" }));
+    expect(await screen.findByRole("option", { name: "French stage: French (fr)" })).toBeTruthy();
+    await userEvent.click(screen.getByRole("option", { name: "English stage: English (en)" }));
 
     await userEvent.click(screen.getByRole("button", { name: "Send" }));
 
@@ -246,9 +246,7 @@ describe("UseTranslationAsSourceDialog", () => {
     expect(screen.queryByText(/stay approved/)).toBeNull();
 
     await userEvent.click(picker);
-    await userEvent.click(
-      await screen.findByRole("option", { name: "French stage — French (fr)" }),
-    );
+    await userEvent.click(await screen.findByRole("option", { name: "French stage: French (fr)" }));
 
     expect(
       screen.getByText(

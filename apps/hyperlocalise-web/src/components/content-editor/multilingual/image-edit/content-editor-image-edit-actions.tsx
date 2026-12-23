@@ -67,8 +67,9 @@ function ActionButton({
     <Button
       size="sm"
       variant="ghost"
-      className={cn("justify-start", className)}
+      className={cn("min-w-0 justify-start", className)}
       disabled={disabled}
+      focusableWhenDisabled={Boolean(hint)}
       aria-label={ariaLabel}
       onClick={onClick}
     >
@@ -79,7 +80,7 @@ function ActionButton({
   if (!hint) return button;
   return (
     <Tooltip>
-      <TooltipTrigger render={<span className="flex min-w-0" />}>{button}</TooltipTrigger>
+      <TooltipTrigger render={button} />
       <TooltipContent>{hint}</TooltipContent>
     </Tooltip>
   );
@@ -146,7 +147,7 @@ export const ContentEditorImageEditActions = observer(function ContentEditorImag
       role="group"
       aria-label={intl.formatMessage(messages.actions, { language })}
       className={cn(
-        "gap-0.5 rounded-xl border border-border/60 p-1",
+        "gap-0.5 rounded-xl border border-border-faint p-1",
         layout === "grid" ? "grid grid-cols-2" : "flex flex-wrap items-center",
       )}
     >
@@ -302,7 +303,7 @@ const DrawingBar = observer(function DrawingBar({
           </SegmentedControl>
         </>
       )}
-      <div className={cn("flex items-center justify-end gap-1", layout === "toolbar" && "ml-auto")}>
+      <div className={cn("flex items-center justify-end gap-1", layout === "toolbar" && "ms-auto")}>
         <Button
           size="icon-sm"
           variant="ghost"

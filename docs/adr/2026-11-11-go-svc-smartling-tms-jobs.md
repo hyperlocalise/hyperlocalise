@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted
+Accepted. The web app now calls these routes, see
+[Web TMS jobs on go-svc](./2026-12-23-web-tms-jobs-on-go-svc-design.md).
 
 ## Context
 

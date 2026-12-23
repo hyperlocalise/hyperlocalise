@@ -149,10 +149,8 @@
   --animate-skeleton-reveal: skeleton-reveal 150ms var(--ease-out-quint) 300ms both;
   --color-background: var(--background);
   --color-overlay: var(--overlay);
-  --color-surface-sunken: var(--surface-sunken-bg);
   --color-surface: var(--surface-bg);
   --color-surface-raised: var(--surface-raised-bg);
-  --color-surface-floating: var(--surface-floating-bg);
   /* Micro step under Tailwind's text-xs: badges, counts and keys. 11px / 16px. */
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: calc(1 / 0.6875);
@@ -182,6 +180,7 @@
   /* `border-input` only. `bg-input/30` fills keep the fainter `--input`. */
   --border-color-input: var(--input-border);
   --color-border: var(--border);
+  --color-border-faint: var(--border-faint);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-destructive-solid: var(--destructive-solid);
@@ -195,6 +194,7 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-muted: var(--muted);
   --color-muted-opaque: var(--muted-opaque);
+  --color-muted-faint: var(--muted-faint);
   --color-subtle-foreground: var(--subtle-foreground);
   --color-skeleton: var(--skeleton);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -352,7 +352,6 @@ html {
   --ds-pink-1000: oklch(26.13% 0.0978 359.23);
 
   /* Elevation: a surface's background and shadow say how far it sits above the page. */
-  --surface-sunken-bg: var(--ds-background-200);
   --surface-bg: var(--ds-background-100);
   --surface-raised-bg: var(--ds-background-100);
   --surface-floating-bg: var(--ds-background-100);
@@ -380,6 +379,7 @@ html {
   /* See-through, so it stays visible on the page, cards and popovers alike. */
   --muted: oklch(20.9% 0 0 / 0.05);
   --muted-opaque: color-mix(in oklab, var(--ds-gray-1000) 5%, var(--ds-background-100));
+  --muted-faint: color-mix(in oklab, var(--muted) 40%, transparent);
   --muted-foreground: var(--ds-gray-800);
   --subtle-foreground: var(--ds-gray-700);
   --skeleton: var(--ds-gray-200);
@@ -463,6 +463,7 @@ html {
   --category-8-muted: var(--ds-gray-100);
   --category-8-border: var(--ds-gray-alpha-400);
   --border: var(--ds-gray-alpha-400);
+  --border-faint: color-mix(in oklab, var(--border) 60%, transparent);
   --input: var(--ds-gray-alpha-400);
   --input-border: var(--ds-gray-alpha-500);
   --ring: var(--ds-blue-900);
@@ -589,7 +590,6 @@ html {
   --ds-pink-1000: oklch(95.48% 0.0278 345.89);
 
   /* Elevation: a surface's background and shadow say how far it sits above the page. */
-  --surface-sunken-bg: color-mix(in oklab, var(--ds-background-100) 65%, oklch(0% 0 0));
   --surface-bg: var(--ds-background-100);
   --surface-raised-bg: var(--ds-gray-100);
   --surface-floating-bg: var(--ds-gray-200);
@@ -615,6 +615,7 @@ html {
   --secondary-foreground: var(--ds-gray-1000);
   --muted: oklch(89.75% 0 0 / 0.05);
   --muted-opaque: color-mix(in oklab, var(--ds-gray-1000) 5%, var(--ds-background-100));
+  --muted-faint: color-mix(in oklab, var(--muted) 40%, transparent);
   --muted-foreground: var(--ds-gray-900);
   --subtle-foreground: var(--ds-gray-800);
   --skeleton: var(--ds-gray-300);
@@ -698,6 +699,7 @@ html {
   --category-8-muted: var(--ds-gray-100);
   --category-8-border: var(--ds-gray-alpha-400);
   --border: var(--ds-gray-alpha-400);
+  --border-faint: color-mix(in oklab, var(--border) 60%, transparent);
   --input: var(--ds-gray-alpha-500);
   --input-border: var(--ds-gray-alpha-500);
   --ring: var(--ds-blue-900);
@@ -751,17 +753,30 @@ html {
   }
 }
 
-/* Shared overlay layers and motion durations. */
+/* Shared page layers, bottom to top, and motion durations. */
 :root {
+  --layer-notice: 35;
+  --layer-docked: 40;
+  --layer-panel: 45;
   --layer-popover: 50;
   --duration-exit: 120ms;
   --duration-enter: 160ms;
   --duration-feedback: 150ms;
   --duration-move: 200ms;
+  --duration-progress: 300ms;
   /* Named apart from Tailwind's --ease-out theme token, which this must not override. */
   --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
+@utility z-notice {
+  z-index: var(--layer-notice);
+}
+@utility z-docked {
+  z-index: var(--layer-docked);
+}
+@utility z-panel {
+  z-index: var(--layer-panel);
+}
 @utility z-popover {
   z-index: var(--layer-popover);
 }
@@ -780,6 +795,10 @@ html {
 @utility duration-move {
   --tw-duration: var(--duration-move);
   transition-duration: var(--duration-move);
+}
+@utility duration-progress {
+  --tw-duration: var(--duration-progress);
+  transition-duration: var(--duration-progress);
 }
 @utility ease-out-quint {
   --tw-ease: var(--ease-out-quint);
@@ -821,6 +840,16 @@ html {
   }
 }
 
+/* Goes on the scroll area's root and hands the distances down to the edges. ui-sdk's own variables
+   don't inherit, and Safari doesn't restyle a child that takes them with `inherit` when they change.
+   The viewport sets these back to a constant, so scrolling never restyles the content. */
+@utility scroll-edge-root {
+  --scroll-edge-y-start: var(--scroll-area-overflow-y-start);
+  --scroll-edge-y-end: var(--scroll-area-overflow-y-end);
+  --scroll-edge-x-start: var(--scroll-area-overflow-x-start);
+  --scroll-edge-x-end: var(--scroll-area-overflow-x-end);
+}
+
 /* Scroll edges: content blurs and fades where more of it waits past the edge of a ScrollArea.
    Used only by components/ui/scroll-area.tsx.
 
@@ -833,10 +862,15 @@ html {
   --scroll-area-overflow-y-end: inherit;
   --scroll-area-overflow-x-start: inherit;
   --scroll-area-overflow-x-end: inherit;
+  --scroll-edge-y-start: 0px;
+  --scroll-edge-y-end: 0px;
+  --scroll-edge-x-start: 0px;
+  --scroll-edge-x-end: 0px;
   --scroll-edge-size: min(--spacing(10), 20%);
   --scroll-edge-inline: to right;
-  /* A focused or scrolled-to row stops clear of the blur. */
-  scroll-padding: var(--scroll-edge-size);
+  /* A focused or scrolled-to row stops clear of the blur. In pixels, because ui-sdk's lists read
+     this with parseFloat and would take a min() as zero. */
+  scroll-padding: --spacing(10);
 
   &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
     --scroll-edge-inline: to left;
@@ -905,35 +939,31 @@ html {
   }
   /* Slides in from outside the edge by the distance scrolled. */
   &[data-edge="y-start"] {
-    --scroll-area-overflow-y-start: inherit;
     --scroll-edge-inward: to bottom;
     top: 0;
-    translate: 0 min(0px, calc(var(--scroll-area-overflow-y-start, 0px) - 100%));
+    translate: 0 min(0px, calc(var(--scroll-edge-y-start, 0px) - 100%));
   }
   &[data-edge="y-end"] {
-    --scroll-area-overflow-y-end: inherit;
     --scroll-edge-inward: to top;
     bottom: 0;
-    translate: 0 max(0px, calc(100% - var(--scroll-area-overflow-y-end, 0px)));
+    translate: 0 max(0px, calc(100% - var(--scroll-edge-y-end, 0px)));
   }
   &[data-edge="x-start"] {
-    --scroll-area-overflow-x-start: inherit;
     --scroll-edge-inward: to right;
     inset-inline-start: 0;
-    translate: min(0px, calc(var(--scroll-area-overflow-x-start, 0px) - 100%)) 0;
+    translate: min(0px, calc(var(--scroll-edge-x-start, 0px) - 100%)) 0;
     &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
       --scroll-edge-inward: to left;
-      translate: max(0px, calc(100% - var(--scroll-area-overflow-x-start, 0px))) 0;
+      translate: max(0px, calc(100% - var(--scroll-edge-x-start, 0px))) 0;
     }
   }
   &[data-edge="x-end"] {
-    --scroll-area-overflow-x-end: inherit;
     --scroll-edge-inward: to left;
     inset-inline-end: 0;
-    translate: max(0px, calc(100% - var(--scroll-area-overflow-x-end, 0px))) 0;
+    translate: max(0px, calc(100% - var(--scroll-edge-x-end, 0px))) 0;
     &:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
       --scroll-edge-inward: to right;
-      translate: min(0px, calc(var(--scroll-area-overflow-x-end, 0px) - 100%)) 0;
+      translate: min(0px, calc(var(--scroll-edge-x-end, 0px) - 100%)) 0;
     }
   }
 
@@ -1677,6 +1707,164 @@ html {
   }
 }
 
+/* The rainbow that means an agent is working right now (AgentProgress, AgentLoader). Its
+   colours come from the unicorn's mane. Red and green are left out: they mean failed and passed. */
+:root {
+  --agent-rainbow-1: oklch(67% 0.2 5);
+  --agent-rainbow-2: oklch(74% 0.16 52);
+  --agent-rainbow-3: oklch(80% 0.16 90);
+  --agent-rainbow-4: oklch(69% 0.13 235);
+  --agent-rainbow-5: oklch(64% 0.18 298);
+}
+
+.dark {
+  --agent-rainbow-1: oklch(76% 0.14 5);
+  --agent-rainbow-2: oklch(84% 0.1 58);
+  --agent-rainbow-3: oklch(93% 0.14 102);
+  --agent-rainbow-4: oklch(88% 0.07 225);
+  --agent-rainbow-5: oklch(81% 0.11 300);
+}
+
+/* One stretch of rainbow repeats along the bar and slides by exactly its own length. */
+.agent-rainbow {
+  --agent-rainbow-length: 120px;
+  position: relative;
+  overflow: hidden;
+}
+
+[dir="rtl"] .agent-rainbow {
+  --agent-rainbow-length: -120px;
+}
+
+.agent-rainbow::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline: -120px 0;
+  background: repeat-x 0 0 / 120px 100%
+    linear-gradient(
+      90deg,
+      var(--agent-rainbow-1),
+      var(--agent-rainbow-2),
+      var(--agent-rainbow-3),
+      var(--agent-rainbow-4),
+      var(--agent-rainbow-5),
+      var(--agent-rainbow-1)
+    );
+  animation: agent-rainbow 2.4s linear infinite;
+}
+
+@keyframes agent-rainbow {
+  to {
+    transform: translateX(var(--agent-rainbow-length));
+  }
+}
+
+.agent-trail {
+  mask-image: linear-gradient(90deg, transparent, #000 70%);
+}
+
+[dir="rtl"] .agent-trail {
+  mask-image: linear-gradient(-90deg, transparent, #000 70%);
+}
+
+.agent-dots circle {
+  fill: var(--agent-dot-color);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: agent-dot 1.2s ease-in-out infinite both;
+  animation-delay: calc(var(--agent-dot-step) * 110ms);
+}
+
+@keyframes agent-dot {
+  0%,
+  70%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Moves with the bar, which animates its width, so the unicorn stays at the tip. */
+.agent-rider {
+  transition: inset-inline-start var(--duration-progress) var(--ease-out-quint);
+}
+
+.agent-trot {
+  animation: agent-trot 0.42s ease-in-out infinite alternate;
+}
+
+[dir="rtl"] .agent-trot {
+  --agent-trot-tilt: -1;
+}
+
+/* One hop when the work is finished. */
+.agent-hop {
+  animation: agent-hop 0.45s var(--ease-out-quint) both;
+}
+
+@keyframes agent-hop {
+  45% {
+    transform: translateY(-8px) rotate(calc(-8deg * var(--agent-trot-tilt, 1)));
+  }
+}
+
+[dir="rtl"] .agent-hop {
+  --agent-trot-tilt: -1;
+}
+
+.agent-say {
+  animation: agent-say var(--duration-enter) var(--ease-out-quint) 120ms both;
+}
+
+@keyframes agent-say {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+@keyframes agent-trot {
+  from {
+    transform: translateY(1px) rotate(calc(-4deg * var(--agent-trot-tilt, 1)));
+  }
+  to {
+    transform: translateY(-2px) rotate(calc(5deg * var(--agent-trot-tilt, 1)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-rainbow::before,
+  .agent-trot,
+  .agent-hop,
+  .agent-say {
+    animation: none;
+  }
+
+  .agent-rider {
+    transition: none;
+  }
+
+  .agent-dots circle {
+    animation: none;
+  }
+
+  .agent-rainbow,
+  .agent-dots {
+    animation: agent-rest 1.6s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes agent-rest {
+  from {
+    opacity: 0.55;
+  }
+}
+
 /* A highlight sweeping through muted text while an agent is at work. */
 .agent-shimmer {
   color: transparent;
@@ -1735,13 +1923,8 @@ html {
     transform: translateY(calc(var(--empty-state-row-pitch) * 2));
   }
   46%,
-  72% {
-    opacity: 1;
-    transform: translateY(calc(var(--empty-state-row-pitch) * 3));
-  }
-  80%,
   100% {
-    opacity: 0;
+    opacity: 1;
     transform: translateY(calc(var(--empty-state-row-pitch) * 3));
   }
 }
@@ -1752,12 +1935,8 @@ html {
     transform: scaleX(0);
   }
   25%,
-  78% {
-    transform: scaleX(1);
-  }
-  88%,
   100% {
-    transform: scaleX(0);
+    transform: scaleX(1);
   }
 }
 
@@ -1768,14 +1947,9 @@ html {
     transform: scale(0.5);
   }
   28%,
-  78% {
+  100% {
     opacity: 1;
     transform: scale(1);
-  }
-  88%,
-  100% {
-    opacity: 0;
-    transform: scale(0.5);
   }
 }
 
@@ -1785,33 +1959,19 @@ html {
     opacity: 1;
   }
   26%,
-  80% {
+  100% {
     opacity: 0;
-  }
-  90%,
-  100% {
-    opacity: 1;
-  }
-}
-
-@keyframes empty-state-float {
-  0%,
-  100% {
-    translate: 0 0;
-  }
-  50% {
-    translate: 0 -4px;
   }
 }
 
 .empty-state-unicorn {
   --empty-state-row-pitch: 1.875rem;
-  animation: empty-state-unicorn 6s ease-in-out infinite both;
+  animation: empty-state-unicorn 6s ease-in-out both;
 }
 
 .empty-state-fill {
   transform-origin: left;
-  animation: empty-state-fill 6s ease-in-out infinite both;
+  animation: empty-state-fill 6s ease-in-out both;
 }
 
 .empty-state-fill:dir(rtl) {
@@ -1819,23 +1979,22 @@ html {
 }
 
 .empty-state-pop {
-  animation: empty-state-pop 6s ease-out infinite both;
+  animation: empty-state-pop 6s ease-out both;
 }
 
 .empty-state-unflag {
-  animation: empty-state-unflag 6s ease-in-out infinite both;
-}
-
-.empty-state-float {
-  animation: empty-state-float 6s ease-in-out infinite;
+  animation: empty-state-unflag 6s ease-in-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .empty-state-unicorn,
   .empty-state-fill,
-  .empty-state-pop,
-  .empty-state-float {
+  .empty-state-pop {
     animation: none;
+  }
+
+  .empty-state-unicorn {
+    transform: translateY(calc(var(--empty-state-row-pitch) * 3));
   }
 
   .empty-state-unflag {

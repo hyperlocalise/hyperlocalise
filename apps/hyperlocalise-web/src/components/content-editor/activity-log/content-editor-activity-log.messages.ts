@@ -55,11 +55,6 @@ export const contentEditorActivityLogMessages = defineMessages({
     id: "m3RSvNywAR",
     description: "Error title when file editor activity fails to load",
   },
-  retry: {
-    defaultMessage: "Retry",
-    id: "rttw694uiK",
-    description: "Retry button for the file editor activity dialog",
-  },
   segmentEmptyDescription: {
     defaultMessage: "Edits, approvals, and comments on this string will appear here.",
     id: "CJ7kzW0wpl",

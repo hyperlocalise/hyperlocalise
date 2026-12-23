@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -21,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { IssueSheetImportFormat } from "@/lib/projects/issue-sheet/issue-sheet-import-format";
+import { Row } from "@/components/ui/layout/row";
 
 import { IssueSheetCreateIssueDialog } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog";
 import { IssueSheetImportMenu } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet-import-menu";
@@ -56,10 +58,11 @@ export function IssuesActions({
   });
 
   const projects = projectsQuery.data ?? [];
+  useOpenCreateFromUrl(() => setCreateOpen(true), { ready: !projectsQuery.isLoading });
 
   return (
     <>
-      <div className="flex items-center gap-1.5">
+      <Row spacing="0.75u" alignY="center" width="auto">
         <IssueSheetImportMenu
           variant="quiet"
           size="compact"
@@ -78,7 +81,7 @@ export function IssuesActions({
           <PlusIcon data-icon="inline-start" />
           <FormattedMessage {...issuesActionsMessages.issue} />
         </Button>
-      </div>
+      </Row>
 
       <IssueSheetCreateIssueDialog
         open={createOpen}

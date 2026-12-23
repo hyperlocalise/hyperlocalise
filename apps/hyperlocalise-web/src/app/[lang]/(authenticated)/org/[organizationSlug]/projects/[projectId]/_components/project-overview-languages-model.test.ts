@@ -14,7 +14,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 
-import type { ApiJob } from "../../../jobs/_components/jobs-page-view";
+import type { ApiJob } from "../../../jobs/_components/job-row";
 
 import {
   buildLanguageRows,
@@ -22,7 +22,6 @@ import {
   deriveLanguageStatus,
   filterLanguageRows,
   paginate,
-  selectedWordCount,
   wordProgressTotals,
   type LanguageSort,
 } from "./project-overview-languages-model";
@@ -138,10 +137,6 @@ describe("language rows", () => {
       filterLanguageRows(byProgress, { query: "", filter: "all", sort }).map(({ label }) => label);
     expect(labels("least-translated")).toEqual(["German", "Spanish", "French", "Dutch"]);
     expect(labels("most-translated")).toEqual(["Dutch", "French", "German", "Spanish"]);
-  });
-
-  it("sums untranslated words of the selected languages", () => {
-    expect(selectedWordCount(rows, new Set(["de-DE", "es-ES"]))).toBe(15);
   });
 });
 

@@ -40,4 +40,9 @@ export const issuesProjectImportDialogMessages = defineMessages({
     id: "rQ4NeDF7KU",
     description: "Continue button in the workspace issues import project picker",
   },
+  projectPlaceholder: {
+    defaultMessage: "Project",
+    id: "Qr0Yj9kSHH",
+    description: "Placeholder of the dropdown that picks the project to import issues into",
+  },
 });

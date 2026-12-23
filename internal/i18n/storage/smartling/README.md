@@ -20,3 +20,8 @@ This package implements a `StorageAdapter` for `hyperlocalise` using Smartling A
 ```
 
 Token/secret must come from `SMARTLING_USER_SECRET` (or `userSecretEnv` if customized).
+
+## Modes
+
+- `mode: "strings"` can only pull, because the Smartling Strings API does not write translations.
+- `mode: "files"` downloads and imports the translations of `fileURI`, one flat JSON file per locale.

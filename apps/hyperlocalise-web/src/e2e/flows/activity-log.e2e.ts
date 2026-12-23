@@ -109,6 +109,8 @@ async function toggleEventType(page: Page, eventType: ImplementedActivityEventTy
   const search = page.getByPlaceholder(uiText(messages.searchEventTypes));
   await search.fill(label);
   await page.getByRole("option").filter({ hasText: label }).click();
+  // The first Escape clears the search, the second closes the picker.
+  await page.keyboard.press("Escape");
   await page.keyboard.press("Escape");
   await search.waitFor({ state: "hidden" });
 }

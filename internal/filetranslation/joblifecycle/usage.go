@@ -441,6 +441,15 @@ func (s *Store) TrackAICredit(ctx context.Context, db DB, input AICreditInput) (
 	}); err != nil {
 		return "", err
 	}
+	// Marking the row succeeded clears that it was charged, and Autumn's token charge has no
+	// idempotency key: a finished charge that is repeated has to stop here.
+	reserved, err := readUsageEvent(ctx, db, operationKey)
+	if err != nil {
+		return "", err
+	}
+	if reserved.status == TrackSucceeded {
+		return TrackAlreadyTracked, nil
+	}
 	if err := markUsageEventSucceeded(ctx, db, operationKey, input.TokenUsage.TotalTokens, dimensions); err != nil {
 		return "", err
 	}

@@ -148,7 +148,10 @@ export const Running: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("button", { name: "Running…" })).toBeDisabled();
+    await expect(await canvas.findByRole("button", { name: "Running…" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     await expect(
       canvas.getByText("Checking translations… Results will refresh when the scan finishes."),
     ).toBeInTheDocument();
@@ -165,7 +168,10 @@ export const Stalled: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByText("This scan isn’t making progress")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Running…" })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: "Running…" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
 
     await userEvent.click(canvas.getByRole("button", { name: "Stop scan" }));
     const dialog = within(await screen.findByRole("alertdialog", { name: "Stop this scan?" }));
@@ -235,7 +241,7 @@ export const Unsupported: Story = {
         ).toBeInTheDocument(),
       { timeout: 15_000 },
     );
-    await expect(canvas.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
     await expect(canvas.queryByRole("combobox", { name: "Scan" })).not.toBeInTheDocument();
   },
 };
@@ -254,7 +260,7 @@ export const LoadError: Story = {
         ).toBeInTheDocument(),
       { timeout: 15_000 },
     );
-    await expect(canvas.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   },
 };
 
@@ -465,7 +471,10 @@ export const RunScan: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("button", { name: "Run QA check" })).toBeEnabled();
     await userEvent.click(canvas.getByRole("button", { name: "Run QA check" }));
-    await expect(await canvas.findByRole("button", { name: "Running…" })).toBeDisabled();
+    await expect(await canvas.findByRole("button", { name: "Running…" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     await expect(
       canvas.getByText("Checking translations… Results will refresh when the scan finishes."),
     ).toBeInTheDocument();

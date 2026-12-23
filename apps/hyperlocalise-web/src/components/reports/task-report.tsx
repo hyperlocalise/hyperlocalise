@@ -20,6 +20,9 @@ import { useIntl } from "react-intl";
 
 import { buildOrganizationPath, buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import {
   Table,
   TableBody,
@@ -55,7 +58,7 @@ import {
   ReportSection,
   ReportSectionState,
 } from "./report-section";
-import { ReportStatCard, ReportStatCards } from "./report-stat-card";
+import { Stat, StatGroup } from "@/components/ui/stat";
 import { reportsPageMessages as pageMessages } from "./reports-page.messages";
 import {
   reportsQueryKey,
@@ -181,9 +184,17 @@ export function TaskReport({
   return (
     <ReportSectionState query={query} skeletonHeight={105}>
       {({ settings: loaded, report: data }) => (
-        <div className="flex flex-col gap-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">{intl.formatMessage(messages.intro)}</p>
+        <Rows spacing="2.5u">
+          <Row
+            spacing="1.5u"
+            alignX="spaceBetween"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+          >
+            <Text size="small" tone="subtle">
+              {intl.formatMessage(messages.intro)}
+            </Text>
             {/* A link, not a button: it goes to another page. */}
             <Link
               className={buttonVariants({ variant: "outline" })}
@@ -192,7 +203,7 @@ export function TaskReport({
               {intl.formatMessage(messages.openInReports)}
               <ArrowSquareOutIcon aria-hidden />
             </Link>
-          </div>
+          </Row>
           {/* Words, match bands and money are for the roles that see Reports; others see their time. */}
           {data.words ? (
             <>
@@ -243,7 +254,7 @@ export function TaskReport({
               rateCardNames={loaded.rateCardNames}
             />
           ) : null}
-        </div>
+        </Rows>
       )}
     </ReportSectionState>
   );
@@ -322,8 +333,8 @@ function TaskCards({
       })
     : [];
   return (
-    <ReportStatCards>
-      <ReportStatCard
+    <StatGroup>
+      <Stat
         label={intl.formatMessage(
           step === "review" ? messages.unitsToReview : messages.unitsToTranslate,
           { unit: unitLabel(intl, data.unit) },
@@ -334,24 +345,24 @@ function TaskCards({
           languages: intl.formatMessage(messages.languagesCount, { count: languages }),
         })}
       />
-      <ReportStatCard
+      <Stat
         label={intl.formatMessage(messages.finished)}
         value={formatCount(intl, totals.arrivedDone)}
         hint={intl.formatMessage(messages.finishedDetail, { step: stepLabel(intl, step) })}
       />
-      <ReportStatCard
+      <Stat
         featured
         label={intl.formatMessage(messages.progress)}
         value={formatShare(intl, totals.arrived > 0 ? totals.arrivedDone / totals.arrived : null)}
         hint={intl.formatMessage(messages.progressDetail)}
       />
-      <ReportStatCard
+      <Stat
         label={intl.formatMessage(messages.approved)}
         value={formatShare(intl, review.arrived > 0 ? review.arrivedDone / review.arrived : null)}
         hint={intl.formatMessage(messages.approvedDetail)}
       />
       {estimate ? (
-        <ReportStatCard
+        <Stat
           label={intl.formatMessage(messages.estimatedCost)}
           value={
             nothingPriced
@@ -372,7 +383,7 @@ function TaskCards({
             .join(" · ")}
         />
       ) : null}
-    </ReportStatCards>
+    </StatGroup>
   );
 }
 
@@ -496,7 +507,7 @@ function MatchAnalysis({
     ...(state?.incomplete ? [intl.formatMessage(messages.bandsMissing)] : []),
   ];
   return (
-    <div className="flex flex-col gap-3">
+    <Rows spacing="1.5u">
       <MatchBandTable
         label={intl.formatMessage(messages.tableLabel)}
         rows={rows}
@@ -573,8 +584,12 @@ function MatchAnalysis({
           ],
         }}
       />
-      {notes.length ? <p className="text-sm text-muted-foreground">{notes.join(" ")}</p> : null}
-    </div>
+      {notes.length ? (
+        <Text size="small" tone="subtle">
+          {notes.join(" ")}
+        </Text>
+      ) : null}
+    </Rows>
   );
 }
 
@@ -655,7 +670,9 @@ function TimeSection({
       )}
       {/* Roles that cannot see what work costs see only their own entries. */}
       {!settings.financial && time.minutes > 0 ? (
-        <p className="text-sm text-muted-foreground">{intl.formatMessage(messages.ownTimeOnly)}</p>
+        <Text size="small" tone="subtle">
+          {intl.formatMessage(messages.ownTimeOnly)}
+        </Text>
       ) : null}
       {logging ? (
         <LogTimeDialog
@@ -737,9 +754,9 @@ function PricingSection({
               </TableCell>
               <TableCell align="end">
                 {row.locked ? (
-                  <span className="text-sm text-muted-foreground">
+                  <Text tagName="span" size="small" tone="subtle">
                     {intl.formatMessage(ended ? messages.ended : messages.locked)}
-                  </span>
+                  </Text>
                 ) : canEdit ? (
                   <Button
                     variant="outline"

@@ -190,8 +190,8 @@ export const contentEditorFileViewMessages = defineMessages({
   },
   targetUntranslatedHint: {
     defaultMessage:
-      "No translated file yet — showing the source text as a starting point. Edit and save before approving.",
-    id: "TBfAG1U1q6",
+      "No translated file yet, so this shows the source text as a starting point. Edit and save before approving.",
+    id: "vgzH++XN6b",
     description:
       "Banner when a plain-text file has no translated target and the source text is prefilled",
   },
@@ -359,6 +359,16 @@ export const contentEditorFileViewMessages = defineMessages({
     defaultMessage: "This PDF preview cannot render the target script yet.",
     id: "dwmJPhGlWT",
     description: "Error when the translated PDF uses an unsupported script",
+  },
+  emptySpreadsheet: {
+    defaultMessage: "Empty spreadsheet",
+    id: "+R0m4qdU29",
+    description: "Shown in place of a spreadsheet preview that has no rows",
+  },
+  slideNumber: {
+    defaultMessage: "Slide {number}",
+    id: "oTqVO2xp7K",
+    description: "Heading above the text of one slide in a presentation preview",
   },
 });
 

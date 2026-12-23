@@ -97,7 +97,6 @@ export function ReleasesOverviewPageContent({
               <Button
                 size="sm"
                 variant="outline"
-                nativeButton={false}
                 render={<Link href={buildHyperlabPath(organizationSlug)} />}
               >
                 <FormattedMessage {...messages.openInHyperlab} />

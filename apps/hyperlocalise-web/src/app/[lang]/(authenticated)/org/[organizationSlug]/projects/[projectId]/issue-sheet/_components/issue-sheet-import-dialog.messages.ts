@@ -32,13 +32,13 @@ export const issueSheetImportDialogMessages = defineMessages({
     description: "Helper text describing Queries import size and row limits",
   },
   columnsBadge: {
-    defaultMessage: "{count} columns",
-    id: "j28e0kftL8",
+    defaultMessage: "{count, plural, one {# column} other {# columns}}",
+    id: "lQbYw/xcBg",
     description: "Badge showing how many CSV columns were detected",
   },
   previewRowsBadge: {
-    defaultMessage: "{count} preview rows",
-    id: "lpIsUoLsfZ",
+    defaultMessage: "{count, plural, one {# preview row} other {# preview rows}}",
+    id: "yo+P/XqnRS",
     description: "Badge showing how many preview rows are shown while mapping",
   },
   csvColumnHeader: {
@@ -127,8 +127,8 @@ export const issueSheetImportDialogMessages = defineMessages({
     description: "System field mapping label for assignee",
   },
   rowsBadge: {
-    defaultMessage: "{count} rows",
-    id: "Erp8YPXBb/",
+    defaultMessage: "{count, plural, one {# row} other {# rows}}",
+    id: "/yfPsKxcdM",
     description: "Badge showing total CSV rows in the import preview",
   },
   toImportBadge: {
@@ -137,8 +137,8 @@ export const issueSheetImportDialogMessages = defineMessages({
     description: "Badge showing how many issues will be created by the import",
   },
   duplicatesSkippedBadge: {
-    defaultMessage: "{count} duplicates skipped",
-    id: "GuYiT4dWiy",
+    defaultMessage: "{count, plural, one {# duplicate skipped} other {# duplicates skipped}}",
+    id: "vaLxfl3AcE",
     description: "Badge showing how many duplicate rows will be skipped",
   },
   invalidSkippedBadge: {

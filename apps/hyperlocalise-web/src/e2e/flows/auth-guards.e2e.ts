@@ -33,8 +33,8 @@ describe("auth guards", () => {
 
     await page.getByTestId("page-access-denied").waitFor({ state: "visible", timeout: 30_000 });
     // A server component writes these labels inline, so there are no messages to import.
-    await page.getByRole("button", { name: "Choose organization" }).waitFor({ state: "visible" });
-    await page.getByRole("button", { name: "Sign out" }).waitFor({ state: "visible" });
-    await page.getByRole("button", { name: "Back to site" }).waitFor({ state: "visible" });
+    await page.getByRole("link", { name: "Choose organization" }).waitFor({ state: "visible" });
+    await page.getByRole("link", { name: "Sign out" }).waitFor({ state: "visible" });
+    await page.getByRole("link", { name: "Back to site" }).waitFor({ state: "visible" });
   });
 });

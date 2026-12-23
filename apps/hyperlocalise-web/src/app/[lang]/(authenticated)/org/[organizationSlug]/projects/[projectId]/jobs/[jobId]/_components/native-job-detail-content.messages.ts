@@ -106,11 +106,6 @@ export const nativeJobDetailContentMessages = defineMessages({
     id: "djWAPr32N4",
     description: "Dismiss button in the mark-as-failed confirmation dialog",
   },
-  marking: {
-    defaultMessage: "Marking…",
-    id: "r90dkDmgjO",
-    description: "Confirm button label while marking a job as failed",
-  },
   markFailedConfirm: {
     defaultMessage: "Mark failed",
     id: "kiUN7wuEU1",
@@ -241,11 +236,6 @@ export const nativeJobDetailContentMessages = defineMessages({
     id: "ToxVyT1iUg",
     description:
       "Body of the confirmation dialog for reopening a task for people that was marked done",
-  },
-  reopeningTask: {
-    defaultMessage: "Reopening…",
-    id: "dSQdDecJ9K",
-    description: "Confirm button label while reopening a task",
   },
   taskReopened: {
     defaultMessage: "Task reopened",

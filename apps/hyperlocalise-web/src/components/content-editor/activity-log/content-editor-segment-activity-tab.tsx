@@ -17,6 +17,9 @@ import { observer } from "mobx-react-lite";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { LoadError } from "@/components/ui/load-error";
 import type { ContentEditorProjectSource } from "@/components/content-editor/shared/content-editor-native-project";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { Button } from "@/components/ui/button";
@@ -108,44 +111,41 @@ export const ContentEditorSegmentActivityTab = observer(function ContentEditorSe
 
   if (activityQuery.isPending) {
     return (
-      <div className="flex items-center gap-2 py-4" role="status">
-        <Spinner className="size-4" />
+      <Box display="flex" alignY="center" spacing="1u" paddingY="2u" role="status">
+        <Spinner />
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.loading} />
         </TypographyP>
-      </div>
+      </Box>
     );
   }
 
   if (activityQuery.isError) {
     return (
-      <div className="flex flex-col items-start gap-3 py-4" role="alert">
-        <TypographyP size="small" weight="medium" tone="critical">
-          <FormattedMessage {...messages.loadError} />
-        </TypographyP>
-        <Button type="button" variant="outline" size="sm" onClick={() => activityQuery.refetch()}>
-          <FormattedMessage {...messages.retry} />
-        </Button>
-      </div>
+      <LoadError
+        size="compact"
+        title={<FormattedMessage {...messages.loadError} />}
+        onRetry={() => void activityQuery.refetch()}
+      />
     );
   }
 
   const activityLogs = activityQuery.data.pages.flatMap((page) => page.activityLogs);
   if (activityLogs.length === 0) {
     return (
-      <div className="flex flex-col gap-1 py-4">
+      <Box display="flex" flexDirection="column" spacing="0.5u" paddingY="2u">
         <TypographyP size="small" weight="medium" tone="content">
           <FormattedMessage {...messages.emptyTitle} />
         </TypographyP>
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.segmentEmptyDescription} />
         </TypographyP>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <Rows spacing="1u">
       <ContentEditorSegmentActivityList
         activityLogs={activityLogs}
         now={now}
@@ -161,15 +161,11 @@ export const ContentEditorSegmentActivityTab = observer(function ContentEditorSe
           size="sm"
           className="self-center"
           onClick={() => activityQuery.fetchNextPage()}
-          disabled={activityQuery.isFetchingNextPage}
+          pending={activityQuery.isFetchingNextPage}
         >
-          {activityQuery.isFetchingNextPage ? (
-            <Spinner className="size-3.5" />
-          ) : (
-            <FormattedMessage {...messages.loadMore} />
-          )}
+          <FormattedMessage {...messages.loadMore} />
         </Button>
       ) : null}
-    </div>
+    </Rows>
   );
 });

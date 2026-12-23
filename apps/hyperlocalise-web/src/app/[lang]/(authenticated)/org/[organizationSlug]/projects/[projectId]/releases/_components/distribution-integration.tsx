@@ -18,6 +18,7 @@ import { ArrowSquareOutIcon, BookOpenIcon, FileTextIcon } from "@phosphor-icons/
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { LoadError } from "@/components/ui/load-error";
 import { buildHyperlabKeysPath, buildHyperlabPath } from "@/components/app-shell/navigation-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -34,7 +35,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { DEFAULT_OTA_PUBLIC_BASE_URL } from "@/lib/ota/default-base-url";
@@ -128,21 +128,10 @@ export function DistributionIntegration({
   }
   if (integrationQuery.isError) {
     return (
-      <Alert announce="urgent" intent="destructive">
-        <AlertTitle>
-          <FormattedMessage {...messages.loadFailed} />
-        </AlertTitle>
-        <AlertDescription>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => void integrationQuery.refetch()}
-          >
-            <FormattedMessage {...messages.retry} />
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <LoadError
+        title={<FormattedMessage {...messages.loadFailed} />}
+        onRetry={() => void integrationQuery.refetch()}
+      />
     );
   }
   if (!integrationQuery.data) {
@@ -203,7 +192,6 @@ function IntegrationSetup({
             <Button
               size="sm"
               variant="outline"
-              nativeButton={false}
               render={<a href={integration.manifestUrl} target="_blank" rel="noreferrer" />}
             >
               <FormattedMessage {...messages.openManifest} />
@@ -252,12 +240,7 @@ function IntegrationSetup({
 
 function DocsLink({ href, label }: { href: string; label: MessageDescriptor }) {
   return (
-    <Button
-      size="sm"
-      variant="ghost"
-      nativeButton={false}
-      render={<a href={href} target="_blank" rel="noreferrer" />}
-    >
+    <Button size="sm" variant="ghost" render={<a href={href} target="_blank" rel="noreferrer" />}>
       <BookOpenIcon data-icon="inline-start" />
       <FormattedMessage {...label} />
     </Button>
@@ -352,7 +335,6 @@ function SetupPanels({
           <Button
             size="sm"
             variant="outline"
-            nativeButton={false}
             render={<Link href={buildHyperlabKeysPath(organizationSlug)} />}
           >
             <FormattedMessage {...messages.manageKeys} />
@@ -360,7 +342,6 @@ function SetupPanels({
           <Button
             size="sm"
             variant="outline"
-            nativeButton={false}
             render={<Link href={buildHyperlabPath(organizationSlug, "flags")} />}
           >
             <FormattedMessage {...messages.openFlags} />
@@ -398,7 +379,7 @@ function Step({
 function CodeBlock({ snippet }: { snippet: Snippet }) {
   const intl = useIntl();
   return (
-    <figure className="min-w-0 overflow-hidden rounded-lg border bg-muted/40" dir="ltr">
+    <figure className="min-w-0 overflow-hidden rounded-lg border bg-muted-faint" dir="ltr">
       <figcaption className="flex items-center justify-between gap-2 border-b px-3 py-1.5 font-mono text-xs text-muted-foreground">
         {snippet.fileName}
         <CopyButton
@@ -481,7 +462,16 @@ function LiveRelease({
               <ListItem key={file.path}>
                 <Row spacing="1u" alignY="center">
                   <FileTextIcon aria-hidden className="shrink-0" />
-                  <span className="min-w-0 flex-1 font-mono text-xs break-all">{name}</span>
+                  <Text
+                    tagName="span"
+                    minWidth="0"
+                    flexSize="grow"
+                    font="mono"
+                    size="xsmall"
+                    breakBehavior="all"
+                  >
+                    {name}
+                  </Text>
                   <a
                     href={`${file.url}?t=${integration.timestamp}`}
                     target="_blank"
@@ -558,11 +548,11 @@ function AccessTest({
         type="button"
         size="sm"
         variant="outline"
-        disabled={test.isPending}
+        pending={test.isPending}
+        pendingLabel={<FormattedMessage {...messages.testing} />}
         onClick={() => test.mutate()}
       >
-        {test.isPending ? <Spinner data-icon="inline-start" /> : null}
-        <FormattedMessage {...(test.isPending ? messages.testing : messages.testAccess)} />
+        <FormattedMessage {...messages.testAccess} />
       </Button>
       <Box role="status" width="full">
         {test.isError ? (
@@ -642,12 +632,7 @@ function AccessResult({
           />
         </span>
         {hosted ? null : (
-          <Button
-            size="sm"
-            variant="outline"
-            nativeButton={false}
-            render={<Link href={storageHref} />}
-          >
+          <Button size="sm" variant="outline" render={<Link href={storageHref} />}>
             <FormattedMessage {...messages.openStorage} />
           </Button>
         )}

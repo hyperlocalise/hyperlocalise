@@ -17,6 +17,7 @@ import { useIntl } from "react-intl";
 import { useTmsUserConnectCta } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta";
 import { TmsUserConnectButton } from "@/components/app-shell/tms-user-connect-button";
 import { formatTmsUserConnectProviderLabel } from "@/lib/providers/credentials/tms-user-connection-shared";
+import { Text } from "@/components/ui/typography";
 
 import { tmsUserConnectionPromptMessages } from "./tms-user-connection-prompt.messages";
 
@@ -47,7 +48,9 @@ export function TmsUserConnectionErrorPanel({
 
   return (
     <div className={className}>
-      <p className="text-sm font-medium text-destructive">{heading}</p>
+      <Text size="small" weight="medium" tone="critical">
+        {heading}
+      </Text>
       {error instanceof Error ? (
         <p className="mt-1 text-xs text-muted-foreground">{error.message}</p>
       ) : null}

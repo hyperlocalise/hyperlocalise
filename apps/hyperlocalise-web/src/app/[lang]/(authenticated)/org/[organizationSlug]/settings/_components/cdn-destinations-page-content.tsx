@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useState, type ReactNode } from "react";
 import { CaretRightIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -20,6 +21,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -48,7 +51,7 @@ import {
   RemoveCdnDestinationDialog,
 } from "./cdn-destination-usage-dialogs";
 import { cdnDestinationsPageContentMessages as messages } from "./cdn-destinations-page-content.messages";
-import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
+import { SettingsPageBody } from "./settings-page-chrome";
 
 const STATUSES: Partial<
   Record<string, { label: MessageDescriptor; variant: "success" | "warning" }>
@@ -140,19 +143,10 @@ export function CdnDestinationsPageContent({
             <Skeleton height={40} width="full" />
           </Box>
         ) : listQuery.isError ? (
-          <Alert announce="urgent" intent="destructive">
-            <AlertDescription className="flex flex-wrap items-center gap-3">
-              <FormattedMessage {...messages.loadFailed} />
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => void listQuery.refetch()}
-              >
-                <FormattedMessage {...messages.retry} />
-              </Button>
-            </AlertDescription>
-          </Alert>
+          <LoadError
+            title={<FormattedMessage {...messages.loadFailed} />}
+            onRetry={() => void listQuery.refetch()}
+          />
         ) : selected ? (
           <DestinationDetail
             key={selected.id}
@@ -167,34 +161,29 @@ export function CdnDestinationsPageContent({
           />
         ) : selectedId ? (
           <div className="grid justify-items-start gap-3">
-            <SettingsPageHeader visible title={intl.formatMessage(messages.notFoundTitle)} />
-            <Button nativeButton={false} variant="outline" render={<Link href={listPath} />}>
+            <PageHeader
+              titleVisibility="visible"
+              title={intl.formatMessage(messages.notFoundTitle)}
+            />
+            <Button variant="outline" render={<Link href={listPath} />}>
               <FormattedMessage {...messages.backToList} />
             </Button>
           </div>
         ) : (
           <>
-            <Row
-              spacing="2u"
-              alignX="spaceBetween"
-              alignY="start"
-              wrap="wrap"
-              constrainChildren={false}
-            >
-              <div className="min-w-0 flex-1 basis-72">
-                <SettingsPageHeader
-                  visible
-                  title={intl.formatMessage(messages.pageTitle)}
-                  description={intl.formatMessage(messages.pageDescription)}
-                />
-              </div>
-              {canManage ? (
-                <Button type="button" onClick={() => setIsCreateOpen(true)}>
-                  <PlusIcon data-icon="inline-start" />
-                  <FormattedMessage {...messages.addButton} />
-                </Button>
-              ) : null}
-            </Row>
+            <PageHeader
+              titleVisibility="visible"
+              title={intl.formatMessage(messages.pageTitle)}
+              description={intl.formatMessage(messages.pageDescription)}
+              actions={
+                canManage ? (
+                  <Button type="button" onClick={() => setIsCreateOpen(true)}>
+                    <PlusIcon data-icon="inline-start" />
+                    <FormattedMessage {...messages.addButton} />
+                  </Button>
+                ) : null
+              }
+            />
             {canManage ? null : (
               <Alert announce="static" intent="info">
                 <AlertDescription>
@@ -204,14 +193,16 @@ export function CdnDestinationsPageContent({
             )}
             <section aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
               {listQuery.data.length === 0 ? (
-                <div className="grid gap-1 rounded-lg border border-dashed p-6">
-                  <Text size="small" weight="medium" tone="content">
-                    <FormattedMessage {...messages.emptyTitle} />
-                  </Text>
-                  <Text size="small" tone="subtle">
-                    <FormattedMessage {...messages.emptyDescription} />
-                  </Text>
-                </div>
+                <Empty frame="dashed">
+                  <EmptyHeader>
+                    <EmptyTitle>
+                      <FormattedMessage {...messages.emptyTitle} />
+                    </EmptyTitle>
+                    <EmptyDescription>
+                      <FormattedMessage {...messages.emptyDescription} />
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
               ) : (
                 <Box display="grid" spacing="1.5u">
                   <List variant="divided" frame="outline" itemHover>
@@ -331,34 +322,24 @@ function DestinationDetail({
 
   return (
     <Box display="grid" spacing="3u">
-      <Row
-        spacing="2u"
-        alignX="spaceBetween"
-        alignY="start"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-      >
-        <div className="grid min-w-0 flex-1 basis-72 gap-2">
-          <h1 className="text-2xl font-semibold tracking-[-0.02em] break-words">
-            {destination.name}
-          </h1>
-          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-            <DestinationStatus destination={destination} />
-          </Row>
-        </div>
-        {canManage ? (
-          <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-            <Button type="button" variant="outline" onClick={() => setOpen("test")}>
-              <FormattedMessage {...messages.testConnection} />
-            </Button>
-            <Button type="button" onClick={() => setOpen("edit")}>
-              <PencilSimpleIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.editDestination} />
-            </Button>
-          </Row>
-        ) : null}
-      </Row>
+      <PageHeader
+        titleVisibility="visible"
+        title={destination.name}
+        badge={<DestinationStatus destination={destination} />}
+        actions={
+          canManage ? (
+            <>
+              <Button type="button" variant="outline" onClick={() => setOpen("test")}>
+                <FormattedMessage {...messages.testConnection} />
+              </Button>
+              <Button type="button" onClick={() => setOpen("edit")}>
+                <PencilSimpleIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.editDestination} />
+              </Button>
+            </>
+          ) : null
+        }
+      />
 
       {destination.validationStatus === "invalid" ? (
         <Alert announce="static" intent="warning">

@@ -25,11 +25,6 @@ export const guidelineDocumentDetailMessages = defineMessages({
     id: "588dodLUt/",
     description: "Error when a guideline document fails to load",
   },
-  retry: {
-    defaultMessage: "Retry",
-    id: "Klp/m/EPAw",
-    description: "Retry loading a guideline document",
-  },
   allLocales: {
     defaultMessage: "All locales",
     id: "vnzJD4KSDt",

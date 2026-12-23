@@ -25,6 +25,8 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/primitives/cn";
 import { LIST_BLOCK_DEFAULT_LIMIT } from "@/lib/visual-workflows/editor/visual-workflow-upstream-fields";
@@ -110,7 +112,9 @@ export function WorkflowInsertListButton({
                     onMouseEnter={() => onPoint?.(group.list.nodeId)}
                     onMouseLeave={() => onPoint?.(null)}
                   >
-                    <span className="min-w-0 truncate font-mono text-xs">{field}</span>
+                    <Text tagName="span" minWidth="0" lineClamp={1} font="mono" size="xsmall">
+                      {field}
+                    </Text>
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -120,12 +124,19 @@ export function WorkflowInsertListButton({
             <FormattedMessage {...messages.insertListEmpty} />
           </CommandEmpty>
         </Command>
-        <p className="border-t border-border px-3 py-2 text-xs text-muted-foreground">
+        <Box
+          tagName="p"
+          border="top"
+          paddingX="1.5u"
+          paddingY="1u"
+          textSize="xsmall"
+          textTone="subtle"
+        >
           <FormattedMessage
             {...messages.insertListHelp}
             values={{ limit: LIST_BLOCK_DEFAULT_LIMIT }}
           />
-        </p>
+        </Box>
       </PopoverContent>
     </Popover>
   );

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { useEffect, useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { useSearchParams } from "next/navigation";
@@ -141,6 +142,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   const { data: activeTmsProvider } = useActiveTmsProvider(organizationSlug);
   const useLiveProviderMemories = Boolean(activeTmsProvider);
   const allowCreateMemories = canCreateMemories;
+  useOpenCreateFromUrl(() => pageStore.setCreateDialogOpen(true), { ready: allowCreateMemories });
   const searchQuery = pageStore.searchQuery;
   const sourceFilter = pageStore.sourceFilter;
   const providerFilter = pageStore.providerFilter;
@@ -241,26 +243,25 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
     ],
     enabled: useLiveProviderMemories && Boolean(selectedExternalProjectId),
     queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"][
-        "translation-memories"
-      ].$get({
-        param: { organizationSlug },
-        query: {
-          externalProjectId: selectedExternalProjectId,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          intl.formatMessage(translationMemoriesPageContentMessages.loadProviderMemoriesFailed, {
-            status: response.status,
-          }),
-        );
-      }
-
-      const body = (await response.json()) as {
-        translationMemories: TmsProviderLiveTranslationMemory[];
-      };
+      const body = await goSvcClient.tms
+        .listTranslationMemories<TmsProviderLiveTranslationMemory>(
+          organizationSlug,
+          selectedExternalProjectId,
+        )
+        .catch((error: unknown) => {
+          throw new Error(
+            goSvcErrorMessage(
+              error,
+              intl.formatMessage(
+                translationMemoriesPageContentMessages.loadProviderMemoriesFailed,
+                {
+                  status: error instanceof GoSvcClientError ? error.status : 0,
+                },
+              ),
+            ),
+            { cause: error },
+          );
+        });
       return body.translationMemories.map((memory) =>
         mapLiveTmsProviderMemoryToListRow(memory, activeTmsProvider!.providerKind, intl),
       );
@@ -456,6 +457,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
 
   const listFilters = useMemo(
     () => pageStore.listFilters(useLiveProviderMemories),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- listFilters reads these from the store
     [pageStore, providerFilter, searchQuery, sourceFilter, syncFilter, useLiveProviderMemories],
   );
 

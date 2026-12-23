@@ -211,7 +211,7 @@ export const KeyboardShortcuts: Story = {
     docs: {
       description: {
         story:
-          "Hold Alt (Option on a Mac) to see each action's shortcut. Press ? for the full list. Save and test still run from a field; N and F do not.",
+          "Hold Ctrl (⌘ on a Mac) to see each action's shortcut. Press ? for the full list. Save and test still run from a field; N and F do not.",
       },
     },
   },

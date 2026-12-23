@@ -27,6 +27,9 @@ type Config struct {
 	// CustomModel is an optional Microsoft custom model ID.
 	CustomModel string
 
+	// NoTrace asks Lara not to keep the text or learn from it.
+	NoTrace bool
+
 	BaseURL    string
 	HTTPClient *http.Client
 }

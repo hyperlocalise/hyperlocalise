@@ -71,7 +71,7 @@ export function localeProgressPercents(row: ProjectLocaleProgressRow, unit: Loca
 export function buildLocaleEditorHref(input: {
   stringsHref: string;
   locale: string;
-  queueFilter: "untranslated" | "needs_review";
+  queueFilter: "untranslated" | "needs_review" | "changed_since_sync";
 }) {
   const url = new URL(input.stringsHref, "https://hyperlocalise.local");
   url.searchParams.set("locale", input.locale);

@@ -18,9 +18,12 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
 
+import { revealClassName } from "@/components/content-editor/shared/reveal-class-name";
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Rows } from "@/components/ui/layout/rows";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { ContentEditorCharacterMeter } from "./content-editor-character-meter";
 
@@ -155,16 +158,20 @@ export function ContentEditorSegmentMaxLengthEditor({
 
   if (!showEditor) {
     return (
-      <div className={compact ? "flex items-center gap-2" : "flex items-center gap-3"}>
+      <div className={compact ? "group flex h-5 items-center gap-1" : "flex items-center gap-3"}>
         {characterCount != null ? (
           <ContentEditorCharacterMeter
             count={characterCount}
             maxLength={maxLength}
+            variant={compact ? "inline" : "panel"}
+            unit={!compact}
             className="flex-1"
           />
         ) : (
           <p
-            className={compact ? "text-xs text-muted-foreground" : "flex-1 text-sm text-foreground"}
+            className={
+              compact ? "flex-1 text-sm text-subtle-foreground" : "flex-1 text-sm text-foreground"
+            }
           >
             {maxLength != null && maxLength > 0 ? (
               <FormattedMessage
@@ -179,13 +186,13 @@ export function ContentEditorSegmentMaxLengthEditor({
         {canEdit ? (
           <Button
             type="button"
-            variant="outline"
-            size="icon-sm"
-            className={compact ? "size-6" : "size-7"}
+            variant={compact ? "ghost" : "outline"}
+            size={compact ? "icon-xs" : "icon-sm"}
+            className={compact ? revealClassName : "size-7"}
             aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.maxLengthEdit)}
             onClick={() => setIsEditing(true)}
           >
-            <PencilSimpleIcon className="size-3.5 text-warning" />
+            <PencilSimpleIcon className={compact ? "size-3" : "size-3.5 text-warning"} />
           </Button>
         ) : null}
       </div>
@@ -193,8 +200,8 @@ export function ContentEditorSegmentMaxLengthEditor({
   }
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
+    <Rows spacing="1u">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Input
           ref={inputRef}
           type="number"
@@ -239,9 +246,9 @@ export function ContentEditorSegmentMaxLengthEditor({
             }
           }}
         />
-        <span className="text-sm text-subtle-foreground">
+        <Text tagName="span" size="small" tone="subtlest">
           <FormattedMessage {...contentEditorIntelligencePanelMessages.maxLengthUnit} />
-        </span>
+        </Text>
         {characterCount != null ? (
           <span className={usedCountClassName}>
             <FormattedMessage
@@ -255,10 +262,9 @@ export function ContentEditorSegmentMaxLengthEditor({
             type="button"
             size="sm"
 
-            disabled={isSaving}
+            pending={isSaving}
             onClick={() => void commitDraft()}
           >
-            {isSaving ? <Spinner className="size-3.5" /> : null}
             <FormattedMessage {...contentEditorIntelligencePanelMessages.maxLengthSave} />
           </Button>
         ) : null}
@@ -275,8 +281,12 @@ export function ContentEditorSegmentMaxLengthEditor({
             <FormattedMessage {...contentEditorIntelligencePanelMessages.maxLengthClear} />
           </Button>
         ) : null}
-      </div>
-      {error ? <p className="text-xs text-destructive">{error}</p> : null}
-    </div>
+      </Row>
+      {error ? (
+        <Text size="xsmall" tone="critical">
+          {error}
+        </Text>
+      ) : null}
+    </Rows>
   );
 }

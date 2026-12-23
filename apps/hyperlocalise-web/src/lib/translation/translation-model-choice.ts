@@ -12,15 +12,26 @@
  */
 import type { LlmProvider } from "@/lib/database/types";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
-import { modelChoiceSchema, type ModelChoice } from "@/lib/providers/shared/model-preferences";
+import {
+  isMachineTranslationChoice,
+  modelChoiceSchema,
+  type MachineTranslationChoice,
+  type ModelChoice,
+} from "@/lib/providers/shared/model-preferences";
 
 // Earlier workflow jobs stored only provider and id, and always used a workspace key.
-export type TranslationModelChoice = {
+export type LlmTranslationModelChoice = {
   provider: LlmProvider;
   id: string;
   source?: ModelChoice["source"];
 };
-export const TRANSLATION_MODEL_KEY_MISSING = "translation_model_key_missing";
+/** What a job can pin. A machine translation engine always names its source. */
+export type TranslationModelChoice = LlmTranslationModelChoice | MachineTranslationChoice;
+/** The work ran into a machine translation engine that this path cannot call. It never switches to an LLM. */
+export const MACHINE_TRANSLATION_NOT_SUPPORTED = "machine_translation_not_supported" as const;
+export const MACHINE_TRANSLATION_NOT_SUPPORTED_MESSAGE =
+  "Lara can't run this translation yet. Choose another model.";
+export const TRANSLATION_MODEL_KEY_MISSING = "translation_model_key_missing" as const;
 
 export function translationModelMetadata(model: TranslationModelChoice): Record<string, string> {
   return {
@@ -74,9 +85,10 @@ export function parseTranslationModelChoice(
     if (metadata.modelSource !== undefined) return err({ code: INVALID_TRANSLATION_MODEL });
     return ok(null);
   }
-  return ok(
-    metadata.modelSource ? parsed.data : { provider: parsed.data.provider, id: parsed.data.id },
-  );
+  const choice = parsed.data;
+  // Without a stored source only a workspace-key LLM can have parsed.
+  if (metadata.modelSource || isMachineTranslationChoice(choice)) return ok(choice);
+  return ok({ provider: choice.provider, id: choice.id });
 }
 
 export class InvalidTranslationModelError extends Error {
@@ -95,6 +107,11 @@ export function readTranslationModelChoice(
   const parsed = parseTranslationModelChoice(metadata);
   if (!parsed.ok) throw new InvalidTranslationModelError();
   return parsed.value;
+}
+
+/** A pinned model with its source filled in: earlier pins without one always used a workspace key. */
+export function withModelSource(model: TranslationModelChoice): ModelChoice {
+  return isMachineTranslationChoice(model) ? model : { ...model, source: model.source ?? "byok" };
 }
 
 /** Who pays for a pinned model: earlier pins without a source always used a workspace key. */

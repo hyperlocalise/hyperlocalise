@@ -14,6 +14,10 @@ import { useState } from "react";
 import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import type { ContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync";
+import { ContentEditorLiveSyncContext } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
+import { ContentEditorEditsStore } from "@/components/content-editor/project-file/live-sync/content-editor-edits-store";
+import { ContentEditorPresenceStore } from "@/components/content-editor/presence/content-editor-presence-store";
 import { ContentEditorWorkspaceContainer } from "@/components/content-editor/workspace/content-editor-workspace-container";
 import {
   contentEditorIntelligenceFixture,
@@ -643,4 +647,51 @@ export const PluralFormsWorstCaseCompact: Story = {
   args: sideBySideArgs,
   decorators: CompactDensity.decorators,
   render: (args) => <PluralDataToggleHost {...args} />,
+};
+
+/** Others are on the open string, on another one together, and one has a long name. */
+function withPeople(density: ContentEditorDensity): Decorator {
+  const presence = new ContentEditorPresenceStore();
+  const peer = (userName: string, keyId: string, editing = false) => ({
+    userId: userName,
+    userName,
+    keyId,
+    editing,
+  });
+  presence.setPeers("file", "vi", [
+    peer("Linh Tran", "seg-01", true),
+    peer("Sam", "seg-02"),
+    peer("Ada Lovelace", "seg-02", true),
+    peer("Maximiliane Schwarzenberg-Hohenlohe", "seg-03"),
+  ]);
+  const noop = () => undefined;
+  const liveSync = {
+    presence,
+    edits: new ContentEditorEditsStore(() => Promise.resolve()),
+    newStrings: { isWaiting: false },
+    focusString: noop,
+    leaveString: noop,
+    showLocales: noop,
+    attachDrafts: () => noop,
+    attachSaveCheck: () => noop,
+    configure: noop,
+  } as unknown as ContentEditorLiveSync;
+  return (Story) => {
+    writeContentEditorDensity(density);
+    return (
+      <ContentEditorLiveSyncContext.Provider value={liveSync}>
+        <Story />
+      </ContentEditorLiveSyncContext.Provider>
+    );
+  };
+}
+
+export const PeopleOnStringsComfortable: Story = {
+  args: sideBySideArgs,
+  decorators: [withPeople("comfortable")],
+};
+
+export const PeopleOnStringsCompact: Story = {
+  args: sideBySideArgs,
+  decorators: [withPeople("compact")],
 };

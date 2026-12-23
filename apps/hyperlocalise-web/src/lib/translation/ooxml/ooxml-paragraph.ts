@@ -614,7 +614,10 @@ export function marshalOoxmlPart(input: {
     const value = input.values[ooxmlEntryKey(input.partName, paragraph.index)];
     if (!value) continue;
     const source = paragraph.segment();
-    if (!ooxmlHasLetter(source) || normalizeOoxmlText(value) === source) continue;
+    // Placeholders are compared as they are: normalizing drops their delimiters.
+    if (!ooxmlHasLetter(source) || value === source || normalizeOoxmlText(value) === source) {
+      continue;
+    }
     input.renderer.replace(paragraph.node, (out) =>
       paragraph.write(out, input.renderer, value, input.writeText),
     );

@@ -24,6 +24,7 @@ import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href
 
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
+import { Box } from "@/components/ui/layout/box";
 
 import { ContentEditorEditorActions } from "./content-editor-editor-actions";
 import { ContentEditorEditorAiRecommendation } from "./content-editor-editor-ai-recommendation";
@@ -188,7 +189,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
   });
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-background">
+    <Box display="flex" height="full" minHeight="0" flexDirection="column" background="canvas">
       <ContentEditorSectionErrorBoundary section="editor.header" resetKeys={sectionResetKeys}>
         <ContentEditorEditorHeader
           segment={segment}
@@ -208,7 +209,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
         />
       </ContentEditorSectionErrorBoundary>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <Box minHeight="0" flexSize="grow" overflow="scrollY" scrollbarGutter="both">
         <div className="mx-auto max-w-3xl space-y-6 px-4 py-5 sm:px-6 lg:space-y-7 lg:px-8 lg:py-8">
           <ContentEditorSectionErrorBoundary section="editor.source" resetKeys={sectionResetKeys}>
             {isVideoEditorSegment(segment) || segment.looksLikeVideoUrl ? (
@@ -390,9 +391,9 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
             />
           </ContentEditorSectionErrorBoundary>
         </div>
-      </div>
+      </Box>
       {showKeyboardHints ? <ContentEditorEditorShortcutHintBar isMac={isMac} /> : null}
-    </div>
+    </Box>
   );
 });
 

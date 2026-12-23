@@ -78,8 +78,8 @@ export const contentEditorPluralFormsMessages = defineMessages({
     description: "Finding on a plural form whose braces don't pair up",
   },
   findingMissingPound: {
-    defaultMessage: "No # — the number won’t show",
-    id: "7YJ4tWMQ5w",
+    defaultMessage: "No #, so the number won’t show",
+    id: "WxWVXs/PoZ",
     description: "Warning on a plural form that dropped the # number placeholder",
   },
   formsFilled: {

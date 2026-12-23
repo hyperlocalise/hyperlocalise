@@ -16,8 +16,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { apiClient } from "@/lib/api-client-instance";
-import { readApiError } from "@/lib/api-error";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { JobDueDateInput } from "./job-due-date-input";
 import { nativeJobDueDateFieldMessages as messages } from "./native-job-due-date-field.messages";
@@ -41,20 +41,22 @@ export function CrowdinJobDueDateField({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
 
   const saveDueDate = useMutation({
     mutationFn: async (nextDueDate: string) => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-        ":encodedJobId"
-      ].$patch({
-        param: { organizationSlug, encodedJobId },
-        json: { dueDate: nextDueDate },
-      });
-      if (response.status !== 200) {
-        throw new Error(await readApiError(response, intl.formatMessage(messages.saveFailed)));
+      try {
+        const body = await goSvcClient.tms.updateJob<{ externalDueDate: string | null }>(
+          organizationSlug,
+          encodedJobId,
+          { dueDate: nextDueDate },
+        );
+        return body.job;
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed)), {
+          cause: error,
+        });
       }
-      const body = await response.json();
-      return body.job;
     },
     onSuccess: async (job) => {
       queryClient.setQueryData(queryKey, (current: unknown) =>

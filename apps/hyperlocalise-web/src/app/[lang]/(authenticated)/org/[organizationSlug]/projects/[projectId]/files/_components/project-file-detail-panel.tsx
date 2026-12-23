@@ -441,7 +441,7 @@ export function ProjectFileDetailPanelView({
       </header>
 
       {orderedJobsByLocale.length > 0 ? (
-        <section className="space-y-3">
+        <Rows tagName="section" spacing="1.5u">
           <TypographyP size="xsmall" weight="medium" tone="subtle" capitalization="uppercase">
             <FormattedMessage {...messages.jobsByLocale} />
           </TypographyP>
@@ -462,7 +462,7 @@ export function ProjectFileDetailPanelView({
                     <ListItem key={job.id}>
                       <Link
                         href={`/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(job.id)}`}
-                        className="flex flex-wrap items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-accent-muted"
                       >
                         <Text tagName="span" font="mono" size="xsmall" tone="content">
                           {job.id}
@@ -477,7 +477,7 @@ export function ProjectFileDetailPanelView({
               </div>
             ))}
           </Rows>
-        </section>
+        </Rows>
       ) : null}
     </Box>
   );

@@ -72,6 +72,10 @@ import {
   registerContentEditorTargetInsert,
 } from "@/components/content-editor/editor/content-editor-target-insert";
 import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { List } from "@/components/ui/list";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 const TEXT_BLOCK_SEPARATOR = "\n";
 const TEXT_LEAF_TEXT = "\n";
@@ -603,7 +607,7 @@ export function ContentEditorMessagePreview({
     return (
       <span className={cn("block whitespace-pre-wrap", className)}>
         {officeLines.map((line, index) => (
-          <span key={index} className="block">
+          <Text tagName="span" key={index} display="block" size="inherit">
             {renderHighlightedPlainText(
               line,
               highlightTokens,
@@ -611,7 +615,7 @@ export function ContentEditorMessagePreview({
               `office-run-${index}`,
               highlightWholeTerm,
             )}
-          </span>
+          </Text>
         ))}
       </span>
     );
@@ -678,11 +682,20 @@ export function ContentEditorIcuStructureSummary({
   }
 
   return (
-    <div className="space-y-2 rounded-xl border border-border bg-muted px-3 py-2.5">
-      <p className="text-xs font-medium text-muted-foreground">
+    <Box
+      borderRadius="panel"
+      border="standard"
+      background="muted"
+      paddingX="1.5u"
+      paddingY="1.25u"
+      display="flex"
+      flexDirection="column"
+      spacing="1u"
+    >
+      <Text size="xsmall" weight="medium" tone="subtle">
         <FormattedMessage {...contentEditorTargetEditorMessages.icuStructure} />
-      </p>
-      <ul className="space-y-2">
+      </Text>
+      <List spacing="1u">
         {blocks.map((block) => (
           <li key={block.id} className="space-y-1">
             <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono text-muted-foreground">
@@ -703,20 +716,20 @@ export function ContentEditorIcuStructureSummary({
                 }}
               />
             </div>
-            <div className="flex flex-wrap gap-1">
+            <Row spacing="0.5u" wrap="wrap" constrainChildren={false}>
               {block.options.map((option) => (
                 <span
                   key={option}
-                  className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-2xs text-subtle-foreground"
+                  className="rounded-sm border border-border bg-background px-1.5 py-0.5 font-mono text-2xs text-subtle-foreground"
                 >
                   {option}
                 </span>
               ))}
-            </div>
+            </Row>
           </li>
         ))}
-      </ul>
-    </div>
+      </List>
+    </Box>
   );
 }
 
@@ -930,6 +943,7 @@ export function ContentEditorTargetEditor({
     }
 
     editor.commands.setContent(editorContentFromValue(), { emitUpdate: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- what `editorContentFromValue` reads
   }, [editor, markdownMode, officeRunLines, officeRunMode, sourceText, value]);
 
   useEffect(() => {
@@ -1037,18 +1051,27 @@ export function ContentEditorTargetEditor({
           />
         )}
         {compact && characterCountLabel ? (
-          <div className="flex justify-end border-t border-border/70 px-2.5 py-1">
+          <Box
+            display="flex"
+            alignX="end"
+            border="top"
+            borderTone="faint"
+            paddingX="1.25u"
+            paddingY="0.5u"
+          >
             {characterCountLabel}
-          </div>
+          </Box>
         ) : null}
       </div>
 
       {!compact && characterCountLabel ? (
-        <div className="flex justify-end px-1">{characterCountLabel}</div>
+        <Box display="flex" alignX="end" paddingX="0.5u">
+          {characterCountLabel}
+        </Box>
       ) : null}
 
       {sourceTokens.length > 0 && !inline && !officeRunMode ? (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           <span className="me-1 text-xs font-medium text-muted-foreground">
             <FormattedMessage {...contentEditorTargetEditorMessages.requiredTokens} />
           </span>
@@ -1073,7 +1096,7 @@ export function ContentEditorTargetEditor({
               </Button>
             );
           })}
-        </div>
+        </Row>
       ) : null}
     </div>
   );

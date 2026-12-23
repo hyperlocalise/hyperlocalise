@@ -222,8 +222,8 @@ export const addDomainDialogMessages = defineMessages({
   },
   back: { id: "oo/YC7RzA/", defaultMessage: "Back", description: "Back button label" },
   verify: {
-    id: "p0UpnHGnqj",
-    defaultMessage: "I’ve added it — Verify",
+    id: "mssQ40NAcQ",
+    defaultMessage: "I’ve added it, verify now",
     description: "Verify button label",
   },
   verifying: {
@@ -268,13 +268,13 @@ export const addDomainDialogMessages = defineMessages({
     description: "Market tier",
   },
   rankingKeywords: {
-    id: "sLmZG0yQ3C",
-    defaultMessage: "{count} ranking keywords",
+    id: "51ptwlKYv3",
+    defaultMessage: "{count, plural, one {# ranking keyword} other {# ranking keywords}}",
     description: "Market metric",
   },
   estimatedVisits: {
-    id: "TBPUwXAr0t",
-    defaultMessage: "{count} estimated visits",
+    id: "QM6J2BFoqU",
+    defaultMessage: "{count, plural, one {# estimated visit} other {# estimated visits}}",
     description: "Market metric",
   },
   topTen: {

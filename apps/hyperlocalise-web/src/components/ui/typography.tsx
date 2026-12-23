@@ -53,6 +53,15 @@ export type TypographyNumeric = (typeof typographyNumerics)[number];
 export const typographyBreaks = ["normal", "word", "anywhere", "all"] as const;
 export type TypographyBreak = (typeof typographyBreaks)[number];
 
+export const typographyFlexSizes = ["fixed", "grow"] as const;
+export type TypographyFlexSize = (typeof typographyFlexSizes)[number];
+
+export const typographyLineHeights = ["none", "snug", "relaxed"] as const;
+export type TypographyLineHeight = (typeof typographyLineHeights)[number];
+
+/** Text also has `loose`, one step (4px) above the size's own line height. */
+export type TextLineHeight = TypographyLineHeight | "loose";
+
 export const typographySizes = [
   "xxlarge",
   "xlarge",
@@ -84,11 +93,22 @@ export type SharedTypographyProps = TypographyHtmlProps & {
    */
   breakBehavior?: TypographyBreak;
   lineClamp?: number;
+  /** Each size has its own line height. `relaxed` suits long passages, `snug` and `none` labels. */
+  lineHeight?: TypographyLineHeight;
+  /** In a flex row or column, `fixed` keeps the text at its own size and `grow` takes the free space. */
+  flexSize?: TypographyFlexSize;
+  /** `0` lets the text shrink inside a flex or grid parent, so it can truncate or wrap. */
+  minWidth?: "0";
   tone?: TypographyTone;
   wrapStyle?: TypographyWrapStyle;
 };
 
-export type TextProps = SharedTypographyProps & {
+export type TextProps = Omit<SharedTypographyProps, "lineHeight"> & {
+  /**
+   * Each size has its own line height. `loose` adds 4px per line for copy that needs air, `relaxed`
+   * suits long passages, `snug` and `none` labels.
+   */
+  lineHeight?: TextLineHeight;
   /** `block` puts a `span` on its own line, which it also needs to truncate. */
   display?: "block";
   /** `mono` is for code, keys, IDs and file paths. */
@@ -164,14 +184,14 @@ const weightClasses = {
   bold: "font-bold",
 } as const satisfies Record<TypographyWeight, string>;
 
-const alignmentClasses = {
+export const typographyAlignmentClassNames = {
   start: "text-start",
   center: "text-center",
   end: "text-end",
   inherit: undefined,
 } as const satisfies Record<TypographyAlignment, string | undefined>;
 
-const toneClasses = {
+export const typographyToneClassNames = {
   content: "text-foreground",
   subtle: "text-muted-foreground",
   subtlest: "text-subtle-foreground",
@@ -204,6 +224,28 @@ const breakClasses = {
   anywhere: "wrap-anywhere",
   all: "break-all",
 } as const satisfies Record<TypographyBreak, string | undefined>;
+
+const flexSizeClasses = {
+  fixed: "shrink-0",
+  grow: "flex-1",
+} as const satisfies Record<TypographyFlexSize, string>;
+
+const lineHeightClasses = {
+  none: "leading-none",
+  snug: "leading-snug",
+  relaxed: "leading-relaxed",
+} as const satisfies Record<TypographyLineHeight, string>;
+
+const looseLineHeightClasses = {
+  xxlarge: "leading-9",
+  xlarge: "leading-8",
+  large: "leading-8",
+  medium: "leading-8",
+  small: "leading-6",
+  xsmall: "leading-5",
+  xxsmall: "leading-5",
+  inherit: "leading-loose",
+} as const satisfies Record<TextTypographySize, string>;
 
 const lineClampClasses = {
   1: "truncate",
@@ -264,21 +306,24 @@ function typographyUtilityClasses({
   alignment,
   breakBehavior,
   capitalization = "default",
+  flexSize,
   lineClamp,
+  lineHeight,
+  minWidth,
   numeric,
   tone,
   wrapStyle,
-}: Pick<
-  SharedTypographyProps,
-  "alignment" | "breakBehavior" | "capitalization" | "lineClamp" | "numeric" | "tone" | "wrapStyle"
->) {
+}: Omit<SharedTypographyProps, keyof TypographyHtmlProps>) {
   return cn(
-    alignment ? alignmentClasses[alignment] : undefined,
-    tone ? toneClasses[tone] : undefined,
+    alignment ? typographyAlignmentClassNames[alignment] : undefined,
+    tone ? typographyToneClassNames[tone] : undefined,
     wrapStyle ? wrapStyleClasses[wrapStyle] : undefined,
     numeric ? numericClasses[numeric] : undefined,
     breakBehavior ? breakClasses[breakBehavior] : undefined,
     lineClampClass(lineClamp),
+    lineHeight ? lineHeightClasses[lineHeight] : undefined,
+    flexSize ? flexSizeClasses[flexSize] : undefined,
+    minWidth === "0" ? "min-w-0" : undefined,
     capitalization === "uppercase" ? "uppercase" : undefined,
   );
 }
@@ -314,7 +359,10 @@ function Text({
   className,
   display,
   font,
+  flexSize,
   lineClamp,
+  lineHeight,
+  minWidth,
   numeric,
   size = "medium",
   style,
@@ -339,11 +387,15 @@ function Text({
           alignment,
           breakBehavior,
           capitalization,
+          flexSize,
           lineClamp,
+          lineHeight: lineHeight === "loose" ? undefined : lineHeight,
+          minWidth,
           numeric,
           tone,
           wrapStyle,
         }),
+        lineHeight === "loose" ? looseLineHeightClasses[size] : undefined,
         className,
       )}
       style={lineClampStyle(lineClamp, style)}
@@ -359,7 +411,10 @@ function Title({
   children,
   className,
   floatingBlob,
+  flexSize,
   lineClamp,
+  lineHeight,
+  minWidth,
   numeric,
   size,
   style,
@@ -389,7 +444,10 @@ function Title({
           alignment,
           breakBehavior,
           capitalization,
+          flexSize,
           lineClamp,
+          lineHeight,
+          minWidth,
           numeric,
           tone,
           wrapStyle: resolvedWrapStyle,
@@ -452,7 +510,10 @@ function TypographyInlineCode({
   breakBehavior,
   capitalization,
   className,
+  flexSize,
   lineClamp,
+  lineHeight,
+  minWidth,
   numeric,
   style,
   tone,
@@ -463,12 +524,15 @@ function TypographyInlineCode({
     <code
       data-slot="inline-code"
       className={cn(
-        "bg-muted relative rounded px-[0.3rem] py-[0.2rem] font-mono text-sm font-normal",
+        "bg-muted relative rounded-sm px-[0.3rem] py-[0.2rem] font-mono text-sm font-normal",
         typographyUtilityClasses({
           alignment,
           breakBehavior,
           capitalization,
+          flexSize,
           lineClamp,
+          lineHeight,
+          minWidth,
           numeric,
           tone,
           wrapStyle,

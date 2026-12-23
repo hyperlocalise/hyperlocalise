@@ -18,9 +18,14 @@ import { useQuery } from "@tanstack/react-query";
 import { BookOpenTextIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { LoadError } from "@/components/ui/load-error";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { LocaleNameList } from "@/components/locale-name/locale-name";
 import { MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -61,13 +66,7 @@ function GuidelineLink({
   variant: "default" | "outline";
 }) {
   return (
-    <Button
-      nativeButton={false}
-      variant={variant}
-      size="sm"
-      render={<Link href={href} />}
-      onClick={onNavigate}
-    >
+    <Button variant={variant} size="sm" render={<Link href={href} />} onClick={onNavigate}>
       <FormattedMessage {...label} />
     </Button>
   );
@@ -103,7 +102,17 @@ function GuidelineEmpty({
     ) : null;
   return (
     <GuidelinePanel>
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 py-16 text-center">
+      <Box
+        display="flex"
+        flexSize="grow"
+        flexDirection="column"
+        alignY="center"
+        alignX="center"
+        spacing="2u"
+        paddingX="4u"
+        paddingY="8u"
+        textAlign="center"
+      >
         <div
           className="flex size-10 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground"
           aria-hidden="true"
@@ -112,7 +121,7 @@ function GuidelineEmpty({
         </div>
         <p className="max-w-xs text-sm text-pretty text-muted-foreground">{emptyMessage}</p>
         {action}
-      </div>
+      </Box>
     </GuidelinePanel>
   );
 }
@@ -121,10 +130,12 @@ function GuidelineError({
   actionHref,
   actionLabel,
   onNavigate,
+  onRetry,
 }: {
   actionHref: string | null;
   actionLabel: MessageDescriptor | null;
   onNavigate: () => void;
+  onRetry: () => void;
 }) {
   const action =
     actionHref && actionLabel ? (
@@ -132,17 +143,17 @@ function GuidelineError({
         href={actionHref}
         label={actionLabel}
         onNavigate={onNavigate}
-        variant="default"
+        variant="outline"
       />
     ) : null;
   return (
     <GuidelinePanel>
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 py-16 text-center">
-        <p className="text-sm text-pretty text-destructive">
-          <FormattedMessage {...messages.loadError} />
-        </p>
-        {action}
-      </div>
+      <LoadError
+        frame="none"
+        title={<FormattedMessage {...messages.loadError} />}
+        onRetry={onRetry}
+        actions={action}
+      />
     </GuidelinePanel>
   );
 }
@@ -151,9 +162,9 @@ function GuidelineLoading() {
   return (
     <GuidelinePanel>
       <div className="space-y-3 p-5" aria-busy="true">
-        <span className="sr-only">
+        <VisuallyHidden>
           <FormattedMessage {...messages.loading} />
-        </span>
+        </VisuallyHidden>
         <Skeleton height={4} width="2/5" />
         <Skeleton height={4} width="full" />
         <Skeleton height={4} width="11/12" />
@@ -221,7 +232,7 @@ function GuidelineDocumentRow({
   return (
     <li>
       <Collapsible open={open} onOpenChange={setOpen}>
-        <div className="flex items-start gap-1 px-3 py-2.5">
+        <Box display="flex" alignY="start" spacing="0.5u" paddingX="1.5u" paddingY="1.25u">
           <CollapsibleTrigger
             render={
               <Button
@@ -241,7 +252,7 @@ function GuidelineDocumentRow({
               className={cn("size-4 transition-transform", open && "rotate-90")}
             />
           </CollapsibleTrigger>
-          <div className="min-w-0 flex-1 py-1">
+          <Box minWidth="0" flexSize="grow" paddingY="0.5u">
             {canOpenGuidelinePages ? (
               <Link
                 href={detailHref}
@@ -251,18 +262,25 @@ function GuidelineDocumentRow({
                 {document.title}
               </Link>
             ) : (
-              <span className="block truncate text-sm font-medium text-foreground">
+              <Text
+                tagName="span"
+                display="block"
+                lineClamp={1}
+                size="small"
+                weight="medium"
+                tone="content"
+              >
                 {document.title}
-              </span>
+              </Text>
             )}
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <LocaleNameList
                 locales={locales}
                 className="text-xs text-muted-foreground"
                 empty={
-                  <span className="text-xs text-muted-foreground">
+                  <Text tagName="span" size="xsmall" tone="subtle">
                     {intl.formatMessage(messages.allLocales)}
-                  </span>
+                  </Text>
                 }
               />
               {document.mandatory ? (
@@ -272,29 +290,31 @@ function GuidelineDocumentRow({
               ) : null}
               <GuidelineStatusBadge status={document.status} />
             </div>
-          </div>
-        </div>
+          </Box>
+        </Box>
         <CollapsibleContent>
-          <div className="px-5 pb-5 ps-12">
+          <Box paddingX="2.5u" paddingBottom="2.5u" paddingStart="6u">
             {contentQuery.isPending ? (
               <div className="space-y-3" aria-busy="true">
-                <span className="sr-only">
+                <VisuallyHidden>
                   <FormattedMessage {...messages.loading} />
-                </span>
+                </VisuallyHidden>
                 <Skeleton height={4} width="2/5" />
                 <Skeleton height={4} width="full" />
                 <Skeleton height={4} width="11/12" />
               </div>
             ) : null}
             {contentQuery.isError ? (
-              <p className="text-sm text-pretty text-destructive">
-                <FormattedMessage {...messages.loadError} />
-              </p>
+              <LoadError
+                size="compact"
+                title={<FormattedMessage {...messages.loadError} />}
+                onRetry={() => void contentQuery.refetch()}
+              />
             ) : null}
             {contentQuery.data != null && !contentQuery.data.trim() ? (
-              <p className="text-sm text-pretty text-muted-foreground">
+              <Text size="small" wrapStyle="pretty" tone="subtle">
                 <FormattedMessage {...messages.previewUnavailable} />
-              </p>
+              </Text>
             ) : null}
             {contentQuery.data?.trim() ? (
               <MarkdownPreview
@@ -303,7 +323,7 @@ function GuidelineDocumentRow({
                 className="bg-transparent"
               />
             ) : null}
-          </div>
+          </Box>
         </CollapsibleContent>
       </Collapsible>
     </li>
@@ -356,25 +376,34 @@ function GuidelineDocumentList({
 
   return (
     <GuidelinePanel>
-      <ul className="min-h-0 flex-1 divide-y divide-border overflow-y-auto">
-        {documents.map((document) => (
-          <GuidelineDocumentRow
-            key={document.id}
-            document={document}
-            organizationSlug={organizationSlug}
-            projectId={projectId}
-            loadDocument={loadDocument}
-            enabled={enabled}
-            canOpenGuidelinePages={canOpenGuidelinePages}
-            defaultOpen={documents.length === 1}
-            onNavigate={onNavigate}
-          />
-        ))}
-      </ul>
+      <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+        <ul className="divide-y divide-border">
+          {documents.map((document) => (
+            <GuidelineDocumentRow
+              key={document.id}
+              document={document}
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              loadDocument={loadDocument}
+              enabled={enabled}
+              canOpenGuidelinePages={canOpenGuidelinePages}
+              defaultOpen={documents.length === 1}
+              onNavigate={onNavigate}
+            />
+          ))}
+        </ul>
+      </ScrollArea>
       {action ? (
-        <div className="flex justify-end border-t border-border bg-muted/40 px-4 py-3">
+        <Box
+          display="flex"
+          alignX="end"
+          border="top"
+          background="faint"
+          paddingX="2u"
+          paddingY="1.5u"
+        >
           {action}
-        </div>
+        </Box>
       ) : null}
     </GuidelinePanel>
   );
@@ -425,11 +454,8 @@ export function ContentEditorGuidelineSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        className="w-full gap-0 overflow-hidden bg-background p-0 sm:max-w-4xl"
-        aria-busy={guidance.isFetching}
-      >
-        <SheetHeader className="border-b border-border pe-14">
+      <SheetContent size="4xl" aria-busy={guidance.isFetching}>
+        <SheetHeader divider>
           <SheetTitle>
             <FormattedMessage {...messages.title} />
           </SheetTitle>
@@ -447,7 +473,7 @@ export function ContentEditorGuidelineSheet({
           }}
           className="min-h-0 flex-1 gap-0 bg-muted"
         >
-          <div className="px-4 pt-4">
+          <Box paddingX="2u" paddingTop="2u">
             <TabsList className="grid h-auto w-full grid-cols-2">
               <TabsTrigger
                 value="guideline"
@@ -462,35 +488,45 @@ export function ContentEditorGuidelineSheet({
                 <FormattedMessage {...messages.tabStyleGuide} />
               </TabsTrigger>
             </TabsList>
-          </div>
+          </Box>
 
           <TabsContent value="style-guide" className="flex min-h-0 flex-1 flex-col p-4">
             {styleGuide.isPending ? (
               <GuidelineLoading />
             ) : styleGuide.isError ? (
               <GuidelineError
+                onRetry={styleGuide.refetch}
                 actionHref={canEditStyleGuide ? settingsHref : null}
                 actionLabel={canEditStyleGuide ? messages.editStyleGuide : null}
                 onNavigate={close}
               />
             ) : styleGuide.content.trim() ? (
               <GuidelinePanel>
-                <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
-                  <MarkdownPreview
-                    value={styleGuide.content}
-                    chrome="minimal"
-                    className="bg-transparent"
-                  />
-                </div>
+                <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+                  <Box paddingX="2.5u" paddingY="2.5u">
+                    <MarkdownPreview
+                      value={styleGuide.content}
+                      chrome="minimal"
+                      className="bg-transparent"
+                    />
+                  </Box>
+                </ScrollArea>
                 {canEditStyleGuide ? (
-                  <div className="flex justify-end border-t border-border bg-muted/40 px-4 py-3">
+                  <Box
+                    display="flex"
+                    alignX="end"
+                    border="top"
+                    background="faint"
+                    paddingX="2u"
+                    paddingY="1.5u"
+                  >
                     <GuidelineLink
                       href={settingsHref}
                       label={messages.editStyleGuide}
                       onNavigate={close}
                       variant="outline"
                     />
-                  </div>
+                  </Box>
                 ) : null}
               </GuidelinePanel>
             ) : (
@@ -507,6 +543,7 @@ export function ContentEditorGuidelineSheet({
               <GuidelineLoading />
             ) : documents.isError ? (
               <GuidelineError
+                onRetry={documents.refetch}
                 actionHref={projectKnowledgeHref}
                 actionLabel={messages.openKnowledge}
                 onNavigate={close}

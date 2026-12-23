@@ -17,7 +17,7 @@ import type { Icon } from "@phosphor-icons/react";
 import { CaretLeftIcon, CaretRightIcon, LockIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { LoadError, type LoadErrorProps } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import {
   Empty,
@@ -27,6 +27,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { EmptyScene } from "@/components/ui/empty-scene";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -48,21 +49,21 @@ export function ReleasesLoadingRows({ rows = 4 }: { rows?: number }) {
   );
 }
 
-export function ReleasesLoadError({ onRetry }: { onRetry: () => void }) {
+export function ReleasesLoadError({
+  onRetry,
+  size,
+}: {
+  onRetry: () => void;
+  /** `compact` above content that did load. */
+  size?: LoadErrorProps["size"];
+}) {
   return (
-    <Alert announce="polite">
-      <AlertTitle>
-        <FormattedMessage {...messages.loadError} />
-      </AlertTitle>
-      <AlertDescription className="flex flex-col gap-2">
-        <span>
-          <FormattedMessage {...messages.loadErrorDescription} />
-        </span>
-        <Button type="button" variant="outline" size="sm" width="content" onClick={onRetry}>
-          <FormattedMessage {...messages.retry} />
-        </Button>
-      </AlertDescription>
-    </Alert>
+    <LoadError
+      title={<FormattedMessage {...messages.loadError} />}
+      description={<FormattedMessage {...messages.loadErrorDescription} />}
+      onRetry={onRetry}
+      size={size}
+    />
   );
 }
 
@@ -78,7 +79,7 @@ export function ReleasesEmpty({
   action?: ReactNode;
 }) {
   return (
-    <Empty className="border border-dashed">
+    <Empty frame="dashed">
       <EmptyHeader>
         {IconComponent ? (
           <EmptyMedia variant="icon">
@@ -94,7 +95,26 @@ export function ReleasesEmpty({
 }
 
 /** First-use guidance: the list is empty because nothing was created yet, not because of filters. */
-export const ReleasesFirstUse = ReleasesEmpty;
+export function ReleasesFirstUse({
+  title,
+  description,
+  action,
+}: {
+  title: ReactNode;
+  description: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <Empty frame="dashed">
+      <EmptyHeader>
+        <EmptyScene scene="files" />
+        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyDescription>{description}</EmptyDescription>
+      </EmptyHeader>
+      {action ? <EmptyContent>{action}</EmptyContent> : null}
+    </Empty>
+  );
+}
 
 export function ReleasesNoMatches({ onClear }: { onClear: () => void }) {
   return (

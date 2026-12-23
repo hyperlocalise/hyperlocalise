@@ -12,13 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SettingsItem } from "@/components/settings/settings-item";
 import { SettingsSection } from "@/components/settings/settings-section";
@@ -31,8 +35,9 @@ import type { LlmProvider } from "@/lib/database/types";
 import { llmProviderContentEditoralog as catalog } from "@/lib/providers/shared/catalog";
 import {
   capabilities,
-  type ModelChoice,
+  isMachineTranslationChoice,
   type ModelCapability,
+  type ModelPreferenceUpdate,
 } from "@/lib/providers/shared/model-preferences";
 import {
   includedAgentCapabilityIds,
@@ -62,7 +67,7 @@ export function AiEnginePageContent({
   const query = useModelSettings(organizationSlug, canManageAiEngine);
   const settings = query.data;
   const save = useMutation({
-    mutationFn: async (json: { capability: ModelCapability; choice: ModelChoice }) => {
+    mutationFn: async (json: ModelPreferenceUpdate) => {
       const res = await apiClient.api.orgs[":organizationSlug"]["provider-credential"].models.$put({
         param: { organizationSlug },
         json,
@@ -89,21 +94,13 @@ export function AiEnginePageContent({
       className="mx-auto flex w-full max-w-[860px] flex-col gap-7"
       data-testid={settings || !canManageAiEngine ? "page-ai-engine" : undefined}
     >
-      <header className="space-y-2">
-        <h1 className="text-2xl font-semibold">{t(m.title)}</h1>
-        <p className="text-sm text-muted-foreground">{t(m.intro)}</p>
-      </header>
+      <PageHeader titleVisibility="visible" title={t(m.title)} description={t(m.intro)} />
       {!canManageAiEngine ? (
         <p>{t(m.noAccess)}</p>
       ) : query.isLoading ? (
         <Skeleton height={72} width="full" />
       ) : !settings ? (
-        <div role="alert">
-          {t(m.loadFailed)}{" "}
-          <Button variant="outline" onClick={() => void query.refetch()}>
-            {t(m.retry)}
-          </Button>
-        </div>
+        <LoadError title={t(m.loadFailed)} onRetry={() => void query.refetch()} />
       ) : (
         <>
           <SettingsSection title={t(m.preferences)}>
@@ -123,7 +120,10 @@ export function AiEnginePageContent({
                   open={openPicker === capability}
                   onOpenChange={(open) => setOpenPicker(open ? capability : undefined)}
                   onChange={(choice) => {
-                    if (choice) save.mutate({ capability, choice });
+                    if (!choice) return;
+                    if (capability === "translation") save.mutate({ capability, choice });
+                    else if (!isMachineTranslationChoice(choice))
+                      save.mutate({ capability, choice });
                   }}
                 />
               </SettingsItem>
@@ -135,17 +135,23 @@ export function AiEnginePageContent({
                 const connection = settings.connections.find((k) => k.provider === p);
                 const name = catalog[p].label;
                 return (
-                  <div
+                  <Box
                     key={p}
-                    className="flex items-center gap-3 px-4 py-3"
+                    display="flex"
+                    alignY="center"
+                    spacing="1.5u"
+                    paddingX="2u"
+                    paddingY="1.5u"
                     data-testid={`ai-provider-${p}`}
                   >
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
                       <ProviderLogo provider={p} large />
                     </span>
-                    <div className="min-w-0 flex-1 text-sm">
-                      <div className="font-medium">{name}</div>
-                      <p className="text-muted-foreground">
+                    <Text tagName="div" minWidth="0" flexSize="grow" size="small">
+                      <Text tagName="div" weight="medium" size="inherit">
+                        {name}
+                      </Text>
+                      <Text tone="subtle" size="inherit">
                         {connection
                           ? [
                               connection.maskedApiKeySuffix,
@@ -156,8 +162,8 @@ export function AiEnginePageContent({
                               .filter(Boolean)
                               .join(" · ")
                           : t(m.keyHint, { provider: name })}
-                      </p>
-                    </div>
+                      </Text>
+                    </Text>
                     <span
                       className={
                         connection
@@ -179,7 +185,7 @@ export function AiEnginePageContent({
                         {t(connection ? m.manage : m.connect)}
                       </Button>
                     )}
-                  </div>
+                  </Box>
                 );
               })}
             </div>
@@ -206,9 +212,9 @@ export function AiEnginePageContent({
                   label={t(includedNames[id])}
                   className="max-sm:flex-col max-sm:items-start max-sm:gap-2"
                 >
-                  <span className="text-sm text-muted-foreground">
+                  <Text tagName="span" size="small" tone="subtle">
                     {getIncludedAgentCapabilityModel(id)}
-                  </span>
+                  </Text>
                 </SettingsItem>
               ))}
           </section>

@@ -21,6 +21,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Textarea } from "@/components/ui/textarea";
 import { TypographyP } from "@/components/ui/typography";
 import { useDomainResearchCatalog } from "./domain-research-context";
@@ -55,6 +57,7 @@ export const DomainPromptsView = observer(function DomainPromptsView({
   if (catalog.promptResults.length === 0) {
     return (
       <DomainResearchEmpty
+        firstUse
         title={<FormattedMessage {...messages.emptyTitle} />}
         description={<FormattedMessage {...messages.emptyDescription} />}
       />
@@ -62,7 +65,7 @@ export const DomainPromptsView = observer(function DomainPromptsView({
   }
 
   return (
-    <div className="grid gap-6">
+    <Box display="grid" spacing="3u">
       <form
         className="grid gap-3 rounded-lg border border-border p-4"
         onSubmit={(event) => {
@@ -81,11 +84,11 @@ export const DomainPromptsView = observer(function DomainPromptsView({
             className="min-h-20"
           />
         </Field>
-        <div className="flex justify-end">
+        <Row spacing="0" alignX="end" width="auto">
           <Button type="submit" size="sm">
             <FormattedMessage {...messages.run} />
           </Button>
-        </div>
+        </Row>
       </form>
 
       <section className="grid gap-3 md:grid-cols-2">
@@ -95,7 +98,7 @@ export const DomainPromptsView = observer(function DomainPromptsView({
             className="rounded-lg border border-border bg-muted py-0 ring-0"
           >
             <CardHeader className="px-5 py-4">
-              <div className="flex items-center justify-between gap-3">
+              <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
                 <CardTitle className="text-base">
                   {formatBrandEngine(intl, result.engine)}
                 </CardTitle>
@@ -104,7 +107,7 @@ export const DomainPromptsView = observer(function DomainPromptsView({
                     {...(result.mentioned ? sharedMessages.mentioned : sharedMessages.notMentioned)}
                   />
                 </Badge>
-              </div>
+              </Row>
             </CardHeader>
             <CardContent className="px-5 pb-5">
               <TypographyP size="small" tone="subtle">
@@ -114,6 +117,6 @@ export const DomainPromptsView = observer(function DomainPromptsView({
           </Card>
         ))}
       </section>
-    </div>
+    </Box>
   );
 });

@@ -17,10 +17,14 @@ import { PencilSimpleIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/primitives/cn";
 import { countRunes } from "@/lib/qa/count-runes";
+
+import { revealClassName } from "@/components/content-editor/shared/reveal-class-name";
 
 import { useKeyDetailsEditingFor } from "./content-editor-key-details";
 import { contentEditorKeyContextEditorMessages as messages } from "./content-editor-key-context-editor.messages";
@@ -39,10 +43,13 @@ function errorMessage(error: unknown, fallback: string) {
 export function ContentEditorKeyContextEditor({
   segmentId,
   context,
+  title,
   children,
 }: {
   segmentId?: string;
   context?: string;
+  /** Names the note. The buttons that change it sit at the end of its line. */
+  title: ReactNode;
   children: ReactNode;
 }) {
   const intl = useIntl();
@@ -57,7 +64,12 @@ export function ContentEditorKeyContextEditor({
   const [error, setError] = useState<string | null>(null);
 
   if (!onSetContext || !segmentId) {
-    return <>{children}</>;
+    return (
+      <Rows spacing="0.75u">
+        {title}
+        {children}
+      </Rows>
+    );
   }
 
   const count = countRunes(draft.trim());
@@ -114,7 +126,7 @@ export function ContentEditorKeyContextEditor({
           submit();
         }}
       >
-        <label htmlFor={fieldId} className="text-xs font-medium text-muted-foreground">
+        <label htmlFor={fieldId} className="text-sm/5 text-subtle-foreground">
           <FormattedMessage {...messages.contextLabel} />
         </label>
         <Textarea
@@ -144,25 +156,36 @@ export function ContentEditorKeyContextEditor({
             }
           }}
         />
-        <div className="flex items-center justify-between gap-2 text-2xs text-subtle-foreground">
-          <span id={hintId}>
+        <Row
+          spacing="1u"
+          alignX="spaceBetween"
+          alignY="center"
+          textSize="xxsmall"
+          textTone="subtlest"
+        >
+          <Text id={hintId} tagName="span" size="inherit" tone="inherit">
             <FormattedMessage {...messages.contextHint} />
-          </span>
+          </Text>
           <span className={cn("tabular-nums", isTooLong && "font-medium text-destructive")}>
             <FormattedMessage
               {...messages.contextCount}
               values={{ count, max: KEY_CONTEXT_MAX_LENGTH }}
             />
           </span>
-        </div>
+        </Row>
         {error ? (
-          <p className="text-xs text-destructive" role="alert">
+          <Text size="xsmall" tone="critical" role="alert">
             {error}
-          </p>
+          </Text>
         ) : null}
-        <div className="flex items-center gap-2">
-          <Button type="submit" size="sm" className="h-7" disabled={isBusy || isTooLong}>
-            {isPending ? <Spinner className="size-3.5" /> : null}
+        <Row spacing="1u" alignY="center">
+          <Button
+            type="submit"
+            size="sm"
+            className="h-7"
+            pending={isPending}
+            disabled={isBusy || isTooLong}
+          >
             <FormattedMessage {...messages.save} />
           </Button>
           <Button
@@ -175,46 +198,46 @@ export function ContentEditorKeyContextEditor({
           >
             <FormattedMessage {...messages.cancel} />
           </Button>
-        </div>
+        </Row>
       </form>
     );
   }
 
   return (
-    <div className="space-y-2">
-      {children}
-      <div className="flex flex-wrap items-center gap-1">
+    <Rows spacing="0.75u">
+      <div className="group flex min-h-6 items-center justify-between gap-2">
+        {title}
         {current ? (
-          <>
+          <span className={cn("flex shrink-0 items-center", isPending ? null : revealClassName)}>
             <Button
               type="button"
-              variant="quiet"
-              size="xs"
-
+              variant="ghost"
+              size="icon-xs"
+              aria-label={intl.formatMessage(messages.editContext)}
+              title={intl.formatMessage(messages.editContext)}
               disabled={isBusy}
               onClick={startEditing}
             >
               <PencilSimpleIcon />
-              <FormattedMessage {...messages.editContext} />
             </Button>
             <Button
               type="button"
-              variant="quiet"
-              size="xs"
-
+              variant="ghost"
+              size="icon-xs"
+              aria-label={intl.formatMessage(messages.removeContext)}
+              title={intl.formatMessage(messages.removeContext)}
+              pending={isPending}
               disabled={isBusy}
               onClick={() => void save(null)}
             >
-              {isPending ? <Spinner className="size-3" /> : <XIcon />}
-              <FormattedMessage {...messages.removeContext} />
+              <XIcon />
             </Button>
-          </>
+          </span>
         ) : (
           <Button
-            variant="outline"
+            variant="quiet"
             size="xs"
-            tone="muted"
-            className="rounded-md border-dashed bg-transparent px-2 hover:border-foreground/30 hover:bg-transparent"
+            className="-me-2.5"
             disabled={isBusy}
             onClick={startEditing}
           >
@@ -223,11 +246,12 @@ export function ContentEditorKeyContextEditor({
           </Button>
         )}
       </div>
+      {children}
       {error ? (
-        <p className="text-xs text-destructive" role="alert">
+        <Text size="xsmall" tone="critical" role="alert">
           {error}
-        </p>
+        </Text>
       ) : null}
-    </div>
+    </Rows>
   );
 }

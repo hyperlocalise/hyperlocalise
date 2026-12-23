@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useCallback, useEffect, useEffectEvent, useState } from "react";
-import { useHotkeys } from "react-hotkeys-hook";
+import { useHotkeys } from "@/hooks/use-hotkeys";
 
 import { useIsMac } from "@/hooks/use-is-mac";
 
@@ -63,7 +63,7 @@ export function useUndoShortcuts({
   // comes back inside the form's fields.
   useHotkeys(
     "mod+z",
-    () => undo(),
+    () => onUndo(),
     {
       enabled,
       enableOnFormTags: true,
@@ -71,12 +71,12 @@ export function useUndoShortcuts({
       preventDefault: true,
       ignoreEventWhen: outsideRoot,
     },
-    [enabled, root],
+    [enabled, onUndo, root],
   );
 
   useHotkeys(
     isMac ? "mod+shift+z" : "mod+shift+z, ctrl+y",
-    () => redo(),
+    () => onRedo(),
     {
       enabled,
       enableOnFormTags: true,
@@ -84,7 +84,7 @@ export function useUndoShortcuts({
       preventDefault: true,
       ignoreEventWhen: outsideRoot,
     },
-    [enabled, isMac, root],
+    [enabled, isMac, onRedo, root],
   );
 
   useEffect(() => {

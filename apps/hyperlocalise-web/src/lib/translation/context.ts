@@ -15,7 +15,6 @@ import { eq } from "drizzle-orm";
 import type { StringTranslationJobInput } from "@/api/routes/project/job.schema";
 import { db, schema } from "@/lib/database/client";
 import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
-import type { GlossaryMatchResolution } from "@/lib/providers/contracts/glossary-matcher";
 import type { TranslationMemoryMatchResolution } from "@/lib/providers/contracts/translation-memory-matcher";
 import type { GuidelineRetrievalTrace } from "@/lib/job-events/guideline-context-events";
 import { loadUploadedGuidelinesContext } from "@/lib/knowledge-memory/uploaded-guidelines-context";
@@ -129,7 +128,6 @@ export class TranslationContextBuilder {
       actorUserId?: string | null;
       externalJobUid?: string | null;
       translationMemoryMatchResolution?: TranslationMemoryMatchResolution;
-      glossaryMatchResolution?: GlossaryMatchResolution;
       skipConcordance?: boolean;
       knowledgeMemoryEnabled?: boolean;
     },
@@ -194,7 +192,6 @@ export class TranslationContextBuilder {
           sourceLocale: jobInput.sourceLocale,
           targetLocales: jobInput.targetLocales,
           sourceText: jobInput.sourceText,
-          glossaryMatchResolution: options?.glossaryMatchResolution,
         })
         .then((matches) =>
           matches.flatMap((match) => {
@@ -207,6 +204,7 @@ export class TranslationContextBuilder {
           projectId,
           organizationId: options?.organizationId,
           providerKind,
+          actorUserId: options?.actorUserId,
           externalJobUid: options?.externalJobUid,
           sourceLocale: jobInput.sourceLocale,
           targetLocales: jobInput.targetLocales,

@@ -23,6 +23,8 @@ import { useAppShellStore } from "@/components/app-shell/store/app-shell-store-c
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { capturePostHogClientException } from "@/lib/analytics/posthog-client";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { chatDockMessages } from "./chat-dock.messages";
 import { ChatDockStore } from "./chat-dock-store";
@@ -66,10 +68,10 @@ function ChatDockErrorFallback({ resetErrorBoundary }: FallbackProps) {
           <FormattedMessage {...chatDockMessages.panelErrorTitle} />
         </AlertTitle>
         <AlertDescription className="space-y-3">
-          <p className="text-pretty">
+          <Text wrapStyle="pretty" size="inherit">
             <FormattedMessage {...chatDockMessages.panelErrorDescription} />
-          </p>
-          <div className="flex flex-wrap gap-2">
+          </Text>
+          <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
             <Button type="button" variant="outline" size="sm" onClick={resetErrorBoundary}>
               <FormattedMessage {...chatDockMessages.tryAgain} />
             </Button>
@@ -81,7 +83,7 @@ function ChatDockErrorFallback({ resetErrorBoundary }: FallbackProps) {
             >
               <FormattedMessage {...chatDockMessages.closeChat} />
             </Button>
-          </div>
+          </Row>
         </AlertDescription>
       </Alert>
     </div>

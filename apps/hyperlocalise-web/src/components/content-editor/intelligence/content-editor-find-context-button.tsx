@@ -13,14 +13,14 @@
  * Version 2.0 or later.
  */
 import type { ComponentProps } from "react";
-import { ArrowClockwiseIcon, ListMagnifyingGlassIcon } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { ContentEditorEditorShortcutKbd } from "@/components/content-editor/editor/content-editor-editor-shortcut-kbd";
 import { contentEditorFindContextMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useIsMac } from "@/hooks/use-is-mac";
 
 /**
@@ -30,6 +30,7 @@ import { useIsMac } from "@/hooks/use-is-mac";
 export function ContentEditorFindContextButton({
   isLookingUpContext = false,
   isRefreshMode,
+  isRetry = false,
   canLookupFreshContext = true,
   canTriggerFindContext = false,
   onFindContext,
@@ -37,10 +38,13 @@ export function ContentEditorFindContextButton({
   variant = "outline",
   size = "sm",
   className,
+  showShortcut = true,
 }: {
   isLookingUpContext?: boolean;
   /** Whether a lookup already ran, so the button refreshes it. */
   isRefreshMode: boolean;
+  /** The last lookup failed, so the button says "Try again". */
+  isRetry?: boolean;
   canLookupFreshContext?: boolean;
   canTriggerFindContext?: boolean;
   onFindContext: () => void;
@@ -48,15 +52,16 @@ export function ContentEditorFindContextButton({
   variant?: ComponentProps<typeof Button>["variant"];
   size?: ComponentProps<typeof Button>["size"];
   className?: string;
+  /** Turn off where there is no room for it. */
+  showShortcut?: boolean;
 }) {
   const intl = useIntl();
   const isMac = useIsMac();
+  const isUnavailable = !canLookupFreshContext && !canTriggerFindContext;
   const title = intl.formatMessage(
     isRefreshMode
       ? contentEditorEditorPanelMessages.refreshContextTitle
-      : canLookupFreshContext
-        ? contentEditorEditorPanelMessages.findContextTitle
-        : contentEditorEditorPanelMessages.findContextUnavailableTitle,
+      : contentEditorEditorPanelMessages.findContextTitle,
   );
 
   return (
@@ -66,24 +71,32 @@ export function ContentEditorFindContextButton({
       size={size}
       className={className}
       onClick={isRefreshMode ? onRefreshContext : onFindContext}
+      pending={isLookingUpContext}
+      pendingLabel={<FormattedMessage {...contentEditorEditorPanelMessages.findingContext} />}
       disabled={!canTriggerFindContext}
-      title={title}
+      disabledReason={
+        isUnavailable
+          ? intl.formatMessage(contentEditorEditorPanelMessages.findContextUnavailableTitle)
+          : undefined
+      }
+      title={isUnavailable ? undefined : title}
     >
-      {isLookingUpContext ? (
-        <>
-          <Spinner className="size-3.5" />
-          <FormattedMessage {...contentEditorEditorPanelMessages.findingContext} />
-        </>
-      ) : isRefreshMode ? (
+      {isRetry || isRefreshMode ? (
         <>
           <ArrowClockwiseIcon className="size-3.5" />
-          <FormattedMessage {...contentEditorFindContextMessages.refreshContext} />
+          <FormattedMessage
+            {...(isRetry
+              ? contentEditorFindContextMessages.retryContext
+              : contentEditorFindContextMessages.refreshContext)}
+          />
         </>
       ) : (
         <>
-          <ListMagnifyingGlassIcon className="size-3.5" />
+          <UnicornIcon className="size-3.5" />
           <FormattedMessage {...contentEditorEditorPanelMessages.findContext} />
-          <ContentEditorEditorShortcutKbd shortcut="findContext" isMac={isMac} />
+          {showShortcut ? (
+            <ContentEditorEditorShortcutKbd shortcut="findContext" isMac={isMac} />
+          ) : null}
         </>
       )}
     </Button>

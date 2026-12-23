@@ -224,6 +224,12 @@ export const aiUsageTabMessages = defineMessages({
     description:
       "AI usage chart option: every token billing counted, input, output, cached and reasoning",
   },
+  measure_characters: {
+    id: "zR8+RSpxK/",
+    defaultMessage: "Characters",
+    description:
+      "AI usage chart option: source characters translated by Lara, a machine translation engine",
+  },
   measure_calls: {
     id: "DH4SBHdjfp",
     defaultMessage: "Runs",
@@ -305,6 +311,12 @@ export const aiUsageTabMessages = defineMessages({
     defaultMessage: "Show only {name}",
     description: "Accessible name of a button that narrows AI usage to one row",
   },
+  charactersColumn: {
+    id: "262q0IRSRT",
+    defaultMessage: "Characters",
+    description:
+      "Column heading: source characters translated by Lara, a machine translation engine",
+  },
   imagesColumn: {
     id: "qTqRADscBS",
     defaultMessage: "Images",
@@ -325,6 +337,17 @@ export const aiUsageTabMessages = defineMessages({
     defaultMessage: "AI runs",
     description:
       "AI usage card: billed uses of AI, each a task, automation run, chat turn or single request",
+  },
+  characters: {
+    id: "NoEOvrnlQo",
+    defaultMessage: "Characters translated",
+    description:
+      "AI usage card: source characters translated by Lara, a machine translation engine",
+  },
+  charactersDetail: {
+    id: "2gMT4NwpBa",
+    defaultMessage: "Source text sent to Lara, counted once for each target language",
+    description: "Detail under the characters card; Lara is a machine translation engine",
   },
   images: {
     id: "0j4Nbqpy8B",
@@ -603,6 +626,12 @@ export const aiUsageTabMessages = defineMessages({
     defaultMessage: "Mac app audio and media tools",
     description:
       "AI feature: speech, music, transcripts, media analysis and other tools run in Iris, the desktop app",
+  },
+  feature_lara_translation: {
+    id: "FupH5LdUvm",
+    defaultMessage: "Other Lara translations",
+    description:
+      "AI feature: translations by Lara, a machine translation engine, whose origin is not known",
   },
   featureUnknown: {
     id: "uq9xFpQ4IJ",

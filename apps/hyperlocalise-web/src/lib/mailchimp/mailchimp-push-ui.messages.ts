@@ -36,9 +36,9 @@ export const mailchimpPushUiMessages = defineMessages({
     description: "Title of the Content editor dialog for choosing Mailchimp items to push",
   },
   selectItemsDescription: {
-    id: "vmE0N0SGD3",
+    id: "UqlTvAOQLa",
     defaultMessage:
-      "Choose which mapped campaigns or templates to update with approved translations. This creates or updates draft locale copies — it never sends, schedules, or edits the source.",
+      "Choose which mapped campaigns or templates to update with approved translations. This creates or updates draft locale copies and never sends, schedules, or edits the source.",
     description: "Description of the Mailchimp item picker dialog",
   },
   pushPolicyLabel: {

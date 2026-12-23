@@ -170,6 +170,9 @@ export function JobProviderDetailSectionView({
     <>
       {showProviderMetadata ? (
         <Box
+          display="flex"
+          flexDirection="column"
+          spacing="1.5u"
           tagName="section"
           borderRadius="medium"
           border="standard"
@@ -190,7 +193,7 @@ export function JobProviderDetailSectionView({
               {job.externalProviderKind}
             </Badge>
           </Row>
-          <dl className="mt-3 divide-y divide-border">
+          <dl className="divide-y divide-border">
             <DetailRow
               label={intl.formatMessage(messages.labelProviderTitle)}
               value={job.externalTitle}
@@ -309,6 +312,9 @@ export function JobProviderDetailSectionView({
 
       {showAgentActions && visibleActions.length > 0 ? (
         <Box
+          display="flex"
+          flexDirection="column"
+          spacing="2u"
           tagName="section"
           borderRadius="medium"
           border="standard"
@@ -318,14 +324,14 @@ export function JobProviderDetailSectionView({
           <TypographyH2 className="font-heading md:text-lg" weight="medium" tone="content">
             <FormattedMessage {...messages.agentActionsHeading} />
           </TypographyH2>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <Row spacing="1u" wrap="wrap" constrainChildren={false}>
             {visibleActions.map((action: ProviderActionAvailability) => (
               <Button
                 key={action.id}
                 size="sm"
                 variant={action.id === "push_approved_changes" ? "outline" : "default"}
                 disabled={!action.enabled || Boolean(pendingActionId) || !onStartAgentRun}
-                title={action.disabledReason}
+                disabledReason={action.enabled ? undefined : action.disabledReason}
                 onClick={() => onStartAgentRun?.(action.id)}
               >
                 {createElement(actionIcon(action.id), {})}
@@ -336,7 +342,7 @@ export function JobProviderDetailSectionView({
                 )}
               </Button>
             ))}
-          </div>
+          </Row>
         </Box>
       ) : null}
 

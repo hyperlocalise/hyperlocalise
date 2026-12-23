@@ -96,7 +96,7 @@ function jobsWhere(predicate: (job: SeededListJob) => boolean) {
 }
 
 function searchBox(page: Page) {
-  return page.getByRole("textbox", { name: uiText(jobsListToolbarMessages.searchLabel) });
+  return page.getByRole("searchbox", { name: uiText(jobsListToolbarMessages.searchLabel) });
 }
 
 /** The toolbar's Filter button, with or without its count of active filters. */
@@ -405,9 +405,7 @@ describe("finding jobs on the jobs list", () => {
     await openWorkspaceJobs(page);
 
     await searchBox(page).fill(`no job matches ${randomUUID()}`);
-    await page
-      .getByText(uiText(jobsPageViewMessages.emptyNativeWorkspace), { exact: true })
-      .waitFor();
+    await page.getByText(uiText(jobsPageViewMessages.noMatches), { exact: true }).waitFor();
     await expectShownJobs(page, []);
     await expect(
       page.getByText(uiText(jobsPageContentMessages.loadJobsFailed)).count(),

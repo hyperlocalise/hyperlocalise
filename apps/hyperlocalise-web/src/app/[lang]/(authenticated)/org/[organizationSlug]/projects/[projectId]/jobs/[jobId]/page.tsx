@@ -43,8 +43,10 @@ async function ProjectJobDetailPageLoader({
 }: {
   params: Promise<{ organizationSlug: string; projectId: string; jobId: string }>;
 }) {
-  const { organizationSlug, projectId: rawProjectId, jobId } = await params;
+  const { organizationSlug, projectId: rawProjectId, jobId: rawJobId } = await params;
   const projectId = normalizeProjectId(rawProjectId);
+  // A provider job's ID has colons, which the address holds encoded (`ext%3Acrowdin%3A1%3A9`).
+  const jobId = normalizeProjectId(rawJobId);
   // Open to vendors (`vendor-access.ts`), for an open or waiting task they own, one given to a
   // vendor team they manage, or one they may claim.
   const auth = await requireAppAuthContext({ organizationSlug, allowVendor: true });

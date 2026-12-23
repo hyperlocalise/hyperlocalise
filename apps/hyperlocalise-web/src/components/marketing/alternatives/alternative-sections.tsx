@@ -68,6 +68,12 @@ import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { List } from "@/components/ui/list";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import type { AlternativeEntry } from "./alternative-content";
 import { alternativeSharedMessages as shared } from "./alternative-shared.copy";
@@ -261,7 +267,7 @@ export function AlternativeHero({
 
 export function AlternativeReasonsSection({ story }: { story: AlternativeStory }) {
   return (
-    <div className="flex flex-col gap-12">
+    <Rows spacing="6u">
       <SectionIntro
         eyebrow={<FormattedMessage {...shared.reasonsEyebrow} />}
         title={<FormattedMessage {...story.reasons.title} />}
@@ -291,7 +297,7 @@ export function AlternativeReasonsSection({ story }: { story: AlternativeStory }
           </li>
         ))}
       </ol>
-    </div>
+    </Rows>
   );
 }
 
@@ -309,19 +315,19 @@ export function AlternativeShiftSection({
   const values = { competitor: entry.competitorName };
 
   return (
-    <div className="flex flex-col gap-12">
+    <Rows spacing="6u">
       <SectionIntro
         eyebrow={<FormattedMessage {...shared.shiftEyebrow} />}
         title={<FormattedMessage {...story.shift.title} />}
       />
 
       <div className="relative grid gap-4 lg:grid-cols-2">
-        <div className="flex flex-col gap-5 rounded-[1.75rem] border border-border bg-muted/40 p-6 sm:p-8">
+        <div className="flex flex-col gap-5 rounded-[1.75rem] border border-border bg-muted-faint p-6 sm:p-8">
           <p className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
             <CompetitorLogo entry={entry} className="size-6 rounded-md" />
             <FormattedMessage {...shared.shiftBeforeLabel} values={values} />
           </p>
-          <ul className="flex flex-col gap-4">
+          <List spacing="2u">
             {story.shift.before.map((item, index) => (
               <li key={index} className="flex gap-3 text-[0.95rem] leading-7 text-muted-foreground">
                 <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-destructive-muted text-destructive">
@@ -330,7 +336,7 @@ export function AlternativeShiftSection({
                 <FormattedMessage {...item} />
               </li>
             ))}
-          </ul>
+          </List>
         </div>
 
         <span
@@ -363,7 +369,7 @@ export function AlternativeShiftSection({
             />
             <FormattedMessage {...shared.shiftAfterLabel} />
           </p>
-          <ul className="flex flex-col gap-4">
+          <List spacing="2u">
             {story.shift.after.map((item, index) => (
               <li key={index} className="flex gap-3 text-[0.95rem] leading-7 font-medium">
                 <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-solid text-primary-foreground">
@@ -372,10 +378,10 @@ export function AlternativeShiftSection({
                 <FormattedMessage {...item} />
               </li>
             ))}
-          </ul>
+          </List>
         </div>
       </div>
-    </div>
+    </Rows>
   );
 }
 
@@ -448,15 +454,15 @@ export function AlternativeComparisonSection({
       <div className="overflow-hidden rounded-[1.75rem] border border-border bg-background">
         <table className="w-full border-collapse text-start text-sm">
           <thead>
-            <tr className="border-b border-border bg-muted/40 text-xs font-semibold text-muted-foreground">
+            <tr className="border-b border-border bg-muted-faint text-xs font-semibold text-muted-foreground">
               <th scope="col" className="hidden w-[34%] px-6 py-4 text-start sm:table-cell">
                 <FormattedMessage {...shared.compareCapability} />
               </th>
               <th scope="col" className="px-4 py-4 text-start sm:px-6">
-                <span className="flex items-center gap-2">
+                <Row tagName="span" spacing="1u" alignY="center" width="auto">
                   <CompetitorLogo entry={entry} className="size-5 rounded-md" />
                   {entry.competitorName}
-                </span>
+                </Row>
               </th>
               <th
                 scope="col"
@@ -468,7 +474,7 @@ export function AlternativeComparisonSection({
           </thead>
           <tbody>
             {story.comparison.rows.map((row, index) => (
-              <tr key={index} className="border-b border-border/70 last:border-b-0">
+              <tr key={index} className="border-b border-border-faint last:border-b-0">
                 <th
                   scope="row"
                   className="hidden px-6 py-4 text-start align-top font-semibold sm:table-cell"
@@ -479,19 +485,19 @@ export function AlternativeComparisonSection({
                   <span className="mb-1.5 block text-xs font-semibold text-foreground sm:hidden">
                     <FormattedMessage {...row.label} />
                   </span>
-                  <span className="flex gap-2.5">
+                  <Row tagName="span" spacing="1.25u" width="auto">
                     <SupportMark support={row.competitorSupport} />
                     <FormattedMessage {...row.competitor} />
-                  </span>
+                  </Row>
                 </td>
                 <td className="bg-primary-solid/[0.06] px-4 py-4 align-top font-medium sm:px-6">
                   <span className="mb-1.5 block text-xs font-semibold text-transparent select-none sm:hidden">
                     <FormattedMessage {...row.label} />
                   </span>
-                  <span className="flex gap-2.5">
+                  <Row tagName="span" spacing="1.25u" width="auto">
                     <SupportMark support={row.hyperlocaliseSupport ?? "yes"} />
                     <FormattedMessage {...row.hyperlocalise} />
-                  </span>
+                  </Row>
                 </td>
               </tr>
             ))}
@@ -538,7 +544,7 @@ export function AlternativeMigrationSection({
   }, [running, active, steps.length]);
 
   return (
-    <div className="flex flex-col gap-12">
+    <Rows spacing="6u">
       <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
         <SectionIntro
           eyebrow={<FormattedMessage {...shared.migrationEyebrow} />}
@@ -597,13 +603,20 @@ export function AlternativeMigrationSection({
                   >
                     {index + 1}
                   </span>
-                  <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                    <span className="sr-only">
+                  <Box
+                    tagName="span"
+                    display="flex"
+                    minWidth="0"
+                    flexSize="grow"
+                    flexDirection="column"
+                    spacing="0.75u"
+                  >
+                    <VisuallyHidden>
                       <FormattedMessage
                         {...shared.migrationStepLabel}
                         values={{ number: index + 1 }}
                       />
-                    </span>
+                    </VisuallyHidden>
                     <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                       <span
                         className={cn(
@@ -627,7 +640,7 @@ export function AlternativeMigrationSection({
                         <FormattedMessage {...step.body} />
                       </span>
                     </span>
-                  </span>
+                  </Box>
                   {isActive && running ? (
                     <motion.span
                       key={`progress-${active}`}
@@ -669,7 +682,7 @@ export function AlternativeMigrationSection({
       </div>
 
       <MigrationOffer entry={entry} />
-    </div>
+    </Rows>
   );
 }
 
@@ -693,7 +706,7 @@ export function AlternativeKeepGainSection({
           eyebrow={<FormattedMessage {...shared.keepEyebrow} />}
           title={<FormattedMessage {...story.keep.title} />}
         />
-        <ul className="flex flex-col gap-2">
+        <List spacing="1u">
           {story.keep.items.map((item, index) => (
             <li
               key={index}
@@ -713,18 +726,18 @@ export function AlternativeKeepGainSection({
               <FormattedMessage {...item} />
             </li>
           ))}
-        </ul>
+        </List>
       </div>
 
-      <div className="flex flex-col gap-8">
-        <div className="flex flex-col gap-4">
+      <Rows spacing="4u">
+        <Rows spacing="2u">
           <p className={EYEBROW_CLASS}>
             <FormattedMessage {...shared.gainsEyebrow} />
           </p>
           <h2 className="text-2xl font-semibold tracking-[-0.03em] text-balance sm:text-3xl">
             <FormattedMessage {...story.gains.title} />
           </h2>
-        </div>
+        </Rows>
         <ul className="grid gap-4 sm:grid-cols-2">
           {story.gains.items.map((item, index) => {
             const GainIcon = GAIN_ICONS[item.icon];
@@ -752,14 +765,14 @@ export function AlternativeKeepGainSection({
                 <h3 className="text-lg font-semibold tracking-[-0.02em]">
                   <FormattedMessage {...item.title} />
                 </h3>
-                <p className="text-sm leading-6 text-muted-foreground">
+                <Text lineHeight="loose" size="small" tone="subtle">
                   <FormattedMessage {...item.body} />
-                </p>
+                </Text>
               </li>
             );
           })}
         </ul>
-      </div>
+      </Rows>
     </div>
   );
 }
@@ -786,7 +799,7 @@ export function AlternativePricingSection({
   ];
 
   return (
-    <div className="flex flex-col gap-12">
+    <Rows spacing="6u">
       <SectionIntro
         align="center"
         eyebrow={<FormattedMessage {...shared.pricingEyebrow} />}
@@ -794,7 +807,7 @@ export function AlternativePricingSection({
         body={<FormattedMessage {...shared.pricingIntro} values={values} />}
       />
       <div className="mx-auto grid w-full max-w-5xl gap-4 md:grid-cols-2">
-        <div className="flex flex-col gap-6 rounded-[1.75rem] border border-border bg-muted/40 p-6 sm:p-8">
+        <div className="flex flex-col gap-6 rounded-[1.75rem] border border-border bg-muted-faint p-6 sm:p-8">
           <p className="flex items-center gap-2.5 text-base font-semibold">
             <CompetitorLogo entry={entry} className="size-8" />
             {entry.competitorName}
@@ -869,7 +882,7 @@ export function AlternativePricingSection({
       </div>
 
       <PricingWorkedExample entry={entry} story={story} reviewedOn={reviewedOn} />
-    </div>
+    </Rows>
   );
 }
 
@@ -915,9 +928,9 @@ export function AlternativeTimelineSection({ story }: { story: AlternativeStory 
               <h3 className="text-lg font-semibold tracking-[-0.02em]">
                 <FormattedMessage {...event.title} />
               </h3>
-              <p className="text-sm leading-6 text-muted-foreground">
+              <Text lineHeight="loose" size="small" tone="subtle">
                 <FormattedMessage {...event.body} />
-              </p>
+              </Text>
             </div>
           </li>
         ))}
@@ -955,8 +968,8 @@ export function AlternativeCard({
           <Image src={mesh.hero} alt="" fill unoptimized sizes="400px" className="object-cover" />
           <span className="absolute inset-0 bg-black/45" />
         </span>
-        <span className="flex items-center justify-between gap-3">
-          <span className="flex items-center gap-3">
+        <Row tagName="span" spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
+          <Row tagName="span" spacing="1.5u" alignY="center" width="auto">
             <CompetitorLogo entry={entry} className="size-10" />
             <span className="text-lg font-semibold tracking-[-0.02em] transition-colors duration-500 group-hover:text-white">
               <FormattedMessage
@@ -964,11 +977,11 @@ export function AlternativeCard({
                 values={{ competitor: entry.competitorName }}
               />
             </span>
-          </span>
+          </Row>
           <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-[rotate,color,background-color,border-color] duration-500 motion-safe:group-hover:rotate-45 group-hover:border-white/40 group-hover:bg-white/15 group-hover:text-white">
             <ArrowUpRightIcon aria-hidden weight="bold" className="size-3.5" />
           </span>
-        </span>
+        </Row>
         <span className="text-sm leading-6 text-muted-foreground transition-colors duration-500 group-hover:text-white/85">
           {summary}
         </span>
@@ -1091,19 +1104,19 @@ export function AlternativeShortAnswerSection({
 
   return (
     <div className="flex flex-col gap-10">
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-center gap-3">
+      <Rows spacing="2.5u">
+        <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false}>
           <h2 className={EYEBROW_CLASS}>
             <FormattedMessage {...shared.shortAnswerEyebrow} />
           </h2>
           <span className="rounded-full border border-border bg-background px-2.5 py-0.5 text-[0.6875rem] font-medium text-muted-foreground">
             <FormattedMessage {...shared.shortAnswerReviewed} values={{ date }} />
           </span>
-        </div>
+        </Row>
         <p className="max-w-4xl font-heading text-[clamp(1.5rem,2.6vw,2.25rem)] leading-[1.2] tracking-[-0.025em] text-pretty">
           <FormattedMessage {...story.shortAnswer} />
         </p>
-      </div>
+      </Rows>
 
       <div className="grid gap-4 md:grid-cols-2">
         {columns.map((column) => (
@@ -1177,7 +1190,7 @@ export function AlternativeShortAnswerSection({
 function HeroLogoStrip() {
   const intl = useIntl();
   return (
-    <div className="flex flex-col gap-3 pt-5">
+    <Box display="flex" flexDirection="column" spacing="1.5u" paddingTop="2.5u">
       <p className="text-[0.6875rem] font-semibold tracking-[0.16em] text-white/60 uppercase">
         <FormattedMessage {...shared.proofEyebrow} />
       </p>
@@ -1194,7 +1207,7 @@ function HeroLogoStrip() {
           </li>
         ))}
       </ul>
-    </div>
+    </Box>
   );
 }
 
@@ -1252,14 +1265,14 @@ export function AlternativeProofSection({ entry }: { entry: AlternativeEntry }) 
           “<FormattedMessage {...tourfinder.quote} values={quoteRichText} />”
         </blockquote>
         <figcaption className="flex flex-wrap items-center justify-between gap-4">
-          <span className="flex flex-col">
+          <Rows tagName="span" spacing="0">
             <cite className="text-sm font-semibold not-italic">
               <FormattedMessage {...tourfinder.authorName} />
             </cite>
-            <span className="text-xs text-muted-foreground">
+            <Text tagName="span" size="xsmall" tone="subtle">
               <FormattedMessage {...shared.proofCaseStudy} />
-            </span>
-          </span>
+            </Text>
+          </Rows>
           <Image
             src="/images/customers/tourfinder-logo.png"
             alt={intl.formatMessage(tourfinder.logoAlt)}
@@ -1305,7 +1318,7 @@ function AlternativeInlineCta({ entry }: { entry: AlternativeEntry }) {
       <SectionMeshBackground src={mesh.accent} />
       <div aria-hidden className="absolute inset-0 -z-10 bg-black/35" />
       <DotGrid tone="light" fade="radial" />
-      <div className="flex flex-col gap-1.5">
+      <Rows spacing="0.75u">
         <p className="text-xl font-semibold tracking-[-0.02em] text-balance sm:text-2xl">
           <FormattedMessage
             {...(entry.connection === "connected"
@@ -1317,7 +1330,7 @@ function AlternativeInlineCta({ entry }: { entry: AlternativeEntry }) {
         <p className="text-sm text-white/80 sm:text-base">
           <FormattedMessage {...shared.inlineCtaBody} />
         </p>
-      </div>
+      </Rows>
       <MarketingConversionCtaButtons
         className="flex shrink-0 flex-col items-start gap-3 sm:flex-row sm:items-center"
         primaryButtonClassName="rounded-full px-5"
@@ -1345,7 +1358,7 @@ function MigrationOffer({ entry }: { entry: AlternativeEntry }) {
         transition={{ duration: 8, repeat: Infinity, ease: "linear" }}
       />
       <div className="relative grid gap-8 rounded-[calc(1.75rem-1px)] bg-background p-6 sm:p-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-center">
-        <div className="flex flex-col gap-4">
+        <Rows spacing="2u">
           <p className={EYEBROW_CLASS}>
             <FormattedMessage {...shared.migrationOfferEyebrow} />
           </p>
@@ -1355,9 +1368,9 @@ function MigrationOffer({ entry }: { entry: AlternativeEntry }) {
           <p className="max-w-xl text-[0.95rem] leading-7 text-muted-foreground">
             <FormattedMessage {...shared.migrationOfferBody} values={values} />
           </p>
-        </div>
-        <div className="flex flex-col gap-6">
-          <ul className="flex flex-col gap-3">
+        </Rows>
+        <Rows spacing="3u">
+          <List spacing="1.5u">
             {points.map((point, index) => (
               <li key={index} className="flex items-center gap-3 text-sm font-medium">
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-solid text-primary-foreground">
@@ -1366,13 +1379,13 @@ function MigrationOffer({ entry }: { entry: AlternativeEntry }) {
                 <FormattedMessage {...point} />
               </li>
             ))}
-          </ul>
+          </List>
           <MarketingConversionCtaButtons
             className="flex flex-col items-start gap-3 sm:flex-row sm:items-center"
             primaryButtonClassName="rounded-full px-5"
             secondaryButtonClassName="rounded-full px-5"
           />
-        </div>
+        </Rows>
       </div>
     </div>
   );
@@ -1410,7 +1423,7 @@ function PricingWorkedExample({
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 rounded-[1.75rem] border border-border bg-background p-6 sm:p-10">
       <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-        <div className="flex flex-col gap-3">
+        <Rows spacing="1.5u">
           <p className={EYEBROW_CLASS}>
             <FormattedMessage {...shared.pricingExampleEyebrow} />
           </p>
@@ -1423,7 +1436,7 @@ function PricingWorkedExample({
               return (
                 <li
                   key={index}
-                  className="flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-3 py-1 text-xs font-medium"
+                  className="flex items-center gap-1.5 rounded-full border border-border bg-muted-faint px-3 py-1 text-xs font-medium"
                 >
                   <ChipIcon aria-hidden weight="duotone" className="size-3.5 text-primary" />
                   <FormattedMessage {...chip.label} />
@@ -1431,7 +1444,7 @@ function PricingWorkedExample({
               );
             })}
           </ul>
-        </div>
+        </Rows>
         <div className="flex flex-col items-start lg:items-end">
           <span className="font-heading bg-gradient-to-br from-primary via-info to-purple-600 bg-clip-text text-5xl leading-none tracking-[-0.04em] text-transparent sm:text-6xl">
             <CountUp to={WORKED_EXAMPLE_MONTHLY_WORDS} />
@@ -1443,28 +1456,28 @@ function PricingWorkedExample({
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="flex flex-col gap-3 rounded-2xl bg-muted/50 p-5 sm:p-6">
+        <div className="flex flex-col gap-3 rounded-2xl bg-muted-faint p-5 sm:p-6">
           <p className="flex items-center gap-2 text-sm font-semibold">
             <CompetitorLogo entry={entry} className="size-6 rounded-md" />
             {entry.competitorName}
           </p>
-          <p className="text-sm leading-6 text-muted-foreground">
+          <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage {...story.pricing.example} />
-          </p>
+          </Text>
         </div>
         <div className="flex flex-col gap-3 rounded-2xl bg-primary-solid/[0.06] p-5 ring-1 ring-primary/20 sm:p-6">
           <p className="text-sm font-semibold text-primary">
             <FormattedMessage {...shared.pricingHyperlocaliseLabel} />
           </p>
-          <p className="text-sm leading-6 font-medium">
+          <Text lineHeight="loose" size="small" weight="medium">
             <FormattedMessage {...shared.pricingExampleHyperlocalise} />
-          </p>
+          </Text>
         </div>
       </div>
 
-      <p className="text-xs text-muted-foreground">
+      <Text size="xsmall" tone="subtle">
         <FormattedMessage {...shared.pricingExampleNote} values={{ date }} />
-      </p>
+      </Text>
     </div>
   );
 }

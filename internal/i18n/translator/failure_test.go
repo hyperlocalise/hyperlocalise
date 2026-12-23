@@ -34,6 +34,7 @@ func TestClassifyFailureReadsTheProvidersAnswer(t *testing.T) {
 		{"unknown model", 404, `{"error":{"message":"no model"}}`, FailureModelNotFound, false, true},
 		{"too long", 400, `{"error":{"message":"long","code":"context_length_exceeded"}}`, FailureInputTooLong, false, true},
 		{"filtered", 400, `{"error":{"message":"no","code":"content_filter"}}`, FailureContentFiltered, false, true},
+		{"invalid Gemini key", 400, `{"error":{"message":"API key not valid. Please pass a valid API key."}}`, FailureAuth, false, true},
 		{"rejected", 400, `{"error":{"message":"bad"}}`, FailureRequestRejected, false, false},
 	}
 	for _, tc := range cases {

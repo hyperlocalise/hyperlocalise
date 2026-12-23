@@ -139,3 +139,31 @@ export const Sheet: Story = {
     </DropdownMenu>
   ),
 };
+
+/** A menu taller than the screen scrolls, and the highlighted item stays clear of the blur. */
+export const LongList: Story = {
+  render: () => (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="outline" />}>Languages</DropdownMenuTrigger>
+      <DropdownMenuContent className="max-h-72">
+        {Array.from({ length: 40 }, (_, index) => (
+          <DropdownMenuItem key={index}>Language {index + 1}</DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(page.getByRole("button", { name: "Languages" }));
+    const menu = await page.findByRole("menu");
+    await waitFor(() => expect(menu).toHaveFocus());
+    await userEvent.keyboard("{ArrowDown>12/}");
+    const highlighted = menu.querySelector("[data-highlighted]");
+    await expect(highlighted).not.toBeNull();
+    await waitFor(() =>
+      expect(highlighted!.getBoundingClientRect().bottom).toBeLessThan(
+        menu.getBoundingClientRect().bottom - 30,
+      ),
+    );
+  },
+};

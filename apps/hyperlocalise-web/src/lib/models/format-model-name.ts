@@ -32,6 +32,7 @@ const NAME_WORDS: Record<string, string> = {
   carbon: "Carbon",
   argon: "Argon",
   hydrogen: "Hydrogen",
+  lara: "Lara",
 };
 
 /**

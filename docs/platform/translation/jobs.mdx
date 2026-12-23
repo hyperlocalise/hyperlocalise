@@ -57,6 +57,8 @@ Provider-backed jobs can expose different status and action names. Use **Open in
 
 For a translation job in a queued or failed state, the detail page can offer **Retry job**. Check the source file, target locales, permissions, usage, and error first. Select **Retry job** once, then follow the queued attempt.
 
+When some languages of a failed job finished, its panel on the project overview also offers **Retry 2 languages** (or however many are left) and lists them. Only those languages run again: the finished ones keep their translations and output files. **Retry job** runs every language again. The job's activity shows which languages a retry covered.
+
 Retrying without fixing a malformed file or disconnected provider is unlikely to help. See [Translation failures](/platform/help/translation-failures).
 
 ## Stop an active native job

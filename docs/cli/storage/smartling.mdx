@@ -44,13 +44,13 @@ export SMARTLING_USER_SECRET="your-smartling-user-secret"
 - `targetLanguages`
 - `timeoutSeconds` (defaults to `30`)
 - `mode` — `strings` (default) or `files`
-- `fileURI` — required when `mode` is `files`
-- `fileFormat` — required when `mode` is `files` (for example `json`)
+- `fileURI` — required when `mode` is `files`. In `strings` mode it limits the pull to one file
+- `fileFormat` — `json` (default). Entry sync supports flat JSON only
 
 ## Modes
 
-- `strings`: pull and push using Smartling string APIs.
-- `files`: pull and push using Smartling file download/upload APIs.
+- `strings`: pull only. The Smartling Strings API cannot write translations, so `sync push` stops with an error in this mode. The pull reads every file in the project unless you set `fileURI`. It skips plural strings.
+- `files`: pull and push translations of one source file. The file must already be in Smartling; add it with `smartling upload sources`. `sync push` imports each locale as published and replaces the translations of the keys that it sends. It does not change the source file.
 
 ## Files mode config example
 
@@ -75,4 +75,4 @@ export SMARTLING_USER_SECRET="your-smartling-user-secret"
 - missing secret: export `SMARTLING_USER_SECRET` in the same shell session (native sync and file commands). Official `smartling-cli` uses `SMARTLING_SECRET`; Hyperlocalise does not read that name.
 - missing user identifier: set `storage.config.userIdentifier`, or for file commands `SMARTLING_USER_IDENTIFIER` / `--user-id` (not official `SMARTLING_USER_ID`)
 - locale mismatch: align `targetLanguages` with your project locales
-- file mode import failure: verify `fileFormat` matches your project settings
+- file mode import failure: check that the source file is in the project. JSON imports can need `source_key_paths` on the source upload (`smartling upload sources --directive source_key_paths=...`)

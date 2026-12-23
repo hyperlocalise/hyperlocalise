@@ -27,6 +27,8 @@ import type {
 import type { WorkspaceAutomationTriggerSummary } from "@/lib/agents/workspace-automation-proposal-form";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import type { VisualCatalogType } from "@/lib/visual-workflows/schema/types";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import { useAutomationAssistant } from "./automation-assistant-session-provider";
 import { AUTOMATION_ASSISTANT_INTEGRATION_LABELS } from "./automation-assistant-summary";
@@ -240,18 +242,20 @@ export function AutomationAssistantPageEdits({ edits }: { edits: AutomationAssis
       <CollapsibleTrigger
         className={`group ${ROW_CLASS} cursor-pointer rounded-sm text-end transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`}
       >
-        <span>
+        <Text tagName="span" size="inherit">
           <FormattedMessage
             {...(onWorkflow ? messages.pageEditsCountWorkflow : messages.pageEditsCount)}
             values={{ count: edits.length }}
           />
-        </span>
+        </Text>
         <CaretDownIcon className="size-3 shrink-0 transition-transform group-data-[panel-open]:rotate-180" />
       </CollapsibleTrigger>
       <CollapsibleContent>
         <ul className="mt-1.5 flex flex-col gap-1 border-e-2 border-border pe-3 text-end text-xs leading-5 text-muted-foreground">
           {edits.map((edit, index) => (
-            <li key={index}>{describeEdit(intl, edit)}</li>
+            <Box tagName="li" key={index}>
+              {describeEdit(intl, edit)}
+            </Box>
           ))}
         </ul>
       </CollapsibleContent>
@@ -331,7 +335,9 @@ export function AutomationAssistantToolCall({
         className={`group ${ROW_CLASS} cursor-pointer rounded-sm text-start transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none`}
       >
         {made > 0 ? <CheckIcon className="size-3.5 shrink-0" /> : null}
-        <span>{title}</span>
+        <Text tagName="span" size="inherit">
+          {title}
+        </Text>
         <CaretDownIcon className="size-3 shrink-0 transition-transform group-data-[panel-open]:rotate-180" />
       </CollapsibleTrigger>
       <CollapsibleContent>

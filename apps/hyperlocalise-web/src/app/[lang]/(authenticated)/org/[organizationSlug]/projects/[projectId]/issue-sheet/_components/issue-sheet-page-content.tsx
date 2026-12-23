@@ -38,20 +38,23 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { IssueSheetImportFormat } from "@/lib/projects/issue-sheet/issue-sheet-import-format";
 
 import { buildIssueDetailHref } from "../../../../_components/issue-detail/issue-detail-utils";
 import { IssueBulkActionBar } from "../../../../_components/issue-bulk-action-bar";
+import { IssueListEmpty } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-list-empty";
 import { IssueGroupedList } from "../../../../_components/issue-grouped-list";
 import { IssueListToolbar } from "../../../../_components/issue-list-toolbar";
-import { issueListStateToApiQuery } from "../../../../_components/issue-list-url-state";
+import {
+  isIssueListFiltered,
+  issueListStateToApiQuery,
+} from "../../../../_components/issue-list-url-state";
 import { useIssueBulkActions } from "../../../../_components/use-issue-bulk-actions";
 import { useIssueListSelection } from "../../../../_components/use-issue-list-selection";
 import { useIssueListUrlState } from "../../../../_components/use-issue-list-url-state";
-import { PageHeaderTitle } from "../../../../_components/workspace-resource-shared";
+import { PageHeaderTitle } from "@/components/ui/page-header";
 import { issueSheetPageContentMessages as messages } from "./issue-sheet-page-content.messages";
 import { issueSheetSharedMessages as sharedMessages } from "./issue-sheet-shared.messages";
 
@@ -156,16 +159,22 @@ export function IssueSheetPageContent({
   );
 
   const selection = useIssueListSelection(listIssues);
+  const { resetSelectionForFilterChange } = selection;
   const filterKey = useMemo(() => JSON.stringify(apiQuery), [apiQuery]);
   const filterKeyRef = useRef(filterKey);
   useEffect(() => {
     if (filterKeyRef.current !== filterKey) {
       filterKeyRef.current = filterKey;
-      selection.resetSelectionForFilterChange();
+      resetSelectionForFilterChange();
     }
-  }, [filterKey, selection.resetSelectionForFilterChange]);
+  }, [filterKey, resetSelectionForFilterChange]);
 
-  const { runBulkAction, isPending: isBulkPending } = useIssueBulkActions({
+  const {
+    runBulkAction,
+    isPending: isBulkPending,
+    pendingCount,
+    countedProgress,
+  } = useIssueBulkActions({
     organizationSlug,
     onSettled: selection.applyBulkResult,
   });
@@ -220,6 +229,8 @@ export function IssueSheetPageContent({
             selectedProjectIds={selection.selectedProjectIds}
             selectionLimitReached={selection.selectionLimitReached}
             isPending={isBulkPending}
+            pendingCount={pendingCount}
+            countedProgress={countedProgress}
             onSelectAllLoaded={selection.selectAllLoaded}
             onClearSelection={selection.clearSelection}
             onAssign={(assigneeUserId) =>
@@ -259,16 +270,7 @@ export function IssueSheetPageContent({
               }),
             );
           }}
-          empty={
-            <div>
-              <TypographyP size="small" weight="medium">
-                <FormattedMessage {...messages.emptyTitle} />
-              </TypographyP>
-              <TypographyP className="mt-1" size="small" tone="subtle">
-                <FormattedMessage {...messages.emptyDescription} />
-              </TypographyP>
-            </div>
-          }
+          empty={<IssueListEmpty isFiltered={isIssueListFiltered(state)} />}
           error={<FormattedMessage {...messages.loadIssuesError} />}
         />
       </div>

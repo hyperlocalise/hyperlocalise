@@ -12,20 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  ArrowClockwiseIcon,
-  MagnifyingGlassIcon,
-  ProhibitIcon,
-  WarningIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { ArrowClockwiseIcon, ProhibitIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Row } from "@/components/ui/layout/row";
+import { Column } from "@/components/ui/layout/column";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
+import { SearchField } from "@/components/ui/search-field";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 import { cn } from "@/lib/primitives/cn";
@@ -68,7 +66,7 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="border-b border-border/60 px-4 py-3 last:border-b-0">
+    <section className="border-b border-border-faint px-4 py-3 last:border-b-0">
       <header className="mb-2 flex min-h-6 items-center justify-between gap-2">
         <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
           {title}
@@ -83,24 +81,24 @@ function Section({
 function SectionStatus({ state, empty }: { state: Loadable<unknown>; empty?: boolean }) {
   const intl = useIntl();
   if (state.status === "loading") {
-    return <Spinner className="size-4 text-muted-foreground" />;
+    return <Spinner tone="subtle" />;
   }
   if (state.status === "error") {
     return (
-      <p className="text-sm text-destructive">
+      <Text size="small" tone="critical">
         {intl.formatMessage(
           state.aiCreditExhausted
             ? aiCreditExhaustedMessages.exhausted
             : messages.assistantLoadFailed,
         )}
-      </p>
+      </Text>
     );
   }
   if (empty) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <Text size="small" tone="subtle">
         {intl.formatMessage(messages.assistantNoMatches)}
-      </p>
+      </Text>
     );
   }
   return null;
@@ -119,19 +117,19 @@ function ConcordanceResults({
   const matches = concordance.translationMemoryMatches.slice(0, MAX_TM_MATCHES);
   if (matches.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <Text size="small" tone="subtle">
         {intl.formatMessage(messages.assistantNoMatches)}
-      </p>
+      </Text>
     );
   }
   return (
     <ul className="flex flex-col gap-2">
       {matches.map((match) => (
-        <li key={match.id} className="group/tm rounded-lg border border-border/70 p-2.5 text-sm">
+        <li key={match.id} className="group/tm rounded-lg border border-border-faint p-2.5 text-sm">
           <div className="mb-1 flex items-center justify-between gap-2">
             <span
               className={cn(
-                "rounded px-1.5 text-2xs font-medium tabular-nums",
+                "rounded-sm px-1.5 text-2xs font-medium tabular-nums",
                 match.matchPercent >= 100
                   ? "bg-success-muted text-success"
                   : "bg-muted text-muted-foreground",
@@ -152,7 +150,9 @@ function ConcordanceResults({
               </Button>
             ) : null}
           </div>
-          <p className="text-muted-foreground">{match.sourceText}</p>
+          <Text tone="subtle" size="inherit">
+            {match.sourceText}
+          </Text>
           <p className="mt-1 text-foreground">{match.targetText}</p>
           {match.contextLabel ? (
             <p className="mt-1 truncate text-xs text-subtle-foreground">{match.contextLabel}</p>
@@ -279,7 +279,7 @@ export function DocumentEditorAssistantPanel({
       : [];
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <Box display="flex" height="full" minHeight="0" flexDirection="column">
       <header className="flex h-11 shrink-0 items-center justify-between border-b border-border px-4">
         <h2 className="flex items-center gap-1.5 text-sm font-medium">
           <UnicornIcon className="size-4 text-category-2" weight="fill" />
@@ -294,7 +294,7 @@ export function DocumentEditorAssistantPanel({
           <XIcon />
         </Button>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <Box minHeight="0" flexSize="grow" overflow="scrollY">
         {focus.status === "none" ? (
           <p className="px-4 py-6 text-sm text-muted-foreground">
             {intl.formatMessage(messages.assistantEmpty)}
@@ -345,14 +345,14 @@ export function DocumentEditorAssistantPanel({
                   {intl.formatMessage(messages.translateBlock)}
                 </Button>
               ) : ai.status === "ok" ? (
-                <div className="rounded-lg border border-category-2-border bg-category-2-muted p-2.5">
+                <div className="flex flex-col gap-2 rounded-lg border border-category-2-border bg-category-2-muted p-2.5">
                   <p className="text-sm leading-6 whitespace-pre-wrap">{ai.value}</p>
                   {canEdit ? (
-                    <div className="mt-2 flex justify-end">
+                    <Row spacing="0" alignX="end">
                       <Button size="xs" onClick={() => onReplaceBlock(ai.value)}>
                         {intl.formatMessage(messages.assistantInsert)}
                       </Button>
-                    </div>
+                    </Row>
                   ) : null}
                 </div>
               ) : (
@@ -366,30 +366,55 @@ export function DocumentEditorAssistantPanel({
                 ) : (
                   <ul className="flex flex-col gap-1.5">
                     {glossary.map(({ term, status }) => (
-                      <li key={term.id} className="flex items-start gap-2 text-sm">
-                        <span className="min-w-0 flex-1">
-                          <span className="text-muted-foreground">{term.source}</span>
+                      <Row
+                        tagName="li"
+                        key={term.id}
+                        spacing="1u"
+                        alignY="start"
+                        textSize="small"
+                        width="auto"
+                      >
+                        <Column tagName="span" alignY="start">
+                          <Text tagName="span" tone="subtle" size="inherit">
+                            {term.source}
+                          </Text>
                           <span className="mx-1.5 text-subtle-foreground">→</span>
                           <span className={cn(term.forbidden && "line-through")}>
                             {term.target}
                           </span>
-                        </span>
+                        </Column>
                         {status === "forbidden" ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 text-xs text-destructive">
+                          <Box
+                            tagName="span"
+                            display="inline-flex"
+                            flexSize="fixed"
+                            alignY="center"
+                            spacing="0.5u"
+                            textSize="xsmall"
+                            textTone="critical"
+                          >
                             <ProhibitIcon className="size-3.5" />
                             {intl.formatMessage(messages.glossaryUsesForbidden)}
-                          </span>
+                          </Box>
                         ) : status === "missing" ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 text-xs text-warning">
+                          <Box
+                            tagName="span"
+                            display="inline-flex"
+                            flexSize="fixed"
+                            alignY="center"
+                            spacing="0.5u"
+                            textSize="xsmall"
+                            textTone="warn"
+                          >
                             <WarningIcon className="size-3.5" />
                             {intl.formatMessage(messages.glossaryMissing)}
-                          </span>
+                          </Box>
                         ) : term.forbidden ? (
-                          <span className="shrink-0 text-xs text-muted-foreground">
+                          <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
                             {intl.formatMessage(messages.glossaryForbidden)}
-                          </span>
+                          </Text>
                         ) : null}
-                      </li>
+                      </Row>
                     ))}
                   </ul>
                 )
@@ -418,14 +443,12 @@ export function DocumentEditorAssistantPanel({
               runSearch(query);
             }}
           >
-            <MagnifyingGlassIcon className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input
+            <SearchField
               ref={searchInputRef}
               value={query}
-              onChange={(event) => setQuery(event.currentTarget.value)}
+              onValueChange={setQuery}
+              label={intl.formatMessage(messages.assistantConcordance)}
               placeholder={intl.formatMessage(messages.assistantConcordancePlaceholder)}
-              aria-label={intl.formatMessage(messages.assistantConcordance)}
-              className="ps-8"
             />
           </form>
           {search.status === "ok" ? (
@@ -438,7 +461,7 @@ export function DocumentEditorAssistantPanel({
             <SectionStatus state={search} />
           )}
         </Section>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

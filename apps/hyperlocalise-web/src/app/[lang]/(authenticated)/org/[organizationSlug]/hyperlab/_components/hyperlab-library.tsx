@@ -20,8 +20,9 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { buildHyperlabKeysPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { TypographyP } from "@/components/ui/typography";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, TypographyP } from "@/components/ui/typography";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -32,6 +33,7 @@ import {
   type ViewToolbarActiveFilter,
   type ViewToolbarFilterCategory,
 } from "@/components/ui/view-toolbar";
+import { SearchField } from "@/components/ui/search-field";
 
 import { paginate } from "../../projects/[projectId]/releases/_components/releases-overview-model";
 import { ReleasesPagination } from "../../projects/[projectId]/releases/_components/releases-states";
@@ -186,8 +188,8 @@ function HyperlabLibrary<T extends LibraryItem>({
   ];
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col">
+    <Rows spacing="1.5u">
+      <Rows spacing="0">
         <ViewToolbar className="bg-transparent px-0">
           <ViewToolbarViews
             views={[
@@ -214,14 +216,14 @@ function HyperlabLibrary<T extends LibraryItem>({
             }}
           />
           <ViewToolbarControls>
-            <Input
-              type="search"
+            <SearchField
+              pageSearch
               size="compact"
-              className="rounded-full sm:w-52"
+              width="small"
               value={filters.query}
-              aria-label={intl.formatMessage(searchLabel)}
+              onValueChange={(query) => updateFilters({ query })}
+              label={intl.formatMessage(searchLabel)}
               placeholder={intl.formatMessage(searchLabel)}
-              onChange={(event) => updateFilters({ query: event.target.value })}
             />
             <ViewToolbarFilterMenu
               categories={categories}
@@ -257,7 +259,7 @@ function HyperlabLibrary<T extends LibraryItem>({
           onRemove={(field) => updateFilters({ [field]: field === "query" ? "" : null })}
           onClearAll={() => updateFilters(NO_FILTERS)}
         />
-      </div>
+      </Rows>
       {visible.length === 0 ? (
         <HyperlabEmptyState
           title={<FormattedMessage {...messages.noMatches} />}
@@ -274,8 +276,10 @@ function HyperlabLibrary<T extends LibraryItem>({
           <ReleasesPagination page={current} onPageChange={setPage} />
         </>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-2">{footer}</div>
-    </div>
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
+        {footer}
+      </Row>
+    </Rows>
   );
 }
 
@@ -301,31 +305,31 @@ function ChevronCell() {
 function UsedBy({ usage }: { usage: HyperlabUsage }) {
   if (usage.experiments.length === 0) {
     return (
-      <span className="text-subtle-foreground">
+      <Text tagName="span" tone="subtlest" size="inherit">
         <FormattedMessage {...messages.unused} />
-      </span>
+      </Text>
     );
   }
   const { projects, hasHidden } = usageProjects(usage);
   return (
-    <div className="flex flex-col">
+    <Rows spacing="0">
       <FormattedMessage
         {...messages.usedByExperiments}
         values={{ count: usage.experiments.length }}
       />
-      <span className="text-xs text-subtle-foreground">
+      <Text tagName="span" size="xsmall" tone="subtlest">
         {projects.length > 0 ? (
           <FormattedMessage {...messages.usedByProjects} values={{ count: projects.length }} />
         ) : hasHidden ? null : (
           <FormattedMessage {...messages.usedByNoProject} />
         )}
         {hasHidden ? (
-          <span className="block">
+          <Text tagName="span" display="block" size="inherit">
             <FormattedMessage {...messages.usedByHidden} />
-          </span>
+          </Text>
         ) : null}
-      </span>
-    </div>
+      </Text>
+    </Rows>
   );
 }
 
@@ -348,7 +352,7 @@ export function HyperlabAudienceLibrary({ organizationSlug, projectId, canWrite 
   const query = useHyperlabAudiencesQuery(organizationSlug);
   const paths = libraryPaths(organizationSlug, "audiences", projectId);
   const createAction = canWrite ? (
-    <Button size="sm" nativeButton={false} render={<Link href={paths.item("new")} />}>
+    <Button size="sm" render={<Link href={paths.item("new")} />}>
       <PlusIcon data-icon="inline-start" />
       <FormattedMessage {...messages.newAudienceTitle} />
     </Button>
@@ -363,6 +367,7 @@ export function HyperlabAudienceLibrary({ organizationSlug, projectId, canWrite 
   if (query.data.length === 0) {
     return (
       <HyperlabEmptyState
+        scene="memory"
         title={<FormattedMessage {...hyperlabMessages.audiencesEmptyTitle} />}
         description={<FormattedMessage {...hyperlabMessages.audiencesEmpty} />}
         action={createAction}
@@ -398,14 +403,14 @@ export function HyperlabAudienceLibrary({ organizationSlug, projectId, canWrite 
           </HyperlabTableCell>
           <HyperlabTableCell>
             <div className="flex max-w-md flex-col">
-              <span className="break-words">
+              <Text tagName="span" breakBehavior="word" size="inherit">
                 {summarizeCriterion(audience.criterion) || (
                   <FormattedMessage {...messages.everyone} />
                 )}
-              </span>
-              <span className="text-xs text-subtle-foreground">
+              </Text>
+              <Text tagName="span" size="xsmall" tone="subtlest">
                 <RuleCount criterion={audience.criterion} />
-              </span>
+              </Text>
             </div>
           </HyperlabTableCell>
           <HyperlabTableCell>
@@ -445,6 +450,7 @@ export function HyperlabFlagLibrary({ organizationSlug, projectId, canWrite }: L
   if (query.data.length === 0) {
     return (
       <HyperlabEmptyState
+        scene="memory"
         title={<FormattedMessage {...hyperlabMessages.flagsEmptyTitle} />}
         description={<FormattedMessage {...hyperlabMessages.flagsEmpty} />}
         action={createAction}
@@ -477,9 +483,15 @@ export function HyperlabFlagLibrary({ organizationSlug, projectId, canWrite }: L
               {flag.key}
             </Link>
             {flag.description ? (
-              <span className="block text-xs break-words text-subtle-foreground">
+              <Text
+                tagName="span"
+                display="block"
+                size="xsmall"
+                breakBehavior="word"
+                tone="subtlest"
+              >
                 {flag.description}
-              </span>
+              </Text>
             ) : null}
           </HyperlabTableCell>
           <HyperlabTableCell>
@@ -494,9 +506,9 @@ export function HyperlabFlagLibrary({ organizationSlug, projectId, canWrite }: L
                   {flag.configPreview}
                 </code>
               ) : (
-                <span className="text-subtle-foreground">
+                <Text tagName="span" tone="subtlest" size="inherit">
                   <FormattedMessage {...messages.noValue} />
-                </span>
+                </Text>
               )
             ) : (
               <FlagExperiments usage={usageOf(flag)} />
@@ -514,7 +526,6 @@ export function HyperlabFlagLibrary({ organizationSlug, projectId, canWrite }: L
           <Button
             size="sm"
             variant="link"
-            nativeButton={false}
             render={<Link href={buildHyperlabKeysPath(organizationSlug)} />}
           >
             <FormattedMessage {...messages.manageKeys} />
@@ -534,22 +545,22 @@ function FlagExperiments({ usage }: { usage: HyperlabUsage }) {
   );
   if (!first) {
     return (
-      <span className="text-subtle-foreground">
+      <Text tagName="span" tone="subtlest" size="inherit">
         <FormattedMessage {...messages.unassigned} />
-      </span>
+      </Text>
     );
   }
   return (
-    <div className="flex flex-col gap-0.5">
-      <span className="flex flex-wrap items-center gap-2">
+    <Rows spacing="0.25u">
+      <Row tagName="span" spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         {first.name}
         <HyperlabStatusBadge experiment={first} />
-      </span>
+      </Row>
       {others.length > 0 ? (
-        <span className="text-xs text-subtle-foreground">
+        <Text tagName="span" size="xsmall" tone="subtlest">
           <FormattedMessage {...messages.moreExperiments} values={{ count: others.length }} />
-        </span>
+        </Text>
       ) : null}
-    </div>
+    </Rows>
   );
 }

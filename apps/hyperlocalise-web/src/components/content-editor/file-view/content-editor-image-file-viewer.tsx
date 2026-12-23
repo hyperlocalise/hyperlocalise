@@ -43,7 +43,7 @@ export function ContentEditorImageFileViewerPane({
   if (isLoading) {
     return (
       <div className="flex h-full min-h-full flex-1 items-center justify-center p-6">
-        <Spinner className="size-5 text-muted-foreground" />
+        <Spinner size="lg" tone="subtle" />
       </div>
     );
   }

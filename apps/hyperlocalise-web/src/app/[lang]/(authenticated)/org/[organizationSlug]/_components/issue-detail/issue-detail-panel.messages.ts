@@ -55,6 +55,11 @@ export const issueDetailPanelMessages = defineMessages({
     id: "Mubi5jvzbc",
     description: "Label for issue description field",
   },
+  properties: {
+    defaultMessage: "Properties",
+    id: "qEePlc/k96",
+    description: "Heading above the fields of a query, under its status panel",
+  },
   fieldStatus: {
     defaultMessage: "Status",
     id: "UirP0XHash",
@@ -140,16 +145,6 @@ export const issueDetailPanelMessages = defineMessages({
     id: "ImR4b9kD2P",
     description: "Placeholder for the owner note textarea",
   },
-  openInContentEditor: {
-    defaultMessage: "Open in Content Editor",
-    id: "r2yxIB3t+w",
-    description: "Button to open the linked Content Editor segment",
-  },
-  openInContentEditorUnavailable: {
-    defaultMessage: "Add a source path and locale to open this issue in the Content Editor.",
-    id: "fyihAjDSvB",
-    description: "Helper when Open in Content Editor is unavailable",
-  },
   openLink: {
     defaultMessage: "Open link",
     id: "0AIuIWXaN7",
@@ -195,11 +190,6 @@ export const issueDetailPanelMessages = defineMessages({
     defaultMessage: "Custom fields could not be loaded.",
     id: "ppqLcxUWCQ",
     description: "Error when issue sheet columns fail to load on issue detail",
-  },
-  retryColumns: {
-    defaultMessage: "Retry",
-    id: "FtQgWtXBLP",
-    description: "Retry button when issue sheet columns fail to load",
   },
   collapseSidebar: {
     defaultMessage: "Collapse properties",

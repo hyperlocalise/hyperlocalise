@@ -109,7 +109,10 @@ describe("ContentEditorIntelligencePanel", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: /Finding context/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Finding context/i })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("switches to refresh once a lookup has run", async () => {

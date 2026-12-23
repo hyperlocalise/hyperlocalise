@@ -402,7 +402,7 @@ describe("TmEntryExplorer", () => {
 
     await user.click(screen.getByRole("button", { name: "Search source and target text" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Search source and target text" }),
+      screen.getByRole("searchbox", { name: "Search source and target text" }),
       "invoice",
     );
 
@@ -655,6 +655,41 @@ describe("TmEntryExplorer", () => {
         { filters: { reviewStatus: "pending", targetLocale: "vi-VN" }, limit: 2000 },
       ]);
     }
+  });
+
+  it("shows a real count while it approves every matching entry in batches", async () => {
+    const user = userEvent.setup();
+    navigation.search = "reviewStatus=pending";
+    apiMocks.listEntries.mockResolvedValue(
+      jsonResponse(
+        createPage([createEntry({ reviewStatus: "pending" })], {
+          total: 5000,
+          nextCursor: "cursor-2",
+          pagination: { limit: 50, returned: 1, hasMore: true },
+        }),
+      ),
+    );
+    let finishSecondBatch: (value: unknown) => void = () => undefined;
+    apiMocks.bulkReview
+      .mockResolvedValueOnce({ bulkReview: { updated: 2000, hasMore: true } })
+      .mockReturnValueOnce(new Promise((resolve) => (finishSecondBatch = resolve)));
+
+    renderExplorer({ canReview: true });
+    await screen.findByText("Checkout");
+    await user.click(screen.getAllByRole("checkbox", { name: "Select all visible entries" })[0]!);
+    await user.click(screen.getByRole("button", { name: "Select all 5,000 matching entries" }));
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+
+    expect(await screen.findByText("2,000 of 5,000")).toBeInTheDocument();
+    // The selection is locked, so the bar with the count and Stop cannot go away.
+    expect(screen.getByRole("button", { name: "Clear selection" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Stop" }));
+    expect(screen.getByRole("button", { name: "Stopping…" })).toBeDisabled();
+    finishSecondBatch({ bulkReview: { updated: 2000, hasMore: true } });
+
+    await waitFor(() => expect(screen.queryByText("Approving entries")).not.toBeInTheDocument());
+    // Stopped after the batch that was running, so the third is never sent.
+    expect(apiMocks.bulkReview).toHaveBeenCalledTimes(2);
   });
 
   it("rejects every matching entry with filters, not entry IDs", async () => {

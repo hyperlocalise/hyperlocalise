@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Text, Title } from "@/components/ui/typography";
+import { PageHeader } from "@/components/ui/page-header";
 import { Rows } from "@/components/ui/layout/rows";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { getAppLocale } from "@/lib/app-i18n/server-locale";
@@ -20,7 +20,7 @@ import { AccountProfileForm } from "./account-profile-form";
 import { NotificationPreferencesSection } from "./notification-preferences-section";
 import { PreferencesForm } from "./preferences-form";
 import { SampleWorkspaceSection } from "./sample-workspace-section";
-import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
+import { SettingsPageBody } from "./settings-page-chrome";
 import { WorkspaceSettingsForm } from "./workspace-settings-form";
 
 type GeneralSettingsPageProps = {
@@ -74,22 +74,19 @@ export async function AccountSettingsPageContent({
   return (
     <SettingsPageBody width="form" data-testid="page-settings-account">
       <Rows spacing="4u">
-        <Rows tagName="header" spacing="1u">
-          <Title tagName="h1" typographyRole="page-title" tone="content">
-            {intl.formatMessage({
-              defaultMessage: "Account",
-              id: "LRlVY40lAz",
-              description: "Account settings page heading",
-            })}
-          </Title>
-          <Text size="small" tone="subtle">
-            {intl.formatMessage({
-              defaultMessage: "Manage your profile and account notifications.",
-              id: "j71kJkkovr",
-              description: "Account settings page description",
-            })}
-          </Text>
-        </Rows>
+        <PageHeader
+          titleVisibility="visible"
+          title={intl.formatMessage({
+            defaultMessage: "Account",
+            id: "LRlVY40lAz",
+            description: "Account settings page heading",
+          })}
+          description={intl.formatMessage({
+            defaultMessage: "Manage your profile and account notifications.",
+            id: "j71kJkkovr",
+            description: "Account settings page description",
+          })}
+        />
         <AccountProfileForm email={userEmail} firstName={firstName} lastName={lastName} />
         <NotificationPreferencesSection organizationSlug={organizationSlug} />
       </Rows>
@@ -103,7 +100,8 @@ export async function PreferencesSettingsPageContent() {
   return (
     <SettingsPageBody width="settings" data-testid="page-settings-preferences">
       <Rows spacing="3u">
-        <SettingsPageHeader
+        <PageHeader
+          titleVisibility="visible"
           title={intl.formatMessage({
             defaultMessage: "Preferences",
             id: "7Mts/cDWel",
@@ -114,7 +112,6 @@ export async function PreferencesSettingsPageContent() {
             id: "hg4fwzhDy5",
             description: "Short introduction on the preferences settings page",
           })}
-          visible
         />
         <PreferencesForm />
       </Rows>

@@ -1,0 +1,8 @@
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "testgrowth",
+    srcs = ["testgrowth.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/testgrowth",
+    visibility = ["//:__subpackages__"],
+)

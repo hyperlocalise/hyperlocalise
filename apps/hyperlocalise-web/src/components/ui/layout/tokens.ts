@@ -12,7 +12,18 @@
  */
 import type * as React from "react";
 
-/** Semantic containers supported by layout primitives; div remains the default. */
+import {
+  type TypographyAlignment,
+  type TypographyTone,
+  typographyAlignmentClassNames,
+  typographyToneClassNames,
+} from "@/components/ui/typography";
+
+/**
+ * Semantic containers supported by layout primitives; div remains the default. `span` is for
+ * layout inside a button, label or paragraph, where a div is not valid HTML, `li` for list items
+ * that lay out their own content, and `p` for a line of text with an icon beside it.
+ */
 export type LayoutTagName =
   | "div"
   | "main"
@@ -21,12 +32,49 @@ export type LayoutTagName =
   | "nav"
   | "aside"
   | "header"
-  | "footer";
+  | "footer"
+  | "li"
+  | "p"
+  | "span";
 
-export type LayoutProps = {
-  [Tag in LayoutTagName]: Omit<React.ComponentPropsWithRef<Tag>, "className" | "style"> &
-    (Tag extends "div" ? { tagName?: Tag } : { tagName: Tag });
-}[LayoutTagName];
+const textSizeClassNames = {
+  small: "text-sm",
+  xsmall: "text-xs",
+  xxsmall: "text-2xs",
+} as const;
+
+const textWeightClassNames = {
+  medium: "font-medium",
+  semibold: "font-semibold",
+} as const;
+
+/** Text styles that everything inside the container inherits. */
+export type LayoutTextProps = {
+  textSize?: keyof typeof textSizeClassNames;
+  textTone?: TypographyTone;
+  textWeight?: keyof typeof textWeightClassNames;
+  textAlign?: TypographyAlignment;
+};
+
+export function layoutTextClassNames({
+  textSize,
+  textTone,
+  textWeight,
+  textAlign,
+}: LayoutTextProps) {
+  return [
+    textSize && textSizeClassNames[textSize],
+    textTone && typographyToneClassNames[textTone],
+    textWeight && textWeightClassNames[textWeight],
+    textAlign && typographyAlignmentClassNames[textAlign],
+  ];
+}
+
+export type LayoutProps = LayoutTextProps &
+  {
+    [Tag in LayoutTagName]: Omit<React.ComponentPropsWithRef<Tag>, "className" | "style"> &
+      (Tag extends "div" ? { tagName?: Tag } : { tagName: Tag });
+  }[LayoutTagName];
 
 export type LayoutDivProps = Omit<React.ComponentProps<"div">, "className" | "style">;
 
@@ -37,11 +85,15 @@ export function withoutLayoutOverrides<T extends object>(props: T): T {
   const {
     className: _className,
     style: _style,
+    textSize: _textSize,
+    textTone: _textTone,
+    textWeight: _textWeight,
+    textAlign: _textAlign,
     ...rest
   } = props as T & {
     className?: unknown;
     style?: unknown;
-  };
+  } & LayoutTextProps;
   return rest as T;
 }
 

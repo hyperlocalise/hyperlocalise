@@ -19,6 +19,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -32,7 +35,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
@@ -52,6 +54,7 @@ import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { List, ListItem } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
+import { SearchField } from "@/components/ui/search-field";
 
 import { releaseReviewDialogMessages as messages } from "./release-review-dialog.messages";
 import {
@@ -360,56 +363,47 @@ export function ReleaseReviewDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="-mx-6 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-6">
-          {phase.kind === "published" ? (
-            <ReleaseReceiptView
-              receipt={phase.receipt}
-              cachePurge={phase.cachePurge}
-              alreadyPublished={phase.alreadyPublished}
-            />
-          ) : (
-            <>
-              <PublishStatus phase={phase} destination={destinationLabel} />
-              {reviewQuery.isPending ? (
-                <Box display="grid" spacing="1u" aria-busy="true">
-                  <Skeleton height={8} width="full" />
-                  <Skeleton height={24} width="full" />
-                  <Skeleton height={24} width="full" />
-                </Box>
-              ) : reviewQuery.isError ? (
-                <Alert announce="urgent" intent="destructive">
-                  <AlertTitle>
-                    <FormattedMessage {...messages.loadFailed} />
-                  </AlertTitle>
-                  <AlertDescription className="flex flex-col items-start gap-2">
-                    {reviewQuery.error.message}
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => void reviewQuery.refetch()}
-                    >
-                      <FormattedMessage {...messages.retry} />
-                    </Button>
-                  </AlertDescription>
-                </Alert>
-              ) : (
-                <ReviewBody
-                  review={reviewQuery.data}
-                  filters={filters}
-                  organizationSlug={organizationSlug}
-                  projectId={projectId}
-                  branchName={distribution.branchName}
-                  acknowledged={acknowledged}
-                  onAcknowledgedChange={(checked) =>
-                    setAcknowledgedPreviewId(checked ? reviewQuery.data.previewId : null)
-                  }
-                  onFiltersChange={onFiltersChange}
-                />
-              )}
-            </>
-          )}
-        </div>
+        <ScrollArea overscroll="contain" className="-mx-6 min-h-0 flex-1">
+          <Box display="flex" flexDirection="column" spacing="2u" paddingX="3u">
+            {phase.kind === "published" ? (
+              <ReleaseReceiptView
+                receipt={phase.receipt}
+                cachePurge={phase.cachePurge}
+                alreadyPublished={phase.alreadyPublished}
+              />
+            ) : (
+              <>
+                <PublishStatus phase={phase} destination={destinationLabel} />
+                {reviewQuery.isPending ? (
+                  <Box display="grid" spacing="1u" aria-busy="true">
+                    <Skeleton height={8} width="full" />
+                    <Skeleton height={24} width="full" />
+                    <Skeleton height={24} width="full" />
+                  </Box>
+                ) : reviewQuery.isError ? (
+                  <LoadError
+                    title={<FormattedMessage {...messages.loadFailed} />}
+                    description={reviewQuery.error.message}
+                    onRetry={() => void reviewQuery.refetch()}
+                  />
+                ) : (
+                  <ReviewBody
+                    review={reviewQuery.data}
+                    filters={filters}
+                    organizationSlug={organizationSlug}
+                    projectId={projectId}
+                    branchName={distribution.branchName}
+                    acknowledged={acknowledged}
+                    onAcknowledgedChange={(checked) =>
+                      setAcknowledgedPreviewId(checked ? reviewQuery.data.previewId : null)
+                    }
+                    onFiltersChange={onFiltersChange}
+                  />
+                )}
+              </>
+            )}
+          </Box>
+        </ScrollArea>
 
         <DialogFooter>
           {phase.kind === "published" ? (
@@ -428,20 +422,16 @@ export function ReleaseReviewDialog({
               ) : canPublish ? (
                 <Button
                   type="button"
+                  pending={busy}
+                  pendingLabel={<FormattedMessage {...messages.publishing} />}
                   disabled={!canSubmit}
-                  aria-busy={busy}
                   onClick={() => {
                     if (review) {
                       void publish(review);
                     }
                   }}
                 >
-                  {busy ? (
-                    <>
-                      <Spinner aria-hidden data-icon="inline-start" />
-                      <FormattedMessage {...messages.publishing} />
-                    </>
-                  ) : phase.kind === "failed" ? (
+                  {phase.kind === "failed" ? (
                     <FormattedMessage {...messages.publishAgain} />
                   ) : (
                     <FormattedMessage
@@ -607,8 +597,6 @@ function ReceiptRow({
           <Button
             size="icon-sm"
             variant="ghost"
-
-            nativeButton={false}
             aria-label={intl.formatMessage(messages.openExample)}
             render={<a href={href} target="_blank" rel="noreferrer" />}
           >
@@ -907,14 +895,13 @@ function ReviewBody({
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-        <Input
-          type="search"
+        <SearchField
           size="compact"
-          className="rounded-full sm:w-56"
+          width="small"
           value={filters.query}
-          aria-label={intl.formatMessage(messages.searchLabel)}
+          onValueChange={(query) => onFiltersChange({ ...filters, query })}
+          label={intl.formatMessage(messages.searchLabel)}
           placeholder={intl.formatMessage(messages.searchPlaceholder)}
-          onChange={(event) => onFiltersChange({ ...filters, query: event.target.value })}
         />
       </Row>
 
@@ -931,21 +918,25 @@ function ReviewBody({
       ) : null}
 
       {groups.length === 0 ? (
-        <div className="flex flex-col items-start gap-2 rounded-lg border border-dashed p-4">
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...messages.noMatches} />
-          </TypographyP>
+        <Empty size="compact" frame="dashed">
+          <EmptyHeader>
+            <EmptyDescription>
+              <FormattedMessage {...messages.noMatches} />
+            </EmptyDescription>
+          </EmptyHeader>
           {filters !== EMPTY_REVIEW_FILTERS ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => onFiltersChange(EMPTY_REVIEW_FILTERS)}
-            >
-              <FormattedMessage {...messages.clearFilters} />
-            </Button>
+            <EmptyContent>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => onFiltersChange(EMPTY_REVIEW_FILTERS)}
+              >
+                <FormattedMessage {...messages.clearFilters} />
+              </Button>
+            </EmptyContent>
           ) : null}
-        </div>
+        </Empty>
       ) : (
         groups.map((group) => (
           <Rows
@@ -1019,7 +1010,9 @@ function RowHeader({
       width="auto"
       minWidth="0"
     >
-      <span className="min-w-0 font-mono text-xs break-all">{keyName}</span>
+      <Text tagName="span" minWidth="0" font="mono" size="xsmall" breakBehavior="all">
+        {keyName}
+      </Text>
       <Badge variant="outline">{locale}</Badge>
       {children}
       {editorHref ? (
@@ -1027,7 +1020,6 @@ function RowHeader({
           size="icon-sm"
           variant="ghost"
           className="ms-auto"
-          nativeButton={false}
           aria-label={intl.formatMessage(messages.openInEditor, { key: keyName })}
           render={<Link href={editorHref} />}
         >
@@ -1052,7 +1044,7 @@ function ValueCell({ label, value }: { label: MessageDescriptor; value: string |
         // dir="auto" keeps right-to-left copy readable; pre-wrap shows the copy's own spaces.
         <span
           dir="auto"
-          className="rounded-md bg-muted/50 px-2 py-1 text-sm break-words whitespace-pre-wrap"
+          className="rounded-md bg-muted-faint px-2 py-1 text-sm break-words whitespace-pre-wrap"
         >
           {value}
         </span>

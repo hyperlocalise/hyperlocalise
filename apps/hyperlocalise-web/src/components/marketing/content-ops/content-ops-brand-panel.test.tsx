@@ -46,7 +46,7 @@ describe("ContentOpsBrandPanel", () => {
     });
 
     expect(
-      screen.getByText("Off-brand — too formal and jargon-heavy for DE checkout."),
+      screen.getByText("Off-brand: too formal and jargon-heavy for DE checkout."),
     ).toBeInTheDocument();
     expect(screen.getByText("Jetzt starten")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Replay" })).toBeInTheDocument();

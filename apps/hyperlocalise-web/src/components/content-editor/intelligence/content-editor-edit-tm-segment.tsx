@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { FloppyDiskIcon, PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
@@ -23,16 +24,6 @@ import type {
   ContentEditorTmSegmentRef,
   ContentEditorTranslationMemoryMatch,
 } from "@/components/content-editor/shared/types";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -43,6 +34,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -308,11 +302,13 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
             </DialogTitle>
           </DialogHeader>
           {loadError ? (
-            <p className="text-sm text-destructive">{loadError}</p>
+            <Text size="small" tone="critical">
+              {loadError}
+            </Text>
           ) : !segment ? (
-            <div className="flex justify-center py-8">
-              <Spinner className="size-5" />
-            </div>
+            <Box display="flex" alignX="center" paddingY="4u">
+              <Spinner size="lg" />
+            </Box>
           ) : (
             <DialogBody>
               <FieldGroup>
@@ -364,7 +360,11 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
                     onDelete={match.canDelete ? () => setPendingDelete(pickedRecord) : undefined}
                   />
                 ) : null}
-                {formError ? <p className="text-sm text-destructive">{formError}</p> : null}
+                {formError ? (
+                  <Text size="small" tone="critical">
+                    {formError}
+                  </Text>
+                ) : null}
               </FieldGroup>
             </DialogBody>
           )}
@@ -372,46 +372,40 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               <FormattedMessage {...contentEditorIntelligencePanelMessages.editTmSegmentCancel} />
             </Button>
-            <Button type="button" onClick={() => void handleSave()} disabled={!segment || isSaving}>
-              {isSaving ? (
-                <Spinner className="size-4" data-icon="inline-start" />
-              ) : (
-                <FloppyDiskIcon data-icon="inline-start" />
-              )}
+            <Button
+              type="button"
+              onClick={() => void handleSave()}
+              pending={isSaving}
+              disabled={!segment}
+            >
+              <FloppyDiskIcon data-icon="inline-start" />
               <FormattedMessage {...contentEditorIntelligencePanelMessages.editTmSegmentSave} />
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <AlertDialog
+      <ConfirmDialog
         open={pendingDelete !== null}
         onOpenChange={(open) => !open && setPendingDelete(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...contentEditorIntelligencePanelMessages.deleteTmLocaleTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage
-                {...contentEditorIntelligencePanelMessages.deleteTmLocaleDescription}
-                values={{
-                  locale: pendingDelete ? formatLocaleDisplayName(intl, pendingDelete.locale) : "",
-                }}
-              />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <FormattedMessage {...contentEditorIntelligencePanelMessages.editTmSegmentCancel} />
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={() => void handleDelete()} disabled={isDeleting}>
-              <TrashIcon data-icon="inline-start" />
-              <FormattedMessage {...contentEditorIntelligencePanelMessages.deleteTmLocaleConfirm} />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...contentEditorIntelligencePanelMessages.deleteTmLocaleTitle} />}
+        description={
+          <FormattedMessage
+            {...contentEditorIntelligencePanelMessages.deleteTmLocaleDescription}
+            values={{
+              locale: pendingDelete ? formatLocaleDisplayName(intl, pendingDelete.locale) : "",
+            }}
+          />
+        }
+        cancelLabel={
+          <FormattedMessage {...contentEditorIntelligencePanelMessages.editTmSegmentCancel} />
+        }
+        confirmLabel={
+          <FormattedMessage {...contentEditorIntelligencePanelMessages.deleteTmLocaleConfirm} />
+        }
+        icon={TrashIcon}
+        pending={isDeleting}
+        onConfirm={() => void handleDelete()}
+      />
     </>
   );
 });
@@ -431,7 +425,7 @@ function TmSegmentRecordField({
   const id = `tm-segment-${record.id}-${record.locale}`;
   return (
     <Field>
-      <div className="flex items-center justify-between gap-2">
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
         <FieldLabel htmlFor={id}>{formatLocaleDisplayName(intl, record.locale)}</FieldLabel>
         {onDelete ? (
           <Button
@@ -444,7 +438,7 @@ function TmSegmentRecordField({
             <TrashIcon className="size-4" />
           </Button>
         ) : null}
-      </div>
+      </Row>
       <Textarea
         id={id}
         value={value}

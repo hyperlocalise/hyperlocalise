@@ -12,6 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeaderTitle } from "@/components/ui/page-header";
+import { toastBulkResult } from "@/components/ui/bulk-result-toast";
+import { OperationProgress } from "@/components/ui/operation-progress";
+import { LoadError } from "@/components/ui/load-error";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
@@ -25,7 +30,6 @@ import {
   DownloadSimpleIcon,
   FunnelSimpleIcon,
   LockSimpleIcon,
-  MagnifyingGlassIcon,
   PlusIcon,
   TrashIcon,
   UploadSimpleIcon,
@@ -48,19 +52,9 @@ import {
   glossaryTermTypeValues,
   type GlossaryTermUsageStatus,
 } from "@/lib/glossary/glossary";
-import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
+import { useBulkRun } from "@/hooks/use-bulk-run";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import {
   Dialog,
   DialogContent,
@@ -97,7 +91,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
-import { Text, Title, TypographyH1 } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
+import { ExpandingSearchField } from "@/components/ui/search-field";
 import { readApiError } from "@/lib/api-error";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 import { apiClient } from "@/lib/api-client-instance";
@@ -119,7 +114,6 @@ import {
 import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "../../../_components/toolbar-tool";
 import { leadTermsForBulkStatus } from "./glossary-term-lead";
 import { GlossaryActivityFeed } from "./glossary-activity-feed";
-import { GlossaryLoadError } from "./glossary-load-error";
 import { GlossaryProjectsDialog } from "./glossary-projects-dialog";
 import { glossaryProjectsDialogMessages as projectsMessages } from "./glossary-projects-dialog.messages";
 import { GlossaryProposalsTab } from "./glossary-proposals-tab";
@@ -155,7 +149,7 @@ function TermStatusSkeleton({ compact = false }: { compact?: boolean }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-md border border-border/70 bg-muted/40 px-2",
+        "inline-flex items-center gap-1.5 rounded-md border border-border-faint bg-muted-faint px-2",
         compact ? "h-5" : "h-7 w-full",
       )}
       aria-hidden="true"
@@ -190,7 +184,7 @@ function ConceptListSkeleton() {
           <Skeleton height={9} width={32} />
         </Row>
         <Box overflow="hidden" borderRadius="medium" border="standard">
-          <div className="grid min-w-[760px] grid-cols-[1.4fr_2fr_1fr_1fr_1fr] gap-4 border-b border-border bg-muted/30 px-3 py-3">
+          <div className="grid min-w-[760px] grid-cols-[1.4fr_2fr_1fr_1fr_1fr] gap-4 border-b border-border bg-muted-faint px-3 py-3">
             {Array.from({ length: 5 }).map((_, index) => (
               <Skeleton key={index} height={3} width={20} maxWidth="full" />
             ))}
@@ -305,7 +299,7 @@ function TabLink({
 
 function ProjectChip({ project, orgSlug }: { project: GlossaryProjectRecord; orgSlug: string }) {
   const className =
-    "inline-flex h-7 items-center rounded-full border border-border bg-muted/30 px-2.5 text-xs font-medium hover:underline";
+    "inline-flex h-7 items-center rounded-full border border-border bg-muted-faint px-2.5 text-xs font-medium hover:underline";
   return project.externalUrl ? (
     <a href={project.externalUrl} target="_blank" rel="noreferrer" className={className}>
       {project.projectName}
@@ -332,7 +326,6 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   const store = useGlossaryDetailPageStore();
   const { client: goSvcClient } = useGoSvcClient();
   const glossaryHref = store.glossaryHref;
-  const [searchOpen, setSearchOpen] = useState(false);
 
   const activeTab = parseGlossaryDetailTab(useSearchParams().get("tab"));
 
@@ -353,9 +346,10 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     canManageGlossaries,
   });
 
+  const glossaryName = glossary?.name;
   useEffect(() => {
-    if (glossary) store.syncNameDraft(glossary.name);
-  }, [glossary?.name, store]);
+    if (glossaryName !== undefined) store.syncNameDraft(glossaryName);
+  }, [glossaryName, store]);
 
   const conceptsQuery = useQuery({
     queryKey: [
@@ -580,76 +574,78 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   const invalidateConcepts = () =>
     invalidateGlossaryContents(queryClient, organizationSlug, glossaryId);
 
-  const bulkDeleteConcepts = useMutation({
-    mutationFn: async (conceptIds: string[]) => {
-      const results = await mapWithConcurrency(conceptIds, BULK_ACTION_CONCURRENCY, (conceptId) =>
-        goSvcClient.glossary.concepts.delete(organizationSlug, glossaryId, conceptId).then(
-          () => true,
-          () => false,
-        ),
-      );
-      return {
-        deleted: results.filter(Boolean).length,
-        failed: results.filter((ok) => !ok).length,
-      };
-    },
-    onSuccess: async ({ deleted, failed }) => {
-      store.setBulkDeleteDialogOpen(false);
-      store.clearSelection();
-      await invalidateConcepts();
-      if (deleted > 0)
-        toast.success(intl.formatMessage(tableMessages.conceptsDeleted, { count: deleted }));
-      if (failed > 0) toast.error(intl.formatMessage(tableMessages.deleteFailed));
-    },
-    onError: () => toast.error(intl.formatMessage(tableMessages.deleteFailed)),
-  });
+  const bulkRun = useBulkRun<"delete" | "status">();
+  /** What the delete in progress covers, so the dialog's list and count hold still. */
+  const [deletingConcepts, setDeletingConcepts] = useState<readonly GlossaryConceptSummary[]>([]);
+  const [changingLocale, setChangingLocale] = useState("");
 
-  const bulkChangeStatus = useMutation({
-    mutationFn: async (input: {
-      locale: string;
-      status: GlossaryTermUsageStatus;
-      concepts: GlossaryConceptSummary[];
-    }) => {
-      const fields = glossaryTermFieldsForUsageStatus(input.status);
-      // Only each concept's lead term: alternatives keep their own statuses.
-      const { terms, skipped } = leadTermsForBulkStatus(input.concepts, input.locale);
-      const results = await mapWithConcurrency(terms, BULK_ACTION_CONCURRENCY, (term) =>
-        goSvcClient.glossary.terms
-          .update(organizationSlug, glossaryId, term.conceptId, term.termId, fields)
-          .then(
-            () => true,
-            () => false,
-          ),
-      );
-      return {
-        locale: input.locale,
-        skipped,
-        updated: results.filter(Boolean).length,
-        failed: results.filter((ok) => !ok).length,
-      };
-    },
-    onSuccess: async ({ locale, skipped, updated, failed }) => {
-      await invalidateConcepts();
-      const language = getLocaleLabel(locale);
-      if (updated === 0 && failed === 0) {
-        toast.info(intl.formatMessage(tableMessages.noTermsToChange, { language }));
-        return;
-      }
-      if (updated > 0)
-        toast.success(
-          intl.formatMessage(tableMessages.statusChanged, { count: updated, language }),
-          skipped > 0
-            ? {
-                description: intl.formatMessage(tableMessages.alternativeTermsKept, {
-                  count: skipped,
-                }),
-              }
-            : undefined,
-        );
-      if (failed > 0) toast.error(intl.formatMessage(tableMessages.changeStatusFailed));
-    },
-    onError: () => toast.error(intl.formatMessage(tableMessages.changeStatusFailed)),
-  });
+  const deleteConcepts = async (conceptsToDelete: readonly GlossaryConceptSummary[]) => {
+    setDeletingConcepts(conceptsToDelete);
+    const result = await bulkRun.run("delete", {
+      items: conceptsToDelete,
+      run: ([concept]) =>
+        goSvcClient.glossary.concepts.delete(organizationSlug, glossaryId, concept.id),
+      concurrency: BULK_ACTION_CONCURRENCY,
+    });
+    store.setBulkDeleteDialogOpen(false);
+    store.deselectConcepts(result.succeeded.map((concept) => concept.id));
+    await invalidateConcepts();
+    toastBulkResult(intl, result, {
+      success: (count) => intl.formatMessage(tableMessages.conceptsDeleted, { count }),
+      partial: (counts) => intl.formatMessage(tableMessages.partlyDeleted, counts),
+      failure: (count) => intl.formatMessage(tableMessages.deleteFailed, { count }),
+      stopped: (counts) => intl.formatMessage(tableMessages.deleteStopped, counts),
+      onRetry: (failed) => void deleteConcepts(failed),
+    });
+  };
+
+  const changeTermStatus = async (input: {
+    locale: string;
+    status: GlossaryTermUsageStatus;
+    terms: ReturnType<typeof leadTermsForBulkStatus>["terms"];
+    /** Alternative terms, which keep their own statuses. */
+    alternativesKept: number;
+  }) => {
+    const language = getLocaleLabel(input.locale);
+    if (input.terms.length === 0) {
+      toast.info(intl.formatMessage(tableMessages.noTermsToChange, { language }));
+      return;
+    }
+    const fields = glossaryTermFieldsForUsageStatus(input.status);
+    setChangingLocale(input.locale);
+    const result = await bulkRun.run("status", {
+      items: input.terms,
+      run: ([term]) =>
+        goSvcClient.glossary.terms.update(
+          organizationSlug,
+          glossaryId,
+          term.conceptId,
+          term.termId,
+          fields,
+        ),
+      concurrency: BULK_ACTION_CONCURRENCY,
+    });
+    // After a full run the selection stays, so the same concepts can get another change.
+    if (result.failed.length + result.skipped.length > 0) {
+      store.deselectConcepts(result.succeeded.map((term) => term.conceptId));
+    }
+    await invalidateConcepts();
+    toastBulkResult(intl, result, {
+      success: (count) => intl.formatMessage(tableMessages.statusChanged, { count, language }),
+      successDescription:
+        input.alternativesKept > 0
+          ? intl.formatMessage(tableMessages.alternativeTermsKept, {
+              count: input.alternativesKept,
+            })
+          : undefined,
+      partial: (counts) =>
+        intl.formatMessage(tableMessages.statusPartlyChanged, { ...counts, language }),
+      failure: (count) => intl.formatMessage(tableMessages.changeStatusFailed, { count, language }),
+      stopped: (counts) =>
+        intl.formatMessage(tableMessages.statusChangeStopped, { ...counts, language }),
+      onRetry: (failed) => void changeTermStatus({ ...input, terms: failed }),
+    });
+  };
 
   const saveGlossaryName = async () => {
     const name = store.trimmedNameDraft();
@@ -672,13 +668,12 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   if (glossaryQuery.isLoading) return <ConceptListSkeleton />;
   if (glossaryLoadFailed) {
     return (
-      <GlossaryLoadError
-        className="py-8"
-        title={messages.loadGlossaryFailed}
-        error={glossaryQuery.error}
+      <LoadError
+        title={<FormattedMessage {...messages.loadGlossaryFailed} />}
+        description={glossaryQuery.error?.message}
         // The concepts were read alongside the glossary and failed with it: read both again.
         onRetry={() => void Promise.all([glossaryQuery.refetch(), conceptsQuery.refetch()])}
-        isRetrying={glossaryQuery.isFetching}
+        retrying={glossaryQuery.isFetching}
       />
     );
   }
@@ -719,29 +714,45 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   ]
     .filter(Boolean)
     .join(" · ");
-  const searchLabel = intl.formatMessage(messages.searchConceptsLabel);
   const filterLabel =
     activeDropdownFilterCount > 0
       ? `${intl.formatMessage(messages.filtersButton)} (${activeDropdownFilterCount})`
       : intl.formatMessage(messages.filtersButton);
-  const searchVisible = searchOpen || store.conceptSearch !== "";
   const conceptIdsOnPage = concepts.map((concept) => concept.id);
   const selectedOnPage = conceptIdsOnPage.filter((id) => store.isConceptSelected(id));
   const selectedConcepts = concepts.filter((concept) => store.isConceptSelected(concept.id));
   const pageFrom = concepts.length > 0 ? store.conceptPageOffset * CONCEPT_PAGE_SIZE + 1 : 0;
   const pageTo = store.conceptPageOffset * CONCEPT_PAGE_SIZE + concepts.length;
-  const bulkBusy = bulkDeleteConcepts.isPending || bulkChangeStatus.isPending;
+  const isBulkDeleting = bulkRun.action === "delete";
+  const bulkProgress =
+    bulkRun.progress && bulkRun.progress.total > 1 ? (
+      <OperationProgress
+        label={
+          isBulkDeleting
+            ? intl.formatMessage(tableMessages.deleting)
+            : intl.formatMessage(tableMessages.changingStatus, {
+                language: getLocaleLabel(changingLocale),
+              })
+        }
+        {...bulkRun.progress}
+        onStop={bulkRun.stop}
+        isStopping={bulkRun.isStopping}
+      />
+    ) : null;
 
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-5" data-testid="page-glossary">
       <Rows tagName="section" spacing="1.5u">
-        <OrgNavLink
-          href={`/org/${organizationSlug}/glossaries`}
-          className="inline-flex w-fit items-center gap-1.5 rounded text-sm font-medium text-primary hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        <Button
+          variant="ghost"
+          size="sm"
+          width="content"
+          className="-ms-2"
+          render={<OrgNavLink href={`/org/${organizationSlug}/glossaries`} />}
         >
-          <ArrowLeftIcon className="size-3.5" />
+          <ArrowLeftIcon data-icon="inline-start" className="rtl:rotate-180" />
           <FormattedMessage {...messages.backToList} />
-        </OrgNavLink>
+        </Button>
         <Row
           spacing="2u"
           alignX="spaceBetween"
@@ -752,7 +763,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.5u">
             {canManage ? (
               <>
-                <TypographyH1 className="sr-only">{glossary.name}</TypographyH1>
+                <PageHeaderTitle visibility="shell">{glossary.name}</PageHeaderTitle>
                 <Textarea
                   value={store.nameDraft}
                   onChange={(event) => store.setNameDraft(event.currentTarget.value)}
@@ -776,20 +787,12 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   rows={1}
                   className={cn(
                     "font-heading min-h-0 shrink-0 resize-none overflow-hidden rounded-md border-transparent bg-transparent px-1 py-0 -ms-1 text-2xl font-bold tracking-tight text-balance text-foreground shadow-none md:text-2xl",
-                    "hover:bg-muted/40 focus-visible:border-transparent focus-visible:bg-muted/40 focus-visible:ring-0",
+                    "hover:bg-accent-muted focus-visible:border-transparent focus-visible:bg-accent-muted focus-visible:ring-0",
                   )}
                 />
               </>
             ) : (
-              <Title
-                tagName="h1"
-                typographyRole="page-title"
-                className="tracking-tight"
-                weight="bold"
-                wrapStyle="balance"
-              >
-                {glossary.name}
-              </Title>
+              <PageHeaderTitle visibility="visible">{glossary.name}</PageHeaderTitle>
             )}
             {glossary.description ? (
               <Text className="max-w-3xl" size="small" tone="subtle">
@@ -895,9 +898,15 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             </Button>
           ) : null}
         </Row>
-        <nav
+        <Box
+          tagName="nav"
           aria-label={intl.formatMessage(tableMessages.sectionNavLabel)}
-          className="flex items-center gap-5 overflow-x-auto border-b border-border text-sm"
+          display="flex"
+          alignY="center"
+          spacing="2.5u"
+          overflow="scrollX"
+          border="bottom"
+          textSize="small"
         >
           <TabLink
             href={store.tabHref("concepts")}
@@ -919,9 +928,21 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           <TabLink href={store.tabHref("settings")} active={activeTab === "settings"}>
             <FormattedMessage {...settingsMessages.tab} />
           </TabLink>
-        </nav>
+        </Box>
         {!canContribute ? (
-          <p className="flex items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2.5 text-sm text-muted-foreground">
+          <Box
+            tagName="p"
+            display="flex"
+            alignY="center"
+            spacing="1u"
+            borderRadius="medium"
+            border="standard"
+            background="muted"
+            paddingX="1.5u"
+            paddingY="1.25u"
+            textSize="small"
+            textTone="subtle"
+          >
             <LockSimpleIcon className="size-4 shrink-0" />
             <span>
               <Text tagName="span" weight="semibold" tone="content" size="inherit">
@@ -929,7 +950,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               </Text>{" "}
               <FormattedMessage {...tableMessages.viewOnlyDescription} />
             </span>
-          </p>
+          </Box>
         ) : null}
       </Rows>
 
@@ -986,44 +1007,17 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             />
             {conceptsRefreshing ? (
               <span role="status" aria-label={intl.formatMessage(messages.refreshingConcepts)}>
-                <Spinner className="size-3.5 text-muted-foreground" />
+                <Spinner size="sm" tone="subtle" />
               </span>
             ) : null}
             <div className="ms-auto flex items-center gap-1.5">
-              {searchVisible ? (
-                <Input
-                  type="search"
-                  autoFocus={searchOpen && store.conceptSearch === ""}
-                  value={store.conceptSearch}
-                  onChange={(event) => store.setConceptSearch(event.currentTarget.value)}
-                  onBlur={() => {
-                    if (store.conceptSearch === "") setSearchOpen(false);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape") {
-                      store.setConceptSearch("");
-                      setSearchOpen(false);
-                    }
-                  }}
-                  placeholder={intl.formatMessage(messages.searchConceptsPlaceholder)}
-                  aria-label={searchLabel}
-                  size="compact"
-                  className="w-56 rounded-full md:w-72"
-                />
-              ) : (
-                <ToolbarTool label={searchLabel}>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className={TOOLBAR_TOOL_CLASS}
-                    aria-label={searchLabel}
-                    onClick={() => setSearchOpen(true)}
-                  >
-                    <MagnifyingGlassIcon />
-                  </Button>
-                </ToolbarTool>
-              )}
+              <ExpandingSearchField
+                pageSearch
+                value={store.conceptSearch}
+                onValueChange={(value) => store.setConceptSearch(value)}
+                placeholder={intl.formatMessage(messages.searchConceptsPlaceholder)}
+                label={intl.formatMessage(messages.searchConceptsLabel)}
+              />
               <GlossaryLanguagesMenu
                 languages={targetLanguages}
                 visibleLocales={visibleTargetLocales}
@@ -1262,26 +1256,30 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             </DialogContent>
           </Dialog>
           {conceptsQuery.isError ? (
-            <GlossaryLoadError
-              title={messages.loadConceptsFailed}
-              error={conceptsQuery.error}
+            <LoadError
+              size="compact"
+              title={<FormattedMessage {...messages.loadConceptsFailed} />}
+              description={conceptsQuery.error?.message}
               onRetry={() => void conceptsQuery.refetch()}
-              isRetrying={conceptsQuery.isFetching}
+              retrying={conceptsQuery.isFetching}
             />
           ) : null}
           {store.selectedConceptCount > 0 ? (
             <GlossaryConceptBulkBar
               count={store.selectedConceptCount}
               languages={targetLanguages}
-              busy={bulkBusy}
+              busy={bulkRun.isRunning}
               canDelete={canManage}
               onClear={() => store.clearSelection()}
-              onChangeStatus={(locale, status) =>
-                bulkChangeStatus.mutate({ locale, status, concepts: selectedConcepts })
-              }
+              onChangeStatus={(locale, status) => {
+                // Only each concept's lead term: alternatives keep their own statuses.
+                const { terms, skipped } = leadTermsForBulkStatus(selectedConcepts, locale);
+                void changeTermStatus({ locale, status, terms, alternativesKept: skipped });
+              }}
               onDelete={() => store.setBulkDeleteDialogOpen(true)}
             />
           ) : null}
+          {store.bulkDeleteDialogOpen ? null : bulkProgress}
           <div
             className={cn(
               "transition-opacity",
@@ -1298,6 +1296,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               isSelected={(conceptId) => store.isConceptSelected(conceptId)}
               allSelected={concepts.length > 0 && selectedOnPage.length === concepts.length}
               someSelected={selectedOnPage.length > 0}
+              selectionLocked={bulkRun.isRunning}
               onToggleSelected={(conceptId) => store.toggleConceptSelected(conceptId)}
               onTogglePage={() => store.togglePageSelected(conceptIdsOnPage)}
               onOpen={(conceptId) => router.push(store.conceptHref(conceptId))}
@@ -1350,7 +1349,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                     total={conceptsQuery.data?.total ?? 0}
                   >
                     {conceptsQuery.data?.pagination.hasMore || store.conceptCursor ? (
-                      <span className="flex items-center gap-1">
+                      <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
                         <Button
                           type="button"
                           variant="ghost"
@@ -1370,7 +1369,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                           <CaretRightIcon data-icon="inline-start" />
                           <FormattedMessage {...messages.nextPage} />
                         </Button>
-                      </span>
+                      </Row>
                     ) : null}
                   </GlossaryConceptTableFooter>
                 )
@@ -1382,11 +1381,12 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
 
       <DeleteConceptsDialog
         open={store.bulkDeleteDialogOpen}
-        concepts={selectedConcepts}
+        concepts={isBulkDeleting ? deletingConcepts : selectedConcepts}
         glossaryName={glossary.name}
-        pending={bulkDeleteConcepts.isPending}
+        pending={isBulkDeleting}
+        progress={bulkProgress}
         onOpenChange={(open) => store.setBulkDeleteDialogOpen(open)}
-        onConfirm={() => bulkDeleteConcepts.mutate(selectedConcepts.map((concept) => concept.id))}
+        onConfirm={() => void deleteConcepts(selectedConcepts)}
       />
 
       <Dialog
@@ -1470,9 +1470,8 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             </Button>
             <Button
               type="button"
-              disabled={
-                exportGlossary.isPending || (store.exportScope === "filtered" && !canExportFiltered)
-              }
+              pending={exportGlossary.isPending}
+              disabled={store.exportScope === "filtered" && !canExportFiltered}
               onClick={() => {
                 if (store.exportScope === "complete") {
                   exportGlossary.mutate(store.buildCompleteExportInput());
@@ -1481,51 +1480,29 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                 }
               }}
             >
-              {exportGlossary.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <DownloadSimpleIcon data-icon="inline-start" />
-              )}
+              <DownloadSimpleIcon data-icon="inline-start" />
               <FormattedMessage {...messages.exportStart} />
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <AlertDialog
+      <ConfirmDialog
         open={store.deleteGlossaryDialogOpen}
         onOpenChange={(open) => {
-          if (!deleteGlossary.isPending) {
-            store.setDeleteGlossaryDialogOpen(open);
-          }
+          store.setDeleteGlossaryDialogOpen(open);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.confirmDeleteGlossaryTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {intl.formatMessage(messages.confirmDeleteGlossaryDescription, {
-                glossaryName: glossary.name,
-              })}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleteGlossary.isPending}>
-              <FormattedMessage {...messages.cancelEdit} />
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={deleteGlossary.isPending}
-              onClick={() => deleteGlossary.mutate()}
-            >
-              {deleteGlossary.isPending ? <Spinner /> : <TrashIcon />}
-              <FormattedMessage {...messages.deleteGlossary} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...messages.confirmDeleteGlossaryTitle} />}
+        description={intl.formatMessage(messages.confirmDeleteGlossaryDescription, {
+          glossaryName: glossary.name,
+        })}
+        cancelLabel={<FormattedMessage {...messages.cancelEdit} />}
+        confirmLabel={<FormattedMessage {...messages.deleteGlossary} />}
+        icon={TrashIcon}
+        destructive
+        pending={deleteGlossary.isPending}
+        onConfirm={() => deleteGlossary.mutate()}
+      />
     </main>
   );
 });

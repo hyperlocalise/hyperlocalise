@@ -17,6 +17,8 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
+import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
@@ -63,7 +65,7 @@ export const ContentEditorEditorImageSourceSection = observer(
 
     return (
       <section className="space-y-3">
-        <div className="space-y-1">
+        <Rows spacing="0.5u">
           {showKey ? (
             <ContentEditorSegmentKeyMeta segmentKey={segment.key} sourcePath={segment.sourcePath} />
           ) : null}
@@ -73,7 +75,7 @@ export const ContentEditorEditorImageSourceSection = observer(
               values={{ locale: segment.sourceLocale }}
             />
           </h3>
-        </div>
+        </Rows>
 
         {isImageMode(segment) || treatAsImage ? (
           <ContentEditorImagePreview
@@ -87,7 +89,7 @@ export const ContentEditorEditorImageSourceSection = observer(
           </p>
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {showTreatToggle ? (
             <Button
               type="button"
@@ -111,18 +113,15 @@ export const ContentEditorEditorImageSourceSection = observer(
               type="button"
               variant="outline"
               size="xs"
-              disabled={!canEdit || isBusy}
+              pending={isBusy}
+              disabled={!canEdit}
               onClick={onRegenerate}
             >
-              {isBusy ? (
-                <Spinner className="size-3" aria-hidden />
-              ) : (
-                <ArrowClockwiseIcon className="size-3" aria-hidden />
-              )}
+              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
               <FormattedMessage {...contentEditorEditorPanelMessages.regenerateImage} />
             </Button>
           ) : null}
-        </div>
+        </Row>
       </section>
     );
   },
@@ -182,7 +181,7 @@ export const ContentEditorEditorImageTargetSection = observer(
           />
         ) : isLoading ? (
           <div className="flex min-h-40 items-center justify-center border border-dashed border-border text-sm text-muted-foreground">
-            <Spinner className="size-5" />
+            <Spinner size="lg" />
           </div>
         ) : (
           <ContentEditorImagePreview
@@ -192,27 +191,24 @@ export const ContentEditorEditorImageTargetSection = observer(
           />
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {onRegenerate ? (
             <Button
               type="button"
               variant="outline"
               size="xs"
-              disabled={!canEdit || isBusy}
+              pending={isBusy}
+              disabled={!canEdit}
               onClick={onRegenerate}
             >
-              {isBusy ? (
-                <Spinner className="size-3" aria-hidden />
-              ) : (
-                <ArrowClockwiseIcon className="size-3" aria-hidden />
-              )}
+              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
               <FormattedMessage {...contentEditorEditorPanelMessages.regenerateImage} />
             </Button>
           ) : null}
 
           {onUpload ? (
             <label
-              className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded border border-input bg-background px-2.5 text-xs font-medium shadow-resting transition-colors hover:bg-accent hover:text-accent-foreground ${
+              className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded-sm border border-input bg-background px-2.5 text-xs font-medium shadow-resting transition-colors hover:bg-accent-muted hover:text-accent-foreground ${
                 !canEdit || isBusy ? "pointer-events-none opacity-50" : ""
               }`}
             >
@@ -233,7 +229,7 @@ export const ContentEditorEditorImageTargetSection = observer(
               />
             </label>
           ) : null}
-        </div>
+        </Row>
       </section>
     );
   },

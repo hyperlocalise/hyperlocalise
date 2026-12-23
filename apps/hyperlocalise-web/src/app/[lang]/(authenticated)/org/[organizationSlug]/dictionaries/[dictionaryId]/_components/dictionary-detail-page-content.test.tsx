@@ -310,6 +310,31 @@ describe("DictionaryDetailPageContent", () => {
     expect(result).toHaveTextContent("Line 3");
   });
 
+  it("keeps going when one part of an import fails and says what was saved", async () => {
+    const user = userEvent.setup();
+    apiMocks.getWords.mockResolvedValue({ words: [], total: 0 });
+    apiMocks.importWords.mockImplementation(async (args: { json: { locale: string } }) => {
+      if (args.json.locale === "en-US") throw new Error("The server is busy.");
+      return { import: { imported: 1, skipped: 0, duplicates: 0, invalid: 0, skippedLines: [] } };
+    });
+    renderDetailPage({ canWriteDictionaries: true });
+
+    await user.click(await screen.findByRole("button", { name: "Import" }));
+    const dialog = await screen.findByRole("dialog", { name: "Import words" });
+    await user.upload(
+      dialog.querySelector<HTMLInputElement>('input[type="file"]')!,
+      new File(["locale,word\nen-US,AuthKit\nfr-FR,Paiement\n"], "brand.csv", {
+        type: "text/csv",
+      }),
+    );
+    await user.click(await within(dialog).findByRole("button", { name: "Import words" }));
+
+    const alert = await within(dialog).findByRole("alert");
+    expect(alert).toHaveTextContent("1 word was added, then some failed.");
+    expect(alert).toHaveTextContent("Words already added are skipped.");
+    expect(apiMocks.importWords).toHaveBeenCalledTimes(2);
+  });
+
   it("searches the words of a large locale and deletes the selected ones with undo", async () => {
     const user = userEvent.setup();
     apiMocks.getDictionary.mockResolvedValue({

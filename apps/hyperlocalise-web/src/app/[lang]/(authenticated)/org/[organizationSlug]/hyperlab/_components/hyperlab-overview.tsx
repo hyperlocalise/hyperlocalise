@@ -136,6 +136,7 @@ OpenFeature.setProvider(
       <Rows spacing="3u">
         {experimentsQuery.isError || audiencesQuery.isError || flagsQuery.isError ? (
           <HyperlabLoadError
+            size="compact"
             error={experimentsQuery.error ?? audiencesQuery.error ?? flagsQuery.error}
             onRetry={() => {
               if (experimentsQuery.isError) {
@@ -170,12 +171,7 @@ OpenFeature.setProvider(
                   ) : (
                     <span />
                   )}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    nativeButton={false}
-                    render={<Link href={card.href} />}
-                  >
+                  <Button variant="outline" size="sm" render={<Link href={card.href} />}>
                     <FormattedMessage {...messages.openHomeCard} />
                   </Button>
                 </CardContent>

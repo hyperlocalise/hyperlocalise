@@ -17,8 +17,8 @@ import type { HyperlocaliseAgentRuntimeContext } from "@/lib/agent-runtime/conte
 import {
   hyperlocaliseAgentMaxOutputTokens,
   hyperlocaliseAgentStepLimit,
-  prepareConversationSkillStep,
 } from "@/lib/agent-runtime/loops/hyperlocalise-agent";
+import { prepareConversationSkillStep } from "@/lib/agent-runtime/loops/conversation-skill-step";
 import { buildConversationSkillInstructions } from "@/lib/agent-runtime/skills/compose-conversation-skill-instructions";
 import {
   buildConversationSkillPlan,

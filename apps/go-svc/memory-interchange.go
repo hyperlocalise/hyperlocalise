@@ -154,8 +154,8 @@ func (api *memoryAPI) importMemoryEntries(r *http.Request, actor memoryActor, m 
 	defer func() { _ = tx.Rollback(ctx) }()
 	var createdEntries []memoryEntryRecord
 	sourceExistsSkipped := 0
-	// An imported unit matches the entry with the same source and context: its x-context prop,
-	// stored in metadata.context, is part of the entry's context_key.
+	// A TMX unit matches the entry with its tuid, then the entry with the same source and context: its
+	// x-context prop, stored in metadata.context, is part of the entry's context_key.
 	applied, err := memoryimport.Import{
 		MemoryID: m.ID, BatchID: batchID, UserID: actor.userID, Options: importOptions,
 		Created: func(ctx context.Context, ids []string) error {
@@ -230,8 +230,7 @@ func parseMemoryImport(format, content string) ([]memoryinterchange.Candidate, [
 	candidates := make([]memoryinterchange.Candidate, 0, len(parsed))
 	for _, row := range parsed {
 		if format == memoryinterchange.FormatCSV {
-			// This path matches entries by source and context only, so a key that another entry
-			// already holds would break the insert.
+			// CSV rows sent in a request match entries by source and context only.
 			row.ExternalKey = nil
 		}
 		candidates = append(candidates, row)

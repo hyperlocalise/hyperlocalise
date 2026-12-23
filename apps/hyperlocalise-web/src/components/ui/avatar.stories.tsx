@@ -59,3 +59,42 @@ export const Overview: Story = {
     await expect(canvas.getByText("MC")).toHaveAttribute("data-slot", "avatar-fallback");
   },
 };
+
+const SIZES = ["2xs", "xs", "sm", "md", "default", "lg"] as const;
+
+/** The initials follow the size, and a person keeps one color. A project is a square. */
+export const SizesShapesAndColors: Story = {
+  render: () => (
+    <div className="flex flex-col gap-4 p-6">
+      <div className="flex items-center gap-4">
+        {SIZES.map((size) => (
+          <Avatar key={size} size={size}>
+            <AvatarFallback identity="user-linh">LT</AvatarFallback>
+          </Avatar>
+        ))}
+      </div>
+      <div className="flex items-center gap-4">
+        {(["xs", "default"] as const).map((size) => (
+          <Avatar key={size} size={size} shape="square">
+            <AvatarFallback tone="category2">W</AvatarFallback>
+          </Avatar>
+        ))}
+      </div>
+      {(["xs", "sm", "default", "lg"] as const).map((size) => (
+        <AvatarGroup key={size}>
+          <Avatar size={size}>
+            <AvatarFallback identity="user-linh">LT</AvatarFallback>
+          </Avatar>
+          <Avatar size={size}>
+            <AvatarFallback identity="user-sam">SK</AvatarFallback>
+          </Avatar>
+          <AvatarGroupCount>+3</AvatarGroupCount>
+        </AvatarGroup>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const [extraSmall] = canvas.getAllByText("+3");
+    await expect(extraSmall?.offsetWidth).toBe(20);
+  },
+};

@@ -23,6 +23,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Meter, type MeterTone } from "@/components/ui/meter";
+import { Text } from "@/components/ui/typography";
 import { createElement } from "react";
 
 const NEAR_LIMIT_RATIO = 0.9;
@@ -52,11 +54,11 @@ const STATE_TEXT_CLASS_NAME: Record<ContentEditorCharacterMeterState, string> = 
   over: "text-destructive",
 };
 
-const STATE_FILL_CLASS_NAME: Record<ContentEditorCharacterMeterState, string> = {
-  none: "bg-muted-foreground/30",
-  within: "bg-success-solid",
-  near: "bg-warning-solid",
-  over: "bg-destructive-solid",
+const STATE_TONE: Record<ContentEditorCharacterMeterState, MeterTone> = {
+  none: "neutral",
+  within: "positive",
+  near: "warning",
+  over: "critical",
 };
 
 const STATE_ICON = {
@@ -87,7 +89,7 @@ function CharacterMeterStatus({
     >
       {createElement(STATE_ICON[state], { className: "size-3.5 shrink-0", "aria-hidden": true })}
       {/* In a narrow cell the status gives way to the count, which says the same in numbers. */}
-      <span className="truncate">
+      <Text tagName="span" lineClamp={1} size="inherit">
         {state === "over" && maxLength != null ? (
           <FormattedMessage
             {...contentEditorTargetEditorMessages.characterMeterOverLimit}
@@ -100,7 +102,7 @@ function CharacterMeterStatus({
         ) : (
           <FormattedMessage {...contentEditorTargetEditorMessages.characterMeterNoLimit} />
         )}
-      </span>
+      </Text>
     </span>
   );
 }
@@ -109,31 +111,23 @@ function CharacterMeterBar({
   state,
   count,
   maxLength,
-  className,
+  size,
+  label,
 }: {
+  label: string;
   state: ContentEditorCharacterMeterState;
   count: number;
   maxLength: number;
-  className?: string;
+  size?: "small" | "medium";
 }) {
-  const percent = Math.min(100, Math.round((count / maxLength) * 100));
-
   return (
-    <div
-      role="meter"
-      aria-valuemin={0}
-      aria-valuemax={maxLength}
-      aria-valuenow={Math.min(count, maxLength)}
-      className={cn("h-1.5 overflow-hidden rounded-full bg-muted", className)}
-    >
-      <div
-        className={cn(
-          "h-full rounded-full transition-[width] duration-200 ease-out",
-          STATE_FILL_CLASS_NAME[state],
-        )}
-        style={{ width: `${percent}%` }}
-      />
-    </div>
+    <Meter
+      label={label}
+      size={size}
+      value={Math.min(count, maxLength)}
+      max={maxLength}
+      tone={STATE_TONE[state]}
+    />
   );
 }
 
@@ -141,12 +135,15 @@ export function ContentEditorCharacterMeter({
   count,
   maxLength,
   variant = "panel",
+  unit = true,
   className,
 }: {
   count: number;
   maxLength?: number | null;
   /** `inline` fits one line of a grid cell: the bar and the count, without the status. */
   variant?: "panel" | "compact" | "inline";
+  /** Turn off where the label beside it already says these are characters. */
+  unit?: boolean;
   className?: string;
 }) {
   const intl = useIntl();
@@ -160,7 +157,9 @@ export function ContentEditorCharacterMeter({
     : intl.formatMessage(contentEditorTargetEditorMessages.characterCountOnlyAria, { count });
   const countLabel = hasLimit ? (
     <FormattedMessage
-      {...contentEditorTargetEditorMessages.characterCount}
+      {...(unit
+        ? contentEditorTargetEditorMessages.characterCount
+        : contentEditorTargetEditorMessages.characterCountShort)}
       values={{ count, maxLength }}
     />
   ) : (
@@ -179,12 +178,15 @@ export function ContentEditorCharacterMeter({
         aria-label={ariaLabel}
       >
         {hasLimit ? (
-          <CharacterMeterBar
-            state={state}
-            count={count}
-            maxLength={maxLength}
-            className="h-1 w-10 shrink-0"
-          />
+          <span className="w-10 shrink-0">
+            <CharacterMeterBar
+              label={ariaLabel}
+              state={state}
+              count={count}
+              maxLength={maxLength}
+              size="small"
+            />
+          </span>
         ) : null}
         <span
           aria-hidden
@@ -208,12 +210,15 @@ export function ContentEditorCharacterMeter({
         aria-label={ariaLabel}
       >
         {hasLimit ? (
-          <CharacterMeterBar
-            state={state}
-            count={count}
-            maxLength={maxLength}
-            className="h-1 w-14 shrink-0"
-          />
+          <span className="w-14 shrink-0">
+            <CharacterMeterBar
+              label={ariaLabel}
+              state={state}
+              count={count}
+              maxLength={maxLength}
+              size="small"
+            />
+          </span>
         ) : null}
         <span
           className={cn(
@@ -236,7 +241,7 @@ export function ContentEditorCharacterMeter({
       aria-label={ariaLabel}
     >
       {hasLimit ? (
-        <CharacterMeterBar state={state} count={count} maxLength={maxLength} />
+        <CharacterMeterBar label={ariaLabel} state={state} count={count} maxLength={maxLength} />
       ) : (
         <div className="h-1.5 rounded-full border border-dashed border-border" />
       )}

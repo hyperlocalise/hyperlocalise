@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type SyntheticEvent } from "react";
 import Link from "next/link";
 import { ArrowSquareOutIcon, PlusIcon, ProhibitIcon } from "@phosphor-icons/react";
@@ -43,8 +44,10 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Text, TypographyP } from "@/components/ui/typography";
 
 import { HYPERLOCALISE_DOCS_ORIGIN } from "../../_components/overview/overview-developer-resource-urls";
 import {
@@ -129,6 +132,7 @@ export function HyperlabKeysSection({
   } else if (keys.length === 0) {
     body = (
       <HyperlabEmptyState
+        scene="memory"
         title={<FormattedMessage {...messages.emptyTitle} />}
         description={
           <FormattedMessage {...(canWrite ? messages.emptyDescription : messages.emptyReadOnly)} />
@@ -153,16 +157,18 @@ export function HyperlabKeysSection({
           <FormattedMessage key="used" {...messages.columnLastUsed} />,
           <FormattedMessage key="status" {...messages.columnStatus} />,
           <span key="actions" className="relative">
-            <span className="sr-only">
+            <VisuallyHidden>
               <FormattedMessage {...messages.columnActions} />
-            </span>
+            </VisuallyHidden>
           </span>,
         ]}
       >
         {keys.map((key) => (
           <HyperlabTableRow key={key.id}>
             <HyperlabTableCell>
-              <span className="font-medium break-words">{key.name}</span>
+              <Text tagName="span" weight="medium" breakBehavior="word" size="inherit">
+                {key.name}
+              </Text>
             </HyperlabTableCell>
             <HyperlabTableCell>
               <code className="font-mono text-xs text-muted-foreground">{key.keyPrefix}…</code>
@@ -197,32 +203,35 @@ export function HyperlabKeysSection({
   }
 
   return (
-    <section className="flex flex-col gap-3" data-testid="hyperlab-keys">
+    <Rows tagName="section" spacing="1.5u" data-testid="hyperlab-keys">
       <TypographyP size="small" tone="subtle">
         <FormattedMessage {...messages.intro} />
       </TypographyP>
       {/* A failed refresh keeps the list, so a revoke dialog stays open over it. */}
       {keys && keysQuery.isError ? (
-        <HyperlabLoadError error={keysQuery.error} onRetry={() => void keysQuery.refetch()} />
+        <HyperlabLoadError
+          size="compact"
+          error={keysQuery.error}
+          onRetry={() => void keysQuery.refetch()}
+        />
       ) : null}
       {body}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.copyNote} />
         </TypographyP>
-        <div className="flex flex-wrap gap-1">
+        <Row spacing="0.5u" wrap="wrap" constrainChildren={false} width="auto">
           <ViewHyperlabFlagsLink organizationSlug={organizationSlug} />
           <Button
             size="sm"
             variant="link"
-            nativeButton={false}
             render={<a href={HYPERLAB_KEY_GUIDE_URL} target="_blank" rel="noreferrer" />}
           >
             <FormattedMessage {...messages.guide} />
             <ArrowSquareOutIcon data-icon="inline-end" />
           </Button>
-        </div>
-      </div>
+        </Row>
+      </Row>
       {revoking ? (
         <RevokeHyperlabKeyDialog
           key={revoking.id}
@@ -231,7 +240,7 @@ export function HyperlabKeysSection({
           onClose={() => setRevoking(null)}
         />
       ) : null}
-    </section>
+    </Rows>
   );
 }
 
@@ -240,7 +249,6 @@ export function ViewHyperlabFlagsLink({ organizationSlug }: { organizationSlug: 
     <Button
       size="sm"
       variant="link"
-      nativeButton={false}
       render={<Link href={buildHyperlabPath(organizationSlug, "flags")} />}
     >
       <FormattedMessage {...messages.viewFlags} />
@@ -403,40 +411,34 @@ export function CreateHyperlabKeyDialog({
                 >
                   <FormattedMessage {...messages.cancel} />
                 </Button>
-                <Button type="submit" disabled={!name.trim() || createMutation.isPending}>
-                  {createMutation.isPending ? <Spinner data-icon="inline-start" /> : null}
-                  <FormattedMessage
-                    {...(createMutation.isPending ? messages.creating : messages.createSubmit)}
-                  />
+                <Button
+                  type="submit"
+                  pending={createMutation.isPending}
+                  pendingLabel={<FormattedMessage {...messages.creating} />}
+                  disabled={!name.trim()}
+                >
+                  <FormattedMessage {...messages.createSubmit} />
                 </Button>
               </DialogFooter>
             </form>
           )}
         </DialogContent>
       </Dialog>
-      <AlertDialog open={confirmingDismiss} onOpenChange={setConfirmingDismiss}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.dismissTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage
-                {...messages.dismissDescription}
-                values={{ name: revealed?.name ?? "" }}
-              />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <FormattedMessage {...messages.dismissStay} />
-            </AlertDialogCancel>
-            <Button type="button" variant="destructive" onClick={onClose}>
-              <FormattedMessage {...messages.dismissConfirm} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={confirmingDismiss}
+        onOpenChange={setConfirmingDismiss}
+        title={<FormattedMessage {...messages.dismissTitle} />}
+        description={
+          <FormattedMessage
+            {...messages.dismissDescription}
+            values={{ name: revealed?.name ?? "" }}
+          />
+        }
+        cancelLabel={<FormattedMessage {...messages.dismissStay} />}
+        confirmLabel={<FormattedMessage {...messages.dismissConfirm} />}
+        destructive
+        onConfirm={onClose}
+      />
     </>
   );
 }
@@ -515,17 +517,12 @@ export function RevokeHyperlabKeyDialog({
           <Button
             type="button"
             variant="destructive"
-            disabled={revokeMutation.isPending}
+            pending={revokeMutation.isPending}
+            pendingLabel={<FormattedMessage {...messages.revoking} />}
             onClick={() => revokeMutation.mutate()}
           >
-            {revokeMutation.isPending ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <ProhibitIcon data-icon="inline-start" />
-            )}
-            <FormattedMessage
-              {...(revokeMutation.isPending ? messages.revoking : messages.revokeConfirm)}
-            />
+            <ProhibitIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.revokeConfirm} />
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

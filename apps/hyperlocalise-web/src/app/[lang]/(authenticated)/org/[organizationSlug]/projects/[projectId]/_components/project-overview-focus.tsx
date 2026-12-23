@@ -20,7 +20,6 @@ import {
   CheckCircleIcon,
   DownloadSimpleIcon,
   FileTextIcon,
-  FolderSimpleIcon,
   GitBranchIcon,
   InfoIcon,
   LightningIcon,
@@ -32,21 +31,30 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty";
+import { EmptyScene } from "@/components/ui/empty-scene";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
+import { List } from "@/components/ui/list";
+import { Progress } from "@/components/ui/progress";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import type { ProjectSourceChanges } from "@/lib/go-svc/go-svc-project-api";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
+import { RelativeTime } from "@/components/ui/relative-time";
 
-import { formatRelativeTimestamp } from "../../../_components/workspace-files-shared";
-import {
-  getJobName,
-  getJobTargetLocaleIds,
-  type ApiJob,
-} from "../../../jobs/_components/jobs-page-view";
+import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
+import { getJobName, getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 import type { ProjectListRow } from "../../_components/project-list";
 
 import type {
@@ -55,7 +63,7 @@ import type {
   ProjectOverviewFocus,
   TmsStatus,
 } from "./project-overview-focus-model";
-import { jobLocales, jobSourceFiles } from "./project-overview-focus-model";
+import { jobLocales, jobSourceFiles, sourceFileName } from "./project-overview-focus-model";
 import { projectOverviewFocusMessages as messages } from "./project-overview-focus.messages";
 import { stripTrailingJobTimestamp } from "./project-overview-view-model";
 
@@ -80,6 +88,21 @@ function workAmount(work: { words: number; strings: number }, intl: IntlShape) {
 export function jobTitle(job: ApiJob, intl: IntlShape) {
   return stripTrailingJobTimestamp(getJobName(job, intl));
 }
+
+/** "2 new strings and 3 changed strings", leaving out a count of zero. */
+function changedStringsAmount(changes: ProjectSourceChanges, intl: IntlShape) {
+  return intl.formatList([
+    ...(changes.newStrings > 0
+      ? [intl.formatMessage(messages.newStringsCount, { count: changes.newStrings })]
+      : []),
+    ...(changes.changedStrings > 0
+      ? [intl.formatMessage(messages.changedStringsCount, { count: changes.changedStrings })]
+      : []),
+  ]);
+}
+
+/** The panel names this many files. */
+export const PROJECT_OVERVIEW_FILE_LIMIT = 4;
 
 const FOCUS_HEADING_ID = "project-overview-focus";
 
@@ -149,11 +172,10 @@ function StatusLine({
   tone,
   children,
 }: {
-  tone: "success" | "warning" | "destructive" | "muted";
+  tone: "success" | "warning" | "destructive";
   children: ReactNode;
 }) {
-  const Icon =
-    tone === "success" ? CheckCircleIcon : tone === "muted" ? InfoIcon : WarningCircleIcon;
+  const Icon = tone === "success" ? CheckCircleIcon : WarningCircleIcon;
   return (
     <Row spacing="1u" alignY="center">
       <Icon
@@ -162,7 +184,6 @@ function StatusLine({
           tone === "success" && "text-success",
           tone === "warning" && "text-warning",
           tone === "destructive" && "text-destructive",
-          tone === "muted" && "text-muted-foreground",
         )}
         aria-hidden
       />
@@ -301,21 +322,27 @@ export function AttentionList({
         );
         if (variant === "mobile") {
           return (
-            <li key={key} className="border-b border-border/50 last:border-b-0">
+            <li key={key} className="border-b border-border-faint last:border-b-0">
               <button
                 type="button"
                 onClick={() => onAction(attentionAction(item))}
-                className="flex w-full items-center gap-3 py-2.5 text-start outline-none focus-visible:bg-muted/50"
+                className="flex w-full items-center gap-3 py-2.5 text-start outline-none focus-visible:bg-accent-muted"
               >
                 {icon}
-                <span className="flex min-w-0 flex-1 flex-col">
+                <Box
+                  tagName="span"
+                  display="flex"
+                  minWidth="0"
+                  flexSize="grow"
+                  flexDirection="column"
+                >
                   <Text tagName="span" weight="medium" lineClamp={1}>
                     {copy.title}
                   </Text>
                   <Text tagName="span" size="xsmall" tone="subtle" lineClamp={1}>
                     {copy.subtitle} · {copy.action}
                   </Text>
-                </span>
+                </Box>
                 <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground" />
               </button>
             </li>
@@ -324,17 +351,17 @@ export function AttentionList({
         return (
           <li
             key={key}
-            className="flex items-center gap-3 border-b border-border/50 py-2.5 last:border-b-0"
+            className="flex items-center gap-3 border-b border-border-faint py-2.5 last:border-b-0"
           >
             {icon}
-            <span className="flex min-w-0 flex-1 flex-col">
+            <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
               <Text tagName="span" size="small" weight="medium" lineClamp={1}>
                 {copy.title}
               </Text>
               <Text tagName="span" size="xsmall" tone="subtle" lineClamp={1}>
                 {copy.subtitle}
               </Text>
-            </span>
+            </Box>
             <Button
               type="button"
               size="sm"
@@ -350,13 +377,16 @@ export function AttentionList({
   );
 }
 
-function FileChips({ files }: { files: readonly { name: string; count?: number }[] }) {
+/** `key` tells apart files of the same name in different folders. */
+export type FileChip = { key: string; name: string; count?: number };
+
+function FileChips({ files }: { files: readonly FileChip[] }) {
   if (files.length === 0) return null;
   return (
     <ul className="flex flex-wrap gap-2">
       {files.map((file) => (
         <li
-          key={file.name}
+          key={file.key}
           className="inline-flex max-w-60 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-sm text-foreground"
         >
           <FileTextIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
@@ -410,10 +440,12 @@ export type ProjectOverviewFocusPanelProps = {
   languageCount: number;
   editorHref: string | null;
   untranslatedHref: string | null;
+  /** The editor filtered to the strings the last sync or upload added or changed. */
+  changesHref: string | null;
   /** The editor filtered to strings awaiting approval. */
   reviewHref: string | null;
   /** Files that still have words to translate, from file progress. */
-  changedFiles: readonly { name: string; count?: number }[];
+  changedFiles: readonly FileChip[];
   agentProgress: JobProgressSummary | null;
   aiAccess: "allowed" | "denied" | "loading";
   selectingLanguages: boolean;
@@ -427,6 +459,96 @@ export type ProjectOverviewFocusPanelProps = {
   isRetryingSync: boolean;
   onReconnect: () => void;
 };
+
+/** The heading of a state with strings to translate; it names the branch when it is not the default. */
+function WorkHeading({
+  isDefaultBranch,
+  branch,
+  title,
+  linkHref,
+  linkLabel,
+}: Pick<ProjectOverviewFocusPanelProps, "isDefaultBranch" | "branch"> & {
+  title: ReactNode;
+  linkHref: string | null;
+  linkLabel: ReactNode;
+}) {
+  return (
+    <FocusHeading
+      icon={!isDefaultBranch ? <GitBranchIcon className="size-4" aria-hidden /> : null}
+      trailing={linkHref ? <TextLink href={linkHref}>{linkLabel}</TextLink> : null}
+    >
+      {!isDefaultBranch && branch ? (
+        <FormattedMessage {...messages.changesOnBranch} values={{ branch }} />
+      ) : (
+        title
+      )}
+    </FocusHeading>
+  );
+}
+
+/** Translate with the agent, or open the strings in the editor. */
+function WorkActions({
+  viewOnly,
+  aiAccess,
+  upgradeAction,
+  selectingLanguages,
+  languageCount,
+  onTranslateAll,
+  onChooseLanguages,
+  canTranslate,
+  canChooseLanguages,
+  openHref,
+  openLabel,
+}: Pick<
+  ProjectOverviewFocusPanelProps,
+  | "viewOnly"
+  | "aiAccess"
+  | "upgradeAction"
+  | "selectingLanguages"
+  | "languageCount"
+  | "onTranslateAll"
+  | "onChooseLanguages"
+> & {
+  /** False when every string has a translation already, so the agent has nothing to draft. */
+  canTranslate: boolean;
+  canChooseLanguages: boolean;
+  openHref: string | null;
+  openLabel: ReactNode;
+}) {
+  if (viewOnly) return null;
+  const agentOffered = canTranslate && aiAccess !== "denied";
+  return (
+    <ActionsRow>
+      {!agentOffered ? (
+        canTranslate ? (
+          upgradeAction
+        ) : null
+      ) : selectingLanguages ? (
+        <Button type="button" variant="outline" onClick={onTranslateAll}>
+          <LightningIcon data-icon="inline-start" />
+          <FormattedMessage {...messages.translateAllLanguages} values={{ count: languageCount }} />
+        </Button>
+      ) : (
+        <>
+          <Button type="button" onClick={onTranslateAll} disabled={aiAccess === "loading"}>
+            <LightningIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.translateChanges} />
+          </Button>
+          {canChooseLanguages ? (
+            <Button type="button" variant="outline" onClick={onChooseLanguages}>
+              <FormattedMessage {...messages.chooseLanguages} />
+            </Button>
+          ) : null}
+        </>
+      )}
+      {openHref ? (
+        <Button render={<Link href={openHref} />} variant={agentOffered ? "outline" : "default"}>
+          {openLabel}
+        </Button>
+      ) : null}
+    </ActionsRow>
+  );
+}
 
 export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps) {
   const intl = useIntl();
@@ -503,7 +625,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
                 languages: intl.formatMessage(messages.languagesCount, {
                   count: jobLocales(focus.jobs).length,
                 }),
-                when: started ? formatRelativeTimestamp(started, intl) : "—",
+                when: <RelativeTime value={started} />,
               }}
             />
           </Description>
@@ -525,33 +647,18 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
                 </Text>
               ) : null}
             </Row>
-            <div
-              role="progressbar"
+            <Progress
+              size="medium"
+              value={percent}
               aria-label={intl.formatMessage(messages.agentRunningTitle)}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={percent ?? undefined}
-              className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-            >
-              <div
-                className={cn(
-                  "h-full rounded-full bg-primary-solid transition-[width] duration-500 ease-out-quint",
-                  percent === null && "w-1/4 animate-pulse",
-                )}
-                style={percent !== null ? { width: `${percent}%` } : undefined}
-              />
-            </div>
+            />
           </Rows>
           <ActionsRow>
-            <Button nativeButton={false} render={<Link href={jobHref(focus.jobs[0]!)} />}>
+            <Button render={<Link href={jobHref(focus.jobs[0]!)} />}>
               <FormattedMessage {...messages.viewRunDetails} />
             </Button>
             {props.editorHref ? (
-              <Button
-                nativeButton={false}
-                render={<Link href={props.editorHref} />}
-                variant="outline"
-              >
+              <Button render={<Link href={props.editorHref} />} variant="outline">
                 <FormattedMessage {...messages.openEditor} />
               </Button>
             ) : null}
@@ -606,11 +713,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
               </Button>
             )}
             {props.editorHref ? (
-              <Button
-                nativeButton={false}
-                render={<Link href={props.editorHref} />}
-                variant="outline"
-              >
+              <Button render={<Link href={props.editorHref} />} variant="outline">
                 <FormattedMessage {...messages.openEditor} />
               </Button>
             ) : null}
@@ -619,32 +722,66 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
       );
     }
 
-    case "work-to-translate": {
-      const recentlySynced =
-        project.lastSyncedAt !== null &&
-        Date.now() - Date.parse(project.lastSyncedAt) < 24 * 60 * 60 * 1000;
-      const title =
-        !props.isDefaultBranch && props.branch
-          ? intl.formatMessage(messages.changesOnBranch, { branch: props.branch })
-          : intl.formatMessage(recentlySynced ? messages.sourceUpdatedTitle : messages.readyTitle);
+    case "source-updated": {
+      const { changes } = focus;
       const denied = props.aiAccess === "denied";
+      const untranslated = changes.locales.filter((row) => row.untranslatedStrings > 0);
       return (
         <FocusSection>
-          <FocusHeading
-            icon={!props.isDefaultBranch ? <GitBranchIcon className="size-4" aria-hidden /> : null}
-            trailing={
-              props.untranslatedHref ? (
-                <TextLink href={props.untranslatedHref}>
-                  <FormattedMessage {...messages.viewChanges} />
-                </TextLink>
-              ) : null
-            }
-          >
-            {title}
-          </FocusHeading>
+          <WorkHeading
+            {...props}
+            title={<FormattedMessage {...messages.sourceUpdatedTitle} />}
+            linkHref={props.changesHref}
+            linkLabel={<FormattedMessage {...messages.viewChanges} />}
+          />
           <Description>
             <FormattedMessage
-              {...(denied ? messages.workDescriptionNoAgent : messages.workDescription)}
+              {...(untranslated.length === 0
+                ? messages.sourceUpdatedDescriptionTranslated
+                : denied
+                  ? messages.sourceUpdatedDescriptionNoAgent
+                  : messages.sourceUpdatedDescription)}
+              values={{
+                strings: changedStringsAmount(changes, intl),
+                files:
+                  changes.files.length === 1
+                    ? sourceFileName(changes.files[0]!.sourcePath)
+                    : intl.formatMessage(messages.filesCount, { count: changes.files.length }),
+              }}
+            />
+          </Description>
+          <FileChips
+            files={changes.files.slice(0, PROJECT_OVERVIEW_FILE_LIMIT).map((file) => ({
+              key: file.sourcePath,
+              name: sourceFileName(file.sourcePath),
+              count: file.newStrings + file.changedStrings,
+            }))}
+          />
+          <WorkActions
+            {...props}
+            canTranslate={untranslated.length > 0}
+            canChooseLanguages={untranslated.length > 1}
+            openHref={props.changesHref}
+            openLabel={<FormattedMessage {...messages.openChangedStrings} />}
+          />
+        </FocusSection>
+      );
+    }
+
+    case "work-to-translate":
+      return (
+        <FocusSection>
+          <WorkHeading
+            {...props}
+            title={<FormattedMessage {...messages.readyTitle} />}
+            linkHref={props.untranslatedHref}
+            linkLabel={<FormattedMessage {...messages.viewStrings} />}
+          />
+          <Description>
+            <FormattedMessage
+              {...(props.aiAccess === "denied"
+                ? messages.workDescriptionNoAgent
+                : messages.workDescription)}
               values={{
                 words: workAmount(focus, intl),
                 languages: intl.formatMessage(messages.languagesCount, {
@@ -654,60 +791,15 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
             />
           </Description>
           <FileChips files={props.changedFiles} />
-          {props.viewOnly ? null : (
-            <ActionsRow>
-              {denied ? (
-                <>
-                  {props.upgradeAction}
-                  {props.untranslatedHref ? (
-                    <Button nativeButton={false} render={<Link href={props.untranslatedHref} />}>
-                      <FormattedMessage {...messages.openChangedStrings} />
-                    </Button>
-                  ) : null}
-                </>
-              ) : (
-                <>
-                  {props.selectingLanguages ? (
-                    <Button type="button" variant="outline" onClick={props.onTranslateAll}>
-                      <LightningIcon data-icon="inline-start" />
-                      <FormattedMessage
-                        {...messages.translateAllLanguages}
-                        values={{ count: props.languageCount }}
-                      />
-                    </Button>
-                  ) : (
-                    <>
-                      <Button
-                        type="button"
-                        onClick={props.onTranslateAll}
-                        disabled={props.aiAccess === "loading"}
-                      >
-                        <LightningIcon data-icon="inline-start" />
-                        <FormattedMessage {...messages.translateChanges} />
-                      </Button>
-                      {focus.locales.length > 1 ? (
-                        <Button type="button" variant="outline" onClick={props.onChooseLanguages}>
-                          <FormattedMessage {...messages.chooseLanguages} />
-                        </Button>
-                      ) : null}
-                    </>
-                  )}
-                  {props.untranslatedHref ? (
-                    <Button
-                      nativeButton={false}
-                      render={<Link href={props.untranslatedHref} />}
-                      variant="outline"
-                    >
-                      <FormattedMessage {...messages.openChangedStrings} />
-                    </Button>
-                  ) : null}
-                </>
-              )}
-            </ActionsRow>
-          )}
+          <WorkActions
+            {...props}
+            canTranslate
+            canChooseLanguages={focus.locales.length > 1}
+            openHref={props.untranslatedHref}
+            openLabel={<FormattedMessage {...messages.openUntranslatedStrings} />}
+          />
         </FocusSection>
       );
-    }
 
     case "ready-to-review":
       return (
@@ -737,7 +829,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
           {props.reviewHref ? (
             <ActionsRow>
               {props.canReview ? (
-                <Button nativeButton={false} render={<Link href={props.reviewHref} />}>
+                <Button render={<Link href={props.reviewHref} />}>
                   <FormattedMessage {...messages.reviewInEditor} />
                 </Button>
               ) : null}
@@ -753,27 +845,34 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
     case "caught-up":
       return (
         <FocusSection>
-          <FocusHeading icon={<CheckCircleIcon className="size-5 text-success" aria-hidden />}>
-            <FormattedMessage {...messages.allCaughtUp} />
-          </FocusHeading>
-          <Description>
-            <FormattedMessage
-              {...messages.allCaughtUpDescription}
-              values={{ count: props.languageCount, branch: props.branch ?? "—" }}
-            />
-          </Description>
-          <StatusLine tone="muted">
-            <FormattedMessage {...messages.noOpenIssues} />
-          </StatusLine>
-          <ActionsRow>
-            <Button type="button" onClick={props.onDownloadTranslations}>
-              <DownloadSimpleIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.downloadTranslations} />
-            </Button>
-            <Button nativeButton={false} render={<Link href={qaHref} />} variant="outline">
-              <FormattedMessage {...messages.viewQaResults} />
-            </Button>
-          </ActionsRow>
+          <Empty frame="dashed">
+            <EmptyHeader>
+              <EmptyScene scene="rest" />
+              <EmptyTitle tagName="h2" id={FOCUS_HEADING_ID}>
+                <FormattedMessage {...messages.allCaughtUp} />
+              </EmptyTitle>
+              <EmptyDescription>
+                <FormattedMessage
+                  {...messages.allCaughtUpDescription}
+                  values={{ count: props.languageCount, branch: props.branch ?? "—" }}
+                />
+              </EmptyDescription>
+              <EmptyDescription>
+                <FormattedMessage {...messages.noOpenIssues} />
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Row spacing="1u" wrap="wrap" align="center">
+                <Button type="button" onClick={props.onDownloadTranslations}>
+                  <DownloadSimpleIcon data-icon="inline-start" />
+                  <FormattedMessage {...messages.downloadTranslations} />
+                </Button>
+                <Button render={<Link href={qaHref} />} variant="outline">
+                  <FormattedMessage {...messages.viewQaResults} />
+                </Button>
+              </Row>
+            </EmptyContent>
+          </Empty>
         </FocusSection>
       );
 
@@ -808,9 +907,7 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
               <FormattedMessage
                 {...messages.tmsLastAttempt}
                 values={{
-                  when: project.lastSyncErrorAt
-                    ? formatRelativeTimestamp(project.lastSyncErrorAt, intl)
-                    : "—",
+                  when: <RelativeTime value={project.lastSyncErrorAt} />,
                   reason:
                     project.lastSyncErrorMessage ?? intl.formatMessage(messages.tmsNoResponse),
                 }}
@@ -823,10 +920,13 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
           )}
           <ActionsRow>
             {focus.status === "delayed" ? (
-              <Button type="button" onClick={props.onRetrySync} disabled={props.isRetryingSync}>
-                <FormattedMessage
-                  {...(props.isRetryingSync ? messages.retryingSync : messages.retrySync)}
-                />
+              <Button
+                type="button"
+                onClick={props.onRetrySync}
+                pending={props.isRetryingSync}
+                pendingLabel={<FormattedMessage {...messages.retryingSync} />}
+              >
+                <FormattedMessage {...messages.retrySync} />
               </Button>
             ) : focus.status === "disconnected" ? (
               <Button type="button" onClick={props.onReconnect}>
@@ -834,7 +934,6 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
               </Button>
             ) : project.externalProjectUrl ? (
               <Button
-                nativeButton={false}
                 render={<a href={project.externalProjectUrl} target="_blank" rel="noreferrer" />}
               >
                 <FormattedMessage {...messages.openInProvider} values={values} />
@@ -865,7 +964,15 @@ function SetupStep({
   action: ReactNode;
 }) {
   return (
-    <li className="flex items-center gap-4 border-b border-border/60 py-4">
+    <Box
+      tagName="li"
+      display="flex"
+      alignY="center"
+      spacing="2u"
+      border="bottom"
+      borderTone="faint"
+      paddingY="2u"
+    >
       <span
         className={cn(
           "inline-flex size-5 shrink-0 items-center justify-center [&_svg]:size-5",
@@ -875,30 +982,40 @@ function SetupStep({
       >
         {done ? <CheckCircleIcon /> : icon}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <Box
+        tagName="span"
+        display="flex"
+        minWidth="0"
+        flexSize="grow"
+        flexDirection="column"
+        spacing="0.25u"
+      >
         <Text tagName="span" size="small" weight="medium">
           {title}
         </Text>
         <Text tagName="span" size="small" tone="subtle">
           {description}
         </Text>
-      </span>
+      </Box>
       {action}
-    </li>
+    </Box>
   );
 }
 
 /** A project with nothing to show yet, for people who cannot set it up. */
 export function ProjectOverviewSetupViewOnly() {
   return (
-    <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-muted/30 px-6 py-12 text-center">
-      <Title tagName="h2" typographyRole="section-title">
-        <FormattedMessage {...messages.notSetUpTitle} />
-      </Title>
-      <TypographyP size="small" tone="subtle" wrapStyle="pretty">
-        <FormattedMessage {...messages.notSetUpDescription} />
-      </TypographyP>
-    </section>
+    <Empty frame="dashed">
+      <EmptyHeader>
+        <EmptyScene scene="files" />
+        <EmptyTitle tagName="h2">
+          <FormattedMessage {...messages.notSetUpTitle} />
+        </EmptyTitle>
+        <EmptyDescription>
+          <FormattedMessage {...messages.notSetUpDescription} />
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
   );
 }
 
@@ -923,27 +1040,29 @@ export function ProjectOverviewSetup({
 
   return (
     <Rows spacing="4u">
-      <section className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-muted/30 px-6 py-12 text-center">
-        <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primary-muted text-primary">
-          <FolderSimpleIcon className="size-5" weight="fill" aria-hidden />
-        </span>
-        <Title tagName="h2" typographyRole="section-title">
-          <FormattedMessage {...messages.addSourceFiles} />
-        </Title>
-        <TypographyP size="small" tone="subtle" wrapStyle="pretty">
-          <FormattedMessage {...messages.addSourceFilesDescription} values={{ source }} />
-        </TypographyP>
-        <Row spacing="1u" wrap="wrap" align="center">
-          <Button nativeButton={false} render={<Link href={filesHref} />}>
-            <UploadSimpleIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.uploadFiles} />
-          </Button>
-          <Button nativeButton={false} render={<Link href={settingsHref} />} variant="outline">
-            <GitBranchIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.connectRepository} />
-          </Button>
-        </Row>
-      </section>
+      <Empty frame="dashed">
+        <EmptyHeader>
+          <EmptyScene scene="files" />
+          <EmptyTitle tagName="h2">
+            <FormattedMessage {...messages.addSourceFiles} />
+          </EmptyTitle>
+          <EmptyDescription>
+            <FormattedMessage {...messages.addSourceFilesDescription} values={{ source }} />
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Row spacing="1u" wrap="wrap" align="center">
+            <Button render={<Link href={filesHref} />}>
+              <UploadSimpleIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.uploadFiles} />
+            </Button>
+            <Button render={<Link href={settingsHref} />} variant="outline">
+              <GitBranchIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.connectRepository} />
+            </Button>
+          </Row>
+        </EmptyContent>
+      </Empty>
 
       <Rows spacing="0.5u" tagName="section" aria-labelledby="project-overview-setup">
         <Row spacing="3u" align="spaceBetween" alignY="baseline">
@@ -954,7 +1073,7 @@ export function ProjectOverviewSetup({
             <FormattedMessage {...messages.setupProgress} values={{ done: complete, total: 3 }} />
           </Text>
         </Row>
-        <ol className="flex flex-col">
+        <List ordered spacing="0">
           <SetupStep
             done={steps[0]!}
             icon={<CheckCircleIcon />}
@@ -964,12 +1083,7 @@ export function ProjectOverviewSetup({
             }
             action={
               project.sourceLocaleLocked ? null : (
-                <Button
-                  nativeButton={false}
-                  render={<Link href={settingsHref} />}
-                  variant="outline"
-                  size="sm"
-                >
+                <Button render={<Link href={settingsHref} />} variant="outline" size="sm">
                   <FormattedMessage {...messages.change} />
                 </Button>
               )
@@ -981,12 +1095,7 @@ export function ProjectOverviewSetup({
             title={<FormattedMessage {...messages.setupTargetsTitle} />}
             description={<FormattedMessage {...messages.setupTargetsDescription} />}
             action={
-              <Button
-                nativeButton={false}
-                render={<Link href={settingsHref} />}
-                variant="outline"
-                size="sm"
-              >
+              <Button render={<Link href={settingsHref} />} variant="outline" size="sm">
                 <FormattedMessage {...messages.addLanguages} />
               </Button>
             }
@@ -997,17 +1106,12 @@ export function ProjectOverviewSetup({
             title={<FormattedMessage {...messages.setupImportTitle} />}
             description={<FormattedMessage {...messages.setupImportDescription} />}
             action={
-              <Button
-                nativeButton={false}
-                render={<Link href={filesHref} />}
-                variant="outline"
-                size="sm"
-              >
+              <Button render={<Link href={filesHref} />} variant="outline" size="sm">
                 <FormattedMessage {...messages.viewFiles} />
               </Button>
             }
           />
-        </ol>
+        </List>
       </Rows>
     </Rows>
   );

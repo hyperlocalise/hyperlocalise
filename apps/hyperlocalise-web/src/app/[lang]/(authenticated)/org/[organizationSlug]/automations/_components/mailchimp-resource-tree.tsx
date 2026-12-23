@@ -13,12 +13,17 @@
  * Version 2.0 or later.
  */
 import { useQuery } from "@tanstack/react-query";
+import { FormattedMessage, type MessageDescriptor } from "react-intl";
 import { useEffect, useState } from "react";
 import { CaretRightIcon, FileIcon, FolderIcon } from "@phosphor-icons/react";
 
+import { List, ListItem } from "@/components/ui/list";
+import { Rows } from "@/components/ui/layout/rows";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type {
@@ -27,6 +32,7 @@ import type {
   MailchimpLibraryUnsupportedItem,
 } from "@/lib/mailchimp/list-library";
 import { cn } from "@/lib/primitives/cn";
+import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
 
 export type MailchimpResourceKind = "campaign" | "template";
 
@@ -36,11 +42,22 @@ const TREE_ICON_CLASS = "size-4 shrink-0";
 
 const GROUPS: Array<{
   kind: MailchimpResourceKind;
-  label: string;
+  label: MessageDescriptor;
+  empty: MessageDescriptor;
   itemsKey: keyof Omit<MailchimpLibrary, "warnings" | "unsupportedTemplates">;
 }> = [
-  { kind: "campaign", label: "Campaigns", itemsKey: "campaigns" },
-  { kind: "template", label: "Templates", itemsKey: "templates" },
+  {
+    kind: "campaign",
+    label: connectorSettingsMessages.groupCampaigns,
+    empty: connectorSettingsMessages.noMailchimpCampaigns,
+    itemsKey: "campaigns",
+  },
+  {
+    kind: "template",
+    label: connectorSettingsMessages.groupTemplates,
+    empty: connectorSettingsMessages.noMailchimpTemplates,
+    itemsKey: "templates",
+  },
 ];
 
 export const MAILCHIMP_TREE_FIELDS: Record<
@@ -115,29 +132,40 @@ function MailchimpTreeGroup({
   const rowCount = items.length + (unsupportedItems?.length ?? 0);
 
   return (
-    <div className="py-1">
+    <Box paddingY="0.5u">
       <button
         type="button"
-        className="flex w-full items-center gap-2 px-2 py-1.5 text-left text-sm font-medium hover:bg-muted/50"
+        className="flex w-full items-center gap-2 px-2 py-1.5 text-start text-sm font-medium hover:bg-accent-muted"
         onClick={() => setOpen((value) => !value)}
         disabled={!connected}
       >
         <CaretRightIcon className={cn(TREE_ICON_CLASS, open ? "rotate-90" : "")} />
         <FolderIcon className={cn(TREE_ICON_CLASS, "text-muted-foreground")} />
-        <span>{group.label}</span>
-        <span className="text-muted-foreground">({rowCount})</span>
+        <Text tagName="span" size="inherit">
+          <FormattedMessage {...group.label} />
+        </Text>
+        <Text tagName="span" tone="subtle" size="inherit">
+          ({rowCount})
+        </Text>
       </button>
       {open ? (
-        <div className="ml-6 border-l pl-2">
+        <div className="ms-6 border-s ps-2">
           {visible.length === 0 && rowCount === 0 ? (
             <TypographyP size="small" tone="subtle" className="px-2 py-1">
-              No importable {group.label.toLowerCase()} found.
+              <FormattedMessage {...group.empty} />
             </TypographyP>
           ) : (
             visible.map((resource) => {
               const checked = selectedIds.includes(resource.id);
               return (
-                <div key={resource.id} className="flex items-center gap-2 px-2 py-1">
+                <Box
+                  key={resource.id}
+                  display="flex"
+                  alignY="center"
+                  spacing="1u"
+                  paddingX="1u"
+                  paddingY="0.5u"
+                >
                   <Checkbox
                     checked={checked}
                     disabled={disabled || !connected}
@@ -145,28 +173,39 @@ function MailchimpTreeGroup({
                     aria-label={resource.name}
                   />
                   <FileIcon className={cn(TREE_ICON_CLASS, "text-muted-foreground")} />
-                  <span className="min-w-0 truncate text-sm">{resource.name}</span>
-                </div>
+                  <Text tagName="span" minWidth="0" lineClamp={1} size="small">
+                    {resource.name}
+                  </Text>
+                </Box>
               );
             })
           )}
           {(unsupportedItems ?? []).map((resource) => (
-            <div
+            <Box
               key={resource.id}
-              className="flex items-start gap-2 px-2 py-1 text-muted-foreground"
+              display="flex"
+              alignY="start"
+              spacing="1u"
+              paddingX="1u"
+              paddingY="0.5u"
+              textTone="subtle"
               title={resource.reason}
             >
               <Checkbox checked={false} disabled aria-label={resource.name} />
               <FileIcon className={cn(TREE_ICON_CLASS, "opacity-50")} />
-              <span className="min-w-0 text-sm">
-                <span className="block truncate">{resource.name}</span>
-                <span className="block text-xs leading-snug">Drag-and-drop</span>
-              </span>
-            </div>
+              <Text tagName="span" minWidth="0" size="small">
+                <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                  {resource.name}
+                </Text>
+                <Text tagName="span" display="block" size="xsmall" lineHeight="snug">
+                  <FormattedMessage {...connectorSettingsMessages.dragAndDrop} />
+                </Text>
+              </Text>
+            </Box>
           ))}
         </div>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -214,7 +253,7 @@ export function MailchimpResourceTree({
   if (!connected) {
     return (
       <TypographyP size="small" tone="subtle">
-        Connect Mailchimp in Integrations before choosing content.
+        <FormattedMessage {...connectorSettingsMessages.connectMailchimpFirst} />
       </TypographyP>
     );
   }
@@ -226,7 +265,7 @@ export function MailchimpResourceTree({
   if (libraryQuery.isError || !libraryQuery.data) {
     return (
       <TypographyP size="small" tone="subtle">
-        Could not load Mailchimp content.
+        <FormattedMessage {...connectorSettingsMessages.mailchimpContentLoadError} />
       </TypographyP>
     );
   }
@@ -234,31 +273,33 @@ export function MailchimpResourceTree({
   const library = libraryQuery.data;
 
   return (
-    <div className="space-y-2">
-      <div className="max-h-72 overflow-y-auto rounded-lg border bg-canvas py-1">
-        {GROUPS.map((group) => (
-          <div key={group.kind} className="pl-4">
-            <MailchimpTreeGroup
-              group={group}
-              items={library[group.itemsKey]}
-              unsupportedItems={
-                group.kind === "template" ? library.unsupportedTemplates : undefined
-              }
-              connected={connected}
-              selectedIds={selection[group.kind]}
-              disabled={disabled}
-              onToggle={(id) => onToggle(group.kind, id)}
-            />
-          </div>
-        ))}
-      </div>
-      {library.warnings.length > 0 ? (
-        <ul className="space-y-1 text-xs text-muted-foreground">
-          {library.warnings.map((warning) => (
-            <li key={warning}>{warning}</li>
+    <Rows spacing="1u">
+      <ScrollArea className="max-h-72 rounded-lg border bg-canvas">
+        <Box paddingY="0.5u">
+          {GROUPS.map((group) => (
+            <Box key={group.kind} paddingStart="2u">
+              <MailchimpTreeGroup
+                group={group}
+                items={library[group.itemsKey]}
+                unsupportedItems={
+                  group.kind === "template" ? library.unsupportedTemplates : undefined
+                }
+                connected={connected}
+                selectedIds={selection[group.kind]}
+                disabled={disabled}
+                onToggle={(id) => onToggle(group.kind, id)}
+              />
+            </Box>
           ))}
-        </ul>
+        </Box>
+      </ScrollArea>
+      {library.warnings.length > 0 ? (
+        <List size="xsmall" tone="subtle" spacing="0.5u">
+          {library.warnings.map((warning) => (
+            <ListItem key={warning}>{warning}</ListItem>
+          ))}
+        </List>
       ) : null}
-    </div>
+    </Rows>
   );
 }

@@ -18,6 +18,7 @@ import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { BrandLogomark } from "@/components/brand/brand-logomark";
+import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
@@ -52,8 +53,9 @@ function StepProgress({ current, total, optional }: WorkspaceSetupProgress) {
   const intl = useIntl();
   return (
     <div className="flex items-center gap-3.5">
-      <div
-        className="flex gap-1.5"
+      <Row
+        spacing="0.75u"
+        width="auto"
         role="progressbar"
         aria-valuemin={1}
         aria-valuemax={total}
@@ -69,7 +71,7 @@ function StepProgress({ current, total, optional }: WorkspaceSetupProgress) {
             )}
           />
         ))}
-      </div>
+      </Row>
       <Text size="small" tone="subtle">
         <FormattedMessage
           {...(optional ? messages.stepOfOptional : messages.stepOf)}
@@ -134,9 +136,9 @@ export function WorkspaceSetupLayout({
   const intl = useIntl();
   return (
     <main className="flex min-h-svh gap-4 bg-background p-4 text-foreground">
-      <div className="flex min-w-0 grow basis-0 flex-col justify-between gap-10 pt-3 pr-2 pb-6 pl-2 sm:pr-10 sm:pl-8">
+      <div className="flex min-w-0 grow basis-0 flex-col justify-between gap-10 pt-3 pe-2 pb-6 ps-2 sm:pe-10 sm:ps-8">
         <header className="flex h-10 shrink-0 items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
+          <Row spacing="1.25u" alignY="center" width="auto">
             <BrandLogomark
               surface="light"
               width={24}
@@ -148,13 +150,13 @@ export function WorkspaceSetupLayout({
             <Text tagName="span" weight="bold">
               <FormattedMessage {...messages.brandName} />
             </Text>
-          </div>
+          </Row>
           {progress ? <StepProgress {...progress} /> : null}
         </header>
 
-        <div className="flex w-full max-w-[500px] flex-col gap-10 sm:pl-8">{children}</div>
+        <div className="flex w-full max-w-[500px] flex-col gap-10 sm:ps-8">{children}</div>
 
-        <footer className="flex items-center justify-between gap-4">
+        <Row tagName="footer" spacing="2u" alignX="spaceBetween" alignY="center">
           <Text size="small" tone="subtle">
             {signedInAs ? (
               <FormattedMessage {...messages.signedInAs} values={{ name: signedInAs }} />
@@ -172,7 +174,7 @@ export function WorkspaceSetupLayout({
               }}
             />
           </Text>
-        </footer>
+        </Row>
       </div>
 
       <div
@@ -195,7 +197,7 @@ export function WorkspaceSetupLayout({
           size="small"
           weight="medium"
           tone="inherit"
-          className="absolute top-7 left-8 text-white"
+          className="absolute top-7 start-8 text-white"
         >
           <FormattedMessage {...messages.sceneCaption} />
         </Text>

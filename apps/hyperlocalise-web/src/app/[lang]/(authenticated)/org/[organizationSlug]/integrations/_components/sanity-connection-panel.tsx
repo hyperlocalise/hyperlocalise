@@ -23,6 +23,11 @@ import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { List } from "@/components/ui/list";
+import { Rows } from "@/components/ui/layout/rows";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -326,10 +331,10 @@ export function SanityConnectionPanel({
           }}
         >
           {isOAuthConnected ? (
-            <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-4 text-sm">
-              <p className="font-medium text-foreground">
+            <div className="space-y-2 rounded-lg border border-border bg-muted-faint p-4 text-sm">
+              <Text weight="medium" tone="content" size="inherit">
                 <FormattedMessage {...sanityConnectionPanelMessages.oauthConnectedTitle} />
-              </p>
+              </Text>
               <p className="leading-6 text-muted-foreground">
                 <FormattedMessage {...sanityConnectionPanelMessages.oauthConnectedDescription} />
               </p>
@@ -337,10 +342,10 @@ export function SanityConnectionPanel({
           ) : null}
 
           {isApiTokenConnected ? (
-            <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-4 text-sm">
-              <p className="font-medium text-foreground">
+            <div className="space-y-2 rounded-lg border border-border bg-muted-faint p-4 text-sm">
+              <Text weight="medium" tone="content" size="inherit">
                 <FormattedMessage {...sanityConnectionPanelMessages.apiTokenConnectedTitle} />
-              </p>
+              </Text>
               <p className="leading-6 text-muted-foreground">
                 {intl.formatMessage(sanityConnectionPanelMessages.tokenSuffix, {
                   suffix: apiKeyLast4 ?? "",
@@ -354,25 +359,25 @@ export function SanityConnectionPanel({
 
           {showConnectedDetails ? (
             <>
-              <p className="text-sm leading-6 text-muted-foreground">
+              <Text lineHeight="loose" size="small" tone="subtle">
                 <FormattedMessage {...sanityConnectionPanelMessages.connectedDescription} />
-              </p>
+              </Text>
               {projectsQuery.isPending ? <Skeleton height={4} width={32} /> : null}
               {projects.length > 0 ? (
-                <div className="space-y-1">
-                  <p className="text-xs font-medium text-foreground">
+                <Rows spacing="0.5u">
+                  <Text size="xsmall" weight="medium" tone="content">
                     <FormattedMessage {...sanityConnectionPanelMessages.projectsLabel} />
-                  </p>
-                  <ul className="space-y-0.5 text-sm text-foreground">
+                  </Text>
+                  <List size="small" tone="content" spacing="0.25u">
                     {projects.map((project) => (
                       <li key={project.id}>{project.displayName}</li>
                     ))}
-                  </ul>
-                </div>
+                  </List>
+                </Rows>
               ) : projectsQuery.isSuccess ? (
-                <p className="text-xs text-muted-foreground">
+                <Text size="xsmall" tone="subtle">
                   <FormattedMessage {...sanityConnectionPanelMessages.noProjects} />
-                </p>
+                </Text>
               ) : null}
             </>
           ) : null}
@@ -380,12 +385,12 @@ export function SanityConnectionPanel({
           {!showConnectedDetails || needsReauthorization || isApiTokenConnected ? (
             <>
               {needsReauthorization ? (
-                <p className="text-sm leading-6 text-muted-foreground">
+                <Text lineHeight="loose" size="small" tone="subtle">
                   <FormattedMessage
                     {...pipesConnectionPanelMessages.reconnectHint}
                     values={{ providerName }}
                   />
-                </p>
+                </Text>
               ) : null}
 
               {showAuthMethodSelect ? (
@@ -427,23 +432,23 @@ export function SanityConnectionPanel({
 
               {isOAuthMode && oauthSupported && !isOAuthConnected ? (
                 <>
-                  <p className="text-sm leading-6 text-muted-foreground">
+                  <Text lineHeight="loose" size="small" tone="subtle">
                     <FormattedMessage {...sanityConnectionPanelMessages.oauthConnectIntro} />
-                  </p>
+                  </Text>
                   {userCanManage ? (
                     <Button
                       type="button"
                       onClick={() => oauthConnect.mutate()}
-                      disabled={oauthConnect.isPending || !pipesConnectable}
-                      width="content"
-                    >
-                      {oauthConnect.isPending ? (
+                      pending={oauthConnect.isPending}
+                      pendingLabel={
                         <FormattedMessage
                           {...sanityConnectionPanelMessages.oauthConnectingButton}
                         />
-                      ) : (
-                        <FormattedMessage {...sanityConnectionPanelMessages.oauthConnectButton} />
-                      )}
+                      }
+                      disabled={!pipesConnectable}
+                      width="content"
+                    >
+                      <FormattedMessage {...sanityConnectionPanelMessages.oauthConnectButton} />
                       <ArrowUpRightIcon className="size-3.5" />
                     </Button>
                   ) : null}
@@ -453,15 +458,15 @@ export function SanityConnectionPanel({
               {isApiTokenMode && apiKeySupported ? (
                 <>
                   {!isApiTokenConnected ? (
-                    <p className="text-sm leading-6 text-muted-foreground">
+                    <Text lineHeight="loose" size="small" tone="subtle">
                       <FormattedMessage {...sanityConnectionPanelMessages.apiTokenConnectIntro} />
-                    </p>
+                    </Text>
                   ) : null}
                   <Field className="gap-2">
                     <FieldLabel htmlFor={apiTokenFieldId}>
                       {intl.formatMessage(sanityConnectionPanelMessages.apiTokenLabel)}
                     </FieldLabel>
-                    <div className="relative">
+                    <Box position="relative">
                       <Input
                         id={apiTokenFieldId}
                         data-testid="sanity-api-token-input"
@@ -478,7 +483,7 @@ export function SanityConnectionPanel({
                         size="icon-xs"
                         onClick={() => setShowApiToken((current) => !current)}
                         disabled={!userCanManage || saveApiToken.isPending}
-                        className="absolute inset-y-0 right-2 my-auto"
+                        className="absolute inset-y-0 end-2 my-auto"
                         aria-label={intl.formatMessage(
                           showApiToken
                             ? sanityConnectionPanelMessages.hideApiTokenAriaLabel
@@ -491,7 +496,7 @@ export function SanityConnectionPanel({
                           <EyeIcon className="size-4" />
                         )}
                       </Button>
-                    </div>
+                    </Box>
                     <FieldDescription>
                       <FormattedMessage
                         {...(isApiTokenConnected
@@ -505,19 +510,17 @@ export function SanityConnectionPanel({
             </>
           ) : null}
 
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <Row spacing="1u" alignY="center" alignX="spaceBetween" collapseBelow="small">
             {userCanManage && isConnected ? (
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => disconnect.mutate()}
-                disabled={disconnect.isPending || saveApiToken.isPending}
+                pending={disconnect.isPending}
+                pendingLabel={<FormattedMessage {...sanityConnectionPanelMessages.disconnecting} />}
+                disabled={saveApiToken.isPending}
               >
-                {disconnect.isPending ? (
-                  <FormattedMessage {...sanityConnectionPanelMessages.disconnecting} />
-                ) : (
-                  <FormattedMessage {...sanityConnectionPanelMessages.disconnect} />
-                )}
+                <FormattedMessage {...sanityConnectionPanelMessages.disconnect} />
               </Button>
             ) : (
               <div />
@@ -533,17 +536,20 @@ export function SanityConnectionPanel({
                 </Button>
               ) : null}
               {userCanManage && isApiTokenMode && apiKeySupported ? (
-                <Button type="submit" disabled={!canSaveApiToken}>
-                  <FloppyDiskIcon />
-                  {saveApiToken.isPending ? (
+                <Button
+                  type="submit"
+                  pending={saveApiToken.isPending}
+                  pendingLabel={
                     <FormattedMessage {...sanityConnectionPanelMessages.savingApiToken} />
-                  ) : (
-                    <FormattedMessage {...sanityConnectionPanelMessages.saveApiToken} />
-                  )}
+                  }
+                  disabled={!canSaveApiToken}
+                >
+                  <FloppyDiskIcon data-icon="inline-start" />
+                  <FormattedMessage {...sanityConnectionPanelMessages.saveApiToken} />
                 </Button>
               ) : null}
             </div>
-          </div>
+          </Row>
         </form>
       )}
     </CollapsibleIntegrationRow>

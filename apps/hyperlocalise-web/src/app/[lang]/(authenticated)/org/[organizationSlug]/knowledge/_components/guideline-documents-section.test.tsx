@@ -80,8 +80,9 @@ vi.mock("@/components/markdown-editor/markdown-editor", () => ({
   ),
 }));
 
-const { GuidelineDocumentsSection, guidelineDocumentsRefetchInterval, useGuidelineDocumentUpload } =
-  await import("./guideline-documents-section");
+const { GuidelineDocumentsSection } = await import("./guideline-documents-section");
+const { guidelineDocumentsRefetchInterval, useGuidelineDocumentUpload } =
+  await import("./guideline-documents");
 
 function guidelineDocument(overrides: Partial<GuidelineDocument> = {}): GuidelineDocument {
   const base = {

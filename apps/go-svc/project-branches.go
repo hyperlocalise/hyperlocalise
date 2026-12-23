@@ -280,6 +280,8 @@ func branchFailure(err error) error {
 		return projectFailure(http.StatusBadRequest, code, "Choose a different branch to merge into.")
 	case "cannot_merge_merged_branch":
 		return projectFailure(http.StatusConflict, code, "This branch is already merged.")
+	case "branch_busy":
+		return projectFailure(http.StatusConflict, code, "People are saving strings on these branches. Nothing was changed. Try again in a moment.")
 	case "has_child_branches":
 		return projectFailure(http.StatusConflict, code, "Merge or delete child branches first.")
 	default:

@@ -20,14 +20,41 @@ import {
   type TitleTypographyRole,
 } from "./typography";
 
-function Empty({ className, ...props }: React.ComponentProps<"div">) {
+const emptyVariants = cva(
+  "group/empty flex w-full min-w-0 flex-col items-center justify-center rounded-lg text-center text-balance",
+  {
+    variants: {
+      frame: {
+        none: "",
+        dashed: "border border-dashed",
+        outline: "border",
+      },
+      size: {
+        default: "flex-1 gap-4 p-12",
+        compact: "gap-3 px-4 py-6",
+      },
+    },
+    defaultVariants: { frame: "none", size: "default" },
+  },
+);
+
+type EmptyProps = React.ComponentProps<"div"> & {
+  /**
+   * The line around it. `dashed` marks the place where content will appear, `outline` closes off a
+   * message that isn't waiting for content. Leave it out when the parent already has a border.
+   * Defaults to `none`.
+   */
+  frame?: "none" | "dashed" | "outline";
+  /** `compact` fits panels, tables and dialogs. Defaults to `default`, for pages and sections. */
+  size?: "default" | "compact";
+};
+
+function Empty({ className, frame = "none", size = "default", ...props }: EmptyProps) {
   return (
     <div
       data-slot="empty"
-      className={cn(
-        "flex w-full min-w-0 flex-1 flex-col items-center justify-center gap-4 rounded-lg border-dashed p-12 text-center text-balance",
-        className,
-      )}
+      data-size={size}
+      className={cn(emptyVariants({ frame, size }), className)}
       {...props}
     />
   );
@@ -37,23 +64,33 @@ function EmptyHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="empty-header"
-      className={cn("flex max-w-sm flex-col items-center gap-2", className)}
+      className={cn(
+        "flex max-w-sm flex-col items-center gap-2 group-data-[size=compact]/empty:gap-1",
+        className,
+      )}
       {...props}
     />
   );
 }
 
 const emptyMediaVariants = cva(
-  "mb-2 flex shrink-0 items-center justify-center [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "mb-2 flex shrink-0 items-center justify-center group-data-[size=compact]/empty:mb-1 [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default: "bg-transparent",
-        icon: "flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground [&_svg:not([class*='size-'])]:size-6",
+        icon: "flex size-10 shrink-0 items-center justify-center rounded-lg [&_svg:not([class*='size-'])]:size-6 group-data-[size=compact]/empty:size-8 group-data-[size=compact]/empty:[&_svg:not([class*='size-'])]:size-5",
       },
+      tone: { neutral: "", primary: "", critical: "" },
     },
+    compoundVariants: [
+      { variant: "icon", tone: "neutral", className: "bg-muted text-foreground" },
+      { variant: "icon", tone: "primary", className: "bg-primary-muted text-primary" },
+      { variant: "icon", tone: "critical", className: "bg-destructive-muted text-destructive" },
+    ],
     defaultVariants: {
       variant: "default",
+      tone: "neutral",
     },
   },
 );
@@ -61,13 +98,14 @@ const emptyMediaVariants = cva(
 function EmptyMedia({
   className,
   variant = "default",
+  tone = "neutral",
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof emptyMediaVariants>) {
   return (
     <div
       data-slot="empty-icon"
       data-variant={variant}
-      className={cn(emptyMediaVariants({ variant, className }))}
+      className={cn(emptyMediaVariants({ variant, tone, className }))}
       {...props}
     />
   );
@@ -95,7 +133,7 @@ function EmptyTitle({
       data-typography-role={typographyRole}
       className={cn(
         titleTypographyRoleClassName(typographyRole),
-        "text-balance wrap-anywhere",
+        "text-balance wrap-anywhere group-data-[size=compact]/empty:text-sm group-data-[size=compact]/empty:font-medium",
         className,
       )}
       {...props}
@@ -121,7 +159,7 @@ function EmptyContent({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="empty-content"
       className={cn(
-        "flex w-full max-w-sm min-w-0 flex-col items-center gap-4 text-sm text-balance",
+        "flex w-full max-w-sm min-w-0 flex-col items-center gap-4 text-sm text-balance group-data-[size=compact]/empty:gap-3",
         className,
       )}
       {...props}

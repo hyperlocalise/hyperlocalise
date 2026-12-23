@@ -14,6 +14,7 @@
 
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
@@ -53,7 +54,57 @@ function renderRow(overrides: Partial<Parameters<typeof ContentEditorSideBySideR
   };
 }
 
+/** A row that opens when it asks to, as the list does. */
+function OpeningRow(props: Parameters<typeof ContentEditorSideBySideRow>[0]) {
+  const [isOpen, setIsOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setIsOpen(true)}>
+        Next string
+      </button>
+      <ContentEditorSideBySideRow {...props} isFocused={isOpen} onFocus={() => setIsOpen(true)} />
+    </>
+  );
+}
+
+function renderOpeningRow(density: "compact" | "comfortable") {
+  const { props, workspace, unmount } = renderRow({ isDirty: false, density });
+  unmount();
+  renderWithContentEditorProviders(
+    <ContentEditorWorkspaceContext.Provider value={workspace}>
+      <OpeningRow {...props} />
+    </ContentEditorWorkspaceContext.Provider>,
+  );
+  return props;
+}
+
 describe("ContentEditorSideBySideRow", () => {
+  it.each(["compact", "comfortable"] as const)(
+    "puts the caret in the input when the translation is clicked (%s)",
+    async (density) => {
+      const user = userEvent.setup();
+      const { segment } = renderOpeningRow(density);
+
+      await user.click(screen.getByRole("button", { name: segment.targetText }));
+
+      await waitFor(() =>
+        expect(screen.getByRole("textbox", { name: "Target translation" })).toHaveFocus(),
+      );
+    },
+  );
+
+  it("leaves the focus where it is when the row is opened another way", async () => {
+    const user = userEvent.setup();
+    renderOpeningRow("compact");
+
+    await user.click(screen.getByRole("button", { name: "Next string" }));
+    await screen.findByRole("textbox", { name: "Target translation" });
+    // The editor takes the focus on the next frame, if at all.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(screen.getByRole("button", { name: "Next string" })).toHaveFocus();
+  });
+
   it("shows no tick box outside Select mode", () => {
     renderRow({ isFocused: false });
 
@@ -433,6 +484,28 @@ describe("ContentEditorSideBySideRow", () => {
     const strip = screen.getByRole("group", { name: "Translation memory" });
     await user.click(within(strip).getByRole("button", { name: /^Use/ }));
     expect(onUseTmMatch).toHaveBeenCalledWith(match);
+  });
+
+  it("opens an Android plural row from the keyboard", async () => {
+    const user = userEvent.setup();
+    const onFocus = vi.fn();
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const base = state.segments!.find((item) => item.id === "seg-02")!;
+    const forms = ["one", "other"].map((category) => ({
+      ...base,
+      id: `files-${category}`,
+      targetText: `target ${category}`,
+      pluralBase: "files",
+      pluralCategory: category,
+    }));
+
+    renderRow({ segment: forms[1]!, pluralForms: forms, isFocused: false, onFocus });
+
+    const preview = screen.getByRole("button", { name: /target other/ });
+    preview.focus();
+    onFocus.mockClear();
+    await user.keyboard("{Enter}");
+    expect(onFocus).toHaveBeenCalledTimes(1);
   });
 
   it("says which plural forms a match fills", () => {
@@ -1127,15 +1200,21 @@ describe("ContentEditorSideBySideRow", () => {
     expect(screen.getByRole("button", { name: /Approve/i })).toBeEnabled();
   });
 
-  it.each([
-    { isApproving: true },
-    { isSavingDraft: true },
-    { isTargetLoading: true },
-    { isImageBusy: true },
-  ] as const)("disables approve during busy state %j", (busyState) => {
-    renderRow(busyState);
+  it.each([{ isSavingDraft: true }, { isTargetLoading: true }, { isImageBusy: true }] as const)(
+    "disables approve during busy state %j",
+    (busyState) => {
+      renderRow(busyState);
 
-    expect(screen.getByRole("button", { name: /Approve/i })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /Approve/i })).toBeDisabled();
+    },
+  );
+
+  it("marks approve busy while approving", () => {
+    renderRow({ isApproving: true });
+
+    const approve = screen.getByRole("button", { name: /Approve/i });
+    expect(approve).toHaveAttribute("aria-busy", "true");
+    expect(approve).toHaveAttribute("aria-disabled", "true");
   });
 
   it("locks the focused row from the target toolbar", async () => {

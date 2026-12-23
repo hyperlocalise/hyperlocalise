@@ -23,7 +23,7 @@ import { cn } from "@/lib/primitives/cn";
 export function GuidelinePassage({ text, className }: { text: string; className?: string }) {
   return (
     <figure
-      className={cn("border-l-2 border-border pl-3 text-xs text-muted-foreground", className)}
+      className={cn("border-s-2 border-border ps-3 text-xs text-muted-foreground", className)}
     >
       <figcaption className="font-medium">
         <FormattedMessage {...contentEditorGuidelineCheckMessages.passage} />

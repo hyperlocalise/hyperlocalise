@@ -18,6 +18,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { glossaryDetailPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-detail-page-content.messages";
 import { glossaryImportMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-import.messages";
 import { glossaryInterchangeHistoryMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/[glossaryId]/_components/glossary-interchange-history.messages";
+import { loadErrorMessages } from "@/components/ui/load-error.messages";
 
 import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
 import {
@@ -81,6 +82,11 @@ const REPLACED: GlossaryContent = {
 /** A row whose locale is not a language tag: the importer rejects it and names its concept. */
 const BAD_CONCEPT_ID = "bad-row-concept";
 const BAD_ROW = `${BAD_CONCEPT_ID},not a locale,inconnu`;
+
+/** A backup is a TBX file, whatever the import was. */
+function backupFilename(importFilename: string) {
+  return `glossary-backup-${importFilename.replace(/\.csv$/, ".tbx")}`;
+}
 
 function uniqueFilename(prefix: string) {
   return `${prefix}-${randomUUID().slice(0, 8)}.csv`;
@@ -249,7 +255,7 @@ describe("glossary import reports: HL-1397 reports, history and replace backups"
       expect(run.backupObjectKey).toContain(run.id);
 
       const backup = await downloadWith(page, downloadBackupButton(page));
-      expect(backup.filename).toBe(`glossary-backup-${filename}`);
+      expect(backup.filename).toBe(backupFilename(filename));
       const backupContent = await parseGlossaryTbx(page, backup.body);
       expect(termsById(backupContent)).toEqual({
         [glossaries.preReplaceConceptId]: [
@@ -411,7 +417,9 @@ describe("glossary import reports: HL-1397 reports, history and replace backups"
           .waitFor({ state: "visible", ...HISTORY_ERROR_WAIT });
         expect(historyFailure.failed()).toBeGreaterThanOrEqual(1);
         historyFailure.stopFailing();
-        await history.getByRole("button", { name: uiText(messages.retry), exact: true }).click();
+        await history
+          .getByRole("button", { name: uiText(loadErrorMessages.retry), exact: true })
+          .click();
         await historyRunCard(page, uiText(messages.importRunName, { filename }))
           .getByText(uiText(messages.completed), { exact: true })
           .waitFor({ state: "visible", ...UI_WAIT });
@@ -443,7 +451,7 @@ describe("glossary import reports: HL-1397 reports, history and replace backups"
 
         const backup = await downloadWith(page, downloadBackupButton(page));
         expect(downloads.count()).toBe(1);
-        expect(backup.filename).toBe(`glossary-backup-${filename}`);
+        expect(backup.filename).toBe(backupFilename(filename));
         expect(termsById(await parseGlossaryTbx(page, backup.body))).toEqual({
           [glossaries.preReplaceConceptId]: [
             "en-US=Prereplace zorblax",

@@ -19,6 +19,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
 import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { humanApprovalPanelMessages as messages } from "./human-approval-panel.messages";
 
@@ -63,16 +66,16 @@ export function HumanApprovalPanel({
 
   if (approvalQuery.isPending) {
     return (
-      <div className="p-6 text-sm text-muted-foreground">
+      <Box padding="3u" textSize="small" textTone="subtle">
         <FormattedMessage {...messages.loading} />
-      </div>
+      </Box>
     );
   }
   if (!approvalQuery.data || approvalQuery.isError) {
     return (
-      <div className="p-6 text-sm text-destructive">
+      <Box padding="3u" textSize="small" textTone="critical">
         <FormattedMessage {...messages.loadFailed} />
-      </div>
+      </Box>
     );
   }
 
@@ -80,7 +83,7 @@ export function HumanApprovalPanel({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-auto p-6">
       <p className="max-w-3xl whitespace-pre-wrap text-sm leading-6">{approval.prompt}</p>
-      <div className="grid gap-1 text-xs text-muted-foreground">
+      <Box display="grid" spacing="0.5u" textSize="xsmall" textTone="subtle">
         {approval.artifactReference ? (
           <span>
             <FormattedMessage
@@ -100,9 +103,9 @@ export function HumanApprovalPanel({
             values={{ value: formatTimestamp(approval.expiresAt, intl) }}
           />
         </span>
-      </div>
+      </Box>
       {approval.status === "pending" ? (
-        <div className="flex flex-wrap gap-2">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false}>
           <Button disabled={decision.isPending} onClick={() => decision.mutate("approved")}>
             <FormattedMessage {...messages.approve} />
           </Button>
@@ -120,11 +123,11 @@ export function HumanApprovalPanel({
           >
             <FormattedMessage {...messages.requestChanges} />
           </Button>
-        </div>
+        </Row>
       ) : (
-        <p className="text-sm font-medium">
+        <Text size="small" weight="medium">
           <FormattedMessage {...messages.decided} values={{ status: approval.status }} />
-        </p>
+        </Text>
       )}
     </div>
   );

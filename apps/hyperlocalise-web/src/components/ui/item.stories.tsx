@@ -14,7 +14,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
 import { Badge } from "./badge";
-import { Button, buttonVariants } from "./button";
+import { Button } from "./button";
 import {
   Item,
   ItemActions,
@@ -54,9 +54,9 @@ export const Overview: Story = {
         <Item variant="outline" size="sm">
           <ItemHeader>
             <ItemTitle>
-              <a className={buttonVariants({ variant: "link", size: "xs" })} href="#sync">
+              <Button variant="link" size="xs" render={<a href="#sync" />}>
                 Provider sync
-              </a>
+              </Button>
             </ItemTitle>
             <Button size="xs" variant="outline">
               Retry

@@ -21,7 +21,6 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import {
@@ -33,6 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TypographyP } from "@/components/ui/typography";
+import { SearchField } from "@/components/ui/search-field";
 
 import {
   hyperlabQueryKeys,
@@ -60,6 +60,7 @@ import { paginate } from "./releases-overview-model";
 import {
   ReleasesAccessDenied,
   ReleasesEmpty,
+  ReleasesFirstUse,
   ReleasesLoadError,
   ReleasesLoadingRows,
   ReleasesNoMatches,
@@ -112,7 +113,6 @@ export function HyperlabDisabled({
         <Button
           size="sm"
           variant="outline"
-          nativeButton={false}
           render={<Link href={buildHyperlabPath(organizationSlug)} />}
         >
           <FormattedMessage {...messages.learnMore} />
@@ -180,13 +180,12 @@ function WorkspaceResourceList<T extends { id: string }>({
   const items = listQuery.data;
   if (items.length === 0) {
     return (
-      <ReleasesEmpty
-        icon={icon}
+      <ReleasesFirstUse
         title={<FormattedMessage {...emptyTitle} />}
         description={<FormattedMessage {...emptyDescription} />}
         action={
           canCreate ? (
-            <Button size="sm" nativeButton={false} render={<Link href={hyperlabHref} />}>
+            <Button size="sm" render={<Link href={hyperlabHref} />}>
               <FormattedMessage {...messages.createInHyperlab} />
             </Button>
           ) : null
@@ -203,24 +202,19 @@ function WorkspaceResourceList<T extends { id: string }>({
   return (
     <Rows spacing="1.5u">
       <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
-        <Input
-          type="search"
-          className="sm:w-64"
+        <SearchField
+          pageSearch
+          width="medium"
           value={query}
-          aria-label={intl.formatMessage(searchLabel)}
+          label={intl.formatMessage(searchLabel)}
           placeholder={intl.formatMessage(searchLabel)}
-          onChange={(event) => {
-            setQuery(event.target.value);
+          onValueChange={(value) => {
+            setQuery(value);
             setPage(1);
           }}
         />
         {controls}
-        <Button
-          size="sm"
-          variant="outline"
-          nativeButton={false}
-          render={<Link href={hyperlabHref} />}
-        >
+        <Button size="sm" variant="outline" render={<Link href={hyperlabHref} />}>
           <FormattedMessage {...messages.openInHyperlab} />
         </Button>
       </Row>

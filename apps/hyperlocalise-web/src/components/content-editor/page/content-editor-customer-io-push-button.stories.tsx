@@ -102,7 +102,7 @@ export const DefaultsToOpenMessage: Story = {
     const dialogCanvas = within(dialog);
     await expect(
       dialogCanvas.getByText(
-        "Choose which mapped messages to update with approved translations. This only writes content — it never sends.",
+        "Choose which mapped messages to update with approved translations. This only writes content and never sends.",
       ),
     ).toBeVisible();
     await expect(dialogCanvas.getByText("Push policy")).toBeVisible();

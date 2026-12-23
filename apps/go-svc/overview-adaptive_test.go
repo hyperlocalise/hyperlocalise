@@ -202,6 +202,12 @@ func TestOverviewPersonal(t *testing.T) {
 		require.NoError(t, err)
 	}
 	comment(other, "1 minute")
+	// The agent's context does not answer the person's question, so the query still waits.
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into issue_sheet_comments (organization_id, project_id, issue_id, path, author_kind, body, created_at)
+        values ($1, $2, $3, $4, 'agent', 'Context', now() + interval '1 minute')`,
+		scope.OrganizationID, scope.ProjectID, waiting, uuid.NewString())
+	require.NoError(t, err)
 
 	personal := overviewGet[overviewPersonal](t, api, scope, "personal", "personal")
 	require.Equal(t, 1, personal.JobsCompleted.Count)

@@ -48,6 +48,9 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { Button } from "@/components/ui/button";
+import { List } from "@/components/ui/list";
+import { Text } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
 
 import {
   chatRepositorySelectionKey,
@@ -257,11 +260,11 @@ export function ReplyComposerView({
         ) : null}
         <PromptInput
           onSubmit={({ text, files }) => sendReply(text, files)}
-          className="overflow-hidden rounded-xl border border-border bg-muted/30 text-foreground shadow-resting [&_[data-slot=input-group]]:h-auto [&_[data-slot=input-group]]:rounded-xl [&_[data-slot=input-group]]:border-0 [&_[data-slot=input-group]]:bg-transparent"
+          className="overflow-hidden rounded-xl border border-border bg-muted-faint text-foreground shadow-resting [&_[data-slot=input-group]]:h-auto [&_[data-slot=input-group]]:rounded-xl [&_[data-slot=input-group]]:border-0 [&_[data-slot=input-group]]:bg-transparent"
         >
           <PromptInputBody>
             {attachments.files.length > 0 && (
-              <div className="px-3 pt-3">
+              <Box paddingX="1.5u" paddingTop="1.5u">
                 <Attachments variant="inline">
                   {attachments.files.map((file) => (
                     <Attachment
@@ -275,7 +278,7 @@ export function ReplyComposerView({
                     </Attachment>
                   ))}
                 </Attachments>
-              </div>
+              </Box>
             )}
             <PromptInputTextarea
               disabled={disabled}
@@ -298,7 +301,7 @@ export function ReplyComposerView({
           <PromptInputFooter className="min-h-10 flex-wrap gap-2 border-0 bg-transparent px-2 pb-2">
             <PromptInputTools className="gap-2 text-sm text-muted-foreground">
               <PromptInputButton
-                className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent/20 hover:text-foreground"
+                className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent-muted hover:text-foreground"
                 size="icon-sm"
                 aria-label={addAttachmentsLabel}
                 tooltip={addAttachmentsLabel}
@@ -342,21 +345,18 @@ export function ReplyComposerView({
                   size="sm"
                   variant="outline"
                   shape="pill"
-                  disabled={turnControls.isStopping}
+                  pending={turnControls.isStopping}
+                  pendingLabel={<FormattedMessage {...replyComposerMessages.stopping} />}
                   onClick={turnControls.onStop}
                 >
                   <StopIcon data-icon="inline-start" weight="fill" />
-                  {turnControls.isStopping ? (
-                    <FormattedMessage {...replyComposerMessages.stopping} />
-                  ) : (
-                    <FormattedMessage {...replyComposerMessages.stop} />
-                  )}
+                  <FormattedMessage {...replyComposerMessages.stop} />
                 </Button>
               ) : null}
               <PromptInputSubmit
                 size="sm"
                 disabled={(!replyText.trim() && attachments.files.length === 0) || disabled}
-                className="shrink-0 rounded-full bg-primary-solid text-primary-foreground hover:bg-primary-solid/90"
+                className="shrink-0 rounded-full bg-primary-solid text-primary-foreground hover:bg-primary-solid-hover"
                 aria-label={sendReplyLabel}
                 tooltip={{
                   content: sendReplyLabel,
@@ -395,20 +395,22 @@ function QueuedMessageList({
       <p className="px-1 text-xs font-medium text-muted-foreground">
         <FormattedMessage {...replyComposerMessages.queuedHeading} />
       </p>
-      <ol className="flex flex-col gap-1.5">
+      <List ordered spacing="0.75u">
         {messages.map((message) => (
           <li
             key={message.id}
             className="flex items-center gap-2 rounded-lg border border-dashed border-border px-3 py-1.5 text-sm text-muted-foreground"
           >
-            <span className="min-w-0 flex-1 truncate">{message.text}</span>
+            <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+              {message.text}
+            </Text>
             {message.fileCount > 0 ? (
-              <span className="shrink-0 text-xs">
+              <Text tagName="span" flexSize="fixed" size="xsmall">
                 <FormattedMessage
                   {...replyComposerMessages.queuedFiles}
                   values={{ count: message.fileCount }}
                 />
-              </span>
+              </Text>
             ) : null}
             <Button
               type="button"
@@ -432,7 +434,7 @@ function QueuedMessageList({
             </Button>
           </li>
         ))}
-      </ol>
+      </List>
     </section>
   );
 }

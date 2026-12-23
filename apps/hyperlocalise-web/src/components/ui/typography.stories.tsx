@@ -14,6 +14,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor } from "storybook/test";
 
 import { Box } from "./layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "./layout/rows";
 import {
   Text,
@@ -202,6 +203,36 @@ export const Wrappers: Story = {
       <TypographySmall>Small supporting text</TypographySmall>
       <TypographyMuted>Muted metadata and timestamps</TypographyMuted>
     </div>
+  ),
+};
+
+export const InARow: Story = {
+  render: () => (
+    <div className="w-64">
+      <Row spacing="1u" alignY="center">
+        <Text flexSize="grow" lineClamp={1} minWidth="0" size="small">
+          marketing-homepage-hero-headline.json
+        </Text>
+        <Text flexSize="fixed" numeric="tabular" size="xsmall" tone="subtle">
+          128 words
+        </Text>
+      </Row>
+    </div>
+  ),
+};
+
+export const LineHeight: Story = {
+  render: () => (
+    <Box maxWidth="form">
+      <Rows spacing="2u">
+        {(["none", "snug", undefined, "relaxed", "loose"] as const).map((lineHeight) => (
+          <Text key={lineHeight ?? "default"} lineHeight={lineHeight} size="small">
+            Translators see this note next to the string, so keep it short and say where the text
+            appears, who reads it and what must stay in English.
+          </Text>
+        ))}
+      </Rows>
+    </Box>
   ),
 };
 

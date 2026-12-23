@@ -6611,6 +6611,10 @@
     "defaultMessage": "Loading more files…",
     "description": "Loading label while the next page of source files is fetched"
   },
+  "3MwN6csGTJ": {
+    "defaultMessage": "Retry {count, plural, one {# language} other {# languages}}",
+    "description": "Project overview sheet: button that retries only the languages of a failed job that did not finish"
+  },
   "3MzWPxEFTr": {
     "defaultMessage": "Open style guide",
     "description": "Accessible label for the style guide button in the app shell footer"
@@ -24315,6 +24319,10 @@
     "defaultMessage": "Context attached in the file",
     "description": "Section heading for developer context attached in the source file"
   },
+  "HZxoNT22xP": {
+    "defaultMessage": "Languages left",
+    "description": "Project overview sheet: label for the job's languages that did not finish"
+  },
   "Ha0TLn977I": {
     "defaultMessage": "Object field {index} name",
     "description": "Create Object field name input"
@@ -24558,10 +24566,6 @@
   "Ho5CjjaEBq": {
     "defaultMessage": "Add target locales in project settings before creating jobs.",
     "description": "Hint when the project has no target locales configured"
-  },
-  "Ho7v6L7KVt": {
-    "defaultMessage": "Retry {count, plural, one {# string} other {# strings}}",
-    "description": "Project overview sheet: button that retries a failed job, with the strings left"
   },
   "HoA+8TKVfD": {
     "defaultMessage": "Backoff multiplier",
@@ -28590,6 +28594,10 @@
   "LGsstatwcF": {
     "defaultMessage": "Pro · 12k strings remaining",
     "description": "Footer plan summary in marketing app shell mock"
+  },
+  "LGup/+t2P5": {
+    "defaultMessage": "This workspace's account with the AI provider reached its limit. Check the account's plan and billing, or pick another model, then run the job again.",
+    "description": "Job failure reason when the workspace's own account with the AI provider ran out of quota or credit"
   },
   "LGxftbfqop": {
     "defaultMessage": "{provider} connected",
@@ -35299,6 +35307,10 @@
     "defaultMessage": "Select",
     "description": "Issue Sheet column type option for a select list"
   },
+  "Qn2cHpxRwG": {
+    "defaultMessage": "Some translations couldn't be saved. Try again.",
+    "description": "Job failure reason when finished translations could not be stored"
+  },
   "Qn3K4+z1cy": {
     "defaultMessage": "95–99%",
     "description": "Match band: near-exact translation memory matches"
@@ -37482,10 +37494,6 @@
   "Sdt1zO7EDS": {
     "defaultMessage": "Show or hide details panel",
     "description": "Keyboard shortcuts dialog row for toggling the string details panel"
-  },
-  "SeMzvw99+G": {
-    "defaultMessage": "Retry job",
-    "description": "Project overview sheet: button that retries a failed job when counts are unknown"
   },
   "SeT4t9aRFg": {
     "defaultMessage": "Could not load a live SERP for this keyword.",
@@ -41690,6 +41698,10 @@
   "VzdHtrwQej": {
     "defaultMessage": "Send an invitation by email. They join after accepting through your identity provider.",
     "description": "Description of the invite member dialog"
+  },
+  "VzzuBSM4U5": {
+    "defaultMessage": "Some translations copied the source text, missed a glossary term or were too long, even after corrections. Translate those strings in the editor.",
+    "description": "Job failure reason when AI answers kept failing the checks on their content"
   },
   "W+B8lwWr04": {
     "defaultMessage": "Clear filters",
@@ -52159,6 +52171,10 @@
     "defaultMessage": "Missing",
     "description": "Multilingual table highlight option for cells without a translation"
   },
+  "ePtY/Waq3V": {
+    "defaultMessage": "The AI provider doesn't offer the chosen model to this workspace's API key. Pick another model in AI engine, then run the job again.",
+    "description": "Job failure reason when the workspace's own AI provider key can't use the chosen model"
+  },
   "ePtxVxowWP": {
     "defaultMessage": "Unpublished locale copy in HubSpot",
     "description": "HubSpot workflow step label"
@@ -54894,6 +54910,10 @@
   "gYDO1KiuKU": {
     "defaultMessage": "Project",
     "description": "Label of the project field"
+  },
+  "gYJm4UUcqh": {
+    "defaultMessage": "Retry job",
+    "description": "Project overview sheet: button that runs all of a failed job again"
   },
   "gYS9TtUcvk": {
     "defaultMessage": "Couldn’t load this project.",
@@ -58358,6 +58378,10 @@
   "jPddLz1mvi": {
     "defaultMessage": "No source files linked to this job.",
     "description": "Empty state when a synced provider job has no source files"
+  },
+  "jQ32hPiuGP": {
+    "defaultMessage": "{name} retried {languages}",
+    "description": "Job activity row when a user retries only the languages of the job that did not finish"
   },
   "jQ5TgyeZII": {
     "defaultMessage": "Check locale coverage, terminology, and compliance gates.",

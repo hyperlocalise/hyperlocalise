@@ -13,7 +13,7 @@
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
-import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/jobs-page-view";
+import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 
 /** Rows per page in the overview language table; more than this pages. */
 export const PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE = 6;
@@ -292,13 +292,4 @@ export function wordProgressTotals(
       locales.some((row) => hasUntranslatedWork(row) || hasWorkAwaitingReview(row)),
     ),
   };
-}
-
-export function selectedWordCount(
-  rows: readonly LanguageRowModel[],
-  selected: ReadonlySet<string>,
-) {
-  return rows
-    .filter((row) => selected.has(row.row.locale))
-    .reduce((sum, row) => sum + untranslatedWords(row.row), 0);
 }

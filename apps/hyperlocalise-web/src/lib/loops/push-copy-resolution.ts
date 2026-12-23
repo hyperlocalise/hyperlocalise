@@ -65,7 +65,7 @@ type CopyResolutionInput = {
 function duplicateCopiesWarning(copyName: string, duplicateCount: number): string {
   return (
     `${copyName}: found ${duplicateCount + 1} copies in Loops; ` +
-    "reusing the newest — delete the extras in the Loops dashboard"
+    "reusing the newest. Delete the extras in the Loops dashboard"
   );
 }
 

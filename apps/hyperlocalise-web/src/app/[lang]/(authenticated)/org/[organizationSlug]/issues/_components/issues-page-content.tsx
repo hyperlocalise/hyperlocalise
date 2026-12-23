@@ -14,6 +14,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { useIntl } from "react-intl";
 
 import type { OrganizationIssuesListQuery } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -22,12 +23,16 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { buildIssueDetailHref } from "../../_components/issue-detail/issue-detail-utils";
 import { IssueBulkActionBar } from "../../_components/issue-bulk-action-bar";
 import { IssueListToolbar } from "../../_components/issue-list-toolbar";
-import { issueListStateToApiQuery } from "../../_components/issue-list-url-state";
+import {
+  isIssueListFiltered,
+  issueListStateToApiQuery,
+} from "../../_components/issue-list-url-state";
 import { useIssueBulkActions } from "../../_components/use-issue-bulk-actions";
 import { useIssueListSelection } from "../../_components/use-issue-list-selection";
 import { useIssueListUrlState } from "../../_components/use-issue-list-url-state";
 import { IssuesActions } from "./issues-actions";
 import { ISSUES_PAGE_SIZE, IssuesPageView, type OrganizationIssue } from "./issues-page-view";
+import { issuesPageViewMessages } from "./issues-page-view.messages";
 
 const issuesQueryKey = (organizationSlug: string, query: OrganizationIssuesListQuery) =>
   ["organization-issues", organizationSlug, query] as const;
@@ -39,6 +44,7 @@ export function IssuesPageContent({
   organizationSlug: string;
   canEditIssues?: boolean;
 }) {
+  const intl = useIntl();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
@@ -130,16 +136,22 @@ export function IssuesPageContent({
   );
 
   const selection = useIssueListSelection(listIssues);
+  const { resetSelectionForFilterChange } = selection;
   const filterKey = useMemo(() => JSON.stringify(apiQuery), [apiQuery]);
   const filterKeyRef = useRef(filterKey);
   useEffect(() => {
     if (filterKeyRef.current !== filterKey) {
       filterKeyRef.current = filterKey;
-      selection.resetSelectionForFilterChange();
+      resetSelectionForFilterChange();
     }
-  }, [filterKey, selection.resetSelectionForFilterChange]);
+  }, [filterKey, resetSelectionForFilterChange]);
 
-  const { runBulkAction, isPending: isBulkPending } = useIssueBulkActions({
+  const {
+    runBulkAction,
+    isPending: isBulkPending,
+    pendingCount,
+    countedProgress,
+  } = useIssueBulkActions({
     organizationSlug,
     onSettled: selection.applyBulkResult,
   });
@@ -172,6 +184,7 @@ export function IssuesPageContent({
       isFetchingMore={issuesQuery.isFetchingNextPage}
       hasMore={hasMore}
       activeStatus={state.status}
+      isFiltered={isIssueListFiltered(state)}
       canEditIssues={canEditIssues}
       selectionEnabled={canEditIssues}
       isIssueSelected={(issue) => selection.isIssueSelected(issue)}
@@ -187,6 +200,8 @@ export function IssuesPageContent({
             selectedProjectIds={selection.selectedProjectIds}
             selectionLimitReached={selection.selectionLimitReached}
             isPending={isBulkPending}
+            pendingCount={pendingCount}
+            countedProgress={countedProgress}
             onSelectAllLoaded={selection.selectAllLoaded}
             onClearSelection={selection.clearSelection}
             onAssign={(assigneeUserId) =>
@@ -215,7 +230,7 @@ export function IssuesPageContent({
           onClearFilters={clearFilters}
           projects={projectsQuery.data ?? []}
           locales={localeOptions}
-          searchPlaceholder="Search title, description, project, or source path"
+          searchPlaceholder={intl.formatMessage(issuesPageViewMessages.searchPlaceholder)}
           actions={
             canEditIssues ? (
               <IssuesActions organizationSlug={organizationSlug} onIssuesChanged={refreshIssues} />

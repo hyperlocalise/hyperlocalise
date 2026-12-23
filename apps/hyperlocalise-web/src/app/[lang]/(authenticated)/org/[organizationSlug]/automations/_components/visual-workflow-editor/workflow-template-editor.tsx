@@ -46,6 +46,8 @@ import {
   fieldReference,
   type UpstreamField,
 } from "@/lib/visual-workflows/editor/visual-workflow-upstream-fields";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 /** How a field reference reads as a pill. */
 export type FieldReferenceDescription = {
@@ -108,7 +110,9 @@ function FieldReferencePill({ node, selected }: ReactNodeViewProps) {
           </span>
         </>
       ) : null}
-      <span className="truncate">{description?.field ?? raw}</span>
+      <Text tagName="span" lineClamp={1} size="inherit">
+        {description?.field ?? raw}
+      </Text>
     </NodeViewWrapper>
   );
 }
@@ -378,7 +382,7 @@ export function WorkflowTemplateEditor({
         .slice(0, MENU_LIMIT),
     open: (props) => {
       const element = document.createElement("div");
-      element.style.zIndex = "100";
+      element.style.zIndex = "var(--layer-popover)";
       const unmount = props.mount(element);
       setActive(0);
       setMenu({ items: props.items, command: props.command, element, unmount });
@@ -547,14 +551,24 @@ export function WorkflowTemplateEditor({
               className="max-h-72 w-80 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-floating"
             >
               {groups.length === 0 ? (
-                <p className="px-2 py-1.5 text-sm text-muted-foreground">{emptyLabel}</p>
+                <Box tagName="p" paddingX="1u" paddingY="0.75u" textSize="small" textTone="subtle">
+                  {emptyLabel}
+                </Box>
               ) : (
                 groups.map((group) => (
-                  <div key={group.nodeId} role="group" aria-label={group.title}>
-                    <p className="px-2 py-1 text-xs font-medium text-muted-foreground">
+                  <Box key={group.nodeId} role="group" aria-label={group.title}>
+                    <Box
+                      tagName="p"
+                      paddingX="1u"
+                      paddingY="0.5u"
+                      textSize="xsmall"
+                      textWeight="medium"
+                      textTone="subtle"
+                    >
                       {group.title}
-                    </p>
+                    </Box>
                     {group.items.map(({ field, index }) => (
+                      // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- Focus stays in the editor, which handles the keys.
                       <div
                         key={`${field.nodeId}.${field.path}`}
                         role="option"
@@ -574,7 +588,7 @@ export function WorkflowTemplateEditor({
                         {renderField(field)}
                       </div>
                     ))}
-                  </div>
+                  </Box>
                 ))
               )}
             </div>,

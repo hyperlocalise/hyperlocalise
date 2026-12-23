@@ -16,6 +16,7 @@ import { ContentEditorPanelErrorBoundary } from "../../content-editor-panel-erro
 import { useContentEditorWorkspace } from "../../content-editor-workspace-context";
 import { ContentEditorWorkspaceGlossaryGuidance } from "../../content-editor-workspace-glossary-guidance";
 import { ContentEditorTmSearchBody } from "@/components/content-editor/intelligence/content-editor-tm-search";
+import { Box } from "@/components/ui/layout/box";
 
 import {
   selectDetailsPanelProps,
@@ -39,15 +40,15 @@ const ContentEditorGlossaryView = observer(function ContentEditorGlossaryView() 
 
   return (
     <ContentEditorPanelErrorBoundary scope="intelligence" resetKeys={[segment.id]}>
-      <div className="flex h-full min-h-0 flex-col">
-        <div className="shrink-0 px-4 pt-2">
+      <Box display="flex" height="full" minHeight="0" flexDirection="column">
+        <Box flexSize="fixed" paddingX="2u" paddingTop="1u">
           <ContentEditorPanelLocaleNote segmentId={segment.id} />
           <ContentEditorTmSearchBody panel="glossary" onInsert={onInsert} />
-        </div>
-        <div className="min-h-0 flex-1">
+        </Box>
+        <Box minHeight="0" flexSize="grow">
           <ContentEditorWorkspaceGlossaryGuidance segment={segment} variant="docked" />
-        </div>
-      </div>
+        </Box>
+      </Box>
     </ContentEditorPanelErrorBoundary>
   );
 });

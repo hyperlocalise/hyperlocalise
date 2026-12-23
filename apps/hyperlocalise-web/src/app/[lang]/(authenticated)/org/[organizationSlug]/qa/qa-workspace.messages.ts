@@ -44,9 +44,14 @@ export const qaWorkspaceMessages = defineMessages({
     description: "Workspace QA selected project failure freshness",
   },
   empty: {
-    defaultMessage: "No native projects yet.",
-    id: "h6siz+8bqw",
-    description: "Workspace QA empty state",
+    defaultMessage: "No projects to check yet",
+    id: "W2dpIpeXVe",
+    description: "Workspace QA empty state title",
+  },
+  emptyDescription: {
+    defaultMessage: "Create a project in Hyperlocalise, and its QA results show up here.",
+    id: "wfmMpMLV03",
+    description: "Workspace QA empty state description",
   },
   openProject: {
     defaultMessage: "Open QA",
@@ -179,8 +184,8 @@ export const qaWorkspaceMessages = defineMessages({
     description: "Workspace QA overview: downloads workspace QA findings as CSV or XLSX",
   },
   exportingFindings: {
-    defaultMessage: "Exporting…",
-    id: "nx6xM9pmjI",
+    defaultMessage: "Exporting findings",
+    id: "D1RUCOJqj/",
     description: "Workspace QA overview: the findings export file is being prepared",
   },
   findingsExportFailed: {

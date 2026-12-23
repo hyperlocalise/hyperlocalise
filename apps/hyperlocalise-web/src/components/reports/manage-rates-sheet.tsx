@@ -21,6 +21,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import {
   Sheet,
   SheetContent,
@@ -220,7 +223,7 @@ export function ManageRatesSheet({
 
   return (
     <Sheet open onOpenChange={(open) => (open || save.isPending ? null : onClose())}>
-      <SheetContent className="w-full overflow-y-auto sm:max-w-4xl">
+      <SheetContent size="4xl" scroll="content">
         <SheetHeader>
           <SheetTitle>
             {intl.formatMessage(canManage ? messages.manageTitle : messages.viewTitle)}
@@ -238,10 +241,12 @@ export function ManageRatesSheet({
           ) : !cards.data || (cards.isError && isRefusedRead(cards.error)) ? (
             <ReportLoadFailed error={cards.error} retry={cards.refetch} />
           ) : list.length === 0 && !canManage ? (
-            <p className="text-sm text-muted-foreground">{intl.formatMessage(messages.noCards)}</p>
+            <Text size="small" tone="subtle">
+              {intl.formatMessage(messages.noCards)}
+            </Text>
           ) : (
             <>
-              <div className="flex flex-wrap items-end gap-3">
+              <Row spacing="1.5u" alignY="end" wrap="wrap" constrainChildren={false} width="auto">
                 {list.length ? (
                   <ReportSelect
                     label={intl.formatMessage(messages.rateCard)}
@@ -284,9 +289,11 @@ export function ManageRatesSheet({
                     onChange={(value) => setDefaultBasis(value as RateBasis)}
                   />
                 ) : null}
-              </div>
-              <div className="flex flex-col gap-2">
-                <p className="text-sm font-medium">{intl.formatMessage(messages.paidAt)}</p>
+              </Row>
+              <Rows spacing="1u">
+                <Text size="small" weight="medium">
+                  {intl.formatMessage(messages.paidAt)}
+                </Text>
                 <Table density="compact" rowHover>
                   <TableHeader>
                     <TableRow>
@@ -340,13 +347,15 @@ export function ManageRatesSheet({
                     </AlertDescription>
                   </Alert>
                 ) : null}
-              </div>
-              <div className="flex flex-col gap-2">
-                <p className="text-sm font-medium">{intl.formatMessage(messages.rates)}</p>
+              </Rows>
+              <Rows spacing="1u">
+                <Text size="small" weight="medium">
+                  {intl.formatMessage(messages.rates)}
+                </Text>
                 {lines.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
+                  <Text size="small" tone="subtle">
                     {intl.formatMessage(messages.noLines)}
-                  </p>
+                  </Text>
                 ) : (
                   <Table density="compact" rowHover>
                     <TableHeader>
@@ -414,12 +423,12 @@ export function ManageRatesSheet({
                     </Button>
                   </div>
                 ) : null}
-              </div>
+              </Rows>
               {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
             </>
           )}
         </div>
-        <SheetFooter className="flex-row flex-wrap justify-end gap-2">
+        <SheetFooter layout="row">
           <Button variant="outline" disabled={save.isPending} onClick={onClose}>
             {intl.formatMessage(messages.cancel)}
           </Button>
@@ -430,9 +439,13 @@ export function ManageRatesSheet({
             </Button>
           ) : null}
           {canManage && cards.data ? (
-            <Button disabled={save.isPending} onClick={() => void submit()}>
+            <Button
+              pending={save.isPending}
+              pendingLabel={intl.formatMessage(messages.saving)}
+              onClick={() => void submit()}
+            >
               <FloppyDiskIcon data-icon="inline-start" />
-              {intl.formatMessage(save.isPending ? messages.saving : messages.save)}
+              {intl.formatMessage(messages.save)}
             </Button>
           ) : null}
         </SheetFooter>

@@ -25,7 +25,7 @@ describe("readJobFailureDetails", () => {
   it("prefers lastError and reads leftover locales from the outcome", () => {
     expect(
       readJobFailureDetails({
-        lastError: "translating the json file failed. This is usually temporary — try again.",
+        lastError: "translating the json file failed. This is usually temporary. Try again.",
         outcomePayload: {
           code: "file_translation_failed",
           message: "ignored when lastError is present",
@@ -34,7 +34,7 @@ describe("readJobFailureDetails", () => {
         },
       }),
     ).toEqual({
-      reason: "translating the json file failed. This is usually temporary — try again.",
+      reason: "translating the json file failed. This is usually temporary. Try again.",
       failedLocales: ["ja-JP", "ko-KR"],
       followUpJobId: "job_followup",
       code: "file_translation_failed",
@@ -110,13 +110,13 @@ describe("readJobFailureDetails", () => {
           failedLocales: ["ja-JP"],
           followUpJobId: "job_retry",
           message:
-            "the translation environment disconnected mid-run. This is usually temporary — try again.",
+            "the translation environment disconnected mid-run. This is usually temporary. Try again.",
           code: "sandbox_timeout",
         },
       }),
     ).toEqual({
       reason:
-        "the translation environment disconnected mid-run. This is usually temporary — try again.",
+        "the translation environment disconnected mid-run. This is usually temporary. Try again.",
       failedLocales: ["ja-JP"],
       followUpJobId: "job_retry",
       code: "sandbox_timeout",
@@ -129,9 +129,9 @@ describe("job failure display helpers", () => {
   it("capitalizes the stored reason for the UI", () => {
     expect(
       formatJobFailureReason(
-        "translating the json file failed. This is usually temporary — try again.",
+        "translating the json file failed. This is usually temporary. Try again.",
       ),
-    ).toBe("Translating the json file failed. This is usually temporary — try again.");
+    ).toBe("Translating the json file failed. This is usually temporary. Try again.");
   });
 
   it("appends leftover locales to the persisted failure message", () => {

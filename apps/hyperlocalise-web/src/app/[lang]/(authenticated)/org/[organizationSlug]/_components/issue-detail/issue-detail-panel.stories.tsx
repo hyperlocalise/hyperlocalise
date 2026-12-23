@@ -10,8 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent } from "storybook/test";
+import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
+import { expect, userEvent, waitFor } from "storybook/test";
 
 import {
   issueDetailColumnsErrorMswHandlers,
@@ -25,7 +26,9 @@ import {
   issueSheetOrganizationSlug,
   issueSheetProjectId,
 } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet.fixture";
+import { AppShellSessionProvider } from "@/components/app-shell/store/app-shell-session-context";
 import { IssueDetailPanel } from "./issue-detail-panel";
+import type { IssueComment, IssueCommentAgentReply } from "./use-issue-comments";
 
 const issue = issueSheetIssuesFixture[0];
 
@@ -87,13 +90,156 @@ export const Default: Story = {
     await expect(
       unsubscribe.compareDocumentPosition(commentsEmptyState) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    const openInContentEditor = await canvas.findByRole("link", { name: "Open in Content Editor" });
+    const openInContentEditor = await canvas.findByRole("link", { name: "Open in editor" });
     await expect(openInContentEditor).toHaveAttribute("target", "_blank");
-    await expect(canvas.getAllByRole("link", { name: "Open in Content Editor" })).toHaveLength(1);
+    await expect(canvas.getAllByRole("link", { name: "Open in editor" })).toHaveLength(1);
     await expect(
       await canvas.findByRole("button", { name: "Collapse properties" }),
     ).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Query actions" })).toBeInTheDocument();
+  },
+};
+
+/** An open query that blocks this one is listed in the status panel. */
+export const Blocked: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.get(
+          "*/v1/orgs/:organizationSlug/projects/:projectId/issue-sheet/:issueId/relationships",
+          () =>
+            HttpResponse.json({
+              relationships: [
+                {
+                  id: "rel_1",
+                  presentedKind: "blocked_by",
+                  otherIssue: {
+                    issueId: "issue_blocking",
+                    projectId: issueSheetProjectId,
+                    title: "Is the save button used on every page?",
+                    status: "in_progress",
+                  },
+                  createdAt: "2026-06-07T12:00:00.000Z",
+                },
+              ],
+            }),
+        ),
+        ...issueSheetMswHandlers,
+      ],
+    },
+    viewport: desktopViewport,
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Blocked by 1")).toBeVisible();
+  },
+};
+
+const agentAuthor = {
+  kind: "agent",
+  userId: null,
+  displayName: "Hyperlocalise",
+  email: null,
+  avatarUrl: null,
+};
+
+function agentReplyParameters(
+  agentReply: IssueCommentAgentReply,
+  replies: readonly Partial<IssueComment>[] = [],
+) {
+  const root = {
+    id: "comment_1",
+    issueId: issue.id,
+    projectId: issueSheetProjectId,
+    parentId: null,
+    path: "1",
+    depth: 0,
+    body: "[@Hyperlocalise](mention:agent:hyperlocalise) where does this string show?",
+    author: {
+      kind: "user",
+      userId: "user_mina",
+      displayName: "Mina Chen",
+      email: null,
+      avatarUrl: null,
+    },
+    createdAt: "2026-06-07T12:00:00.000Z",
+    canEdit: false,
+    canDelete: false,
+    agentReply,
+  };
+  return {
+    msw: {
+      handlers: [
+        http.get("*/v1/orgs/:organizationSlug/projects/:projectId/issue-sheet/:issueId/feed", () =>
+          HttpResponse.json({
+            items: [
+              {
+                kind: "comment_thread",
+                root,
+                replies: replies.map((reply) => ({ ...root, agentReply: undefined, ...reply })),
+              },
+            ],
+            total: 1,
+            nextCursor: null,
+          }),
+        ),
+        ...issueSheetMswHandlers,
+      ],
+    },
+    viewport: desktopViewport,
+  };
+}
+
+const withAgent: Decorator = (Story) => (
+  <AppShellSessionProvider
+    canAskAgentInQueries
+    canDeleteQueries
+    currentUser={{ name: "Mina Chen", email: "mina@example.com", avatarUrl: null }}
+  >
+    <Story />
+  </AppShellSessionProvider>
+);
+
+/** Someone mentioned the agent, which is searching the project's repositories. */
+export const AgentFindingContext: Story = {
+  decorators: [withAgent],
+  parameters: agentReplyParameters({ status: "running", errorCode: null, replyCommentId: null }),
+  play: async ({ canvas }) => {
+    // Under the comment, and in the side panel.
+    await waitFor(() => expect(canvas.getAllByText("Finding context")).toHaveLength(2));
+  },
+};
+
+export const AgentReplied: Story = {
+  decorators: [withAgent],
+  parameters: agentReplyParameters(
+    { status: "done", errorCode: null, replyCommentId: "comment_2" },
+    [
+      {
+        id: "comment_2",
+        parentId: "comment_1",
+        path: "1.2",
+        depth: 1,
+        author: agentAuthor as IssueComment["author"],
+        createdAt: "2026-06-07T12:01:00.000Z",
+        body: "**What it is:** The label of the main button in the checkout form.\n\n**Where it shows:** Checkout, under the payment details. It stays the same while the payment is sent.\n\n**Translation guidance:** An action, so use a verb. Keep it under 20 characters, because the button does not wrap.",
+      },
+    ],
+  ),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText(/main button in the checkout form/)).toBeVisible();
+  },
+};
+
+export const AgentReplyFailed: Story = {
+  decorators: [withAgent],
+  parameters: agentReplyParameters({
+    status: "failed",
+    errorCode: "repository_not_enabled",
+    replyCommentId: null,
+  }),
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByRole("link", { name: "Repository settings" })).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Try again" })).toBeVisible();
   },
 };
 
@@ -117,9 +263,7 @@ export const WithExternalLink: Story = {
     await expect(
       await canvas.findByDisplayValue("Copy review tracked in Jira"),
     ).toBeInTheDocument();
-    await expect(
-      canvas.queryByRole("link", { name: "Open in Content Editor" }),
-    ).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("link", { name: "Open in editor" })).not.toBeInTheDocument();
     const jiraLink = await canvas.findByRole("link", { name: "View in Jira" });
     await expect(jiraLink).toHaveAttribute("href", "https://jira.example.com/browse/LOC-42");
     await expect(jiraLink).toHaveAttribute("target", "_blank");
@@ -143,13 +287,7 @@ export const MinimizedSidebar: Story = {
     await expect(
       await canvas.findByRole("button", { name: "Expand properties" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Open in Content Editor" })).toHaveAttribute(
-      "target",
-      "_blank",
-    );
-    await expect(canvas.getByRole("combobox", { name: "Status" })).toBeInTheDocument();
-    await expect(canvas.getByRole("combobox", { name: "Type" })).toBeInTheDocument();
-    await expect(canvas.getByRole("combobox", { name: "Priority" })).toBeInTheDocument();
+    await expect(canvas.queryByRole("combobox", { name: "Status" })).not.toBeInTheDocument();
     await expect(canvas.queryByText("Reporter")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Created")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Updated")).not.toBeInTheDocument();
@@ -254,7 +392,7 @@ export const ColumnsLoadError: Story = {
       await canvas.findByDisplayValue("Source string needs context"),
     ).toBeInTheDocument();
     await expect(await canvas.findByText("Custom fields could not be loaded.")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Try again" })).toBeInTheDocument();
     await expect(canvas.queryByText("Sprint")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Context")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Acceptance criteria")).not.toBeInTheDocument();

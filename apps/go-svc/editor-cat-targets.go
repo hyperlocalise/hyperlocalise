@@ -278,8 +278,8 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 
 		modes := editorCatQaModes(policy, locale)
 		var skippedModes []string
-		var cellWords [][]string
-		var issueByWord map[string]SpellingIssue
+		var cellWords [][]spellcheck.Word
+		var issueByWord map[spellcheck.Word]SpellingIssue
 
 		_, parseErr := language.Parse(locale)
 		if editorCatSpellingEnabled(policy, locale) && parseErr == nil {
@@ -288,11 +288,11 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 				slog.WarnContext(ctx, "spellcheck: failed loading accepted words for target batch", "error", dictErr)
 			}
 			accepted := spellcheck.NewAcceptedWordsWithCase(acceptedWords.words, acceptedWords.caseSensitive)
-			cellWords = make([][]string, len(localeCells))
-			seenBatchWords := make(map[string]struct{})
-			batchWords := make([]string, 0)
+			cellWords = make([][]spellcheck.Word, len(localeCells))
+			seenBatchWords := make(map[spellcheck.Word]struct{})
+			batchWords := make([]spellcheck.Word, 0)
 			for i, cell := range localeCells {
-				words := dropOverlongWords(uniqueWords(spellcheck.UnacceptedWords(cell.target.Text, accepted)))
+				words := dropOverlongWords(uniqueWords(spellcheck.WordsToCheck(cell.target.Text, cell.sourceText, accepted)))
 				cellWords[i] = words
 				for _, word := range words {
 					if _, ok := seenBatchWords[word]; ok {
@@ -313,7 +313,7 @@ func (api *editorCatAPI) attachSegmentTargetQa(
 					slog.WarnContext(ctx, "spellcheck: skipping spelling checks for target batch after unexpected provider error", "error", spellErr)
 					skippedModes = []string{QA_MODE_SPELLING}
 				default:
-					issueByWord = make(map[string]SpellingIssue, len(issues))
+					issueByWord = make(map[spellcheck.Word]SpellingIssue, len(issues))
 					for _, issue := range issues {
 						issueByWord[issue.Word] = issue
 					}

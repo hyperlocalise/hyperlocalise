@@ -16,7 +16,9 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
 import { leaderboardScoreTone } from "@/lib/localisation-audit/score-tone";
 import { LOCALISATION_AUDIT_LEADERBOARD_PAGE_SIZE } from "@/lib/localisation-audit/types";
 import { cn } from "@/lib/primitives/cn";
@@ -42,6 +44,8 @@ const LEADERBOARD_GRID =
   "grid grid-cols-[1.75rem_minmax(0,11rem)_minmax(4.5rem,1fr)_2.75rem] items-center gap-x-3 sm:grid-cols-[2.25rem_minmax(12rem,18rem)_minmax(8rem,1fr)_3.5rem] sm:gap-x-5";
 
 const SCORE_TICKS = [0, 25, 50, 75, 100] as const;
+/** The score column is about 72px wide on phones, so only 0, 50 and 100 fit there. */
+const WIDE_ONLY_SCORE_TICKS: readonly number[] = [25, 75];
 
 function scoreBarClass(score: number) {
   const tone = leaderboardScoreTone(score);
@@ -73,10 +77,10 @@ export function LocalisationAuditLeaderboard({
     return (
       <section
         id="leaderboard"
-        className="scroll-mt-24 border-t border-border px-5 py-16 sm:px-8 lg:px-10"
+        className="flex flex-col gap-4 scroll-mt-24 border-t border-border px-5 py-16 sm:px-8 lg:px-10"
       >
         <TypographyH2 className="pb-0">{copy.leaderboardHeading}</TypographyH2>
-        <TypographyP className="mt-4 max-w-2xl" tone="subtle">
+        <TypographyP className="max-w-2xl" tone="subtle">
           {copy.leaderboardEmpty}
         </TypographyP>
       </section>
@@ -116,23 +120,39 @@ export function LocalisationAuditLeaderboard({
                   "py-3.5 transition-colors hover:bg-muted/40 sm:py-4",
                 )}
               >
-                <span className="text-sm tabular-nums text-muted-foreground">#{entry.rank}</span>
-                <span className="flex min-w-0 items-center gap-3">
+                <Text tagName="span" size="small" numeric="tabular" tone="subtle">
+                  #{entry.rank}
+                </Text>
+                <Row tagName="span" spacing="1.5u" alignY="center" width="auto" minWidth="0">
                   <LocalisationAuditSiteMark
                     domainKey={entry.domainKey}
                     companyName={entry.companyName}
                     logoUrl={entry.logoUrl}
                   />
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{siteLabel(entry)}</span>
+                  <Box tagName="span" minWidth="0">
+                    <Text
+                      tagName="span"
+                      display="block"
+                      lineClamp={1}
+                      weight="medium"
+                      size="inherit"
+                    >
+                      {siteLabel(entry)}
+                    </Text>
                     {entry.companyName ? (
-                      <span className="block truncate text-xs text-muted-foreground">
+                      <Text
+                        tagName="span"
+                        display="block"
+                        lineClamp={1}
+                        size="xsmall"
+                        tone="subtle"
+                      >
                         {entry.domainKey}
-                      </span>
+                      </Text>
                     ) : null}
-                  </span>
-                </span>
-                <span className="min-w-0">
+                  </Box>
+                </Row>
+                <Box tagName="span" minWidth="0">
                   <span
                     className="relative block h-3 overflow-hidden rounded-sm bg-muted"
                     role="meter"
@@ -151,10 +171,10 @@ export function LocalisationAuditLeaderboard({
                       }}
                     />
                   </span>
-                </span>
+                </Box>
                 <span
                   className={cn(
-                    "text-right text-sm font-semibold tabular-nums",
+                    "text-end text-sm font-semibold tabular-nums",
                     scoreTextClass(entry.score),
                   )}
                 >
@@ -168,7 +188,12 @@ export function LocalisationAuditLeaderboard({
         <div className={cn(LEADERBOARD_GRID, "pt-2")} aria-hidden>
           <div className="col-start-3 flex justify-between text-xs tabular-nums text-muted-foreground">
             {SCORE_TICKS.map((tick) => (
-              <span key={tick}>{tick}</span>
+              <span
+                key={tick}
+                className={WIDE_ONLY_SCORE_TICKS.includes(tick) ? "max-sm:hidden" : undefined}
+              >
+                {tick}
+              </span>
             ))}
           </div>
         </div>

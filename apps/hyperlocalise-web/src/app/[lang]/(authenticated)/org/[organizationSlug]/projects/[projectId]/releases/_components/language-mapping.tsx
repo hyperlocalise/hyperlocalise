@@ -181,7 +181,7 @@ export function LanguageMapping({
       ) : null}
 
       {isEmpty ? (
-        <Empty className="border">
+        <Empty frame="outline">
           <EmptyHeader>
             <EmptyTitle>
               <FormattedMessage {...messages.noMappings} />
@@ -373,14 +373,21 @@ function MappingRow({
         {alias}
       </TableRowHeader>
       <TableCell>
-        <span className="flex flex-wrap items-center gap-2">
+        <Row
+          tagName="span"
+          spacing="1u"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
           {localeName(target)}
           {isTargetOff ? (
             <Badge intent="warning">
               <FormattedMessage {...messages.targetOff} />
             </Badge>
           ) : null}
-        </span>
+        </Row>
         {isTargetOff ? (
           <TypographyP size="small" tone="subtle">
             <FormattedMessage
@@ -514,13 +521,12 @@ function MappingDialog({
               spellCheck={false}
               dir="ltr"
               aria-invalid={aliasError !== null}
-              aria-describedby={aliasError ? "mapping-alias-error" : "mapping-alias-hint"}
               onChange={(event) => setAlias(event.target.value)}
             />
             {aliasError ? (
-              <FieldError id="mapping-alias-error">{aliasError}</FieldError>
+              <FieldError>{aliasError}</FieldError>
             ) : (
-              <FieldDescription id="mapping-alias-hint">
+              <FieldDescription>
                 <FormattedMessage {...messages.aliasHint} />
               </FieldDescription>
             )}
@@ -541,7 +547,6 @@ function MappingDialog({
                 width="full"
                 aria-labelledby="mapping-target-label"
                 aria-invalid={targetError !== null}
-                aria-describedby={targetError ? "mapping-target-error" : undefined}
               >
                 <SelectValue placeholder={intl.formatMessage(messages.targetPlaceholder)}>
                   {target ? localeName(target) : null}
@@ -555,7 +560,7 @@ function MappingDialog({
                 ))}
               </SelectContent>
             </Select>
-            {targetError ? <FieldError id="mapping-target-error">{targetError}</FieldError> : null}
+            {targetError ? <FieldError>{targetError}</FieldError> : null}
           </Field>
           {exportCode ? (
             <TypographyP size="small" tone="subtle">
@@ -604,14 +609,12 @@ function MappingDialog({
                 <FormattedMessage {...messages.editExisting} />
               </Button>
             ) : (
-              <Button type="submit" disabled={save.isPending} aria-busy={save.isPending}>
-                <FormattedMessage
-                  {...(save.isPending
-                    ? messages.saving
-                    : save.isError
-                      ? messages.retry
-                      : messages.save)}
-                />
+              <Button
+                type="submit"
+                pending={save.isPending}
+                pendingLabel={<FormattedMessage {...messages.saving} />}
+              >
+                <FormattedMessage {...(save.isError ? messages.retry : messages.save)} />
               </Button>
             )}
           </DialogFooter>
@@ -691,13 +694,12 @@ function RemoveMappingDialog({
           <Button
             type="button"
             variant="destructive"
-            disabled={remove.isPending}
-            aria-busy={remove.isPending}
+            pending={remove.isPending}
+            pendingLabel={<FormattedMessage {...messages.removing} />}
+
             onClick={() => remove.mutate()}
           >
-            <FormattedMessage
-              {...(remove.isPending ? messages.removing : messages.removeConfirm)}
-            />
+            <FormattedMessage {...messages.removeConfirm} />
           </Button>
         </DialogFooter>
       </DialogContent>

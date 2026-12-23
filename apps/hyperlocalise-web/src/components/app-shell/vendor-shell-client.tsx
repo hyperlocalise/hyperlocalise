@@ -41,6 +41,10 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Separator } from "@/components/ui/separator";
 import {
   Sidebar,
@@ -55,9 +59,10 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 
+import { AppShellShortcuts } from "./app-shell-shortcuts";
 import { SignOutLink } from "./sign-out-link";
 import { navUserMessages } from "./nav-user.messages";
-import type { NavigationGroup } from "./navigation-config";
+import { parseContentEditorRoute, type NavigationGroup } from "./navigation-config";
 import { AppShellHeaderActions } from "./store/app-shell-header-actions";
 import { AppShellSessionProvider } from "./store/app-shell-session-context";
 import { AppShellStoreProvider } from "./store/app-shell-store-context";
@@ -161,6 +166,10 @@ export function VendorShellClient({
           className="min-h-svh bg-background text-foreground"
         >
           <SidebarStoreBridge />
+          <AppShellShortcuts
+            commandMenuShortcut={null}
+            isContentEditor={Boolean(parseContentEditorRoute(pathname))}
+          />
           <Sidebar variant="sidebar" collapsible="icon">
             <SidebarHeader className="h-(--app-shell-header-height) shrink-0 justify-center border-b border-sidebar-border px-3 py-0 group-data-[collapsible=icon]:items-center">
               <span className="truncate text-sm font-semibold group-data-[collapsible=icon]:hidden">
@@ -203,7 +212,7 @@ export function VendorShellClient({
           <SidebarInset className="h-svh max-h-svh min-h-0 overflow-hidden bg-background">
             <div className="sticky top-0 z-20 shrink-0 border-b border-border bg-background/96 backdrop-blur">
               <div className="flex h-(--app-shell-header-height) items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-                <div className="flex min-w-0 items-center gap-3">
+                <Row spacing="1.5u" alignY="center" width="auto" minWidth="0">
                   <SidebarTrigger className="-ms-1" />
                   <Separator
                     orientation="vertical"
@@ -212,8 +221,8 @@ export function VendorShellClient({
                   <Link href={homePath} className="truncate text-sm font-medium">
                     <FormattedMessage {...vendorShellMessages.myJobs} />
                   </Link>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
+                </Row>
+                <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
                   <AppShellHeaderActions />
                   <VendorTaskNotificationsMenu organizationSlug={activeOrganization.slug} />
                   <DropdownMenu>
@@ -225,18 +234,16 @@ export function VendorShellClient({
                           shape="pill"
                           className="p-0 data-open:bg-accent"
                         >
-                          <Avatar className="size-7 rounded-full">
+                          <Avatar size="md">
                             <AvatarImage src={user.avatarUrl ?? ""} alt={user.name} />
-                            <AvatarFallback className="rounded-full text-xs">
-                              {initials}
-                            </AvatarFallback>
+                            <AvatarFallback>{initials}</AvatarFallback>
                           </Avatar>
-                          <span className="sr-only">
+                          <VisuallyHidden>
                             <FormattedMessage
                               {...navUserMessages.openAccountMenu}
                               values={{ name: user.name }}
                             />
-                          </span>
+                          </VisuallyHidden>
                         </Button>
                       }
                     />
@@ -248,11 +255,13 @@ export function VendorShellClient({
                     >
                       <DropdownMenuGroup>
                         <DropdownMenuLabel className="p-0 font-normal">
-                          <div className="grid min-w-0 px-2 py-1.5 text-left text-sm leading-tight">
-                            <span className="truncate font-medium">{user.name}</span>
-                            <span className="truncate text-xs text-muted-foreground">
+                          <div className="grid min-w-0 px-2 py-1.5 text-start text-sm leading-tight">
+                            <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
+                              {user.name}
+                            </Text>
+                            <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
                               {user.email}
-                            </span>
+                            </Text>
                           </div>
                         </DropdownMenuLabel>
                       </DropdownMenuGroup>
@@ -278,7 +287,7 @@ export function VendorShellClient({
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                </div>
+                </Box>
               </div>
             </div>
 

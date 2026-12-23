@@ -72,15 +72,18 @@ describe("DashboardPageView sparkline", () => {
   it("labels each bar with its date and count", () => {
     renderDashboard();
 
-    const jobsChart = screen.getByRole("group", { name: /Jobs by day:/ });
+    const jobsChart = screen.getByRole("slider", { name: /Jobs by day:/ });
     expect(jobsChart).toHaveAccessibleName("Jobs by day: 4, 6, 5, 8, 7, 9, 9");
 
     const jobsCounts = dashboardOverviewFixture.metrics.jobs.series;
-    const bars = within(jobsChart).getAllByRole("button");
-    expect(bars.map((bar) => bar.getAttribute("aria-label"))).toEqual(
-      dailySeriesDays().map((day, index) => formatBarLabel(day, jobsCounts[index] ?? 0)),
+    const labels = dailySeriesDays().map((day, index) =>
+      formatBarLabel(day, jobsCounts[index] ?? 0),
     );
-    expect(bars[0]?.getAttribute("data-slot")).toBe("tooltip-trigger");
+    fireEvent.keyDown(jobsChart, { key: "Home" });
+    for (const label of labels) {
+      expect(jobsChart).toHaveAttribute("aria-valuetext", label);
+      fireEvent.keyDown(jobsChart, { key: "ArrowRight" });
+    }
   });
 });
 
@@ -185,7 +188,7 @@ describe("DashboardPageView section status", () => {
     );
 
     expect(screen.getByText("Workspace overview could not be loaded.")).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: /Jobs by day:/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("slider", { name: /Jobs by day:/ })).not.toBeInTheDocument();
     expect(screen.getByText(dashboardOverviewFixture.projects[0]!.name)).toBeInTheDocument();
   });
 });
@@ -327,7 +330,7 @@ describe("DashboardPageView states", () => {
     expect(screen.getByText("No workflows yet")).toBeInTheDocument();
     expect(screen.getByText("No questions yet")).toBeInTheDocument();
     expect(screen.getByText("Connect your agent")).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: /by day/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("slider", { name: /by day/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "New request" })).not.toBeInTheDocument();
   });
 
@@ -353,5 +356,31 @@ describe("DashboardPageView states", () => {
     expect(screen.queryByText("Open queries")).not.toBeInTheDocument();
     expect(screen.queryByText("View queries")).not.toBeInTheDocument();
     expect(screen.queryByText("View automations")).not.toBeInTheDocument();
+  });
+});
+
+describe("DashboardPageView greeting", () => {
+  const greeting = (container: HTMLElement) =>
+    container.querySelector("[data-slot=overview-greeting] [lang]");
+
+  it("greets in the language of the assigned work", () => {
+    const { container } = renderDashboard({ adaptive: overviewPersonalStateFixture });
+
+    expect(greeting(container)).toHaveAttribute("lang", "de-DE");
+    expect(greeting(container)).toHaveTextContent("Guten Morgen");
+  });
+
+  it("greets in a workspace language when everything is done", () => {
+    const { container } = renderDashboard({ adaptive: overviewCaughtUpStateFixture });
+
+    expect(greeting(container)).toBeInTheDocument();
+  });
+
+  it("stays away from late work and new workspaces", () => {
+    for (const adaptive of [overviewAttentionStateFixture, overviewSetupStateFixture]) {
+      const { container, unmount } = renderDashboard({ adaptive });
+      expect(greeting(container)).toBeNull();
+      unmount();
+    }
   });
 });

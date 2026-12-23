@@ -177,9 +177,6 @@ func (s *postgresStore) importMemoryEntries(ctx context.Context, actor principal
 	defer func() { _ = tx.Rollback(ctx) }()
 	counts, err := memoryimport.Import{
 		MemoryID: memory.ID, BatchID: result.ImportBatchID, UserID: actor.UserID, Options: input.Options,
-		// A stable external key wins over source-text matching, so a corrected source updates the
-		// same unit instead of colliding on the unique (memory_id, external_key) index.
-		MatchExternalKeys: true,
 	}.Apply(ctx, tx, candidates)
 	if err != nil {
 		return memoryImportResult{}, fmt.Errorf("save memory entries: %w", err)

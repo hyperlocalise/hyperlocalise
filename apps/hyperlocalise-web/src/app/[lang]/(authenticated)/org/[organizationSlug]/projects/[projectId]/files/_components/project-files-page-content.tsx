@@ -40,8 +40,14 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { toastBulkResult } from "@/components/ui/bulk-result-toast";
+import { Rows } from "@/components/ui/layout/rows";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
+import { useBulkRun } from "@/hooks/use-bulk-run";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { getProjectWorkspaceCapabilities } from "@/lib/projects/workspace-resource-capabilities";
@@ -88,6 +94,7 @@ import { importTranslationsDialogMessages } from "./import-translations-dialog.m
 import type { StartedTranslationImport } from "./translation-import-results";
 import type { ProjectFileTreeActionsConfig } from "./project-file-tree-context-menu";
 import { ProjectFilesBranchFilter, useIsProjectBranchMissing } from "./project-files-branch-filter";
+import { ProjectFilesEmpty } from "./project-files-empty";
 import {
   ProjectFilesTreePanel,
   projectFilesQueryKey,
@@ -487,6 +494,7 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       }),
     ]);
 
+  const uploadRun = useBulkRun<"upload">();
   const uploadFiles = useMutation({
     mutationFn: async ({
       files,
@@ -509,7 +517,8 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
       // Files dropped together share one id, so a workflow set to run once per upload starts one
       // run for the drop. A file on its own is its own batch and needs none.
       const uploadBatchId = files.length > 1 ? `files-page-${crypto.randomUUID()}` : null;
-      for (const file of files) {
+      const started: StartedTranslationImport[] = [];
+      const uploadSource = async (file: File) => {
         const fallbackMessage = intl.formatMessage(messages.uploadFileFailed, {
           sourcePath: sourcePathForFile(file),
         });
@@ -542,11 +551,15 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
             { cause: error },
           );
         }
-      }
-
-      // The import waits for the source to be read, so it can start right away.
-      const started: StartedTranslationImport[] = [];
-      for (const { file, locale, status, protections } of translationImports) {
+      };
+      // An import that can't start is listed with the other imports. Its source file is saved, so
+      // it must not send the file again.
+      const startImport = async ({
+        file,
+        locale,
+        status,
+        protections,
+      }: (typeof translationImports)[number]) => {
         const sourcePath = sourcePathForFile(file);
         const key = `${fileKey(file)}:${locale}`;
         try {
@@ -574,32 +587,50 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
                 : intl.formatMessage(importTranslationsDialogMessages.importFailed),
           });
         }
-      }
-      return { started };
+      };
+      const result = await uploadRun.run("upload", {
+        items: [...files],
+        run: async ([file]) => {
+          await uploadSource(file);
+          // The import waits for the source to be read, so it can start right away.
+          for (const translationImport of translationImports) {
+            if (translationImport.file === file) await startImport(translationImport);
+          }
+        },
+      });
+      return { result, started };
     },
-    onSuccess: async ({ started }, { files }) => {
-      setKeepApprovedTranslations(false);
-      setDeleteMissingKeys(false);
-      setBilingualExcluded(new Set());
-      setBilingualImportStatus(defaultTranslationImportStatus);
-      setBilingualImportProtections(defaultTranslationImportProtections);
+    onSuccess: async ({ result, started }) => {
+      // Files that did not upload stay in the list with their options, so Upload sends only those.
+      for (const file of result.succeeded) pageStore.removeSelectedFile(file);
+      if (result.failed.length + result.skipped.length === 0) {
+        setKeepApprovedTranslations(false);
+        setDeleteMissingKeys(false);
+        setBilingualExcluded(new Set());
+        setBilingualImportStatus(defaultTranslationImportStatus);
+        setBilingualImportProtections(defaultTranslationImportProtections);
+      }
       if (started.length > 0) {
         setImportDialog({ initialImports: started });
       }
-      const lastUploadedPath = files.at(-1) ? sourcePathForFile(files.at(-1) as File) : null;
-      pageStore.clearSelectedFiles();
       await refreshUploadedFiles();
-      if (lastUploadedPath) {
-        setSelectedSourcePath(lastUploadedPath);
+      const lastUploaded = result.succeeded.at(-1);
+      if (lastUploaded) {
+        setSelectedSourcePath(sourcePathForFile(lastUploaded));
       }
-      toast.success(intl.formatMessage(messages.uploadSuccess, { count: files.length }));
-    },
-    onError: (error) => {
-      // The files before the one that failed are saved.
-      void refreshUploadedFiles();
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.uploadFailed),
-      );
+      const reason =
+        result.firstError instanceof Error
+          ? result.firstError.message
+          : intl.formatMessage(messages.uploadFailed);
+      toastBulkResult(intl, result, {
+        success: (count) => intl.formatMessage(messages.uploadSuccess, { count }),
+        partial: ({ succeeded, total }) =>
+          intl.formatMessage(messages.uploadPartial, { succeeded, total, reason }),
+        failure: (count) =>
+          count === 1 ? reason : intl.formatMessage(messages.uploadNone, { count, reason }),
+        stopped: ({ succeeded, total }) =>
+          intl.formatMessage(messages.uploadStopped, { succeeded, total }),
+      });
     },
   });
 
@@ -915,6 +946,9 @@ const ProjectFilesPageContentInner = observer(function ProjectFilesPageContentIn
         isProviderProject={isProviderProject}
         selectedFiles={selectedFiles}
         isUploading={uploadFiles.isPending}
+        uploadProgress={uploadRun.progress}
+        onStopUpload={uploadRun.stop}
+        isStoppingUpload={uploadRun.isStopping}
         canUploadSources={canUploadSources}
         onSelectSourcePath={setSelectedSourcePath}
         onSelectBranch={setSelectedBranch}
@@ -1011,6 +1045,9 @@ export function ProjectFilesPageContentView({
   isProviderProject: isProviderProjectProp,
   selectedFiles,
   isUploading,
+  uploadProgress = null,
+  onStopUpload,
+  isStoppingUpload = false,
   canUploadSources = true,
   onSelectSourcePath,
   onSelectBranch,
@@ -1054,6 +1091,11 @@ export function ProjectFilesPageContentView({
   isProviderProject?: boolean;
   selectedFiles: File[];
   isUploading: boolean;
+  /** Files uploaded so far; null when nothing is uploading. */
+  uploadProgress?: { completed: number; failed?: number; total: number } | null;
+  /** Ends the upload after the file being sent. The files left stay in the list. */
+  onStopUpload?: () => void;
+  isStoppingUpload?: boolean;
   /** Whether the person's role may upload source files. */
   canUploadSources?: boolean;
   onSelectSourcePath: (sourcePath: string | null) => void;
@@ -1107,7 +1149,7 @@ export function ProjectFilesPageContentView({
     return (
       <ProjectPageShell className="gap-4">
         <ProjectSectionHeader section={intl.formatMessage(messages.sectionTitle)} />
-        <Empty className="border border-dashed">
+        <Empty frame="dashed">
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <GitBranchIcon />
@@ -1191,51 +1233,65 @@ export function ProjectFilesPageContentView({
       ) : null}
 
       {canUploadFiles && selectedFiles.length > 0 ? (
-        <section className="rounded-lg border border-border bg-muted p-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
+        <Box
+          tagName="section"
+          borderRadius="medium"
+          border="standard"
+          background="muted"
+          padding="2u"
+        >
+          <Row spacing="1.5u" alignY="center" alignX="spaceBetween" collapseBelow="small">
+            <Rows spacing="0.5u">
               <ProjectSectionTitle>
                 <FormattedMessage {...messages.readyToUpload} />
               </ProjectSectionTitle>
-              <TypographyP className="mt-1" size="small" tone="subtle">
+              <TypographyP size="small" tone="subtle">
                 <FormattedMessage
                   {...messages.filesSelected}
                   values={{ count: selectedFiles.length, max: MAX_UPLOAD_FILES }}
                 />
               </TypographyP>
-            </div>
+            </Rows>
             <Button
               type="button"
-              disabled={isUploading || isCheckingSelectedFiles || hasWrongSourceLocale}
+              pending={isUploading}
+              pendingLabel={<FormattedMessage {...messages.uploading} />}
+              disabled={isCheckingSelectedFiles || hasWrongSourceLocale}
               onClick={onUploadSelectedFiles}
               width="full-on-mobile"
             >
-              {isUploading ? <Spinner /> : <UploadSimpleIcon />}
-              {isUploading ? (
-                <FormattedMessage {...messages.uploading} />
-              ) : (
-                <FormattedMessage {...messages.upload} />
-              )}
+              <UploadSimpleIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.upload} />
             </Button>
-          </div>
+          </Row>
+          {uploadProgress && uploadProgress.total > 1 ? (
+            <Box paddingTop="1.5u">
+              <OperationProgress
+                label={<FormattedMessage {...messages.uploadProgress} />}
+                {...uploadProgress}
+                onStop={onStopUpload}
+                isStopping={isStoppingUpload}
+              />
+            </Box>
+          ) : null}
           {offerKeepApprovedTranslations ? (
             <div className="mt-3 flex items-start gap-2">
               <Checkbox
                 id="keep-approved-translations"
                 aria-describedby="keep-approved-translations-help"
-                className="mt-0.5"
+                align="text"
                 checked={keepApprovedTranslations}
                 disabled={isUploading}
                 onCheckedChange={(checked) => onKeepApprovedTranslationsChange?.(checked === true)}
               />
-              <div className="min-w-0">
+              <Box minWidth="0">
                 <label htmlFor="keep-approved-translations" className="text-sm font-medium">
                   <FormattedMessage {...messages.keepApprovedTranslations} />
                 </label>
                 <TypographyP id="keep-approved-translations-help" size="xsmall" tone="subtle">
                   <FormattedMessage {...messages.keepApprovedTranslationsHelp} />
                 </TypographyP>
-              </div>
+              </Box>
             </div>
           ) : null}
           {offerDeleteMissingKeys ? (
@@ -1243,19 +1299,19 @@ export function ProjectFilesPageContentView({
               <Checkbox
                 id="delete-missing-keys"
                 aria-describedby="delete-missing-keys-help"
-                className="mt-0.5"
+                align="text"
                 checked={deleteMissingKeys}
                 disabled={isUploading}
                 onCheckedChange={(checked) => onDeleteMissingKeysChange?.(checked === true)}
               />
-              <div className="min-w-0">
+              <Box minWidth="0">
                 <label htmlFor="delete-missing-keys" className="text-sm font-medium">
                   <FormattedMessage {...messages.deleteMissingKeys} />
                 </label>
                 <TypographyP id="delete-missing-keys-help" size="xsmall" tone="subtle">
                   <FormattedMessage {...messages.deleteMissingKeysHelp} />
                 </TypographyP>
-              </div>
+              </Box>
             </div>
           ) : null}
           <div className="mt-3">
@@ -1265,9 +1321,9 @@ export function ProjectFilesPageContentView({
                 const wrongSourceLocale = wrongSourceLocales?.get(fileKey(file));
                 return (
                   <ListItem key={fileKey(file)}>
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
+                      <Box minWidth="0">
+                        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                           <TypographyP font="mono" lineClamp={1} size="small" tone="content">
                             {sourcePathForFile(file)}
                           </TypographyP>
@@ -1295,11 +1351,11 @@ export function ProjectFilesPageContentView({
                               )}
                             </span>
                           ) : null}
-                        </div>
+                        </Row>
                         <TypographyP size="xsmall" tone="subtle">
                           {formatBytes(file.size, intl)}
                         </TypographyP>
-                      </div>
+                      </Box>
                       <Button
                         type="button"
                         variant="ghost"
@@ -1309,7 +1365,7 @@ export function ProjectFilesPageContentView({
                       >
                         <FormattedMessage {...messages.remove} />
                       </Button>
-                    </div>
+                    </Row>
                     {wrongSourceLocale ? (
                       <p className="mt-2 flex items-start gap-1.5 text-xs text-destructive">
                         <WarningIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
@@ -1352,20 +1408,32 @@ export function ProjectFilesPageContentView({
               />
             </>
           ) : null}
-        </section>
+        </Box>
       ) : null}
 
       <section className="flex min-h-64 flex-col overflow-hidden rounded-lg border border-border bg-muted">
         {filesTree ? (
-          <div className="flex min-h-0 flex-1 flex-col">{filesTree(selectedFile)}</div>
+          <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
+            {filesTree(selectedFile)}
+          </Box>
         ) : (
           <>
-            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
-              <div>
+            <Box
+              tagName="header"
+              display="flex"
+              flexSize="fixed"
+              alignY="center"
+              alignX="spaceBetween"
+              spacing="1.5u"
+              border="bottom"
+              paddingX="2u"
+              paddingY="1.5u"
+            >
+              <Rows spacing="0.25u">
                 <ProjectSectionTitle>
                   <FormattedMessage {...messages.projectFilesTitle} />
                 </ProjectSectionTitle>
-                <TypographyP className="mt-0.5" size="small" tone="subtle">
+                <TypographyP size="small" tone="subtle">
                   {isFilesLoading ? (
                     <FormattedMessage {...messages.loading} />
                   ) : filesError ? (
@@ -1374,40 +1442,32 @@ export function ProjectFilesPageContentView({
                     <FormattedMessage {...messages.fileCount} values={{ count: files.length }} />
                   )}
                 </TypographyP>
-              </div>
+              </Rows>
               {isFilesFetching && !isFilesLoading ? <Spinner /> : null}
-            </header>
+            </Box>
 
-            <div className="flex min-h-0 flex-1 flex-col">
+            <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
               {isFilesLoading ? (
                 <TypographyP className="p-4" size="small" tone="subtle">
                   <FormattedMessage {...messages.loadingFiles} />
                 </TypographyP>
               ) : filesError ? (
-                <div className="p-4">{renderError({ organizationSlug, error: filesError })}</div>
+                <Box padding="2u">{renderError({ organizationSlug, error: filesError })}</Box>
               ) : files.length === 0 ? (
-                <div className="flex flex-col gap-2 p-4">
-                  <TypographyP size="small" weight="medium" tone="content">
-                    <FormattedMessage {...messages.noFilesYet} />
-                  </TypographyP>
-                  <TypographyP size="small" tone="subtle">
-                    {isProviderProject ? (
-                      <FormattedMessage {...messages.noProviderFiles} />
-                    ) : canUploadFiles ? (
-                      <FormattedMessage {...messages.noNativeFiles} />
-                    ) : null}
-                  </TypographyP>
-                </div>
+                <ProjectFilesEmpty
+                  isProviderProject={isProviderProject}
+                  canUpload={canUploadFiles}
+                />
               ) : (
-                <div className="min-h-0 flex-1 p-2">
+                <Box minHeight="0" flexSize="grow" padding="1u">
                   {renderFilesTree({
                     files,
                     selectedSourcePath,
                     onSelectFile: onSelectSourcePath,
                   })}
-                </div>
+                </Box>
               )}
-            </div>
+            </Box>
           </>
         )}
       </section>
@@ -1457,12 +1517,12 @@ function BilingualUploadControl({
       <Checkbox
         id={checkboxId}
         aria-describedby={helpId}
-        className="mt-0.5"
+        align="text"
         checked={option.include}
         disabled={disabled}
         onCheckedChange={(checked) => onIncludeChange(checked === true)}
       />
-      <div className="min-w-0">
+      <Box minWidth="0">
         <label htmlFor={checkboxId} className="text-sm font-medium">
           {option.locales.length === 1 && firstLocale ? (
             <FormattedMessage
@@ -1518,7 +1578,7 @@ function BilingualUploadControl({
             </>
           ) : null}
         </TypographyP>
-      </div>
+      </Box>
     </div>
   );
 }

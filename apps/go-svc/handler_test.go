@@ -481,7 +481,7 @@ func TestValidateSegmentSpellingSucceedsWithoutSkip(t *testing.T) {
 
 func TestValidateSegmentSpellingSurfacesIssuesAsWarnings(t *testing.T) {
 	fake := &fakeSpellChecker{
-		issues: []SpellingIssue{{Word: "recieve", Suggestions: []string{"receive"}}},
+		issues: []SpellingIssue{{Word: spellcheck.Word{Text: "recieve"}, Suggestions: []string{"receive"}}},
 	}
 	h := &handler{validate: segmentvalidate.ValidateSegment, spellChecker: fake}
 	mux := newAuthedValidateSegmentMux(h)
@@ -503,7 +503,7 @@ func TestValidateSegmentSpellingSurfacesIssuesAsWarnings(t *testing.T) {
 	require.Equal(t, []string{"recieve", "receive"}, spelling.RelatedTokens)
 	require.Empty(t, resp.SkippedModes, "a successful check must not be reported as skipped")
 	require.Equal(t, "fr-FR", fake.receivedLocale)
-	require.Equal(t, spellcheck.Tokenize(targetText), fake.receivedWords, "only target text reaches the provider")
+	require.Equal(t, spellcheck.NewWords(spellcheck.Tokenize(targetText)...), fake.receivedWords, "only target text reaches the provider")
 }
 
 func TestValidateSegmentSpellingUnexpectedProviderErrorPreservesFormatChecks(t *testing.T) {
@@ -551,7 +551,7 @@ func TestValidateSegmentSpellingCapsIssuesAndSuggestions(t *testing.T) {
 	issues := make([]SpellingIssue, 0, 7)
 	for i := 1; i <= 7; i++ {
 		issues = append(issues, SpellingIssue{
-			Word:        fmt.Sprintf("word%d", i),
+			Word:        spellcheck.Word{Text: fmt.Sprintf("word%d", i)},
 			Suggestions: []string{"s1", "s2", "s3", "s4", "s5"},
 		})
 	}
@@ -587,12 +587,12 @@ func TestValidateSegmentSpellingMatchesCase(t *testing.T) {
 	rec := postValidateSegment(mux, `{"sourceText":"Hello","targetText":"iPhone iphone AUTHKIT","sourcePath":"/messages/en.json","modes":["spelling"],"targetLocale":"en-US","acceptedWords":["iPhone","AuthKit"],"caseSensitiveWords":["iPhone"]}`)
 
 	require.Equal(t, http.StatusOK, rec.Code)
-	require.Equal(t, []string{"iphone"}, fake.receivedWords)
+	require.Equal(t, spellcheck.NewWords("iphone"), fake.receivedWords)
 }
 
 func TestValidateSegmentSpellingDropsAcceptedWords(t *testing.T) {
 	fake := &fakeSpellChecker{
-		issues: []SpellingIssue{{Word: "recieve", Suggestions: []string{"receive"}}},
+		issues: []SpellingIssue{{Word: spellcheck.Word{Text: "recieve"}, Suggestions: []string{"receive"}}},
 	}
 	h := &handler{validate: segmentvalidate.ValidateSegment, spellChecker: fake}
 	mux := newAuthedValidateSegmentMux(h)

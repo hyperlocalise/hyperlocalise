@@ -18,8 +18,11 @@ import { FormattedMessage } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { ApiResponseError } from "@/lib/api-error";
 import type { GoSvcDownload } from "@/lib/go-svc/go-svc-client.types";
 import { cn } from "@/lib/primitives/cn";
@@ -44,15 +47,32 @@ export function ReportSection({
   return (
     <section aria-label={title} className={cn("flex min-w-0 flex-col gap-4", className)}>
       {title || actions ? (
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <Row
+          spacing="1.5u"
+          alignX="spaceBetween"
+          alignY="end"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
           {title ? (
-            <div className="flex flex-col gap-1">
-              <h2 className="text-sm font-medium text-foreground">{title}</h2>
-              {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
-            </div>
+            <Rows spacing="0.5u">
+              <Title tagName="h2" size="xxsmall" weight="medium" tone="content">
+                {title}
+              </Title>
+              {description ? (
+                <Text size="small" tone="subtle">
+                  {description}
+                </Text>
+              ) : null}
+            </Rows>
           ) : null}
-          {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
-        </div>
+          {actions ? (
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+              {actions}
+            </Row>
+          ) : null}
+        </Row>
       ) : null}
       {children}
     </section>
@@ -83,9 +103,9 @@ export function ReportLoadFailed({
       className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive-border bg-destructive-muted px-3 py-2 text-sm"
     >
       <WarningCircleIcon aria-hidden className="size-3.5 shrink-0 text-destructive" />
-      <p className="min-w-0 flex-1 text-foreground">
+      <Text minWidth="0" flexSize="grow" tone="content" size="inherit">
         <FormattedMessage {...failureMessage(error, kept)} />
-      </p>
+      </Text>
       <Button size="sm" variant="ghost" onClick={() => void retry()}>
         <FormattedMessage {...messages.retry} />
       </Button>
@@ -136,14 +156,22 @@ export function ReportSectionState<T>({
 
 export function ReportEmpty({ title, description }: { title?: string; description?: string }) {
   return (
-    <div className="flex flex-col items-center gap-0.5 px-6 py-8 text-center">
-      <p className="text-sm font-medium text-foreground">
+    <Box
+      display="flex"
+      flexDirection="column"
+      alignY="center"
+      spacing="0.25u"
+      paddingX="3u"
+      paddingY="4u"
+      textAlign="center"
+    >
+      <Text size="small" weight="medium" tone="content">
         {title ?? <FormattedMessage {...messages.noDataTitle} />}
-      </p>
-      <p className="text-sm text-muted-foreground">
+      </Text>
+      <Text size="small" tone="subtle">
         {description ?? <FormattedMessage {...messages.noData} />}
-      </p>
-    </div>
+      </Text>
+    </Box>
   );
 }
 
@@ -163,19 +191,28 @@ export function ReportPager({
   const first = (page - 1) * pageSize + 1;
   const last = Math.min(page * pageSize, total);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
+    <Row
+      spacing="1.5u"
+      alignX="spaceBetween"
+      alignY="center"
+      wrap="wrap"
+      constrainChildren={false}
+      textSize="small"
+      textTone="subtle"
+      width="auto"
+    >
       <span>
         <FormattedMessage {...messages.showingRows} values={{ from: first, to: last, total }} />
       </span>
-      <div className="flex gap-2">
+      <Row spacing="1u" width="auto">
         <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
           <FormattedMessage {...messages.previousPage} />
         </Button>
         <Button variant="ghost" size="sm" disabled={last >= total} onClick={() => onPage(page + 1)}>
           <FormattedMessage {...messages.nextPage} />
         </Button>
-      </div>
-    </div>
+      </Row>
+    </Row>
   );
 }
 
@@ -198,16 +235,12 @@ export function DownloadCsvButton({ download }: { download: () => Promise<GoSvcD
     }
   };
   return (
-    <Button variant="ghost" size="sm" disabled={pending} onClick={() => void run()}>
-      {pending ? (
-        <Spinner data-icon="inline-start" aria-hidden className="size-3.5" />
-      ) : (
-        <DownloadSimpleIcon
-          data-icon="inline-start"
-          aria-hidden
-          className="size-3.5 text-muted-foreground"
-        />
-      )}
+    <Button variant="ghost" size="sm" pending={pending} onClick={() => void run()}>
+      <DownloadSimpleIcon
+        data-icon="inline-start"
+        aria-hidden
+        className="size-3.5 text-muted-foreground"
+      />
       <FormattedMessage {...messages.downloadCsv} />
     </Button>
   );

@@ -17,6 +17,7 @@ import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { TypographyP } from "@/components/ui/typography";
@@ -59,7 +60,7 @@ export function ProjectNativeConnectCliPanel({
         description={<FormattedMessage {...projectNativeConnectCliPanelMessages.description} />}
       />
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <TypographyP
           className="tracking-[0.08em]"
           size="xsmall"
@@ -77,9 +78,9 @@ export function ProjectNativeConnectCliPanel({
             <FormattedMessage {...projectNativeConnectCliPanelMessages.copy} />
           </CopyButton>
         </Row>
-      </div>
+      </Rows>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Row
           spacing="1u"
           alignX="spaceBetween"
@@ -103,14 +104,13 @@ export function ProjectNativeConnectCliPanel({
         <pre className="overflow-x-auto rounded-md border border-border bg-background p-3 text-xs leading-6 text-subtle-foreground">
           {sampleConfig}
         </pre>
-      </div>
+      </Rows>
 
-      <div className="flex flex-wrap gap-2 text-sm">
+      <Row spacing="1u" wrap="wrap" constrainChildren={false} textSize="small" width="auto">
         <Button
           type="button"
           variant="outline"
           size="sm"
-          nativeButton={false}
           render={
             <a
               href="https://hyperlocalise.dev/cli/commands/sync-push"
@@ -125,7 +125,6 @@ export function ProjectNativeConnectCliPanel({
           type="button"
           variant="outline"
           size="sm"
-          nativeButton={false}
           render={
             <a
               href="https://hyperlocalise.dev/cli/commands/sync-pull"
@@ -140,12 +139,11 @@ export function ProjectNativeConnectCliPanel({
           type="button"
           variant="outline"
           size="sm"
-          nativeButton={false}
           render={<a href={`/org/${organizationSlug}/settings/api-keys`} />}
         >
           <FormattedMessage {...projectNativeConnectCliPanelMessages.apiKeys} />
         </Button>
-      </div>
+      </Row>
     </Box>
   );
 }

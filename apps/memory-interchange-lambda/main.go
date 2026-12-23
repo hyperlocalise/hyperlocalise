@@ -88,8 +88,11 @@ func (h *memoryInterchangeHandler) interchangeRecord(ctx context.Context, pool *
 	}
 	switch outcome {
 	case runNotClaimed:
-		// Another delivery holds the run, or it has already ended.
 		return lambdalog.Skipped("memory_interchange_run_skipped", "not_claimed")
+	case runHeld:
+		// The other delivery may have died or lost the database before it could say how the run
+		// ended. Without another delivery nothing would ever pick the run up again.
+		return lambdalog.Skipped("memory_interchange_run_skipped", "held").Again()
 	default:
 		return lambdalog.Completed("memory_interchange_run_completed")
 	}

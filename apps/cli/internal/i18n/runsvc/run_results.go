@@ -18,6 +18,8 @@ import (
 
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/lockfile"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
+	"github.com/hyperlocalise/hyperlocalise/internal/mt"
 	"github.com/hyperlocalise/hyperlocalise/internal/pathguard"
 )
 
@@ -50,6 +52,10 @@ const (
 	EntryErrorNotWritten        = "not_written"
 )
 
+// EntryReasonTargetColumnMissing is the reason of a write_failed workbook that has no column for
+// the locale. The other reasons are the translator's failure codes, such as model_rate_limited.
+const EntryReasonTargetColumnMissing = "excel_target_column_missing"
+
 // EntriesResult is the --output-entries document.
 type EntriesResult struct {
 	SchemaVersion int                 `json:"schemaVersion"`
@@ -79,9 +85,12 @@ type EntryResult struct {
 	Error  *EntryResultError `json:"error,omitempty"`
 }
 
-// EntryResultError explains a failed entry. Code is stable; Message is for people.
+// EntryResultError explains a failed entry. Code and Reason are stable; Message is for people
+// and can quote the provider or the text.
 type EntryResultError struct {
-	Code    string `json:"code"`
+	Code string `json:"code"`
+	// Reason says why within Code, or is empty when Code says it all.
+	Reason  string `json:"reason,omitempty"`
 	Message string `json:"message,omitempty"`
 }
 
@@ -412,7 +421,7 @@ func (s *Service) taskOutcomes(planned []Task, failures []Failure) []taskOutcome
 		}
 		if failure, failed := index.find(task); failed && (outcome.thisRun || outcome.status == EntryStatusPending) {
 			outcome.status, outcome.succeeded = EntryStatusFailed, false
-			outcome.err = &EntryResultError{Code: failure.resultCode, Message: failure.Reason}
+			outcome.err = &EntryResultError{Code: failure.resultCode, Reason: failure.resultReason, Message: failure.Reason}
 			if outcome.err.Code == "" {
 				outcome.err.Code = EntryErrorTranslationFailed
 			}
@@ -612,6 +621,40 @@ func failureResultCode(task Task, err error) string {
 		return EntryErrorValidationFailed
 	}
 	return EntryErrorTranslationFailed
+}
+
+// failureResultReason says why a task failed with code, or "" when code says it all.
+func failureResultReason(code string, err error) string {
+	switch code {
+	case EntryErrorWriteFailed:
+		if errors.Is(err, translationfileparser.ErrXLSXTargetColumnMissing) {
+			return EntryReasonTargetColumnMissing
+		}
+		return ""
+	case EntryErrorTranslationFailed:
+		if mtErr, ok := mt.AsError(err); ok {
+			return string(mtFailureReason(mtErr.Code))
+		}
+		return string(translator.ClassifyFailure(err).Code)
+	default:
+		return ""
+	}
+}
+
+// mtFailureReason names a machine translation failure with the codes model failures use.
+func mtFailureReason(code mt.ErrorCode) translator.FailureCode {
+	switch code {
+	case mt.ErrorCodeAuthFailed:
+		return translator.FailureAuth
+	case mt.ErrorCodeRateLimited:
+		return translator.FailureRateLimited
+	case mt.ErrorCodeUpstreamUnavailable:
+		return translator.FailureUnavailable
+	case mt.ErrorCodeUnsupportedLanguagePair, mt.ErrorCodeValidation:
+		return translator.FailureRequestRejected
+	default:
+		return translator.FailureUnknown
+	}
 }
 
 // markResumedTasks records the tasks whose translation an interrupted run of the same lock

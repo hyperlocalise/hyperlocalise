@@ -220,13 +220,13 @@ describe("glossary and translation memory access", () => {
       );
       await expectNothingShown(page, library);
 
-      // A link into the other workspace sends them back to their own.
+      // A link into the other workspace sends them to choose one of their own.
       for (const path of [
         glossaryPath(library.owner.organizationSlug, library.glossary.id),
         memoryPath(library.owner.organizationSlug, library.memory.id),
       ]) {
         await page.goto(e2eUrl(path), { waitUntil: "domcontentloaded", timeout: 60_000 });
-        await page.waitForURL((url) => url.pathname.endsWith(`/org/${ownSlug}/dashboard`), {
+        await page.waitForURL((url) => url.pathname === "/auth/select-organization", {
           timeout: 30_000,
         });
         await expectNothingShown(page, library);
@@ -703,13 +703,13 @@ describe("glossary write permissions and protected downloads", () => {
         }
       }
 
-      // Links into the glossary's workspace send them back to their own.
+      // Links into the glossary's workspace send them to choose one of their own.
       for (const path of [
         conceptPath(world.slug, world),
         organizationPath(world.slug, `${glossaryBase}/imports/${world.runs.importId}`),
       ]) {
         await page.goto(e2eUrl(path), { waitUntil: "domcontentloaded", timeout: 60_000 });
-        await page.waitForURL((url) => url.pathname.endsWith(`/org/${ownSlug}/dashboard`), {
+        await page.waitForURL((url) => url.pathname === "/auth/select-organization", {
           timeout: 30_000,
         });
         expectNoLeak(await page.locator("body").innerText(), hidden);

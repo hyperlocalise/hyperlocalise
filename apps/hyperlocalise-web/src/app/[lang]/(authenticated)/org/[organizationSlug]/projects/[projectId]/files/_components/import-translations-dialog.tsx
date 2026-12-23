@@ -27,7 +27,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Text } from "@/components/ui/typography";
 import {
   Select,
@@ -36,7 +38,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
+import { useBulkRun } from "@/hooks/use-bulk-run";
 import {
   inspectTranslationFile,
   isTranslationFileCompatible,
@@ -161,7 +163,8 @@ export function ImportTranslationsDialog({
     defaultTranslationImportProtections,
   );
   const [imports, setImports] = useState<readonly StartedTranslationImport[]>([]);
-  const [isStarting, setIsStarting] = useState(false);
+  const startRun = useBulkRun<"start">();
+  const isStarting = startRun.isRunning;
   const [formError, setFormError] = useState<string | null>(null);
   const finishedRef = useRef(false);
 
@@ -171,7 +174,6 @@ export function ImportTranslationsDialog({
     setStatus(defaultTranslationImportStatus);
     setProtections(defaultTranslationImportProtections);
     setImports(initialImports ?? []);
-    setIsStarting(false);
     setFormError(null);
     finishedRef.current = false;
   }, [open, initialImports]);
@@ -315,45 +317,63 @@ export function ImportTranslationsDialog({
       return;
     }
 
-    setIsStarting(true);
-    const started: StartedTranslationImport[] = [];
-    for (const row of rows) {
-      const sourcePath = row.sourcePath as string;
-      const locale = row.locale as string;
-      try {
-        const { id } = await startTranslationImport(goSvcClient, {
-          organizationSlug,
-          projectId,
-          file: row.file,
-          sourcePath,
-          locale,
-          status: canApprove ? status : defaultTranslationImportStatus,
-          protections: allowedTranslationImportProtections(protections, canApprove),
-          branch,
-          fallbackMessage: intl.formatMessage(messages.importFailed),
-        });
-        started.push({ key: row.key, sourcePath, locale, importId: id, startError: null });
-      } catch (error) {
-        started.push({
+    const started = new Map<string, StartedTranslationImport>();
+    const result = await startRun.run("start", {
+      items: rows,
+      run: async ([row]) => {
+        const target = {
           key: row.key,
-          sourcePath,
-          locale,
-          importId: null,
-          startError:
-            error instanceof Error && error.message
-              ? error.message
-              : intl.formatMessage(messages.importFailed),
-        });
-      }
+          sourcePath: row.sourcePath as string,
+          locale: row.locale as string,
+        };
+        try {
+          const { id } = await startTranslationImport(goSvcClient, {
+            organizationSlug,
+            projectId,
+            file: row.file,
+            sourcePath: target.sourcePath,
+            locale: target.locale,
+            status: canApprove ? status : defaultTranslationImportStatus,
+            protections: allowedTranslationImportProtections(protections, canApprove),
+            branch,
+            fallbackMessage: intl.formatMessage(messages.importFailed),
+          });
+          started.set(row.key, { ...target, importId: id, startError: null });
+        } catch (error) {
+          started.set(row.key, {
+            ...target,
+            importId: null,
+            startError:
+              error instanceof Error && error.message
+                ? error.message
+                : intl.formatMessage(messages.importFailed),
+          });
+          throw error;
+        }
+      },
+    });
+    for (const row of result.skipped) {
+      started.set(row.key, {
+        key: row.key,
+        sourcePath: row.sourcePath as string,
+        locale: row.locale as string,
+        importId: null,
+        startError: intl.formatMessage(messages.importStopped),
+      });
     }
-    setIsStarting(false);
-    setImports(started);
+    setImports([...started.values()]);
   };
 
   const blocked = targetLocales.length === 0 || sourcePaths.length === 0;
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : closeDialog())}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (next) onOpenChange(true);
+        else if (!isStarting) closeDialog();
+      }}
+    >
       <DialogContent size="lg">
         {showResults ? (
           <>
@@ -447,6 +467,15 @@ export function ImportTranslationsDialog({
                   canApprove={canApprove}
                 />
 
+                {startRun.progress && startRun.progress.total > 1 ? (
+                  <OperationProgress
+                    label={<FormattedMessage {...messages.startingImports} />}
+                    {...startRun.progress}
+                    onStop={startRun.stop}
+                    isStopping={startRun.isStopping}
+                  />
+                ) : null}
+
                 {formError ? (
                   <Text role="alert" size="small" tone="critical">
                     {formError}
@@ -456,16 +485,12 @@ export function ImportTranslationsDialog({
             )}
 
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={closeDialog}>
+              <Button type="button" variant="outline" disabled={isStarting} onClick={closeDialog}>
                 <FormattedMessage {...messages.cancel} />
               </Button>
               {blocked ? null : (
-                <Button type="button" disabled={isStarting} onClick={() => void startImports()}>
-                  {isStarting ? (
-                    <Spinner className="size-4" data-icon="inline-start" />
-                  ) : (
-                    <UploadSimpleIcon data-icon="inline-start" />
-                  )}
+                <Button type="button" pending={isStarting} onClick={() => void startImports()}>
+                  <UploadSimpleIcon data-icon="inline-start" />
                   <FormattedMessage
                     {...messages.importFiles}
                     values={{ count: new Set(rows.map((row) => row.fileKey)).size }}
@@ -500,14 +525,14 @@ function ImportFileRowItem({
 
   return (
     <ListItem>
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Row spacing="1u" alignX="spaceBetween" alignY="center">
-          <span className="flex min-w-0 items-center gap-2">
+          <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
             <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <Text tagName="span" lineClamp={1} font="mono" size="xsmall" tone="content">
               {row.file.name}
             </Text>
-          </span>
+          </Row>
           <Button
             type="button"
             variant="ghost"
@@ -600,21 +625,21 @@ function ImportFileRowItem({
         </div>
 
         {rowFormatMismatch(row) ? (
-          <p className="flex items-center gap-1.5 text-xs text-destructive">
+          <Row tagName="p" spacing="0.75u" alignY="center" textSize="xsmall" textTone="critical">
             <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
             <FormattedMessage
               {...messages.formatMismatch}
               values={{ format: extensionLabel(row.sourcePath ?? "") }}
             />
-          </p>
+          </Row>
         ) : localeMissingFromProject && !row.locale ? (
-          <p className="flex items-center gap-1.5 text-xs text-warning">
+          <Row tagName="p" spacing="0.75u" alignY="center" textSize="xsmall" textTone="warn">
             <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
             <FormattedMessage
               {...messages.localeNotInProject}
               values={{ locale: row.fileLocale, count: row.fileLocaleCount }}
             />
-          </p>
+          </Row>
         ) : row.totalUnits && row.translatedUnits !== null ? (
           <Text size="xsmall" tone="subtle">
             <FormattedMessage
@@ -625,7 +650,7 @@ function ImportFileRowItem({
             />
           </Text>
         ) : null}
-      </div>
+      </Rows>
     </ListItem>
   );
 }

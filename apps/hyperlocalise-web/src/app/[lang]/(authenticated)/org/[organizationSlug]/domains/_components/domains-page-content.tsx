@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
@@ -22,7 +23,9 @@ import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { buildDomainPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
@@ -95,27 +98,26 @@ const DomainsPageView = observer(function DomainsPageView({
   const addDomainAction = allowLinkDomains ? (
     <Button type="button" size="sm" onClick={() => store.openAddDomainDialog()}>
       <PlusIcon />
-      Add a domain
+      <FormattedMessage {...messages.addDomain} />
     </Button>
   ) : undefined;
 
   return (
     <WorkspacePageShell>
       <div className={styles.header}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-medium tracking-tight text-foreground">
-            <FormattedMessage {...messages.pageTitle} />
-          </h1>
-          {store.hasDomains ? addDomainAction : null}
-        </div>
+        <PageHeader
+          titleVisibility="visible"
+          title={<FormattedMessage {...messages.pageTitle} />}
+          actions={store.hasDomains ? addDomainAction : null}
+        />
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
+      <Box overflow="hidden" borderRadius="medium" border="standard" background="surface">
         {store.hasDomains ? (
           <div
             className={cn(
               LIST_GRID_CLASS,
-              "hidden border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground md:grid",
+              "hidden border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground md:grid",
             )}
           >
             <span>
@@ -124,9 +126,9 @@ const DomainsPageView = observer(function DomainsPageView({
             <span>
               <FormattedMessage {...messages.columnLocales} />
             </span>
-            <span className="text-end">
+            <Text tagName="span" alignment="end" size="inherit">
               <FormattedMessage {...messages.columnScore} />
-            </span>
+            </Text>
             <span />
             <span />
           </div>
@@ -140,38 +142,44 @@ const DomainsPageView = observer(function DomainsPageView({
             <FormattedMessage {...messages.loadError} />
           </TypographyP>
         ) : store.isEmpty ? (
-          <div className="p-4">
+          <Box padding="2u">
             <DomainResearchEmpty
+              firstUse
               title={<FormattedMessage {...messages.emptyTitle} />}
               description={<FormattedMessage {...messages.emptyDescription} />}
               action={addDomainAction}
             />
-          </div>
+          </Box>
         ) : (
           <ul className="divide-y divide-border">
             {store.domains.map((domain) => (
               <li key={domain.id}>
-                <div className={cn(LIST_GRID_CLASS, "hover:bg-accent focus-within:bg-accent")}>
-                  <div className="min-w-0">
+                <div
+                  className={cn(
+                    LIST_GRID_CLASS,
+                    "hover:bg-accent-muted focus-within:bg-accent-muted",
+                  )}
+                >
+                  <Box minWidth="0">
                     <OrgNavLink
                       href={buildDomainPath(store.organizationSlug, domain.id, "overview")}
                       className="font-medium text-foreground underline-offset-4 hover:underline"
                     >
                       {domain.domainKey}
                     </OrgNavLink>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  </Box>
+                  <Row spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
                     {domain.locales.map((locale) => (
                       <Badge key={locale.id} variant="secondary">
                         {locale.label}
                       </Badge>
                     ))}
-                  </div>
+                  </Row>
                   <span className="hidden text-end tabular-nums text-sm text-muted-foreground md:block">
                     {domain.score ?? intl.formatMessage(messages.scoreUnavailable)}
                   </span>
                   <DomainStatusBadge status={domain.status} />
-                  <div className="flex flex-wrap justify-end gap-2">
+                  <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false} width="auto">
                     {allowLinkDomains && domain.status === "verified" ? (
                       <Button
                         size="sm"
@@ -196,13 +204,13 @@ const DomainsPageView = observer(function DomainsPageView({
                     >
                       <FormattedMessage {...messages.openDomain} />
                     </Button>
-                  </div>
+                  </Row>
                 </div>
               </li>
             ))}
           </ul>
         )}
-      </div>
+      </Box>
 
       {allowLinkDomains ? (
         <AddDomainDialog

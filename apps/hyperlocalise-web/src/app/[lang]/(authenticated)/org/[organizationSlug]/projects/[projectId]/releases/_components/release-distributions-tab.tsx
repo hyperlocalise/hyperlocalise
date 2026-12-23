@@ -22,7 +22,6 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -36,6 +35,7 @@ import {
   type ViewToolbarActiveFilter,
   type ViewToolbarFilterCategory,
 } from "@/components/ui/view-toolbar";
+import { SearchField } from "@/components/ui/search-field";
 
 import {
   HyperlabTable,
@@ -289,7 +289,6 @@ export function ReleaseDistributionsTab({
   } else if (distributions.length === 0) {
     body = (
       <ReleasesFirstUse
-        icon={BroadcastIcon}
         title={<FormattedMessage {...messages.emptyTitle} />}
         description={
           canManage ? (
@@ -306,14 +305,14 @@ export function ReleaseDistributionsTab({
       <Rows spacing="1.5u">
         <Rows spacing="0">
           <ViewToolbar className="bg-transparent px-0">
-            <Input
-              type="search"
+            <SearchField
+              pageSearch
               size="compact"
-              className="rounded-full sm:w-64"
+              width="medium"
               value={filters.query}
-              aria-label={intl.formatMessage(messages.searchLabel)}
+              onValueChange={(query) => updateFilters({ query })}
+              label={intl.formatMessage(messages.searchLabel)}
               placeholder={intl.formatMessage(messages.searchPlaceholder)}
-              onChange={(event) => updateFilters({ query: event.target.value })}
             />
             <ViewToolbarControls>
               <ViewToolbarFilterMenu
@@ -484,7 +483,7 @@ export function ReleaseDistributionsTab({
 
       {/* A failed reload keeps the page: an open dialog may hold the only copy of its result. */}
       {listQuery.isError && listQuery.data && !isReleasesAccessDenied(listQuery.error) ? (
-        <ReleasesLoadError onRetry={() => void listQuery.refetch()} />
+        <ReleasesLoadError size="compact" onRetry={() => void listQuery.refetch()} />
       ) : null}
       {body}
 

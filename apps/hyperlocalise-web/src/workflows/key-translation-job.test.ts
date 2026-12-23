@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   claimTranslationJobStep: vi.fn(),
   ensureAiFeaturesAllowedStep: vi.fn(),
   failTranslationJobStep: vi.fn(),
+  recordJobEventsStep: vi.fn(),
   planKeyTranslationJob: vi.fn(),
   translateKeyBatch: vi.fn(),
   findKeyTranslationMemoryFuzzyMatches: vi.fn(),
@@ -31,7 +32,7 @@ vi.mock("./steps/translation-job", () => ({
   claimTranslationJobStep: mocks.claimTranslationJobStep,
   ensureAiFeaturesAllowedStep: mocks.ensureAiFeaturesAllowedStep,
   failTranslationJobStep: mocks.failTranslationJobStep,
-  recordJobEventsStep: vi.fn(),
+  recordJobEventsStep: mocks.recordJobEventsStep,
 }));
 
 vi.mock("@/lib/translation/key-translation-job", () => ({
@@ -171,6 +172,7 @@ describe("keyTranslationJobWorkflow", () => {
       jobId: "job_1",
       workflowRunId: "run_1",
       organizationId: "org_1",
+      projectId: "proj_1",
       tokenUsage: expect.objectContaining({ inputTokens: 20, outputTokens: 10, totalTokens: 30 }),
       reason: "cancelled",
     });
@@ -195,6 +197,32 @@ describe("keyTranslationJobWorkflow", () => {
       }),
     );
     expect(mocks.failTranslationJobStep).not.toHaveBeenCalled();
+  });
+
+  it("charges the characters Lara translated, whether the job completes or is cancelled", async () => {
+    const batch = {
+      translated: { "fr-FR": 10 },
+      failed: {},
+      tokenUsage: null,
+      laraCharacters: { "fr-FR": 100 },
+    };
+    mocks.translateKeyBatch.mockResolvedValue(batch);
+    mocks.completeKeyTranslationJob.mockResolvedValue({ completed: true });
+    await keyTranslationJobWorkflow(event);
+    expect(mocks.completeKeyTranslationJob).toHaveBeenCalledWith(
+      expect.objectContaining({ tokenUsage: null, laraCharacters: { "fr-FR": 200 } }),
+    );
+    expect(mocks.chargeFailedKeyTranslationRun).not.toHaveBeenCalled();
+
+    mocks.translateKeyBatch.mockResolvedValueOnce({ ...batch, stopped: true });
+    await keyTranslationJobWorkflow(event);
+    expect(mocks.chargeFailedKeyTranslationRun).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tokenUsage: null,
+        laraCharacters: { "fr-FR": 100 },
+        reason: "cancelled",
+      }),
+    );
   });
 
   it("charges nothing extra when a stopped run made no model call", async () => {
@@ -323,7 +351,45 @@ describe("keyTranslationJobWorkflow", () => {
     await keyTranslationJobWorkflow(event);
 
     expect(mocks.failTranslationJobStep).toHaveBeenCalledWith(
-      expect.objectContaining({ code: "translation_execution_failed" }),
+      expect.objectContaining({ code: "translation_execution_failed", stage: "plan" }),
     );
+    expect(JSON.stringify(mocks.failTranslationJobStep.mock.calls)).not.toContain(
+      "database unavailable",
+    );
+  });
+
+  it("adds up why strings failed over all batches and names the main reason", async () => {
+    mocks.translateKeyBatch
+      .mockResolvedValueOnce({
+        translated: {},
+        failed: { "fr-FR": 10 },
+        failureCounts: { "fr-FR": { model_timeout: 4, model_rate_limited: 6 } },
+        tokenUsage: null,
+      })
+      .mockResolvedValueOnce({
+        translated: {},
+        failed: { "fr-FR": 2 },
+        failureCounts: { "fr-FR": { model_timeout: 2 } },
+        tokenUsage: null,
+      });
+
+    await keyTranslationJobWorkflow(event);
+
+    const details = {
+      cause: "model_rate_limited",
+      failureCounts: { model_timeout: 6, model_rate_limited: 6 },
+    };
+    expect(mocks.failTranslationJobStep).toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: "key_translation_failed",
+        failedLocales: ["fr-FR"],
+        ...details,
+      }),
+    );
+    expect(
+      mocks.recordJobEventsStep.mock.calls
+        .flatMap(([call]) => call.events)
+        .filter((recorded) => recorded.type === "locale_failed"),
+    ).toEqual([{ type: "locale_failed", locale: "fr-FR", payload: details }]);
   });
 });

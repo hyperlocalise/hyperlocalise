@@ -423,8 +423,23 @@ func TestParseFeedCursor(t *testing.T) {
 	require.Equal(t, 1, cursor.sortRank)
 	require.Equal(t, "11111111-1111-4111-8111-111111111111", cursor.id)
 
-	_, ok = parseFeedCursor("bad")
-	require.False(t, ok)
+	for _, createdAt := range []string{"2026-09-20 12:00:00+00", "2026-09-20 17:30:00.5+05:30", "2026-09-20T12:00:00.123456Z"} {
+		_, ok = parseFeedCursor(createdAt + "|0|11111111-1111-4111-8111-111111111111")
+		require.True(t, ok, createdAt)
+	}
+
+	for _, raw := range []string{
+		"bad",
+		"1|1|11111111-1111-4111-8111-111111111111",
+		"2026-13-40 12:00:00+00|1|11111111-1111-4111-8111-111111111111",
+		"yesterday at 9|1|11111111-1111-4111-8111-111111111111",
+		"2026-09-20 12:00:00+00|2|11111111-1111-4111-8111-111111111111",
+		"2026-09-20 12:00:00+00|1|not-an-id",
+		"2026-09-20 12:00:00+00|1|11111111-1111-4111-8111-111111111111|not-an-id",
+	} {
+		_, ok = parseFeedCursor(raw)
+		require.False(t, ok, raw)
+	}
 
 	encoded := encodeFeedCursor(feedCursor{
 		createdAt: "2026-09-20T12:00:00Z",

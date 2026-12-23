@@ -29,6 +29,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import {
@@ -370,7 +371,7 @@ export function IssueSheetImportDialog({
         ) : null}
 
         {step === "map" ? (
-          <div className="space-y-4">
+          <Rows spacing="2u">
             <Row spacing="1u" wrap="wrap" constrainChildren={false}>
               <Badge variant="secondary">
                 <FormattedMessage {...messages.columnsBadge} values={{ count: headers.length }} />
@@ -493,11 +494,11 @@ export function IssueSheetImportDialog({
                 })}
               </TableBody>
             </Table>
-          </div>
+          </Rows>
         ) : null}
 
         {step === "preview" && previewResult ? (
-          <div className="space-y-4">
+          <Rows spacing="2u">
             <Row spacing="1u" wrap="wrap" constrainChildren={false}>
               <Badge variant="secondary">
                 <FormattedMessage
@@ -535,11 +536,20 @@ export function IssueSheetImportDialog({
               </TypographyP>
             ) : null}
             {previewResult.warnings.length > 0 ? (
-              <div className="rounded-xl border bg-muted/20 p-3 text-sm">
+              <Box
+                display="flex"
+                flexDirection="column"
+                spacing="1u"
+                borderRadius="panel"
+                border="standard"
+                background="faint"
+                padding="1.5u"
+                textSize="small"
+              >
                 <Text weight="medium" size="inherit">
                   <FormattedMessage {...messages.warningsTitle} />
                 </Text>
-                <div className="mt-2">
+                <div>
                   <List spacing="0.5u" tone="subtle">
                     {previewResult.warnings.slice(0, 8).map((warning, index) => (
                       <ListItem key={`${warning.row}-${index}`}>
@@ -553,14 +563,14 @@ export function IssueSheetImportDialog({
                     ))}
                   </List>
                 </div>
-              </div>
+              </Box>
             ) : null}
             {previewResult.errors.length > 0 ? (
-              <div className="rounded-xl border border-destructive-border bg-destructive-muted p-3 text-sm">
+              <div className="flex flex-col gap-2 rounded-xl border border-destructive-border bg-destructive-muted p-3 text-sm">
                 <Text weight="medium" tone="critical" size="inherit">
                   <FormattedMessage {...messages.errorsTitle} />
                 </Text>
-                <div className="mt-2">
+                <div>
                   <List spacing="0.5u" tone="subtle">
                     {previewResult.errors.slice(0, 8).map((error, index) => (
                       <ListItem key={`${error.row}-${index}`}>
@@ -574,11 +584,11 @@ export function IssueSheetImportDialog({
                 </div>
               </div>
             ) : null}
-          </div>
+          </Rows>
         ) : null}
 
         {step === "done" && previewResult ? (
-          <div className="space-y-3">
+          <Rows spacing="1.5u">
             <TypographyP size="small">
               {[
                 intl.formatMessage(messages.importSummaryCreated, {
@@ -592,7 +602,7 @@ export function IssueSheetImportDialog({
                 }),
               ].join(" ")}
             </TypographyP>
-          </div>
+          </Rows>
         ) : null}
 
         <DialogFooter align="spaceBetween">

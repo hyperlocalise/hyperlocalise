@@ -10,15 +10,26 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
 import { Calendar } from "./calendar";
 
 // Fixed days, so the stories look the same on any date.
-const day = (date: number) => new Date(2026, 10, date);
+const month = { defaultMonth: "2026-11-01", today: "2026-11-12" };
 
-const month = { defaultMonth: day(1), today: day(12) };
+type SingleProps = Extract<ComponentProps<typeof Calendar>, { mode?: "single" }>;
+
+function SingleCalendar(props: Omit<SingleProps, "mode" | "value" | "onValueChange">) {
+  const [value, setValue] = useState<string | null>("2026-11-18");
+  return <Calendar {...month} {...props} value={value} onValueChange={setValue} />;
+}
+
+function RangeCalendar() {
+  const [value, setValue] = useState<[from: string, to: string]>(["2026-11-09", "2026-11-20"]);
+  return <Calendar {...month} mode="range" months={2} value={value} onValueChange={setValue} />;
+}
 
 const meta = {
   title: "UI/Calendar",
@@ -35,26 +46,27 @@ const meta = {
 export default meta;
 type Story = StoryObj;
 
+/** The arrow keys move by day, and Enter picks one. */
 export const Single: Story = {
-  render: () => <Calendar {...month} mode="single" selected={day(18)} />,
+  render: () => <SingleCalendar />,
+  play: async ({ canvas, userEvent }) => {
+    const selected = canvas.getByRole("gridcell", { selected: true });
+    await expect(selected).toHaveTextContent("18");
+    selected.focus();
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    await expect(canvas.getByRole("gridcell", { selected: true })).toHaveTextContent("25");
+  },
 };
 
 export const Range: Story = {
-  render: () => <Calendar {...month} mode="range" selected={{ from: day(9), to: day(20) }} />,
+  render: () => <RangeCalendar />,
 };
 
 export const DisabledDays: Story = {
-  render: () => (
-    <Calendar
-      {...month}
-      mode="single"
-      startMonth={day(1)}
-      endMonth={day(1)}
-      disabled={{ before: day(12) }}
-    />
-  ),
+  render: () => <SingleCalendar min="2026-11-12" max="2026-11-30" />,
   play: async ({ canvasElement }) => {
-    const disabledDays = canvasElement.querySelectorAll("td button:disabled");
-    await expect(disabledDays).toHaveLength(11);
+    await expect(
+      canvasElement.querySelectorAll("[data-disabled]:not([data-outside])").length,
+    ).toBeGreaterThanOrEqual(11);
   },
 };

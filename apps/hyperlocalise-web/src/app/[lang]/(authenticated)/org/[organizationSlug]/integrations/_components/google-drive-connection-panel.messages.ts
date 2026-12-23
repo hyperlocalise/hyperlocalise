@@ -41,4 +41,9 @@ export const googleDriveConnectionPanelMessages = defineMessages({
     defaultMessage: "Could not load Google Drive connection status.",
     description: "Integration row description when status fetch fails",
   },
+  disconnect: {
+    defaultMessage: "Disconnect",
+    id: "aOeW19Oizh",
+    description: "Button that removes the Google Drive connection",
+  },
 });

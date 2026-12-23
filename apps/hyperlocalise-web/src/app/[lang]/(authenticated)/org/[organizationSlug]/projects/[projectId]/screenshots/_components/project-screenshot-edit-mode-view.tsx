@@ -16,13 +16,12 @@ import { useEffect, useId, useMemo, useRef, useState, type DragEvent } from "rea
 import {
   CheckIcon,
   ImageIcon,
-  MagnifyingGlassIcon,
   PlusIcon,
-  SparkleIcon,
   TrashIcon,
   WarningCircleIcon,
   XIcon,
 } from "@phosphor-icons/react";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import {
@@ -43,12 +42,13 @@ import type {
   ImageLightboxEditOptions,
 } from "@/components/ui/image-lightbox/image-lightbox-edit-layer";
 import { markerForDrop } from "@/components/ui/image-lightbox/image-lightbox-markers";
-import { Input } from "@/components/ui/input";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Spinner } from "@/components/ui/spinner";
+import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/primitives/cn";
 import type {
   ProjectScreenshotBinding,
@@ -228,17 +228,22 @@ export function ProjectScreenshotEditModeView({
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={isReplacing}
+                  pending={isReplacing}
+                  pendingLabel={<FormattedMessage {...messages.replacing} />}
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  {isReplacing ? <Spinner /> : <ImageIcon />}
-                  <FormattedMessage
-                    {...(isReplacing ? messages.replacing : messages.replaceImage)}
-                  />
+                  <ImageIcon data-icon="inline-start" />
+                  <FormattedMessage {...messages.replaceImage} />
                 </Button>
-                <Button size="sm" variant="outline" disabled={isMatching} onClick={onMatchAgain}>
-                  {isMatching ? <Spinner /> : <SparkleIcon />}
-                  <FormattedMessage {...(isMatching ? messages.matching : messages.matchAgain)} />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  pending={isMatching}
+                  pendingLabel={<FormattedMessage {...messages.matching} />}
+                  onClick={onMatchAgain}
+                >
+                  <UnicornIcon data-icon="inline-start" />
+                  <FormattedMessage {...messages.matchAgain} />
                 </Button>
                 <input
                   ref={fileInputRef}
@@ -380,10 +385,18 @@ function EditModeSidePanel({
   }
   if (isLoading || !detail) {
     return (
-      <p className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
-        <Spinner className="size-4" />
+      <Box
+        tagName="p"
+        display="flex"
+        alignY="center"
+        spacing="1u"
+        padding="2u"
+        textSize="small"
+        textTone="subtle"
+      >
+        <Spinner />
         <FormattedMessage {...messages.loading} />
-      </p>
+      </Box>
     );
   }
 
@@ -610,7 +623,7 @@ function BindingRow({
         </button>
         {canManage ? (
           <Box display="flex" flexSize="fixed" alignY="center" spacing="0.5u">
-            {isBusy ? <Spinner className="size-3.5" /> : null}
+            {isBusy ? <Spinner size="sm" /> : null}
             {isAuto ? (
               <>
                 <Button
@@ -715,23 +728,19 @@ function StringSearch({
       <VisuallyHidden tagName="h3" id={headingId}>
         <FormattedMessage {...messages.addTitle} />
       </VisuallyHidden>
-      <div className="relative">
-        <MagnifyingGlassIcon className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          className="ps-9"
-          value={search}
-          autoFocus={hasDraft}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder={intl.formatMessage(messages.searchPlaceholder)}
-          aria-label={intl.formatMessage(messages.searchLabel)}
-        />
-      </div>
+      <SearchField
+        autoFocus={hasDraft}
+        value={search}
+        onValueChange={setSearch}
+        label={intl.formatMessage(messages.searchLabel)}
+        placeholder={intl.formatMessage(messages.searchPlaceholder)}
+      />
       <div className="mt-2">
         {status === "loading" && results.length === 0 ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Spinner className="size-3.5" />
+          <Row tagName="p" spacing="1u" alignY="center" textSize="small" textTone="subtle">
+            <Spinner size="sm" />
             <FormattedMessage {...messages.searching} />
-          </p>
+          </Row>
         ) : status === "error" ? (
           <Text size="small" tone="critical">
             <FormattedMessage {...messages.searchFailed} />
@@ -741,7 +750,7 @@ function StringSearch({
             <FormattedMessage {...messages.noResults} />
           </Text>
         ) : (
-          <ul className="space-y-1" aria-labelledby={headingId}>
+          <List spacing="0.5u" aria-labelledby={headingId}>
             {results.map((option) => {
               const existing = bindings.find((binding) => binding.externalStringId === option.id);
               const canRepair = existing && (existing.missingFromImage || !existing.marker);
@@ -760,14 +769,14 @@ function StringSearch({
                     isBound ? "opacity-60" : "cursor-grab active:cursor-grabbing",
                   )}
                 >
-                  <span className="min-w-0 flex-1">
+                  <Box tagName="span" minWidth="0" flexSize="grow">
                     <Text tagName="span" display="block" lineClamp={1} font="mono" size="xsmall">
                       {option.key}
                     </Text>
                     <Text tagName="span" lineClamp={2} size="small">
                       {option.sourceText}
                     </Text>
-                  </span>
+                  </Box>
                   {isBound ? (
                     <Badge variant="outline">
                       <FormattedMessage {...messages.tagged} />
@@ -790,7 +799,7 @@ function StringSearch({
                 </li>
               );
             })}
-          </ul>
+          </List>
         )}
       </div>
     </section>

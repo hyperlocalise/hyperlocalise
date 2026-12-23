@@ -62,14 +62,20 @@ func main() {
 		lambdalog.FatalEnv("FILE_TRANSLATION_FINISH_QUEUE_URL")
 	}
 
+	sqsClient := sqs.NewFromConfig(awsConfig)
 	handler := &chunkHandler{
 		logger:      logger,
 		store:       &postgresStore{pool: pool},
-		finish:      &pipeline.SQSQueue{Client: sqs.NewFromConfig(awsConfig), QueueURL: finishQueueURL},
+		finish:      &pipeline.SQSQueue{Client: sqsClient, QueueURL: finishQueueURL},
 		translate:   tool.Translate,
 		concurrency: intFromEnv("FILE_TRANSLATION_CHUNK_CONCURRENCY", defaultConcurrency),
 		maxReceives: intFromEnv("FILE_TRANSLATION_CHUNK_MAX_RECEIVES", defaultMaxReceives),
 		now:         time.Now,
+	}
+	// Optional: the queue's own wait applies without it. The role must be allowed
+	// sqs:ChangeMessageVisibility on this queue.
+	if chunkQueueURL := strings.TrimSpace(os.Getenv("FILE_TRANSLATION_CHUNK_QUEUE_URL")); chunkQueueURL != "" {
+		handler.retrySoon = (&pipeline.SQSQueue{Client: sqsClient, QueueURL: chunkQueueURL}).RetryAfter
 	}
 	lambda.Start(handler.Handle)
 }

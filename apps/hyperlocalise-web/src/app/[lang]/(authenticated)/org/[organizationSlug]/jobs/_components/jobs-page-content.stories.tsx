@@ -13,7 +13,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
-import { JobsPageView, type JobRow } from "./jobs-page-view";
+import { type JobRow } from "./job-row";
+import { JobsPageView } from "./jobs-page-view";
 
 const fixedNow = Date.UTC(2026, 5, 6, 12, 0, 0);
 
@@ -224,6 +225,25 @@ export const MyJobs: Story = {
 
     await userEvent.click(canvas.getByRole("tab", { name: /Assigned to me/ }));
     await expect(canvas.getByRole("region", { name: "No recent activity" })).toBeInTheDocument();
+  },
+};
+
+export const MyJobsAllDone: Story = {
+  args: {
+    ...MyJobs.args,
+    createdNativeJobs: [nativeFileJob("job_it", "it-IT"), nativeFileJob("job_es", "es-ES")],
+    tmsJobs: [],
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("You're all caught up")).toBeInTheDocument();
+    await expect(canvas.getByRole("region", { name: "Completed" })).toBeInTheDocument();
+  },
+};
+
+export const MyJobsNothingYet: Story = {
+  args: { ...MyJobs.args, createdNativeJobs: [], tmsJobs: [] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Nothing is assigned to you yet.")).toBeInTheDocument();
   },
 };
 

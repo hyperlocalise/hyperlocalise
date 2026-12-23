@@ -14,21 +14,31 @@
  */
 import { createContext, useContext, useId, useRef, useState, type ReactNode } from "react";
 import {
-  ArrowSquareOutIcon,
+  ArrowUpRightIcon,
   FigmaLogoIcon,
   LinkSimpleIcon,
+  PaletteIcon,
   PencilSimpleIcon,
   PlusIcon,
+  RulerIcon,
+  TagIcon,
   XIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
+import { Row } from "@/components/ui/layout/row";
+import { StatusPanelProperties, StatusPanelProperty } from "@/components/ui/status-panel";
 import { Spinner } from "@/components/ui/spinner";
+import { FieldError } from "@/components/ui/field";
 import { isValidLabelId } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { cn } from "@/lib/primitives/cn";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
+
+import { revealClassName } from "@/components/content-editor/shared/reveal-class-name";
 
 import { contentEditorKeyDetailsMessages as messages } from "./content-editor-key-details.messages";
 
@@ -105,48 +115,39 @@ export function ContentEditorKeyDetails({
     return null;
   }
   return (
-    <dl className="grid grid-cols-[4rem_minmax(0,1fr)] items-start gap-x-3 gap-y-2.5">
+    <StatusPanelProperties labelWidth="narrow">
       {tags.length > 0 || editing ? (
-        <PropertyRow label={<FormattedMessage {...messages.tagsLabel} />}>
+        <StatusPanelProperty icon={TagIcon} label={<FormattedMessage {...messages.tagsLabel} />}>
           <KeyTags segmentId={segmentId} tags={tags} editing={editing} />
-        </PropertyRow>
+        </StatusPanelProperty>
       ) : null}
       {href || editing ? (
-        <PropertyRow label={<FormattedMessage {...messages.designLabel} />}>
+        <StatusPanelProperty
+          icon={PaletteIcon}
+          label={<FormattedMessage {...messages.designLabel} />}
+        >
           <DesignLink
             key={`${segmentId ?? ""}:${designUrl ?? ""}`}
             segmentId={segmentId}
             designUrl={designUrl}
             editing={editing}
           />
-        </PropertyRow>
+        </StatusPanelProperty>
       ) : null}
       {limit ? (
-        <PropertyRow label={<FormattedMessage {...messages.limitLabel} />}>{limit}</PropertyRow>
+        <StatusPanelProperty icon={RulerIcon} label={<FormattedMessage {...messages.limitLabel} />}>
+          {limit}
+        </StatusPanelProperty>
       ) : null}
-    </dl>
+    </StatusPanelProperties>
   );
 }
 
-function PropertyRow({ label, children }: { label: ReactNode; children: ReactNode }) {
-  return (
-    <>
-      <dt className="flex h-6 items-center text-xs text-muted-foreground">{label}</dt>
-      <dd className="min-w-0">{children}</dd>
-    </>
-  );
-}
-
-function FieldError({ children }: { children: ReactNode }) {
-  return (
-    <p className="mt-1 text-xs text-destructive" role="alert">
-      {children}
-    </p>
-  );
-}
+// 20px high, the line height of the property rows, and lined up with the other values.
+const addButtonClassName = "-ms-1.5 h-5 px-1.5 text-sm font-normal";
 
 const chipClassName =
-  "inline-flex h-6 max-w-full items-center gap-1 rounded-md border border-border bg-muted/40 px-2 text-xs font-medium text-foreground";
+  "inline-flex h-5 max-w-full items-center gap-1 rounded-md border border-border bg-muted-faint px-1.5 text-xs font-medium text-foreground";
 
 function KeyTags({
   segmentId,
@@ -225,7 +226,7 @@ function KeyTags({
 
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-1">
+      <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
         {tags.map((tag) => (
           <span key={tag} className={chipClassName}>
             {filterByTag ? (
@@ -239,13 +240,15 @@ function KeyTags({
                 {tag}
               </button>
             ) : (
-              <span className="min-w-0 truncate">{tag}</span>
+              <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+                {tag}
+              </Text>
             )}
             {editing ? (
               <Button
                 variant="quiet"
                 size="icon-xs"
-                className="-mr-1 size-4 rounded-sm"
+                className="-me-1 size-4 rounded-sm"
                 aria-label={intl.formatMessage(messages.removeTag, { tag })}
                 disabled={isSaving}
                 onClick={() => void change([], [tag])}
@@ -272,7 +275,7 @@ function KeyTags({
               autoFocus
               placeholder={intl.formatMessage(messages.addTagPlaceholder)}
               aria-invalid={error ? true : undefined}
-              className="h-6 w-32 px-2"
+              className="h-5 w-32 px-1.5 text-xs"
               readOnly={isPending}
               onChange={(event) => {
                 setDraft(event.target.value);
@@ -295,20 +298,21 @@ function KeyTags({
           </form>
         ) : editing ? (
           <Button
-            variant="outline"
+            variant="quiet"
             size="xs"
-            tone="muted"
-            className="rounded-md border-dashed bg-transparent px-2 hover:border-foreground/30 hover:bg-transparent"
+            className={tags.length > 0 ? "size-5 p-0" : addButtonClassName}
+            aria-label={intl.formatMessage(messages.addTag)}
+            title={tags.length > 0 ? intl.formatMessage(messages.addTag) : undefined}
             disabled={isSaving}
             onClick={startAdding}
           >
             <PlusIcon />
-            <FormattedMessage {...messages.addTag} />
+            {tags.length > 0 ? null : <FormattedMessage {...messages.addTag} />}
           </Button>
         ) : null}
-        {isPending ? <Spinner className="size-3 text-muted-foreground" /> : null}
-      </div>
-      {error ? <FieldError>{error}</FieldError> : null}
+        {isPending ? <Spinner size="xs" tone="subtle" /> : null}
+      </Row>
+      {error ? <FieldError className="mt-1 text-xs">{error}</FieldError> : null}
     </div>
   );
 }
@@ -390,7 +394,7 @@ function DesignLink({
         <label htmlFor={inputId} className="sr-only">
           <FormattedMessage {...messages.designUrlLabel} />
         </label>
-        <div className="relative">
+        <Box position="relative">
           <Input
             id={inputId}
             // Not type="url": the browser's own check would block the message below.
@@ -402,7 +406,7 @@ function DesignLink({
             placeholder="https://www.figma.com/…"
             aria-invalid={error ? true : undefined}
             aria-describedby={hintId}
-            className={cn("h-7 text-xs", isPending && "pr-7")}
+            className={cn("h-7 text-xs", isPending && "pe-7")}
             readOnly={isPending}
             onChange={(event) => {
               setDraft(event.target.value);
@@ -421,12 +425,10 @@ function DesignLink({
               }
             }}
           />
-          {isPending ? (
-            <Spinner className="absolute top-1/2 right-2 size-3 -translate-y-1/2 text-muted-foreground" />
-          ) : null}
-        </div>
+          {isPending ? <Spinner size="xs" tone="subtle" placement="fieldEnd" /> : null}
+        </Box>
         {error ? (
-          <FieldError>{error}</FieldError>
+          <FieldError className="mt-1 text-xs">{error}</FieldError>
         ) : (
           <p id={hintId} className="mt-1 text-2xs text-subtle-foreground">
             <FormattedMessage {...messages.designUrlHint} />
@@ -442,10 +444,9 @@ function DesignLink({
     }
     return (
       <Button
-        variant="outline"
+        variant="quiet"
         size="xs"
-        tone="muted"
-        className="rounded-md border-dashed bg-transparent px-2 hover:border-foreground/30 hover:bg-transparent"
+        className={addButtonClassName}
         disabled={isSaving}
         onClick={startEditing}
       >
@@ -461,13 +462,15 @@ function DesignLink({
   const name = (
     <>
       <TargetIcon className="size-3.5 shrink-0" />
-      <span className="min-w-0 truncate">{target.name}</span>
+      <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+        {target.name}
+      </Text>
     </>
   );
 
   return (
     <div>
-      <div className="group flex h-6 min-w-0 items-center gap-1">
+      <div className="group relative flex h-5 min-w-0 items-center gap-1">
         {href ? (
           <a
             href={href}
@@ -475,18 +478,34 @@ function DesignLink({
             rel="noopener noreferrer"
             title={href}
             aria-label={intl.formatMessage(messages.openDesign, { name: target.name })}
-            className="inline-flex min-w-0 items-center gap-1.5 rounded-sm text-xs font-medium text-foreground hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+            className="inline-flex min-w-0 items-center gap-1.5 rounded-sm text-foreground hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring"
           >
             {name}
-            <ArrowSquareOutIcon className="size-3 shrink-0 text-muted-foreground" />
+            <ArrowUpRightIcon
+              aria-hidden
+              className="size-3 shrink-0 text-subtle-foreground rtl:-scale-x-100"
+            />
           </a>
         ) : (
-          <span className="inline-flex min-w-0 items-center gap-1.5 text-xs font-medium text-foreground">
+          <Box
+            tagName="span"
+            display="inline-flex"
+            minWidth="0"
+            alignY="center"
+            spacing="0.75u"
+            textTone="content"
+          >
             {name}
-          </span>
+          </Box>
         )}
         {editing ? (
-          <span className="ml-auto flex shrink-0 items-center opacity-60 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+          <span
+            // Over the end of the name, so a long name has the whole line while they are hidden.
+            className={cn(
+              "absolute end-0 flex items-center bg-background pointer-coarse:static pointer-coarse:ms-auto",
+              revealClassName,
+            )}
+          >
             <Button
               type="button"
               variant="ghost"
@@ -504,15 +523,16 @@ function DesignLink({
               size="icon-xs"
               aria-label={intl.formatMessage(messages.removeDesignUrl)}
               title={intl.formatMessage(messages.removeDesignUrl)}
+              pending={isPending}
               disabled={isSaving}
               onClick={() => void save(null)}
             >
-              {isPending ? <Spinner className="size-3" /> : <XIcon className="size-3" />}
+              <XIcon className="size-3" />
             </Button>
           </span>
         ) : null}
       </div>
-      {error ? <FieldError>{error}</FieldError> : null}
+      {error ? <FieldError className="mt-1 text-xs">{error}</FieldError> : null}
     </div>
   );
 }

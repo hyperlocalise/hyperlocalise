@@ -23,7 +23,7 @@ import {
 
 /**
  * The document of the popout window a subtree renders into, or null in the main window.
- * Base UI portals attach to the main window's `document.body` by default, so menus,
+ * ui-sdk portals attach to the main window's `document.body` by default, so menus,
  * tooltips and dialogs opened from a popout would otherwise show up in the main window.
  */
 export const PopoutDocumentContext = createContext<Document | null>(null);

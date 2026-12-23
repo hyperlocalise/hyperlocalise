@@ -32,6 +32,15 @@ type overviewAPI struct {
 	pool       dictionaryPool
 	membership organizationMembershipLookup
 	autumn     autumnChecker
+	// now is the clock for the daily metrics. Nil means time.Now.
+	now func() time.Time
+}
+
+func (api *overviewAPI) currentTime() time.Time {
+	if api.now != nil {
+		return api.now()
+	}
+	return time.Now()
 }
 
 type overviewActor struct {

@@ -25,11 +25,6 @@ export const issuesPageViewMessages = defineMessages({
     id: "PF5J5zLlad",
     description: "Error state when the workspace Queries page fails to load",
   },
-  empty: {
-    defaultMessage: "No issues match this view.",
-    id: "rWc6Iosb8n",
-    description: "Empty state when the filtered workspace issues list has no rows",
-  },
   loadingMore: {
     defaultMessage: "Loading...",
     id: "aaZ+fOJPdY",
@@ -39,5 +34,11 @@ export const issuesPageViewMessages = defineMessages({
     defaultMessage: "Load more",
     id: "Mb+6tFSPF+",
     description: "Button to load more workspace issues",
+  },
+  searchPlaceholder: {
+    defaultMessage: "Search title, description, project, or source path",
+    id: "7iQ9LK5QS0",
+    description:
+      "Placeholder of the search field above the list of issues, naming what it searches",
   },
 });

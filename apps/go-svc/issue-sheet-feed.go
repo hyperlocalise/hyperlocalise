@@ -11,9 +11,11 @@ import (
 
 type feedCursor struct {
 	createdAt string
-	sortRank  int
-	id        string
-	issueID   string
+	// after is createdAt as a time, for the query: Postgres refuses offsets that Go accepts.
+	after    time.Time
+	sortRank int
+	id       string
+	issueID  string
 }
 
 func parseFeedCursor(raw string) (feedCursor, bool) {
@@ -22,8 +24,8 @@ func parseFeedCursor(raw string) (feedCursor, bool) {
 		return feedCursor{}, false
 	}
 	createdAt := parts[0]
-	// Accept Postgres timestamptz::text and RFC3339 forms; the query casts to timestamptz.
-	if createdAt == "" || !strings.ContainsAny(createdAt, "0123456789") {
+	after, ok := parseFeedCursorTime(createdAt)
+	if !ok {
 		return feedCursor{}, false
 	}
 	if parts[1] != "0" && parts[1] != "1" {
@@ -34,7 +36,7 @@ func parseFeedCursor(raw string) (feedCursor, bool) {
 	if !isLegacyIssueUUID(id) {
 		return feedCursor{}, false
 	}
-	cursor := feedCursor{createdAt: createdAt, sortRank: sortRank, id: id}
+	cursor := feedCursor{createdAt: createdAt, after: after, sortRank: sortRank, id: id}
 	if len(parts) == 4 {
 		if !isLegacyIssueUUID(parts[3]) {
 			return feedCursor{}, false
@@ -42,6 +44,19 @@ func parseFeedCursor(raw string) (feedCursor, bool) {
 		cursor.issueID = parts[3]
 	}
 	return cursor, true
+}
+
+// feedCursorTimeLayouts are Postgres timestamptz::text, whose offset has minutes only when it
+// needs them, and RFC3339. Both parse with or without a fraction of a second.
+var feedCursorTimeLayouts = []string{"2006-01-02 15:04:05Z07", "2006-01-02 15:04:05Z07:00", time.RFC3339}
+
+func parseFeedCursorTime(value string) (time.Time, bool) {
+	for _, layout := range feedCursorTimeLayouts {
+		if parsed, err := time.Parse(layout, value); err == nil {
+			return parsed, true
+		}
+	}
+	return time.Time{}, false
 }
 
 func encodeFeedCursor(c feedCursor) string {
@@ -201,7 +216,7 @@ func (api *issueSheetAPI) queryFeedPage(
 	}
 	cursorFilter := ""
 	if cursor != nil {
-		args = append(args, cursor.createdAt, cursor.sortRank, cursor.id)
+		args = append(args, cursor.after, cursor.sortRank, cursor.id)
 		cursorFilter = ` and (feed.created_at, feed.sort_rank, feed.id) > ($4::timestamptz, $5, $6::uuid)`
 	}
 	args = append(args, limit)
@@ -485,7 +500,7 @@ func (api *issueSheetAPI) loadFeedCommentThreads(
 	rootPaths := map[string]string{}
 	rows, err := api.pool.Query(ctx, `
         select c.id, c.organization_id, c.project_id, c.issue_id, c.parent_id, c.path, c.depth,
-               c.body, c.author_user_id, c.mentioned_user_ids, c.mentioned_issue_ids,
+               c.body, c.author_user_id, c.author_kind, c.mentioned_user_ids, c.mentioned_issue_ids,
                c.created_at, c.updated_at, u.first_name, u.last_name, u.email, u.avatar_url
         from issue_sheet_comments c
         left join users u on u.id = c.author_user_id
@@ -519,7 +534,7 @@ func (api *issueSheetAPI) loadFeedCommentThreads(
 		}
 		replyRows, replyErr := api.pool.Query(ctx, `
             select c.id, c.organization_id, c.project_id, c.issue_id, c.parent_id, c.path, c.depth,
-                   c.body, c.author_user_id, c.mentioned_user_ids, c.mentioned_issue_ids,
+                   c.body, c.author_user_id, c.author_kind, c.mentioned_user_ids, c.mentioned_issue_ids,
                    c.created_at, c.updated_at, u.first_name, u.last_name, u.email, u.avatar_url
             from issue_sheet_comments c
             left join users u on u.id = c.author_user_id
@@ -549,6 +564,14 @@ func (api *issueSheetAPI) loadFeedCommentThreads(
 		}
 	}
 
+	comments := make([]map[string]any, 0, len(roots))
+	for rootID, root := range roots {
+		comments = append(append(comments, root), repliesByRoot[rootID]...)
+	}
+	if err := api.attachAgentReplies(ctx, comments); err != nil {
+		return nil, err
+	}
+
 	for _, rootID := range rootIDs {
 		root, ok := roots[rootID]
 		if !ok {
@@ -573,6 +596,7 @@ func scanFeedComment(rows interface {
 ) (map[string]any, string, error) {
 	var (
 		id, organizationID, projectID, issueID, path, body string
+		authorKind                                         string
 		parentID, authorUserID                             *string
 		depth                                              int
 		mentionedUsersRaw, mentionedIssuesRaw              []byte
@@ -581,13 +605,13 @@ func scanFeedComment(rows interface {
 	)
 	if err := rows.Scan(
 		&id, &organizationID, &projectID, &issueID, &parentID, &path, &depth,
-		&body, &authorUserID, &mentionedUsersRaw, &mentionedIssuesRaw,
+		&body, &authorUserID, &authorKind, &mentionedUsersRaw, &mentionedIssuesRaw,
 		&createdAt, &updatedAt, &firstName, &lastName, &email, &avatarURL,
 	); err != nil {
 		return nil, "", err
 	}
 	return mapCommentRow(
-		actor, id, organizationID, projectID, issueID, parentID, path, depth, body, authorUserID,
+		actor, id, organizationID, projectID, issueID, parentID, path, depth, body, authorUserID, authorKind,
 		mentionedUsersRaw, mentionedIssuesRaw, createdAt, updatedAt, firstName, lastName, email, avatarURL,
 	), path, nil
 }

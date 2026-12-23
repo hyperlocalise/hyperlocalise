@@ -95,11 +95,6 @@ export const glossariesTableMessages = defineMessages({
     id: "QqxMH3unP2",
     description: "Accessible label for additional glossary row actions",
   },
-  termCount: {
-    defaultMessage: "{countLabel} terms",
-    id: "KMxAKNLBFq",
-    description: "Term count shown for a glossary row",
-  },
   nameColumn: {
     defaultMessage: "Name",
     id: "/dRL1ccCZi",

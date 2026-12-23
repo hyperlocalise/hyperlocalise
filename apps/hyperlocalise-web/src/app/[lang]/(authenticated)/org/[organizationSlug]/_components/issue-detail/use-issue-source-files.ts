@@ -12,8 +12,6 @@
  */
 import { useQuery } from "@tanstack/react-query";
 
-import { apiClient } from "@/lib/api-client-instance";
-import { readApiResponseError } from "@/lib/api-error";
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -76,30 +74,6 @@ async function loadNativeIssueSourceFiles(
   );
 }
 
-async function loadProviderIssueSourceFiles(organizationSlug: string, projectId: string) {
-  const encoded = parseProviderProjectId(projectId);
-  if (!encoded) {
-    return [];
-  }
-
-  const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].projects[
-    ":externalProjectId"
-  ].files.$get({
-    param: {
-      organizationSlug,
-      externalProjectId: encoded.externalProjectId,
-    },
-    query: { limit: String(ISSUE_SOURCE_PROVIDER_FILES_LIMIT) },
-  });
-  if (!response.ok) {
-    throw await readApiResponseError(response, "Failed to load project files");
-  }
-  const body = (await response.json()) as {
-    files: Array<{ sourcePath: string; filename?: string }>;
-  };
-  return body.files;
-}
-
 export function useIssueSourceFilesQuery({
   organizationSlug,
   projectId,
@@ -115,7 +89,13 @@ export function useIssueSourceFilesQuery({
     enabled: Boolean(organizationSlug && projectId && enabled),
     queryFn: async (): Promise<IssueSourceFile[]> => {
       const files = parseProviderProjectId(projectId)
-        ? await loadProviderIssueSourceFiles(organizationSlug, projectId)
+        ? await loadNativeIssueSourceFilePage(
+            goSvcClient,
+            organizationSlug,
+            projectId,
+            0,
+            ISSUE_SOURCE_PROVIDER_FILES_LIMIT,
+          )
         : await loadNativeIssueSourceFiles(goSvcClient, organizationSlug, projectId);
 
       return files.map((file) => ({

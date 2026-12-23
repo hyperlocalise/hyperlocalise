@@ -214,7 +214,7 @@ export const ScrollingBody: Story = {
           <DialogTitle>Review strings</DialogTitle>
           <DialogDescription>The header and footer stay in place.</DialogDescription>
         </DialogHeader>
-        <DialogBody aria-label="Strings" role="region" tabIndex={0}>
+        <DialogBody aria-label="Strings" role="region">
           {Array.from({ length: 60 }, (_, index) => (
             <p key={index} className="border-b py-2">
               checkout.step_{index + 1}
@@ -229,11 +229,43 @@ export const ScrollingBody: Story = {
   ),
   play: async () => {
     const body = await screen.findByRole("region", { name: "Strings" });
-    await expect(body.scrollHeight).toBeGreaterThan(body.clientHeight);
+    const viewport = body.closest<HTMLElement>("[data-slot=scroll-area-viewport]");
+    await waitFor(() => expect(viewport).toHaveAttribute("data-overflow-y"));
+    // Nothing in the list takes focus, so the area itself does and arrow keys scroll it.
+    await expect(viewport).toHaveAttribute("tabindex", "0");
     const dialog = await screen.findByRole("dialog");
     await expect(dialog.getBoundingClientRect().height).toBeLessThanOrEqual(window.innerHeight);
     const approve = await screen.findByRole("button", { name: "Approve" });
     await expect(approve.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+  },
+};
+
+/** The whole panel scrolls, the close button with it. */
+export const ScrollingContent: Story = {
+  render: () => (
+    <Dialog defaultOpen>
+      <DialogContent size="lg" scroll="content">
+        <DialogHeader>
+          <DialogTitle>Release notes</DialogTitle>
+          <DialogDescription>Everything here moves together.</DialogDescription>
+        </DialogHeader>
+        {Array.from({ length: 60 }, (_, index) => (
+          <p key={index}>checkout.step_{index + 1}</p>
+        ))}
+        <DialogFooter>
+          <Button>Publish</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  ),
+  play: async () => {
+    const dialog = await screen.findByRole("dialog");
+    await expect(dialog.getBoundingClientRect().height).toBeLessThanOrEqual(window.innerHeight);
+    const publish = await screen.findByRole("button", { name: "Publish" });
+    publish.scrollIntoView();
+    await waitFor(() =>
+      expect(publish.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight),
+    );
   },
 };
 

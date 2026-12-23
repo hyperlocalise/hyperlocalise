@@ -427,7 +427,7 @@ describe("creating, editing and finding projects", () => {
 
       await openProjects(page, slug);
       await bothShown();
-      const search = page.getByTestId("page-projects").getByRole("textbox", {
+      const search = page.getByTestId("page-projects").getByRole("searchbox", {
         name: uiText(projectsPageContentMessages.searchLabel),
         exact: true,
       });
@@ -441,7 +441,11 @@ describe("creating, editing and finding projects", () => {
       const clearLabel = /<clear>(.+)<\/clear>/.exec(
         String(projectsPageContentMessages.noSearchResults.defaultMessage),
       )![1]!;
-      await page.getByRole("button", { name: clearLabel, exact: true }).click();
+      // The search field has a clear button with the same name, which shows only an icon.
+      await page
+        .getByRole("button", { name: clearLabel, exact: true })
+        .filter({ hasText: clearLabel })
+        .click();
       await bothShown();
       expect(await search.inputValue()).toBe("");
 

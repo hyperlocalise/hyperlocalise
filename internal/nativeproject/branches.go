@@ -396,14 +396,24 @@ type MergeBranchInput struct {
 // their history (revisions, comments and issue links) onto the matching strings of the target. The source
 // branch's screenshots always move to the target. It returns the screenshot images a merge
 // replaced, which the caller deletes from object storage.
+//
+// A string that somebody saves while the merge runs makes it start over, so that the save is
+// compared too. After a few tries it returns branch_busy, and nothing is merged.
 func MergeBranch(ctx context.Context, pool Pool, input MergeBranchInput) (BranchRecord, []ScreenshotObject, error) {
 	if err := validateOptionalBranchName(input.TargetName); err != nil {
 		return BranchRecord{}, nil, err
 	}
-	changes, err := PreviewMerge(ctx, pool, input.ProjectID, input.SourceName, input.TargetName)
-	if err != nil {
-		return BranchRecord{}, nil, err
-	}
+	var record BranchRecord
+	var removed []ScreenshotObject
+	err := untilUnchanged(ctx, func() error {
+		var err error
+		record, removed, err = mergeBranchOnce(ctx, pool, input)
+		return err
+	})
+	return record, removed, err
+}
+
+func mergeBranchOnce(ctx context.Context, pool Pool, input MergeBranchInput) (BranchRecord, []ScreenshotObject, error) {
 	source, target, err := mergePair(ctx, pool, input.ProjectID, input.SourceName, input.TargetName)
 	if err != nil {
 		return BranchRecord{}, nil, err
@@ -413,6 +423,15 @@ func MergeBranch(ctx context.Context, pool Pool, input MergeBranchInput) (Branch
 	} else if child {
 		return BranchRecord{}, nil, branchErr("has_child_branches")
 	}
+	sourceKeys, err := loadKeySnapshots(ctx, pool, input.ProjectID, source.Name)
+	if err != nil {
+		return BranchRecord{}, nil, err
+	}
+	targetKeys, err := loadKeySnapshots(ctx, pool, input.ProjectID, target.Name)
+	if err != nil {
+		return BranchRecord{}, nil, err
+	}
+	changes := diffKeySnapshots(sourceKeys, targetKeys, mergeBaseSide(source, target), *source, nil)
 	tx, err := pool.Begin(ctx)
 	if err != nil {
 		return BranchRecord{}, nil, err
@@ -428,9 +447,14 @@ func MergeBranch(ctx context.Context, pool Pool, input MergeBranchInput) (Branch
 	if err := applyBranchChanges(ctx, tx, source.OrganizationID, input.ProjectID, source.Name, target.Name, changes, input.Strategy, applyOptions{
 		baseSide:          mergeBaseSide(source, target),
 		baseSettings:      synced.settings,
+		sourceKeys:        sourceKeys,
+		targetKeys:        targetKeys,
 		propagateRemovals: input.PropagateRemovals,
 		actorUserID:       input.ActorUserID,
 	}); err != nil {
+		return BranchRecord{}, nil, err
+	}
+	if err := lockUnchangedBranch(ctx, tx, input.ProjectID, source.Name, sourceKeys); err != nil {
 		return BranchRecord{}, nil, err
 	}
 	if err := copyAddedFiles(ctx, tx, source, target.Name); err != nil {
@@ -490,7 +514,20 @@ func MergeBranch(ctx context.Context, pool Pool, input MergeBranchInput) (Branch
 // branch: new strings, and source text and translations the parent changed. A value the branch
 // changed too is a conflict, kept as the branch has it unless strategy is use_branch (the
 // parent's side). The parent's values then become the branch's base.
+//
+// As with MergeBranch, a string the sync writes that somebody saves on the branch meanwhile makes
+// it start over, and it returns branch_busy after a few tries.
 func SyncBranch(ctx context.Context, pool Pool, projectID, name, strategy string) (BranchRecord, error) {
+	var record BranchRecord
+	err := untilUnchanged(ctx, func() error {
+		var err error
+		record, err = syncBranchOnce(ctx, pool, projectID, name, strategy)
+		return err
+	})
+	return record, err
+}
+
+func syncBranchOnce(ctx context.Context, pool Pool, projectID, name, strategy string) (BranchRecord, error) {
 	branch, err := findActiveByName(ctx, pool, projectID, NormalizeBranchName(name))
 	if err != nil {
 		return BranchRecord{}, err
@@ -536,6 +573,7 @@ func SyncBranch(ctx context.Context, pool Pool, projectID, name, strategy string
 		baseSettings: synced.settings,
 		written:      written,
 		sourceKeys:   parentKeys,
+		targetKeys:   branchKeys,
 		keepHidden:   true,
 	}); err != nil {
 		return BranchRecord{}, err
@@ -841,6 +879,8 @@ type keySnapshot struct {
 	metadata           string
 	inlineTags         *string
 	position           *int
+	// stamp changes with every write to the string or its translations (see keyStampSQL).
+	stamp string
 }
 
 type translationSnapshot struct {
@@ -880,32 +920,23 @@ func (k keySnapshot) translation(locale string) *translationSnapshot {
 // see their own moment, and an edit committing between them would pair the earlier source text with
 // the later translation.
 func loadKeySnapshots(ctx context.Context, db DB, projectID, branchName string) ([]keySnapshot, error) {
-	return queryKeySnapshots(ctx, db, "", projectID, branchName)
-}
-
-// loadKeySnapshotsNamed is loadKeySnapshots for the strings with one of these keys, in any file.
-func loadKeySnapshotsNamed(ctx context.Context, db DB, projectID, branchName string, keys []string) ([]keySnapshot, error) {
-	return queryKeySnapshots(ctx, db, " and k.key = any($3::text[])", projectID, branchName, keys)
-}
-
-// queryKeySnapshots reads the strings of project $1 on branch $2 that filter lets through.
-func queryKeySnapshots(ctx context.Context, db DB, filter string, args ...any) ([]keySnapshot, error) {
 	rows, err := db.Query(ctx, `
 		select k.id, k.key, k.source_text, k.context, k.type, k.max_length, k.tags, k.is_hidden, f.source_path,
 			k.created_at, k.updated_at, k.branch_base_source_text, k.plural_category, k.plural_target_only,
 			k.imported_source_text, k.design_url, k.hidden_by_sync_at, k.metadata::text, k.inline_tags::text, k.position,
-			coalesce((
-				select json_agg(json_build_object(
-					'locale', t.target_locale, 'text', t.text, 'status', t.status, 'provenance', t.provenance,
-					'origin', t.origin, 'reviewedByUserId', t.reviewed_by_user_id, 'reviewedAt', t.reviewed_at,
-					'updatedAt', t.updated_at, 'baseText', t.branch_base_text, 'baseStatus', t.branch_base_status,
-					'sourceOutdated', t.source_outdated))
-				from project_translations t
-				where t.translation_key_id = k.id
-			), '[]')
+			coalesce(translations.list, '[]'), `+keyStampSQL+`
 		from project_translation_keys k
+		cross join lateral (
+			select `+translationStampSQL+` as stamp, json_agg(json_build_object(
+				'locale', t.target_locale, 'text', t.text, 'status', t.status, 'provenance', t.provenance,
+				'origin', t.origin, 'reviewedByUserId', t.reviewed_by_user_id, 'reviewedAt', t.reviewed_at,
+				'updatedAt', t.updated_at, 'baseText', t.branch_base_text, 'baseStatus', t.branch_base_status,
+				'sourceOutdated', t.source_outdated)) as list
+			from project_translations t
+			where t.translation_key_id = k.id
+		) translations
 		left join repository_source_files f on f.id = k.repository_source_file_id
-		where k.project_id = $1 and k.branch_name = $2`+filter, args...)
+		where k.project_id = $1 and k.branch_name = $2`, projectID, branchName)
 	if err != nil {
 		return nil, err
 	}
@@ -919,7 +950,7 @@ func queryKeySnapshots(ctx context.Context, db DB, filter string, args ...any) (
 			&snap.tags, &snap.isHidden, &snap.sourcePath, &snap.createdAt, &snap.updatedAt, &snap.baseSourceText,
 			&snap.pluralCategory, &snap.pluralTarget,
 			&snap.importedSourceText, &snap.designURL, &snap.hiddenBySyncAt, &snap.metadata, &snap.inlineTags, &snap.position,
-			&translations,
+			&translations, &snap.stamp,
 		); err != nil {
 			return nil, err
 		}

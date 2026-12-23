@@ -1006,6 +1006,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"DELETE vendorTeamMembers/{workosUserId}",
 		// The editor, held to the file and languages of an open task the person owns.
 		"GET cat",
+		// How large that file is to keep on the person's computer.
+		"GET cat/offline-size",
 		"GET cat/queue",
 		// Where the next untranslated string of that queue is.
 		"GET cat/queue/next-untranslated",
@@ -1453,4 +1455,14 @@ func TestVendorRefusedByEveryActorCheck(t *testing.T) {
 	actor, err := (&activityLogAPI{pool: scope.Pool, membership: lookup}).actor(t.Context(), claims, scope.Slug)
 	require.NoError(t, err)
 	require.Equal(t, "admin", actor.role)
+}
+
+func TestRedactJobForVendorHidesWhatGeneratedTheJob(t *testing.T) {
+	job := jobWithProjectRecord{jobRecord: jobRecord{
+		InputPayload:    json.RawMessage(`{"metadata": {"modelProvider": "lara", "title": "Release"}}`),
+		GenerationModel: json.RawMessage(`{"provider": "lara", "model": "lara", "credentialSource": "gateway"}`),
+	}}
+	redactJobForVendor(&job)
+	require.Nil(t, job.GenerationModel)
+	require.JSONEq(t, `{"metadata": {"title": "Release"}}`, string(job.InputPayload))
 }

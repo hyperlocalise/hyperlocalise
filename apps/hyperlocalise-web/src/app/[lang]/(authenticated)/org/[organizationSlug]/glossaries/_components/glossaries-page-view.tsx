@@ -25,7 +25,8 @@ import {
   CommandItems,
   CommandList,
 } from "@/components/ui/command";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
+import { Field, FieldControl, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Dialog,
@@ -40,7 +41,6 @@ import { WorkspaceListHeader } from "@/components/workspace-list-header";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { Text } from "@/components/ui/typography";
 
@@ -194,6 +194,9 @@ export function GlossariesPageView({
     queriesHaveNoResults &&
     !hasActiveFilters &&
     !(useLiveProviderGlossaries && !useLiveCrowdinGlossaries);
+  const showNoFilterMatches = queriesHaveNoResults && hasActiveFilters;
+  // A live provider keeps its table: the picker for its TMS projects is in there.
+  const showTable = !showFirstRunExplainer && (!showNoFilterMatches || useLiveProviderGlossaries);
   const liveProviderControls = useLiveProviderGlossaries ? (
     <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-end">
       <TmsLiveProjectPicker
@@ -294,23 +297,17 @@ export function GlossariesPageView({
         />
       )}
 
-      {queriesHaveNoResults && hasActiveFilters ? (
-        <Text tagName="div" size="small" tone="subtle">
-          <FormattedMessage
-            {...glossariesPageViewMessages.noFilterMatches}
-            values={{
-              clear: (chunks) => (
-                <button
-                  type="button"
-                  onClick={onClearFilters}
-                  className="text-subtle-foreground underline hover:text-foreground"
-                >
-                  {chunks}
-                </button>
-              ),
-            }}
-          />
-        </Text>
+      {showNoFilterMatches ? (
+        <Empty size="compact" frame="dashed">
+          <EmptyDescription>
+            <FormattedMessage {...glossariesPageViewMessages.noFilterMatches} />
+          </EmptyDescription>
+          <EmptyContent>
+            <Button type="button" size="sm" variant="outline" onClick={onClearFilters}>
+              <FormattedMessage {...glossariesPageViewMessages.clearFilters} />
+            </Button>
+          </EmptyContent>
+        </Empty>
       ) : null}
 
       {allowCreateGlossaries && hasAnyResults && liveProviderControls ? (
@@ -324,7 +321,9 @@ export function GlossariesPageView({
           onCreate={() => onCreateDialogOpenChange(true)}
           secondaryAction={providerConnectAction}
         />
-      ) : (
+      ) : null}
+
+      {showTable ? (
         <WorkspaceGroupedTable
           ariaLabel={intl.formatMessage(glossariesPageViewMessages.pageTitle)}
           columns={columns}
@@ -413,7 +412,7 @@ export function GlossariesPageView({
           }
           showGroupHeaders={!(allowCreateGlossaries && hasAnyResults)}
         />
-      )}
+      ) : null}
 
       <Dialog open={createDialogOpen} onOpenChange={onCreateDialogOpenChange}>
         <DialogContent size="lg" scroll="content">
@@ -465,21 +464,24 @@ export function GlossariesPageView({
               <Popover open={projectPickerOpen} onOpenChange={setProjectPickerOpen}>
                 <PopoverTrigger
                   render={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={isCreating}
-                      align="between"
-                      className="font-normal"
-                      aria-label={intl.formatMessage(glossariesPageViewMessages.projectLabel)}
+                    <FieldControl
+                      render={
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={isCreating}
+                          align="between"
+                          className="font-normal"
+                        />
+                      }
                     />
                   }
                 >
-                  <span className="truncate text-start">
+                  <Text tagName="span" lineClamp={1} alignment="start" size="inherit">
                     {selectedProjectNames.length > 0
                       ? selectedProjectNames.join(", ")
                       : intl.formatMessage(glossariesPageViewMessages.projectPlaceholder)}
-                  </span>
+                  </Text>
                 </PopoverTrigger>
                 <PopoverContent align="start" width="xl" padding="0">
                   <Command>
@@ -559,12 +561,8 @@ export function GlossariesPageView({
             >
               <FormattedMessage {...glossariesPageViewMessages.cancel} />
             </Button>
-            <Button onClick={onSubmitCreateGlossary} disabled={isCreating}>
-              {isCreating ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <PlusIcon data-icon="inline-start" />
-              )}
+            <Button onClick={onSubmitCreateGlossary} pending={isCreating}>
+              <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
             </Button>
           </DialogFooter>

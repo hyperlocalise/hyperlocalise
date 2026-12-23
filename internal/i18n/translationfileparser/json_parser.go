@@ -106,10 +106,14 @@ func parseFormatJS(payload map[string]any) (map[string]string, map[string]string
 	var out map[string]string
 	var descriptions map[string]string
 
+	// One entry that is not a message makes the file ordinary JSON, so an invalid message is
+	// an error only once every entry has been seen. Go visits a map in a random order.
+	var invalid error
 	for key, value := range payload {
 		defaultMsg, description, ok, err := parseFormatJSMessage(key, value)
 		if err != nil {
-			return nil, nil, false, err
+			invalid = err
+			continue
 		}
 		if !ok {
 			return nil, nil, false, nil
@@ -128,6 +132,9 @@ func parseFormatJS(payload map[string]any) (map[string]string, map[string]string
 		}
 	}
 
+	if invalid != nil {
+		return nil, nil, false, invalid
+	}
 	return out, descriptions, true, nil
 }
 
@@ -161,15 +168,16 @@ func IsStrictFormatJSRoot(payload map[string]any) (bool, error) {
 		return false, nil
 	}
 
+	var invalid error
 	for key, value := range payload {
 		if _, _, ok, err := parseFormatJSMessage(key, value); err != nil {
-			return false, err
+			invalid = err
 		} else if !ok {
 			return false, nil
 		}
 	}
 
-	return true, nil
+	return invalid == nil, invalid
 }
 
 // FlattenJSON flattens nested JSON objects into dotted string keys.
@@ -189,7 +197,10 @@ func flattenJSON(out map[string]string, prefix string, input map[string]any) err
 func flattenJSONWithOptions(state *jsonCollectState, prefix string, input map[string]any) error {
 	siblingContext, siblingLimit := siblingJSONMetadata(input, state.contextFields, state.characterLimitFields)
 
-	for key, value := range input {
+	// A file can spell one key twice, as "a.b" and as "b" inside "a". In sorted order the
+	// dotted spelling is read last and wins every time. setExistingKey picks the same one.
+	for _, key := range sortedEntryKeysMapAny(input) {
+		value := input[key]
 		if fieldNameInSet(key, state.contextFields) || fieldNameInSet(key, state.characterLimitFields) {
 			continue
 		}
@@ -261,7 +272,11 @@ func siblingJSONMetadata(
 ) (string, int) {
 	var parts []string
 	limit := 0
-	for key, value := range input {
+	if len(contextFields) == 0 && len(characterLimitFields) == 0 {
+		return "", 0
+	}
+	for _, key := range sortedEntryKeysMapAny(input) {
+		value := input[key]
 		if fieldNameInSet(key, contextFields) {
 			if text, ok := value.(string); ok {
 				if trimmed := strings.TrimSpace(text); trimmed != "" {

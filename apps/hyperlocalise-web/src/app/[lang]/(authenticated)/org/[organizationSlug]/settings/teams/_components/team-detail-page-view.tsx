@@ -14,13 +14,7 @@
  */
 import { type FormEvent, useEffect, useState } from "react";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import {
-  ArrowLeftIcon,
-  CheckIcon,
-  DotsThreeIcon,
-  PlusIcon,
-  UserMinusIcon,
-} from "@phosphor-icons/react";
+import { CheckIcon, DotsThreeIcon, PlusIcon, UserMinusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { TeamRole } from "@/lib/teams/team.schema";
@@ -53,7 +47,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   Table,
@@ -65,11 +58,11 @@ import {
   TableRowHeader,
 } from "@/components/ui/table";
 import { Text, Title } from "@/components/ui/typography";
-import { cn } from "@/lib/primitives/cn";
-import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { identityInitials } from "@/lib/primitives/identity-visuals";
 
 import { WorkspacePeopleNav } from "../../../_components/workspace-people-nav";
-import { PageHeader, WorkspacePageShell } from "../../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../../_components/workspace-resource-shared";
 
 import { AddTeamMemberDialog } from "./add-team-member-dialog";
 import { TeamDialog } from "./team-dialog";
@@ -140,7 +133,7 @@ function MemberRowActions({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="text-foreground hover:bg-accent"
+            className="text-foreground hover:bg-accent-muted"
             aria-label={intl.formatMessage(teamDetailPageViewMessages.actionsForMember, {
               email: member.email,
             })}
@@ -274,17 +267,14 @@ function ChangeTeamMemberRoleDialog({
             >
               <FormattedMessage {...teamDetailPageViewMessages.cancel} />
             </Button>
-            <Button type="submit" disabled={isSaving || !member || role === member.role}>
-              {isSaving ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <CheckIcon data-icon="inline-start" />
-              )}
-              {isSaving ? (
-                <FormattedMessage {...teamDetailPageViewMessages.updatingRole} />
-              ) : (
-                <FormattedMessage {...teamDetailPageViewMessages.updateRole} />
-              )}
+            <Button
+              type="submit"
+              pending={isSaving}
+              pendingLabel={<FormattedMessage {...teamDetailPageViewMessages.updatingRole} />}
+              disabled={!member || role === member.role}
+            >
+              <CheckIcon data-icon="inline-start" />
+              <FormattedMessage {...teamDetailPageViewMessages.updateRole} />
             </Button>
           </DialogFooter>
         </form>
@@ -360,37 +350,27 @@ export function TeamDetailPageView({
     <WorkspacePageShell>
       <WorkspacePeopleNav organizationSlug={organizationSlug} />
 
-      <Rows spacing="1.5u">
-        <Button
-          nativeButton={false}
-          render={<OrgNavLink href={`/org/${organizationSlug}/settings/teams`} />}
-          variant="link"
-          size="sm"
-          width="content"
-          tone="muted"
-          className="gap-1 font-normal hover:no-underline"
-        >
-          <ArrowLeftIcon />
-          <FormattedMessage {...teamDetailPageViewMessages.backToTeams} />
-        </Button>
-
-        <PageHeader
-          title={team?.name ?? intl.formatMessage(teamDetailPageViewMessages.pageTitleFallback)}
-          actions={
-            pageState.canManageTeams && team ? (
-              <Button
-                type="button"
-                variant="outline"
-                width="full-on-mobile"
-                onClick={() => onEditOpenChange(true)}
-                disabled={isSavingTeam}
-              >
-                <FormattedMessage {...teamDetailPageViewMessages.editTeam} />
-              </Button>
-            ) : null
-          }
-        />
-      </Rows>
+      <PageHeader
+        titleVisibility="visible"
+        back={{
+          label: <FormattedMessage {...teamDetailPageViewMessages.backToTeams} />,
+          link: <OrgNavLink href={`/org/${organizationSlug}/settings/teams`} />,
+        }}
+        title={team?.name ?? intl.formatMessage(teamDetailPageViewMessages.pageTitleFallback)}
+        actions={
+          pageState.canManageTeams && team ? (
+            <Button
+              type="button"
+              variant="outline"
+              width="full-on-mobile"
+              onClick={() => onEditOpenChange(true)}
+              disabled={isSavingTeam}
+            >
+              <FormattedMessage {...teamDetailPageViewMessages.editTeam} />
+            </Button>
+          ) : null
+        }
+      />
 
       <Box
         tagName="section"
@@ -438,22 +418,22 @@ export function TeamDetailPageView({
             <FormattedMessage {...teamDetailPageViewMessages.loading} />
           </Text>
         ) : error ? (
-          <Box paddingY="4u">
+          <Box display="flex" flexDirection="column" spacing="0.5u" paddingY="4u">
             <Text tone="critical" size="small" weight="medium">
               <FormattedMessage {...teamDetailPageViewMessages.loadFailed} />
             </Text>
-            <Text className="mt-1" size="xsmall" tone="subtle">
+            <Text size="xsmall" tone="subtle">
               {error instanceof Error
                 ? error.message
                 : intl.formatMessage(teamDetailPageViewMessages.loadFailedFallback)}
             </Text>
           </Box>
         ) : pageState.members.length === 0 ? (
-          <div className="py-10">
+          <div className="flex flex-col gap-2 py-10">
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...teamDetailPageViewMessages.emptyTitle} />
             </Text>
-            <Text className="mt-2 max-w-xl leading-6" size="small" tone="subtle">
+            <Text lineHeight="loose" className="max-w-xl" size="small" tone="subtle">
               <FormattedMessage {...teamDetailPageViewMessages.emptyDescription} />
             </Text>
           </div>
@@ -480,17 +460,8 @@ export function TeamDetailPageView({
                   <TableRow key={member.workosUserId}>
                     <TableRowHeader>
                       <Row spacing="1.5u" alignY="center">
-                        <Avatar
-                          size="sm"
-                          aria-hidden
-                          className="size-8 shrink-0 rounded-full border-0"
-                        >
-                          <AvatarFallback
-                            className={cn(
-                              "rounded-full text-xs font-semibold",
-                              identityTintClass(member.workosUserId),
-                            )}
-                          >
+                        <Avatar aria-hidden>
+                          <AvatarFallback identity={member.workosUserId}>
                             {identityInitials(member.email)}
                           </AvatarFallback>
                         </Avatar>

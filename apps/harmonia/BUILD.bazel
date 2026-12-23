@@ -14,6 +14,7 @@ go_library(
     deps = [
         "//internal/browserorigin",
         "//internal/dbtrace",
+        "//internal/harmonia",
         "//internal/harmoniafeed",
         "//internal/harmoniagateway",
         "//internal/harmoniaservice",
@@ -21,6 +22,7 @@ go_library(
         "//internal/publicauth",
         "//internal/servicelog",
         "//internal/valkey",
+        "//proto/harmonia/v1:harmonia",
         "@com_github_aws_aws_sdk_go_v2//aws",
         "@com_github_aws_aws_sdk_go_v2_config//:config",
         "@com_github_aws_aws_sdk_go_v2_service_cloudwatch//:cloudwatch",
@@ -28,6 +30,7 @@ go_library(
         "@com_github_datadog_datadog_go_v5//statsd",
         "@com_github_datadog_dd_trace_go_v2//ddtrace/tracer",
         "@com_github_jackc_pgx_v5//pgxpool",
+        "@com_github_masterminds_semver_v3//:semver",
     ],
 )
 

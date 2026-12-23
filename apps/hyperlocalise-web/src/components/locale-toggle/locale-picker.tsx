@@ -13,10 +13,16 @@
  * Version 2.0 or later.
  */
 import { useId, useMemo, useState, type Ref } from "react";
-import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { CheckIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { List } from "@/components/ui/list";
+import { Text } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { SearchField } from "@/components/ui/search-field";
 import type { AppLocale } from "@/lib/app-i18n/locales";
 import { cn } from "@/lib/primitives/cn";
 
@@ -51,45 +57,39 @@ export function LocalePicker({
   const groups = groupLocalePickerEntries(entries, query);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-5">
-      <InputGroup>
-        <InputGroupAddon>
-          <MagnifyingGlassIcon />
-        </InputGroupAddon>
-        <InputGroupInput
-          ref={searchInputRef}
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={intl.formatMessage(localeDialogMessages.searchPlaceholder)}
-          aria-label={intl.formatMessage(localeDialogMessages.searchAria)}
-          autoComplete="off"
-          spellCheck={false}
-          disabled={disabled}
-        />
-      </InputGroup>
+    <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" spacing="2.5u">
+      <SearchField
+        ref={searchInputRef}
+        disabled={disabled}
+        value={query}
+        onValueChange={setQuery}
+        label={intl.formatMessage(localeDialogMessages.searchAria)}
+        placeholder={intl.formatMessage(localeDialogMessages.searchPlaceholder)}
+      />
 
-      <div className="-mx-2 min-h-40 overflow-y-auto px-2 pb-1">
-        {groups.length === 0 ? (
-          <p className="py-10 text-center text-sm text-muted-foreground" role="status">
-            <FormattedMessage {...localeDialogMessages.noResults} values={{ query }} />
-          </p>
-        ) : (
-          <div className="grid gap-x-6 gap-y-6 sm:grid-cols-3">
-            {groups.map(({ group, entries: groupEntries }) => (
-              <LocaleRegionColumn
-                key={group}
-                group={group}
-                entries={groupEntries}
-                activeLocale={activeLocale}
-                disabled={disabled}
-                onSelect={onSelect}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+      <ScrollArea overscroll="contain" className="-mx-2 min-h-40">
+        <Box paddingX="1u" paddingBottom="0.5u">
+          {groups.length === 0 ? (
+            <p className="py-10 text-center text-sm text-muted-foreground" role="status">
+              <FormattedMessage {...localeDialogMessages.noResults} values={{ query }} />
+            </p>
+          ) : (
+            <div className="grid gap-x-6 gap-y-6 sm:grid-cols-3">
+              {groups.map(({ group, entries: groupEntries }) => (
+                <LocaleRegionColumn
+                  key={group}
+                  group={group}
+                  entries={groupEntries}
+                  activeLocale={activeLocale}
+                  disabled={disabled}
+                  onSelect={onSelect}
+                />
+              ))}
+            </div>
+          )}
+        </Box>
+      </ScrollArea>
+    </Box>
   );
 }
 
@@ -109,11 +109,11 @@ function LocaleRegionColumn({
   const headingId = useId();
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+    <Rows tagName="section" aria-labelledby={headingId} spacing="1u">
       <h3 id={headingId} className="px-2 text-sm font-semibold text-foreground">
         <FormattedMessage {...REGION_GROUP_MESSAGES[group]} />
       </h3>
-      <ul className="flex flex-col gap-0.5">
+      <List spacing="0.25u">
         {entries.map((entry) => (
           <li key={entry.locale}>
             <LocaleOptionButton
@@ -124,8 +124,8 @@ function LocaleRegionColumn({
             />
           </li>
         ))}
-      </ul>
-    </section>
+      </List>
+    </Rows>
   );
 }
 
@@ -148,25 +148,27 @@ function LocaleOptionButton({
       disabled={disabled}
       onClick={() => onSelect(entry.locale)}
       className={cn(
-        "flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-start transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
+        "flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-start transition-colors outline-none hover:bg-accent-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
         isActive && "bg-muted",
       )}
     >
       <span aria-hidden="true" className="text-base leading-5">
         {entry.flag}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm leading-5 font-medium">{entry.nativeCountry}</span>
-        <span className="truncate text-xs leading-4 text-muted-foreground">
+      <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
+        <Text tagName="span" lineClamp={1} size="small" weight="medium">
+          {entry.nativeCountry}
+        </Text>
+        <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
           {entry.nativeLanguage}
-        </span>
-      </span>
+        </Text>
+      </Box>
       {isActive ? (
         <>
           <CheckIcon className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden="true" />
-          <span className="sr-only">
+          <VisuallyHidden>
             <FormattedMessage {...localeDialogMessages.currentLanguage} />
-          </span>
+          </VisuallyHidden>
         </>
       ) : null}
     </button>

@@ -64,6 +64,8 @@ type PlainListProps = {
   variant?: "plain";
   /** Space between items. */
   spacing?: LayoutSpace;
+  /** `row` puts short items, such as chips, side by side and wraps them onto more lines. */
+  direction?: "column" | "row";
   marker?: keyof typeof MARKER_CLASS_NAMES;
   density?: never;
   frame?: never;
@@ -82,6 +84,7 @@ type DividedListProps = {
    */
   itemHover?: boolean;
   spacing?: never;
+  direction?: never;
   marker?: never;
 };
 
@@ -95,6 +98,7 @@ export type ListProps = ListSharedProps &
 function List({
   variant = "plain",
   spacing = "1u",
+  direction = "column",
   marker = "none",
   density = "default",
   frame = "none",
@@ -116,7 +120,8 @@ function List({
     "data-slot": "list",
     "data-variant": variant,
     className: cn(
-      "flex min-w-0 flex-col",
+      "flex min-w-0",
+      direction === "row" ? "flex-wrap" : "flex-col",
       divided
         ? cn(
             "list-none divide-y divide-border",
@@ -124,7 +129,7 @@ function List({
             frame === "none" ? "[--list-item-px:0px]" : "[--list-item-px:--spacing(4)]",
             // Around a list that scrolls, the frame stays put.
             !scrolls && frameClassName,
-            itemHover && "[&>li]:relative [&>li]:hover:bg-muted/40",
+            itemHover && "[&>li]:relative [&>li]:hover:bg-accent-muted",
             itemHover &&
               frame !== "none" &&
               "[&>li:first-child]:rounded-t-xl [&>li:last-child]:rounded-b-xl",

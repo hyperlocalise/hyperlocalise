@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { LoadError } from "@/components/ui/load-error";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ArrowsClockwiseIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, Fragment, useEffect, useRef, useState } from "react";
@@ -19,15 +21,6 @@ import { FormattedMessage, type IntlShape, type MessageDescriptor, useIntl } fro
 import { toast } from "sonner";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
@@ -589,17 +582,11 @@ export function ProjectContentSyncPanel({
 
   if (syncQuery.isError && !syncQuery.data) {
     return (
-      <Box
-        tagName="section"
-        borderRadius="medium"
-        border="standard"
-        background="muted"
-        padding="2u"
-      >
-        <TypographyP tone="critical" size="small">
-          {syncQuery.error.message}
-        </TypographyP>
-      </Box>
+      <LoadError
+        size="compact"
+        title={syncQuery.error.message}
+        onRetry={() => void syncQuery.refetch()}
+      />
     );
   }
 
@@ -706,22 +693,12 @@ export function ProjectContentSyncPanel({
                 <Button
                   type="button"
                   size="sm"
-                  disabled={
-                    running ||
-                    dirty ||
-                    repositoryNotEnabled ||
-                    connectionRemoved ||
-                    syncNowMutation.isPending ||
-                    busy
-                  }
+                  pending={running || syncNowMutation.isPending}
+                  disabled={dirty || repositoryNotEnabled || connectionRemoved || busy}
                   aria-describedby={syncNowDescribedBy}
                   onClick={() => syncNowMutation.mutate()}
                 >
-                  {running || syncNowMutation.isPending ? (
-                    <Spinner />
-                  ) : (
-                    <ArrowsClockwiseIcon className="size-4" />
-                  )}
+                  <ArrowsClockwiseIcon className="size-4" data-icon="inline-start" />
                   <FormattedMessage {...messages.syncNow} />
                 </Button>
               ) : null
@@ -758,7 +735,6 @@ export function ProjectContentSyncPanel({
                 type="button"
                 variant="outline"
                 size="sm"
-                nativeButton={false}
                 render={<OrgNavLink href={`/org/${organizationSlug}/integrations`} />}
               >
                 <FormattedMessage {...messages.openIntegrations} />
@@ -851,9 +827,6 @@ export function ProjectContentSyncPanel({
                       width="full"
                       className="md:w-[360px]"
                       aria-invalid={gitlabConnectionRemoved || undefined}
-                      aria-describedby={
-                        gitlabConnectionRemoved ? "project-sync-gitlab-connection-error" : undefined
-                      }
                     >
                       <SelectValue />
                     </SelectTrigger>
@@ -866,7 +839,7 @@ export function ProjectContentSyncPanel({
                     </SelectContent>
                   </Select>
                   {gitlabConnectionRemoved ? (
-                    <FieldError id="project-sync-gitlab-connection-error">
+                    <FieldError>
                       <FormattedMessage
                         {...(gitlabConnections.length === 0
                           ? messages.errorGitLabConnectionRemovedNone
@@ -899,11 +872,6 @@ export function ProjectContentSyncPanel({
                     width="full"
                     className="md:w-[360px]"
                     aria-invalid={repositoryNotEnabled || undefined}
-                    aria-describedby={
-                      repositoryNotEnabled || connectionsQuery.isError
-                        ? "project-sync-repository-error"
-                        : undefined
-                    }
                   >
                     <SelectValue placeholder={intl.formatMessage(messages.repositoryPlaceholder)} />
                   </SelectTrigger>
@@ -916,7 +884,7 @@ export function ProjectContentSyncPanel({
                   </SelectContent>
                 </Select>
                 {repositoryNotEnabled ? (
-                  <FieldError id="project-sync-repository-error">
+                  <FieldError>
                     <FormattedMessage
                       {...(isGitLab
                         ? messages.errorGitLabProjectNotFound
@@ -947,7 +915,7 @@ export function ProjectContentSyncPanel({
                   </FieldDescription>
                 ) : null}
                 {connectionsQuery.isError && !repositoryNotEnabled ? (
-                  <FieldError id="project-sync-repository-error">
+                  <FieldError>
                     <FormattedMessage {...messages.loadConnectionsError} />
                   </FieldError>
                 ) : null}
@@ -963,13 +931,10 @@ export function ProjectContentSyncPanel({
                   disabled={fieldsDisabled}
                   font="mono"
                   aria-invalid={providerFolderUnsafe || undefined}
-                  aria-describedby={
-                    providerFolderUnsafe ? "project-sync-provider-folder-error" : undefined
-                  }
                   onChange={(event) => update({ providerFolder: event.target.value })}
                 />
                 {providerFolderUnsafe ? (
-                  <FieldError id="project-sync-provider-folder-error">
+                  <FieldError>
                     <FormattedMessage {...messages.errorFolderUnsafe} />
                   </FieldError>
                 ) : null}
@@ -989,10 +954,9 @@ export function ProjectContentSyncPanel({
                   }
                   disabled={fieldsDisabled}
                   font="mono"
-                  aria-describedby="project-sync-branch-help"
                   onChange={(event) => update({ branch: event.target.value })}
                 />
-                <FieldDescription id="project-sync-branch-help">
+                <FieldDescription>
                   <FormattedMessage {...messages.branchHelp} />
                 </FieldDescription>
               </Field>
@@ -1007,13 +971,10 @@ export function ProjectContentSyncPanel({
                   disabled={fieldsDisabled}
                   font="mono"
                   aria-invalid={pathTemplateInvalid || undefined}
-                  aria-describedby={
-                    pathTemplateInvalid ? "project-sync-path-template-error" : undefined
-                  }
                   onChange={(event) => update({ pathTemplate: event.target.value })}
                 />
                 {pathTemplateInvalid ? (
-                  <FieldError id="project-sync-path-template-error">
+                  <FieldError>
                     <FormattedMessage
                       {...messages.errorPathTemplateInvalid}
                       values={MESSAGE_VALUES}
@@ -1034,13 +995,10 @@ export function ProjectContentSyncPanel({
                   disabled={fieldsDisabled}
                   font="mono"
                   aria-invalid={projectFolderUnsafe || undefined}
-                  aria-describedby={
-                    projectFolderUnsafe ? "project-sync-project-folder-error" : undefined
-                  }
                   onChange={(event) => update({ projectFolder: event.target.value })}
                 />
                 {projectFolderUnsafe ? (
-                  <FieldError id="project-sync-project-folder-error">
+                  <FieldError>
                     <FormattedMessage {...messages.errorFolderUnsafe} />
                   </FieldError>
                 ) : null}
@@ -1170,11 +1128,15 @@ export function ProjectContentSyncPanel({
                   ) : (
                     <span />
                   )}
-                  <Button type="submit" size="sm" disabled={!dirty || !complete || busy}>
-                    {saveMutation.isPending ? <Spinner /> : <FloppyDiskIcon className="size-4" />}
-                    <FormattedMessage
-                      {...(saveMutation.isPending ? messages.saving : messages.save)}
-                    />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    pending={saveMutation.isPending}
+                    pendingLabel={<FormattedMessage {...messages.saving} />}
+                    disabled={!dirty || !complete || busy}
+                  >
+                    <FloppyDiskIcon className="size-4" data-icon="inline-start" />
+                    <FormattedMessage {...messages.save} />
                   </Button>
                 </Box>
               ) : null}
@@ -1185,40 +1147,20 @@ export function ProjectContentSyncPanel({
 
       {saved && savedDraft ? <ProjectContentSyncRuns runs={runs} /> : null}
 
-      <AlertDialog
+      <ConfirmDialog
         open={confirmRemove}
         onOpenChange={(open) => {
-          if (!open && !removeMutation.isPending) setConfirmRemove(false);
+          if (!open) setConfirmRemove(false);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.removeTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.removeDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={removeMutation.isPending}>
-              <FormattedMessage {...messages.removeCancel} />
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={removeMutation.isPending}
-              onClick={() => removeMutation.mutate()}
-            >
-              {removeMutation.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <TrashIcon data-icon="inline-start" />
-              )}
-              <FormattedMessage {...messages.removeConfirm} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...messages.removeTitle} />}
+        description={<FormattedMessage {...messages.removeDescription} />}
+        cancelLabel={<FormattedMessage {...messages.removeCancel} />}
+        confirmLabel={<FormattedMessage {...messages.removeConfirm} />}
+        icon={TrashIcon}
+        destructive
+        pending={removeMutation.isPending}
+        onConfirm={() => removeMutation.mutate()}
+      />
     </Box>
   );
 }

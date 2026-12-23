@@ -16,6 +16,11 @@ import { PlusIcon, XIcon } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
+import { List } from "@/components/ui/list";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, Title } from "@/components/ui/typography";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -166,7 +171,7 @@ function PartPopover({
           <button
             type="button"
             aria-label={accessibleName}
-            className="rounded-md bg-primary-muted px-1.5 py-0.5 text-left font-medium text-primary underline decoration-primary/40 decoration-dotted underline-offset-4 outline-none hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-primary/20"
+            className="rounded-md bg-primary-muted px-1.5 py-0.5 text-start font-medium text-primary underline decoration-primary/40 decoration-dotted underline-offset-4 outline-none hover:bg-primary-muted-hover focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-primary-muted-hover"
           />
         }
       >
@@ -202,7 +207,7 @@ function ValueField({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="grid gap-1.5 border-t border-border pt-3">
+    <Box display="grid" spacing="0.75u" border="top" paddingTop="1.5u">
       <Label htmlFor={id}>
         <FormattedMessage {...messages.valueLabel} />
       </Label>
@@ -215,10 +220,10 @@ function ValueField({
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
       />
-      <p className="text-xs text-muted-foreground">
+      <Text size="xsmall" tone="subtle">
         <FormattedMessage {...hint} />
-      </p>
-    </div>
+      </Text>
+    </Box>
   );
 }
 
@@ -236,14 +241,14 @@ function PatternList({
   const setPatterns = (next: string[]) => onChange({ ...files, patterns: next });
 
   return (
-    <div className="grid gap-2 border-t border-border pt-3">
-      <ul className="grid gap-2">
+    <Box display="grid" spacing="1u" border="top" paddingTop="1.5u">
+      <List spacing="1u">
         {patterns.map((pattern, index) => {
           const error = pattern.trim() ? sourcePathPatternError(pattern, syntax) : null;
           const errorId = `vw-what-pattern-${index}-error`;
           return (
-            <li key={index} className="grid gap-1">
-              <div className="flex items-center gap-2">
+            <Box key={index} tagName="li" display="grid" spacing="0.5u">
+              <Row spacing="1u" alignY="center" width="auto">
                 <Input
                   value={pattern}
                   font="mono"
@@ -271,16 +276,16 @@ function PatternList({
                     <XIcon aria-hidden />
                   </Button>
                 ) : null}
-              </div>
+              </Row>
               {error ? (
-                <p id={errorId} className="text-xs text-destructive">
+                <Text id={errorId} size="xsmall" tone="critical">
                   <FormattedMessage {...messages.patternInvalid} />
-                </p>
+                </Text>
               ) : null}
-            </li>
+            </Box>
           );
         })}
-      </ul>
+      </List>
       <Button
         type="button"
         variant="outline"
@@ -293,11 +298,11 @@ function PatternList({
         <FormattedMessage {...messages.addPattern} />
       </Button>
       {syntax === "glob" ? (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.filesPatternsHint} />
-        </p>
+        </Text>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -319,9 +324,9 @@ function FileChecklist({
   const filesQuery = useWorkFileOptions(organizationSlug, projectId, sources);
   if (!organizationSlug || !projectId) {
     return (
-      <p className="border-t border-border pt-3 text-xs text-muted-foreground">
+      <Box tagName="p" border="top" paddingTop="1.5u" textSize="xsmall" textTone="subtle">
         <FormattedMessage {...messages.filesPickedNeedsProject} />
-      </p>
+      </Box>
     );
   }
   const files = filesQuery.data?.files ?? [];
@@ -336,7 +341,7 @@ function FileChecklist({
   const pickedBeyondList = complete ? [] : unlisted;
 
   return (
-    <div className="grid gap-2 border-t border-border pt-3">
+    <Box display="grid" spacing="1u" border="top" paddingTop="1.5u">
       <Input
         value={search}
         aria-label={intl.formatMessage(messages.filesPickedSearch)}
@@ -344,85 +349,105 @@ function FileChecklist({
         onChange={(event) => setSearch(event.target.value)}
       />
       {filesQuery.data && !complete ? (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage
             {...messages.filesPickedTruncated}
             values={{ limit: WORK_FILE_LIMIT }}
           />
-        </p>
+        </Text>
       ) : null}
       {filesQuery.isPending ? (
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Spinner className="size-3" />
+        <Row
+          tagName="p"
+          spacing="0.75u"
+          alignY="center"
+          textSize="xsmall"
+          textTone="subtle"
+          width="auto"
+        >
+          <Spinner size="xs" />
           <FormattedMessage {...messages.filesPickedLoading} />
-        </p>
+        </Row>
       ) : matching.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.filesPickedNone} />
-        </p>
+        </Text>
       ) : (
-        <ul className="grid max-h-48 gap-1 overflow-y-auto">
-          {matching.slice(0, LISTED_FILES).map((file) => {
-            const id = `vw-what-file-${file.sourceFileId}`;
-            const checked = picked.includes(file.sourceFileId);
-            return (
-              <li key={file.sourceFileId} className="flex items-center gap-2">
-                <Checkbox
-                  id={id}
-                  checked={checked}
-                  disabled={!checked && picked.length >= MAX_PICKED_FILES}
-                  onCheckedChange={(value) =>
-                    onChange(
-                      value === true
-                        ? [...picked, file.sourceFileId]
-                        : picked.filter((entry) => entry !== file.sourceFileId),
-                    )
-                  }
-                />
-                <Label htmlFor={id} className="min-w-0 truncate font-mono text-xs font-normal">
-                  {file.path}
-                </Label>
-              </li>
-            );
-          })}
-        </ul>
+        <ScrollArea className="max-h-48">
+          <List spacing="0.5u">
+            {matching.slice(0, LISTED_FILES).map((file) => {
+              const id = `vw-what-file-${file.sourceFileId}`;
+              const checked = picked.includes(file.sourceFileId);
+              return (
+                <Row tagName="li" key={file.sourceFileId} spacing="1u" alignY="center" width="auto">
+                  <Checkbox
+                    id={id}
+                    checked={checked}
+                    disabled={!checked && picked.length >= MAX_PICKED_FILES}
+                    onCheckedChange={(value) =>
+                      onChange(
+                        value === true
+                          ? [...picked, file.sourceFileId]
+                          : picked.filter((entry) => entry !== file.sourceFileId),
+                      )
+                    }
+                  />
+                  <Label htmlFor={id} className="min-w-0 truncate font-mono text-xs font-normal">
+                    {file.path}
+                  </Label>
+                </Row>
+              );
+            })}
+          </List>
+        </ScrollArea>
       )}
-      <p className="text-xs text-muted-foreground" aria-live="polite">
+      <Text size="xsmall" tone="subtle" aria-live="polite">
         <FormattedMessage {...messages.filesPickedCount} values={{ count: picked.length }} />
-      </p>
+      </Text>
       {pickedBeyondList.length > 0 ? (
-        <div className="grid gap-1">
-          <p className="text-xs text-muted-foreground">
+        <Box display="grid" spacing="0.5u">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...messages.filesPickedUnlisted}
               values={{ count: pickedBeyondList.length }}
             />
-          </p>
-          <ul className="grid max-h-24 gap-1 overflow-y-auto">
-            {pickedBeyondList.map((sourceFileId) => {
-              const id = `vw-what-file-${sourceFileId}`;
-              return (
-                <li key={sourceFileId} className="flex items-center gap-2">
-                  <Checkbox
-                    id={id}
-                    checked
-                    onCheckedChange={(value) => {
-                      if (value !== true) {
-                        onChange(picked.filter((entry) => entry !== sourceFileId));
-                      }
-                    }}
-                  />
-                  <Label htmlFor={id} className="min-w-0 truncate font-mono text-xs font-normal">
-                    {sourceFileId}
-                  </Label>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+          </Text>
+          <ScrollArea className="max-h-24">
+            <List spacing="0.5u">
+              {pickedBeyondList.map((sourceFileId) => {
+                const id = `vw-what-file-${sourceFileId}`;
+                return (
+                  <Row tagName="li" key={sourceFileId} spacing="1u" alignY="center" width="auto">
+                    <Checkbox
+                      id={id}
+                      checked
+                      onCheckedChange={(value) => {
+                        if (value !== true) {
+                          onChange(picked.filter((entry) => entry !== sourceFileId));
+                        }
+                      }}
+                    />
+                    <Label htmlFor={id} className="min-w-0 truncate font-mono text-xs font-normal">
+                      {sourceFileId}
+                    </Label>
+                  </Row>
+                );
+              })}
+            </List>
+          </ScrollArea>
+        </Box>
       ) : null}
       {unknown.length > 0 ? (
-        <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <Row
+          tagName="p"
+          spacing="1u"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          textSize="xsmall"
+          textTone="subtle"
+          width="auto"
+        >
           <FormattedMessage {...messages.filesPickedUnknown} values={{ count: unknown.length }} />
           <Button
             type="button"
@@ -432,9 +457,9 @@ function FileChecklist({
           >
             <FormattedMessage {...messages.filesPickedUnknownRemove} />
           </Button>
-        </p>
+        </Row>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -467,46 +492,56 @@ function LocaleChecklist({
   };
 
   return (
-    <div className="grid gap-2 border-t border-border pt-3">
+    <Box display="grid" spacing="1u" border="top" paddingTop="1.5u">
       {organizationSlug && projectId && languagesQuery.isPending ? (
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Spinner className="size-3" />
-          <FormattedMessage {...messages.languagesLoading} />
-        </p>
-      ) : listed.length > 0 ? (
-        <ul
-          aria-label={intl.formatMessage(messages.languagesPick)}
-          className="grid max-h-48 gap-1 overflow-y-auto"
+        <Row
+          tagName="p"
+          spacing="0.75u"
+          alignY="center"
+          textSize="xsmall"
+          textTone="subtle"
+          width="auto"
         >
-          {listed.map((code) => {
-            const id = `vw-what-locale-${code}`;
-            return (
-              <li key={code} className="flex items-center gap-2">
-                <Checkbox
-                  id={id}
-                  checked={locales.includes(code)}
-                  onCheckedChange={(value) =>
-                    onChange(
-                      value === true
-                        ? [...locales, code].slice(0, MAX_LOCALES)
-                        : locales.filter((entry) => entry !== code),
-                    )
-                  }
-                />
-                <Label htmlFor={id} className="min-w-0 font-normal">
-                  <span className="truncate">{localeName(intl, code)}</span>
-                  <span className="font-mono text-2xs text-muted-foreground">{code}</span>
-                </Label>
-              </li>
-            );
-          })}
-        </ul>
+          <Spinner size="xs" />
+          <FormattedMessage {...messages.languagesLoading} />
+        </Row>
+      ) : listed.length > 0 ? (
+        <ScrollArea className="max-h-48">
+          <List aria-label={intl.formatMessage(messages.languagesPick)} spacing="0.5u">
+            {listed.map((code) => {
+              const id = `vw-what-locale-${code}`;
+              return (
+                <Row tagName="li" key={code} spacing="1u" alignY="center" width="auto">
+                  <Checkbox
+                    id={id}
+                    checked={locales.includes(code)}
+                    onCheckedChange={(value) =>
+                      onChange(
+                        value === true
+                          ? [...locales, code].slice(0, MAX_LOCALES)
+                          : locales.filter((entry) => entry !== code),
+                      )
+                    }
+                  />
+                  <Label htmlFor={id} className="min-w-0 font-normal">
+                    <Text tagName="span" lineClamp={1} size="inherit">
+                      {localeName(intl, code)}
+                    </Text>
+                    <Text tagName="span" font="mono" size="xxsmall" tone="subtle">
+                      {code}
+                    </Text>
+                  </Label>
+                </Row>
+              );
+            })}
+          </List>
+        </ScrollArea>
       ) : (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.languagesNeedsProject} />
-        </p>
+        </Text>
       )}
-      <div className="flex items-center gap-2">
+      <Row spacing="1u" alignY="center" width="auto">
         <Input
           value={draft}
           font="mono"
@@ -528,17 +563,17 @@ function LocaleChecklist({
         <Button type="button" variant="outline" size="sm" disabled={!draft.trim()} onClick={add}>
           <FormattedMessage {...messages.languagesAdd} />
         </Button>
-      </div>
+      </Row>
       {rejected ? (
-        <p role="alert" className="text-xs text-destructive">
+        <Text role="alert" size="xsmall" tone="critical">
           <FormattedMessage {...messages.languagesCodeInvalid} values={{ value: rejected }} />
-        </p>
+        </Text>
       ) : (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.languagesAddCodeHint} />
-        </p>
+        </Text>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -559,7 +594,7 @@ function PlainSelect({
 }) {
   const selected = items.find((item) => item.value === value);
   return (
-    <div className="grid gap-1.5">
+    <Box display="grid" spacing="0.75u">
       <Label htmlFor={id}>
         <FormattedMessage {...label} />
       </Label>
@@ -581,7 +616,7 @@ function PlainSelect({
           ))}
         </SelectContent>
       </Select>
-    </div>
+    </Box>
   );
 }
 
@@ -648,7 +683,7 @@ function FilesChoices({
         onChange={choose}
       />
       {files.mode === "step" ? (
-        <div className="border-t border-border pt-3">
+        <Box border="top" paddingTop="1.5u">
           {earlierSteps.length > 0 ? (
             <PlainSelect
               id="vw-what-files-step"
@@ -658,16 +693,16 @@ function FilesChoices({
               onChange={(nodeId) => onChange({ mode: "step", nodeId })}
             />
           ) : (
-            <p className="text-xs text-muted-foreground">
+            <Text size="xsmall" tone="subtle">
               <FormattedMessage {...messages.filesStepNone} />
-            </p>
+            </Text>
           )}
-        </div>
+        </Box>
       ) : null}
       {earlierSteps.length === 0 && files.mode !== "step" ? (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.filesStepNone} />
-        </p>
+        </Text>
       ) : null}
       {files.mode === "patterns" ? <PatternList files={files} onChange={onChange} /> : null}
       {files.mode === "picked" ? (
@@ -773,7 +808,7 @@ function LanguagesChoices({
         />
       ) : null}
       {usesGroup ? (
-        <div className="grid gap-2 border-t border-border pt-3">
+        <Box display="grid" spacing="1u" border="top" paddingTop="1.5u">
           {groups.length > 0 ? (
             <PlainSelect
               id="vw-what-language-group"
@@ -789,20 +824,20 @@ function LanguagesChoices({
               onChange={(groupId) => onChange({ mode: languages.mode, groupId })}
             />
           ) : groupsLoading ? (
-            <Spinner className="size-3" />
+            <Spinner size="xs" />
           ) : (
-            <p className="text-xs text-muted-foreground">
+            <Text size="xsmall" tone="subtle">
               <FormattedMessage {...messages.groupNone} />
-            </p>
+            </Text>
           )}
           {!groupsLoading &&
           languages.groupId &&
           !groups.some((group) => group.id === languages.groupId) ? (
-            <p role="alert" className="text-xs text-destructive">
+            <Text role="alert" size="xsmall" tone="critical">
               <FormattedMessage {...messages.groupMissing} />
-            </p>
+            </Text>
           ) : null}
-        </div>
+        </Box>
       ) : null}
       {languages.mode === "value" ? (
         <ValueField
@@ -867,19 +902,19 @@ function StringsChoices({
         choices={choices}
         onChange={(state) => set({ state })}
       />
-      <div className="grid gap-3 border-t border-border pt-3">
-        <div className="flex items-start gap-2">
+      <Box display="grid" spacing="1.5u" border="top" paddingTop="1.5u">
+        <Row spacing="1u" alignY="start" width="auto">
           <Checkbox
             id="vw-what-strings-changed"
-            className="mt-0.5"
+            align="text"
             checked={strings.changedInBatch === true}
             onCheckedChange={(value) => set({ changedInBatch: value === true })}
           />
           <Label htmlFor="vw-what-strings-changed" className="font-normal">
             <FormattedMessage {...messages.stringsChangedOption} />
           </Label>
-        </div>
-        <div className="grid gap-1.5">
+        </Row>
+        <Box display="grid" spacing="0.75u">
           <Label htmlFor="vw-what-strings-tags">
             <FormattedMessage {...messages.stringsTags} />
           </Label>
@@ -892,8 +927,8 @@ function StringsChoices({
               set({ tags: uniqueEntries(event.target.value.split(","), MAX_TAGS, 64) });
             }}
           />
-        </div>
-        <div className="grid gap-1.5">
+        </Box>
+        <Box display="grid" spacing="0.75u">
           <Label htmlFor="vw-what-strings-keys">
             <FormattedMessage {...messages.stringsKeys} />
           </Label>
@@ -909,14 +944,14 @@ function StringsChoices({
               set({ keys: uniqueEntries(event.target.value.split("\n"), MAX_KEYS, 1000) });
             }}
           />
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...messages.stringsKeysHint} />
-          </p>
-        </div>
-        <p className="text-xs text-muted-foreground">
+          </Text>
+        </Box>
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.stringsNarrowHint} />
-        </p>
-      </div>
+        </Text>
+      </Box>
     </>
   );
 }
@@ -942,17 +977,25 @@ function WorkWhatCount({
   const intl = useIntl();
   if (count.status === "loading") {
     return (
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
-        <Spinner className="size-3" />
+      <Row
+        tagName="p"
+        spacing="0.75u"
+        alignY="center"
+        textSize="xsmall"
+        textTone="subtle"
+        width="auto"
+        aria-live="polite"
+      >
+        <Spinner size="xs" />
         <FormattedMessage {...messages.countLoading} />
-      </p>
+      </Row>
     );
   }
   if (count.status !== "ready") {
     return (
-      <p className="text-xs text-muted-foreground" aria-live="polite">
+      <Text size="xsmall" tone="subtle" aria-live="polite">
         <FormattedMessage {...COUNT_STATUS_MESSAGES[count.status]} />
-      </p>
+      </Text>
     );
   }
   const { counts } = count.preview;
@@ -968,7 +1011,15 @@ function WorkWhatCount({
         ]),
   ];
   return (
-    <div className="grid gap-0.5 rounded-md bg-muted/60 px-3 py-2" aria-live="polite">
+    <Box
+      display="grid"
+      spacing="0.25u"
+      borderRadius="standard"
+      background="faint"
+      paddingX="1.5u"
+      paddingY="1u"
+      aria-live="polite"
+    >
       <p
         data-testid="vw-what-count"
         className={cn("font-mono text-xs text-foreground", count.stale && "opacity-60")}
@@ -976,11 +1027,11 @@ function WorkWhatCount({
         {parts.join(" · ")}
       </p>
       {fromTrigger ? (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.countTriggerNote} />
-        </p>
+        </Text>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -1051,10 +1102,10 @@ export function WorkWhatLine({
       : messages.sentenceIn;
 
   return (
-    <section className="grid gap-2" aria-labelledby="vw-what-label">
-      <h3 id="vw-what-label" className="text-sm font-medium">
+    <Box tagName="section" display="grid" spacing="1u" aria-labelledby="vw-what-label">
+      <Title tagName="h3" id="vw-what-label" size="xxsmall" weight="medium">
         <FormattedMessage {...messages.whatLabel} />
-      </h3>
+      </Title>
       <p
         data-testid="vw-what-sentence"
         className={cn(
@@ -1134,9 +1185,9 @@ export function WorkWhatLine({
         />
       </p>
       {invalid ? (
-        <p role="alert" className="text-xs text-destructive">
+        <Text role="alert" size="xsmall" tone="critical">
           <FormattedMessage {...messages.whatInvalid} />
-        </p>
+        </Text>
       ) : null}
       {count ? (
         <WorkWhatCount
@@ -1146,9 +1197,9 @@ export function WorkWhatLine({
         />
       ) : null}
       {config.kind === "action.run_qa" ? (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.qaWholeFilesNote} />
-        </p>
+        </Text>
       ) : null}
       {organizationSlug ? (
         <LanguageGroupsDialog
@@ -1158,7 +1209,7 @@ export function WorkWhatLine({
           sources={sources}
         />
       ) : null}
-    </section>
+    </Box>
   );
 }
 
@@ -1178,7 +1229,7 @@ export function WorkWhatConvertButton({
   const config = node.data.config;
   if (!isWorkStepConfig(config) || config.scope) return null;
   return (
-    <div className="grid gap-1.5">
+    <Box display="grid" spacing="0.75u">
       <Button
         type="button"
         variant="outline"
@@ -1188,9 +1239,9 @@ export function WorkWhatConvertButton({
       >
         <FormattedMessage {...messages.convertButton} />
       </Button>
-      <p className="text-xs text-muted-foreground">
+      <Text size="xsmall" tone="subtle">
         <FormattedMessage {...messages.convertHint} />
-      </p>
-    </div>
+      </Text>
+    </Box>
   );
 }

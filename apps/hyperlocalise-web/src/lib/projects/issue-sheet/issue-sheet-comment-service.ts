@@ -17,14 +17,18 @@ import { buildAccessibleProjectsWhere } from "@/api/auth/team-access";
 import type { ApiAuthContext } from "@/api/auth/workos";
 import { db, schema } from "@/lib/database/client";
 import { isLegacyIssueUuid } from "@/lib/projects/issue-identifier/project-issue-identifier";
+import type { IssueCommentAuthorKind } from "@/lib/database/schema/issue-sheet";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { ProjectServiceBase } from "@/lib/projects/project-service-base";
 
+import { AGENT_DISPLAY_NAME } from "./issue-comment-agent";
 import { issueNotificationService } from "./issue-notification-service";
 import { issueSubscriptionService } from "./issue-subscription-service";
 
 export type IssueSheetCommentAuthor = {
-  userId: string;
+  kind: IssueCommentAuthorKind;
+  /** Null for the agent. */
+  userId: string | null;
   displayName: string;
   email: string | null;
   avatarUrl: string | null;
@@ -103,6 +107,7 @@ type CommentRow = {
   depth: number;
   body: string;
   authorUserId: string | null;
+  authorKind: IssueCommentAuthorKind;
   mentionedUserIds: unknown;
   mentionedIssueIds: unknown;
   createdAt: Date;
@@ -112,6 +117,32 @@ type CommentRow = {
   authorEmail: string | null;
   authorAvatarUrl: string | null;
 };
+
+function commentAuthor(row: CommentRow): IssueSheetCommentAuthor | null {
+  if (row.authorKind === "agent") {
+    return {
+      kind: "agent",
+      userId: null,
+      displayName: AGENT_DISPLAY_NAME,
+      email: null,
+      avatarUrl: null,
+    };
+  }
+  if (!row.authorUserId) {
+    return null;
+  }
+  return {
+    kind: "user",
+    userId: row.authorUserId,
+    displayName: formatDisplayName({
+      firstName: row.authorFirstName,
+      lastName: row.authorLastName,
+      email: row.authorEmail,
+    }),
+    email: row.authorEmail,
+    avatarUrl: row.authorAvatarUrl,
+  };
+}
 
 export function mapIssueSheetCommentRow(
   row: CommentRow,
@@ -127,27 +158,19 @@ export function mapIssueSheetCommentRow(
     path: row.path,
     depth: row.depth,
     body: row.body,
-    author: authorUserId
-      ? {
-          userId: authorUserId,
-          displayName: formatDisplayName({
-            firstName: row.authorFirstName,
-            lastName: row.authorLastName,
-            email: row.authorEmail,
-          }),
-          email: row.authorEmail,
-          avatarUrl: row.authorAvatarUrl,
-        }
-      : null,
+    author: commentAuthor(row),
     mentionedUserIds: toStringArray(row.mentionedUserIds),
     mentionedIssueIds: toStringArray(row.mentionedIssueIds),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
-    canEdit: canMutateComment({
-      authorUserId,
-      actorUserId: actor.userId,
-      role: actor.role,
-    }),
+    // Nobody may put words in the agent's mouth.
+    canEdit:
+      row.authorKind !== "agent" &&
+      canMutateComment({
+        authorUserId,
+        actorUserId: actor.userId,
+        role: actor.role,
+      }),
     canDelete: canMutateComment({
       authorUserId,
       actorUserId: actor.userId,
@@ -166,6 +189,7 @@ export const issueSheetCommentSelect = {
   depth: schema.issueSheetComments.depth,
   body: schema.issueSheetComments.body,
   authorUserId: schema.issueSheetComments.authorUserId,
+  authorKind: schema.issueSheetComments.authorKind,
   mentionedUserIds: schema.issueSheetComments.mentionedUserIds,
   mentionedIssueIds: schema.issueSheetComments.mentionedIssueIds,
   createdAt: schema.issueSheetComments.createdAt,
@@ -175,6 +199,12 @@ export const issueSheetCommentSelect = {
   authorEmail: schema.users.email,
   authorAvatarUrl: schema.users.avatarUrl,
 };
+
+/**
+ * The last part of a comment's path. Microsecond epoch from Postgres keeps lexicographic order when
+ * inserts share the same JavaScript millisecond.
+ */
+export const commentPathSegmentSql = sql`lpad(((extract(epoch from ${schema.issueSheetComments.createdAt}) * 1000000)::bigint)::text, 20, '0') || '_' || ${schema.issueSheetComments.id}::text`;
 
 export class IssueSheetCommentService extends ProjectServiceBase {
   constructor(database: typeof db = db) {
@@ -325,13 +355,12 @@ export class IssueSheetCommentService extends ProjectServiceBase {
         throw new Error("failed_to_insert_comment");
       }
 
-      // Microsecond epoch from Postgres keeps lexicographic order when inserts
-      // share the same JavaScript millisecond.
-      const segmentSql = sql`lpad(((extract(epoch from ${schema.issueSheetComments.createdAt}) * 1000000)::bigint)::text, 20, '0') || '_' || ${schema.issueSheetComments.id}::text`;
       await tx
         .update(schema.issueSheetComments)
         .set({
-          path: parentPath ? sql`${parentPath} || '.' || ${segmentSql}` : segmentSql,
+          path: parentPath
+            ? sql`${parentPath} || '.' || ${commentPathSegmentSql}`
+            : commentPathSegmentSql,
         })
         .where(eq(schema.issueSheetComments.id, inserted.id));
 
@@ -416,6 +445,7 @@ export class IssueSheetCommentService extends ProjectServiceBase {
       .select({
         id: schema.issueSheetComments.id,
         authorUserId: schema.issueSheetComments.authorUserId,
+        authorKind: schema.issueSheetComments.authorKind,
         mentionedUserIds: schema.issueSheetComments.mentionedUserIds,
       })
       .from(schema.issueSheetComments)
@@ -434,6 +464,7 @@ export class IssueSheetCommentService extends ProjectServiceBase {
     }
 
     if (
+      existing.authorKind === "agent" ||
       !canMutateComment({
         authorUserId: existing.authorUserId,
         actorUserId: input.actorUserId,
@@ -524,6 +555,7 @@ export class IssueSheetCommentService extends ProjectServiceBase {
       .select({
         id: schema.issueSheetComments.id,
         authorUserId: schema.issueSheetComments.authorUserId,
+        authorKind: schema.issueSheetComments.authorKind,
       })
       .from(schema.issueSheetComments)
       .where(

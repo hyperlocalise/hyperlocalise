@@ -50,7 +50,7 @@ const COLUMNS_CLASS_NAMES = {
 const FRAME_CLASS_NAMES = {
   none: undefined,
   outline: "rounded-xl border border-border px-4 py-3",
-  muted: "rounded-xl bg-muted/50 px-4 py-3",
+  muted: "rounded-xl bg-muted-faint px-4 py-3",
 } as const;
 
 type InlineProps = {

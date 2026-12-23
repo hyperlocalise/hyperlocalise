@@ -20,6 +20,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, Title } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
 import { isApiResponseErrorCode, readApiResponseError } from "@/lib/api-error";
 import {
@@ -205,37 +208,59 @@ export function WebChatPage({
 
   return (
     <div className="mx-auto flex min-h-svh w-full max-w-2xl flex-col px-4 py-6">
-      <header className="border-b border-border pb-4">
+      <Box
+        display="flex"
+        flexDirection="column"
+        spacing="0.5u"
+        tagName="header"
+        border="bottom"
+        paddingBottom="2u"
+      >
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           {organizationName}
         </p>
-        <h1 className="mt-1 text-2xl font-medium tracking-tight">{agentName}</h1>
-      </header>
+        <h1 className="text-2xl font-medium tracking-tight">{agentName}</h1>
+      </Box>
 
       {!available ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
-          <h2 className="text-lg font-medium">
+        <Box
+          display="flex"
+          flexSize="grow"
+          flexDirection="column"
+          alignY="center"
+          alignX="center"
+          spacing="1u"
+          textAlign="center"
+        >
+          <Title tagName="h2" typographyRole="section-title" weight="medium">
             <FormattedMessage {...webChatPageMessages.unavailableTitle} />
-          </h2>
+          </Title>
           <p className="max-w-sm text-sm text-muted-foreground">
             <FormattedMessage {...webChatPageMessages.unavailableDescription} />
           </p>
-        </div>
+        </Box>
       ) : (
         <>
-          <div className="flex flex-1 flex-col gap-4 overflow-y-auto py-6">
+          <Box
+            display="flex"
+            flexSize="grow"
+            flexDirection="column"
+            spacing="2u"
+            overflow="scrollY"
+            paddingY="3u"
+          >
             {conversationQuery.isError ? (
-              <p className="text-sm text-destructive">
+              <Text size="small" tone="critical">
                 <FormattedMessage {...webChatPageMessages.loadError} />
-              </p>
+              </Text>
             ) : null}
             {messages.length === 0 && !streamingText ? (
-              <p className="text-sm text-muted-foreground">
+              <Text size="small" tone="subtle">
                 <FormattedMessage
                   {...webChatPageMessages.emptyState}
                   values={{ name: agentName }}
                 />
-              </p>
+              </Text>
             ) : null}
             {messages.map((message) => (
               <article
@@ -252,7 +277,6 @@ export function WebChatPage({
                   <div className="mt-2 flex flex-wrap gap-2">
                     {message.attachments.map((attachment) =>
                       attachment.contentType.startsWith("image/") ? (
-                        // eslint-disable-next-line @next/next/no-img-element
                         <img
                           key={attachment.id}
                           src={attachment.url}
@@ -272,7 +296,7 @@ export function WebChatPage({
                 <p className="whitespace-pre-wrap">{streamingText}</p>
               </article>
             ) : null}
-          </div>
+          </Box>
 
           <form
             className="sticky bottom-0 flex flex-col gap-3 border-t border-border bg-background pt-4 pb-2"
@@ -282,10 +306,9 @@ export function WebChatPage({
             }}
           >
             {pendingPreviews.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
+              <Row spacing="1u" wrap="wrap" constrainChildren={false}>
                 {pendingPreviews.map((preview) => (
-                  <div key={preview.file.name} className="relative">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <Box key={preview.file.name} position="relative">
                     <img
                       src={preview.url}
                       alt={preview.file.name}
@@ -308,9 +331,9 @@ export function WebChatPage({
                     >
                       ×
                     </Button>
-                  </div>
+                  </Box>
                 ))}
-              </div>
+              </Row>
             ) : null}
             <input
               ref={fileInputRef}
@@ -326,7 +349,7 @@ export function WebChatPage({
                 );
               }}
             />
-            <div className="flex items-end gap-2">
+            <Row spacing="1u" alignY="end">
               <Button
                 type="button"
                 variant="ghost"
@@ -362,7 +385,7 @@ export function WebChatPage({
               >
                 <PaperPlaneTiltIcon className="size-5" />
               </Button>
-            </div>
+            </Row>
           </form>
         </>
       )}

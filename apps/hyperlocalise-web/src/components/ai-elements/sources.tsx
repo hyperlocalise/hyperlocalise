@@ -17,7 +17,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { cn } from "@/lib/primitives/cn";
 import type { ComponentProps } from "react";
 import { FormattedMessage } from "react-intl";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 
 import { sourcesMessages } from "./sources.messages";
 
@@ -63,7 +63,9 @@ export const Source = ({ href, title, children, ...props }: SourceProps) => (
     {children ?? (
       <>
         <BookOpenIcon className="h-4 w-4" />
-        <span className="block font-medium">{title}</span>
+        <Text tagName="span" display="block" weight="medium" size="inherit">
+          {title}
+        </Text>
       </>
     )}
   </a>

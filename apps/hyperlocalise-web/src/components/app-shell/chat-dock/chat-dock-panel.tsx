@@ -33,7 +33,7 @@ import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { TypographyMuted } from "@/components/ui/typography";
+import { Text, TypographyMuted } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -328,21 +328,26 @@ export const ChatDockPanel = observer(function ChatDockPanel({
     <section
       ref={panelRef}
       className={cn(
-        "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-50 flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating [&>div>section]:max-h-full [&>div>section]:overflow-y-auto [&>div>section]:overscroll-contain sm:inset-x-auto sm:right-3 sm:w-[30rem]",
+        "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-panel flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating [&>div>section]:max-h-full [&>div>section]:overflow-y-auto [&>div>section]:overscroll-contain sm:inset-x-auto sm:end-3 sm:w-[30rem]",
         // Grows up out of the footer tab that opened it. Enter only; closing is instant.
-        "origin-bottom transition-[opacity,translate,scale] duration-150 ease-out-quint motion-safe:starting:translate-y-1 motion-safe:starting:scale-98 starting:opacity-0 motion-reduce:transition-opacity sm:origin-bottom-right",
+        "origin-bottom transition-[opacity,translate,scale] duration-enter ease-out-quint motion-safe:starting:translate-y-1 motion-safe:starting:scale-98 starting:opacity-0 motion-reduce:transition-opacity sm:origin-bottom-right",
       )}
       aria-label={tab.title}
     >
       <header className="h-12 shrink-0 border-b border-border">
         <Box paddingX="1.5u" display="flex" alignItems="center" height="full">
           <Row spacing="1u" alignY="center">
-            <p
+            <Text
               title={tab.title}
-              className="min-w-0 flex-1 truncate text-sm font-medium text-foreground"
+              minWidth="0"
+              flexSize="grow"
+              lineClamp={1}
+              size="small"
+              weight="medium"
+              tone="content"
             >
               {tab.title}
-            </p>
+            </Text>
             {!tab.isPending ? (
               <Button
                 variant="ghost"
@@ -390,7 +395,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
         </div>
       ) : null}
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" overflow="hidden">
         {tab.isPending ? (
           <ChatDockEmptyState
             pageContext={store.pageContext}
@@ -423,11 +428,11 @@ export const ChatDockPanel = observer(function ChatDockPanel({
         )}
 
         {aiFeaturesAccess.status === "denied" ? (
-          <div className="border-t border-border">
+          <Box border="top">
             <Box paddingX="1.5u" paddingY="1u">
               <UpgradePlanButton organizationSlug={organizationSlug} size="sm" />
             </Box>
-          </div>
+          </Box>
         ) : aiFeaturesAccess.status === "allowed" ? (
           <ReplyComposer
             key={tab.id}
@@ -445,11 +450,11 @@ export const ChatDockPanel = observer(function ChatDockPanel({
           />
         ) : (
           // Match the empty composer (textarea, tools, padding and borders) while access resolves.
-          <div aria-hidden className="shrink-0 border-t border-border p-3">
-            <div className="h-[calc(5.5rem+2px)] rounded-xl border border-border bg-muted/30" />
-          </div>
+          <Box aria-hidden flexSize="fixed" border="top" padding="1.5u">
+            <div className="h-[calc(5.5rem+2px)] rounded-xl border border-border bg-muted-faint" />
+          </Box>
         )}
-      </div>
+      </Box>
     </section>
   );
 });

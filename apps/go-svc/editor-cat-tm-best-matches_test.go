@@ -3,10 +3,12 @@ package main
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/stretchr/testify/require"
 )
 
@@ -85,6 +87,135 @@ func TestEditorCatTmBestMatchesInContext(t *testing.T) {
 	require.Equal(t, []editorCatTmBestMatch{
 		{ExternalStringID: keyID, MatchPercent: 101},
 		{ExternalStringID: "elsewhere", MatchPercent: 100},
+	}, body.Matches)
+}
+
+// The exact-match lookup finds a string's own unit however many contexts share its source, and
+// scores a source that differs only in spacing just below an exact match.
+func TestEditorCatTmBestMatchesExactLookup(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	memoryID := scope.MustMemory(t, "", "Product TM")
+	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
+	mustMemoryEntry(t, scope, memoryID, "en", "fr", "Save changes", "Enregistrer")
+	// The string's own unit is the oldest, so it is not among the most recent candidates.
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into memory_entries (
+            memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
+            match_score, provenance, created_by_user_id, metadata, updated_at
+        )
+        select $1, 'en', 'fr', 'Close', 'Close', 'Fermer', 100, 'manual', $2,
+            jsonb_build_object('segmentKey', 'close.' || n), now() + n * interval '1 minute'
+        from generate_series(0, $3::int) as n`,
+		memoryID, scope.UserID, editorCatTmBestMatchCandidateLimit+10)
+	require.NoError(t, err)
+	keyID := uuid.NewString()
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into project_translation_keys (
+            id, organization_id, project_id, key, source_text, normalized_source_text
+        ) values ($1, $2, $3, 'close.0', 'Close', 'close')`,
+		keyID, scope.OrganizationID, scope.ProjectID)
+	require.NoError(t, err)
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/tm-best-matches"), `{
+		"sourceLocale":"en","targetLocale":"fr",
+		"segments":[
+			{"externalStringId":"`+keyID+`","sourceText":"Close"},
+			{"externalStringId":"spacing","sourceText":"Save  changes "}
+		]}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Matches []editorCatTmBestMatch `json:"matches"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	require.Equal(t, []editorCatTmBestMatch{
+		{ExternalStringID: keyID, MatchPercent: 101},
+		{ExternalStringID: "spacing", MatchPercent: 99},
+	}, body.Matches)
+}
+
+// The word search is the slow part, so it runs only when a string on the page has no exact match.
+func TestEditorCatTmBestMatchesSkipsWordSearchForExactMatches(t *testing.T) {
+	_, scope := editorCatTestAPI(t, "translator")
+	memoryID := scope.MustMemory(t, "", "Product TM")
+	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
+	mustMemoryEntry(t, scope, memoryID, "en", "fr", "Save changes", "Enregistrer")
+	mustMemoryEntry(t, scope, memoryID, "en", "fr", "Delete this file", "Supprimer ce fichier")
+	pool, statements := testenv.PoolWithConnections(t, 1)
+	api := &editorCatAPI{editorCatCore: editorCatCore{Pool: pool}}
+	actor := editorCatActor{}
+	actor.OrganizationID = scope.OrganizationID
+	project := editorCatProject{ID: scope.ProjectID, Source: "native"}
+
+	for name, test := range map[string]struct {
+		segments string
+		sent     int
+		want     []editorCatTmBestMatch
+	}{
+		"all exact": {
+			segments: `{"externalStringId":"save","sourceText":"Save changes"},{"externalStringId":"spacing","sourceText":"Delete  this file"}`,
+			sent:     1,
+			want:     []editorCatTmBestMatch{{"save", 100}, {"spacing", 99}},
+		},
+		"one without": {
+			segments: `{"externalStringId":"save","sourceText":"Save changes"},{"externalStringId":"files","sourceText":"Delete this files"}`,
+			sent:     2,
+			want:     []editorCatTmBestMatch{{"save", 100}, {"files", 94}},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(
+				`{"sourceLocale":"en","targetLocale":"fr","segments":[`+test.segments+`]}`))
+			var body any
+			var err error
+			count := statements.During(func() { body, _, err = api.loadTmBestMatches(request, actor, project) })
+			require.NoError(t, err)
+			require.Equal(t, map[string]any{"matches": test.want}, body)
+			require.Equal(t, test.sent, count.Sent)
+		})
+	}
+}
+
+// A string of another project does not lend its context, and an entry stored under an outdated
+// normalized source still leaves the string to the word search.
+func TestEditorCatTmBestMatchesExactLookupLimits(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	memoryID := scope.MustMemory(t, "", "Product TM")
+	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into memory_entries (
+            memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
+            match_score, provenance, created_by_user_id, metadata
+        ) values
+            ($1, 'en', 'fr', 'Close', 'Close', 'Fermer', 100, 'manual', $2, '{"segmentKey":"dialog.close"}'),
+            ($1, 'en', 'fr', 'Archive', 'Save the file', 'Archiver', 100, 'manual', $2, '{}'),
+            ($1, 'en', 'fr', 'Save the files', 'Save the files', 'Enregistrer', 100, 'manual', $2, '{}')`,
+		memoryID, scope.UserID)
+	require.NoError(t, err)
+	projectID := scope.ProjectID
+	otherProject := scope.MustProject(t, "project_"+uuid.NewString()[:8], "Other")
+	scope.ProjectID = projectID // MustProject points the scope at the project it makes.
+	keyID := uuid.NewString()
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into project_translation_keys (
+            id, organization_id, project_id, key, source_text, normalized_source_text
+        ) values ($1, $2, $3, 'dialog.close', 'Close', 'close')`,
+		keyID, scope.OrganizationID, otherProject)
+	require.NoError(t, err)
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/tm-best-matches"), `{
+		"sourceLocale":"en","targetLocale":"fr",
+		"segments":[
+			{"externalStringId":"`+keyID+`","sourceText":"Close"},
+			{"externalStringId":"outdated","sourceText":"Save the file"}
+		]}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Matches []editorCatTmBestMatch `json:"matches"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	require.Equal(t, []editorCatTmBestMatch{
+		{ExternalStringID: keyID, MatchPercent: 100},
+		{ExternalStringID: "outdated", MatchPercent: 92},
 	}, body.Matches)
 }
 

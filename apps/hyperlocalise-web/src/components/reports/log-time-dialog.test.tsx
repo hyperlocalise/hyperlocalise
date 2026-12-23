@@ -206,7 +206,10 @@ describe("Log time dialog", () => {
     );
     await choose("Language", "ja-JP");
     await userEvent.click(screen.getByRole("button", { name: "Log time" }));
-    expect(await screen.findByRole("button", { name: "Saving…" })).toBeDisabled();
+    expect(await screen.findByRole("button", { name: "Saving…" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(screen.getByRole("button", { name: "Cancel" })).toBeDisabled();
     await userEvent.keyboard("{Escape}");
     expect(onClose).not.toHaveBeenCalled();

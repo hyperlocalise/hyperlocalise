@@ -17,7 +17,6 @@ import type {
   OrgAgentsRpcAppType,
   OrgInboxRpcAppType,
   OrgIntegrationsRpcAppType,
-  OrgKnowledgeRpcAppType,
   OrgProjectsRpcAppType,
   OrgTmsRpcAppType,
   OrgWorkspaceRpcAppType,
@@ -45,7 +44,6 @@ function apiOrigin() {
 
 function createOrgSlugClient(origin: string) {
   const inbox = hc<OrgInboxRpcAppType>(origin).api.orgs[":organizationSlug"];
-  const knowledge = hc<OrgKnowledgeRpcAppType>(origin).api.orgs[":organizationSlug"];
   const projects = hc<OrgProjectsRpcAppType>(origin).api.orgs[":organizationSlug"];
   const tms = hc<OrgTmsRpcAppType>(origin).api.orgs[":organizationSlug"];
   const integrations = hc<OrgIntegrationsRpcAppType>(origin).api.orgs[":organizationSlug"];
@@ -54,7 +52,6 @@ function createOrgSlugClient(origin: string) {
 
   return {
     ...pickClientPaths(inbox, ["conversations", "workflow-approvals"]),
-    ...pickClientPaths(knowledge, ["translation-memories"]),
     ...pickClientPaths(projects, [
       "projects",
       "jobs",

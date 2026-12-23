@@ -11,9 +11,10 @@
  * Version 2.0 or later.
  */
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
+import type { ProjectSourceChanges } from "@/lib/go-svc/go-svc-project-api";
 import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
 
-import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/jobs-page-view";
+import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 import type { ProjectListRow } from "../../_components/project-list";
 
 import {
@@ -53,6 +54,7 @@ export type ProjectOverviewFocus =
   | { kind: "attention"; items: AttentionItem[]; heading: "needs-attention" | "updates" }
   | { kind: "agent-running"; jobs: ApiJob[] }
   | { kind: "agent-review"; jobs: ApiJob[] }
+  | { kind: "source-updated"; changes: ProjectSourceChanges; locales: string[] }
   | { kind: "work-to-translate"; words: number; strings: number; locales: string[] }
   | { kind: "ready-to-review"; words: number; strings: number; locales: string[] }
   | { kind: "caught-up" };
@@ -119,6 +121,20 @@ export function needsProjectSetup(input: {
   );
 }
 
+/**
+ * The languages where the last sync's or upload's strings still need work, those without a
+ * translation first. Empty when the source did not change, and for a project's first import, whose
+ * strings are simply ready to translate.
+ */
+export function sourceChangePendingLocales(changes: ProjectSourceChanges | null): string[] {
+  if (!changes || changes.strings === 0 || changes.firstImport) return [];
+  const untranslated = changes.locales.filter((row) => row.untranslatedStrings > 0);
+  const outdated = changes.locales.filter(
+    (row) => row.untranslatedStrings === 0 && row.outdatedStrings > 0,
+  );
+  return [...untranslated, ...outdated].map((row) => row.locale);
+}
+
 export function deriveProjectOverviewFocus(input: {
   project: ProjectListRow;
   jobs: readonly OverviewJob[];
@@ -126,6 +142,8 @@ export function deriveProjectOverviewFocus(input: {
   localesLoaded: boolean;
   qa: QaAttention | null;
   needsTmsReconnect: boolean;
+  /** Null while it loads, and for TMS projects. */
+  sourceChanges?: ProjectSourceChanges | null;
   now?: number;
 }): ProjectOverviewFocus {
   const { project, jobs, locales } = input;
@@ -160,6 +178,12 @@ export function deriveProjectOverviewFocus(input: {
   }
   if (running.length > 0) return { kind: "agent-running", jobs: running };
   if (agentReviews.length > 0) return { kind: "agent-review", jobs: agentReviews };
+
+  const changes = input.sourceChanges ?? null;
+  const pendingLocales = sourceChangePendingLocales(changes);
+  if (changes && pendingLocales.length > 0) {
+    return { kind: "source-updated", changes, locales: pendingLocales };
+  }
 
   const remaining = locales.filter(hasUntranslatedWork);
   if (remaining.length > 0) {
@@ -227,6 +251,30 @@ export function summarizeJobProgress(
     total += value.total;
   }
   return { translated, total, byLocale };
+}
+
+/**
+ * The languages of a job that did not finish: those whose latest outcome, in any of its runs, is
+ * not `locale_completed`. go-svc works out the same list when it retries them.
+ */
+export function remainingJobLocales(
+  targetLocales: readonly string[],
+  events: readonly JobEventRecord[],
+): string[] {
+  const finished = new Map<string, boolean>();
+  for (const event of events.toSorted((left, right) =>
+    left.createdAt.localeCompare(right.createdAt),
+  )) {
+    if (!event.locale) continue;
+    if (event.type === "locale_completed") finished.set(event.locale, true);
+    if (event.type === "locale_failed") finished.set(event.locale, false);
+  }
+  return targetLocales.filter((locale) => !finished.get(locale));
+}
+
+/** A file's name without its folders. */
+export function sourceFileName(sourcePath: string) {
+  return sourcePath.split("/").at(-1) || sourcePath;
 }
 
 /** Distinct source files the jobs work on, for "3 files". */

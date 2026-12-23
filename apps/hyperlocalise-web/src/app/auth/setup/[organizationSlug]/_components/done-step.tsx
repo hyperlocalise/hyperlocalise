@@ -25,6 +25,9 @@ import {
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { List } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import {
   WorkspaceSetupHeadline,
@@ -47,13 +50,13 @@ function ActivityLine({ index, children }: { index: number; children: ReactNode 
     <Text
       tagName="li"
       size="small"
-      className="flex items-center gap-2.5 transition-[opacity,translate] duration-200 ease-out-quint starting:translate-y-1 starting:opacity-0 motion-reduce:transition-opacity"
+      className="flex items-center gap-2.5 transition-[opacity,translate] duration-enter ease-out-quint starting:translate-y-1 starting:opacity-0 motion-reduce:transition-opacity"
       style={{ transitionDelay: `${delayMs}ms` }}
     >
       <CheckCircleIcon
         aria-hidden
         weight="fill"
-        className="size-4 shrink-0 text-success transition-[opacity,scale] duration-200 ease-out-quint starting:scale-50 starting:opacity-0 motion-reduce:transition-opacity"
+        className="size-4 shrink-0 text-success transition-[opacity,scale] duration-enter ease-out-quint starting:scale-50 starting:opacity-0 motion-reduce:transition-opacity"
         style={{ transitionDelay: `${delayMs + ACTIVITY_CHECK_LAG_MS}ms` }}
       />
       {children}
@@ -76,7 +79,7 @@ function NextStepLink({
     <li>
       <Link
         href={href}
-        className="flex items-center gap-3 rounded-xl border border-border px-3.5 py-3 transition-colors hover:bg-gray-alpha-100"
+        className="flex items-center gap-3 rounded-xl border border-border px-3.5 py-3 transition-colors hover:bg-accent-muted"
       >
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
           {icon}
@@ -140,23 +143,23 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
         title={<FormattedMessage {...messages.doneTitle} />}
         detail={<FormattedMessage {...messages.doneDetail} values={{ workspace: workspaceName }} />}
       />
-      <section className="flex flex-col gap-3">
+      <Rows tagName="section" spacing="1.5u">
         <WorkspaceSetupSectionHeading>
           <FormattedMessage {...messages.activityHeading} />
         </WorkspaceSetupSectionHeading>
-        <ul className="flex flex-col gap-2">
+        <List spacing="1u">
           {activityLines.map(({ key, content }, index) => (
             <ActivityLine key={key} index={index}>
               {content}
             </ActivityLine>
           ))}
-        </ul>
-      </section>
+        </List>
+      </Rows>
       <section className="flex w-full max-w-[460px] flex-col gap-3">
         <WorkspaceSetupSectionHeading>
           <FormattedMessage {...messages.nextHeading} />
         </WorkspaceSetupSectionHeading>
-        <ul className="flex flex-col gap-2">
+        <List spacing="1u">
           {project ? (
             <NextStepLink
               href={projectPath}
@@ -182,23 +185,22 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
             title={<FormattedMessage {...messages.nextProviderTitle} />}
             description={<FormattedMessage {...messages.nextProviderDescription} />}
           />
-        </ul>
+        </List>
       </section>
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         {project ? (
-          <Button size="lg" nativeButton={false} render={<Link href={projectPath} />}>
+          <Button size="lg" render={<Link href={projectPath} />}>
             <FormattedMessage {...messages.openProject} values={{ project: project.name }} />
           </Button>
         ) : null}
         <Button
           size="lg"
           variant={project ? "ghost" : "default"}
-          nativeButton={false}
           render={<Link href={`${orgPath}/dashboard`} />}
         >
           <FormattedMessage {...messages.goToDashboard} />
         </Button>
-      </div>
+      </Row>
     </>
   );
 });

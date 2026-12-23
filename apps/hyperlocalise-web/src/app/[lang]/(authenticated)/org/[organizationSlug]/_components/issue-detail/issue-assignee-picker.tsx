@@ -28,6 +28,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/primitives/cn";
 
@@ -36,17 +37,6 @@ import type { AssignableIssueMember } from "./use-assignable-issue-members";
 
 const UNASSIGNED_VALUE = "__unassigned__";
 const ASSIGN_TO_ME_VALUE = "__assign_to_me__";
-
-const AVATAR_FALLBACK_COLORS = [
-  "bg-category-1-solid text-category-1-foreground",
-  "bg-category-2-solid text-category-2-foreground",
-  "bg-category-3-solid text-category-3-foreground",
-  "bg-category-4-solid text-category-4-foreground",
-  "bg-category-5-solid text-category-5-foreground",
-  "bg-category-6-solid text-category-6-foreground",
-  "bg-category-7-solid text-category-7-foreground",
-  "bg-category-8-solid text-category-8-foreground",
-] as const;
 
 function memberPrimaryLabel(member: Pick<AssignableIssueMember, "displayName" | "email">) {
   const name = member.displayName.trim();
@@ -62,39 +52,19 @@ function initials(name: string) {
     .join("");
 }
 
-function avatarFallbackClassName(seed: string) {
-  let hash = 0;
-  for (let index = 0; index < seed.length; index += 1) {
-    hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
-  }
-  return AVATAR_FALLBACK_COLORS[hash % AVATAR_FALLBACK_COLORS.length];
-}
-
 function AssigneeAvatar({
   label,
   avatarUrl,
   seed,
-  className,
-  fallbackClassName,
 }: {
   label: string;
   avatarUrl?: string | null;
   seed: string;
-  className?: string;
-  fallbackClassName?: string;
 }) {
   return (
-    <Avatar size="sm" className={cn("size-5", className)}>
+    <Avatar size="xs">
       {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
-      <AvatarFallback
-        className={cn(
-          "text-2xs font-medium leading-none",
-          avatarFallbackClassName(seed),
-          fallbackClassName,
-        )}
-      >
-        {initials(label) || "?"}
-      </AvatarFallback>
+      <AvatarFallback identity={seed}>{initials(label) || "?"}</AvatarFallback>
     </Avatar>
   );
 }
@@ -201,9 +171,9 @@ export function IssueAssigneePicker({
             className={cn(
               "justify-between gap-2 font-normal",
               // Negative margins line the label up with plain text in property lists.
-              size === "ghost" && "-ms-2 -my-1.5 h-auto px-2 py-1.5 hover:bg-muted/60",
+              size === "ghost" && "-ms-2 -my-1.5 h-auto px-2 py-1.5 hover:bg-accent-muted",
               isCompact &&
-                "size-8 shrink-0 justify-center rounded-md border-0 bg-transparent p-0 shadow-none hover:bg-muted/50",
+                "size-8 shrink-0 justify-center rounded-md border-0 bg-transparent p-0 shadow-none hover:bg-accent-muted",
               triggerClassName,
             )}
           />
@@ -213,9 +183,11 @@ export function IssueAssigneePicker({
           triggerAvatar
         ) : (
           <>
-            <span className={cn("flex min-w-0 flex-1 items-center gap-2 text-left", className)}>
+            <span className={cn("flex min-w-0 flex-1 items-center gap-2 text-start", className)}>
               {triggerAvatar}
-              <span className="min-w-0 truncate">{triggerLabel}</span>
+              <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+                {triggerLabel}
+              </Text>
             </span>
             <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
           </>
@@ -282,14 +254,28 @@ export function IssueAssigneePicker({
                         avatarUrl={member.avatarUrl}
                         seed={member.userId}
                       />
-                      <span className="min-w-0 flex-1 truncate">
-                        <span className="block truncate">{primaryLabel}</span>
+                      <Text
+                        tagName="span"
+                        minWidth="0"
+                        flexSize="grow"
+                        lineClamp={1}
+                        size="inherit"
+                      >
+                        <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                          {primaryLabel}
+                        </Text>
                         {primaryLabel !== member.email ? (
-                          <span className="block truncate text-xs text-muted-foreground">
+                          <Text
+                            tagName="span"
+                            display="block"
+                            lineClamp={1}
+                            size="xsmall"
+                            tone="subtle"
+                          >
                             {member.email}
-                          </span>
+                          </Text>
                         ) : null}
-                      </span>
+                      </Text>
                     </CommandItem>
                   );
                 }}
@@ -311,7 +297,15 @@ export function IssueAssigneePicker({
                         }}
                       >
                         <AssigneeAvatar label={team.name} seed={team.id} />
-                        <span className="min-w-0 flex-1 truncate">{team.name}</span>
+                        <Text
+                          tagName="span"
+                          minWidth="0"
+                          flexSize="grow"
+                          lineClamp={1}
+                          size="inherit"
+                        >
+                          {team.name}
+                        </Text>
                       </CommandItem>
                     )}
                   </CommandItems>

@@ -24,6 +24,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
@@ -77,9 +79,11 @@ export function DictionaryStatusBadge({ status }: { status: DictionaryStatus }) 
   }
   return (
     <Tooltip>
-      <TooltipTrigger render={<span className="inline-flex" />}>{badge}</TooltipTrigger>
+      <TooltipTrigger render={<Box tagName="span" display="inline-flex" />}>{badge}</TooltipTrigger>
       <TooltipContent className="max-w-64">
-        <p className="font-semibold">{dictionaryStatusLabel(status, intl)}</p>
+        <Text weight="semibold" size="inherit">
+          {dictionaryStatusLabel(status, intl)}
+        </Text>
         <p>
           {intl.formatMessage(
             status === "draft"
@@ -130,7 +134,7 @@ export function DictionaryStatusMenu({
           "hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         )}
       >
-        {pending ? <Spinner className="size-3" /> : <StatusDot status={status} />}
+        {pending ? <Spinner size="xs" /> : <StatusDot status={status} />}
         {label}
         <CaretDownIcon aria-hidden className="size-3" />
       </DropdownMenuTrigger>
@@ -147,10 +151,12 @@ export function DictionaryStatusMenu({
               <StatusDot status={option} />
             </span>
             <span className="grid min-w-0 flex-1 gap-0.5">
-              <span className="font-semibold">{dictionaryStatusLabel(option, intl)}</span>
-              <span className="text-xs text-muted-foreground">
+              <Text tagName="span" weight="semibold" size="inherit">
+                {dictionaryStatusLabel(option, intl)}
+              </Text>
+              <Text tagName="span" size="xsmall" tone="subtle">
                 {statusDescription(option, intl)}
-              </span>
+              </Text>
             </span>
             {option === status ? (
               <CheckCircleIcon
@@ -208,8 +214,7 @@ export function DictionaryStatusBanner({
       </AlertDescription>
       {canChange ? (
         <AlertAction>
-          <Button type="button" size="sm" disabled={pending} onClick={onActivate}>
-            {pending ? <Spinner data-icon="inline-start" /> : null}
+          <Button type="button" size="sm" pending={pending} onClick={onActivate}>
             <FormattedMessage
               {...(draft ? dictionaryStatusMessages.activate : dictionaryStatusMessages.restore)}
             />

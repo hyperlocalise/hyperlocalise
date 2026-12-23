@@ -66,14 +66,21 @@ export const issueBulkActionBarMessages = defineMessages({
     description: "Shown when the issue bulk selection limit is reached",
   },
   bulkSuccess: {
-    defaultMessage: "Updated {updated} issue(s)",
-    id: "576RCOuTLO",
+    defaultMessage: "{updated, plural, one {Updated # issue} other {Updated # issues}}",
+    id: "eOOaTvHpm0",
     description: "Toast after a fully successful issue bulk action",
   },
   bulkPartial: {
-    defaultMessage: "Updated {updated} of {requested} issue(s). {failed} failed.",
-    id: "frNSjho/8d",
+    defaultMessage:
+      "Updated {updated} of {requested, plural, one {# issue} other {# issues}}. {failed} failed.",
+    id: "5jbxSx6DdN",
     description: "Toast after a partially successful issue bulk action",
+  },
+  bulkStopped: {
+    defaultMessage:
+      "Stopped. Updated {updated} of {requested, plural, one {# issue} other {# issues}}. The rest are still selected.",
+    id: "PLWUTPQMo9",
+    description: "Toast after the person stops an issue bulk action part way",
   },
   bulkFailed: {
     defaultMessage: "Could not update selected issues",
@@ -81,9 +88,9 @@ export const issueBulkActionBarMessages = defineMessages({
     description: "Toast when every issue in a bulk action failed",
   },
   bulkPending: {
-    defaultMessage: "Updating issues...",
-    id: "P/9I6WaWRN",
-    description: "Accessible label while a bulk issue action is running",
+    defaultMessage: "{count, plural, one {Updating # issue} other {Updating # issues}}",
+    id: "RIdPKViD1t",
+    description: "Shown in the issue bulk action bar while the change is saved",
   },
   selectAllLoadedAria: {
     defaultMessage: "Select all loaded issues",

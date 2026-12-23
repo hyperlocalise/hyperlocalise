@@ -12,13 +12,26 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Separator as SeparatorPrimitive } from "@base-ui/react/separator";
+import type * as React from "react";
+import * as SDK from "@ui-sdk/react/separator";
 
 import { cn } from "@/lib/primitives/cn";
 
-function Separator({ className, orientation = "horizontal", ...props }: SeparatorPrimitive.Props) {
+type SlotProps<T extends React.ElementType> = Omit<
+  React.ComponentProps<T>,
+  "children" | "className"
+> & {
+  children?: React.ReactNode;
+  className?: string;
+};
+
+function Separator({
+  className,
+  orientation = "horizontal",
+  ...props
+}: SlotProps<typeof SDK.Separator>) {
   return (
-    <SeparatorPrimitive
+    <SDK.Separator
       data-slot="separator"
       orientation={orientation}
       className={cn(

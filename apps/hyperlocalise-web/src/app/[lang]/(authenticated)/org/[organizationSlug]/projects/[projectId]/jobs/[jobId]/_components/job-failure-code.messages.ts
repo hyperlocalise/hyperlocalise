@@ -144,6 +144,13 @@ export const jobFailureCodeMessages = defineMessages({
     id: "3UqAoTvSQr",
     description: "Job failure reason when source strings exceed the AI model's input limit",
   },
+  modelLanguageUnsupported: {
+    defaultMessage:
+      "The chosen translation engine doesn't support some of the languages. Pick another model for them, then run the job again.",
+    id: "3gEXbVQjN3",
+    description:
+      "Job failure reason when the translation engine does not translate a source or target language",
+  },
   contentFiltered: {
     defaultMessage:
       "The AI provider's content filter blocked some strings. Translate them in the editor.",
@@ -168,6 +175,31 @@ export const jobFailureCodeMessages = defineMessages({
     id: "T8lud38gVB",
     description: "Job failure reason when AI answers kept breaking placeholders or the file format",
   },
+  providerQuotaExhausted: {
+    defaultMessage:
+      "This workspace's account with the AI provider reached its limit. Check the account's plan and billing, or pick another model, then run the job again.",
+    id: "LGup/+t2P5",
+    description:
+      "Job failure reason when the workspace's own account with the AI provider ran out of quota or credit",
+  },
+  providerModelNotFound: {
+    defaultMessage:
+      "The AI provider doesn't offer the chosen model to this workspace's API key. Pick another model in AI engine, then run the job again.",
+    id: "ePtY/Waq3V",
+    description:
+      "Job failure reason when the workspace's own AI provider key can't use the chosen model",
+  },
+  answerRejected: {
+    defaultMessage:
+      "Some translations copied the source text, missed a glossary term or were too long, even after corrections. Translate those strings in the editor.",
+    id: "VzzuBSM4U5",
+    description: "Job failure reason when AI answers kept failing the checks on their content",
+  },
+  translationSaveFailed: {
+    defaultMessage: "Some translations couldn't be saved. Try again.",
+    id: "Qn2cHpxRwG",
+    description: "Job failure reason when finished translations could not be stored",
+  },
   noAnswer: {
     defaultMessage: "The translation stopped before every string was answered. Try again.",
     id: "e5z8RISefx",
@@ -188,5 +220,28 @@ export const jobFailureCodeMessages = defineMessages({
       "No reason was recorded. Retry the job, or contact support if it keeps failing.",
     id: "Y9BFEryYpY",
     description: "Job failure notice text when the failure has no recorded reason",
+  },
+});
+
+export const jobRetryCauseMessages = defineMessages({
+  rateLimited: {
+    defaultMessage: "The AI provider is busy.",
+    id: "Wfbj0QNVXZ",
+    description: "Why a language waits for an automatic retry: the AI provider rate limited us",
+  },
+  timeout: {
+    defaultMessage: "The AI model took too long to answer.",
+    id: "Ud9L5Rg6ch",
+    description: "Why a language waits for an automatic retry: AI model calls timed out",
+  },
+  unavailable: {
+    defaultMessage: "The AI provider is unavailable.",
+    id: "pkE+tf+dkk",
+    description: "Why a language waits for an automatic retry: the AI provider has an outage",
+  },
+  other: {
+    defaultMessage: "Some strings couldn't be translated yet.",
+    id: "LMijlIQfza",
+    description: "Why a language waits for an automatic retry, when the cause has no own text",
   },
 });

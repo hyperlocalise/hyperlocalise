@@ -22,23 +22,13 @@ import {
   AvatarImage,
 } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 
 import { issueWatchControlMessages as messages } from "./issue-watch-control.messages";
 import { useIssueSubscriptionMutations } from "./use-issue-subscription";
 import { useIssueSubscribersQuery, type IssueSubscriber } from "./use-issue-subscribers-query";
 
 const MAX_VISIBLE_SUBSCRIBERS = 3;
-
-const AVATAR_FALLBACK_COLORS = [
-  "bg-category-1-solid text-category-1-foreground",
-  "bg-category-2-solid text-category-2-foreground",
-  "bg-category-3-solid text-category-3-foreground",
-  "bg-category-4-solid text-category-4-foreground",
-  "bg-category-5-solid text-category-5-foreground",
-  "bg-category-6-solid text-category-6-foreground",
-  "bg-category-7-solid text-category-7-foreground",
-  "bg-category-8-solid text-category-8-foreground",
-] as const;
 
 function initials(name: string) {
   return name
@@ -49,19 +39,11 @@ function initials(name: string) {
     .join("");
 }
 
-function avatarFallbackClassName(seed: string) {
-  let hash = 0;
-  for (let index = 0; index < seed.length; index += 1) {
-    hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
-  }
-  return AVATAR_FALLBACK_COLORS[hash % AVATAR_FALLBACK_COLORS.length];
-}
-
 function SubscriberAvatar({ subscriber }: { subscriber: IssueSubscriber }) {
   return (
-    <Avatar size="sm" className="size-[22px]" title={subscriber.displayName}>
+    <Avatar size="sm" title={subscriber.displayName}>
       {subscriber.avatarUrl ? <AvatarImage src={subscriber.avatarUrl} alt="" /> : null}
-      <AvatarFallback className={avatarFallbackClassName(subscriber.userId)}>
+      <AvatarFallback identity={subscriber.userId}>
         {initials(subscriber.displayName)}
       </AvatarFallback>
     </Avatar>
@@ -97,7 +79,7 @@ export function IssueWatchControl({
   const hiddenSubscriberCount = Math.max(0, subscribers.length - visibleSubscribers.length);
 
   return (
-    <div className="flex items-center justify-end gap-2">
+    <Row spacing="1u" alignX="end" alignY="center" width="auto">
       <Button
         type="button"
         variant="quiet"
@@ -120,12 +102,10 @@ export function IssueWatchControl({
             <SubscriberAvatar key={subscriber.userId} subscriber={subscriber} />
           ))}
           {hiddenSubscriberCount > 0 ? (
-            <AvatarGroupCount className="size-[22px] text-xs">
-              +{hiddenSubscriberCount}
-            </AvatarGroupCount>
+            <AvatarGroupCount>+{hiddenSubscriberCount}</AvatarGroupCount>
           ) : null}
         </AvatarGroup>
       ) : null}
-    </div>
+    </Row>
   );
 }

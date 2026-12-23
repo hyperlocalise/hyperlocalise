@@ -17,6 +17,8 @@ import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 
 import type { JsonProblem, JsonResult } from "./hyperlab-json";
 import { hyperlabLibraryMessages as messages } from "./hyperlab-library.messages";
@@ -52,8 +54,8 @@ export function HyperlabJsonEditor({
   const lines = Math.max(value.split("\n").length, MIN_EDITOR_LINES);
   const statusId = `${id}-status`;
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap justify-end gap-2">
+    <Rows spacing="1u">
+      <Row spacing="1u" alignX="end" wrap="wrap" constrainChildren={false}>
         {disabled ? null : (
           <Button
             type="button"
@@ -68,7 +70,7 @@ export function HyperlabJsonEditor({
         <CopyButton value={value}>
           <FormattedMessage {...messages.copyJson} />
         </CopyButton>
-      </div>
+      </Row>
       <div
         dir="ltr"
         className="flex max-h-128 overflow-y-auto rounded-lg border border-input font-mono text-xs leading-5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
@@ -115,6 +117,6 @@ export function HyperlabJsonEditor({
           <JsonProblemText problem={result.problem} />
         )}
       </p>
-    </div>
+    </Rows>
   );
 }

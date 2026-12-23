@@ -45,6 +45,9 @@ import {
   subscribeCatIssueGuidance,
 } from "@/components/content-editor/issues/content-editor-issue-guidance-event";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Row } from "@/components/ui/layout/row";
@@ -131,7 +134,7 @@ export function AppShellFooter({
   );
 
   return (
-    <footer className="fixed inset-x-0 bottom-0 z-40 flex flex-col bg-sidebar">
+    <footer className="fixed inset-x-0 bottom-0 z-docked flex flex-col bg-sidebar">
       {showChatDock ? <ChatDockBridge organizationSlug={organizationSlug} /> : null}
       {showChatDock && currentUser ? (
         <ChatDockErrorBoundary organizationSlug={organizationSlug}>
@@ -140,7 +143,14 @@ export function AppShellFooter({
       ) : null}
 
       <div className="h-(--app-shell-plan-footer-height) shrink-0">
-        <div className="flex h-full w-full items-center ps-4 pe-3">
+        <Box
+          display="flex"
+          height="full"
+          width="full"
+          alignY="center"
+          paddingStart="2u"
+          paddingEnd="1.5u"
+        >
           <Columns spacing="1u" alignY="center" align={showPlan ? "spaceBetween" : "end"}>
             {showPlan ? (
               <Column width="content">
@@ -191,7 +201,8 @@ export function AppShellFooter({
                     <FormattedMessage {...appShellFooterMessages.glossaryGuidanceLabel} />
                     {glossaryGuidanceStatus.isLoading ? (
                       <Spinner
-                        className="size-3.5 text-muted-foreground"
+                        size="sm"
+                        tone="subtle"
                         aria-label={intl.formatMessage(
                           appShellFooterMessages.glossaryGuidanceLoading,
                         )}
@@ -204,12 +215,12 @@ export function AppShellFooter({
                             className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-warning-muted px-1.5 text-xs font-semibold tabular-nums text-warning"
                           >
                             <span aria-hidden="true">{glossaryGuidanceStatus.matchCount}</span>
-                            <span className="sr-only">
+                            <VisuallyHidden>
                               <FormattedMessage
                                 {...appShellFooterMessages.glossaryGuidanceMatchCount}
                                 values={{ count: glossaryGuidanceStatus.matchCount }}
                               />
-                            </span>
+                            </VisuallyHidden>
                           </span>
                         ) : null}
                         {glossaryGuidanceStatus.notRecommendedCount > 0 ? (
@@ -221,12 +232,12 @@ export function AppShellFooter({
                             <span aria-hidden="true">
                               {glossaryGuidanceStatus.notRecommendedCount}
                             </span>
-                            <span className="sr-only">
+                            <VisuallyHidden>
                               <FormattedMessage
                                 {...appShellFooterMessages.glossaryGuidanceNotRecommendedCount}
                                 values={{ count: glossaryGuidanceStatus.notRecommendedCount }}
                               />
-                            </span>
+                            </VisuallyHidden>
                           </span>
                         ) : null}
                       </>
@@ -251,9 +262,15 @@ export function AppShellFooter({
                     <CopyIcon data-icon="inline-start" />
                     <FormattedMessage {...appShellFooterMessages.issueGuidanceLabel} />
                     {issueGuidanceStatus.openIssueCount > 0 ? (
-                      <span className="tabular-nums text-xs font-medium text-destructive">
+                      <Text
+                        tagName="span"
+                        numeric="tabular"
+                        size="xsmall"
+                        weight="medium"
+                        tone="critical"
+                      >
                         {issueGuidanceStatus.openIssueCount}
-                      </span>
+                      </Text>
                     ) : null}
                   </Button>
                 ) : null}
@@ -273,7 +290,7 @@ export function AppShellFooter({
               </Row>
             </Column>
           </Columns>
-        </div>
+        </Box>
       </div>
       {canShowGuideline && projectId && guidelineMounted ? (
         <ContentEditorGuidelineSheet

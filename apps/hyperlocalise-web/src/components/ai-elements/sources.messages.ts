@@ -16,9 +16,9 @@ import { defineMessages } from "react-intl";
 
 export const sourcesMessages = defineMessages({
   usedSources: {
-    id: "hRNM7K3gMN",
+    id: "jsAdj79UON",
 
-    defaultMessage: "Used {count} sources",
+    defaultMessage: "Used {count, plural, one {# source} other {# sources}}",
     description: "Collapsible trigger label showing how many sources were cited",
   },
 });
