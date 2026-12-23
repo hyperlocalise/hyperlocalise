@@ -28,9 +28,6 @@ import { Text, TypographyH2 } from "@/components/ui/typography";
 import { agentRunHasReviewableProposals } from "@/lib/providers/agent-runs/agent-run-proposals";
 import type { JobProviderActionId } from "@/lib/providers/jobs/job-provider-actions";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
-import { cn } from "@/lib/primitives/cn";
-
-import { toneClass } from "../../../../../_components/workspace-resource-shared";
 
 import {
   countGlossaryMatchesInUsage,
@@ -101,11 +98,11 @@ function actionIcon(actionId: JobProviderActionId) {
 function agentRunTone(status: AgentRunRecord["status"]) {
   switch (status) {
     case "succeeded":
-      return "safe";
+      return "success";
     case "failed":
-      return "risk";
+      return "destructive";
     case "queued":
-      return "watch";
+      return "warning";
     default:
       return "info";
   }
@@ -456,8 +453,9 @@ export function JobProviderDetailSectionView({
                       </Badge>
                     ) : null}
                     <Badge
-                      variant="outline"
-                      className={cn("rounded-full capitalize", toneClass(agentRunTone(run.status)))}
+                      intent={agentRunTone(run.status)}
+                      appearance="muted"
+                      className="capitalize"
                     >
                       {run.status}
                     </Badge>

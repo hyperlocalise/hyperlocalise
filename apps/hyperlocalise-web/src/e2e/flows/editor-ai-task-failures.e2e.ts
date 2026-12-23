@@ -25,7 +25,7 @@ import type { Locator, Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { jobActivityViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.messages";
-import { jobFailureCodeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-failure-code.messages";
+import { jobFailureCodeMessages } from "@/lib/job-events/job-failure-code.messages";
 import { jobFailureNoticeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-failure-notice.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { contentEditorKeyTaskDialogMessages as dialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";

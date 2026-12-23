@@ -1147,7 +1147,7 @@ export function ProjectFilesPageContentView({
 
   if (isBranchMissing) {
     return (
-      <ProjectPageShell className="gap-4">
+      <ProjectPageShell>
         <ProjectSectionHeader section={intl.formatMessage(messages.sectionTitle)} />
         <Empty frame="dashed">
           <EmptyHeader>
@@ -1183,7 +1183,7 @@ export function ProjectFilesPageContentView({
   }
 
   return (
-    <ProjectPageShell className="gap-4">
+    <ProjectPageShell>
       <ProjectSectionHeader
         section={intl.formatMessage(messages.sectionTitle)}
         actions={

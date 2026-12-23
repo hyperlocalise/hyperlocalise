@@ -24,6 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { FilterSelectTrigger } from "@/components/ui/filter-field";
 import {
   formatLocaleDisplayName,
   formatLocaleOptionLabel,
@@ -143,6 +144,7 @@ export function IssueLocalePicker({
   placeholder,
   id,
   size = "default",
+  variant = "default",
   showIcon = true,
   "aria-label": ariaLabel,
 }: {
@@ -157,6 +159,8 @@ export function IssueLocalePicker({
   placeholder?: string;
   id?: string;
   size?: "sm" | "default";
+  /** `filter` matches the other controls in a `FilterField`. */
+  variant?: "default" | "filter";
   showIcon?: boolean;
   "aria-label"?: string;
 }) {
@@ -173,6 +177,8 @@ export function IssueLocalePicker({
         : null;
   const hasChoices = options.length > 0 || allowAny || allowClear;
 
+  const Trigger = variant === "filter" ? FilterSelectTrigger : SelectTrigger;
+
   return (
     <Select
       value={selectValue}
@@ -185,7 +191,7 @@ export function IssueLocalePicker({
         onValueChange(next);
       }}
     >
-      <SelectTrigger
+      <Trigger
         id={id}
         size={size}
         showIcon={showIcon}
@@ -203,7 +209,7 @@ export function IssueLocalePicker({
             intl.formatMessage(messages.clearLocale)
           ) : undefined}
         </SelectValue>
-      </SelectTrigger>
+      </Trigger>
       <SelectContent
         align="start"
         alignItemWithTrigger={false}

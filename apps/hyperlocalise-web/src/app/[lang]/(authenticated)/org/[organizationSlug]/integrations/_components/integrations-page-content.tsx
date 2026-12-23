@@ -47,7 +47,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TypographyMuted } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import { agentIntegrationsSectionMessages } from "./agent-integrations-section.messages";
 import {
   CollaborationIntegrationsSection,
@@ -802,7 +802,7 @@ export function IntegrationsPageContent({
   }
 
   return (
-    <WorkspacePageShell className="min-w-0" data-testid="page-workspace-integrations">
+    <PageShell minWidth="0" data-testid="page-workspace-integrations">
       <PageHeader title={intl.formatMessage(integrationsPageContentMessages.pageTitle)} />
 
       {integrationError ? (
@@ -1184,6 +1184,6 @@ export function IntegrationsPageContent({
           }}
         />
       ) : null}
-    </WorkspacePageShell>
+    </PageShell>
   );
 }

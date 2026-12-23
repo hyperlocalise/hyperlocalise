@@ -40,7 +40,7 @@ import {
   WorkspaceGroupedTable,
   type WorkspaceGroupedTableColumn,
 } from "../../_components/workspace-grouped-table";
-import { WorkspaceResourceIdentity } from "../../_components/workspace-resource-shared";
+import { ResourceIdentity } from "@/components/project-icon/resource-identity";
 import { knowledgePageViewMessages } from "./knowledge-page-view.messages";
 import { guidelineDocumentAssignmentsQueryKey } from "./guideline-document-assignments";
 import {
@@ -391,7 +391,7 @@ export function GuidelineDocumentsSection({
           ? buildProjectPath(organizationSlug, projectId, path)
           : buildOrganizationPath(organizationSlug, path);
         return (
-          <WorkspaceResourceIdentity
+          <ResourceIdentity
             id={document.id}
             kind="guideline"
             name={<Link href={href}>{document.title}</Link>}
@@ -416,7 +416,7 @@ export function GuidelineDocumentsSection({
                 ) : null}
               </p>
             ) : null}
-          </WorkspaceResourceIdentity>
+          </ResourceIdentity>
         );
       },
     },

@@ -37,7 +37,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { isRetryWaiting, remainingStrings, type JobActivityRun } from "./build-job-activity";
 import { jobActivityViewMessages as messages } from "./job-activity-view.messages";
 import { JobInspectorHost } from "./job-detail-view";
-import { jobFailureCodeMessage, jobRetryCauseMessage } from "./job-failure-code";
+import { jobFailureCodeMessage, jobRetryCauseMessage } from "@/lib/job-events/job-failure-code";
 
 function stepMessage(step: JobEventRecord): ReactNode | null {
   const locale = step.locale ?? "";

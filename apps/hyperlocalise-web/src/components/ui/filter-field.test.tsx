@@ -18,13 +18,8 @@ import { IntlProvider } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import { Select, SelectValue } from "@/components/ui/select";
-import { defaultProjectIcon, PROJECT_ICON_SWATCHES } from "@/lib/projects/project-icon";
 
-import {
-  WorkspaceFilterField,
-  WorkspaceFilterSelectTrigger,
-  WorkspaceResourceIdentity,
-} from "./workspace-resource-shared";
+import { FilterField, FilterSelectTrigger } from "./filter-field";
 
 function renderWithIntl(ui: ReactElement) {
   return render(
@@ -34,38 +29,21 @@ function renderWithIntl(ui: ReactElement) {
   );
 }
 
-describe("WorkspaceResourceIdentity", () => {
-  it("uses the project icon swatch assigned to the resource ID", () => {
-    const id = "glossary-42";
-    const { container } = render(
-      <WorkspaceResourceIdentity id={id} kind="glossary" name="Product terms" />,
-    );
-    const tile = container.querySelector<HTMLElement>("span[aria-hidden]")!;
-    const swatch = PROJECT_ICON_SWATCHES[defaultProjectIcon(id).color];
-
-    expect(tile.style.getPropertyValue("--project-icon-bg")).toBe(swatch.background);
-    expect(tile.style.getPropertyValue("--project-icon-bg-dark")).toBe(swatch.darkBackground);
-  });
-});
-
-describe("WorkspaceFilterField", () => {
+describe("FilterField", () => {
   it("labels a rendered Select trigger and a native control with distinct IDs", () => {
     renderWithIntl(
       <>
-        <WorkspaceFilterField
+        <FilterField
           label="A long status label that can wrap"
           renderControl={(props) => (
             <Select defaultValue="active">
-              <WorkspaceFilterSelectTrigger {...props}>
+              <FilterSelectTrigger {...props}>
                 <SelectValue>Active</SelectValue>
-              </WorkspaceFilterSelectTrigger>
+              </FilterSelectTrigger>
             </Select>
           )}
         />
-        <WorkspaceFilterField
-          label="Project name"
-          renderControl={(props) => <input {...props} />}
-        />
+        <FilterField label="Project name" renderControl={(props) => <input {...props} />} />
       </>,
     );
 
@@ -80,15 +58,15 @@ describe("WorkspaceFilterField", () => {
   it("preserves explicit control and label IDs and supplemental descriptions", () => {
     renderWithIntl(
       <>
-        <WorkspaceFilterField
+        <FilterField
           label="Sort"
           controlId="workspace-sort"
           labelId="workspace-sort-label"
           renderControl={(props) => (
             <Select defaultValue="newest">
-              <WorkspaceFilterSelectTrigger {...props} aria-describedby="sort-description">
+              <FilterSelectTrigger {...props} aria-describedby="sort-description">
                 <SelectValue>Newest first</SelectValue>
-              </WorkspaceFilterSelectTrigger>
+              </FilterSelectTrigger>
             </Select>
           )}
         />

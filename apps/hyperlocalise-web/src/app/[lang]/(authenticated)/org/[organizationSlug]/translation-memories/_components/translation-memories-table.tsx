@@ -20,7 +20,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { isLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import type { WorkspaceGroupedTableColumn } from "../../_components/workspace-grouped-table";
-import { WorkspaceResourceIdentity } from "../../_components/workspace-resource-shared";
+import { ResourceIdentity } from "@/components/project-icon/resource-identity";
 import type { MemoryListRow } from "./memory-list";
 import { translationMemoriesTableMessages } from "./translation-memories-table.messages";
 
@@ -44,12 +44,7 @@ function MemoryNameCell({
   );
 
   return (
-    <WorkspaceResourceIdentity
-      id={memory.id}
-      kind="memory"
-      name={name}
-      description={memory.description}
-    />
+    <ResourceIdentity id={memory.id} kind="memory" name={name} description={memory.description} />
   );
 }
 

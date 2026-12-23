@@ -29,7 +29,7 @@ import {
 import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/primitives/cn";
 
-import { toneClass, type Tone } from "./workspace-resource-shared";
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import {
   getOriginBadgeMessage,
   getOriginFilterMessage,
@@ -137,13 +137,13 @@ export function providerLabel(kind: string) {
   return PROVIDER_LABELS[kind] ?? kind;
 }
 
-function syncTone(syncState: string): Tone {
+function syncTone(syncState: string): SemanticIntent {
   switch (syncState) {
     case "synced":
-      return "safe";
+      return "success";
     case "stale":
     case "changed":
-      return "watch";
+      return "warning";
     case "pending":
       return "info";
     default:
@@ -190,10 +190,7 @@ export function SyncStateBadge({ syncState }: { syncState: string }) {
   const label = message ? intl.formatMessage(message) : syncState;
 
   return (
-    <Badge
-      variant="outline"
-      className={cn("rounded-full text-2xs", toneClass(syncTone(syncState)))}
-    >
+    <Badge intent={syncTone(syncState)} appearance="muted" className="text-2xs">
       {label}
     </Badge>
   );

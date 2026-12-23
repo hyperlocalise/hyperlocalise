@@ -52,7 +52,7 @@ import { jobsPageViewMessages } from "./jobs-page-view.messages";
 import { MyJobsView } from "./my-jobs-view";
 
 import { PageHeader } from "@/components/ui/page-header";
-import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageShell } from "@/components/ui/page-shell";
 import {
   ProjectPageShell,
   ProjectSectionHeader,
@@ -692,7 +692,7 @@ export const JobsPageView = observer(function JobsPageView({
   }
 
   return (
-    <WorkspacePageShell data-testid={isPersonalWork ? "page-my-jobs" : "page-jobs"}>
+    <PageShell data-testid={isPersonalWork ? "page-my-jobs" : "page-jobs"}>
       <PageHeader
         title={
           isPersonalWork
@@ -702,6 +702,6 @@ export const JobsPageView = observer(function JobsPageView({
         actions={headerActions}
       />
       {jobsSection}
-    </WorkspacePageShell>
+    </PageShell>
   );
 });

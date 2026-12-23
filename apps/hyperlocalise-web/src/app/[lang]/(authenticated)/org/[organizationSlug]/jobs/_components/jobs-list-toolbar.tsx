@@ -33,10 +33,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { SearchField } from "@/components/ui/search-field";
 
-import {
-  WorkspaceFilterField,
-  WorkspaceFilterSelectTrigger,
-} from "../../_components/workspace-resource-shared";
+import { FilterField, FilterSelectTrigger } from "@/components/ui/filter-field";
 import { getJobsStatusFilterMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
 import {
   getActiveJobsFilterChips,
@@ -126,7 +123,7 @@ export function JobsListToolbar({
                   <FormattedMessage {...messages.filterPopoverTitle} />
                 </PopoverTitle>
               </PopoverHeader>
-              <WorkspaceFilterField
+              <FilterField
                 label={intl.formatMessage(messages.statusLabel)}
                 renderControl={(controlProps) => (
                   <Select
@@ -135,11 +132,11 @@ export function JobsListToolbar({
                       onStatusFilterChange((value ?? "all") as JobsListStatusFilter)
                     }
                   >
-                    <WorkspaceFilterSelectTrigger {...controlProps}>
+                    <FilterSelectTrigger {...controlProps}>
                       <SelectValue>
                         {intl.formatMessage(getJobsStatusFilterMessage(statusFilter))}
                       </SelectValue>
-                    </WorkspaceFilterSelectTrigger>
+                    </FilterSelectTrigger>
                     <SelectContent>
                       {JOBS_LIST_STATUS_FILTERS.map((status) => {
                         const label = intl.formatMessage(getJobsStatusFilterMessage(status));
