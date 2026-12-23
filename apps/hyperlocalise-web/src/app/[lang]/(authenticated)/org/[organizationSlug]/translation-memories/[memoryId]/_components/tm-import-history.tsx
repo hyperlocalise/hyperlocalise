@@ -16,6 +16,7 @@ import { useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
@@ -184,84 +185,86 @@ export function TmImportHistory({
             </EmptyHeader>
           </Empty>
         ) : (
-          <div className="max-h-[60vh] space-y-3 overflow-y-auto pe-1">
-            {attempts.map((attempt) => {
-              const filename = memoryInterchangeHistoryFilename(attempt);
-              const summary = memoryInterchangeHistorySummary(attempt);
-              return (
-                <div
-                  key={attempt.id}
-                  className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                      <TypographyP className="truncate" weight="medium">
-                        {filename ||
-                          (attempt.operation === "export"
-                            ? intl.formatMessage(messages.unnamedExport, {
-                                format: attempt.format.toUpperCase(),
-                              })
-                            : intl.formatMessage(messages.unknownFile))}
-                      </TypographyP>
-                      <Badge variant="outline">
-                        <FormattedMessage
-                          {...(attempt.operation === "export"
-                            ? messages.exportOperation
-                            : messages.importOperation)}
-                        />
-                      </Badge>
-                      <ImportStatusBadge status={attempt.status} />
-                    </Row>
-                    <TypographyP size="xsmall" tone="subtle">
-                      <FormattedMessage
-                        {...messages.attemptMeta}
-                        values={{
-                          actor:
-                            attempt.actorDisplayName || intl.formatMessage(messages.unknownActor),
-                          date: intl.formatDate(new Date(attempt.createdAt), {
-                            dateStyle: "medium",
-                            timeStyle: "short",
-                          }),
-                        }}
-                      />
-                    </TypographyP>
-                    {summary?.kind === "import" ? (
-                      <TypographyP size="xsmall" tone="subtle">
-                        <FormattedMessage {...messages.counts} values={summary} />
-                      </TypographyP>
-                    ) : summary?.kind === "export" ? (
-                      <TypographyP size="xsmall" tone="subtle">
-                        <FormattedMessage {...messages.exportCounts} values={summary} />
-                      </TypographyP>
-                    ) : null}
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    render={
-                      <OrgNavLink
-                        href={`/org/${organizationSlug}/translation-memories/${memoryId}/imports/${attempt.id}`}
-                      />
-                    }
+          <ScrollArea className="max-h-[60vh]">
+            <div className="space-y-3 pe-1">
+              {attempts.map((attempt) => {
+                const filename = memoryInterchangeHistoryFilename(attempt);
+                const summary = memoryInterchangeHistorySummary(attempt);
+                return (
+                  <div
+                    key={attempt.id}
+                    className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <FormattedMessage {...messages.viewReport} />
+                    <div className="min-w-0 space-y-1">
+                      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                        <TypographyP className="truncate" weight="medium">
+                          {filename ||
+                            (attempt.operation === "export"
+                              ? intl.formatMessage(messages.unnamedExport, {
+                                  format: attempt.format.toUpperCase(),
+                                })
+                              : intl.formatMessage(messages.unknownFile))}
+                        </TypographyP>
+                        <Badge variant="outline">
+                          <FormattedMessage
+                            {...(attempt.operation === "export"
+                              ? messages.exportOperation
+                              : messages.importOperation)}
+                          />
+                        </Badge>
+                        <ImportStatusBadge status={attempt.status} />
+                      </Row>
+                      <TypographyP size="xsmall" tone="subtle">
+                        <FormattedMessage
+                          {...messages.attemptMeta}
+                          values={{
+                            actor:
+                              attempt.actorDisplayName || intl.formatMessage(messages.unknownActor),
+                            date: intl.formatDate(new Date(attempt.createdAt), {
+                              dateStyle: "medium",
+                              timeStyle: "short",
+                            }),
+                          }}
+                        />
+                      </TypographyP>
+                      {summary?.kind === "import" ? (
+                        <TypographyP size="xsmall" tone="subtle">
+                          <FormattedMessage {...messages.counts} values={summary} />
+                        </TypographyP>
+                      ) : summary?.kind === "export" ? (
+                        <TypographyP size="xsmall" tone="subtle">
+                          <FormattedMessage {...messages.exportCounts} values={summary} />
+                        </TypographyP>
+                      ) : null}
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      render={
+                        <OrgNavLink
+                          href={`/org/${organizationSlug}/translation-memories/${memoryId}/imports/${attempt.id}`}
+                        />
+                      }
+                    >
+                      <FormattedMessage {...messages.viewReport} />
+                    </Button>
+                  </div>
+                );
+              })}
+              {attemptsQuery.hasNextPage ? (
+                <Box display="flex" alignX="center" paddingTop="0.5u">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={attemptsQuery.isFetchingNextPage}
+                    onClick={() => attemptsQuery.fetchNextPage()}
+                  >
+                    <FormattedMessage {...messages.loadMore} />
                   </Button>
-                </div>
-              );
-            })}
-            {attemptsQuery.hasNextPage ? (
-              <Box display="flex" alignX="center" paddingTop="0.5u">
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={attemptsQuery.isFetchingNextPage}
-                  onClick={() => attemptsQuery.fetchNextPage()}
-                >
-                  <FormattedMessage {...messages.loadMore} />
-                </Button>
-              </Box>
-            ) : null}
-          </div>
+                </Box>
+              ) : null}
+            </div>
+          </ScrollArea>
         )}
       </DialogContent>
     </Dialog>

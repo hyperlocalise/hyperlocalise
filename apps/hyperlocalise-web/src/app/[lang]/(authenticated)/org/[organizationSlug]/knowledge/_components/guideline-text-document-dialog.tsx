@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { MarkdownEditor } from "@/components/markdown-editor/markdown-editor";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -296,80 +297,75 @@ export function GuidelineTextDocumentDialog({
             />
           </DialogDescription>
         </DialogHeader>
-        <Box
-          display="grid"
-          minHeight="0"
-          flexSize="grow"
-          spacing="2u"
-          overflow="scrollY"
-          paddingX="1u"
-        >
-          <Field className="gap-1.5">
-            <FieldLabel htmlFor="guideline-text-title">
-              <FormattedMessage {...messages.titleLabel} />
-            </FieldLabel>
-            <Input
-              id="guideline-text-title"
-              value={title}
-              maxLength={TITLE_MAX_LENGTH + 1}
-              onChange={(event) => setTitle(event.target.value)}
-              disabled={pending || loadingContent}
-            />
-            {titleError ? <FieldError>{titleError}</FieldError> : null}
-          </Field>
-          {editing && selectedFile ? (
-            <KnowledgeUploadSection
-              showTitle={false}
-              allowRemove={false}
-              className="space-y-3"
-              selectedFile={selectedFile}
-              onFilesSelected={(files) => setReplacementFile(files[0] ?? null)}
-            />
-          ) : null}
-          {contentEditable ? (
-            <Field className="min-h-0 gap-1.5">
-              <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-                <FieldLabel htmlFor="guideline-text-content">
-                  <FormattedMessage {...messages.contentLabel} />
-                </FieldLabel>
-                {!editing ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={applyTemplate}
-                    disabled={pending}
-                  >
-                    <FormattedMessage {...messages.useTemplate} />
-                  </Button>
-                ) : null}
-              </Row>
-              {loadingContent ? (
-                <Skeleton height={48} width="full" />
-              ) : (
-                <MarkdownEditor
-                  key={editorEpoch}
-                  id="guideline-text-content"
-                  value={content}
-                  onChange={setContent}
-                  onInitialContent={handleInitialContent}
-                  disabled={pending}
-                  placeholder={intl.formatMessage(messages.contentPlaceholder)}
-                  ariaLabel={intl.formatMessage(messages.contentLabel)}
-                  chrome="default"
-                  imageUpload={{ organizationSlug, projectId }}
-                  className="min-h-48"
-                />
-              )}
-              {contentQuery.isError ? (
-                <FieldError>
-                  <FormattedMessage {...messages.loadFailed} />
-                </FieldError>
-              ) : null}
-              {contentError ? <FieldError>{contentError}</FieldError> : null}
+        <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+          <Box display="grid" spacing="2u" paddingX="1u">
+            <Field className="gap-1.5">
+              <FieldLabel htmlFor="guideline-text-title">
+                <FormattedMessage {...messages.titleLabel} />
+              </FieldLabel>
+              <Input
+                id="guideline-text-title"
+                value={title}
+                maxLength={TITLE_MAX_LENGTH + 1}
+                onChange={(event) => setTitle(event.target.value)}
+                disabled={pending || loadingContent}
+              />
+              {titleError ? <FieldError>{titleError}</FieldError> : null}
             </Field>
-          ) : null}
-        </Box>
+            {editing && selectedFile ? (
+              <KnowledgeUploadSection
+                showTitle={false}
+                allowRemove={false}
+                className="space-y-3"
+                selectedFile={selectedFile}
+                onFilesSelected={(files) => setReplacementFile(files[0] ?? null)}
+              />
+            ) : null}
+            {contentEditable ? (
+              <Field className="min-h-0 gap-1.5">
+                <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
+                  <FieldLabel htmlFor="guideline-text-content">
+                    <FormattedMessage {...messages.contentLabel} />
+                  </FieldLabel>
+                  {!editing ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={applyTemplate}
+                      disabled={pending}
+                    >
+                      <FormattedMessage {...messages.useTemplate} />
+                    </Button>
+                  ) : null}
+                </Row>
+                {loadingContent ? (
+                  <Skeleton height={48} width="full" />
+                ) : (
+                  <MarkdownEditor
+                    key={editorEpoch}
+                    id="guideline-text-content"
+                    value={content}
+                    onChange={setContent}
+                    onInitialContent={handleInitialContent}
+                    disabled={pending}
+                    placeholder={intl.formatMessage(messages.contentPlaceholder)}
+                    ariaLabel={intl.formatMessage(messages.contentLabel)}
+                    chrome="default"
+                    imageUpload={{ organizationSlug, projectId }}
+                    className="min-h-48"
+                  />
+                )}
+                {contentQuery.isError ? (
+                  <FieldError>
+                    <FormattedMessage {...messages.loadFailed} />
+                  </FieldError>
+                ) : null}
+                {contentError ? <FieldError>{contentError}</FieldError> : null}
+              </Field>
+            ) : null}
+          </Box>
+        </ScrollArea>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             <FormattedMessage {...messages.cancel} />
