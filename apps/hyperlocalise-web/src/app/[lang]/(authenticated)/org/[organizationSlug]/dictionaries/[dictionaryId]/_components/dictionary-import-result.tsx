@@ -106,7 +106,7 @@ export function DictionaryImportResult({
   return (
     <section
       role="status"
-      className="fixed end-6 bottom-20 z-40 w-[26rem] max-w-[calc(100vw-3rem)] overflow-hidden rounded-xl border border-border bg-popover shadow-floating"
+      className="fixed end-6 bottom-20 z-notice w-[26rem] max-w-[calc(100vw-3rem)] overflow-hidden rounded-xl border border-border bg-popover shadow-floating"
     >
       <Box display="flex" spacing="1.5u" padding="2u">
         <CheckCircleIcon

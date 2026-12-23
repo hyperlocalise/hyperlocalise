@@ -1,7 +1,7 @@
 # Design tokens
 
 > Status: **color is live** in `src/app/globals.css`: all six intents with their five slots,
-> the eight categories, the four elevation levels, and the palette in oklch. Tailwind's default colors are off, so only
+> the eight categories, the three elevation levels, and the palette in oklch. Tailwind's default colors are off, so only
 > the colors declared there become utilities. **Typography, radius, elevation, overlay layers and
 > motion are live** too: product code uses them, and `cn` merges their class names. The
 > `src/styles/` file split and the lint rules under Enforcement are still proposed.
@@ -50,7 +50,7 @@ and 900–1000 are text. Semantic tokens follow those roles.
 | ------------- | ------------------------------------------------------------------- | -------------- | --------------- |
 | `background`  | Page canvas                                                         | background-100 | background-100  |
 | `card`        | Containers raised from the page: cards, panels (= `surface-raised`) | background-100 | gray-100        |
-| `popover`     | Floating layers: menus, popovers, toasts (= `surface-floating`)     | background-100 | gray-200        |
+| `popover`     | Floating layers: menus, popovers, toasts                            | background-100 | gray-200        |
 | `muted`       | Recessed areas: wells, table headers, code blocks, disabled fields  | ink at 5%      | gray-1000 at 5% |
 | `muted-faint` | Quiet cards and wells that should barely lift off the page          | `muted` at 40% | `muted` at 40%  |
 | `sidebar`     | App navigation                                                      | background-200 | gray-100        |
@@ -284,17 +284,16 @@ Elevation is a background and a shadow used together. In light mode the backgrou
 white and the shadow does the work. In dark mode shadows barely show, so each level up gets a
 lighter background.
 
-| Level    | Use for                                    | Background            | Shadow            | Light bg       | Dark bg                    |
-| -------- | ------------------------------------------ | --------------------- | ----------------- | -------------- | -------------------------- |
-| Floating | Popovers, menus, selects, tooltips, toasts | `bg-surface-floating` | `shadow-floating` | background-100 | gray-200                   |
-| Raised   | Dialogs, sheets, toolbars, panels          | `bg-surface-raised`   | `shadow-raised`   | background-100 | gray-100                   |
-| Page     | The page itself, cards in the flow         | `bg-surface`          | `shadow-resting`  | background-100 | background-100             |
-| Sunken   | Editor canvas, empty space behind content  | `bg-surface-sunken`   | none              | background-200 | background-100, 35% darker |
+| Level    | Use for                                    | Background          | Shadow            | Light bg       | Dark bg        |
+| -------- | ------------------------------------------ | ------------------- | ----------------- | -------------- | -------------- |
+| Floating | Popovers, menus, selects, tooltips, toasts | `bg-popover`        | `shadow-floating` | background-100 | gray-200       |
+| Raised   | Dialogs, sheets, toolbars, panels          | `bg-surface-raised` | `shadow-raised`   | background-100 | gray-100       |
+| Page     | The page itself, cards in the flow         | `bg-surface`        | `shadow-resting`  | background-100 | background-100 |
 
 - `shadow-resting` is optional: use it for cards that can be picked up or clicked as a
   whole. Cards that only group content keep `border` and no shadow.
 - The shadcn names are aliases of these levels: `background` is `surface`, `card` is
-  `surface-raised`, `popover` is `surface-floating`. Use whichever reads better in the
+  `surface-raised`. Use whichever reads better in the
   component. The `bg-surface-*` names say how high it sits.
 - `accent` (selected fill) is a translucent overlay (`gray-alpha-200`), so it shows
   on every level.
@@ -302,11 +301,17 @@ lighter background.
   elevation. A raised surface uses `shadow-raised`, a floating one `shadow-floating`.
 - A 1px or 3px outline is not elevation: use `ring-*` or `inset-ring-*`.
 
-## Overlay layers
+## Layers
 
-| Utility     | Value | Use for                                |
-| ----------- | ----- | -------------------------------------- |
-| `z-popover` | 50    | Floating content outside the top layer |
+| Utility     | Value | Use for                                                                   |
+| ----------- | ----- | ------------------------------------------------------------------------- |
+| `z-notice`  | 35    | Cards that report something from a corner: announcements, upload progress |
+| `z-docked`  | 40    | Bars fixed to the edge of the window: the app footer                      |
+| `z-panel`   | 45    | Panels opened over the page: the chat dock, and a side panel on phones    |
+| `z-popover` | 50    | Floating content outside the top layer                                    |
+
+Use a named layer for anything placed against the window. Inside one component, such as a sticky table
+header, `z-10` to `z-30` is fine. In a style that can't use a class, read `var(--layer-popover)`.
 
 Dialogs, sheets, menus, selects, tooltips, popovers, hover cards and toasts open in the browser's
 top layer, above every z-index. The one opened last is in front, and toasts stay above them all.

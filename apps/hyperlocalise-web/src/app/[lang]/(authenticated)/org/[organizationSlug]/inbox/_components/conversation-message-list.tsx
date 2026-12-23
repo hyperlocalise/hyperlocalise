@@ -352,12 +352,12 @@ function MessageAttachments({
     ? "border-primary-foreground/20 bg-primary-foreground/10"
     : "border-border bg-muted-faint";
   const filenameClassName = inverted
-    ? "border-primary-foreground/20 text-primary-foreground/80 group-hover:text-primary-foreground"
+    ? "border-primary-foreground/20 text-primary-foreground"
     : "border-border text-muted-foreground group-hover:text-foreground";
   const fileLinkClassName = inverted
     ? "border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/15"
     : "border-border bg-muted-faint text-foreground hover:bg-accent-muted";
-  const iconClassName = inverted ? "text-primary-foreground/80" : "text-muted-foreground";
+  const iconClassName = inverted ? "text-primary-foreground" : "text-muted-foreground";
 
   return (
     <div className="flex max-w-full flex-col gap-2">
