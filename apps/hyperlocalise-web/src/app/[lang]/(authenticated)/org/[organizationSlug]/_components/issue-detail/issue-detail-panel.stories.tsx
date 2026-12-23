@@ -81,8 +81,8 @@ export const Default: Story = {
     await expect(canvas.getByText("Owner note")).toBeInTheDocument();
     const unsubscribe = await canvas.findByRole("button", { name: "Unsubscribe" });
     await expect(unsubscribe).toBeInTheDocument();
-    await expect(canvas.getByTitle("Mina Chen")).toBeInTheDocument();
-    await expect(canvas.getByTitle("Otto Klein")).toBeInTheDocument();
+    await expect(canvas.getByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
+    await expect(canvas.getByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
     const commentsEmptyState = canvas.getByText(
       "No comments or activity yet. Start the discussion.",
     );
@@ -316,8 +316,8 @@ export const NotSubscribed: Story = {
       await canvas.findByDisplayValue("Source string needs context"),
     ).toBeInTheDocument();
     await expect(await canvas.findByRole("button", { name: "Subscribe" })).toBeInTheDocument();
-    await expect(canvas.getByTitle("Mina Chen")).toBeInTheDocument();
-    await expect(canvas.getByTitle("Otto Klein")).toBeInTheDocument();
+    await expect(canvas.getByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
+    await expect(canvas.getByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Notifications" })).not.toBeInTheDocument();
   },
 };

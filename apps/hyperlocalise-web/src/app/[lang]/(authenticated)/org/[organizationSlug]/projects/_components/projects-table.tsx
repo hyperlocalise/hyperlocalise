@@ -186,10 +186,13 @@ function ProjectRow({
           {isNativeProject ? intl.formatMessage(projectsTableMessages.nativeSource) : providerName}
         </span>
       </TableCell>
-      <TableCell numeric title={localeRoute}>
-        {intl.formatNumber(project.targetLocales.length)}
-        <VisuallyHidden>{localeRoute}</VisuallyHidden>
-      </TableCell>
+      <Tooltip>
+        <TooltipTrigger render={<TableCell numeric />}>
+          {intl.formatNumber(project.targetLocales.length)}
+          <VisuallyHidden>{localeRoute}</VisuallyHidden>
+        </TooltipTrigger>
+        <TooltipContent>{localeRoute}</TooltipContent>
+      </Tooltip>
       <TableCell numeric>
         {project.openJobCount > 0 ? (
           <OrgNavLink

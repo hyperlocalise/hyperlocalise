@@ -42,6 +42,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   AI_CHANNELS,
   AI_KEY_TYPES,
@@ -672,14 +673,20 @@ function TasksPicker({
         <ComboboxChips className="max-h-28 w-full overflow-y-auto">
           <ComboboxValue>
             {selected.map((task) => (
-              <ComboboxChip
-                key={task.id}
-                value={task}
-                title={task.title}
-                removeLabel={intl.formatMessage(messages.removeTask, { task: task.title })}
-              >
-                <span className="max-w-40 truncate">{task.title}</span>
-              </ComboboxChip>
+              <Tooltip whenTruncated key={task.id}>
+                <TooltipTrigger
+                  render={
+                    <ComboboxChip
+                      data-slot="combobox-chip"
+                      value={task}
+                      removeLabel={intl.formatMessage(messages.removeTask, { task: task.title })}
+                    />
+                  }
+                >
+                  <span className="max-w-40 truncate">{task.title}</span>
+                </TooltipTrigger>
+                <TooltipContent>{task.title}</TooltipContent>
+              </Tooltip>
             ))}
           </ComboboxValue>
           <ComboboxChipsInput id={id} placeholder={intl.formatMessage(messages.searchTasks)} />

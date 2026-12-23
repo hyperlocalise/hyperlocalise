@@ -160,19 +160,25 @@ export function ContentEditorPushRefreshButton({
   const intl = useIntl();
   const label = intl.formatMessage(messages.refresh);
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon-xs"
-      className="ms-auto"
-      pending={fetching}
-      disabled={disabled}
-      onClick={onRefresh}
-      aria-label={label}
-      title={label}
-    >
-      <ArrowClockwiseIcon className="size-3.5" aria-hidden />
-    </Button>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            className="ms-auto"
+            pending={fetching}
+            disabled={disabled}
+            onClick={onRefresh}
+            aria-label={label}
+          />
+        }
+      >
+        <ArrowClockwiseIcon className="size-3.5" aria-hidden />
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
 

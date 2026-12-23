@@ -28,6 +28,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import {
   listBlockTemplate,
@@ -326,20 +327,26 @@ export function WorkflowBoundField({
                 if (!open) setSearch("");
               }}
             >
-              <PopoverTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="quiet"
-                    size="icon-xs"
-                    className="absolute end-1.5 top-1.5"
-                    aria-label={intl.formatMessage(messages.insertField, { label })}
-                    title={intl.formatMessage(messages.insertFieldTitle)}
-                  />
-                }
-              >
-                <BracketsCurlyIcon />
-              </PopoverTrigger>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <PopoverTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="quiet"
+                          size="icon-xs"
+                          className="absolute end-1.5 top-1.5"
+                          aria-label={intl.formatMessage(messages.insertField, { label })}
+                        />
+                      }
+                    />
+                  }
+                >
+                  <BracketsCurlyIcon />
+                </TooltipTrigger>
+                <TooltipContent>{intl.formatMessage(messages.insertFieldTitle)}</TooltipContent>
+              </Tooltip>
               <PopoverContent align="end" width="lg" padding="0" sideOffset={4}>
                 <Command filter={false} query={search} onQueryChange={setSearch}>
                   <CommandInput placeholder={intl.formatMessage(messages.insertFieldSearch)} />

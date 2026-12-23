@@ -42,6 +42,7 @@ import {
 } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   EMPTY_ADVANCED_QUEUE_FILTER,
   advancedQueueFilterSupportsLabels,
@@ -121,24 +122,30 @@ function LabelMultiSelect({
 
   return (
     <Popover>
-      <PopoverTrigger
-        render={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            width="full"
-            align="start"
-            className="min-w-0 font-normal tabular-nums"
-            aria-label={intl.formatMessage(messages.selectLabels)}
-            title={summary}
-          />
-        }
-      >
-        <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
-          {summary}
-        </Text>
-      </PopoverTrigger>
+      <Tooltip whenTruncated>
+        <TooltipTrigger
+          render={
+            <PopoverTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  width="full"
+                  align="start"
+                  className="min-w-0 font-normal tabular-nums"
+                  aria-label={intl.formatMessage(messages.selectLabels)}
+                />
+              }
+            />
+          }
+        >
+          <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+            {summary}
+          </Text>
+        </TooltipTrigger>
+        <TooltipContent>{summary}</TooltipContent>
+      </Tooltip>
       <PopoverContent align="start" width="sm" padding="1u">
         <ScrollArea overscroll="contain" maxHeight="medium">
           <Rows spacing="0.5u">
@@ -169,15 +176,14 @@ function LabelMultiSelect({
                         );
                       }}
                     />
-                    <Text
-                      tagName="span"
-                      minWidth="0"
-                      lineClamp={1}
-                      size="inherit"
-                      title={label.title}
-                    >
-                      {label.title}
-                    </Text>
+                    <Tooltip whenTruncated>
+                      <TooltipTrigger
+                        render={<Text tagName="span" minWidth="0" lineClamp={1} size="inherit" />}
+                      >
+                        {label.title}
+                      </TooltipTrigger>
+                      <TooltipContent>{label.title}</TooltipContent>
+                    </Tooltip>
                   </label>
                 );
               })

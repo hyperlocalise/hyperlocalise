@@ -54,6 +54,7 @@ import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
   SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME,
@@ -176,9 +177,12 @@ function SideBySideFileToolbar({
       paddingY="1u"
     >
       <FileIcon className="size-4 shrink-0 text-muted-foreground" />
-      <Text minWidth="0" lineClamp={1} size="small" weight="medium" title={filename}>
-        {filename}
-      </Text>
+      <Tooltip whenTruncated>
+        <TooltipTrigger render={<Text minWidth="0" lineClamp={1} size="small" weight="medium" />}>
+          {filename}
+        </TooltipTrigger>
+        <TooltipContent>{filename}</TooltipContent>
+      </Tooltip>
       {totalCount !== null ? (
         <Badge variant="outline" font="mono" className="tabular-nums">
           <FormattedMessage

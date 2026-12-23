@@ -22,6 +22,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { useContentEditorSegmentTargetQueryOptionsFactory } from "@/components/content-editor/project-file/use-content-editor-segment-target";
@@ -218,17 +219,23 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
     const failed = queries.filter((query) => query.isError && query.data === undefined);
     if (failed.length > 0) {
       return (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="row-start-2 mx-2 self-center justify-self-start"
-          title={intl.formatMessage(messages.failed)}
-          onClick={() => {
-            for (const query of failed) void query.refetch();
-          }}
-        >
-          {intl.formatMessage(messages.retry)}
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="sm"
+                className="row-start-2 mx-2 self-center justify-self-start"
+                onClick={() => {
+                  for (const query of failed) void query.refetch();
+                }}
+              />
+            }
+          >
+            {intl.formatMessage(messages.retry)}
+          </TooltipTrigger>
+          <TooltipContent>{intl.formatMessage(messages.failed)}</TooltipContent>
+        </Tooltip>
       );
     }
     const cells = forms.map((form) => drafts.cells.get(cellKeyOf(form)));

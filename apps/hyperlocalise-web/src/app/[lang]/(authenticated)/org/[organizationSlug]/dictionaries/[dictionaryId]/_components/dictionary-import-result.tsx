@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import type {
   DictionaryImportSummary,
@@ -61,9 +62,12 @@ export function SkippedLineRow({ entry }: { entry: DictionarySkippedLine }) {
       <Text tagName="span" font="mono" tone="subtle" size="inherit">
         {intl.formatMessage(messages.lineNumber, { line: entry.line })}
       </Text>
-      <Text tagName="span" lineClamp={1} font="mono" size="inherit" title={entry.word}>
-        {entry.word}
-      </Text>
+      <Tooltip whenTruncated>
+        <TooltipTrigger render={<Text tagName="span" lineClamp={1} font="mono" size="inherit" />}>
+          {entry.word}
+        </TooltipTrigger>
+        <TooltipContent>{entry.word}</TooltipContent>
+      </Tooltip>
       <span
         className={cn(isInvalidReason(entry.reason) ? "text-destructive" : "text-muted-foreground")}
       >

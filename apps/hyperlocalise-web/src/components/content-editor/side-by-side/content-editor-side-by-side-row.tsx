@@ -506,39 +506,55 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   // Text sources render in a card whose footer holds the key, path, tags and copy/clear.
   const treatAsImageButton =
     showTreatAsImageAction && !showMediaSourceEditor ? (
-      <Button
-        type="button"
-        variant={treatAsImage ? "secondary" : "outline"}
-        size="xs"
-        disabled={!canEditTarget || isImageBusy}
-        onClick={() => onTreatAsImage?.(!treatAsImage)}
-        title={intl.formatMessage(contentEditorEditorPanelMessages.treatAsImageTitle)}
-      >
-        <ImageIcon className="size-3" aria-hidden />
-        <FormattedMessage
-          {...(treatAsImage
-            ? contentEditorEditorPanelMessages.treatAsText
-            : contentEditorEditorPanelMessages.treatAsImage)}
-        />
-      </Button>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              type="button"
+              variant={treatAsImage ? "secondary" : "outline"}
+              size="xs"
+              disabled={!canEditTarget || isImageBusy}
+              onClick={() => onTreatAsImage?.(!treatAsImage)}
+            />
+          }
+        >
+          <ImageIcon className="size-3" aria-hidden />
+          <FormattedMessage
+            {...(treatAsImage
+              ? contentEditorEditorPanelMessages.treatAsText
+              : contentEditorEditorPanelMessages.treatAsImage)}
+          />
+        </TooltipTrigger>
+        <TooltipContent>
+          {intl.formatMessage(contentEditorEditorPanelMessages.treatAsImageTitle)}
+        </TooltipContent>
+      </Tooltip>
     ) : null;
   const treatAsVideoButton =
     showTreatAsVideoAction && !showMediaSourceEditor ? (
-      <Button
-        type="button"
-        variant={treatAsVideo ? "secondary" : "outline"}
-        size="xs"
-        disabled={!canEditTarget || isImageBusy}
-        onClick={() => onTreatAsVideo?.(!treatAsVideo)}
-        title={intl.formatMessage(contentEditorEditorPanelMessages.treatAsVideoTitle)}
-      >
-        <VideoIcon className="size-3" aria-hidden />
-        <FormattedMessage
-          {...(treatAsVideo
-            ? contentEditorEditorPanelMessages.treatAsText
-            : contentEditorEditorPanelMessages.treatAsVideo)}
-        />
-      </Button>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              type="button"
+              variant={treatAsVideo ? "secondary" : "outline"}
+              size="xs"
+              disabled={!canEditTarget || isImageBusy}
+              onClick={() => onTreatAsVideo?.(!treatAsVideo)}
+            />
+          }
+        >
+          <VideoIcon className="size-3" aria-hidden />
+          <FormattedMessage
+            {...(treatAsVideo
+              ? contentEditorEditorPanelMessages.treatAsText
+              : contentEditorEditorPanelMessages.treatAsVideo)}
+          />
+        </TooltipTrigger>
+        <TooltipContent>
+          {intl.formatMessage(contentEditorEditorPanelMessages.treatAsVideoTitle)}
+        </TooltipContent>
+      </Tooltip>
     ) : null;
   const copyClearButtons = showCopyClearActions ? (
     <>
@@ -1061,27 +1077,30 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             </button>
           ) : isCompact ? (
             <>
-              <Row spacing="0.75u" alignY="start" title={segment.key}>
-                <Text
-                  size="small"
-                  dir={pluralSourceForms ? undefined : "auto"}
-                  wrapStyle="pretty"
-                  className={cn(CELL_TEXT_CLASS_NAME, "min-w-0 flex-1")}
-                  data-slot={SEGMENT_TEXT_SLOT}
-                >
-                  {pluralSourceForms ?? (
-                    <ContentEditorMessagePreview
-                      message={segment.sourceText}
-                      placeholderPatterns={segment.placeholderPatterns}
-                      companionMessage={segment.targetText}
-                      highlightTokens={glossarySourceTerms}
-                      highlightStatus="glossary"
-                      highlightWholeTerm
-                    />
-                  )}
-                </Text>
-                {occurrenceBadge}
-              </Row>
+              <Tooltip>
+                <TooltipTrigger render={<Row spacing="0.75u" alignY="start" />}>
+                  <Text
+                    size="small"
+                    dir={pluralSourceForms ? undefined : "auto"}
+                    wrapStyle="pretty"
+                    className={cn(CELL_TEXT_CLASS_NAME, "min-w-0 flex-1")}
+                    data-slot={SEGMENT_TEXT_SLOT}
+                  >
+                    {pluralSourceForms ?? (
+                      <ContentEditorMessagePreview
+                        message={segment.sourceText}
+                        placeholderPatterns={segment.placeholderPatterns}
+                        companionMessage={segment.targetText}
+                        highlightTokens={glossarySourceTerms}
+                        highlightStatus="glossary"
+                        highlightWholeTerm
+                      />
+                    )}
+                  </Text>
+                  {occurrenceBadge}
+                </TooltipTrigger>
+                <TooltipContent>{segment.key}</TooltipContent>
+              </Tooltip>
               {/* Always shown, so a row is as tall before and after it is opened. */}
               <ContentEditorSegmentKeyMeta
                 segmentKey={segment.key}

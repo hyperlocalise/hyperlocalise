@@ -56,13 +56,19 @@ type BreadcrumbCrumbSelectorProps = {
 function CrumbLabel({ href, isLast, label }: { href?: string; isLast: boolean; label: string }) {
   if (href && !isLast) {
     return (
-      <BreadcrumbLink
-        render={<OrgNavLink href={href} />}
-        className="block truncate text-sm font-medium text-muted-foreground hover:text-foreground"
-        title={label}
-      >
-        {label}
-      </BreadcrumbLink>
+      <Tooltip whenTruncated>
+        <TooltipTrigger
+          render={
+            <BreadcrumbLink
+              render={<OrgNavLink href={href} />}
+              className="block truncate text-sm font-medium text-muted-foreground hover:text-foreground"
+            />
+          }
+        >
+          {label}
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
     );
   }
 

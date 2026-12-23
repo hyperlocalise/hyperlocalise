@@ -19,20 +19,52 @@ const INTRINSIC_ELEMENT_PATTERN = /^[a-z]/u;
 // Tooltip component is not a drop-in replacement.
 const TITLE_IS_AN_ACCESSIBLE_NAME = new Set(["embed", "frame", "iframe", "math", "object"]);
 
+// Our components that hand `title` on to their element. Ones that show a `title` as text, such as
+// SettingsSection, don't belong here.
+const PASSES_TITLE_ON = new Set([
+  "Avatar",
+  "AvatarGroup",
+  "Badge",
+  "Box",
+  "BreadcrumbLink",
+  "BreadcrumbPage",
+  "Button",
+  "Column",
+  "ComboboxChip",
+  "CopyButton",
+  "DropdownMenuItem",
+  "DropdownMenuRadioItem",
+  "ItemTitle",
+  "Link",
+  "ListItem",
+  "NodeViewWrapper",
+  "OrgNavLink",
+  "Row",
+  "Rows",
+  "SegmentedControlItem",
+  "TableCell",
+  "TableHead",
+  "TableRow",
+  "Text",
+  "Title",
+  "TypographyP",
+]);
+
 export default defineRule({
   meta: {
     type: "problem",
     docs: {
       description:
-        "Disallow the native title attribute as a tooltip on intrinsic elements; use the styled Tooltip component.",
+        "Disallow the native title attribute as a tooltip, on elements and on our components that pass it on; use the styled Tooltip component.",
     },
   },
   create(context) {
     return {
       JSXOpeningElement(node) {
         if (node.name.type !== "JSXIdentifier") return;
-        if (!INTRINSIC_ELEMENT_PATTERN.test(node.name.name)) return;
-        if (TITLE_IS_AN_ACCESSIBLE_NAME.has(node.name.name)) return;
+        const { name } = node.name;
+        if (!INTRINSIC_ELEMENT_PATTERN.test(name) && !PASSES_TITLE_ON.has(name)) return;
+        if (TITLE_IS_AN_ACCESSIBLE_NAME.has(name)) return;
 
         for (const attribute of node.attributes) {
           if (attribute.type !== "JSXAttribute") continue;

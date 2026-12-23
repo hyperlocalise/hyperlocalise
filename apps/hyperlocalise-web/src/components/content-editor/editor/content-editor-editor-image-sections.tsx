@@ -23,6 +23,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
@@ -92,21 +93,29 @@ export const ContentEditorEditorImageSourceSection = observer(
 
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {showTreatToggle ? (
-            <Button
-              type="button"
-              variant={treatAsImage ? "secondary" : "outline"}
-              size="xs"
-              disabled={!canEdit || isBusy}
-              onClick={() => onTreatAsImage?.(!treatAsImage)}
-              title={intl.formatMessage(contentEditorEditorPanelMessages.treatAsImageTitle)}
-            >
-              <ImageIcon className="size-3" aria-hidden />
-              <FormattedMessage
-                {...(treatAsImage
-                  ? contentEditorEditorPanelMessages.treatAsText
-                  : contentEditorEditorPanelMessages.treatAsImage)}
-              />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant={treatAsImage ? "secondary" : "outline"}
+                    size="xs"
+                    disabled={!canEdit || isBusy}
+                    onClick={() => onTreatAsImage?.(!treatAsImage)}
+                  />
+                }
+              >
+                <ImageIcon className="size-3" aria-hidden />
+                <FormattedMessage
+                  {...(treatAsImage
+                    ? contentEditorEditorPanelMessages.treatAsText
+                    : contentEditorEditorPanelMessages.treatAsImage)}
+                />
+              </TooltipTrigger>
+              <TooltipContent>
+                {intl.formatMessage(contentEditorEditorPanelMessages.treatAsImageTitle)}
+              </TooltipContent>
+            </Tooltip>
           ) : null}
 
           {isImageMode(segment) && onRegenerate ? (

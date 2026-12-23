@@ -55,6 +55,7 @@ import { Columns } from "@/components/ui/layout/columns";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { Title } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
 
@@ -395,9 +396,14 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
 
           <Column width="fluid">
             <Row spacing="1u" alignY="center">
-              <Title tagName="h1" size="xxsmall" weight="medium" lineClamp={1} title={displayName}>
-                {displayName}
-              </Title>
+              <Tooltip whenTruncated>
+                <TooltipTrigger
+                  render={<Title tagName="h1" size="xxsmall" weight="medium" lineClamp={1} />}
+                >
+                  {displayName}
+                </TooltipTrigger>
+                <TooltipContent>{displayName}</TooltipContent>
+              </Tooltip>
               <FileViewLocalePill>
                 {segment.sourceLocale} → {segment.targetLocale}
               </FileViewLocalePill>

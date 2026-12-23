@@ -25,6 +25,7 @@ import { EmptyScene } from "@/components/ui/empty-scene";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { chatDockMessages } from "./chat-dock.messages";
 import type { ChatDockPageContext } from "./store/chat-dock-store";
@@ -130,21 +131,26 @@ export function ChatDockEmptyState({
           width="full"
         >
           {suggestions.map((suggestion) => (
-            <Button
-              key={suggestion.id}
-              type="button"
-              variant="outline"
-              size="sm"
-              title={suggestion.prompt}
-              shape="pill"
-              className="h-auto min-h-8 max-w-full gap-1.5 bg-background py-1 text-xs font-medium whitespace-normal"
-              onClick={() => onSelectSuggestion(suggestion.prompt)}
-            >
-              {createElement(suggestion.icon, { className: "size-3.5" })}
-              <Text tagName="span" minWidth="0" breakBehavior="anywhere" size="inherit">
-                {suggestion.label}
-              </Text>
-            </Button>
+            <Tooltip key={suggestion.id}>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    shape="pill"
+                    className="h-auto min-h-8 max-w-full gap-1.5 bg-background py-1 text-xs font-medium whitespace-normal"
+                    onClick={() => onSelectSuggestion(suggestion.prompt)}
+                  />
+                }
+              >
+                {createElement(suggestion.icon, { className: "size-3.5" })}
+                <Text tagName="span" minWidth="0" breakBehavior="anywhere" size="inherit">
+                  {suggestion.label}
+                </Text>
+              </TooltipTrigger>
+              <TooltipContent>{suggestion.prompt}</TooltipContent>
+            </Tooltip>
           ))}
         </Box>
       </div>

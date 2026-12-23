@@ -51,6 +51,7 @@ import { Button } from "@/components/ui/button";
 import { List } from "@/components/ui/list";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
   chatRepositorySelectionKey,
@@ -412,26 +413,38 @@ function QueuedMessageList({
                 />
               </Text>
             ) : null}
-            <Button
-              type="button"
-              size="icon-xs"
-              variant="ghost"
-              aria-label={editLabel}
-              title={editLabel}
-              onClick={() => onEdit(message.id)}
-            >
-              <PencilSimpleIcon />
-            </Button>
-            <Button
-              type="button"
-              size="icon-xs"
-              variant="ghost"
-              aria-label={removeLabel}
-              title={removeLabel}
-              onClick={() => onRemove(message.id)}
-            >
-              <XIcon />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    aria-label={editLabel}
+                    onClick={() => onEdit(message.id)}
+                  />
+                }
+              >
+                <PencilSimpleIcon />
+              </TooltipTrigger>
+              <TooltipContent>{editLabel}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    size="icon-xs"
+                    variant="ghost"
+                    aria-label={removeLabel}
+                    onClick={() => onRemove(message.id)}
+                  />
+                }
+              >
+                <XIcon />
+              </TooltipTrigger>
+              <TooltipContent>{removeLabel}</TooltipContent>
+            </Tooltip>
           </li>
         ))}
       </List>

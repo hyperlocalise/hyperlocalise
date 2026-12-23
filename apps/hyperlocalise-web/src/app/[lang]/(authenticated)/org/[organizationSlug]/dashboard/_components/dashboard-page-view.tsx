@@ -987,9 +987,12 @@ function OverviewListRow({
     <Item className="flex-nowrap gap-2 rounded-none border-0 px-3 py-3">
       {avatar ? <ItemMedia>{avatar}</ItemMedia> : null}
       <ItemContent className="min-w-0">
-        <ItemTitle className="line-clamp-2 w-full wrap-anywhere" title={title}>
-          {title}
-        </ItemTitle>
+        <Tooltip whenTruncated>
+          <TooltipTrigger render={<ItemTitle className="line-clamp-2 w-full wrap-anywhere" />}>
+            {title}
+          </TooltipTrigger>
+          <TooltipContent>{title}</TooltipContent>
+        </Tooltip>
         {description ? (
           <ItemDescription className="wrap-anywhere text-xs">{description}</ItemDescription>
         ) : null}

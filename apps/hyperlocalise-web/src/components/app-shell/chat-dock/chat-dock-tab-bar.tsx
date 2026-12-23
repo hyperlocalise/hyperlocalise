@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { chatDockMessages } from "./chat-dock.messages";
 import type { ChatDockTab } from "./store/chat-dock-store";
@@ -73,9 +74,12 @@ export const ChatDockTabBar = observer(function ChatDockTabBar({
                     aria-label={intl.formatMessage(chatDockMessages.streaming)}
                   />
                 ) : null}
-                <Text tagName="span" title={tab.title} lineClamp={1} size="inherit">
-                  {tab.title}
-                </Text>
+                <Tooltip whenTruncated>
+                  <TooltipTrigger render={<Text tagName="span" lineClamp={1} size="inherit" />}>
+                    {tab.title}
+                  </TooltipTrigger>
+                  <TooltipContent>{tab.title}</TooltipContent>
+                </Tooltip>
               </button>
               <Button
                 type="button"

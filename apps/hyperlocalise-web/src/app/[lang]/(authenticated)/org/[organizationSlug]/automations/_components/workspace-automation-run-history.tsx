@@ -30,6 +30,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
 import {
@@ -329,12 +330,15 @@ function RunRow({ run }: { run: WorkspaceAutomationRunRecord }) {
       <Text tagName="span" size="inherit">
         {formatTriggerSource(intl, run.triggerSource)}
       </Text>
-      <Text tagName="span" lineClamp={1} tone="subtle" size="inherit" title={headline ?? undefined}>
-        {headline ??
-          (expandable
-            ? intl.formatMessage(workspaceAutomationFormMessages.runSummaryNoHeadline)
-            : EMPTY_CELL)}
-      </Text>
+      <Tooltip whenTruncated disabled={!headline}>
+        <TooltipTrigger render={<Text tagName="span" lineClamp={1} tone="subtle" size="inherit" />}>
+          {headline ??
+            (expandable
+              ? intl.formatMessage(workspaceAutomationFormMessages.runSummaryNoHeadline)
+              : EMPTY_CELL)}
+        </TooltipTrigger>
+        <TooltipContent>{headline}</TooltipContent>
+      </Tooltip>
       <Text tagName="span" tone="subtle" size="inherit">
         {run.completedAt
           ? intl.formatDate(run.completedAt, { dateStyle: "medium", timeStyle: "short" })

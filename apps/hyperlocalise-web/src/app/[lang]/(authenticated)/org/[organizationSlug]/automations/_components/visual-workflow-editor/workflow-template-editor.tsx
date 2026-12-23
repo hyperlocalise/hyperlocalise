@@ -48,6 +48,7 @@ import {
 } from "@/lib/visual-workflows/editor/visual-workflow-upstream-fields";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 /** How a field reference reads as a pill. */
 export type FieldReferenceDescription = {
@@ -82,38 +83,44 @@ function FieldReferencePill({ node, selected }: ReactNodeViewProps) {
   const raw = typeof node.attrs.raw === "string" ? node.attrs.raw : "";
   const description = context?.describe(raw);
   return (
-    <NodeViewWrapper
-      as="span"
-      data-slot="field-pill"
-      data-broken={description?.broken || undefined}
-      title={description?.title ?? raw}
-      aria-label={description?.title ?? raw}
-      onMouseEnter={() => context?.onPoint?.(description?.nodeId ?? null)}
-      onMouseLeave={() => context?.onPoint?.(null)}
-      // The wrapper sets `white-space: normal` itself; a pill never wraps.
-      style={{ whiteSpace: "nowrap" }}
-      // 20px tall with 2px margins fills the 24px line exactly, so the pill sits in its middle.
-      // The selection ring is drawn inside: a one-line box clips anything outside the line.
-      className={cn(
-        "mx-px my-0.5 inline-flex h-5 max-w-full cursor-default items-center gap-1 rounded-md border px-1.5 align-top text-xs leading-none font-medium select-none",
-        description?.broken
-          ? "border-destructive-border bg-destructive-muted text-destructive"
-          : "border-primary-border bg-primary-muted text-primary",
-        selected && "ring-2 ring-ring/60 ring-inset",
-      )}
-    >
-      {description?.step ? (
-        <>
-          <span className="max-w-32 truncate opacity-70">{description.step}</span>
-          <span aria-hidden className="opacity-50">
-            ›
-          </span>
-        </>
-      ) : null}
-      <Text tagName="span" lineClamp={1} size="inherit">
-        {description?.field ?? raw}
-      </Text>
-    </NodeViewWrapper>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <NodeViewWrapper
+            as="span"
+            data-slot="field-pill"
+            data-broken={description?.broken || undefined}
+            aria-label={description?.title ?? raw}
+            onMouseEnter={() => context?.onPoint?.(description?.nodeId ?? null)}
+            onMouseLeave={() => context?.onPoint?.(null)}
+            // The wrapper sets `white-space: normal` itself; a pill never wraps.
+            style={{ whiteSpace: "nowrap" }}
+            // 20px tall with 2px margins fills the 24px line exactly, so the pill sits in its middle.
+            // The selection ring is drawn inside: a one-line box clips anything outside the line.
+            className={cn(
+              "mx-px my-0.5 inline-flex h-5 max-w-full cursor-default items-center gap-1 rounded-md border px-1.5 align-top text-xs leading-none font-medium select-none",
+              description?.broken
+                ? "border-destructive-border bg-destructive-muted text-destructive"
+                : "border-primary-border bg-primary-muted text-primary",
+              selected && "ring-2 ring-ring/60 ring-inset",
+            )}
+          />
+        }
+      >
+        {description?.step ? (
+          <>
+            <span className="max-w-32 truncate opacity-70">{description.step}</span>
+            <span aria-hidden className="opacity-50">
+              ›
+            </span>
+          </>
+        ) : null}
+        <Text tagName="span" lineClamp={1} size="inherit">
+          {description?.field ?? raw}
+        </Text>
+      </TooltipTrigger>
+      <TooltipContent>{description?.title ?? raw}</TooltipContent>
+    </Tooltip>
   );
 }
 

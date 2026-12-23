@@ -86,6 +86,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
 
@@ -554,17 +555,25 @@ export function ContentEditorDocumentEditorPane({
               </Button>
             ) : null}
             {assistant ? (
-              <Button
-                size="xs"
-                variant="ghost"
-                aria-pressed={assistantOpen}
-                className={cn(assistantOpen && "bg-muted")}
-                title={intl.formatMessage(messages.shortcutHint, { shortcut: `${modShortcut}J` })}
-                onClick={() => setAssistantOpen((open) => !open)}
-              >
-                <UnicornIcon data-icon="inline-start" className="text-category-2" />
-                {intl.formatMessage(messages.assistant)}
-              </Button>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      aria-pressed={assistantOpen}
+                      className={cn(assistantOpen && "bg-muted")}
+                      onClick={() => setAssistantOpen((open) => !open)}
+                    />
+                  }
+                >
+                  <UnicornIcon data-icon="inline-start" className="text-category-2" />
+                  {intl.formatMessage(messages.assistant)}
+                </TooltipTrigger>
+                <TooltipContent>
+                  {intl.formatMessage(messages.shortcutHint, { shortcut: `${modShortcut}J` })}
+                </TooltipContent>
+              </Tooltip>
             ) : null}
             {editable && !isRawDocument ? (
               <Button

@@ -314,15 +314,21 @@ const TranslationCell = observer(function TranslationCell({
     );
   if (query.isError && query.data === undefined) {
     return (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="row-start-2 mx-2 self-center justify-self-start"
-        title={intl.formatMessage(messages.failed)}
-        onClick={() => void query.refetch()}
-      >
-        {intl.formatMessage(messages.retry)}
-      </Button>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="sm"
+              className="row-start-2 mx-2 self-center justify-self-start"
+              onClick={() => void query.refetch()}
+            />
+          }
+        >
+          {intl.formatMessage(messages.retry)}
+        </TooltipTrigger>
+        <TooltipContent>{intl.formatMessage(messages.failed)}</TooltipContent>
+      </Tooltip>
     );
   }
   const text = draft?.dirty || draft?.error ? draft.text : query.data?.text;
@@ -500,69 +506,74 @@ function LocaleColumnHeader({
       })
     : null;
   return (
-    <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u" title={language}>
-      {flag ? (
-        <Text tagName="span" size="inherit" aria-hidden>
-          {flag}
-        </Text>
-      ) : null}
-      <Text
-        tagName="span"
-        aria-hidden
-        lineClamp={1}
-        font="mono"
-        size="xsmall"
-        weight="medium"
-        tone="content"
+    <Tooltip>
+      <TooltipTrigger
+        render={<Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u" />}
       >
-        {locale}
-      </Text>
-      <VisuallyHidden>
-        {isSource ? intl.formatMessage(messages.source, { language }) : language}
-      </VisuallyHidden>
-      {isSource ? (
-        <span
+        {flag ? (
+          <Text tagName="span" size="inherit" aria-hidden>
+            {flag}
+          </Text>
+        ) : null}
+        <Text
+          tagName="span"
           aria-hidden
-          className="shrink-0 rounded-sm bg-muted px-1.5 py-px text-2xs font-medium tracking-wide text-muted-foreground uppercase"
+          lineClamp={1}
+          font="mono"
+          size="xsmall"
+          weight="medium"
+          tone="content"
         >
-          {intl.formatMessage(messages.sourceTag)}
-        </span>
-      ) : null}
-      {progress && progressLabel ? (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="0.75u" />
-            }
+          {locale}
+        </Text>
+        <VisuallyHidden>
+          {isSource ? intl.formatMessage(messages.source, { language }) : language}
+        </VisuallyHidden>
+        {isSource ? (
+          <span
+            aria-hidden
+            className="shrink-0 rounded-sm bg-muted px-1.5 py-px text-2xs font-medium tracking-wide text-muted-foreground uppercase"
           >
-            <span className="w-12">
-              <Meter
-                size="small"
-                label={progressLabel}
-                segments={[
-                  { value: approved, tone: "positive" },
-                  { value: progress.translated - approved, tone: "primary" },
-                ]}
-              />
-            </span>
-            <Text
-              tagName="span"
-              aria-hidden
-              size="xxsmall"
-              weight="regular"
-              tone="subtle"
-              numeric="tabular"
+            {intl.formatMessage(messages.sourceTag)}
+          </span>
+        ) : null}
+        {progress && progressLabel ? (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="0.75u" />
+              }
             >
-              {intl.formatNumber(progress.translated / 100, {
-                style: "percent",
-                maximumFractionDigits: 0,
-              })}
-            </Text>
-          </TooltipTrigger>
-          <TooltipContent>{progressLabel}</TooltipContent>
-        </Tooltip>
-      ) : null}
-    </Box>
+              <span className="w-12">
+                <Meter
+                  size="small"
+                  label={progressLabel}
+                  segments={[
+                    { value: approved, tone: "positive" },
+                    { value: progress.translated - approved, tone: "primary" },
+                  ]}
+                />
+              </span>
+              <Text
+                tagName="span"
+                aria-hidden
+                size="xxsmall"
+                weight="regular"
+                tone="subtle"
+                numeric="tabular"
+              >
+                {intl.formatNumber(progress.translated / 100, {
+                  style: "percent",
+                  maximumFractionDigits: 0,
+                })}
+              </Text>
+            </TooltipTrigger>
+            <TooltipContent>{progressLabel}</TooltipContent>
+          </Tooltip>
+        ) : null}
+      </TooltipTrigger>
+      <TooltipContent>{language}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -579,11 +590,16 @@ function MultilingualHelpPopover() {
   const label = intl.formatMessage(messages.shortcuts);
   return (
     <Popover>
-      <PopoverTrigger
-        render={<Button variant="ghost" size="icon-sm" aria-label={label} title={label} />}
-      >
-        <QuestionIcon className="size-4" aria-hidden />
-      </PopoverTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <PopoverTrigger render={<Button variant="ghost" size="icon-sm" aria-label={label} />} />
+          }
+        >
+          <QuestionIcon className="size-4" aria-hidden />
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
       <PopoverContent align="end" spacing="1.5u">
         <Text size="xsmall" weight="medium" tone="subtle">
           {intl.formatMessage(messages.shortcutsTitle)}
@@ -837,17 +853,22 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                 { value: "compact", Icon: ListIcon, message: messages.densityCompact },
               ] as const
             ).map(({ value, Icon, message }) => (
-              <Button
-                key={value}
-                variant={density === value ? "secondary" : "outline"}
-                size="icon-sm"
-                aria-pressed={density === value}
-                aria-label={intl.formatMessage(message)}
-                title={intl.formatMessage(message)}
-                onClick={() => changeDensity(value)}
-              >
-                <Icon className="size-4" aria-hidden />
-              </Button>
+              <Tooltip key={value}>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      variant={density === value ? "secondary" : "outline"}
+                      size="icon-sm"
+                      aria-pressed={density === value}
+                      aria-label={intl.formatMessage(message)}
+                      onClick={() => changeDensity(value)}
+                    />
+                  }
+                >
+                  <Icon className="size-4" aria-hidden />
+                </TooltipTrigger>
+                <TooltipContent>{intl.formatMessage(message)}</TooltipContent>
+              </Tooltip>
             ))}
           </ButtonGroup>
           <MultilingualHelpPopover />

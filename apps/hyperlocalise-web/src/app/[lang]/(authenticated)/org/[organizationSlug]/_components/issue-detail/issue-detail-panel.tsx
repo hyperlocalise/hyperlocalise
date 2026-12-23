@@ -64,6 +64,7 @@ import {
 } from "@/components/ui/status-panel";
 import { Textarea } from "@/components/ui/textarea";
 import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   IssueColumnIcon,
   resolveIssueSheetColumnIcon,
@@ -551,20 +552,26 @@ const IssueDetailPanelView = observer(
                     </DropdownMenuContent>
                   </DropdownMenu>
                 ) : null}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  // Small screens stack the properties under the query, where they always show.
-                  className="hidden aria-expanded:bg-transparent aria-expanded:hover:bg-muted lg:inline-flex"
-                  aria-label={sidebarToggleLabel}
-                  title={sidebarToggleLabel}
-                  aria-expanded={sidebarOpen}
-                  aria-controls={sidebarId}
-                  onClick={() => setSidebarOpen(!sidebarOpen)}
-                >
-                  <SidebarSimpleIcon className="size-4 -scale-x-100 rtl:scale-x-100" />
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        // Small screens stack the properties under the query, where they always show.
+                        className="hidden aria-expanded:bg-transparent aria-expanded:hover:bg-muted lg:inline-flex"
+                        aria-label={sidebarToggleLabel}
+                        aria-expanded={sidebarOpen}
+                        aria-controls={sidebarId}
+                        onClick={() => setSidebarOpen(!sidebarOpen)}
+                      />
+                    }
+                  >
+                    <SidebarSimpleIcon className="size-4 -scale-x-100 rtl:scale-x-100" />
+                  </TooltipTrigger>
+                  <TooltipContent>{sidebarToggleLabel}</TooltipContent>
+                </Tooltip>
               </Row>
             </Row>
             {canEdit ? (

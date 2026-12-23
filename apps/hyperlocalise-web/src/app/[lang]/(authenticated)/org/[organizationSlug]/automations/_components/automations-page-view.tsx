@@ -61,6 +61,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SearchField } from "@/components/ui/search-field";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { PageShell } from "@/components/ui/page-shell";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { AutomationAssistantPrompt } from "./automation-assistant-prompt";
 import { AutomationIconTile } from "./automation-icon-tile";
 import {
@@ -247,16 +248,16 @@ function AutomationProjectCell({
   switch (label.kind) {
     case "project":
       return (
-        <Text
-          tagName="span"
-          display="block"
-          lineClamp={1}
-          size="small"
-          tone="content"
-          title={label.name}
-        >
-          {label.name}
-        </Text>
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={
+              <Text tagName="span" display="block" lineClamp={1} size="small" tone="content" />
+            }
+          >
+            {label.name}
+          </TooltipTrigger>
+          <TooltipContent>{label.name}</TooltipContent>
+        </Tooltip>
       );
     case "workspace":
       return (

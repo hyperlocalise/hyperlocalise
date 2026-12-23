@@ -15,6 +15,7 @@
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 import { groupMessages as m } from "./content-editor-groups.messages";
@@ -33,13 +34,19 @@ export function ContentEditorOccurrenceBadge({
   const intl = useIntl();
   const label = intl.formatMessage(divergent ? m.occurrencesDivergent : m.occurrences, { count });
   return (
-    <Badge
-      variant={divergent ? "warning" : "secondary"}
-      title={label}
-      aria-label={label}
-      className={cn("h-5 px-1.5 font-mono font-normal text-2xs", className)}
-    >
-      <FormattedMessage {...m.occurrenceBadge} values={{ count }} />
-    </Badge>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Badge
+            variant={divergent ? "warning" : "secondary"}
+            aria-label={label}
+            className={cn("h-5 px-1.5 font-mono font-normal text-2xs", className)}
+          />
+        }
+      >
+        <FormattedMessage {...m.occurrenceBadge} values={{ count }} />
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
