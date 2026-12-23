@@ -248,12 +248,13 @@ export function useProjectSourceChanges(
   });
 }
 
-/** Retries a whole job. go-svc reuses the translations the failed run already saved. */
+/** Retries a job, or only its languages that did not finish. go-svc reuses the translations the failed run already saved. */
 export function useRetryJob(organizationSlug: string, projectId: string) {
   const { client } = useGoSvcClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (jobId: string) => client.job.retry<ApiJob>(organizationSlug, jobId),
+    mutationFn: ({ jobId, scope }: { jobId: string; scope?: "remaining" }) =>
+      client.job.retry<ApiJob>(organizationSlug, jobId, { scope }),
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({

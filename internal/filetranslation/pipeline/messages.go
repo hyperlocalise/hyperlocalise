@@ -22,6 +22,9 @@ type PrepareMessage struct {
 	Version int    `json:"version"`
 	JobID   string `json:"jobId"`
 	RunID   string `json:"runId"`
+	// TargetLocales limits the run to some of the job's languages, for a retry of the ones that
+	// did not finish. Empty runs them all.
+	TargetLocales []string `json:"targetLocales,omitempty"`
 }
 
 // ChunkMessage asks for one chunk to be translated. The field keeps its first name,

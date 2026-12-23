@@ -16,6 +16,10 @@ func TestMessagesRoundTripAndRejectBadInput(t *testing.T) {
 	if got, err := DecodePrepare(`{"version":1,"jobId":"j","runId":"r"}`); err != nil || got.RunID != "r" {
 		t.Fatalf("decode prepare: %+v %v", got, err)
 	}
+	if got, err := DecodePrepare(`{"version":1,"jobId":"j","runId":"r","targetLocales":["de-DE"]}`); err != nil ||
+		len(got.TargetLocales) != 1 || got.TargetLocales[0] != "de-DE" {
+		t.Fatalf("decode prepare with languages: %+v %v", got, err)
+	}
 	if got, err := DecodeFinish(`{"version":1,"jobId":"j","runId":"r"}`); err != nil || got.JobID != "j" {
 		t.Fatalf("decode finish: %+v %v", got, err)
 	}

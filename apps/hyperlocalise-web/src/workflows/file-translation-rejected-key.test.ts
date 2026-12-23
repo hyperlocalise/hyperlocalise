@@ -232,6 +232,24 @@ describe("a file job whose AI provider refuses the workspace's key", () => {
     });
   });
 
+  it("runs only the languages a retry names", async () => {
+    sandbox.refusedBy = null;
+    await fileTranslationJobWorkflow({ ...event, targetLocales: ["de-DE"] });
+
+    expect([...new Set(sandbox.runs.flat())]).toEqual(["de-DE"]);
+    expect(steps.recordJobEventsStep).toHaveBeenCalledWith(
+      expect.objectContaining({
+        events: [{ type: "job_started", payload: { targetLocales: ["de-DE"] } }],
+      }),
+    );
+    expect(steps.completeFileTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        outputFiles: [expect.objectContaining({ locale: "de-DE" })],
+        failedLocales: [],
+      }),
+    );
+  });
+
   it("names the provider and the key, and does not try again", async () => {
     await expect(fileTranslationJobWorkflow(event)).rejects.toThrow(KEY_REJECTED);
 

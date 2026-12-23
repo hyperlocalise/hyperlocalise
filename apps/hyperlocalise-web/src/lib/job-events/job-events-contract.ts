@@ -95,7 +95,10 @@ export type JobEventPayloads = {
     stage?: string;
   } & JobFailureCause;
   job_cancelled: Record<string, never>;
-  job_retried: Record<string, never>;
+  job_retried: {
+    /** The languages a retry of the ones left covered. Missing when the whole job ran again. */
+    targetLocales?: string[];
+  };
   job_marked_failed: Record<string, never>;
   job_marked_done: Record<string, never>;
   /** A manager put a task that was marked done back to open. */
