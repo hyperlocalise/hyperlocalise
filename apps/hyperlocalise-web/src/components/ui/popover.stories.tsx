@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import type { ComponentProps } from "react";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { Button } from "./button";
@@ -33,19 +34,43 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 
+type PopoverArgs = ComponentProps<typeof Popover> &
+  Pick<ComponentProps<typeof PopoverContent>, "width" | "side" | "align">;
+
+const contentProp = { table: { category: "PopoverContent" } };
+
 const meta = {
   title: "UI/Popover",
   component: Popover,
-} satisfies Meta<typeof Popover>;
+  subcomponents: { PopoverContent },
+  tags: ["autodocs"],
+  args: { presentation: "popover", width: "md", side: "bottom", align: "center" },
+  argTypes: {
+    presentation: { control: "inline-radio", options: ["popover", "sheet", "auto"] },
+    width: {
+      ...contentProp,
+      control: "select",
+      options: ["auto", "anchor", "sm", "md", "lg", "xl"],
+    },
+    side: { ...contentProp, control: "inline-radio", options: ["top", "right", "bottom", "left"] },
+    align: { ...contentProp, control: "inline-radio", options: ["start", "center", "end"] },
+    open: { control: false },
+    defaultOpen: { control: false },
+    modal: { control: false },
+    container: { control: false },
+    children: { control: false },
+  },
+} satisfies Meta<PopoverArgs>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<PopoverArgs>;
 
-export const Overview: Story = {
-  render: () => (
-    <Popover defaultOpen>
+/** A title and a line of text beside the button that opened them. */
+export const Default: Story = {
+  render: ({ width, side, align, ...popover }) => (
+    <Popover {...popover}>
       <PopoverTrigger render={<Button variant="outline" />}>Show sync details</PopoverTrigger>
-      <PopoverContent>
+      <PopoverContent width={width} side={side} align={align}>
         <PopoverHeader>
           <PopoverTitle>Provider sync</PopoverTitle>
           <PopoverDescription>
@@ -56,14 +81,16 @@ export const Overview: Story = {
     </Popover>
   ),
   play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Show sync details" }));
     const text = await screen.findByText("Provider sync");
     await waitFor(() => expect(text).toBeVisible());
   },
 };
 
+/** Less `padding` and `spacing` for a list of buttons, which have padding of their own. */
 export const WidthAndSpacing: Story = {
   render: () => (
-    <Popover defaultOpen>
+    <Popover>
       <PopoverTrigger render={<Button variant="outline" />}>Choose a branch</PopoverTrigger>
       <PopoverContent width="lg" padding="1u" spacing="0.5u" aria-label="Branches">
         <Button variant="ghost" align="start">
@@ -76,6 +103,7 @@ export const WidthAndSpacing: Story = {
     </Popover>
   ),
   play: async () => {
+    await userEvent.click(screen.getByRole("button", { name: "Choose a branch" }));
     const popup = await screen.findByRole("dialog", { name: "Branches" });
     await expect(popup).toHaveStyle({ width: "320px", padding: "8px", rowGap: "4px" });
   },
@@ -170,6 +198,7 @@ async function checkNestedPopups() {
   await waitFor(() => expect(trigger).toHaveFocus());
 }
 
+/** Fields in a popover can open menus, lists and tooltips of their own. */
 export const WithOtherPopupsInside: Story = {
   render: () => (
     <Popover>
@@ -184,6 +213,7 @@ export const WithOtherPopupsInside: Story = {
 
 /** Its fields stay out of the dialog's form, and Escape closes only the popover. */
 export const InDialogForm: Story = {
+  tags: ["!autodocs"],
   render: () => (
     <Dialog>
       <DialogTrigger render={<Button variant="outline" />}>New report</DialogTrigger>

@@ -36,7 +36,8 @@ type SheetSide = NonNullable<SDK.DrawerProps["side"]>;
 const SheetSideContext = React.createContext<SheetSide>("end");
 
 /**
- * A panel from the edge of the screen. `side="end"` is the right in English and the left in Arabic.
+ * Details, settings or a longer form, on a panel from the edge of the screen. For a short task, use
+ * `Dialog`. `side="end"` is the right in English and the left in Arabic.
  * It can be swiped away on touch screens. Renders at the end of the page, or of the modal around
  * it. Pass `container` to keep the theme of a light or dark area.
  */

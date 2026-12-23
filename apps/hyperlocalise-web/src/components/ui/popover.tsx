@@ -28,7 +28,11 @@ import { cn } from "@/lib/primitives/cn";
 
 type SlotProps<T extends React.ElementType> = WithoutStyling<React.ComponentProps<T>>;
 
-/** Opens from a trigger. `presentation="auto"` shows a sheet on small touch screens. */
+/**
+ * A few fields or details beside the button that opens them. For a list of actions, use
+ * `DropdownMenu`, and for text shown on hover, `Tooltip` or `HoverCard`. `presentation="auto"` shows
+ * a sheet on small touch screens.
+ */
 function Popover(props: SDK.PopoverProps) {
   return <SDK.Popover {...props} />;
 }

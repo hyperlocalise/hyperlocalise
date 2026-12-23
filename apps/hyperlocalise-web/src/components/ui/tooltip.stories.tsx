@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import type { ComponentProps } from "react";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 
 import { Button } from "./button";
@@ -22,56 +23,77 @@ import {
   DropdownMenuTrigger,
 } from "./dropdown-menu";
 import { Kbd } from "./kbd";
+import { Row } from "./layout/row";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
+
+const SIDES = ["top", "right", "bottom", "left"] as const;
+
+type TooltipArgs = ComponentProps<typeof Tooltip> &
+  Pick<ComponentProps<typeof TooltipContent>, "side">;
 
 const meta = {
   title: "UI/Tooltip",
   component: Tooltip,
-} satisfies Meta<typeof Tooltip>;
+  subcomponents: { TooltipContent },
+  tags: ["autodocs"],
+  args: { side: "bottom", disabled: false, whenTruncated: false },
+  argTypes: {
+    side: { table: { category: "TooltipContent" }, control: "inline-radio", options: SIDES },
+    open: { control: false },
+    defaultOpen: { control: false },
+    container: { control: false },
+    children: { control: false },
+  },
+} satisfies Meta<TooltipArgs>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<TooltipArgs>;
 
-export const Overview: Story = {
-  render: () => (
-    <Tooltip open>
-      <TooltipTrigger render={<Button variant="outline" />}>Hover for details</TooltipTrigger>
-      <TooltipContent side="bottom">
-        Syncs source strings from the connected provider.
-      </TooltipContent>
+/** One short sentence that adds to the label of the control. */
+export const Default: Story = {
+  render: ({ side, ...tooltip }) => (
+    <Tooltip {...tooltip}>
+      <TooltipTrigger render={<Button variant="outline" />}>Sync now</TooltipTrigger>
+      <TooltipContent side={side}>Syncs source strings from the connected provider.</TooltipContent>
     </Tooltip>
   ),
-  play: async () => {
+  play: async ({ canvas }) => {
+    await userEvent.hover(canvas.getByRole("button", { name: "Sync now" }));
     await waitFor(() => expect(screen.getByRole("tooltip")).toBeVisible());
   },
 };
 
+/** It moves to the other side by itself where there is no room. A shortcut goes after the text. */
 export const Sides: Story = {
   render: () => (
-    <div className="flex justify-center gap-32 p-24">
-      {(["top", "right", "bottom", "left"] as const).map((side) => (
-        <Tooltip key={side} open>
+    <Row spacing="1u">
+      {SIDES.map((side) => (
+        <Tooltip key={side}>
           <TooltipTrigger render={<Button variant="outline" />}>{side}</TooltipTrigger>
           <TooltipContent side={side}>
             Save <Kbd>⌘S</Kbd>
           </TooltipContent>
         </Tooltip>
       ))}
-    </div>
+    </Row>
   ),
+  play: async ({ canvas }) => {
+    await userEvent.hover(canvas.getByRole("button", { name: "bottom" }));
+    await waitFor(() => expect(screen.getByRole("tooltip")).toBeVisible());
+  },
 };
 
 /** The first tooltip waits. Its neighbour opens at once and skips the animation. */
 export const Toolbar: Story = {
   render: () => (
-    <div className="flex gap-1 p-12">
+    <Row spacing="0.5u">
       {["Bold", "Italic", "Underline"].map((label) => (
         <Tooltip key={label}>
           <TooltipTrigger render={<Button variant="ghost" />}>{label}</TooltipTrigger>
           <TooltipContent>{`Make it ${label.toLowerCase()}`}</TooltipContent>
         </Tooltip>
       ))}
-    </div>
+    </Row>
   ),
   play: async ({ canvas }) => {
     const bold = canvas.getByRole("button", { name: "Bold" });
@@ -92,6 +114,7 @@ export const Toolbar: Story = {
 };
 
 export const Keyboard: Story = {
+  tags: ["!autodocs"],
   render: () => (
     <Tooltip>
       <TooltipTrigger render={<Button variant="outline" />}>Share</TooltipTrigger>
@@ -109,6 +132,7 @@ export const Keyboard: Story = {
 
 /** Text styles around the trigger stay out of the tooltip. */
 export const InTruncatedText: Story = {
+  tags: ["!autodocs"],
   render: () => (
     <p className="w-40 truncate p-12 font-mono text-lg uppercase">
       <Tooltip open>
@@ -127,10 +151,10 @@ export const InTruncatedText: Story = {
   },
 };
 
-/** Repeats a text only where it is cut off. */
+/** `whenTruncated` repeats a text only where it is cut off. */
 export const WhenTruncated: Story = {
   render: () => (
-    <div className="grid w-40 gap-2 p-12">
+    <div className="grid w-40 gap-2">
       {["checkout.summary.total_with_discount", "cart.title"].map((key) => (
         <Tooltip key={key} whenTruncated>
           <TooltipTrigger render={<span className="truncate" />}>{key}</TooltipTrigger>
@@ -179,6 +203,7 @@ export const OnMenuTrigger: Story = {
 
 /** A press on the tooltip counts as a press inside the dialog. */
 export const InDialog: Story = {
+  tags: ["!autodocs"],
   render: () => (
     <Dialog>
       <DialogTrigger render={<Button variant="outline" />}>Open</DialogTrigger>

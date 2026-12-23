@@ -561,6 +561,7 @@ export type ImageLightboxProps = {
   workspaceBackLabel?: string;
 };
 
+/** Opens an image over the page to look at it closely, with zoom. Pass the small image as `trigger`. */
 export function ImageLightbox({
   alt,
   imageUrl,

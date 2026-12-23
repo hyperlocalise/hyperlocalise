@@ -22,6 +22,15 @@ const SCREENSHOT = `data:image/svg+xml,${encodeURIComponent(
 const meta = {
   title: "UI/Image Lightbox",
   component: ImageLightbox,
+  tags: ["autodocs"],
+  argTypes: {
+    title: { control: "text" },
+    workspaceBackLabel: { control: "text" },
+    trigger: { control: false },
+    edit: { control: false },
+    sidePanel: { control: false },
+    headerActions: { control: false },
+  },
   args: {
     alt: "Checkout screen",
     imageUrl: SCREENSHOT,
@@ -34,7 +43,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
+/** `markers` outline parts of the image, in percent of its size. */
+export const Default: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button"));
     const image = await screen.findByRole("img", { name: "Checkout screen" });

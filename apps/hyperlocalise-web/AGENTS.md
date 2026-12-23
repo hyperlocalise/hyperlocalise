@@ -25,9 +25,13 @@ accessibility checks: `vp test run --config vite.ui-stories.config.ts src/compon
 
 Design system stories are also the documentation, for people and for agents. Follow
 [`button.stories.tsx`](src/components/ui/button.stories.tsx): `tags: ["autodocs"]` on the meta, a
-`Default` story whose `args` drive every control, then one story per idea with a sentence above it on
-when to use it. Describe the component in a comment above the component itself. To show a story at
-phone width, set `globals: { viewport: { value: "mobile1", isRotated: false } }`; Storybook ignores
+`Default` story whose `args` drive every control, then one story per idea with a sentence above it
+on when to use it. Describe the component in a comment above the component itself. For a component
+with parts, list them in `subcomponents` (see
+[`dialog.stories.tsx`](src/components/ui/dialog.stories.tsx)). Popups start closed and open in
+`play`, which doesn't run on the documentation page. Give a story that only checks behavior `tags:
+["!autodocs"]`, which leaves it off that page. To show a story at phone width, set `globals: {
+viewport: { value: "mobile1", isRotated: false } }`; Storybook ignores
 `parameters.viewport.defaultViewport`.
 After changing a feature, run its own: add `--project light <path>` to the first command.
 Install the browser once with `vp run e2e:install`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
