@@ -194,7 +194,7 @@ async function expectUploadRefused(
     error: refusal.error,
   });
   await page
-    .locator('[data-sonner-toast][data-type="error"]')
+    .locator("[data-sonner-toast]")
     .filter({
       hasText: uiText(projectFilesPageContentMessages.uploadFileFailedWithReason, {
         sourcePath: name,
@@ -427,7 +427,7 @@ describe("uploading several files, and files that cannot be read", () => {
   );
 
   it(
-    "keeps and shows the files saved before one that is refused, and does not send the rest",
+    "keeps and shows the saved files when one is refused, and leaves only that one to send again",
     async () => {
       const page = getE2ePage();
       const { projectId } = project;
@@ -449,15 +449,19 @@ describe("uploading several files, and files that cannot be read", () => {
           error: "unsupported_translation_source_file",
         });
         // The open page lists what was saved, without loading it again.
-        await fileRow(page, CART.name).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-        await expectFiles(projectId, { [CART.name]: imported(CART_STRINGS) });
+        for (const { name } of [CART, DIGEST]) {
+          await fileRow(page, name).waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        }
+        await expectPickedFiles(page, [UNSUPPORTED.name]);
+        await expectFiles(projectId, {
+          [CART.name]: imported(CART_STRINGS),
+          [DIGEST.name]: imported(DIGEST_STRINGS),
+        });
       } finally {
         page.off("request", recordUpload);
       }
-      expect(started).toEqual([CART.name, UNSUPPORTED.name]);
-      for (const { name } of [UNSUPPORTED, DIGEST]) {
-        expect(await fileRow(page, name).count(), name).toBe(0);
-      }
+      expect(started).toEqual([CART.name, UNSUPPORTED.name, DIGEST.name]);
+      expect(await fileRow(page, UNSUPPORTED.name).count()).toBe(0);
     },
     TEST_TIMEOUT_MS,
   );

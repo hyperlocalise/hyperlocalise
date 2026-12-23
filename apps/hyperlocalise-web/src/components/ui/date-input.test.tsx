@@ -120,7 +120,8 @@ describe("DatePickerButton", () => {
     fireEvent.click(screen.getByRole("button", { name: "No due date" }));
     const input = await screen.findByRole("textbox", { name: "Due date" });
     type(input, "2027-03-15");
-    fireEvent.keyDown(input, { key: "Enter" });
+    // Otherwise the browser presses the button that gets focus next, which opens the popup again.
+    expect(fireEvent.keyDown(input, { key: "Enter" })).toBe(false);
     expect(onValueChange).toHaveBeenCalledWith("2027-03-15");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });

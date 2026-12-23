@@ -291,7 +291,11 @@ export function DatePickerButton({
         }
         root.onValueChange?.(next, details);
         // Enter in the field is a choice, like a press on a day. Leaving the field is not.
-        if (details.reason === "input-commit" && details.event?.type === "keydown") setOpen(false);
+        if (details.reason === "input-commit" && details.event?.type === "keydown") {
+          // Closing moves focus to the button, which this same Enter would then press and open again.
+          details.event.preventDefault();
+          setOpen(false);
+        }
       }}
       className="contents"
     >

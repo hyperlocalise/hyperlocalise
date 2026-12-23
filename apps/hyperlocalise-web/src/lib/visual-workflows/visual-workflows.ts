@@ -13,6 +13,8 @@
 import "server-only";
 import { hasLiteralHttpCredentials } from "./validation/credential-policy";
 
+import { isDeepStrictEqual } from "node:util";
+
 import { and, desc, eq, isNull, isNotNull, lte, asc, ne } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
@@ -481,7 +483,11 @@ export async function updateVisualWorkflow(input: {
     }
   }
 
-  const definitionChanged = JSON.stringify(existing.definition) !== JSON.stringify(validated.value);
+  // The database keeps the keys of a stored definition in its own order, so compare the content.
+  const definitionChanged = !isDeepStrictEqual(
+    existing.definition,
+    JSON.parse(JSON.stringify(validated.value)),
+  );
   const schedulingChanged = schedulingConfigChanged({
     existing,
     nextDefinition: existing.publishedDefinition ?? validated.value,

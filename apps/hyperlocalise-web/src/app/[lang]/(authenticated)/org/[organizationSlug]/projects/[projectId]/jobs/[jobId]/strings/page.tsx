@@ -84,7 +84,9 @@ async function ProjectJobStringsPageLoader({
     queueAdvanced?: string;
   }>;
 }) {
-  const { organizationSlug, projectId, jobId } = await params;
+  const { organizationSlug, projectId, jobId: rawJobId } = await params;
+  // A provider job's ID has colons, which the address holds encoded (`ext%3Acrowdin%3A1%3A9`).
+  const jobId = normalizeProjectId(rawJobId);
   const {
     sourcePath,
     storedFileId,

@@ -454,7 +454,8 @@ export function MarkdownEditor({
       return;
     }
 
-    editor.setEditable(!disabled);
+    // Without `false` this counts as an edit, and the page hears that someone typed.
+    editor.setEditable(!disabled, false);
   }, [disabled, editor]);
 
   useEffect(() => {

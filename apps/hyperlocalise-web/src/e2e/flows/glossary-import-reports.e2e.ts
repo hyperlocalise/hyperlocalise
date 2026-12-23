@@ -83,6 +83,11 @@ const REPLACED: GlossaryContent = {
 const BAD_CONCEPT_ID = "bad-row-concept";
 const BAD_ROW = `${BAD_CONCEPT_ID},not a locale,inconnu`;
 
+/** A backup is a TBX file, whatever the import was. */
+function backupFilename(importFilename: string) {
+  return `glossary-backup-${importFilename.replace(/\.csv$/, ".tbx")}`;
+}
+
 function uniqueFilename(prefix: string) {
   return `${prefix}-${randomUUID().slice(0, 8)}.csv`;
 }
@@ -250,7 +255,7 @@ describe("glossary import reports: HL-1397 reports, history and replace backups"
       expect(run.backupObjectKey).toContain(run.id);
 
       const backup = await downloadWith(page, downloadBackupButton(page));
-      expect(backup.filename).toBe(`glossary-backup-${filename}`);
+      expect(backup.filename).toBe(backupFilename(filename));
       const backupContent = await parseGlossaryTbx(page, backup.body);
       expect(termsById(backupContent)).toEqual({
         [glossaries.preReplaceConceptId]: [
@@ -446,7 +451,7 @@ describe("glossary import reports: HL-1397 reports, history and replace backups"
 
         const backup = await downloadWith(page, downloadBackupButton(page));
         expect(downloads.count()).toBe(1);
-        expect(backup.filename).toBe(`glossary-backup-${filename}`);
+        expect(backup.filename).toBe(backupFilename(filename));
         expect(termsById(await parseGlossaryTbx(page, backup.body))).toEqual({
           [glossaries.preReplaceConceptId]: [
             "en-US=Prereplace zorblax",

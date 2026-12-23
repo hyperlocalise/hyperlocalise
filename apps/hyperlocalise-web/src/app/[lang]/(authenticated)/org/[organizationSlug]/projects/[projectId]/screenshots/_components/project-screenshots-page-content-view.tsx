@@ -806,6 +806,8 @@ function UploadDialog({
           accept={ACCEPTED_IMAGE_TYPES}
           maxSize={VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES}
           multiple
+          // The dialog closes, and the list of uploads says why a file was refused.
+          includeRefused
           title={<FormattedMessage {...messages.dropTitle} />}
           hint={<FormattedMessage {...messages.dropHint} />}
           onFiles={onUploadFiles}

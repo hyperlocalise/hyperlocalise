@@ -212,7 +212,7 @@ async function seedReviewedProject(identity: Parameters<typeof provisionNativePr
 }
 
 function projectProgress(page: Page, reviewed: number, awaiting: number) {
-  return page.getByTestId("page-dashboard").getByRole("img", {
+  return page.getByTestId("page-dashboard").getByRole("meter", {
     name: uiText(messages.progressLabel, { reviewed, awaiting, untranslated: 0 }),
     exact: true,
   });
