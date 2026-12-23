@@ -28,8 +28,10 @@ go_test(
     name = "textextract_test",
     srcs = [
         "extract_benchmark_test.go",
+        "extract_fuzz_test.go",
         "extract_test.go",
         "vision_test.go",
     ],
     embed = [":textextract"],
+    deps = ["@com_github_stretchr_testify//require"],
 )

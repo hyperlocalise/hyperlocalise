@@ -720,6 +720,9 @@ func parseHTMLDocumentWithOptions(content []byte, opts htmlParseOptions) (htmlDo
 					return err
 				}
 				flushBuffer()
+				// A tag the file never closes, such as one with a missing quote, runs to
+				// the end of the file. It is no token, but a written file must keep it.
+				appendLiteral(string(z.Raw()))
 				return nil
 			}
 
