@@ -151,8 +151,13 @@ export default defineConfig({
       ...accessibilityRulesOff,
       "typescript/ban-ts-comment": "error",
       "typescript/no-explicit-any": "error",
-      // Most UI is not localized yet; re-enable as /localise coverage grows.
+      // `hyperlocalise/no-hard-coded-text` does this without flagging separators such as " · ".
       "formatjs/no-literal-string-in-jsx": "off",
+      "hyperlocalise/no-hard-coded-text": [
+        "error",
+        // The same in every language. "Acme" is the brand in the visual editor's sample page.
+        { allow: ["Acme", "HTTPS", "TXT", "UTC"] },
+      ],
       "hyperlocalise/no-sparkles-icon": "error",
       "hyperlocalise/require-centered-scroll-gutter": "error",
       "hyperlocalise/require-format-locale": "error",
@@ -162,6 +167,22 @@ export default defineConfig({
       {
         files: ["**/*.stories.ts", "**/*.stories.tsx", "**/*.test.ts", "**/*.test.tsx"],
         rules: formatjsRulesOff,
+      },
+      {
+        files: [
+          "**/*.{stories,test,browser,fixture}.tsx",
+          ".storybook/**",
+          // Not translated yet.
+          "**/automations/_components/**",
+          // English on purpose: marketing and legal pages, emails and share images.
+          "**/(marketing)/**",
+          "src/components/marketing/**",
+          "src/emails/**",
+          "src/lib/og/**",
+          // Replaces the root layout, so there are no translations to read.
+          "src/app/global-error.tsx",
+        ],
+        rules: { "hyperlocalise/no-hard-coded-text": "off" },
       },
     ],
   },

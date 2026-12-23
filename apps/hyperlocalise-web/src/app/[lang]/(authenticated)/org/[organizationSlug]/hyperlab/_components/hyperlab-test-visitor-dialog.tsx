@@ -200,6 +200,7 @@ function VisitorForm({
               value={detail.name}
               onChange={(event) => patchDetail(detail.id, { name: event.target.value })}
               aria-label={intl.formatMessage(messages.visitorDetailName)}
+              // oxlint-disable-next-line hyperlocalise/no-hard-coded-text -- An attribute name, as experiments use it.
               placeholder="country"
             />
             <Input

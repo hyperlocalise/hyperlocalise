@@ -33,6 +33,7 @@ export function createMarkdownMentionExtension(getConfig: () => MarkdownMentionC
       emptyLabel: config?.emptyLabel ?? "No matches",
       usersSectionLabel: config?.usersSectionLabel ?? "Users",
       issuesSectionLabel: config?.issuesSectionLabel ?? "Issues",
+      agentLabel: config?.agentLabel ?? "Agent",
     };
   });
 

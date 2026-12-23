@@ -105,4 +105,19 @@ export const webflowConnectionPanelMessages = defineMessages({
     description:
       "Screen reader name of the icon button that masks the visible Webflow site API token.",
   },
+  maskedToken: {
+    defaultMessage: "Token {suffix}",
+    id: "ySDyvAU/er",
+    description: "Shows which Webflow token is saved. {suffix} is a masked ending such as …wxyz.",
+  },
+  siteTokenKeepPlaceholder: {
+    defaultMessage: "Leave blank to keep current token",
+    id: "wmJ0ACposq",
+    description: "Placeholder of the Webflow site API token field when a token is already saved",
+  },
+  selectSite: {
+    defaultMessage: "Select site",
+    id: "TA91imOOQY",
+    description: "Placeholder of the dropdown that picks a Webflow site",
+  },
 });

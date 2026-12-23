@@ -249,7 +249,7 @@ export function GoogleDriveConnectionPanel({
                   disabled={disconnect.isPending}
                   onClick={() => disconnect.mutate()}
                 >
-                  Disconnect
+                  <FormattedMessage {...googleDriveConnectionPanelMessages.disconnect} />
                 </Button>
               ) : null}
             </>

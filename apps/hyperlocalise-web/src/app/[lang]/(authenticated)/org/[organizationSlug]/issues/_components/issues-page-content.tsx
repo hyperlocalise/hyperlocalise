@@ -14,6 +14,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { useIntl } from "react-intl";
 
 import type { OrganizationIssuesListQuery } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -28,6 +29,7 @@ import { useIssueListSelection } from "../../_components/use-issue-list-selectio
 import { useIssueListUrlState } from "../../_components/use-issue-list-url-state";
 import { IssuesActions } from "./issues-actions";
 import { ISSUES_PAGE_SIZE, IssuesPageView, type OrganizationIssue } from "./issues-page-view";
+import { issuesPageViewMessages } from "./issues-page-view.messages";
 
 const issuesQueryKey = (organizationSlug: string, query: OrganizationIssuesListQuery) =>
   ["organization-issues", organizationSlug, query] as const;
@@ -39,6 +41,7 @@ export function IssuesPageContent({
   organizationSlug: string;
   canEditIssues?: boolean;
 }) {
+  const intl = useIntl();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
@@ -215,7 +218,7 @@ export function IssuesPageContent({
           onClearFilters={clearFilters}
           projects={projectsQuery.data ?? []}
           locales={localeOptions}
-          searchPlaceholder="Search title, description, project, or source path"
+          searchPlaceholder={intl.formatMessage(issuesPageViewMessages.searchPlaceholder)}
           actions={
             canEditIssues ? (
               <IssuesActions organizationSlug={organizationSlug} onIssuesChanged={refreshIssues} />
