@@ -56,6 +56,26 @@ function PresenceAvatarGroup({
   );
 }
 
+function LabelledAvatars({
+  people,
+  limit,
+  label,
+}: {
+  people: readonly ContentEditorPresencePerson[];
+  limit: number;
+  label: string;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<Text tagName="span" size="inherit" />}>
+        <PresenceAvatarGroup people={people} limit={limit} />
+        <VisuallyHidden>{label}</VisuallyHidden>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 /** Everyone else in the open file and language, in the editor's header. */
 export const ContentEditorPresenceHeaderAvatars = observer(
   function ContentEditorPresenceHeaderAvatars() {
@@ -113,13 +133,28 @@ export const ContentEditorPresenceRowAvatars = observer(function ContentEditorPr
     names: namesOf(people),
     count: people.length,
   });
-  return (
-    <Tooltip>
-      <TooltipTrigger render={<Text tagName="span" size="inherit" />}>
-        <PresenceAvatarGroup people={people} limit={ROW_AVATARS} />
-        <VisuallyHidden>{label}</VisuallyHidden>
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
-  );
+  return <LabelledAvatars people={people} limit={ROW_AVATARS} label={label} />;
 });
+
+/** Everyone else in a document that is edited as a whole, wherever in it they are. */
+export const ContentEditorPresenceDocumentAvatars = observer(
+  function ContentEditorPresenceDocumentAvatars({
+    fileId,
+    targetLocale,
+  }: {
+    fileId: string;
+    targetLocale: string;
+  }) {
+    // Reads the store through a method: the React Compiler would cache its answer.
+    "use no memo";
+    const intl = useIntl();
+    const { namesOf } = usePresenceNames();
+    const people = useContentEditorLiveSync()?.presence.peopleInFile(fileId, targetLocale) ?? [];
+    if (people.length === 0) return null;
+    const label = intl.formatMessage(messages.onDocument, {
+      names: namesOf(people),
+      count: people.length,
+    });
+    return <LabelledAvatars people={people} limit={HEADER_AVATARS} label={label} />;
+  },
+);

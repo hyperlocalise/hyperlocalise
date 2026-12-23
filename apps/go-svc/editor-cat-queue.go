@@ -523,6 +523,7 @@ func (api *editorCatAPI) loadWholeFileQueue(r *http.Request, actor editorCatActo
 		SourceAssetURL:   sourceURL,
 		TargetAssetURL:   targetURL,
 		ImageVariantID:   variantID,
+		SourceFileID:     &sourceFileID,
 	}
 	segments := []editorCatSegment{}
 	status := ""

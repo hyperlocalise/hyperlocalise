@@ -58,7 +58,10 @@ import { Title } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
 
-import { ContentEditorPresenceRowAvatars } from "@/components/content-editor/presence/content-editor-presence-avatars";
+import {
+  ContentEditorPresenceDocumentAvatars,
+  ContentEditorPresenceRowAvatars,
+} from "@/components/content-editor/presence/content-editor-presence-avatars";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { ContentEditorWorkspaceUiStore } from "@/components/content-editor/workspace/store/content-editor-workspace-ui-store";
@@ -96,7 +99,10 @@ import {
   type ContentEditorOfficeSegmentFieldsConfig,
 } from "./content-editor-office-segment-fields-pane";
 import type { ContentEditorOfficeKind } from "./content-editor-office-convert";
-import type { PreviewBlockClick } from "./content-editor-preview-segment-link";
+import type {
+  PreviewBlockClick,
+  PreviewSegmentCandidate,
+} from "./content-editor-preview-segment-link";
 
 const ContentEditorOfficeFileViewerPane = dynamic(
   () =>
@@ -174,6 +180,8 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   officeSegments,
   savedTranslationsRevision = "",
   onDocumentBlockClick,
+  isWholeDocument = false,
+  documentSegments,
 }: {
   segment: ContentEditorSegment;
   /** The selected string, when `segment` stands for the whole document. */
@@ -208,6 +216,10 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   savedTranslationsRevision?: string;
   /** Called with the block of a translated HTML or Markdown document the reader clicked. */
   onDocumentBlockClick?: (click: PreviewBlockClick) => void;
+  /** `segment` is a document edited as a whole, so the header names everyone in its file. */
+  isWholeDocument?: boolean;
+  /** The strings an HTML or Markdown document is written from, to mark where other people are. */
+  documentSegments?: readonly PreviewSegmentCandidate[];
 }) {
   const intl = useIntl();
   const notifyAiCreditRefusal = useAiCreditRefusalToast();
@@ -265,6 +277,10 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
       ? (segment.targetAssetUrl ??
         (/^https?:\/\//i.test(segment.targetText) ? segment.targetText : null))
       : null;
+  const documentPresence =
+    isWholeDocument && documentSegments
+      ? { fileId: segment.id, targetLocale: segment.targetLocale, segments: documentSegments }
+      : undefined;
   const generateMode = hasTarget ? "regenerate" : "generate";
 
   async function handleGenerateSubmit(instructions: string) {
@@ -393,7 +409,8 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             </Column>
           ) : null}
 
-          <Column width="fluid">
+          {/* Wide enough for the badges and avatars, so that the buttons wrap instead of covering them. */}
+          <div className="min-w-[min(100%,17rem)] flex-1">
             <Row spacing="1u" alignY="center">
               <Title tagName="h1" size="xxsmall" weight="medium" lineClamp={1} title={displayName}>
                 {displayName}
@@ -407,14 +424,21 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
               {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
               {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
               {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
-              <ContentEditorPresenceRowAvatars
-                segmentId={selectedSegmentId}
-                targetLocale={segment.targetLocale}
-              />
+              {isWholeDocument ? (
+                <ContentEditorPresenceDocumentAvatars
+                  fileId={segment.id}
+                  targetLocale={segment.targetLocale}
+                />
+              ) : (
+                <ContentEditorPresenceRowAvatars
+                  segmentId={selectedSegmentId}
+                  targetLocale={segment.targetLocale}
+                />
+              )}
             </Row>
-          </Column>
+          </div>
 
-          <div className="max-w-full">
+          <Column width="containedContent">
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <Button
                 type="button"
@@ -497,7 +521,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                 </Button>
               ) : null}
             </Row>
-          </div>
+          </Column>
         </Box>
       </FileViewHeader>
 
@@ -557,6 +581,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             saveActionsContainer={saveActionsContainer}
             onReviewBlockedChange={setDocumentReviewBlocked}
             onBlockClick={onDocumentBlockClick}
+            presence={documentPresence}
           />
         ) : isDocumentViewer ? (
           <ContentEditorDocumentEditorPane
@@ -576,6 +601,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             selectionAi={selectionAi}
             assistant={documentAssistant}
             onBlockClick={onDocumentBlockClick}
+            presence={documentPresence}
           />
         ) : isPdfViewer && officeSegments ? (
           <FileViewWorkspace>

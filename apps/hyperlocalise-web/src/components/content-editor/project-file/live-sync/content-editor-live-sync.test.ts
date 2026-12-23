@@ -623,6 +623,15 @@ describe("ContentEditorLiveSync", () => {
       );
     });
 
+    it("reports a file without strings by the file's own id", () => {
+      configure({ rows: [row("file-1")] });
+      receive(view({ keys: [] }));
+      sync.focusString({}, { segmentIds: ["file-1"], targetLocale: "fr", editing: true });
+      expect(setFocus).toHaveBeenLastCalledWith(
+        expect.objectContaining({ keyId: "file-1", editing: true }),
+      );
+    });
+
     it("says which string this person is on once its file is live", () => {
       const field = {};
       configure();

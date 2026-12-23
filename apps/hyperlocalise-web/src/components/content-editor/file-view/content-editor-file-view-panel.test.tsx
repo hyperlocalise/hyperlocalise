@@ -17,7 +17,10 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { ContentEditorPresenceStore } from "@/components/content-editor/presence/content-editor-presence-store";
+import {
+  ContentEditorPresenceStore,
+  presenceFileKey,
+} from "@/components/content-editor/presence/content-editor-presence-store";
 import type { ContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync";
 import { ContentEditorLiveSyncContext } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
@@ -86,6 +89,35 @@ describe("ContentEditorFileViewPanel", () => {
     );
     expect(screen.getByText("Grace Hopper is on this string")).toBeInTheDocument();
     expect(screen.queryByText("Ada Lovelace is on this string")).not.toBeInTheDocument();
+  });
+
+  it("shows everyone in a document edited as a whole", () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("# Guide\n")),
+    );
+    const presence = new ContentEditorPresenceStore();
+    presence.setPeers(presenceFileKey("file-1", "de"), "de", [
+      { userId: "grace", userName: "Grace Hopper", keyId: "heading", editing: false },
+      { userId: "ada", userName: "Ada Lovelace", keyId: "paragraph", editing: false },
+    ]);
+    render(
+      <ContentEditorTestProviders>
+        <ContentEditorLiveSyncContext.Provider
+          value={{ presence } as unknown as ContentEditorLiveSync}
+        >
+          <ContentEditorFileViewPanel
+            segment={imageSegment({ id: "file-1", contentKind: "document" })}
+            selectedSegmentId="heading"
+            viewerId="markdown"
+            isWholeDocument
+          />
+        </ContentEditorLiveSyncContext.Provider>
+      </ContentEditorTestProviders>,
+    );
+    expect(
+      screen.getByText("Ada Lovelace and Grace Hopper are in this document"),
+    ).toBeInTheDocument();
   });
 
   it("compares the original and blocks approval until document edits are saved", async () => {

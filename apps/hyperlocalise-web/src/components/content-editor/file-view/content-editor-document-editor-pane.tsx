@@ -33,6 +33,11 @@ import {
 } from "@/components/content-editor/file-view/content-editor-document-frontmatter";
 import { FileViewPaneState } from "@/components/content-editor/file-view/content-editor-file-view-layout";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
+import {
+  ContentEditorPresenceBlocks,
+  type PresenceBlocksDocument,
+} from "@/components/content-editor/presence/content-editor-presence-blocks";
+import { useReportPresenceEdited } from "@/components/content-editor/presence/content-editor-presence-edited";
 import { ContentEditorAddToGlossary } from "@/components/content-editor/intelligence/content-editor-add-to-glossary";
 import { DocumentEditor } from "@/components/document-editor/document-editor";
 import {
@@ -139,6 +144,7 @@ export function ContentEditorDocumentEditorPane({
   selectionAi,
   assistant,
   onBlockClick,
+  presence,
 }: {
   /** Changes when a different document opens; the pane loads once per key. */
   documentKey: string;
@@ -157,6 +163,8 @@ export function ContentEditorDocumentEditorPane({
   assistant?: DocumentAssistantServices;
   /** Called with the block of the translated document the reader clicked. */
   onBlockClick?: (click: PreviewBlockClick) => void;
+  /** Marks where other people are. Only for a document written from its strings. */
+  presence?: PresenceBlocksDocument;
 }) {
   const intl = useIntl();
   const isMac = useIsMac();
@@ -306,6 +314,7 @@ export function ContentEditorDocumentEditorPane({
     },
   });
   saveNowRef.current = autosave.saveNow;
+  useReportPresenceEdited(editable && baseline !== null && fullText !== baseline);
 
   const handleInitialValue = useCallback(
     (normalized: string) => {
@@ -769,7 +778,7 @@ export function ContentEditorDocumentEditorPane({
               ref={targetDocumentRef}
               hidden={codeMode}
               inert={codeMode || undefined}
-              className={splitView ? "py-6" : undefined}
+              className={cn("relative", splitView && "py-6")}
             >
               {splitView ? (
                 <p className="mb-4 ps-14 text-xs font-medium tracking-wide text-muted-foreground">
@@ -800,6 +809,9 @@ export function ContentEditorDocumentEditorPane({
                 selectionAi={selectionAi}
                 flaggedBlocks={flaggedBlocks}
               />
+              {presence && editor && !editor.isDestroyed && !codeMode ? (
+                <ContentEditorPresenceBlocks document={presence} root={editor.view.dom} />
+              ) : null}
             </div>
           </Box>
         </div>

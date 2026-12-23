@@ -24,6 +24,11 @@ import {
   readPreviewBlockClick,
   type PreviewBlockClick,
 } from "@/components/content-editor/file-view/content-editor-preview-segment-link";
+import {
+  ContentEditorPresenceBlocks,
+  type PresenceBlocksDocument,
+} from "@/components/content-editor/presence/content-editor-presence-blocks";
+import { useReportPresenceEdited } from "@/components/content-editor/presence/content-editor-presence-edited";
 import { hubspotEmailPreviewSrcDoc } from "@/components/content-editor/file-view/content-editor-hubspot-email-preview";
 import {
   isFullHtmlDocument,
@@ -36,8 +41,8 @@ import {
 import { DocumentSaveStatus } from "@/components/document-editor/document-editor-save-status";
 import { documentEditorMessages as messages } from "@/components/document-editor/document-editor.messages";
 import { Button } from "@/components/ui/button";
-import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -85,6 +90,7 @@ export function ContentEditorHtmlEditorPane({
   saveActionsContainer,
   onReviewBlockedChange,
   onBlockClick,
+  presence,
 }: {
   documentKey: string;
   sourceSrc: string | null;
@@ -100,6 +106,8 @@ export function ContentEditorHtmlEditorPane({
   onReviewBlockedChange?: (blocked: boolean) => void;
   /** Called with the block of the translated document the reader clicked. */
   onBlockClick?: (click: PreviewBlockClick) => void;
+  /** Marks where other people are. Only for a document written from its strings. */
+  presence?: PresenceBlocksDocument;
 }) {
   const intl = useIntl();
   const isMac = useIsMac();
@@ -226,6 +234,7 @@ export function ContentEditorHtmlEditorPane({
     },
   });
   saveNowRef.current = autosave.saveNow;
+  useReportPresenceEdited(editable && baseline !== null && body !== baseline);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -343,6 +352,7 @@ export function ContentEditorHtmlEditorPane({
               onHtmlChange={setBody}
               onSaveShortcut={() => void autosave.saveNow()}
               onBlockClick={onBlockClick}
+              presence={presence}
               label={intl.formatMessage(contentEditorFileViewMessages.targetHeading, {
                 locale: targetLocale,
               })}
@@ -364,6 +374,7 @@ const HtmlPreviewFrame = forwardRef<
     onHtmlChange?: (html: string) => void;
     onSaveShortcut?: () => void;
     onBlockClick?: (click: PreviewBlockClick) => void;
+    presence?: PresenceBlocksDocument;
     /** Maps stored file bytes to display bytes (e.g. a preview-only canvas).
      * The stored value stays the source of truth; the frame compares display
      * strings so its own serialized output never triggers a reload. */
@@ -378,12 +389,15 @@ const HtmlPreviewFrame = forwardRef<
     onHtmlChange,
     onSaveShortcut,
     onBlockClick,
+    presence,
     toPreviewSrcDoc,
   },
   ref,
 ) {
   const displaySrcDoc = toPreviewSrcDoc?.(srcDoc) ?? srcDoc;
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  /** Another one after each load. */
+  const [frameBody, setFrameBody] = useState<HTMLElement | null>(null);
   const lastEmittedRef = useRef(displaySrcDoc);
   const paintSrcDocRef = useRef(displaySrcDoc);
   const loadedAsFullDocumentRef = useRef(loadedAsFullDocument);
@@ -449,6 +463,7 @@ const HtmlPreviewFrame = forwardRef<
     if (!doc) {
       return;
     }
+    setFrameBody(doc.body);
 
     const onClick = (event: MouseEvent) => {
       if (!editable && (event.target as Element | null)?.closest?.("a[href]")) {
@@ -507,21 +522,24 @@ const HtmlPreviewFrame = forwardRef<
       <p className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">
         {label}
       </p>
-      <iframe
-        ref={iframeRef}
-        title={label}
-        // Never `allow-scripts`: a translation's markup must not run. Same origin only lets
-        // this page read the document, to edit it and to find the row a click points to.
-        sandbox="allow-same-origin"
-        // Keep srcDoc stable while typing. Updating it remounts the document and drops the caret.
-        srcDoc={editable ? paintSrcDocRef.current : displaySrcDoc}
-        onLoad={handleLoad}
-        className={cn(
-          "min-h-[32rem] w-full flex-1 rounded-xl border border-border bg-white",
-          editable &&
-            "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-        )}
-      />
+      <Box position="relative" display="flex" flexDirection="column" flexSize="fill" minHeight="0">
+        <iframe
+          ref={iframeRef}
+          title={label}
+          // Never `allow-scripts`: a translation's markup must not run. Same origin only lets
+          // this page read the document, to edit it and to find the row a click points to.
+          sandbox="allow-same-origin"
+          // Keep srcDoc stable while typing. Updating it remounts the document and drops the caret.
+          srcDoc={editable ? paintSrcDocRef.current : displaySrcDoc}
+          onLoad={handleLoad}
+          className={cn(
+            "min-h-[32rem] w-full flex-1 rounded-xl border border-border bg-white",
+            editable &&
+              "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          )}
+        />
+        {presence ? <ContentEditorPresenceBlocks document={presence} root={frameBody} /> : null}
+      </Box>
     </section>
   );
 });

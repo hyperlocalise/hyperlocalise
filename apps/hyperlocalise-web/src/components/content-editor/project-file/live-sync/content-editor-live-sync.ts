@@ -35,7 +35,10 @@ import {
 } from "@/lib/harmonia/replica";
 import type { TranslationSaveQaReport } from "@/lib/qa/revision-qa-check";
 
-import { ContentEditorPresenceStore } from "../../presence/content-editor-presence-store";
+import {
+  ContentEditorPresenceStore,
+  presenceFileKey as liveFileKey,
+} from "../../presence/content-editor-presence-store";
 import type { ContentEditorQueueSync } from "../queue-sync/content-editor-queue-sync";
 import type { ContentEditorFormatCheck } from "../../shared/types";
 import type { ContentEditorQueueRow } from "../queue-sync/content-editor-row-mutation";
@@ -378,7 +381,10 @@ export class ContentEditorLiveSync {
     this.settleOpen();
   }
 
-  /** The person is in the input for this string: any one of them, when it saves to several. */
+  /**
+   * The person is in the input for this string: any one of them, when it saves to several. A whole
+   * document also gives its file's id, for when it has no strings.
+   */
   focusString(field: object, focus: StringFocus) {
     this.fields.delete(field);
     this.fields.set(field, focus);
@@ -399,7 +405,7 @@ export class ContentEditorLiveSync {
     if (focus && input) {
       for (const file of this.files.values()) {
         if (file.targetLocale !== focus.targetLocale) continue;
-        const keyId = focus.segmentIds.find((segmentId) => file.view?.keys.has(segmentId));
+        const keyId = focus.segmentIds.find((segmentId) => isInFile(file, segmentId));
         if (keyId === undefined) continue;
         this.isFocusSent = true;
         this.reads.setFocus({
@@ -1036,7 +1042,7 @@ export class ContentEditorLiveSync {
       const isDirty = [...view.keys.keys()].some((id) => this.drafts?.isDirty(id, targetLocale));
       const isFocused =
         this.focus?.targetLocale === targetLocale &&
-        this.focus.segmentIds.some((id) => view.keys.has(id));
+        this.focus.segmentIds.some((id) => isInFile(file, id));
       if (isDirty || isFocused || view.pending.length > 0) used.add(fileId);
     }
     return used;
@@ -1538,7 +1544,9 @@ export class ContentEditorLiveSync {
   }
 }
 
-const liveFileKey = (fileId: string, targetLocale: string) => `${fileId}\0${targetLocale}`;
+/** A string of the file, or the file itself, which is the one row of a file without strings. */
+const isInFile = (file: LiveFile, segmentId: string) =>
+  file.view !== undefined && (segmentId === file.fileId || file.view.keys.has(segmentId));
 const fileKey = (file: LiveFile) => liveFileKey(file.fileId, file.targetLocale);
 
 const withVersion = (target: Target, version: number): Target => ({

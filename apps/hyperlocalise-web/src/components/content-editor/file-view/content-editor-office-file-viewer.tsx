@@ -32,6 +32,7 @@ import {
   mountCatUniverHost,
   type ContentEditorUniverHostHandle,
 } from "@/components/content-editor/file-view/content-editor-univer-host";
+import { useReportPresenceEdited } from "@/components/content-editor/presence/content-editor-presence-edited";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
@@ -68,6 +69,8 @@ export function ContentEditorOfficeFileViewerPane({
   const [error, setError] = useState<string | null>(null);
   const [isMounting, setIsMounting] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isEdited, setIsEdited] = useState(false);
+  useReportPresenceEdited(isEdited);
   const [previewSnapshot, setPreviewSnapshot] = useState<ContentEditorOfficeSnapshot | null>(null);
   const readOnly = role === "source" || !canEdit;
   const loadSrc = src ?? (readOnly ? null : seedSrc);
@@ -87,7 +90,13 @@ export function ContentEditorOfficeFileViewerPane({
       if (!container) {
         return;
       }
-      const host = await mountCatUniverHost({ container, snapshot, readOnly, signal });
+      const host = await mountCatUniverHost({
+        container,
+        snapshot,
+        readOnly,
+        signal,
+        onEdit: readOnly ? undefined : () => setIsEdited(true),
+      });
       if (signal.aborted) {
         host.dispose();
         return;
@@ -97,6 +106,7 @@ export function ContentEditorOfficeFileViewerPane({
 
     async function run() {
       setPreviewSnapshot(null);
+      setIsEdited(false);
 
       if (isLoading) {
         setIsMounting(false);
