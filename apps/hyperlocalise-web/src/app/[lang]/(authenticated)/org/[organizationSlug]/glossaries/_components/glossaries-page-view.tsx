@@ -40,7 +40,6 @@ import { WorkspaceListHeader } from "@/components/workspace-list-header";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { Text } from "@/components/ui/typography";
 
@@ -562,12 +561,8 @@ export function GlossariesPageView({
             >
               <FormattedMessage {...glossariesPageViewMessages.cancel} />
             </Button>
-            <Button onClick={onSubmitCreateGlossary} disabled={isCreating}>
-              {isCreating ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <PlusIcon data-icon="inline-start" />
-              )}
+            <Button onClick={onSubmitCreateGlossary} pending={isCreating}>
+              <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
             </Button>
           </DialogFooter>

@@ -37,7 +37,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import {
   inspectTranslationFile,
@@ -489,12 +488,8 @@ export function ImportTranslationsDialog({
                 <FormattedMessage {...messages.cancel} />
               </Button>
               {blocked ? null : (
-                <Button type="button" disabled={isStarting} onClick={() => void startImports()}>
-                  {isStarting ? (
-                    <Spinner className="size-4" data-icon="inline-start" />
-                  ) : (
-                    <UploadSimpleIcon data-icon="inline-start" />
-                  )}
+                <Button type="button" pending={isStarting} onClick={() => void startImports()}>
+                  <UploadSimpleIcon data-icon="inline-start" />
                   <FormattedMessage
                     {...messages.importFiles}
                     values={{ count: new Set(rows.map((row) => row.fileKey)).size }}

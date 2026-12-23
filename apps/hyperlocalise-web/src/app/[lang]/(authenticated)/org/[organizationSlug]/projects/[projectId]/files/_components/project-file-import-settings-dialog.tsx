@@ -529,29 +529,22 @@ export function ProjectFileImportSettingsDialog({
           {settingsQuery.isError ? (
             <Button
               type="button"
-              disabled={settingsQuery.isFetching}
+              pending={settingsQuery.isFetching}
               onClick={() => {
                 void settingsQuery.refetch();
               }}
             >
-              {settingsQuery.isFetching ? (
-                <Spinner className="size-4" data-icon="inline-start" />
-              ) : (
-                <ArrowClockwiseIcon data-icon="inline-start" />
-              )}
+              <ArrowClockwiseIcon data-icon="inline-start" />
               <FormattedMessage {...messages.retry} />
             </Button>
           ) : (
             <Button
               type="button"
-              disabled={kind === null || settingsQuery.data == null || saveMutation.isPending}
+              pending={saveMutation.isPending}
+              disabled={kind === null || settingsQuery.data == null}
               onClick={() => saveMutation.mutate(settings)}
             >
-              {saveMutation.isPending ? (
-                <Spinner className="size-4" data-icon="inline-start" />
-              ) : (
-                <FloppyDiskIcon data-icon="inline-start" />
-              )}
+              <FloppyDiskIcon data-icon="inline-start" />
               <FormattedMessage {...messages.save} />
             </Button>
           )}

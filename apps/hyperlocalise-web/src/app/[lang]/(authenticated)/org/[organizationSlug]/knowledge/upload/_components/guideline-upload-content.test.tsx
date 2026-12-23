@@ -82,5 +82,6 @@ it("adds the guideline to the other projects when one fails, and can't save it t
   expect(mocks.toastWarning).toHaveBeenCalledWith(
     "Guideline saved and added to 2 of 3 projects. Project is archived. You can add the rest from the guideline.",
   );
-  expect(screen.getByRole("button", { name: /Upload guideline/ })).toHaveProperty("disabled", true);
+  const upload = screen.getByRole("button", { name: /Upload guideline/ });
+  expect(upload.getAttribute("aria-disabled")).toBe("true");
 });

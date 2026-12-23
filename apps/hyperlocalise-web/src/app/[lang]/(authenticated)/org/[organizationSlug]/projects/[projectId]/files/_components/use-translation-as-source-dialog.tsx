@@ -445,10 +445,10 @@ export function UseTranslationAsSourceDialog({
             type="button"
             className="min-w-0 shrink"
             aria-describedby={replacing ? noticeId : undefined}
+            pending={sendMutation.isPending}
             // Sent only on what the person sees now of the chosen project's file.
             disabled={
               destination === null ||
-              sendMutation.isPending ||
               !destinationFileQuery.isSuccess ||
               destinationFileQuery.isFetching
             }
@@ -461,11 +461,7 @@ export function UseTranslationAsSourceDialog({
               }
             }}
           >
-            {sendMutation.isPending ? (
-              <Spinner className="size-4" data-icon="inline-start" />
-            ) : (
-              <PaperPlaneRightIcon data-icon="inline-start" />
-            )}
+            <PaperPlaneRightIcon data-icon="inline-start" />
             <span className="min-w-0 truncate">
               {destination && replacing ? (
                 <FormattedMessage {...messages.replaceIn} values={{ project: destination.name }} />

@@ -27,7 +27,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
 
 import { dictionaryImportMessages as messages } from "./dictionary-import.messages";
@@ -283,8 +282,7 @@ function ImportForm({
         <Button type="button" variant="outline" disabled={submitting} onClick={onCancel}>
           <FormattedMessage {...messages.cancel} />
         </Button>
-        <Button type="submit" disabled={submitting || !file}>
-          {submitting ? <Spinner data-icon="inline-start" /> : null}
+        <Button type="submit" pending={submitting} disabled={!file}>
           <FormattedMessage {...messages.importWords} />
         </Button>
       </DialogFooter>

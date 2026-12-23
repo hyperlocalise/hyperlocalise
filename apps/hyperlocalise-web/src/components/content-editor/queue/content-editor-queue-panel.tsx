@@ -179,9 +179,8 @@ export function ContentEditorQueuePanel({
               size="sm"
               className="h-8 gap-1.5 text-xs"
               onClick={onLoadMoreQueue}
-              disabled={isFetchingPage}
+              pending={isFetchingPage}
             >
-              {isFetchingPage ? <Spinner className="size-3.5" /> : null}
               <FormattedMessage {...contentEditorQueuePanelMessages.loadMore} />
             </Button>
           ) : isFetchingPage ? (

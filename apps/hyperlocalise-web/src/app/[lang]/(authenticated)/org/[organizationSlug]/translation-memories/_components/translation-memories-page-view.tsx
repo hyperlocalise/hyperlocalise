@@ -35,7 +35,6 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { WorkspaceListHeader } from "@/components/workspace-list-header";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { TypographyP } from "@/components/ui/typography";
 
@@ -624,12 +623,8 @@ export function TranslationMemoriesPageView({
             >
               <FormattedMessage {...translationMemoriesPageViewMessages.cancel} />
             </Button>
-            <Button onClick={onSubmitCreateMemory} disabled={isCreating}>
-              {isCreating ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <PlusIcon data-icon="inline-start" />
-              )}
+            <Button onClick={onSubmitCreateMemory} pending={isCreating}>
+              <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...translationMemoriesPageViewMessages.createMemory} />
             </Button>
           </DialogFooter>

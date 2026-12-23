@@ -34,7 +34,6 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TypographyP } from "@/components/ui/typography";
 
@@ -476,12 +475,12 @@ const AddVariantDialog = observer(function AddVariantDialog({
             />
           </Field>
           <DialogFooter>
-            <Button type="submit" disabled={!uiStore.variantKey.trim() || addVariant.isPending}>
-              {addVariant.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <PlusIcon data-icon="inline-start" />
-              )}
+            <Button
+              type="submit"
+              pending={addVariant.isPending}
+              disabled={!uiStore.variantKey.trim()}
+            >
+              <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...messages.addVariant} />
             </Button>
           </DialogFooter>

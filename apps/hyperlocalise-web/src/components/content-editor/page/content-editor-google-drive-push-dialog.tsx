@@ -269,13 +269,10 @@ export function ContentEditorGoogleDrivePushDialog({
                 sourcePaths: selectedSourcePaths,
               });
             }}
-            disabled={!canConfirmPush || pending || filesQuery.isLoading}
+            pending={pending}
+            disabled={!canConfirmPush || filesQuery.isLoading}
           >
-            {pending ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <PaperPlaneRightIcon data-icon="inline-start" />
-            )}
+            <PaperPlaneRightIcon data-icon="inline-start" />
             <FormattedMessage
               {...messages.pushSelectedFiles}
               values={{ count: selectedSourcePaths.length }}

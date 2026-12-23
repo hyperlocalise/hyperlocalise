@@ -497,10 +497,11 @@ function DesignLink({
               size="icon-xs"
               aria-label={intl.formatMessage(messages.removeDesignUrl)}
               title={intl.formatMessage(messages.removeDesignUrl)}
+              pending={isPending}
               disabled={isSaving}
               onClick={() => void save(null)}
             >
-              {isPending ? <Spinner className="size-3" /> : <XIcon className="size-3" />}
+              <XIcon className="size-3" />
             </Button>
           </span>
         ) : null}

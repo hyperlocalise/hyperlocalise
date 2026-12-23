@@ -114,8 +114,9 @@ export const SavingBinding: StoryObj<typeof ProjectCaptureBindingsDialog> = {
     const dialog = within(document.body);
     const binds = await dialog.findAllByRole("button", { name: "Bind" });
     await expect(binds.length).toBeGreaterThan(0);
+    // The busy one keeps focus, so it is marked with aria-disabled only.
     for (const button of binds) {
-      await expect(button).toBeDisabled();
+      await expect(button.matches(":disabled, [aria-disabled=true]")).toBe(true);
     }
     await expect(dialog.getByRole("button", { name: "Remove" })).toBeDisabled();
   },

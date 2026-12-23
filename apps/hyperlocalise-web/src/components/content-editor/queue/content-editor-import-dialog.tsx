@@ -31,7 +31,6 @@ import {
   TranslationImportProtectionOptions,
 } from "@/components/translation-import/translation-import-protection-options";
 import { TranslationImportStatusToggle } from "@/components/translation-import/translation-import-status-toggle";
-import { Spinner } from "@/components/ui/spinner";
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import { catBilingualImportAccept } from "@/lib/projects/content-editor/content-editor-filtered-export";
 import {
@@ -135,7 +134,8 @@ export function ContentEditorImportDialog({
           </Button>
           <Button
             type="button"
-            disabled={isImporting || !selectedFile}
+            pending={isImporting}
+            disabled={!selectedFile}
             onClick={() => {
               if (!selectedFile) {
                 return;
@@ -221,11 +221,7 @@ export function ContentEditorImportDialog({
                 });
             }}
           >
-            {isImporting ? (
-              <Spinner className="size-3.5 text-primary-foreground" data-icon="inline-start" />
-            ) : (
-              <UploadSimpleIcon data-icon="inline-start" />
-            )}
+            <UploadSimpleIcon data-icon="inline-start" />
             <FormattedMessage {...messages.import} />
           </Button>
         </DialogFooter>

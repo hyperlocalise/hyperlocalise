@@ -1707,12 +1707,8 @@ export function CreateJobDialog({
             >
               <FormattedMessage {...createJobDialogMessages.cancel} />
             </Button>
-            <Button type="submit" disabled={!canSubmit}>
-              {createJob.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <PlusIcon data-icon="inline-start" />
-              )}
+            <Button type="submit" pending={createJob.isPending} disabled={!canSubmit}>
+              <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...createJobDialogMessages.submit} />
             </Button>
           </DialogFooter>

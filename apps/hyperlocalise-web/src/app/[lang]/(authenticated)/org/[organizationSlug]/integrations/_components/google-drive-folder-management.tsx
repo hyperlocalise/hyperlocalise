@@ -30,7 +30,6 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Label } from "@/components/ui/label";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -199,10 +198,10 @@ export function GoogleDriveFolderManagement({
             type="button"
             variant="secondary"
             size="sm"
-            disabled={disabled || isAdding || selectedFolders.length === 0}
+            pending={isAdding}
+            disabled={disabled || selectedFolders.length === 0}
             onClick={() => void addFolders(selectedFolders)}
           >
-            {isAdding ? <Spinner data-icon="inline-start" /> : null}
             <FormattedMessage {...googleDriveFolderManagementMessages.addFolders} />
           </Button>
           {addRun.progress && addRun.progress.total > 1 ? (

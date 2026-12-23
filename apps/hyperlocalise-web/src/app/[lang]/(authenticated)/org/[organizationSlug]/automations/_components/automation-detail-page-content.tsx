@@ -664,34 +664,23 @@ export function AutomationDetailPageContent({
           <Button
             variant="outline"
             onClick={requestRun}
-            disabled={
-              runMutation.isPending ||
-              sourceFileRunMutation.isPending ||
-              writeInFlight ||
-              automation.status !== "active"
-            }
+            pending={runMutation.isPending || sourceFileRunMutation.isPending}
+            disabled={writeInFlight || automation.status !== "active"}
           >
-            {runMutation.isPending || sourceFileRunMutation.isPending ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <PlayIcon data-icon="inline-start" />
-            )}
+            <PlayIcon data-icon="inline-start" />
             <FormattedMessage {...automationDetailPageContentMessages.runNow} />
           </Button>
         </ShortcutHintAnchor>
       ) : null}
       <ShortcutHintAnchor shortcut="save">
-        <Button onClick={requestSave} disabled={writeInFlight || !hasChanges}>
-          {saveInFlight ? (
-            <Spinner data-icon="inline-start" />
-          ) : (
-            <FloppyDiskIcon data-icon="inline-start" />
-          )}
-          {saveInFlight ? (
-            <FormattedMessage {...automationDetailPageContentMessages.saving} />
-          ) : (
-            <FormattedMessage {...automationDetailPageContentMessages.saveChanges} />
-          )}
+        <Button
+          onClick={requestSave}
+          pending={saveInFlight}
+          pendingLabel={<FormattedMessage {...automationDetailPageContentMessages.saving} />}
+          disabled={writeInFlight || !hasChanges}
+        >
+          <FloppyDiskIcon data-icon="inline-start" />
+          <FormattedMessage {...automationDetailPageContentMessages.saveChanges} />
         </Button>
       </ShortcutHintAnchor>
       <DropdownMenu>
@@ -876,23 +865,19 @@ export function AutomationDetailPageContent({
                         variant="ghost"
                         size="sm"
                         width="full"
-                        disabled={sourceFilesQuery.isFetchingNextPage}
+                        pending={sourceFilesQuery.isFetchingNextPage}
+                        pendingLabel={
+                          <FormattedMessage
+                            {...automationDetailPageContentMessages.loadingMoreSourceFiles}
+                          />
+                        }
                         onClick={() => {
                           void sourceFilesQuery.fetchNextPage();
                         }}
                       >
-                        {sourceFilesQuery.isFetchingNextPage ? (
-                          <>
-                            <Spinner data-icon="inline-start" />
-                            <FormattedMessage
-                              {...automationDetailPageContentMessages.loadingMoreSourceFiles}
-                            />
-                          </>
-                        ) : (
-                          <FormattedMessage
-                            {...automationDetailPageContentMessages.loadMoreSourceFiles}
-                          />
-                        )}
+                        <FormattedMessage
+                          {...automationDetailPageContentMessages.loadMoreSourceFiles}
+                        />
                       </Button>
                     </Box>
                   ) : null}
@@ -911,13 +896,10 @@ export function AutomationDetailPageContent({
               </Button>
               <Button
                 onClick={() => sourceFileRunMutation.mutate(selectedSourcePaths)}
-                disabled={selectedSourcePaths.length === 0 || sourceFileRunMutation.isPending}
+                pending={sourceFileRunMutation.isPending}
+                disabled={selectedSourcePaths.length === 0}
               >
-                {sourceFileRunMutation.isPending ? (
-                  <Spinner data-icon="inline-start" />
-                ) : (
-                  <PlayIcon data-icon="inline-start" />
-                )}
+                <PlayIcon data-icon="inline-start" />
                 <FormattedMessage
                   {...automationDetailPageContentMessages.runSelectedSourceFiles}
                   values={{ count: selectedSourcePaths.length }}

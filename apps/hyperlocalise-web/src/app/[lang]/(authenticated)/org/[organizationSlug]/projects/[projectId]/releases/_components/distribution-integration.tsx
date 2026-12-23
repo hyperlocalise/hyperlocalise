@@ -35,7 +35,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { DEFAULT_OTA_PUBLIC_BASE_URL } from "@/lib/ota/default-base-url";
@@ -548,11 +547,11 @@ function AccessTest({
         type="button"
         size="sm"
         variant="outline"
-        disabled={test.isPending}
+        pending={test.isPending}
+        pendingLabel={<FormattedMessage {...messages.testing} />}
         onClick={() => test.mutate()}
       >
-        {test.isPending ? <Spinner data-icon="inline-start" /> : null}
-        <FormattedMessage {...(test.isPending ? messages.testing : messages.testAccess)} />
+        <FormattedMessage {...messages.testAccess} />
       </Button>
       <Box role="status" width="full">
         {test.isError ? (

@@ -50,7 +50,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { IssueColumnIcon } from "@/components/issue-column-icon/issue-column-icon";
 import { IssueColumnIconPicker } from "@/components/issue-column-icon/issue-column-icon-picker";
 import { TypographyP } from "@/components/ui/typography";
@@ -557,17 +556,13 @@ export function ProjectIssueColumnsSettings({
               <Input id="issue-column-options" name="options" />
             </Field>
             <DialogFooter>
-              <Button type="submit" disabled={createColumn.isPending}>
-                {createColumn.isPending ? (
-                  <Spinner data-icon="inline-start" />
-                ) : (
-                  <PlusIcon data-icon="inline-start" />
-                )}
-                {createColumn.isPending ? (
-                  <FormattedMessage {...messages.creating} />
-                ) : (
-                  <FormattedMessage {...messages.create} />
-                )}
+              <Button
+                type="submit"
+                pending={createColumn.isPending}
+                pendingLabel={<FormattedMessage {...messages.creating} />}
+              >
+                <PlusIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.create} />
               </Button>
             </DialogFooter>
           </form>
@@ -614,17 +609,13 @@ export function ProjectIssueColumnsSettings({
               />
             </Field>
             <DialogFooter>
-              <Button type="submit" disabled={patchColumn.isPending}>
-                {patchColumn.isPending ? (
-                  <Spinner data-icon="inline-start" />
-                ) : (
-                  <FloppyDiskIcon data-icon="inline-start" />
-                )}
-                {patchColumn.isPending ? (
-                  <FormattedMessage {...messages.saving} />
-                ) : (
-                  <FormattedMessage {...messages.save} />
-                )}
+              <Button
+                type="submit"
+                pending={patchColumn.isPending}
+                pendingLabel={<FormattedMessage {...messages.saving} />}
+              >
+                <FloppyDiskIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.save} />
               </Button>
             </DialogFooter>
           </form>
@@ -677,17 +668,13 @@ export function ProjectIssueColumnsSettings({
               />
             </Field>
             <DialogFooter>
-              <Button type="submit" disabled={patchColumn.isPending}>
-                {patchColumn.isPending ? (
-                  <Spinner data-icon="inline-start" />
-                ) : (
-                  <FloppyDiskIcon data-icon="inline-start" />
-                )}
-                {patchColumn.isPending ? (
-                  <FormattedMessage {...messages.saving} />
-                ) : (
-                  <FormattedMessage {...messages.save} />
-                )}
+              <Button
+                type="submit"
+                pending={patchColumn.isPending}
+                pendingLabel={<FormattedMessage {...messages.saving} />}
+              >
+                <FloppyDiskIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.save} />
               </Button>
             </DialogFooter>
           </form>

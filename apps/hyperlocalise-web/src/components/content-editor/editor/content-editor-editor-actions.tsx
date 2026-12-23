@@ -14,7 +14,6 @@ import { FloppyDiskIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 
@@ -54,9 +53,9 @@ export function ContentEditorEditorActions({
           variant="default"
           className="min-h-11 flex-1 sm:flex-none lg:min-h-0"
           onClick={onApprove}
+          pending={isApproving}
           disabled={!canTriggerApprove}
         >
-          {isApproving ? <Spinner className="size-4 text-primary-foreground" /> : null}
           {primaryActionLabel}
           <ContentEditorEditorShortcutKbd
             shortcut="approve"
@@ -72,9 +71,10 @@ export function ContentEditorEditorActions({
           variant="outline"
           className="min-h-11 flex-1 sm:flex-none lg:min-h-0"
           onClick={onSaveDraft}
+          pending={isSavingDraft}
           disabled={!canTriggerSaveDraft}
         >
-          {isSavingDraft ? <Spinner className="size-4" /> : <FloppyDiskIcon className="size-4" />}
+          <FloppyDiskIcon className="size-4" data-icon="inline-start" />
           <FormattedMessage {...contentEditorEditorPanelMessages.saveAsDraft} />
           <ContentEditorShortcutHint shortcut="saveDraft" />
         </Button>

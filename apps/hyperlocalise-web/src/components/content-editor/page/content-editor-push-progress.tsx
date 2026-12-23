@@ -16,7 +16,6 @@ import { ArrowClockwiseIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorPushProgressMessages as messages } from "./content-editor-push-progress.messages";
@@ -154,16 +153,13 @@ export function ContentEditorPushRefreshButton({
       variant="ghost"
       size="icon-xs"
       className="ms-auto"
-      disabled={disabled || fetching}
+      pending={fetching}
+      disabled={disabled}
       onClick={onRefresh}
       aria-label={label}
       title={label}
     >
-      {fetching ? (
-        <Spinner className="size-3" />
-      ) : (
-        <ArrowClockwiseIcon className="size-3.5" aria-hidden />
-      )}
+      <ArrowClockwiseIcon className="size-3.5" aria-hidden />
     </Button>
   );
 }

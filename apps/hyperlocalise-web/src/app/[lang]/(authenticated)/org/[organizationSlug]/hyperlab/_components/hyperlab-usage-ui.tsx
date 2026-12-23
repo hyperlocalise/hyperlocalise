@@ -33,7 +33,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
-import { Spinner } from "@/components/ui/spinner";
 import { Text, TypographyP } from "@/components/ui/typography";
 
 import {
@@ -299,17 +298,11 @@ export function DeleteSharedItem({
               <Button
                 type="button"
                 variant="destructive"
-                disabled={deleteMutation.isPending}
+                pending={deleteMutation.isPending}
+                pendingLabel={<FormattedMessage {...messages.deleting} />}
                 onClick={() => deleteMutation.mutate()}
               >
-                {deleteMutation.isPending ? (
-                  <>
-                    <Spinner data-icon="inline-start" />
-                    <FormattedMessage {...messages.deleting} />
-                  </>
-                ) : (
-                  buttonLabel
-                )}
+                {buttonLabel}
               </Button>
             )}
           </AlertDialogFooter>

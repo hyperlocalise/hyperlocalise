@@ -22,7 +22,6 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
-import { Spinner } from "@/components/ui/spinner";
 import { useDomainResearchCatalog } from "./domain-research-context";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -124,12 +123,13 @@ export const DomainRanksView = observer(function DomainRanksView({
           <Button
             size="sm"
             variant="outline"
-            disabled={ui.ranksRefreshPending || ranks.length === 0}
+            pending={ui.ranksRefreshPending}
+            disabled={ranks.length === 0}
             onClick={() => {
               void refreshRanks();
             }}
           >
-            {ui.ranksRefreshPending ? <Spinner className="size-3.5" /> : <ArrowClockwiseIcon />}
+            <ArrowClockwiseIcon data-icon="inline-start" />
             <FormattedMessage {...messages.refreshCta} />
           </Button>
         ) : null}

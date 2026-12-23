@@ -26,7 +26,6 @@ import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { OperationProgress } from "@/components/ui/operation-progress";
-import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
   TableBody,
@@ -227,10 +226,10 @@ export function GlossaryImportReview({
               <Button
                 type="button"
                 variant={isReplace(run) ? "destructive" : "default"}
-                disabled={busy || conceptCount === 0 || preview.replaceBlocked}
+                pending={busy}
+                disabled={conceptCount === 0 || preview.replaceBlocked}
                 onClick={() => commit.mutate()}
               >
-                {busy ? <Spinner data-icon="inline-start" /> : null}
                 <FormattedMessage {...messages.importConcepts} values={{ count: conceptCount }} />
               </Button>
             )}

@@ -1127,15 +1127,21 @@ describe("ContentEditorSideBySideRow", () => {
     expect(screen.getByRole("button", { name: /Approve/i })).toBeEnabled();
   });
 
-  it.each([
-    { isApproving: true },
-    { isSavingDraft: true },
-    { isTargetLoading: true },
-    { isImageBusy: true },
-  ] as const)("disables approve during busy state %j", (busyState) => {
-    renderRow(busyState);
+  it.each([{ isSavingDraft: true }, { isTargetLoading: true }, { isImageBusy: true }] as const)(
+    "disables approve during busy state %j",
+    (busyState) => {
+      renderRow(busyState);
 
-    expect(screen.getByRole("button", { name: /Approve/i })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /Approve/i })).toBeDisabled();
+    },
+  );
+
+  it("marks approve busy while approving", () => {
+    renderRow({ isApproving: true });
+
+    const approve = screen.getByRole("button", { name: /Approve/i });
+    expect(approve).toHaveAttribute("aria-busy", "true");
+    expect(approve).toHaveAttribute("aria-disabled", "true");
   });
 
   it("locks the focused row from the target toolbar", async () => {

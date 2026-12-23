@@ -23,7 +23,6 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from "@/components/ui/empty";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { readApiResponseError } from "@/lib/api-error";
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
@@ -509,21 +508,13 @@ export function ContentEditorVideoWorkspace(props: {
               ) : null}
               {props.onRegenerate ? (
                 <Button
+                  pending={generating || props.isBusy}
+                  pendingLabel={intl.formatMessage(messages.generating)}
                   disabled={!editable || !props.sourceSrc || props.isLoading || tooLong}
                   onClick={() => void generate()}
                 >
-                  {generating || props.isBusy ? (
-                    <Spinner />
-                  ) : (
-                    <UnicornIcon data-icon="inline-start" aria-hidden />
-                  )}
-                  {intl.formatMessage(
-                    generating || props.isBusy
-                      ? messages.generating
-                      : props.targetSrc
-                        ? messages.regenerate
-                        : messages.generate,
-                  )}
+                  <UnicornIcon data-icon="inline-start" aria-hidden />
+                  {intl.formatMessage(props.targetSrc ? messages.regenerate : messages.generate)}
                 </Button>
               ) : null}
               <p className="text-pretty text-xs leading-relaxed text-muted-foreground">

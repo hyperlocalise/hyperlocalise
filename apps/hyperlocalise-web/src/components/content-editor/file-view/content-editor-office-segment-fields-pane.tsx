@@ -22,7 +22,6 @@ import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segme
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/primitives/cn";
 
@@ -133,10 +132,10 @@ export function ContentEditorOfficeSegmentFieldsPane({
           <Button
             type="button"
             size="xs"
-            disabled={dirtyIds.length === 0 || isSaving}
+            pending={isSaving}
+            disabled={dirtyIds.length === 0}
             onClick={saveDrafts}
           >
-            {isSaving ? <Spinner className="size-3 text-primary-foreground" /> : null}
             <FormattedMessage {...m.officeSaveDrafts} values={{ count: dirtyIds.length }} />
           </Button>
         ) : null}

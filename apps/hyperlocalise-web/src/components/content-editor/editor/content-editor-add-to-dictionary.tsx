@@ -22,7 +22,6 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Spinner } from "@/components/ui/spinner";
 
 import { contentEditorAddToDictionaryMessages as messages } from "./content-editor-add-to-dictionary.messages";
 
@@ -115,10 +114,10 @@ export function ContentEditorAddToDictionary({ word }: { word: string }) {
           <Button
             type="button"
             size="sm"
-            disabled={dictionary.isAdding || !selectedId}
+            pending={dictionary.isAdding}
+            disabled={!selectedId}
             onClick={() => void add()}
           >
-            {dictionary.isAdding ? <Spinner data-icon="inline-start" /> : null}
             <FormattedMessage {...messages.add} />
           </Button>
         </div>

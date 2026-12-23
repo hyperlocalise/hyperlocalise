@@ -27,7 +27,6 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
@@ -314,15 +313,12 @@ export function ProjectIssueTemplatesPanel({
         <Button
           type="button"
           size="sm"
-          disabled={configQuery.isLoading || saveMutation.isPending || !isDirty}
+          pending={saveMutation.isPending}
+          pendingLabel={<FormattedMessage {...messages.saving} />}
+          disabled={configQuery.isLoading || !isDirty}
           onClick={() => saveMutation.mutate()}
         >
-          {saveMutation.isPending ? <Spinner className="size-4" /> : null}
-          {saveMutation.isPending ? (
-            <FormattedMessage {...messages.saving} />
-          ) : (
-            <FormattedMessage {...messages.saveButton} />
-          )}
+          <FormattedMessage {...messages.saveButton} />
         </Button>
       </Box>
     </Box>
