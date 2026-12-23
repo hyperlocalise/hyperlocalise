@@ -10,10 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import Image from "next/image";
-import type { LlmProvider } from "@/lib/database/types";
 import { cn } from "@/lib/primitives/cn";
-import type { MachineTranslationProvider } from "@/lib/providers/shared/model-preferences";
 
 const LOGOS = {
   openai: "openai-old-logo.webp",
@@ -22,12 +19,16 @@ const LOGOS = {
   groq: "groq.webp",
   mistral: "mistral.jpg",
   lara: "lara-logo.svg",
-} satisfies Record<LlmProvider | MachineTranslationProvider, string>;
+};
+
+/** A company whose models or translation engine can be chosen. */
+export type ModelProvider = keyof typeof LOGOS;
+
 export function ProviderLogo({
   provider,
   large = false,
 }: {
-  provider: LlmProvider | MachineTranslationProvider;
+  provider: ModelProvider;
   large?: boolean;
 }) {
   return (
@@ -38,12 +39,13 @@ export function ProviderLogo({
         provider === "openai" && "dark:bg-white",
       )}
     >
-      <Image
+      <img
         alt=""
         src={"/images/" + LOGOS[provider]}
         width={48}
         height={48}
-        unoptimized
+        loading="lazy"
+        decoding="async"
         className={cn(
           "size-full object-contain",
           // Match the visible marks despite the padding in each brand asset.

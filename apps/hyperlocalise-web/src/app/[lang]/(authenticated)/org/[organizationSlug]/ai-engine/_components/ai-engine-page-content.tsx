@@ -29,9 +29,14 @@ import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SettingsItem } from "@/components/settings/settings-item";
 import { SettingsSection } from "@/components/settings/settings-section";
-import { ModelPicker, useModelSettings } from "@/components/model-picker/model-picker";
-import { ProviderDialog, visibleProviders } from "@/components/model-picker/provider-dialog";
-import { ProviderLogo } from "@/components/model-picker/provider-logo";
+import { useModelSettings } from "@/components/model-picker/use-model-settings";
+import { WorkspaceModelPicker } from "@/components/model-picker/workspace-model-picker";
+import {
+  visibleProviders,
+  WorkspaceProviderDialog,
+} from "@/components/model-picker/workspace-provider-dialog";
+import { providerDialogMessages } from "@/packages/choosing-models/provider-dialog.messages";
+import { ProviderLogo } from "@/packages/choosing-models/provider-logo";
 import { modelMessages as m } from "@/components/model-picker/model-picker.messages";
 import { apiClient } from "@/lib/api-client-instance";
 import type { LlmProvider } from "@/lib/database/types";
@@ -106,7 +111,7 @@ export function AiEnginePageContent({
         <LoadError title={t(m.loadFailed)} onRetry={() => void query.refetch()} />
       ) : (
         <>
-          <SettingsSection title={t(m.preferences)}>
+          <SettingsSection title={t(providerDialogMessages.preferences)}>
             {capabilities.map((capability) => (
               <SettingsItem
                 key={capability}
@@ -119,7 +124,7 @@ export function AiEnginePageContent({
                 }
                 className="max-sm:flex-col max-sm:items-stretch max-sm:gap-3"
               >
-                <ModelPicker
+                <WorkspaceModelPicker
                   organizationSlug={organizationSlug}
                   settings={settings}
                   machineTranslation={capability === "translation"}
@@ -138,7 +143,10 @@ export function AiEnginePageContent({
               </SettingsItem>
             ))}
           </SettingsSection>
-          <SettingsSection title={t(m.providers)} description={t(m.providersHint)}>
+          <SettingsSection
+            title={t(m.providers)}
+            description={t(providerDialogMessages.providersHint)}
+          >
             <div className="divide-y overflow-hidden rounded-xl border bg-card">
               {providers.map((p) => {
                 const connection = settings.connections.find((k) => k.provider === p);
@@ -182,9 +190,14 @@ export function AiEnginePageContent({
                       <Button
                         variant="outline"
                         className="min-w-24"
-                        aria-label={t(connection ? m.manageTitle : m.connectTitle, {
-                          provider: name,
-                        })}
+                        aria-label={t(
+                          connection
+                            ? providerDialogMessages.manageTitle
+                            : providerDialogMessages.connectTitle,
+                          {
+                            provider: name,
+                          },
+                        )}
                         onClick={() => setProvider(p)}
                       >
                         {t(connection ? m.manage : m.connect)}
@@ -224,7 +237,7 @@ export function AiEnginePageContent({
               ))}
           </Box>
           {provider && (
-            <ProviderDialog
+            <WorkspaceProviderDialog
               initialProvider={provider}
               organizationSlug={organizationSlug}
               settings={settings}

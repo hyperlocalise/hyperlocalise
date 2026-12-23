@@ -12,106 +12,111 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useState, useId } from "react";
+import { useId, useState } from "react";
 import { useIntl } from "react-intl";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { apiClient } from "@/lib/api-client-instance";
-import type { LlmProvider } from "@/lib/database/types";
-import {
-  defaultModelByProvider,
-  llmProviderContentEditoralog as catalog,
-} from "@/lib/providers/shared/catalog";
-import { capabilities } from "@/lib/providers/shared/model-preferences";
-import { formatModelName } from "@/lib/models/format-model-name";
+
 import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/layout/box";
-import { Rows } from "@/components/ui/layout/rows";
-import { PasswordInput } from "@/components/ui/password-input";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
   DialogContent,
-  DialogTitle,
   DialogDescription,
-  DialogHeader,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
-import { ProviderLogo } from "./provider-logo";
-import { modelMessages as m } from "./model-picker.messages";
-import type { ModelSettings } from "./model-picker";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { PasswordInput } from "@/components/ui/password-input";
 
-export const visibleProviders = ["openai", "anthropic", "gemini"] as const;
-export function ProviderDialog({
-  organizationSlug,
-  settings,
+import { providerDialogMessages as m } from "./provider-dialog.messages";
+import { ProviderLogo, type ModelProvider } from "./provider-logo";
+
+export type ConnectableProvider<Id extends ModelProvider = ModelProvider> = {
+  id: Id;
+  name: string;
+  /** The model a new key is checked with. */
+  checkedWith: string;
+  /** Set once a key is saved. `keyHint` is its last few characters. */
+  connection?: { keyHint?: string };
+  /** The tasks that run on this key. It can't be disconnected while there are any. */
+  usedBy: string[];
+};
+
+/** Connects a provider's API key, replaces it or disconnects it. */
+export function ProviderDialog<Id extends ModelProvider>({
+  providers,
   initialProvider,
+  onSave,
+  onRemove,
   onClose,
 }: {
-  organizationSlug: string;
-  settings: ModelSettings;
-  initialProvider?: LlmProvider;
-  onClose: (choose?: boolean) => void;
+  providers: ConnectableProvider<Id>[];
+  /** Opens on this provider. Without it, the dialog asks which one first. */
+  initialProvider?: Id;
+  /** Checks and saves the key. Rejects when the key doesn't work. */
+  onSave: (provider: Id, apiKey: string) => Promise<unknown>;
+  onRemove: (provider: Id) => Promise<unknown>;
+  /** `chooseModel` is true when the person wants to pick a model next. */
+  onClose: (chooseModel?: boolean) => void;
 }) {
   const { formatMessage: t, formatList } = useIntl();
-  const [provider, setProvider] = useState(initialProvider);
+  const [providerId, setProviderId] = useState(initialProvider);
   const [key, setKey] = useState("");
   const [replace, setReplace] = useState(false);
   const [confirm, setConfirm] = useState(false);
+  const [status, setStatus] = useState<"idle" | "busy" | "failed" | "saved">("idle");
   const id = useId();
-  const client = useQueryClient();
-  const connection = settings.connections.find((k) => k.provider === provider);
-  const usage = capabilities.filter(
-    (c) =>
-      settings.preferences[c].source === "byok" && settings.preferences[c].provider === provider,
-  );
-  const mutation = useMutation({
-    mutationFn: async (action: "save" | "remove") => {
-      if (!provider) throw new Error("missing_provider");
-      const route = apiClient.api.orgs[":organizationSlug"]["provider-credential"];
-      const param = { organizationSlug };
-      const response =
-        action === "save"
-          ? await route.$put({
-              param,
-              json: {
-                provider,
-                apiKey: key.trim(),
-                defaultModel: defaultModelByProvider[provider],
-              },
-            })
-          : await route.$delete({ param, query: { provider } });
-      if (!response.ok) throw new Error("provider_update_failed");
-      return action;
-    },
-    onSuccess: async (action) => {
-      setKey("");
-      await client.invalidateQueries({ queryKey: ["provider-credential", organizationSlug] });
-      if (action === "remove") onClose();
-    },
-  });
-  const saving = mutation.isPending;
-  const saved = mutation.data === "save";
-  const manage = !!connection && !replace && !saved;
-  const name = provider ? catalog[provider].label : "";
+  const provider = providers.find((item) => item.id === providerId);
+  const busy = status === "busy";
+  const failed = status === "failed";
+  const saved = status === "saved";
+  const manage = !!provider?.connection && !replace && !saved;
+  const name = provider?.name ?? "";
   const close = () => {
-    if (!saving) onClose();
+    if (!busy) onClose();
+  };
+  const save = async () => {
+    if (!provider || !key.trim() || busy) return;
+    setStatus("busy");
+    try {
+      await onSave(provider.id, key.trim());
+    } catch {
+      setStatus("failed");
+      return;
+    }
+    setKey("");
+    setStatus("saved");
+  };
+  const remove = async () => {
+    if (!provider || busy) return;
+    setStatus("busy");
+    try {
+      await onRemove(provider.id);
+    } catch {
+      setStatus("failed");
+      return;
+    }
+    onClose();
   };
   if (confirm)
     return (
       <ConfirmDialog
         open
         onOpenChange={(open) => {
-          if (!open) setConfirm(false);
+          if (open || busy) return;
+          setConfirm(false);
+          setStatus("idle");
         }}
         title={t(m.removeTitle, { provider: name })}
         description={t(m.removeInfo)}
         cancelLabel={t(m.cancel)}
         confirmLabel={t(m.remove)}
         destructive
-        pending={saving}
-        error={mutation.isError ? t(m.deleteFailed) : null}
-        onConfirm={() => mutation.mutate("remove")}
+        pending={busy}
+        error={failed ? t(m.deleteFailed) : null}
+        onConfirm={() => void remove()}
       />
     );
   return (
@@ -123,7 +128,7 @@ export function ProviderDialog({
     >
       <DialogContent size="lg">
         <DialogHeader>
-          <DialogTitle icon={provider ? <ProviderLogo provider={provider} large /> : undefined}>
+          <DialogTitle icon={provider ? <ProviderLogo provider={provider.id} large /> : undefined}>
             {provider
               ? t(
                   saved
@@ -142,17 +147,22 @@ export function ProviderDialog({
               ? t(m.providersHint)
               : saved
                 ? t(m.success)
-                : manage && usage.length
-                  ? t(m.blocked, { tasks: formatList(usage.map((c) => t(m[c]))) })
+                : manage && provider.usedBy.length
+                  ? t(m.blocked, { tasks: formatList(provider.usedBy) })
                   : t(m.keyInfo, { provider: name })}
           </DialogDescription>
         </DialogHeader>
         {!provider ? (
           <Rows spacing="0.5u">
-            {visibleProviders.map((p) => (
-              <Button key={p} variant="ghost" align="start" onClick={() => setProvider(p)}>
-                <ProviderLogo provider={p} />
-                {catalog[p].label}
+            {providers.map((item) => (
+              <Button
+                key={item.id}
+                variant="ghost"
+                align="start"
+                onClick={() => setProviderId(item.id)}
+              >
+                <ProviderLogo provider={item.id} />
+                {item.name}
               </Button>
             ))}
           </Rows>
@@ -166,7 +176,7 @@ export function ProviderDialog({
               paddingY="1u"
               textSize="small"
             >
-              {connection?.maskedApiKeySuffix}
+              {provider.connection?.keyHint}
             </Box>
             <DialogFooter>
               {saved ? (
@@ -178,7 +188,7 @@ export function ProviderDialog({
                 </>
               ) : (
                 <>
-                  {!usage.length && (
+                  {!provider.usedBy.length && (
                     <Button variant="destructive" onClick={() => setConfirm(true)}>
                       {t(m.remove)}
                     </Button>
@@ -186,7 +196,7 @@ export function ProviderDialog({
                   <Button variant="outline" onClick={() => setReplace(true)}>
                     {t(m.replace)}
                   </Button>
-                  {usage.length > 0 && (
+                  {provider.usedBy.length > 0 && (
                     <Button onClick={() => onClose(true)}>{t(m.preferences)}</Button>
                   )}
                 </>
@@ -199,7 +209,7 @@ export function ProviderDialog({
             onSubmit={(event) => {
               event.preventDefault();
               event.stopPropagation();
-              if (key.trim() && !saving) mutation.mutate("save");
+              void save();
             }}
           >
             <Field>
@@ -209,32 +219,30 @@ export function ProviderDialog({
                 autoComplete="off"
                 size="lg"
                 value={key}
-                disabled={saving}
+                disabled={busy}
                 onChange={(e) => {
                   setKey(e.target.value);
-                  if (mutation.isError) mutation.reset();
+                  if (failed) setStatus("idle");
                 }}
                 placeholder={t(m.placeholder, { provider: name })}
                 showLabel={t(m.showKey)}
                 hideLabel={t(m.hideKey)}
               />
-              {mutation.isError ? (
+              {failed ? (
                 <FieldError>{t(m.keyError)}</FieldError>
               ) : (
                 <FieldDescription>
-                  {t(m.validationHint, {
-                    model: formatModelName(defaultModelByProvider[provider]),
-                  })}
+                  {t(m.validationHint, { model: provider.checkedWith })}
                 </FieldDescription>
               )}
             </Field>
             <DialogFooter>
-              <Button type="button" variant="outline" disabled={saving} onClick={close}>
+              <Button type="button" variant="outline" disabled={busy} onClick={close}>
                 {t(m.cancel)}
               </Button>
               <Button
                 type="submit"
-                pending={saving}
+                pending={busy}
                 pendingLabel={t(m.validating)}
                 disabled={!key.trim()}
               >
