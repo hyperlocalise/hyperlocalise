@@ -1190,7 +1190,9 @@ describe("GoSvcClient", () => {
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(Response.json({ files: [] }))
       .mockResolvedValueOnce(Response.json({ comments: [] }))
-      .mockResolvedValueOnce(Response.json({ members: [] }));
+      .mockResolvedValueOnce(Response.json({ members: [] }))
+      .mockResolvedValueOnce(Response.json({ projects: [] }))
+      .mockResolvedValueOnce(Response.json({ localeReadiness: {} }));
     const client = clientWith(fetchMock);
 
     await client.tms.listJobs("acme", { mine: true, recent: false });
@@ -1207,6 +1209,8 @@ describe("GoSvcClient", () => {
     await client.tms.listJobFiles("acme", "ext:crowdin:7:10");
     await client.tms.listJobComments("acme", "ext:crowdin:7:10");
     await client.tms.listProjectMembers("acme", "ext:crowdin:7");
+    await client.tms.listProjects("acme");
+    await client.tms.getLocaleReadiness("acme", "ext:crowdin:7", "fr");
 
     expect(fetchMock.mock.calls.map(([url, init]) => [url, (init as RequestInit).method])).toEqual([
       [`${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/tms/jobs?mine=true&recent=false`, "GET"],
@@ -1219,6 +1223,11 @@ describe("GoSvcClient", () => {
       [`${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/jobs/ext%3Acrowdin%3A7%3A10/files`, "GET"],
       [`${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/jobs/ext%3Acrowdin%3A7%3A10/comments`, "GET"],
       [`${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/ext%3Acrowdin%3A7/members`, "GET"],
+      [`${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/tms/projects`, "GET"],
+      [
+        `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/projects/ext%3Acrowdin%3A7/locale-readiness?languageId=fr`,
+        "GET",
+      ],
     ]);
   });
 

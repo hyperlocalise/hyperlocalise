@@ -18,6 +18,7 @@ import {
   normalizeCrowdinApiBaseUrl,
 } from "@/lib/providers/adapters/crowdin/crowdin-api";
 import { crowdinAuth } from "@/lib/providers/adapters/crowdin/crowdin-auth";
+import { resolveLokaliseBaseUrl } from "@/lib/providers/adapters/lokalise/lokalise-api";
 import { lokaliseAuth } from "@/lib/providers/adapters/lokalise/lokalise-auth";
 import {
   phraseStringsAuthorizationHeader,
@@ -30,6 +31,7 @@ import {
 } from "@/lib/providers/adapters/phrase/phrase-tms-api";
 import {
   parseSmartlingCredentials,
+  resolveSmartlingApiRoot,
   SmartlingApiClient,
   SmartlingApiError,
 } from "@/lib/providers/adapters/smartling/smartling-api";
@@ -41,7 +43,6 @@ import {
   type ExternalTmsCredential,
 } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 import { resolveExternalTmsSecretMaterialForActor } from "@/lib/providers/shared/tms-provider-content";
-import { normalizeProviderBaseUrl } from "@/lib/providers/shared/provider-url-safety";
 
 export type ExternalTmsAccessToken = {
   providerKind: ExternalTmsProviderKind;
@@ -151,9 +152,7 @@ async function mintSmartlingAccessToken(input: {
     credential: input.credential,
     organizationId: input.credential.organizationId,
   });
-  const baseUrl =
-    normalizeProviderBaseUrl(input.credential.baseUrl, "https://api.smartling.com") ??
-    "https://api.smartling.com";
+  const baseUrl = resolveSmartlingApiRoot(input.credential.baseUrl);
   const client = new SmartlingApiClient({
     credentials: secretMaterial,
     authBaseUrl: `${baseUrl}/auth-api/v2`,
@@ -288,9 +287,7 @@ function formatAccessToken(input: {
   }
 
   if (input.credential.providerKind === "lokalise") {
-    const baseUrl =
-      normalizeProviderBaseUrl(input.credential.baseUrl, "https://api.lokalise.com") ??
-      "https://api.lokalise.com";
+    const baseUrl = resolveLokaliseBaseUrl(input.credential.baseUrl);
     const oauth = authMode === OAUTH_AUTH_MODE;
     const trimmed = input.secretMaterial.trim();
     const usesBearer = oauth || /^bearer\s+/i.test(trimmed);
@@ -302,7 +299,7 @@ function formatAccessToken(input: {
       headerName: usesBearer ? "Authorization" : "X-Api-Token",
       headerValue: usesBearer ? bearerAuthorization(trimmed) : trimmed,
       expiresAt: oauth ? input.expiresAt : null,
-      probeUrl: `${baseUrl}/api2/projects?limit=1`,
+      probeUrl: `${baseUrl}/projects?limit=1`,
     };
   }
 

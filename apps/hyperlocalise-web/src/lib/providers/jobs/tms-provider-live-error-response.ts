@@ -14,10 +14,7 @@ import type { TypedResponse } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
 import { createLogger } from "@/lib/log";
-import {
-  TmsProviderLiveError,
-  TmsProviderLivePartialCreateError,
-} from "@/lib/providers/jobs/tms-provider-live-error";
+import { TmsProviderLiveError } from "@/lib/providers/jobs/tms-provider-live-error";
 
 const logger = createLogger("tms-provider-live");
 
@@ -51,12 +48,10 @@ function isTmsProviderOutage(error: unknown): error is Error {
   return error instanceof TypeError && error.message === "fetch failed";
 }
 
-export type TmsProviderLiveErrorStatus = 207 | 400 | 401 | 404 | 500 | 501 | 503;
+export type TmsProviderLiveErrorStatus = 400 | 401 | 404 | 500 | 501 | 503;
 export type TmsProviderLiveErrorBody = {
   error: string;
   message: string;
-  createdCount?: number;
-  jobs?: unknown[];
 };
 
 export function getTmsProviderLiveErrorStatus(code: string): TmsProviderLiveErrorStatus {
@@ -95,8 +90,6 @@ export function getTmsProviderLiveErrorStatus(code: string): TmsProviderLiveErro
     case "provider_cat_unsupported":
     case "provider_cat_all_files_unsupported":
       return 501;
-    case "provider_task_create_partial":
-      return 207;
     case TMS_PROVIDER_UNAVAILABLE_CODE:
       return 503;
     default:
@@ -108,18 +101,6 @@ export function tmsProviderLiveErrorResponse(
   c: JsonContext,
   error: unknown,
 ): Response & TypedResponse<TmsProviderLiveErrorBody, TmsProviderLiveErrorStatus, "json"> {
-  if (error instanceof TmsProviderLivePartialCreateError) {
-    return c.json(
-      {
-        error: error.code,
-        message: error.message,
-        createdCount: error.createdCount,
-        jobs: error.jobs,
-      },
-      getTmsProviderLiveErrorStatus(error.code),
-    );
-  }
-
   if (error instanceof TmsProviderLiveError) {
     return c.json(
       { error: error.code, message: error.message },

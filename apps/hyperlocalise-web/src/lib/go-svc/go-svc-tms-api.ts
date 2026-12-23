@@ -31,10 +31,32 @@ export type GoSvcTmsUpdateJobBody = {
   title?: string;
   description?: string | null;
   assigneeExternalUserIds?: string[];
+  /** ISO 8601 date and time. */
+  dueDate?: string;
 };
 
 export class GoSvcTmsApi {
   constructor(private readonly request: GoSvcRequest) {}
+
+  listProjects<T>(organizationSlug: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ projects: T[] }>(
+      orgPath(organizationSlug, "tms", "projects"),
+      options,
+    );
+  }
+
+  /** How far a project is translated, keyed by language. */
+  getLocaleReadiness(
+    organizationSlug: string,
+    projectId: string,
+    languageId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ localeReadiness: Record<string, unknown> }>(
+      orgPath(organizationSlug, "projects", projectId, "locale-readiness"),
+      { query: { languageId }, ...options },
+    );
+  }
 
   listJobs<T>(
     organizationSlug: string,

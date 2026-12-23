@@ -10,7 +10,9 @@ go_library(
         "crowdin_projects.go",
         "export.go",
         "jobs.go",
+        "lokalise-jobs.go",
         "lokalise_projects.go",
+        "phrase-jobs.go",
         "phrase.go",
         "phrase_projects.go",
         "projects.go",
@@ -29,6 +31,7 @@ go_test(
         "crowdin_glossary_test.go",
         "jobs_test.go",
         "projects_test.go",
+        "provider-jobs_test.go",
     ],
     embed = [":tmscatalog"],
 )

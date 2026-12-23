@@ -401,7 +401,7 @@ export const CrowdinAssigneesPicker: Story = {
               <CrowdinJobAssigneesField
                 organizationSlug={organizationSlug}
                 encodedJobId="ext:crowdin:project_website:1204"
-                externalProjectId="project_website"
+                projectId="ext:crowdin:7"
                 selectedExternalUserIds={["1", "2", "3", "4", "5"]}
                 fallbackLabels={manyAssigneeNames}
                 queryKey={["story-crowdin-assignees"]}

@@ -15,7 +15,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 
-import { apiClient } from "@/lib/api-client-instance";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { TmsProviderLiveFile } from "@/lib/providers/jobs/tms-provider-live";
 
 import { tmsLiveFileToProjectFileRecord } from "./job-source-file-mappers";
@@ -41,23 +42,22 @@ export function TmsLiveJobFilesSection({
   queueFilter?: ContentEditorQueueFilter;
 }) {
   const intl = useIntl();
+  const { client: goSvcClient } = useGoSvcClient();
   const filesQuery = useQuery({
     queryKey: tmsLiveJobFilesQueryKey(organizationSlug, encodedJobId),
     queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-        ":encodedJobId"
-      ].files.$get({
-        param: { organizationSlug, encodedJobId },
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          intl.formatMessage(messages.failedToLoadTaskFiles, { status: response.status }),
+      try {
+        const body = await goSvcClient.tms.listJobFiles<TmsProviderLiveFile>(
+          organizationSlug,
+          encodedJobId,
         );
+        return body.files;
+      } catch (error) {
+        const status = error instanceof GoSvcClientError ? (error.status ?? 0) : 0;
+        throw new Error(intl.formatMessage(messages.failedToLoadTaskFiles, { status }), {
+          cause: error,
+        });
       }
-
-      const body = (await response.json()) as { files: TmsProviderLiveFile[] };
-      return body.files;
     },
   });
 

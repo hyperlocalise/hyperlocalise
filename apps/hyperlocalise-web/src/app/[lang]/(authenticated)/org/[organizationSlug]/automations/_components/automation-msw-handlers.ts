@@ -74,7 +74,7 @@ export const automationEditorMswHandlers = [
       },
     }),
   ),
-  http.get("/api/orgs/:organizationSlug/tms-provider/projects", () =>
+  http.get("*/v1/orgs/:organizationSlug/tms/projects", () =>
     HttpResponse.json({ projects: automationEditorCrowdinProjectsFixture }),
   ),
   http.get("/api/orgs/:organizationSlug/github-installation", () =>
@@ -167,9 +167,7 @@ export const automationEditorDisconnectedMswHandlers = [
   http.get("/api/orgs/:organizationSlug/tms-provider/connection", () =>
     HttpResponse.json({ error: "no_active_tms_provider" }, { status: 404 }),
   ),
-  http.get("/api/orgs/:organizationSlug/tms-provider/projects", () =>
-    HttpResponse.json({ projects: [] }),
-  ),
+  http.get("*/v1/orgs/:organizationSlug/tms/projects", () => HttpResponse.json({ projects: [] })),
   http.get("/api/orgs/:organizationSlug/github-installation", () =>
     HttpResponse.json({ installation: null }),
   ),

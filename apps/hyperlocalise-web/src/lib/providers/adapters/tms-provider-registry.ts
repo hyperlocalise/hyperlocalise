@@ -27,11 +27,8 @@ import type {
   ExternalTmsContentPuller,
   ExternalTmsFileKeyFetcher,
   ExternalTmsGlossaryFetcher,
-  ExternalTmsJobTaskCreator,
-  ExternalTmsJobTaskDeleter,
   ExternalTmsJobTaskFetcher,
   ExternalTmsProjectFetcher,
-  ExternalTmsProjectMemberFetcher,
   ExternalTmsReviewPuller,
   ExternalTmsTranslationMemoryFetcher,
   ExternalTmsTranslationPusher,
@@ -53,9 +50,6 @@ function hasProviderMethodOverride(
   methodName:
     | "pullReview"
     | "pushComments"
-    | "createJobTask"
-    | "deleteJobTask"
-    | "listProjectMembers"
     | "searchGlossaryMatches"
     | "searchTranslationMemoryMatches",
 ): boolean {
@@ -115,53 +109,6 @@ function asJobTaskFetcher(provider: TmsProvider): ExternalTmsJobTaskFetcher {
       includeLocaleProgress: input.includeLocaleProgress,
       fetchAllTasks: input.fetchAllTasks,
       orderByRecentActivity: input.orderByRecentActivity,
-    });
-}
-
-function asJobTaskCreator(provider: TmsProvider): ExternalTmsJobTaskCreator {
-  const bound = provider.createJobTask.bind(provider);
-  // Callers pass providerKind for routing/logging; the bound provider resolves kind from this.kind.
-  return async (input) => {
-    const created = await bound({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      externalProjectId: input.externalProjectId,
-      credential: input.credential,
-      project: input.project,
-      secretMaterial: input.secretMaterial,
-      task: input.task,
-    });
-    if (!created) {
-      throw new Error(`task_create_unsupported:${provider.kind}`);
-    }
-    return created;
-  };
-}
-
-function asJobTaskDeleter(provider: TmsProvider): ExternalTmsJobTaskDeleter {
-  const bound = provider.deleteJobTask.bind(provider);
-  return async (input) =>
-    bound({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      externalProjectId: input.externalProjectId,
-      credential: input.credential,
-      project: input.project,
-      secretMaterial: input.secretMaterial,
-      externalJobId: input.externalJobId,
-    });
-}
-
-function asProjectMemberFetcher(provider: TmsProvider): ExternalTmsProjectMemberFetcher {
-  const bound = provider.listProjectMembers.bind(provider);
-  return async (input) =>
-    bound({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      externalProjectId: input.externalProjectId,
-      credential: input.credential,
-      project: input.project,
-      secretMaterial: input.secretMaterial,
     });
 }
 
@@ -332,21 +279,6 @@ export function providerSupportsCommentPush(providerKind: ExternalTmsProviderKin
   return hasProviderMethodOverride(tmsProviders[providerKind], "pushComments");
 }
 
-export function providerSupportsTaskCreate(providerKind: ExternalTmsProviderKind): boolean {
-  return (
-    providerSupportsFeature(providerKind, "tasks.create") &&
-    hasProviderMethodOverride(tmsProviders[providerKind], "createJobTask")
-  );
-}
-
-export function providerSupportsTaskDelete(providerKind: ExternalTmsProviderKind): boolean {
-  return hasProviderMethodOverride(tmsProviders[providerKind], "deleteJobTask");
-}
-
-export function providerSupportsProjectMemberList(providerKind: ExternalTmsProviderKind): boolean {
-  return hasProviderMethodOverride(tmsProviders[providerKind], "listProjectMembers");
-}
-
 export function providerSupportsGlossaryMatch(providerKind: ExternalTmsProviderKind): boolean {
   return (
     providerSupportsFeature(providerKind, "glossary.search") &&
@@ -379,33 +311,6 @@ export function getProviderCommentPusher(
     return null;
   }
   return asCommentPusher(tmsProviders[providerKind]);
-}
-
-export function getProviderJobTaskCreator(
-  providerKind: ExternalTmsProviderKind,
-): ExternalTmsJobTaskCreator | null {
-  if (!providerSupportsTaskCreate(providerKind)) {
-    return null;
-  }
-  return asJobTaskCreator(tmsProviders[providerKind]);
-}
-
-export function getProviderJobTaskDeleter(
-  providerKind: ExternalTmsProviderKind,
-): ExternalTmsJobTaskDeleter | null {
-  if (!providerSupportsTaskDelete(providerKind)) {
-    return null;
-  }
-  return asJobTaskDeleter(tmsProviders[providerKind]);
-}
-
-export function getProviderProjectMemberFetcher(
-  providerKind: ExternalTmsProviderKind,
-): ExternalTmsProjectMemberFetcher | null {
-  if (!providerSupportsProjectMemberList(providerKind)) {
-    return null;
-  }
-  return asProjectMemberFetcher(tmsProviders[providerKind]);
 }
 
 export function getProviderGlossaryMatcher(

@@ -712,6 +712,7 @@ go_integration_test(
         "project-templates_test.go",
         "project-tms-jobs_test.go",
         "project-tms-live_test.go",
+        "project-tms-provider-jobs_test.go",
         "project-update-race_test.go",
         "project-update_test.go",
         "project-workflow_test.go",

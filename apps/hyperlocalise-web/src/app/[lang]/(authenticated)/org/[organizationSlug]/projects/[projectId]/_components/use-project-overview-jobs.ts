@@ -50,11 +50,9 @@ export function useProjectOverviewJobsQuery(
     enabled: options?.enabled ?? true,
     queryFn: async () => {
       if (parsedProviderProject) {
-        const jobs = await fetchTmsProjectJobs(
-          organizationSlug,
-          parsedProviderProject.externalProjectId,
-          { recent: true },
-        );
+        const jobs = await fetchTmsProjectJobs(goSvcClient.tms, organizationSlug, projectId, {
+          recent: true,
+        });
         return selectRecentProjectJobs(jobs, PROJECT_OVERVIEW_JOBS_FETCH_LIMIT) as ApiJob[];
       }
 

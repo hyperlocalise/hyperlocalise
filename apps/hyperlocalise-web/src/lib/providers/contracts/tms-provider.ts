@@ -17,9 +17,7 @@ import type {
   ExternalTmsApprovedTranslationUpload,
   ExternalTmsFileKeyMetadata,
   ExternalTmsGlossaryMetadata,
-  ExternalTmsJobTaskCreateRequest,
   ExternalTmsJobTaskMetadata,
-  ExternalTmsProjectMemberMetadata,
   ExternalTmsProjectMetadata,
   ExternalTmsSourceFileUpload,
   ExternalTmsSourceFileUploadError,
@@ -61,10 +59,6 @@ export type TmsProviderProjectScope = TmsProviderContext & {
 
 export type TmsProviderJobScope = TmsProviderProjectScope & {
   externalJobId: string;
-};
-
-export type TmsProviderCreateJobTaskScope = TmsProviderProjectScope & {
-  task: ExternalTmsJobTaskCreateRequest;
 };
 
 export type TmsProviderPushTranslationsScope = TmsProviderJobScope & {
@@ -223,18 +217,6 @@ export abstract class TmsProvider {
   abstract fetchFileKeys(scope: TmsProviderProjectScope): Promise<ExternalTmsFileKeyMetadata[]>;
 
   abstract fetchJobTasks(scope: TmsProviderProjectScope): Promise<ExternalTmsJobTaskMetadata[]>;
-
-  createJobTask(_scope: TmsProviderCreateJobTaskScope): Promise<ExternalTmsJobTaskMetadata | null> {
-    return Promise.resolve(null);
-  }
-
-  deleteJobTask(_scope: TmsProviderJobScope): Promise<boolean> {
-    return Promise.resolve(false);
-  }
-
-  listProjectMembers(_scope: TmsProviderProjectScope): Promise<ExternalTmsProjectMemberMetadata[]> {
-    return Promise.resolve([]);
-  }
 
   abstract fetchGlossaries(scope: TmsProviderProjectScope): Promise<ExternalTmsGlossaryMetadata[]>;
 
