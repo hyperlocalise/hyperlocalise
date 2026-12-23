@@ -75,8 +75,8 @@ export const jobAgentStatusPanelMessages = defineMessages({
   },
   moreLocales: {
     defaultMessage: "{count, plural, one {# more locale} other {# more locales}}",
-    id: "gmSu2zXs9a",
-    description: "Job status panel: how many failed locales are not listed",
+    id: "LSi8OcxHw7",
+    description: "Job status panel: button that lists the target locales not shown yet",
   },
   glossary: {
     defaultMessage: "Glossary",

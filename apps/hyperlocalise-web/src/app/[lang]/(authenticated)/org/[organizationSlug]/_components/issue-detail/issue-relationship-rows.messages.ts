@@ -14,17 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const issueRelationshipSectionMessages = defineMessages({
-  heading: {
-    defaultMessage: "Relationships",
-    id: "mnQrjAyyw8",
-    description: "Heading for the issue relationships section in the issue detail panel",
-  },
-  empty: {
-    defaultMessage: "No relationships yet",
-    id: "DQnt+zm1/q",
-    description: "Shown when an issue has no relationships",
-  },
+export const issueRelationshipRowsMessages = defineMessages({
   remove: {
     defaultMessage: "Remove relationship",
     id: "c0wyG2sMeU",

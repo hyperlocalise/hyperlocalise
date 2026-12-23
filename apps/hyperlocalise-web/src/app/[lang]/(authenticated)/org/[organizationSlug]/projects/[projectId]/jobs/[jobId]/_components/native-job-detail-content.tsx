@@ -13,6 +13,8 @@
  * Version 2.0 or later.
  */
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { issuePropertyControlClassName } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-property-control";
+import { cn } from "@/lib/primitives/cn";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
 import { ProviderLogo } from "@/components/model-picker/provider-logo";
 import { formatModelName } from "@/lib/models/format-model-name";
@@ -80,7 +82,8 @@ import { buildJobDetailHref } from "../../../../../jobs/_components/jobs-view-he
 
 import { isJobStatusActive } from "./build-job-activity";
 import { hasJobActivityFeed, JobActivitySection } from "./job-activity-section";
-import { JobAgentStatusPanel } from "./job-agent-status-panel";
+import { JobStatusControl, type JobStatusAction } from "./job-status-control";
+import { JobAgentStatusPanel, STATUS_PANEL_PROPERTY_IDS } from "./job-agent-status-panel";
 import { NativeJobOwnerField, TeamTaskHandOutField } from "./job-detail-assignee-field";
 import { JobDetailEditableTitle } from "./job-detail-editable-title";
 import {
@@ -793,6 +796,87 @@ export function NativeJobDetailContent({
   const showCancel = Boolean(job && canManageThisJob && canCancelJob(job));
   const showMarkFailed = Boolean(job && canManageThisJob && canMarkJobFailed(job));
   const showReopen = Boolean(job && canManageThisJob && canReopenTask(job));
+  const showMarkDone = Boolean(
+    job &&
+    (canEditJobFields || (taskOwnerOnly && canMarkOwnTaskDone)) &&
+    canMarkTaskDone(job) &&
+    (canMarkAnyTaskDone || (currentUserId !== undefined && job.ownerUserId === currentUserId)),
+  );
+  // The same actions as the header's, where the status itself stands.
+  const statusActions: JobStatusAction[] = [
+    ...(showMarkDone
+      ? [
+          {
+            id: "mark-done",
+            icon: CheckCircleIcon,
+            label: <FormattedMessage {...messages.markTaskDone} />,
+            onSelect: () => setMarkDoneDialogOpen(true),
+          },
+        ]
+      : []),
+    ...(showReopen
+      ? [
+          {
+            id: "reopen",
+            icon: ArrowCounterClockwiseIcon,
+            label: <FormattedMessage {...messages.reopenTask} />,
+            onSelect: () => setReopenDialogOpen(true),
+          },
+        ]
+      : []),
+    ...(showRetry
+      ? [
+          {
+            id: "retry",
+            icon: ArrowClockwiseIcon,
+            label: <FormattedMessage {...messages.retryJob} />,
+            onSelect: () => retryJob.mutate(),
+          },
+        ]
+      : []),
+    ...(showCancel
+      ? [
+          {
+            id: "cancel",
+            icon: ProhibitIcon,
+            label: <FormattedMessage {...messages.cancelJob} />,
+            onSelect: () => setCancelDialogOpen(true),
+          },
+        ]
+      : []),
+    ...(showMarkFailed
+      ? [
+          {
+            id: "mark-failed",
+            icon: StopCircleIcon,
+            label: <FormattedMessage {...messages.markAsFailed} />,
+            destructive: true,
+            onSelect: () => setMarkFailedDialogOpen(true),
+          },
+        ]
+      : []),
+  ];
+  const jobStatusLabel = job ? intl.formatMessage(getJobDisplayStatusMessage(job)) : "";
+  const shownProperties = [...properties, ...modelProperties]
+    // The panel shows these and is where they change, so they are not repeated under it.
+    .filter(({ id }) => !showStatusPanel || !id || !STATUS_PANEL_PROPERTY_IDS.has(id))
+    .map((property) =>
+      property.id === "status" && statusActions.length > 0
+        ? {
+            ...property,
+            value: (
+              <JobStatusControl
+                statusLabel={jobStatusLabel}
+                actions={statusActions}
+                disabled={jobActionPending}
+                placement="property"
+              >
+                {property.value}
+              </JobStatusControl>
+            ),
+          }
+        : property,
+    );
   // A failed job's notice carries Retry next to the reason; the header keeps it otherwise.
   const retryInNotice = isFailed && showRetry && showFailureNotice;
   const retryInHeader = showRetry && !retryInNotice;
@@ -864,9 +948,7 @@ export function NativeJobDetailContent({
           <FormattedMessage {...messages.releaseTask} />
         </Button>
       ) : null}
-      {(canEditJobFields || (taskOwnerOnly && canMarkOwnTaskDone)) &&
-      canMarkTaskDone(job) &&
-      (canMarkAnyTaskDone || (currentUserId !== undefined && job.ownerUserId === currentUserId)) ? (
+      {showMarkDone ? (
         <Button
           size="sm"
           variant="outline"
@@ -950,19 +1032,32 @@ export function NativeJobDetailContent({
           />
         }
         metrics={layout?.metrics ?? []}
-        // The panel says these two, so they are not repeated under it.
-        properties={[...properties, ...modelProperties].filter(
-          (property) =>
-            !showStatusPanel || (property.id !== "status" && property.id !== "progress"),
-        )}
+        properties={shownProperties}
         statusPanel={
           job && showStatusPanel ? (
             <JobAgentStatusPanel
               jobStatus={job.status}
-              jobStatusLabel={intl.formatMessage(getJobDisplayStatusMessage(job))}
+              jobStatusLabel={jobStatusLabel}
               targetLocales={readJobTargetLocales(job.inputPayload)}
               laterOpenJobCount={laterOpenJobCount}
               activity={activity}
+              statusActions={statusActions}
+              disabled={jobActionPending}
+              assigneeControl={
+                isNativeEditable ? (
+                  <NativeJobOwnerField
+                    organizationSlug={organizationSlug}
+                    projectId={projectId}
+                    jobId={jobId}
+                    ownerUserId={job.ownerUserId}
+                    ownerTeamId={job.ownerTeamId ?? null}
+                    assigneeType={job.assigneeType}
+                    queryKey={jobQueryKey}
+                    disabled={propertyEditDisabled}
+                    triggerClassName={cn(issuePropertyControlClassName, "ms-0 my-0")}
+                  />
+                ) : undefined
+              }
             />
           ) : undefined
         }

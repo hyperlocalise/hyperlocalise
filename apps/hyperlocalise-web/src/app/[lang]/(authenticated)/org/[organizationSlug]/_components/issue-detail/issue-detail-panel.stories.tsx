@@ -104,6 +104,7 @@ export const Default: Story = {
 
 /** An open query that blocks this one is listed in the status panel. */
 export const Blocked: Story = {
+  decorators: [(Story, context) => withAgent(Story, context)],
   parameters: {
     msw: {
       handlers: [
@@ -132,7 +133,7 @@ export const Blocked: Story = {
     viewport: desktopViewport,
   },
   play: async ({ canvas }) => {
-    await waitFor(async () => expect(await canvas.findByText("Blocked by 1")).toBeVisible());
+    await waitFor(async () => expect(await canvas.findByText("Blocked by")).toBeVisible());
   },
 };
 
@@ -245,7 +246,9 @@ export const AgentReplyFailed: Story = {
     await waitFor(async () =>
       expect(await canvas.findByRole("link", { name: "Repository settings" })).toBeVisible(),
     );
-    await waitFor(() => expect(canvas.getByRole("button", { name: "Try again" })).toBeVisible());
+    await waitFor(() =>
+      expect(canvas.getAllByRole("button", { name: "Try again" })).toHaveLength(2),
+    );
   },
 };
 

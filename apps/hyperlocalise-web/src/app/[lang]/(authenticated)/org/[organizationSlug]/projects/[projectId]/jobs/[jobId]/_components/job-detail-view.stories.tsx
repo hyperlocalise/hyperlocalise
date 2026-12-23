@@ -10,10 +10,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IssueAssigneePicker } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker";
+import { issuePropertyControlClassName } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-property-control";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { cn } from "@/lib/primitives/cn";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import Link from "next/link";
-import { expect, userEvent, within, waitFor } from "storybook/test";
-import { ListBulletsIcon, ArrowSquareOutIcon, ArrowClockwiseIcon } from "@phosphor-icons/react/ssr";
+import { expect, userEvent, within, waitFor, screen } from "storybook/test";
+import {
+  ListBulletsIcon,
+  ArrowSquareOutIcon,
+  ArrowClockwiseIcon,
+  ProhibitIcon,
+  StopCircleIcon,
+} from "@phosphor-icons/react/ssr";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { TaskReport } from "@/components/reports/task-report";
@@ -41,7 +51,7 @@ import {
 import { CrowdinJobAssigneesField } from "./job-detail-assignee-field";
 import { buildJobActivity } from "./build-job-activity";
 import { JobActivityView } from "./job-activity-view";
-import { JobAgentStatusPanel } from "./job-agent-status-panel";
+import { JobAgentStatusPanel, STATUS_PANEL_PROPERTY_IDS } from "./job-agent-status-panel";
 import { timedOutJobEvents, JOB_ACTIVITY_FIXTURE_START } from "./job-activity.fixture";
 import { JobDetailTaskView } from "./job-detail-task-view";
 import type { JobDetailRecord } from "./job-detail-types";
@@ -488,16 +498,41 @@ function agentPanel(events: typeof timedOutJobEvents, jobStatus: string, label: 
         loadFailed: false,
         now: JOB_ACTIVITY_FIXTURE_START + 240000,
       }}
+      statusActions={
+        jobStatus === "failed"
+          ? [{ id: "retry", icon: ArrowClockwiseIcon, label: "Retry job", onSelect: () => {} }]
+          : [
+              { id: "cancel", icon: ProhibitIcon, label: "Cancel job", onSelect: () => {} },
+              {
+                id: "mark-failed",
+                icon: StopCircleIcon,
+                label: "Mark as failed",
+                destructive: true,
+                onSelect: () => {},
+              },
+            ]
+      }
+      assigneeControl={
+        <IssueAssigneePicker
+          value="agent"
+          currentLabel="Hyperlocalise agent"
+          currentMedia={<UnicornIcon className="size-4" />}
+          members={[]}
+          size="ghost"
+          triggerClassName={cn(issuePropertyControlClassName, "ms-0 my-0")}
+          onChange={() => {}}
+        />
+      }
     />
   );
 }
 
-/** The page leaves out the two properties that the status panel already shows. */
+/** The page leaves out the properties that the status panel already shows. */
 function agentViewArgs(job: typeof timeoutJob) {
   const args = taskViewArgsFromRecord(job);
   return {
     ...args,
-    properties: args.properties.filter(({ id }) => id !== "status" && id !== "progress"),
+    properties: args.properties.filter(({ id }) => !id || !STATUS_PANEL_PROPERTY_IDS.has(id)),
   };
 }
 
@@ -579,6 +614,18 @@ export const AgentRunning: Story = {
     ),
   },
 };
+
+/** The status is where the job is retried, cancelled or marked as failed. */
+export const AgentStatusMenu: Story = {
+  args: AgentRunning.args,
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Change status: Running" }));
+    await waitFor(async () =>
+      expect(await screen.findByRole("menuitem", { name: "Cancel job" })).toBeVisible(),
+    );
+  },
+};
+
 export const AgentContext: Story = {
   args: AgentRunning.args,
   play: async ({ canvas }) => {

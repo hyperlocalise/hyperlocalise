@@ -275,7 +275,8 @@ export function JobDetailView({
               {renderMain?.()}
             </Rows>
           </JobInspectorHost.Provider>
-          <aside className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-5 xl:self-start xl:max-h-[calc(100dvh-2.5rem)] xl:overflow-y-auto">
+          {/* The padding is room for the panel's controls, which reach 8px past its text. */}
+          <aside className="-mx-2 flex min-w-0 flex-col gap-4 px-2 xl:sticky xl:top-5 xl:self-start xl:max-h-[calc(100dvh-2.5rem)] xl:overflow-y-auto">
             {statusPanel ? (
               <StatusPanelColumn detailsRef={host}>
                 {statusPanel}

@@ -267,6 +267,7 @@ export function jobDetailTaskProperties(
     },
     { icon: TagIcon, label: intl.formatMessage(messages.labelTaskType), value: taskType },
     {
+      id: "target-locales",
       icon: TranslateIcon,
       label: intl.formatMessage(messages.labelTargetLocales),
       value: targetLocales,

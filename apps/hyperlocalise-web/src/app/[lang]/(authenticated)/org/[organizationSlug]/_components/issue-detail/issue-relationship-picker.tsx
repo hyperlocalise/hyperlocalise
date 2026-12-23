@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/command";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -36,6 +37,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { issuePropertyControlClassName } from "./issue-property-control";
 import { relationshipKindLabel } from "./issue-relationship-kind";
 import { issueRelationshipPickerMessages as messages } from "./issue-relationship-picker.messages";
 import { IssueStatusIcon } from "./issue-status-icon";
@@ -95,15 +97,17 @@ export function IssueRelationshipPicker({
         render={
           <Button
             type="button"
-            variant="outline"
-            size="sm"
+            variant="ghost"
+            tone="muted"
             disabled={disabled}
-            className="gap-1.5"
+            className={issuePropertyControlClassName}
           />
         }
       >
-        <PlusIcon className="size-3.5" />
-        <FormattedMessage {...messages.addButton} />
+        <Row tagName="span" spacing="1u" alignY="center" width="auto">
+          <PlusIcon aria-hidden className="size-3.5" />
+          <FormattedMessage {...messages.addButton} />
+        </Row>
       </PopoverTrigger>
       <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>
         <Box border="bottom" padding="1u">

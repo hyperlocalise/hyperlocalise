@@ -28,6 +28,33 @@ export const issueStatusPanelMessages = defineMessages({
     id: "TLMp+FQjp/",
     description: "Query status panel row for the AI agent someone asked in the comments",
   },
+  askAgent: {
+    defaultMessage: "Ask for context",
+    id: "RUpu0Br1TN",
+    description:
+      "Button in the query side panel that asks the AI agent to find context for the query",
+  },
+  askAgentAgain: {
+    defaultMessage: "Ask again",
+    id: "pF0jBVsI3a",
+    description: "Button in the query side panel that asks the AI agent for context once more",
+  },
+  askAgentComment: {
+    defaultMessage: "Can you find context for this query?",
+    id: "4fBFHt6Acj",
+    description:
+      "Comment posted in the person's name, after a mention of the AI agent, when they press Ask for context",
+  },
+  askAgentError: {
+    defaultMessage: "Couldn't ask the agent. Try again.",
+    id: "zhgaDYgTYc",
+    description: "Toast when asking the AI agent for context failed",
+  },
+  addFile: {
+    defaultMessage: "Add file",
+    id: "uPNENlyAXS",
+    description: "Button in the query side panel that links a source file to the query",
+  },
   agentDone: {
     defaultMessage: "Replied in the comments",
     id: "38QzPeQPH9",
@@ -73,25 +100,5 @@ export const issueStatusPanelMessages = defineMessages({
     defaultMessage: "No string linked",
     id: "aNV+Jl5Lpj",
     description: "Query status panel row when the query is not linked to a string",
-  },
-  relationships: {
-    defaultMessage: "Relationships",
-    id: "IRouznr0VR",
-    description: "Query status panel row for the queries this one is related to",
-  },
-  blockedBy: {
-    defaultMessage: "Blocked by {count, number}",
-    id: "LBQXKRz/Li",
-    description: "Query status panel: how many open queries block this one",
-  },
-  statusWaiting: {
-    defaultMessage: "Waiting",
-    id: "rK9bqUaFq8",
-    description: "Accessible label of a query status panel row that waits for something",
-  },
-  statusReady: {
-    defaultMessage: "Ready",
-    id: "2wrPXcRhns",
-    description: "Accessible label of a query status panel row that waits for nothing",
   },
 });

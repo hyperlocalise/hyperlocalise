@@ -14,9 +14,10 @@
  */
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { CaretDownIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, FileIcon } from "@phosphor-icons/react";
 
 import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
 import {
@@ -63,6 +64,7 @@ export function IssueSourcePathPicker({
     projectId,
   });
   const options = buildIssueSourcePathOptions(filesQuery.data ?? [], value);
+  const linked = Boolean(value?.trim());
   const triggerLabel = value?.trim() ? value : emptyValue;
 
   return (
@@ -78,9 +80,20 @@ export function IssueSourcePathPicker({
           />
         }
       >
-        <Text tagName="span" minWidth="0" lineClamp={1} alignment="start" size="inherit">
-          {triggerLabel}
-        </Text>
+        <Row tagName="span" spacing="1u" alignY="center" minWidth="0">
+          <FileIcon aria-hidden className="size-3.5 shrink-0 text-subtle-foreground" />
+          {/* The name tells files apart in a slim panel. The list and the label have the path. */}
+          <Text
+            tagName="span"
+            minWidth="0"
+            lineClamp={1}
+            alignment="start"
+            size="inherit"
+            tone={linked ? undefined : "subtle"}
+          >
+            {linked ? triggerLabel.split("/").at(-1) : triggerLabel}
+          </Text>
+        </Row>
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>

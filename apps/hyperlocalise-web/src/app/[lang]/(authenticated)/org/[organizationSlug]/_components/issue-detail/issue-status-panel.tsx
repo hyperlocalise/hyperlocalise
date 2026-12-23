@@ -11,10 +11,10 @@
  * Version 2.0 or later.
  */
 import type { ReactNode } from "react";
-import { ArrowUpRightIcon, LinkSimpleIcon, TranslateIcon } from "@phosphor-icons/react";
-import Link from "next/link";
+import { FileIcon, TranslateIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import {
@@ -33,20 +33,22 @@ import type { GoSvcIssueSheetIssue } from "@/lib/go-svc/go-svc-client.types";
 
 import { issueAgentReplyMessages } from "./issue-agent-reply-status.messages";
 import { IssueAssigneePicker } from "./issue-assignee-picker";
-import { useIssueDetailLinkScope } from "./issue-detail-link-scope";
 import { issueDetailPanelMessages } from "./issue-detail-panel.messages";
 import {
-  buildIssueDetailHref,
-  isExternalHttpUrl,
+  isClosedIssueStatus,
+  isHttpOrHttpsUrl,
   issueStatusLabel,
   issueStatusValues,
 } from "./issue-detail-utils";
+import { IssueExternalLinkRow } from "./issue-external-link-row";
+import { IssuePanelLink } from "./issue-panel-link";
 import { issuePropertyControlClassName } from "./issue-property-control";
+import { IssueSourcePathPicker } from "./issue-source-path-picker";
 import { IssueStatusIcon } from "./issue-status-icon";
 import { issueStatusPanelMessages as messages } from "./issue-status-panel.messages";
 import type { AssignableIssueMember } from "./use-assignable-issue-members";
 import type { IssueCommentAgentReply } from "./use-issue-comments";
-import type { IssueRelationship } from "./use-issue-relationships-query";
+import type { IssueCurrentAgentReply } from "./use-issue-feed";
 
 const AGENT_REPLY_ROW = {
   queued: { status: "working" },
@@ -58,9 +60,25 @@ const AGENT_REPLY_ROW = {
   { status: StatusPanelStatus; label?: MessageDescriptor }
 >;
 
-function AgentRow({ status: replyStatus }: { status: IssueCommentAgentReply["status"] }) {
+const ASK_LABEL = {
+  none: messages.askAgent,
+  done: messages.askAgentAgain,
+  failed: issueAgentReplyMessages.tryAgain,
+} as const;
+
+function AgentRow({
+  reply,
+  asking,
+  onAsk,
+}: {
+  reply: IssueCurrentAgentReply | null;
+  asking: boolean;
+  /** Left out for someone who may not ask it. */
+  onAsk?: () => void;
+}) {
   const intl = useIntl();
-  const row = AGENT_REPLY_ROW[replyStatus];
+  const row = reply ? AGENT_REPLY_ROW[reply.status] : { status: "waiting" as const };
+  const working = row.status === "working";
   return (
     <StatusPanelRow
       status={row.status}
@@ -68,18 +86,24 @@ function AgentRow({ status: replyStatus }: { status: IssueCommentAgentReply["sta
       statusLabel={"label" in row ? intl.formatMessage(row.label) : undefined}
       label={<FormattedMessage {...messages.agent} />}
       detail={
-        row.status === "working" ? (
+        working ? (
           <FormattedMessage {...issueAgentReplyMessages.findingContext} />
+        ) : onAsk ? (
+          <Button type="button" variant="quiet" size="xs" pending={asking} onClick={onAsk}>
+            <FormattedMessage
+              {...ASK_LABEL[
+                reply?.status === "done" || reply?.status === "failed" ? reply.status : "none"
+              ]}
+            />
+          </Button>
         ) : null
       }
     >
-      <StatusPanelItem media={<UnicornIcon />}>{AGENT_DISPLAY_NAME}</StatusPanelItem>
+      {reply ? (
+        <StatusPanelItem media={<UnicornIcon />}>{AGENT_DISPLAY_NAME}</StatusPanelItem>
+      ) : null}
     </StatusPanelRow>
   );
-}
-
-function isClosed(status: string) {
-  return status === "resolved" || status === "wont_fix";
 }
 
 function StatusControl({
@@ -129,89 +153,33 @@ function StatusControl({
   );
 }
 
-function PanelLink({
-  href,
-  newTab,
-  children,
-}: {
-  href: string;
-  newTab: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <a
-      href={href}
-      {...(newTab ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      className="inline-flex items-center gap-1 hover:text-foreground hover:underline"
-    >
-      {children}
-      {newTab ? <ArrowUpRightIcon aria-hidden className="size-3 rtl:-scale-x-100" /> : null}
-    </a>
-  );
-}
-
-function RelationshipsRow({
-  organizationSlug,
-  relationships,
-}: {
-  organizationSlug: string;
-  relationships: readonly IssueRelationship[];
-}) {
-  const intl = useIntl();
-  const scope = useIssueDetailLinkScope();
-  if (relationships.length === 0) return null;
-
-  // Only an open query that blocks this one needs someone, so only those are listed.
-  const blockers = relationships.filter(
-    ({ presentedKind, otherIssue }) =>
-      presentedKind === "blocked_by" && !isClosed(otherIssue.status),
-  );
-  const blocked = blockers.length > 0;
-  return (
-    <StatusPanelRow
-      status={blocked ? "waiting" : "finished"}
-      statusLabel={intl.formatMessage(blocked ? messages.statusWaiting : messages.statusReady)}
-      label={<FormattedMessage {...messages.relationships} />}
-      detail={
-        blocked ? (
-          <FormattedMessage {...messages.blockedBy} values={{ count: blockers.length }} />
-        ) : (
-          intl.formatNumber(relationships.length)
-        )
-      }
-    >
-      {blocked
-        ? blockers.map(({ id, otherIssue }) => (
-            <StatusPanelItem key={id} media={<IssueStatusIcon status={otherIssue.status} />}>
-              <Link
-                href={buildIssueDetailHref({
-                  organizationSlug,
-                  projectId: otherIssue.projectId,
-                  issueId: otherIssue.issueId,
-                  scope,
-                })}
-                className="hover:underline"
-              >
-                {otherIssue.title}
-              </Link>
-            </StatusPanelItem>
-          ))
-        : null}
-    </StatusPanelRow>
-  );
-}
+export type IssueStatusPanelChanges = Partial<
+  Pick<
+    GoSvcIssueSheetIssue,
+    | "status"
+    | "assigneeUserId"
+    | "sourcePath"
+    | "segmentId"
+    | "translationKeyId"
+    | "linkKind"
+    | "linkLabel"
+    | "linkUrl"
+  >
+>;
 
 /**
- * Where a query stands: its status, who has it, and what it is linked to. The rest of its fields
- * are properties, under this panel.
+ * Where a query stands: its status, who has it, and what it is linked to. Each row is also where
+ * it is changed, so Properties, under this panel, holds only the other fields.
  */
 export function IssueStatusPanel({
   organizationSlug,
+  projectId,
   issue,
   contentEditorHref,
-  externalLink,
-  relationships,
+  relationshipRows,
   agentReply,
+  askingAgent = false,
+  onAskAgent,
   members,
   membersLoading,
   canEdit,
@@ -219,29 +187,52 @@ export function IssueStatusPanel({
   onChange,
 }: {
   organizationSlug: string;
+  projectId: string;
   issue: GoSvcIssueSheetIssue;
   /** Where the string opens in the Content Editor, once the query has a file and a locale. */
   contentEditorHref: string | null;
-  externalLink: { href: string; label: string } | null;
-  relationships: readonly IssueRelationship[];
+  /** The queries it is linked to: `IssueRelationshipRows`. */
+  relationshipRows?: ReactNode;
   /** The agent's reply in the comments, when someone asked for one. */
-  agentReply: IssueCommentAgentReply | null;
+  agentReply: IssueCurrentAgentReply | null;
+  askingAgent?: boolean;
+  /** Asks the agent for context, or once more. Left out for someone who may not. */
+  onAskAgent?: () => void;
   members: AssignableIssueMember[];
   membersLoading: boolean;
   canEdit: boolean;
   disabled: boolean;
-  onChange: (changes: { status: string } | { assigneeUserId: string | null }) => void;
+  onChange: (changes: IssueStatusPanelChanges) => void;
 }) {
   const intl = useIntl();
-  const closed = isClosed(issue.status);
+  const closed = isClosedIssueStatus(issue.status);
+  const stringLinked = Boolean(issue.key || issue.translationKeyId || issue.segmentId);
+  const externalLink =
+    issue.linkUrl && issue.linkUrl !== contentEditorHref && isHttpOrHttpsUrl(issue.linkUrl)
+      ? { url: issue.linkUrl, label: issue.linkLabel }
+      : null;
   // The editor opens a file in one locale, so a query about a whole file can go there too.
-  const stringLabel =
-    issue.key ??
-    (issue.translationKeyId || issue.segmentId
-      ? intl.formatMessage(messages.stringLinked)
-      : contentEditorHref
-        ? issue.sourcePath?.split("/").at(-1)
-        : null);
+  const editorLink = contentEditorHref ? (
+    <IssuePanelLink href={contentEditorHref} newTab>
+      <FormattedMessage {...messages.openInEditor} />
+    </IssuePanelLink>
+  ) : null;
+  const linkRow = (
+    <IssueExternalLinkRow
+      link={externalLink}
+      canEdit={canEdit}
+      disabled={disabled}
+      onChange={(link) =>
+        onChange({
+          linkUrl: link?.url ?? null,
+          linkLabel: link?.label ?? null,
+          // Other kinds say what the query itself was made from.
+          ...(link && !issue.linkKind ? { linkKind: "url" } : {}),
+          ...(!link && issue.linkKind === "url" ? { linkKind: null } : {}),
+        })
+      }
+    />
+  );
   const unassigned = !issue.assigneeUserId && !issue.assignee;
 
   return (
@@ -295,36 +286,61 @@ export function IssueStatusPanel({
             </StatusPanelItem>
           )}
         </StatusPanelRow>
-        {agentReply ? <AgentRow status={agentReply.status} /> : null}
+        {agentReply || onAskAgent ? (
+          <AgentRow reply={agentReply} asking={askingAgent} onAsk={onAskAgent} />
+        ) : null}
       </StatusPanelGroup>
 
       <StatusPanelGroup title={intl.formatMessage(messages.links)}>
-        {stringLabel ? (
+        {stringLinked ? (
           <StatusPanelRow
             icon={<TranslateIcon aria-hidden className="text-subtle-foreground" />}
-            label={stringLabel}
-            detail={
-              contentEditorHref ? (
-                <PanelLink href={contentEditorHref} newTab>
-                  <FormattedMessage {...messages.openInEditor} />
-                </PanelLink>
-              ) : null
-            }
-          />
-        ) : (
-          <StatusPanelRow status="waiting" label={<FormattedMessage {...messages.notLinked} />} />
-        )}
-        {externalLink ? (
-          <StatusPanelRow
-            icon={<LinkSimpleIcon aria-hidden className="text-subtle-foreground" />}
-            label={
-              <PanelLink href={externalLink.href} newTab={isExternalHttpUrl(externalLink.href)}>
-                {externalLink.label}
-              </PanelLink>
+            label={issue.key ?? <FormattedMessage {...messages.stringLinked} />}
+            detail={editorLink}
+            action={
+              canEdit && (issue.translationKeyId || issue.segmentId) ? (
+                <Button
+                  type="button"
+                  variant="quiet"
+                  size="icon-xs"
+                  disabled={disabled}
+                  aria-label={intl.formatMessage(issueDetailPanelMessages.unlinkString)}
+                  onClick={() => onChange({ translationKeyId: null, segmentId: null })}
+                >
+                  <XIcon />
+                </Button>
+              ) : undefined
             }
           />
         ) : null}
-        <RelationshipsRow organizationSlug={organizationSlug} relationships={relationships} />
+        {canEdit ? (
+          <StatusPanelControl detail={stringLinked ? null : editorLink}>
+            <IssueSourcePathPicker
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              value={issue.sourcePath}
+              emptyValue={intl.formatMessage(messages.addFile)}
+              disabled={disabled}
+              triggerClassName={issuePropertyControlClassName}
+              onChange={(sourcePath) => {
+                if (sourcePath === issue.sourcePath) return;
+                // The string is one of the old file's.
+                onChange({ sourcePath, segmentId: null, translationKeyId: null });
+              }}
+            />
+          </StatusPanelControl>
+        ) : issue.sourcePath ? (
+          <StatusPanelRow
+            icon={<FileIcon aria-hidden className="text-subtle-foreground" />}
+            label={issue.sourcePath.split("/").at(-1)}
+            detail={stringLinked ? null : editorLink}
+          />
+        ) : stringLinked ? null : (
+          <StatusPanelRow status="waiting" label={<FormattedMessage {...messages.notLinked} />} />
+        )}
+        {externalLink ? linkRow : null}
+        {relationshipRows}
+        {externalLink ? null : linkRow}
       </StatusPanelGroup>
     </StatusPanel>
   );

@@ -13,11 +13,13 @@
 // @vitest-environment happy-dom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { IntlProvider } from "react-intl";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
+import { AppShellSessionProvider } from "@/components/app-shell/store/app-shell-session-context";
 import { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 
 import { issueSheetMswHandlers } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet-msw-handlers";
@@ -54,19 +56,25 @@ const server = setupServer(
   http.get(`${issuePath}/relationships`, () => HttpResponse.json({ relationships: [] })),
 );
 
-function renderPanel(canEdit?: boolean) {
+function renderPanel(canEdit?: boolean, { canAskAgent = false } = {}) {
   server.use(http.get(issuePath, () => HttpResponse.json({ issue: { ...issue, canEdit } })));
   render(
     <IntlProvider locale="en" messages={{}} onError={() => {}}>
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
-        <IssueDetailPanel
-          organizationSlug={issueSheetOrganizationSlug}
-          projectId={issueSheetProjectId}
-          issueId={issue.id}
-          canDelete
-        />
+        <AppShellSessionProvider
+          canDeleteQueries
+          canAskAgentInQueries={canAskAgent}
+          currentUser={{ name: "Mina Chen", email: "mina@example.com", avatarUrl: null }}
+        >
+          <IssueDetailPanel
+            organizationSlug={issueSheetOrganizationSlug}
+            projectId={issueSheetProjectId}
+            issueId={issue.id}
+            canDelete
+          />
+        </AppShellSessionProvider>
       </QueryClientProvider>
     </IntlProvider>,
   );
@@ -98,5 +106,30 @@ describe("IssueDetailPanel", () => {
     await waitFor(() => expect(screen.getAllByRole("combobox").length).toBeGreaterThan(0));
     expect(screen.getByRole("button", { name: "Query actions" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add relationship" })).toBeInTheDocument();
+  });
+
+  it("asks the agent with a comment that mentions it", async () => {
+    const sent = vi.fn();
+    server.use(
+      http.post(`${issuePath}/comments`, async ({ request }) => {
+        sent(await request.json());
+        return HttpResponse.json({ comment: {} }, { status: 201 });
+      }),
+    );
+    renderPanel(true, { canAskAgent: true });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Ask for context" }));
+    await waitFor(() =>
+      expect(sent).toHaveBeenCalledWith({
+        body: "[@Hyperlocalise](mention:agent:hyperlocalise) Can you find context for this query?",
+      }),
+    );
+  });
+
+  it("lists the file in the side panel's links, not in its properties", async () => {
+    renderPanel(true);
+    const file = await screen.findByRole("button", { name: /^Select source file/ });
+    expect(file.closest("[data-slot=status-panel-group]")).not.toBeNull();
+    expect(screen.queryByText("Source path")).not.toBeInTheDocument();
   });
 });

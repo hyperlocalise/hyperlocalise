@@ -12,8 +12,10 @@
  */
 // @vitest-environment happy-dom
 
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, within } from "@testing-library/react";
-import type { ReactNode } from "react";
+import type { ComponentProps } from "react";
+import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -21,13 +23,12 @@ import type { GoSvcIssueSheetIssue } from "@/lib/go-svc/go-svc-client.types";
 
 import { issueSheetIssuesFixture } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet.fixture";
 import { IssueStatusPanel } from "./issue-status-panel";
-import type { IssueCommentAgentReply } from "./use-issue-comments";
-import type { IssueRelationship } from "./use-issue-relationships-query";
 
-vi.mock("next/link", () => ({
-  default: ({ href, children }: { href: string; children: ReactNode }) => (
-    <a href={href}>{children}</a>
-  ),
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: {}, loading: false }),
+}));
+vi.mock("./use-issue-source-files", () => ({
+  useIssueSourceFilesQuery: () => ({ data: [], isError: false, isLoading: false }),
 }));
 
 const issue = {
@@ -37,122 +38,143 @@ const issue = {
   linkedAgentRunId: null,
 } satisfies GoSvcIssueSheetIssue;
 
-function relationship(
-  id: string,
-  presentedKind: IssueRelationship["presentedKind"],
-  status: string,
-): IssueRelationship {
-  return {
-    id,
-    presentedKind,
-    otherIssue: { issueId: `issue_${id}`, projectId: "project_1", title: `Query ${id}`, status },
-    createdAt: "2026-06-07T12:00:00.000Z",
-  };
-}
-
 function renderPanel(
   changes: Partial<GoSvcIssueSheetIssue> = {},
-  relationships: IssueRelationship[] = [],
-  canEdit = false,
-  contentEditorHref: string | null = null,
-  agentReply: IssueCommentAgentReply | null = null,
+  props: Partial<ComponentProps<typeof IssueStatusPanel>> = {},
 ) {
+  const onChange = vi.fn();
   render(
     <IntlProvider locale="en" messages={{}} onError={() => {}}>
-      <IssueStatusPanel
-        organizationSlug="acme"
-        issue={{ ...issue, ...changes }}
-        contentEditorHref={contentEditorHref}
-        externalLink={null}
-        relationships={relationships}
-        agentReply={agentReply}
-        members={[]}
-        membersLoading={false}
-        canEdit={canEdit}
-        disabled={false}
-        onChange={() => {}}
-      />
+      <QueryClientProvider client={new QueryClient()}>
+        <IssueStatusPanel
+          organizationSlug="acme"
+          projectId="project_1"
+          issue={{ ...issue, ...changes }}
+          contentEditorHref={null}
+          agentReply={null}
+          members={[]}
+          membersLoading={false}
+          canEdit={false}
+          disabled={false}
+          onChange={onChange}
+          {...props}
+        />
+      </QueryClientProvider>
     </IntlProvider>,
   );
-  return (label: string) =>
+  const row = (label: string) =>
     screen.getByText(label).closest<HTMLElement>("[data-slot=status-panel-row]")!;
+  return { row, onChange };
 }
 
+const NOT_LINKED = { key: null, segmentId: null, translationKeyId: null, sourcePath: null };
+const REPLY = { errorCode: null, replyCommentId: null, askedInCommentId: "comment_1" };
+
 describe("the status panel of a query", () => {
-  it("lists only the open queries that block this one", () => {
-    const row = renderPanel({}, [
-      relationship("a", "blocked_by", "open"),
-      relationship("b", "blocked_by", "resolved"),
-      relationship("c", "related", "open"),
-    ]);
-
-    expect(row("Relationships").textContent).toContain("Blocked by 1");
-    const links = within(row("Relationships")).getAllByRole("link");
-    expect(links.map((link) => link.textContent)).toEqual(["Query a"]);
-  });
-
-  it("only counts relationships when nothing blocks the query", () => {
-    const row = renderPanel({}, [relationship("b", "blocked_by", "resolved")]);
-    expect(row("Relationships").dataset.status).toBe("finished");
-    expect(within(row("Relationships")).queryByRole("link")).toBeNull();
-  });
-
   it("settles the assignee once the query is closed", () => {
-    const row = renderPanel({ status: "resolved" });
+    const { row } = renderPanel({ status: "resolved" });
     expect(row("Assignee").dataset.status).toBe("finished");
   });
 
   it("says when nobody is assigned and no string is linked", () => {
-    const row = renderPanel({
-      assignee: null,
-      assigneeUserId: null,
-      key: null,
-      segmentId: null,
-      translationKeyId: null,
-    });
+    const { row } = renderPanel({ assignee: null, assigneeUserId: null, ...NOT_LINKED });
     expect(within(row("Assignee")).getByRole("img", { name: "Nobody is assigned" })).toBeTruthy();
     expect(row("No string linked").dataset.status).toBe("waiting");
   });
 
   it("opens the string in the Content Editor from the string's own row", () => {
-    const row = renderPanel({}, [], false, "/editor");
+    const { row } = renderPanel({}, { contentEditorHref: "/editor" });
     const link = within(row(issue.key!)).getByRole("link", { name: "Open in editor" });
     expect(link.getAttribute("href")).toBe("/editor");
+    expect(screen.getAllByRole("link", { name: "Open in editor" })).toHaveLength(1);
   });
 
   it("offers the editor for a query about a whole file", () => {
-    const row = renderPanel(
-      { key: null, segmentId: null, translationKeyId: null, sourcePath: "messages/home.json" },
-      [],
-      false,
-      "/editor",
+    const { row } = renderPanel(
+      { ...NOT_LINKED, sourcePath: "messages/home.json" },
+      { contentEditorHref: "/editor" },
     );
     expect(within(row("home.json")).getByRole("link", { name: "Open in editor" })).toBeTruthy();
   });
 
-  it("shows the agent only when someone asked it, and settles once it replied", () => {
+  it("shows the agent only when someone asked it or may ask it", async () => {
+    const user = userEvent.setup();
     renderPanel();
     expect(screen.queryByText("Agent")).toBeNull();
     cleanup();
 
-    const reply = { errorCode: null, replyCommentId: null };
-    let row = renderPanel({}, [], false, null, { ...reply, status: "running" });
-    expect(row("Agent").dataset.status).toBe("working");
-    expect(row("Agent").textContent).toContain("Finding context");
+    const onAskAgent = vi.fn();
+    renderPanel({}, { onAskAgent });
+    await user.click(screen.getByRole("button", { name: "Ask for context" }));
+    expect(onAskAgent).toHaveBeenCalledOnce();
     cleanup();
 
-    row = renderPanel({}, [], false, null, {
-      ...reply,
-      status: "done",
-      replyCommentId: "comment_2",
-    });
-    expect(row("Agent").dataset.status).toBe("finished");
-    expect(within(row("Agent")).getByRole("img", { name: "Replied in the comments" })).toBeTruthy();
+    const working = renderPanel({}, { onAskAgent, agentReply: { ...REPLY, status: "running" } });
+    expect(working.row("Agent").dataset.status).toBe("working");
+    expect(working.row("Agent").textContent).toContain("Finding context");
+    expect(within(working.row("Agent")).queryByRole("button")).toBeNull();
+    cleanup();
+
+    const done = renderPanel(
+      {},
+      { onAskAgent, agentReply: { ...REPLY, status: "done", replyCommentId: "comment_2" } },
+    );
+    expect(done.row("Agent").dataset.status).toBe("finished");
+    expect(
+      within(done.row("Agent")).getByRole("img", { name: "Replied in the comments" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ask again" })).toBeTruthy();
+    cleanup();
+
+    renderPanel({}, { onAskAgent, agentReply: { ...REPLY, status: "failed" } });
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 
-  it("offers the status and assignee controls to someone who may change them", () => {
-    renderPanel({}, [], true);
+  it("offers every row's control to someone who may change them", async () => {
+    const { onChange } = renderPanel({ segmentId: "segment_1" }, { canEdit: true });
     expect(screen.getByRole("combobox", { name: "Status" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /assignee/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Select source file/ })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Unlink string" }));
+    expect(onChange).toHaveBeenCalledWith({ translationKeyId: null, segmentId: null });
+  });
+
+  it("offers no controls to someone who may only read", () => {
+    renderPanel({ linkUrl: "https://example.com/ticket", linkLabel: "Ticket" });
+    expect(screen.getByRole("link", { name: "Ticket" })).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+
+  it("adds a link, and completes an address without a scheme", async () => {
+    const user = userEvent.setup();
+    const { onChange } = renderPanel(
+      { linkUrl: null, linkLabel: null, linkKind: null },
+      { canEdit: true },
+    );
+    await user.click(screen.getByRole("button", { name: "Add link" }));
+    await user.click(await screen.findByRole("button", { name: "Save" }));
+    expect(screen.getByText("Enter a web address.")).toBeTruthy();
+    expect(onChange).not.toHaveBeenCalled();
+
+    await user.type(screen.getByRole("textbox", { name: "Address" }), "example.com/ticket");
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Ticket");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onChange).toHaveBeenCalledWith({
+      linkUrl: "https://example.com/ticket",
+      linkLabel: "Ticket",
+      linkKind: "url",
+    });
+  });
+
+  it("removes a link and leaves what the query was made from", async () => {
+    const user = userEvent.setup();
+    const { onChange } = renderPanel(
+      { linkUrl: "https://example.com", linkLabel: "Ticket", linkKind: "provider_issue" },
+      { canEdit: true },
+    );
+    await user.click(screen.getByRole("button", { name: "Edit link" }));
+    await user.click(await screen.findByRole("button", { name: "Remove" }));
+    expect(onChange).toHaveBeenCalledWith({ linkUrl: null, linkLabel: null });
   });
 });

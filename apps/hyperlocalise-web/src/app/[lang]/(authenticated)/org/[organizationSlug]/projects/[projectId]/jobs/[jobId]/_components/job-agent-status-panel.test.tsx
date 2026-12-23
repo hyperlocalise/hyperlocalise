@@ -13,14 +13,17 @@
 // @vitest-environment happy-dom
 
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ProhibitIcon } from "@phosphor-icons/react";
 import { IntlProvider } from "react-intl";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
 
 import { buildJobActivity } from "./build-job-activity";
 import { jobEventsFixture, timedOutJobEvents } from "./job-activity.fixture";
 import { JobAgentStatusPanel } from "./job-agent-status-panel";
+import type { JobStatusAction } from "./job-status-control";
 
 function renderPanel({
   events,
@@ -28,12 +31,14 @@ function renderPanel({
   loadFailed = false,
   laterOpenJobCount = 0,
   targetLocales = ["fr-FR", "de-DE"],
+  statusActions,
 }: {
   events: JobEventRecord[] | null;
   jobStatus?: string;
   loadFailed?: boolean;
   laterOpenJobCount?: number;
   targetLocales?: string[];
+  statusActions?: JobStatusAction[];
 }) {
   const { container } = render(
     <IntlProvider locale="en" messages={{}}>
@@ -41,6 +46,7 @@ function renderPanel({
         jobStatus={jobStatus}
         jobStatusLabel={`Job ${jobStatus}`}
         targetLocales={targetLocales}
+        statusActions={statusActions}
         laterOpenJobCount={laterOpenJobCount}
         activity={{
           items: events && buildJobActivity(events, { jobStatus }),
@@ -92,7 +98,8 @@ describe("the status panel of an agent's job", () => {
     expect(row("Job failed").dataset.status).toBe("failed");
     expect(row("Locales").dataset.status).toBe("failed");
     expect(within(row("Locales")).getByText("de-DE")).toBeTruthy();
-    expect(within(row("Locales")).queryByText("fr-FR")).toBeNull();
+    // The failed one comes first.
+    expect(row("Locales").textContent).toMatch(/de-DE.*fr-FR/);
     expect(row("Locales").textContent).toMatch(/strings? left/);
   });
 
@@ -115,5 +122,25 @@ describe("the status panel of an agent's job", () => {
   it("knows the locales before the first events load", () => {
     const { row } = renderPanel({ events: null });
     expect(row("Locales").textContent).toContain("0 of 2");
+  });
+
+  it("keeps a long list of locales short until someone asks for the rest", async () => {
+    const targetLocales = ["fr", "de", "ja", "ko", "it", "es", "pt"];
+    const { row } = renderPanel({ events: null, targetLocales });
+    expect(within(row("Locales")).queryByText("es")).toBeNull();
+
+    await userEvent.click(within(row("Locales")).getByRole("button", { name: "2 more locales" }));
+    expect(within(row("Locales")).getByText("pt")).toBeTruthy();
+  });
+
+  it("changes the status from the status itself", async () => {
+    const onSelect = vi.fn();
+    renderPanel({
+      events: translating,
+      statusActions: [{ id: "cancel", icon: ProhibitIcon, label: "Cancel job", onSelect }],
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Change status: Job running" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Cancel job" }));
+    expect(onSelect).toHaveBeenCalledOnce();
   });
 });

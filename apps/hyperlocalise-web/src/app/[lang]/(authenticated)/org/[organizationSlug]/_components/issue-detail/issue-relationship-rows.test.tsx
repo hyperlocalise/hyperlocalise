@@ -20,7 +20,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 
-import { IssueRelationshipSection } from "./issue-relationship-section";
+import { IssueRelationshipRows } from "./issue-relationship-rows";
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   useGoSvcClient: () => ({
@@ -59,7 +59,7 @@ const relationships: IssueRelationship[] = [
   },
 ];
 
-function renderSection(
+function renderRows(
   items: IssueRelationship[],
   options: { isLoading?: boolean; isError?: boolean; canEdit?: boolean } = {},
 ) {
@@ -69,7 +69,7 @@ function renderSection(
   return render(
     <IntlProvider locale="en" messages={{}}>
       <QueryClientProvider client={queryClient}>
-        <IssueRelationshipSection
+        <IssueRelationshipRows
           organizationSlug={organizationSlug}
           projectId={projectId}
           issueId={issueId}
@@ -83,13 +83,13 @@ function renderSection(
   );
 }
 
-describe("IssueRelationshipSection", () => {
+describe("IssueRelationshipRows", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("groups relationships under the right headings", () => {
-    renderSection(relationships);
+  it("groups relationships under the right kinds", () => {
+    renderRows(relationships);
 
     expect(screen.getByText("Blocks")).toBeInTheDocument();
     expect(screen.getByText("Blocked issue")).toBeInTheDocument();
@@ -97,30 +97,33 @@ describe("IssueRelationshipSection", () => {
     expect(screen.getByText("Related issue")).toBeInTheDocument();
   });
 
-  it("shows an empty state with no relationships", () => {
-    renderSection([]);
-    expect(screen.getByText("No relationships yet")).toBeInTheDocument();
+  it("waits for the relationships before one can be added", () => {
+    renderRows([], { isLoading: true });
+    expect(screen.getByRole("button", { name: "Add relationship" })).toBeDisabled();
   });
 
-  it("does not claim there are no relationships while still loading", () => {
-    renderSection([], { isLoading: true });
-    expect(screen.queryByText("No relationships yet")).not.toBeInTheDocument();
+  it("puts what blocks the query first", () => {
+    renderRows([
+      ...relationships,
+      { ...relationships[0]!, id: "rel_blocked_by", presentedKind: "blocked_by" },
+    ]);
+    const rows = document.querySelectorAll("[data-slot=status-panel-row]");
+    expect(rows[0]?.textContent).toContain("Blocked by");
   });
 
   it("shows an error message when relationships fail to load", () => {
-    renderSection([], { isError: true });
+    renderRows([], { isError: true });
     expect(screen.getByText("Could not load relationships")).toBeInTheDocument();
-    expect(screen.queryByText("No relationships yet")).not.toBeInTheDocument();
   });
 
-  it("shows a kind icon next to each group heading", () => {
-    renderSection(relationships);
-    const blocksHeading = screen.getByText("Blocks").closest("span");
+  it("shows a kind icon next to each kind", () => {
+    renderRows(relationships);
+    const blocksHeading = screen.getByText("Blocks").closest("[data-slot=status-panel-row]");
     expect(blocksHeading?.querySelector("svg")).toBeInTheDocument();
   });
 
   it("shows relationships without a way to change them to someone who may only read", () => {
-    renderSection(relationships, { canEdit: false });
+    renderRows(relationships, { canEdit: false });
     expect(screen.getByText("Blocked issue")).toBeInTheDocument();
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
@@ -135,7 +138,7 @@ describe("IssueRelationshipSection", () => {
       throw new Error(`Unexpected fetch: ${url} ${init?.method ?? "GET"}`);
     });
 
-    renderSection(relationships);
+    renderRows(relationships);
     await user.click(screen.getAllByRole("button", { name: "Remove relationship" })[0]!);
 
     await waitFor(() => {
@@ -164,7 +167,7 @@ describe("IssueRelationshipSection", () => {
       throw new Error(`Unexpected fetch: ${url} ${init?.method ?? "GET"}`);
     });
 
-    renderSection([]);
+    renderRows([]);
     await user.click(screen.getByRole("button", { name: /Add relationship/ }));
     await user.type(await screen.findByPlaceholderText("Search issues…"), "Target");
     const result = await screen.findByText("Target issue", undefined, { timeout: 2000 });

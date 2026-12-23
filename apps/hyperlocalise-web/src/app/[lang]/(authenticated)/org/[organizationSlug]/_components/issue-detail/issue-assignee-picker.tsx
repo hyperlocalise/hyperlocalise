@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { CaretDownIcon, UserIcon } from "@phosphor-icons/react";
 
@@ -90,6 +90,8 @@ export type IssueAssigneePickerProps = {
   onChange: (userId: string | null) => void;
   members: AssignableIssueMember[];
   currentLabel?: string | null;
+  /** Stands in for the avatar when `value` is not one of `members`, such as an agent. */
+  currentMedia?: ReactNode;
   disabled?: boolean;
   isLoading?: boolean;
   className?: string;
@@ -110,6 +112,7 @@ export function IssueAssigneePicker({
   onChange,
   members,
   currentLabel,
+  currentMedia,
   disabled = false,
   isLoading = false,
   className,
@@ -147,6 +150,8 @@ export function IssueAssigneePicker({
     <AssigneeAvatar label={selectedTeam.name} seed={selectedTeam.id} />
   ) : value == null ? (
     <UnassignedAvatar />
+  ) : currentMedia && !selectedMember ? (
+    currentMedia
   ) : (
     <AssigneeAvatar
       label={triggerLabel}

@@ -34,6 +34,7 @@ import {
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { apiClient } from "@/lib/api-client-instance";
 import { readApiError } from "@/lib/api-error";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -44,6 +45,7 @@ import { cn } from "@/lib/primitives/cn";
 
 import { JobAssigneeOverflowLabel } from "./job-assignee-overflow-label";
 import { getAssigneeOverflowParts } from "./job-assignee-overflow";
+import { jobActivityViewMessages } from "./job-activity-view.messages";
 import { jobDetailAssigneeFieldMessages as messages } from "./job-detail-assignee-field.messages";
 
 function toggleValue(values: string[], value: string) {
@@ -64,6 +66,7 @@ export function NativeJobOwnerField({
   assigneeType,
   queryKey,
   disabled = false,
+  triggerClassName,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -74,6 +77,7 @@ export function NativeJobOwnerField({
   assigneeType?: "user" | "agent" | null;
   queryKey: readonly unknown[];
   disabled?: boolean;
+  triggerClassName?: string;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -166,9 +170,11 @@ export function NativeJobOwnerField({
       disabled={disabled || saveOwner.isPending}
       isLoading={membersQuery.isLoading}
       size="ghost"
+      triggerClassName={triggerClassName}
+      currentMedia={assigneeType === "agent" ? <UnicornIcon className="size-4" /> : undefined}
       currentLabel={
         assigneeType === "agent"
-          ? intl.formatMessage(messages.agent)
+          ? intl.formatMessage(jobActivityViewMessages.agentName)
           : intl.formatMessage(messages.unassigned)
       }
     />
