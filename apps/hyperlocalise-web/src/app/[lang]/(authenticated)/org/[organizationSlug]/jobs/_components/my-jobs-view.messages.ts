@@ -132,8 +132,9 @@ export const myJobsViewMessages = defineMessages({
       "Count of jobs folded into one My Jobs row for a source file translated into several locales",
   },
   expandRelatedAria: {
-    defaultMessage: "Show the {count} jobs for {title}",
-    id: "U5IWP4joes",
+    defaultMessage:
+      "{count, plural, one {Show the # job for {title}} other {Show the # jobs for {title}}}",
+    id: "W6ZbWMp0Ax",
     description: "Accessible label to expand a My Jobs row that folds several locale jobs",
   },
   collapseRelatedAria: {

@@ -110,11 +110,6 @@ export const translationMemoriesTableMessages = defineMessages({
     id: "CTI9kmmWqH",
     description: "Workspace project attachment count for a translation memory",
   },
-  segmentCount: {
-    defaultMessage: "{countLabel} segments",
-    id: "oK3y5p7erk",
-    description: "Segment count shown for a translation memory row",
-  },
   connectProvider: {
     defaultMessage: "Connect a provider",
     id: "hYx7Vbi5IN",

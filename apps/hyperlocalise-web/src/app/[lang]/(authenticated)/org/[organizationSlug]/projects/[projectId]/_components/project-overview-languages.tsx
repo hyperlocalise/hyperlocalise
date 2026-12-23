@@ -349,6 +349,7 @@ function LanguageRow({
         expanded && "bg-muted/25",
       )}
     >
+      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The language name in the row is a button that does the same. */}
       <div
         role="row"
         aria-expanded={canExpand ? expanded : undefined}
@@ -477,6 +478,7 @@ function MobileLanguageRow({
   if (selecting) {
     // While choosing languages, the whole row toggles the language instead of opening it.
     return (
+      // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The checkbox in the row does the same.
       <div
         className={cn(
           "flex w-full cursor-pointer items-center gap-3 border-b border-border/50 py-3 last:border-b-0",

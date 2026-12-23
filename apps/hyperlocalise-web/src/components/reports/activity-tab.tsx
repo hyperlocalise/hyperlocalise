@@ -234,7 +234,7 @@ function FinishedWordsChart({
         className="aspect-auto h-56 w-full"
         role="img"
         aria-label={intl.formatMessage(messages.chartSummary, {
-          finished: formatCount(intl, finished),
+          finished: Math.round(finished),
           people: formatCount(intl, totals.find(([name]) => name === "person")?.[1] ?? 0),
           from: chartDayLabel(intl, data.period.from, { withYear }),
           to: chartDayLabel(intl, data.period.to, { withYear }),
@@ -274,7 +274,7 @@ function FinishedWordsChart({
       {data.current.finishedByPerson > 0 ? (
         <Text size="xsmall" tone="subtle">
           {intl.formatMessage(messages.unchangedNote, {
-            people: formatCount(intl, data.current.finishedByPerson),
+            people: Math.round(data.current.finishedByPerson),
             step: stepLabel(intl, data.step),
             share: formatShare(intl, unchangedShare),
           })}

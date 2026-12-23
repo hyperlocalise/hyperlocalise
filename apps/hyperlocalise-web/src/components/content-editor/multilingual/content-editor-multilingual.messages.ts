@@ -189,8 +189,8 @@ export const multilingualMessages = defineMessages({
     description: "Multilingual table status for a cell with an edit that is not saved yet",
   },
   count: {
-    defaultMessage: "{count, number} keys loaded",
-    id: "F0KK3Ot1t7",
+    defaultMessage: "{count, plural, one {# key loaded} other {# keys loaded}}",
+    id: "Sg630Ob3ve",
     description: "Multilingual table count label",
   },
   saving: {

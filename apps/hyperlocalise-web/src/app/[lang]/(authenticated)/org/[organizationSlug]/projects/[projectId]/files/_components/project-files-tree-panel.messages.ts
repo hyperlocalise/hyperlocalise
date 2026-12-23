@@ -36,8 +36,8 @@ export const projectFilesTreePanelMessages = defineMessages({
     description: "Count of project files shown in the tree panel header",
   },
   fileCountMore: {
-    defaultMessage: "{count}+ files",
-    id: "rLQERYPxKy",
+    defaultMessage: "{count, plural, one {#+ file} other {#+ files}}",
+    id: "FKtF++TJXJ",
     description: "Count when more project files are available beyond the loaded page",
   },
   loadingFiles: {

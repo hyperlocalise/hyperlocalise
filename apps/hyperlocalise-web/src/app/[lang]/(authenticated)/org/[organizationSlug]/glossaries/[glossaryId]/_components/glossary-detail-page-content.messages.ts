@@ -153,11 +153,6 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "A/WlUY8Nlp",
     description: "Toast after a glossary export downloads successfully",
   },
-  exportWarnings: {
-    defaultMessage: "Glossary exported with {count} metadata warnings",
-    id: "VzEu1cp3Je",
-    description: "Toast after an export with representational warnings",
-  },
   exportFailed: {
     defaultMessage: "Unable to export glossary",
     id: "TWs2x7bzrZ",

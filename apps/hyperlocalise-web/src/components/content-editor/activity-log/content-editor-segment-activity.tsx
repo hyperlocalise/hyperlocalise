@@ -330,8 +330,8 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
               {event.payload.operationId ? (
                 <Text size="xsmall">
                   <FormattedMessage
-                    defaultMessage="Bulk apply · {count} occurrences"
-                    id="Fuq0/iamLg"
+                    defaultMessage="Bulk apply · {count, plural, one {# occurrence} other {# occurrences}}"
+                    id="yEa9N0HEcy"
                     description="Activity bulk operation size"
                     values={{ count }}
                   />

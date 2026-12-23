@@ -68,6 +68,7 @@ function InputGroupAddon({
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof inputGroupAddonVariants>) {
   return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- A larger click area for the input, which the keyboard reaches on its own.
     <div
       role="group"
       data-slot="input-group-addon"
