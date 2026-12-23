@@ -1037,9 +1037,9 @@ function ValueCell({ label, value }: { label: MessageDescriptor; value: string |
         <FormattedMessage {...label} />
       </Text>
       {value === null ? (
-        <span className="text-xs text-muted-foreground italic">
+        <Text tagName="span" size="xsmall" fontStyle="italic" tone="subtle">
           <FormattedMessage {...messages.emptyValue} />
-        </span>
+        </Text>
       ) : (
         // dir="auto" keeps right-to-left copy readable; pre-wrap shows the copy's own spaces.
         <span

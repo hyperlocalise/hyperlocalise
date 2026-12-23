@@ -167,3 +167,21 @@ export const AnnouncementBehavior: Story = {
     await expect(status).toHaveTextContent("Scan 50% complete.");
   },
 };
+
+/** `compact` fits one or two lines inside a panel, dialog or editor. */
+export const Compact: Story = {
+  render: () => (
+    <div className="flex w-full max-w-md flex-col gap-3">
+      <Alert announce="static" intent="warning" size="compact">
+        <WarningIcon />
+        <AlertDescription>Only approved translations are pushed.</AlertDescription>
+      </Alert>
+      <Alert announce="static" intent="info" size="compact">
+        <InfoIcon />
+        <AlertDescription>
+          This file has no translation yet, so it shows the source text until someone starts.
+        </AlertDescription>
+      </Alert>
+    </div>
+  ),
+};

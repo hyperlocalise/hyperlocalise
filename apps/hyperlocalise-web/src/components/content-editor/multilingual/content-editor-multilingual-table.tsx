@@ -453,9 +453,19 @@ const TranslationCell = observer(function TranslationCell({
         </Tooltip>
       ) : (
         <span className="row-start-2 min-w-0">
-          <span className="inline-flex items-center rounded-md border border-dashed border-border px-1.5 py-0.5 text-xs">
+          <Box
+            tagName="span"
+            display="inline-flex"
+            alignY="center"
+            border="standard"
+            borderStyle="dashed"
+            borderRadius="standard"
+            paddingX="0.75u"
+            paddingY="0.25u"
+            textSize="xsmall"
+          >
             {intl.formatMessage(messages.missing)}
-          </span>
+          </Box>
         </span>
       )}
       {draft?.saving ? (

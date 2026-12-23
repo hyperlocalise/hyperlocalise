@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { List } from "@/components/ui/list";
 import { ContentEditorTmNeedsReviewBadge } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
@@ -140,9 +141,9 @@ function SearchResultRow({
             {badge ? <span className="ms-2 align-middle">{badge}</span> : null}
           </Text>
         ) : (
-          <p className="text-sm italic leading-relaxed text-subtle-foreground">
+          <Text size="small" fontStyle="italic" lineHeight="relaxed" tone="subtlest">
             <FormattedMessage {...messages.noTranslation} />
-          </p>
+          </Text>
         )}
         <Text wrapStyle="pretty" size="xsmall" lineHeight="relaxed" tone="subtlest">
           {scope === "target" ? displaySource : highlightPhrase(displaySource, query)}
@@ -218,7 +219,7 @@ function ResultGroup({
           {intl.formatMessage(messages.resultCount, { count })}
         </Badge>
       </Box>
-      <ul className="divide-y divide-border">{children}</ul>
+      <List variant="divided">{children}</List>
     </Box>
   );
 }

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { ImageIcon, ArrowClockwiseIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -190,9 +191,17 @@ export const ContentEditorEditorImageTargetSection = observer(
             onRevealComplete={generationReveal.onRevealComplete}
           />
         ) : isLoading ? (
-          <div className="flex min-h-40 items-center justify-center border border-dashed border-border text-sm text-muted-foreground">
+          <Box
+            display="flex"
+            minHeight="section"
+            alignX="center"
+            alignY="center"
+            border="standard"
+            borderStyle="dashed"
+            textTone="subtle"
+          >
             <Spinner size="lg" />
-          </div>
+          </Box>
         ) : (
           <ContentEditorImagePreview
             src={previewSrc}

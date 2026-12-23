@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { List } from "@/components/ui/list";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Badge } from "@/components/ui/badge";
 import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
@@ -234,26 +235,28 @@ function ActivityEntry({
                 {intl.formatMessage(translationOriginMessages[origin])}
               </Badge>
             ) : null}
-            <span className="ms-auto shrink-0 text-xs whitespace-nowrap text-muted-foreground">
+            <Box tagName="span" pushToEnd flexSize="fixed" textSize="xsmall" textTone="subtle">
               <RelativeTime value={item.createdAt} now={now} />
-            </span>
+            </Box>
           </Row>
-          <p
-            className={cn(
-              "mt-1 text-sm leading-5 break-words text-muted-foreground",
-              kind === "approval" && "font-medium text-foreground",
-            )}
-          >
-            {intl.formatMessage(activityLogsPageContentMessages.eventDescription, {
-              actor: (
-                <Text tagName="span" weight="medium" tone="content" size="inherit">
-                  {item.actor.displayName}
-                </Text>
-              ),
-              action: intl.formatMessage(actionMessage(item)),
-              target: "",
-            })}
-          </p>
+          <Box paddingTop="0.5u">
+            <Text
+              size="small"
+              breakBehavior="word"
+              weight={kind === "approval" ? "medium" : undefined}
+              tone={kind === "approval" ? "content" : "subtle"}
+            >
+              {intl.formatMessage(activityLogsPageContentMessages.eventDescription, {
+                actor: (
+                  <Text tagName="span" weight="medium" tone="content" size="inherit">
+                    {item.actor.displayName}
+                  </Text>
+                ),
+                action: intl.formatMessage(actionMessage(item)),
+                target: "",
+              })}
+            </Text>
+          </Box>
           {change ? <RevisionChange before={change.before} after={change.after} /> : null}
         </Column>
       </Columns>
@@ -385,7 +388,7 @@ export function ContentEditorSegmentActivityList({
           {intl.formatMessage(messages.filterEmpty)}
         </Box>
       ) : (
-        <ol className="divide-y divide-border">
+        <List ordered variant="divided">
           {visible.map((item) => (
             <ActivityEntry
               key={item.id}
@@ -396,7 +399,7 @@ export function ContentEditorSegmentActivityList({
               revisionsComplete={revisionsComplete}
             />
           ))}
-        </ol>
+        </List>
       )}
     </Rows>
   );

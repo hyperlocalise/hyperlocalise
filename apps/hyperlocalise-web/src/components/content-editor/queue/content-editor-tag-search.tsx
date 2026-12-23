@@ -254,11 +254,13 @@ export function useContentEditorTagSearch({
                 ))}
               </ul>
             ) : (
-              <p className="px-2 py-1.5 break-words text-muted-foreground">
-                {pending && isValidLabelId(pending)
-                  ? intl.formatMessage(messages.noMatch, { tag: pending })
-                  : intl.formatMessage(messages.typeTag)}
-              </p>
+              <Box paddingX="1u" paddingY="0.75u">
+                <Text size="inherit" breakBehavior="word" tone="subtle">
+                  {pending && isValidLabelId(pending)
+                    ? intl.formatMessage(messages.noMatch, { tag: pending })
+                    : intl.formatMessage(messages.typeTag)}
+                </Text>
+              </Box>
             )}
           </Box>
         </ScrollArea>

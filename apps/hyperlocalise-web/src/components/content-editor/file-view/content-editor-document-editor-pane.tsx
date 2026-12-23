@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Alert } from "@/components/ui/alert";
 import {
   CaretDownIcon,
   CodeSimpleIcon,
@@ -646,17 +647,21 @@ export function ContentEditorDocumentEditorPane({
         </div>
 
         {parseLossy ? (
-          <div className="mx-auto mt-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-warning-border bg-warning-muted px-3 py-2 text-sm">
-            <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" />
-            <Text flexSize="grow" size="inherit">
-              {intl.formatMessage(paneMessages.parseFallback)}
-            </Text>
-            {!codeMode ? (
-              <Button size="xs" variant="outline" onClick={() => setCodeMode(true)}>
-                {intl.formatMessage(paneMessages.viewCode)}
-              </Button>
-            ) : null}
-          </div>
+          <Box maxWidth="document" centered paddingTop="2u">
+            <Alert announce="static" intent="warning" size="compact">
+              <WarningIcon />
+              <Row spacing="1u" alignY="start">
+                <Text flexSize="grow" tone="content" size="inherit">
+                  {intl.formatMessage(paneMessages.parseFallback)}
+                </Text>
+                {!codeMode ? (
+                  <Button size="xs" variant="outline" onClick={() => setCodeMode(true)}>
+                    {intl.formatMessage(paneMessages.viewCode)}
+                  </Button>
+                ) : null}
+              </Row>
+            </Alert>
+          </Box>
         ) : null}
         {pendingSuggestionCount > 0 ? (
           <div className="mx-auto mt-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-category-2-border bg-category-2-muted px-3 py-2 text-sm">
@@ -678,12 +683,14 @@ export function ContentEditorDocumentEditorPane({
           {showUntranslatedBanner || (target?.hasFrontmatter && fields.length > 0) ? (
             <div className={cn(splitView && "@4xl:col-start-2")}>
               {showUntranslatedBanner ? (
-                <div className="mx-auto mb-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-info-border bg-info-muted px-3 py-2 text-sm">
-                  <WarningIcon className="mt-0.5 size-4 shrink-0 text-info" />
-                  <Text flexSize="grow" size="inherit">
-                    {intl.formatMessage(contentEditorFileViewMessages.targetUntranslatedHint)}
-                  </Text>
-                </div>
+                <Box maxWidth="document" centered paddingBottom="2u">
+                  <Alert announce="static" intent="info" size="compact">
+                    <WarningIcon />
+                    <Text tone="content" size="inherit">
+                      {intl.formatMessage(contentEditorFileViewMessages.targetUntranslatedHint)}
+                    </Text>
+                  </Alert>
+                </Box>
               ) : null}
               {target?.hasFrontmatter && fields.length > 0 ? (
                 <Collapsible

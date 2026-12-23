@@ -121,9 +121,16 @@ const ContentEditorOfficeFileViewerPane = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex min-h-56 items-center justify-center border border-dashed border-border">
+      <Box
+        display="flex"
+        minHeight="frame"
+        alignX="center"
+        alignY="center"
+        border="standard"
+        borderStyle="dashed"
+      >
         <Spinner size="lg" tone="subtle" />
-      </div>
+      </Box>
     ),
   },
 );
@@ -136,9 +143,16 @@ const ContentEditorPdfFileViewerPane = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex min-h-56 items-center justify-center border border-dashed border-border">
+      <Box
+        display="flex"
+        minHeight="frame"
+        alignX="center"
+        alignY="center"
+        border="standard"
+        borderStyle="dashed"
+      >
         <Spinner size="lg" tone="subtle" />
-      </div>
+      </Box>
     ),
   },
 );

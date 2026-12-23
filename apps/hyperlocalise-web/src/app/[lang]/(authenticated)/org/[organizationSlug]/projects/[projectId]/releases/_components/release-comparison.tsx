@@ -489,9 +489,9 @@ function PublishedValue({ value, side }: { value: string | null; side: "before" 
         <FormattedMessage {...(side === "before" ? messages.valueRemoved : messages.valueAdded)} />
       </VisuallyHidden>
       {value === "" ? (
-        <span className="italic">
+        <Text tagName="span" size="inherit" fontStyle="italic">
           <FormattedMessage {...messages.emptyText} />
-        </span>
+        </Text>
       ) : (
         // dir="auto" keeps right-to-left copy readable; pre-wrap shows the copy's own spaces.
         <Text

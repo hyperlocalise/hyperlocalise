@@ -155,9 +155,9 @@ export function ContentEditorOfficeSegmentFieldsPane({
           </Button>
         ) : null}
         {failedCount > 0 && !isSaving ? (
-          <p role="alert" className="w-full text-xs text-destructive">
+          <Box tagName="p" role="alert" width="full" textSize="xsmall" textTone="critical">
             <FormattedMessage {...m.officeSaveDraftsFailed} values={{ count: failedCount }} />
-          </p>
+          </Box>
         ) : null}
       </Box>
       <Box minHeight="0" flexSize="grow" overflow="scrollY" padding="1.5u">

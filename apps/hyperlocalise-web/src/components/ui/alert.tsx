@@ -17,7 +17,7 @@ import { cn } from "@/lib/primitives/cn";
 import { semanticIntentClasses, type SemanticIntentProps } from "./semantic-intent";
 
 const alertVariants = cva(
-  "group/alert relative grid w-full gap-0.5 rounded-lg border px-4 py-3 text-start text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pe-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
+  "group/alert relative grid w-full gap-0.5 rounded-lg border text-start text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pe-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2.5 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -25,8 +25,13 @@ const alertVariants = cva(
         destructive:
           "bg-card text-destructive *:data-[slot=alert-description]:text-destructive *:[svg]:text-current",
       },
+      size: {
+        default: "px-4 py-3",
+        compact: "px-3 py-2",
+      },
     },
     defaultVariants: {
+      size: "default",
       variant: "default",
     },
   },
@@ -57,8 +62,10 @@ const ALERT_ANNOUNCE_ROLE = {
 const DEFAULT_ALERT_ANNOUNCE: AlertAnnounce = "urgent";
 
 type AlertProps = Omit<React.ComponentProps<"div">, "role"> &
-  VariantProps<typeof alertVariants> &
+  Omit<VariantProps<typeof alertVariants>, "size"> &
   SemanticIntentProps & {
+    /** `compact` fits one or two lines inside a panel, dialog or editor. Defaults to `default`. */
+    size?: "default" | "compact";
     /** Announcement behavior; see {@link AlertAnnounce}. Visual intent never changes it. */
     announce?: AlertAnnounce;
     /**
@@ -72,7 +79,16 @@ type AlertProps = Omit<React.ComponentProps<"div">, "role"> &
  * A notice that stays on the page. Set `intent` for how it looks and `announce` for how screen
  * readers hear it. For the result of an action that needs no follow-up, use a toast.
  */
-function Alert({ className, variant, intent, appearance, announce, role, ...props }: AlertProps) {
+function Alert({
+  className,
+  variant,
+  size,
+  intent,
+  appearance,
+  announce,
+  role,
+  ...props
+}: AlertProps) {
   const resolvedAnnounce = announce ?? DEFAULT_ALERT_ANNOUNCE;
   const semantic = intent !== undefined || appearance !== undefined;
   const resolvedIntent = semantic ? (intent ?? "neutral") : undefined;
@@ -85,7 +101,7 @@ function Alert({ className, variant, intent, appearance, announce, role, ...prop
       data-announce={role === undefined ? resolvedAnnounce : undefined}
       role={role ?? ALERT_ANNOUNCE_ROLE[resolvedAnnounce]}
       className={cn(
-        alertVariants({ variant: semantic ? null : variant }),
+        alertVariants({ size, variant: semantic ? null : variant }),
         resolvedIntent &&
           resolvedAppearance &&
           semanticIntentClasses(resolvedIntent, resolvedAppearance),

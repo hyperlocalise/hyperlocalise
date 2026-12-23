@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { CopyIcon, EraserIcon } from "@phosphor-icons/react";
 import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
@@ -87,9 +88,9 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
           />
         </Title>
         {segment.isLocked ? (
-          <p className="w-full text-xs text-muted-foreground">
+          <Box tagName="p" width="full" textSize="xsmall" textTone="subtle">
             <FormattedMessage {...contentEditorLockedStringMessages.lockedBanner} />
-          </p>
+          </Box>
         ) : null}
         {canEditTarget ? (
           <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
