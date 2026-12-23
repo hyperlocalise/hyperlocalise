@@ -208,7 +208,7 @@ export const ContentEditorEditorPanel = observer(function ContentEditorEditorPan
         />
       </ContentEditorSectionErrorBoundary>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto scrollbar-gutter-both">
         <div className="mx-auto max-w-3xl space-y-6 px-4 py-5 sm:px-6 lg:space-y-7 lg:px-8 lg:py-8">
           <ContentEditorSectionErrorBoundary section="editor.source" resetKeys={sectionResetKeys}>
             {isVideoEditorSegment(segment) || segment.looksLikeVideoUrl ? (

@@ -103,6 +103,7 @@ export default defineConfig({
       // Most UI is not localized yet; re-enable as /localise coverage grows.
       "formatjs/no-literal-string-in-jsx": "off",
       "hyperlocalise/no-sparkles-icon": "error",
+      "hyperlocalise/require-centered-scroll-gutter": "error",
     },
     overrides: [
       {

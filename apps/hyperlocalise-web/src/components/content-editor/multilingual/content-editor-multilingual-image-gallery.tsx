@@ -561,7 +561,7 @@ export const ContentEditorMultilingualImageGallery = observer(
           </div>
         </div>
         <div
-          className="min-h-0 flex-1 overflow-y-auto bg-muted/30"
+          className="min-h-0 flex-1 overflow-y-auto bg-muted/30 scrollbar-gutter-both"
           role="region"
           aria-label={intl.formatMessage(messages.title)}
           aria-busy={isLoading}
