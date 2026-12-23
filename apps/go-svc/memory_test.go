@@ -136,6 +136,47 @@ func TestNativeMemoryListEntryDerivedStats(t *testing.T) {
 	require.Equal(t, []string{"de-DE", "en-US", "fr-FR"}, detail.Memory.LocaleCoverage)
 }
 
+func TestNativeMemoryEntryStatsKeepMemoriesApart(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	first := scope.MustMemory(t, "", "First TM")
+	second := scope.MustMemory(t, "", "Second TM")
+	blank := scope.MustMemory(t, "", "Blank TM")
+	unlisted := scope.MustMemory(t, "", "Unlisted TM")
+	mustMemoryEntry(t, scope, first, "en-US", "fr-FR", "Hello", "Bonjour")
+	mustMemoryEntry(t, scope, first, "en-US", "fr-FR", "World", "Monde")
+	mustMemoryEntry(t, scope, second, "en-US", "fr-FR", "Hello", "Salut")
+	mustMemoryEntry(t, scope, second, "", "ja-JP", "Unsourced", "Unsourced")
+	mustMemoryEntry(t, scope, second, "en-US", "en-US", "Same language", "Same language")
+	mustMemoryEntry(t, scope, blank, "", "", "No languages", "No languages")
+	mustMemoryEntry(t, scope, unlisted, "en-US", "de-DE", "Hello", "Hallo")
+
+	records := []memoryRecord{
+		{ID: second, Source: "native"},
+		{ID: uuid.NewString(), Source: "external_tms"},
+		{ID: blank, Source: "native"},
+		{ID: first, Source: "native"},
+	}
+	require.NoError(t, api.attachNativeMemoryEntryStats(t.Context(), records))
+
+	for i, want := range []struct {
+		count   int
+		locales []string
+	}{
+		0: {3, []string{"en-US", "fr-FR", "ja-JP"}},
+		2: {1, []string{}},
+		3: {2, []string{"en-US", "fr-FR"}},
+	} {
+		if records[i].Source != "native" {
+			continue
+		}
+		require.NotNil(t, records[i].SegmentCount)
+		require.Equal(t, want.count, *records[i].SegmentCount)
+		require.Equal(t, want.locales, records[i].LocaleCoverage)
+	}
+	require.Nil(t, records[1].SegmentCount, "a TMS memory keeps the values its provider reported")
+	require.Nil(t, records[1].LocaleCoverage)
+}
+
 func TestMemoryUnavailableWithoutPool(t *testing.T) {
 	rec := memoryRequestForTest(&memoryAPI{}, http.MethodGet, testMemoryBase, "")
 	require.Equal(t, http.StatusServiceUnavailable, rec.Code)
