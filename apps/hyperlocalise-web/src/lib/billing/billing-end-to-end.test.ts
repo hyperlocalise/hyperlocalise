@@ -115,9 +115,14 @@ function totalUsd(lines: { amountUsd: string }[]) {
 }
 
 describe.skipIf(!setupUrl)("billing end to end", { timeout: TEST_TIMEOUT_MS }, () => {
-  it("charges once the old way while the flag is off", async () => {
+  it.each([
+    ["stays off", [false, false]],
+    ["is turned on between two attempts", [false, true]],
+  ])("charges once the old way when the flag %s", async (_, attempts) => {
     const workspace = await openWorkspace();
-    expect(await workspace.attempt(false)).toMatchObject({ ok: true });
+    for (const flagOn of attempts) {
+      expect(await workspace.attempt(flagOn)).toMatchObject({ ok: true });
+    }
 
     expect(await workspace.readRows()).toEqual([]);
     expect(await workspace.taken()).toMatchObject({ charges: 1, requests: 1 });

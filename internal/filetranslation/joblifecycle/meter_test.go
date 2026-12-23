@@ -116,8 +116,7 @@ func TestTrackAICreditOverlappingAttemptsFollowTheRow(t *testing.T) {
 		autumnCalls, records int
 	}{
 		"off, then on": {second: true, records: 1},
-		// Two attempts at the old charge both reach Autumn, as they did before the meter.
-		"on, then off": {first: true, autumnCalls: 2},
+		"on, then off": {first: true, autumnCalls: 1},
 	} {
 		t.Run(name, func(t *testing.T) {
 			pool := integrationPool(t)

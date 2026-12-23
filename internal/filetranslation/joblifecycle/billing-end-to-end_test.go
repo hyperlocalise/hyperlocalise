@@ -27,7 +27,8 @@ func TestBillingEndToEnd(t *testing.T) {
 		rows       int
 		charges    int
 	}{
-		"old billing":           {attempts: []bool{false}, usage: short, credential: CredentialSourceGateway, charges: 1},
+		"old billing":           {attempts: []bool{false, false}, usage: short, credential: CredentialSourceGateway, charges: 1},
+		"old, then new billing": {attempts: []bool{false, true}, usage: short, credential: CredentialSourceGateway, charges: 1},
 		"new billing":           {attempts: []bool{true, true}, usage: short, credential: CredentialSourceGateway, rows: 1, charges: 1},
 		"new, then old billing": {attempts: []bool{true, false}, usage: short, credential: CredentialSourceGateway, rows: 1, charges: 1},
 		"the old charge is refused, then new billing": {

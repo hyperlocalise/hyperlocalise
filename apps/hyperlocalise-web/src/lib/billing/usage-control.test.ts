@@ -277,6 +277,71 @@ describe("usage-control", () => {
     });
   });
 
+  it("charges AI credit once when a finished charge is repeated", async () => {
+    const { operationKey, organization } = await reservedUsageEvent();
+    const trackTokens = vi.fn(async () => ({ value: 0.012 }));
+    const trackSpy = vi.spyOn(serverAnalytics, "track").mockImplementation(() => {});
+    const charge = () =>
+      trackAiCreditUsageInAutumn({
+        organizationId: organization.id,
+        parentOperationKey: operationKey,
+        tokenUsage: { inputTokens: 40, outputTokens: 60, totalTokens: 100 },
+        source: "translation_job_complete",
+        meter: { lineItemId: "ai.translate.tokens" },
+        modelId: "openai/gpt-6-luna",
+        credentialSource: "gateway",
+        autumnApiKey: "am_sk_test",
+        trackTokens,
+      });
+
+    await expect(charge()).resolves.toMatchObject({
+      ok: true,
+      value: { status: "tracking_succeeded" },
+    });
+    await expect(charge()).resolves.toMatchObject({
+      ok: true,
+      value: { status: "already_tracked" },
+    });
+
+    expect(trackTokens).toHaveBeenCalledTimes(1);
+    expect(
+      trackSpy.mock.calls.filter(
+        ([event]) => event === PRODUCT_USAGE_ANALYTICS_EVENTS.aiTokensConsumed,
+      ),
+    ).toHaveLength(1);
+    await expect(getUsageEvent(`${operationKey}:ai_tokens`)).resolves.toMatchObject({
+      status: "tracking_succeeded",
+      amountUsd: "0.012000000",
+    });
+  });
+
+  it("charges AI credit on a repeat when the first charge failed", async () => {
+    const { operationKey, organization } = await reservedUsageEvent();
+    const trackTokens = vi
+      .fn(async () => ({ value: 0.012 }))
+      .mockRejectedValueOnce(new Error("Autumn usage tracking failed with HTTP 500"));
+    const charge = () =>
+      trackAiCreditUsageInAutumn({
+        organizationId: organization.id,
+        parentOperationKey: operationKey,
+        tokenUsage: { inputTokens: 40, outputTokens: 60, totalTokens: 100 },
+        source: "translation_job_complete",
+        meter: { lineItemId: "ai.translate.tokens" },
+        modelId: "openai/gpt-6-luna",
+        credentialSource: "gateway",
+        autumnApiKey: "am_sk_test",
+        trackTokens,
+      });
+
+    await expect(charge()).resolves.toMatchObject({ ok: false });
+    await expect(charge()).resolves.toMatchObject({
+      ok: true,
+      value: { status: "tracking_succeeded" },
+    });
+
+    expect(trackTokens).toHaveBeenCalledTimes(2);
+  });
+
   it("records what Autumn took when the balance covers only part of the price", async () => {
     const { operationKey, organization } = await reservedUsageEvent();
 
