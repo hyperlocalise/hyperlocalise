@@ -101,7 +101,7 @@ export function ContentEditorGoogleDrivePushDialog({
     enabled: open && automationId.length > 0,
   });
 
-  const files = filesQuery.data ?? [];
+  const files = useMemo(() => filesQuery.data ?? [], [filesQuery.data]);
   const visibleFiles = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) {

@@ -456,6 +456,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
 
   const listFilters = useMemo(
     () => pageStore.listFilters(useLiveProviderMemories),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- listFilters reads these from the store
     [pageStore, providerFilter, searchQuery, sourceFilter, syncFilter, useLiveProviderMemories],
   );
 

@@ -346,9 +346,10 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     canManageGlossaries,
   });
 
+  const glossaryName = glossary?.name;
   useEffect(() => {
-    if (glossary) store.syncNameDraft(glossary.name);
-  }, [glossary?.name, store]);
+    if (glossaryName !== undefined) store.syncNameDraft(glossaryName);
+  }, [glossaryName, store]);
 
   const conceptsQuery = useQuery({
     queryKey: [

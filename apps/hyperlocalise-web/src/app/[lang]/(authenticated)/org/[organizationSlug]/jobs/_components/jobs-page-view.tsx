@@ -757,23 +757,25 @@ export const JobsPageView = observer(function JobsPageView({
     handleStatusFilterChange("all");
   };
 
-  const filterJobs = (jobs: JobRow[]) => {
-    const normalizedSearch = search.trim().toLowerCase();
-    return jobs.filter((job) => jobMatchesFilters(job, { search: normalizedSearch, statusFilter }));
-  };
-
-  const visibleNativeJobs = useMemo(
-    () => filterJobs(nativeJobs),
-    [nativeJobs, search, statusFilter],
+  const filterJobs = useCallback(
+    (jobs: JobRow[]) => {
+      const normalizedSearch = search.trim().toLowerCase();
+      return jobs.filter((job) =>
+        jobMatchesFilters(job, { search: normalizedSearch, statusFilter }),
+      );
+    },
+    [search, statusFilter],
   );
-  const visibleTmsJobs = useMemo(() => filterJobs(tmsJobs), [tmsJobs, search, statusFilter]);
+
+  const visibleNativeJobs = useMemo(() => filterJobs(nativeJobs), [nativeJobs, filterJobs]);
+  const visibleTmsJobs = useMemo(() => filterJobs(tmsJobs), [tmsJobs, filterJobs]);
   const visibleAssignedNativeJobs = useMemo(
     () => filterJobs(assignedNativeJobs),
-    [assignedNativeJobs, search, statusFilter],
+    [assignedNativeJobs, filterJobs],
   );
   const visibleCreatedNativeJobs = useMemo(
     () => filterJobs(createdNativeJobs),
-    [createdNativeJobs, search, statusFilter],
+    [createdNativeJobs, filterJobs],
   );
 
   const isPersonalWork = scope === "personal";

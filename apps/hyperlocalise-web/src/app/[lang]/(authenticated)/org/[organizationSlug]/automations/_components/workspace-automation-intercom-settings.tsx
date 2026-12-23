@@ -162,7 +162,10 @@ export function WorkspaceAutomationIntercomSettings({
     },
   });
 
-  const helpCenters = helpCentersQuery.data?.helpCenters ?? [];
+  const helpCenters = useMemo(
+    () => helpCentersQuery.data?.helpCenters ?? [],
+    [helpCentersQuery.data?.helpCenters],
+  );
   const selectedHelpCenter = helpCenters.find(
     (center) => String(center.id) === String(form.intercomHelpCenterId),
   );

@@ -67,7 +67,7 @@ export function ContentEditorImagePreview({
             className,
           )}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element -- CAT asset URLs are session-authenticated API paths */}
+          {/* CAT asset URLs are session-authenticated API paths */}
           <img
             src={src}
             alt={alt}

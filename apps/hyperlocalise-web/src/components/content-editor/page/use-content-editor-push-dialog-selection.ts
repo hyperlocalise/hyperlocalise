@@ -52,6 +52,7 @@ export function useContentEditorPushDialogSelection<T extends { sourcePath: stri
         items.map((item) => item.sourcePath),
       );
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the fields it reads are listed
   }, [
     input.open,
     input.items,

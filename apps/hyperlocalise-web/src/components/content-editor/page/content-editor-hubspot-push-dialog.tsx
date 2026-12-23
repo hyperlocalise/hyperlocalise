@@ -99,7 +99,7 @@ export function ContentEditorHubspotPushDialog({
     enabled: open && automationId.length > 0,
   });
 
-  const items = itemsQuery.data ?? [];
+  const items = useMemo(() => itemsQuery.data ?? [], [itemsQuery.data]);
   const visibleItems = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) {

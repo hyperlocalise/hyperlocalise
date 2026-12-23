@@ -53,6 +53,7 @@ export function ContentEditorPluralSuggestionCoverage({
             target.locale,
           )
         : null,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- compares `target` by its fields
     [suggestion, target?.locale, target?.messageFormat, target?.sourceText],
   );
   if (!coverage || coverage.missing.length === 0 || coverage.filled.length === 0) {

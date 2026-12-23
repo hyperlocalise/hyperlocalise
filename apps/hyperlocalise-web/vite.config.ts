@@ -97,6 +97,20 @@ const accessibilityRules: DummyRuleMap = {
   "jsx-a11y/tabindex-no-positive": "error",
 };
 
+// On by default with the react plugin, which we only use for its two hook rules. These would only warn.
+const reactRulesOff: DummyRuleMap = {
+  "react/globals": "off",
+  "react/immutability": "off",
+  "react/incompatible-library": "off",
+  "react/jsx-key": "off",
+  "react/preserve-manual-memoization": "off",
+  "react/purity": "off",
+  "react/refs": "off",
+  "react/set-state-in-effect": "off",
+  "react/static-components": "off",
+  "react/use-memo": "off",
+};
+
 // On by default with the jsx-a11y plugin. We don't follow these yet, so they would only warn.
 const accessibilityRulesOff: DummyRuleMap = {
   "jsx-a11y/anchor-has-content": "off",
@@ -141,14 +155,17 @@ export default defineConfig({
       "src/e2e/**",
       ...localeCatalogIgnorePatterns,
     ],
-    options: { typeAware: true, typeCheck: true },
+    options: { typeAware: true, typeCheck: true, reportUnusedDisableDirectives: "error" },
     // Setting `plugins` replaces the defaults, so unicorn, typescript and oxc are listed again.
-    plugins: ["unicorn", "typescript", "oxc", "jsx-a11y"],
+    plugins: ["unicorn", "typescript", "oxc", "jsx-a11y", "react"],
     jsPlugins: ["eslint-plugin-formatjs", "./oxlint-plugin/index.ts"],
     rules: {
       ...formatjsStrictRules,
       ...accessibilityRules,
       ...accessibilityRulesOff,
+      ...reactRulesOff,
+      "react/exhaustive-deps": "error",
+      "react/rules-of-hooks": "error",
       "typescript/ban-ts-comment": "error",
       "typescript/no-explicit-any": "error",
       // `hyperlocalise/no-hard-coded-text` does this without flagging separators such as " · ".
@@ -169,6 +186,11 @@ export default defineConfig({
       {
         files: ["**/*.stories.ts", "**/*.stories.tsx", "**/*.test.ts", "**/*.test.tsx"],
         rules: formatjsRulesOff,
+      },
+      {
+        // Stories use hooks in `render`, and tests and scripts have helpers named like hooks.
+        files: ["**/*.stories.tsx", "**/*.test.ts", "**/*.test.tsx", "scripts/**"],
+        rules: { "react/rules-of-hooks": "off" },
       },
       {
         files: [

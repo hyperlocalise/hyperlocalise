@@ -267,7 +267,6 @@ function PreviewTable({ headers, children }: { headers: ReactNode[]; children: R
         <TableRow>
           {headers.map((header, index) => (
             // The headers of a table never change order.
-            // eslint-disable-next-line react/no-array-index-key
             <TableHead key={index}>{header}</TableHead>
           ))}
         </TableRow>
@@ -307,7 +306,6 @@ function PreviewChanges({ rows }: { rows: GlossaryImportPreviewRow[] }) {
         >
           {rows.map((row, index) => (
             // New concepts have no ID yet, and two may share a primary term.
-            // eslint-disable-next-line react/no-array-index-key
             <TableRow key={index} alignY="top">
               <TableRowHeader width="quarter" overflow="anywhere">
                 {row.primaryTerm}
@@ -340,7 +338,6 @@ function ChangeList({ row }: { row: GlossaryImportPreviewRow }) {
           const field = glossaryImportFieldMessage(change.field);
           const fieldLabel = field ? intl.formatMessage(field) : change.field;
           return (
-            // eslint-disable-next-line react/no-array-index-key
             <ListItem key={index}>
               <span className="flex flex-wrap items-baseline gap-x-2 wrap-anywhere">
                 <Text tagName="span" size="xsmall" tone="subtle">
@@ -397,7 +394,6 @@ function PreviewSkipped({ skipped }: { skipped: GlossaryImportPreview["skipped"]
           const reason = glossaryImportSkipMessage(entry.code);
           return (
             // One file row can hold several skipped terms.
-            // eslint-disable-next-line react/no-array-index-key
             <TableRow key={index} alignY="top">
               <TableCell numeric align="start" width="icon" tone="subtle">
                 {entry.sourceRow === null ? "–" : intl.formatNumber(entry.sourceRow)}

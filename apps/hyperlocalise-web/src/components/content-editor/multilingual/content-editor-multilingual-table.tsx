@@ -265,6 +265,7 @@ const TranslationCell = observer(function TranslationCell({
   const draft = drafts.cells.get(cellKey);
   useEffect(() => {
     if (!active && draft && !draft.dirty && !draft.error) drafts.release(cellKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a draft is one object that changes in place
   }, [active, draft?.dirty, draft?.error, drafts]);
   // `outsideTask` is worked out for the queue's language only; other columns go by the server.
   const editable =
@@ -288,6 +289,7 @@ const TranslationCell = observer(function TranslationCell({
     if (active && editable && loadedText !== undefined) {
       onOpenCell?.({ key: cellKey, text: loadedText });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reports once per opened cell, not when the callback changes
   }, [active, editable, loadedText, cellKey]);
   const save = () => {
     if (draft && editable && config.onSaveTranslation) {

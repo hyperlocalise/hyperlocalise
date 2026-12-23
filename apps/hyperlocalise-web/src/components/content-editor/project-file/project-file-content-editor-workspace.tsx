@@ -668,6 +668,7 @@ export function ProjectFileContentEditorWorkspace({
       }
     },
     [
+      goSvcClient,
       debouncedSearch,
       externalResourceId,
       intl,
@@ -1104,6 +1105,7 @@ export function ProjectFileContentEditorWorkspace({
       );
     },
     [
+      liveSync,
       fileMessageFormat,
       filePlaceholderPatterns,
       goSvcClient,

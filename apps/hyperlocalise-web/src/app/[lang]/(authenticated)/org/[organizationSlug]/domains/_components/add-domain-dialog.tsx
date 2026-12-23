@@ -166,6 +166,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
     if (mode !== "edit" && initialDomainSlug) {
       void startClaimRequest({ domainSlug: initialDomainSlug });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fills the form once, when the dialog opens
   }, [open]);
 
   function close() {

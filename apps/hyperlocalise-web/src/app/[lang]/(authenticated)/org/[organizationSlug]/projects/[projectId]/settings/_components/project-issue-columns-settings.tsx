@@ -119,7 +119,7 @@ export function ProjectIssueColumnsSettings({
   const [optionsColumn, setOptionsColumn] = useState<IssueSheetColumn | null>(null);
   const [deleteColumn, setDeleteColumn] = useState<IssueSheetColumn | null>(null);
 
-  const columns = columnsQuery.data ?? [];
+  const columns = useMemo(() => columnsQuery.data ?? [], [columnsQuery.data]);
   const builtInColumns = useMemo(
     () => columns.filter((column) => isIssueSheetProtectedColumnKey(column.key)),
     [columns],

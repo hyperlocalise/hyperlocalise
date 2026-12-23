@@ -5888,6 +5888,7 @@ function ContentSyncConfigFields({
           resourceKey: firstResource.resourceKey,
         }),
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the resource fields change, not the rest of `config`
   }, [
     config.connectionId,
     config.projectFolder,

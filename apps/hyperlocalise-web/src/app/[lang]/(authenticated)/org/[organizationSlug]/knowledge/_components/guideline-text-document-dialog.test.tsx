@@ -68,6 +68,7 @@ vi.mock("@/components/markdown-editor/markdown-editor", () => ({
     ariaLabel?: string;
   }) => {
     // The real editor reports the text in its own Markdown, which escapes underscores.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the real editor does
     useEffect(() => onInitialContent?.(value.replaceAll("_", "\\_")), []);
     return (
       <textarea

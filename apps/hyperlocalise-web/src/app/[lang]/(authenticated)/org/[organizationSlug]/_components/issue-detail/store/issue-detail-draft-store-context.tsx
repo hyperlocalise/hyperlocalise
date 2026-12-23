@@ -25,6 +25,7 @@ export function IssueDetailDraftStoreProvider({
   issueId: string;
   children: ReactNode;
 }) {
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- each issue gets its own store
   const store = useMemo(() => new IssueDetailDraftStore(), [issueId]);
   return (
     <IssueDetailDraftStoreContext.Provider value={store}>

@@ -72,7 +72,7 @@ export function ImageCanvas({
         className={cn("relative mx-auto", (!loaded || sourceFailed) && "hidden")}
         style={{ width: `${zoom}%` }}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element -- Authenticated project asset. */}
+        {/* Authenticated project asset. */}
         <img
           src={src}
           alt={label}
@@ -89,7 +89,7 @@ export function ImageCanvas({
               className="pointer-events-none absolute inset-0 bg-muted-opaque"
               style={{ clipPath: `inset(0 0 0 ${reveal}%)` }}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- Authenticated project asset. */}
+              {/* Authenticated project asset. */}
               <img
                 src={compareSrc}
                 alt=""
