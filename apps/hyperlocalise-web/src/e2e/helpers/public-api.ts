@@ -149,7 +149,8 @@ const UPLOAD_TYPES: Record<string, string> = {
 
 /**
  * Uploads a source file to a native project, as JSON unless `filename` says otherwise. Office
- * files and images are bytes; the rest can be text.
+ * files and images are bytes; the rest can be text. It goes to `main` unless `branch` names a
+ * version branch.
  */
 export async function uploadSourceFile(
   apiKey: string,
@@ -157,10 +158,14 @@ export async function uploadSourceFile(
   sourcePath: string,
   content: string | Uint8Array<ArrayBuffer>,
   filename = "messages.json",
+  branch?: string,
 ) {
   const form = new FormData();
   form.set("projectId", projectId);
   form.set("sourcePath", sourcePath);
+  if (branch) {
+    form.set("branch", branch);
+  }
   const extension = filename.slice(filename.lastIndexOf(".")).toLowerCase();
   const type = UPLOAD_TYPES[extension] ?? "text/plain";
   form.set("file", new Blob([content], { type }), filename);

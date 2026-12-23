@@ -1450,6 +1450,58 @@ func TestProjectBranchesWorkWithoutTheSyncedKeysTables(t *testing.T) {
 	require.Equal(t, []string{"banner", "promo", "total"}, keys("main"))
 }
 
+// Files and strings belong to a branch by name, so a merged branch that kept them keeps its name.
+func TestProjectBranchCreateLeavesWhatAMergedBranchKept(t *testing.T) {
+	testenv.Require(t)
+	for _, tc := range []struct {
+		name string
+		// The string is in a file, or was made without one.
+		inFile bool
+		body   map[string]any
+	}{
+		{"copying a file", true, map[string]any{"name": "release"}},
+		{"copying a string without a file", false, map[string]any{"name": "release"}},
+		{"starting empty", true, map[string]any{"name": "release", "clone": false}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
+			api := &projectAPI{pool: scope.Pool, membership: scope.Membership("admin")}
+			ctx := t.Context()
+			branches := scope.OrgPath("/projects/" + scope.ProjectID + "/branches")
+			var fileID *string
+			if tc.inFile {
+				require.NoError(t, scope.Pool.QueryRow(ctx, `
+					insert into repository_source_files (organization_id, project_id, source_path)
+					values ($1, $2, 'en.json') returning id::text`, scope.OrganizationID, scope.ProjectID).Scan(&fileID))
+			}
+			_, err := scope.Pool.Exec(ctx, `
+				insert into project_translation_keys (
+					organization_id, project_id, key, source_text, normalized_source_text, repository_source_file_id
+				) values ($1, $2, 'total', 'Total', 'total', $3)`, scope.OrganizationID, scope.ProjectID, fileID)
+			require.NoError(t, err)
+			created := projectMutationRequest(api, scope, http.MethodPost, branches, map[string]any{"name": "release"})
+			require.Equal(t, http.StatusCreated, created.Code, created.Body.String())
+
+			merged := projectMutationRequest(api, scope, http.MethodPost, branches+"/release/merge",
+				map[string]any{"strategy": "use_base", "deleteAfter": false})
+			require.Equal(t, http.StatusOK, merged.Code, merged.Body.String())
+			again := projectMutationRequest(api, scope, http.MethodPost, branches, tc.body)
+			require.Equal(t, http.StatusConflict, again.Code, again.Body.String())
+			require.Contains(t, again.Body.String(), "branch_name_taken")
+
+			var active, kept int
+			require.NoError(t, scope.Pool.QueryRow(ctx, `
+				select count(*) from project_branches
+				where project_id = $1 and name = 'release' and status = 'active'`, scope.ProjectID).Scan(&active))
+			require.Zero(t, active)
+			require.NoError(t, scope.Pool.QueryRow(ctx, `
+				select count(*) from project_translation_keys
+				where project_id = $1 and branch_name = 'release'`, scope.ProjectID).Scan(&kept))
+			require.Equal(t, 1, kept)
+		})
+	}
+}
+
 func TestProjectBranchDeleteSeesProtectionSetMeanwhile(t *testing.T) {
 	testenv.Require(t)
 	scope := testenv.Seed(t, testenv.Options{Role: "admin", WithProject: true})
