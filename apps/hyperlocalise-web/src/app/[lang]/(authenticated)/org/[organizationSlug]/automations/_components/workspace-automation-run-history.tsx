@@ -145,7 +145,7 @@ function RunSummaryValue({
       return (
         <Row tagName="span" spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
           {value.map((entry, index) => (
-            <Badge key={index} variant="outline" className="font-normal">
+            <Badge key={index} variant="outline" weight="regular">
               <RunSummaryScalar value={entry} />
             </Badge>
           ))}

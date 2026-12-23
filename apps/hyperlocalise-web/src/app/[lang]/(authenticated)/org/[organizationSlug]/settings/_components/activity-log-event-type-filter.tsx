@@ -592,7 +592,7 @@ export function ActivityLogEventTypeFilter({
           {value.slice(0, 3).map((eventType) => {
             const label = formatEventType(eventType);
             return (
-              <Badge key={eventType} variant="secondary" className="max-w-full ps-2">
+              <Badge key={eventType} variant="secondary" maxWidth="full">
                 <Text tagName="span" lineClamp={1} size="inherit">
                   {label}
                 </Text>
@@ -601,7 +601,6 @@ export function ActivityLogEventTypeFilter({
                   variant="ghost"
                   size="icon-xs"
                   shape="pill"
-                  className="-me-1"
                   aria-label={intl.formatMessage(messages.removeEventType, { eventType: label })}
                   onClick={() => toggleEventType(eventType)}
                 >

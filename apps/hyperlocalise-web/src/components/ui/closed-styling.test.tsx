@@ -29,6 +29,7 @@ import {
   AvatarGroupCount,
   AvatarImage,
 } from "./avatar";
+import { Badge } from "./badge";
 import { Checkbox } from "./checkbox";
 import {
   DropdownMenu,
@@ -141,6 +142,22 @@ describe("components without className", () => {
     expect(screen.getByText("MC")).not.toHaveClass("text-9xl");
     expect(screen.getByTestId("badge")).not.toHaveClass("p-9");
     expect(screen.getByText("+3")).not.toHaveClass("p-9");
+  });
+
+  it("ignores styling passed to a badge", () => {
+    render(
+      <>
+        {/* @ts-expect-error The badge takes no className. */}
+        <Badge className="ms-2">Class</Badge>
+        {/* @ts-expect-error The badge takes no style. */}
+        <Badge style={{ color: "red" }}>Style</Badge>
+        <Badge render={<a href="#details" className="scroll-mt-4" />}>Link</Badge>
+      </>,
+    );
+
+    expect(screen.getByText("Class")).not.toHaveClass("ms-2");
+    expect(screen.getByText("Style")).not.toHaveAttribute("style");
+    expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
   });
 
   it("ignores styling passed to a checkbox", () => {

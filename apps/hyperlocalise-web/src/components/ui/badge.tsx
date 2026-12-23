@@ -14,10 +14,16 @@ import { renderElement, type RenderProp } from "@ui-sdk/react/primitive";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/primitives/cn";
-import { semanticIntentClasses, type SemanticIntentProps } from "./semantic-intent";
+import { withoutLayoutOverrides, type WithoutStyling } from "./layout/tokens";
+import {
+  semanticIntentClasses,
+  type SemanticAppearance,
+  type SemanticIntent,
+  type SemanticIntentProps,
+} from "./semantic-intent";
 
 const legacyBadgeVariants = cva(
-  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
+  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pe-1.5 has-data-[icon=inline-start]:ps-1.5 has-[>button]:pe-1 [button]:cursor-pointer aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
   {
     variants: {
       variant: {
@@ -33,6 +39,8 @@ const legacyBadgeVariants = cva(
           "border-border bg-input/30 text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
         ghost: "hover:bg-muted hover:text-muted-foreground",
         link: "text-primary underline-offset-4 hover:underline",
+        /** Changes that are not saved yet, in the color of the editor's unsaved dots. */
+        unsaved: "border-category-3-border bg-category-3-muted text-category-3",
       },
       size: {
         default: "",
@@ -42,6 +50,31 @@ const legacyBadgeVariants = cva(
         sans: "",
         mono: "font-mono",
       },
+      /** `regular` for a detail beside other text, such as a tag or a name. */
+      weight: {
+        medium: "",
+        regular: "font-normal",
+      },
+      /** For values that arrive in lower case, such as a status from an API. */
+      capitalization: {
+        default: "",
+        capitalize: "capitalize",
+        uppercase: "uppercase",
+      },
+      /** `tabular` keeps digits the same width, so a count does not shift as it changes. */
+      numeric: {
+        proportional: "",
+        tabular: "tabular-nums",
+      },
+      /** `full` keeps a long label inside its container. Give the text a `Text lineClamp={1}`. */
+      maxWidth: {
+        none: "",
+        full: "max-w-full min-w-0 shrink",
+      },
+      /** Grows with a label that wraps, for long translations in a narrow card. */
+      multiline: {
+        true: "h-auto min-h-5 whitespace-normal",
+      },
     },
     defaultVariants: {
       variant: "default",
@@ -50,33 +83,58 @@ const legacyBadgeVariants = cva(
   },
 );
 
+/** Colored border and text without a fill. */
+const OUTLINE_INTENT_CLASSES = {
+  primary: "border-primary-border text-primary",
+  info: "border-info-border text-info",
+  destructive: "border-destructive-border text-destructive",
+  success: "border-success-border text-success",
+  warning: "border-warning-border text-warning",
+  neutral: "border-neutral-border text-neutral",
+} satisfies Record<SemanticIntent, string>;
+
+type BadgeIntentProps = Omit<SemanticIntentProps, "appearance"> & {
+  /** `outline` has no fill, for a quiet mark beside other content or on a tinted surface. */
+  appearance?: SemanticAppearance | "outline";
+};
+
 function badgeVariants({
   intent,
   appearance,
   ...props
-}: NonNullable<Parameters<typeof legacyBadgeVariants>[0]> & SemanticIntentProps = {}) {
+}: NonNullable<Parameters<typeof legacyBadgeVariants>[0]> & BadgeIntentProps = {}) {
   if (intent === undefined && appearance === undefined) {
     return legacyBadgeVariants(props);
   }
 
   return cn(
     legacyBadgeVariants({ ...props, variant: null, class: undefined, className: undefined }),
-    semanticIntentClasses(intent ?? "primary", appearance ?? "solid"),
+    appearance === "outline"
+      ? OUTLINE_INTENT_CLASSES[intent ?? "primary"]
+      : semanticIntentClasses(intent ?? "primary", appearance ?? "solid"),
     props.class,
     props.className,
   );
 }
 
+export type BadgeProps = WithoutStyling<React.ComponentProps<"span">> &
+  BadgeIntentProps &
+  Omit<VariantProps<typeof legacyBadgeVariants>, "class" | "className"> & { render?: RenderProp };
+
 function Badge({
-  className,
   variant = "default",
   intent,
   appearance,
   size,
   font,
+  weight,
+  capitalization,
+  numeric,
+  maxWidth,
+  multiline,
   render,
   ...props
-}: React.ComponentProps<"span"> & { render?: RenderProp } & VariantProps<typeof badgeVariants>) {
+}: BadgeProps) {
   return renderElement(
     "span",
     {
@@ -84,8 +142,21 @@ function Badge({
       "data-variant": variant,
       "data-intent": intent ?? (appearance !== undefined ? "primary" : undefined),
       "data-appearance": appearance ?? (intent !== undefined ? "solid" : undefined),
-      className: cn(badgeVariants({ variant, intent, appearance, size, font }), className),
-      ...props,
+      ...withoutLayoutOverrides(props),
+      className: cn(
+        badgeVariants({
+          variant,
+          intent,
+          appearance,
+          size,
+          font,
+          weight,
+          capitalization,
+          numeric,
+          maxWidth,
+          multiline,
+        }),
+      ),
     },
     render,
   );

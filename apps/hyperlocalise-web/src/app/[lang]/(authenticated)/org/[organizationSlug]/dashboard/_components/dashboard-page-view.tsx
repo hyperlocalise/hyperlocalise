@@ -215,7 +215,7 @@ function StatusPill({ status }: { status: string }) {
     <Badge
       intent={STATUS_INTENTS[status] ?? "neutral"}
       appearance="muted"
-      className="border-transparent capitalize"
+      capitalization="capitalize"
     >
       {formatStatusLabel(status, intl)}
     </Badge>
@@ -1140,7 +1140,7 @@ function OverviewProjectRow({
         />
       }
       badge={
-        <Badge intent={badge.intent} appearance="muted" className="border-transparent">
+        <Badge intent={badge.intent} appearance="muted">
           {badge.label}
         </Badge>
       }

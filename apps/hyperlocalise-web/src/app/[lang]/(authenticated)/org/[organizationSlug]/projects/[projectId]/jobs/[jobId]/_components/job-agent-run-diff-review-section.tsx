@@ -136,13 +136,13 @@ function ProposalDiffRow({
               <Text font="mono" size="small" weight="medium" tone="content">
                 {item.key}
               </Text>
-              <Badge variant="outline" className="uppercase">
+              <Badge variant="outline" capitalization="uppercase">
                 {item.locale}
               </Badge>
               <Badge
                 intent={reviewStateTone(item.reviewState)}
                 appearance="muted"
-                className="capitalize"
+                capitalization="capitalize"
               >
                 {item.reviewState}
               </Badge>

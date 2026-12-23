@@ -86,9 +86,7 @@ function OverflowChips({
       ))}
       {hidden.length > 0 ? (
         <Tooltip>
-          <TooltipTrigger render={<Badge appearance="muted" className="cursor-default" />}>
-            +{hidden.length}
-          </TooltipTrigger>
+          <TooltipTrigger render={<Badge appearance="muted" />}>+{hidden.length}</TooltipTrigger>
           <TooltipContent>{hidden.join(", ")}</TooltipContent>
         </Tooltip>
       ) : null}

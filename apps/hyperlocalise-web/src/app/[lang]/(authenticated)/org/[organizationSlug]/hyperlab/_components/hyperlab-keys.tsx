@@ -89,11 +89,11 @@ export function useHyperlabKeysQuery(organizationSlug: string, enabled: boolean)
 
 export function ApiKeyStatusBadge({ revoked }: { revoked: boolean }) {
   return revoked ? (
-    <Badge variant="outline" className="bg-muted text-subtle-foreground">
+    <Badge intent="neutral" appearance="muted">
       <FormattedMessage {...messages.statusRevoked} />
     </Badge>
   ) : (
-    <Badge variant="outline" className="border-success-border bg-success-muted text-success">
+    <Badge intent="success" appearance="muted">
       <FormattedMessage {...messages.statusActive} />
     </Badge>
   );

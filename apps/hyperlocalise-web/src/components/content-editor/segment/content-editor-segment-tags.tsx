@@ -14,7 +14,7 @@
  */
 import { useIntl, type IntlShape } from "react-intl";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { cn } from "@/lib/primitives/cn";
 import { Text } from "@/components/ui/typography";
 
@@ -49,25 +49,14 @@ function segmentTagLabel(intl: IntlShape, tag: string, kind: ContentEditorSegmen
   }
 }
 
-function segmentTagClassName(kind: ContentEditorSegmentTagKind) {
-  switch (kind) {
-    case "issue":
-      return "border-destructive-border text-destructive";
-    case "type":
-      return "font-mono";
-    default:
-      return undefined;
-  }
-}
-
 export function ContentEditorSegmentTags({
   tags,
   className,
-  badgeClassName,
+  size,
 }: {
   tags: string[];
   className?: string;
-  badgeClassName?: string;
+  size?: BadgeProps["size"];
 }) {
   const intl = useIntl();
 
@@ -85,8 +74,13 @@ export function ContentEditorSegmentTags({
           <Badge
             key={`${tag}-${index}`}
             variant="outline"
+            intent={kind === "issue" ? "destructive" : undefined}
+            appearance={kind === "issue" ? "outline" : undefined}
+            font={kind === "type" ? "mono" : "sans"}
+            weight="regular"
+            size={size}
+            maxWidth="full"
             title={label}
-            className={cn("max-w-full font-normal", segmentTagClassName(kind), badgeClassName)}
           >
             <Text tagName="span" lineClamp={1} size="inherit">
               {label}

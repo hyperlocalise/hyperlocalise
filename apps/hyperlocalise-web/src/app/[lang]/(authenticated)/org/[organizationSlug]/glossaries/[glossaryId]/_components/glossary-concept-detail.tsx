@@ -77,7 +77,7 @@ import {
   StatusLabel,
   TermTypeDisplay,
   TermTypePicker,
-  statusBadgeClass,
+  GLOSSARY_TERM_STATUS_INTENTS,
 } from "@/components/glossary/glossary-term-property-pickers";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -739,11 +739,9 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                 <Text tagName="span" size="xsmall" tone="subtle">
                                   {group.locale}
                                 </Text>
+                                {isSource ? " " : null}
                                 {isSource ? (
-                                  <Badge
-                                    variant="outline"
-                                    className="ms-2 border-success-border text-success"
-                                  >
+                                  <Badge intent="success" appearance="outline">
                                     <FormattedMessage {...messages.sourceBadge} />
                                   </Badge>
                                 ) : null}
@@ -1053,11 +1051,9 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                             <Text tagName="span" size="xsmall" tone="subtle">
                               {group.locale}
                             </Text>
+                            {isSource ? " " : null}
                             {isSource ? (
-                              <Badge
-                                variant="outline"
-                                className="ms-2 border-success-border text-success"
-                              >
+                              <Badge intent="success" appearance="outline">
                                 <FormattedMessage {...messages.sourceBadge} />
                               </Badge>
                             ) : null}
@@ -1188,8 +1184,9 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                         </Select>
                                       ) : (
                                         <Badge
-                                          variant="outline"
-                                          className={statusBadgeClass(term.status)}
+                                          intent={GLOSSARY_TERM_STATUS_INTENTS[term.status]}
+                                          appearance="muted"
+                                          size="sm"
                                         >
                                           <StatusLabel status={term.status} />
                                         </Badge>

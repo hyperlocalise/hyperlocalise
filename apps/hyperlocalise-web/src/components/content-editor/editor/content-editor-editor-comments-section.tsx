@@ -106,10 +106,7 @@ function ContentEditorEditorCommentItem({
             textTone="subtlest"
           >
             {comment.type === "issue" ? (
-              <Badge
-                variant="outline"
-                className="border-destructive-border bg-destructive-muted text-destructive"
-              >
+              <Badge intent="destructive" appearance="muted">
                 <FormattedMessage {...contentEditorEditorPanelMessages.commentIssueLabel} />
               </Badge>
             ) : null}

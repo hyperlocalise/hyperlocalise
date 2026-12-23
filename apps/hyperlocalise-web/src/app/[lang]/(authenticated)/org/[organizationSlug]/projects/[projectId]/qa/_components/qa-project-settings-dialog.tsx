@@ -366,7 +366,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                       {intl.formatMessage(d.summaryMustFix, { count: summary.mustFix })}
                     </Badge>
                   ) : null}
-                  <Badge variant="destructive" className="bg-destructive-muted">
+                  <Badge variant="destructive">
                     {intl.formatMessage(d.summaryBlocking, { count: summary.blocking })}
                   </Badge>
                   <Badge variant="warning">
