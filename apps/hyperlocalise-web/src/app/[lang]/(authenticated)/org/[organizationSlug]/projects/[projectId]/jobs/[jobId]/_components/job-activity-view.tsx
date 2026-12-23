@@ -56,7 +56,7 @@ import {
   type JobActivityRunStage,
 } from "./build-job-activity";
 import { jobActivityViewMessages as messages } from "./job-activity-view.messages";
-import { jobFailureCodeMessage, jobRetryCauseMessage } from "./job-failure-code";
+import { jobFailureCodeMessage, jobRetryCauseMessage } from "@/lib/job-events/job-failure-code";
 import { JobRunTimeline } from "./job-run-timeline";
 
 export type JobActivityViewProps = {
