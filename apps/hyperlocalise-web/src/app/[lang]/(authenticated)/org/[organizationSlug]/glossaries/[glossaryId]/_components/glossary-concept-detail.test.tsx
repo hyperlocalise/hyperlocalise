@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -22,6 +22,7 @@ import { GlossaryConceptDetail } from "./glossary-concept-detail";
 
 const mocks = vi.hoisted(() => ({
   createConcept: vi.fn(),
+  deleteConcept: vi.fn(),
   getConcept: vi.fn(),
   getTermsPage: vi.fn(),
   routerPush: vi.fn(),
@@ -61,6 +62,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
       glossary: {
         concepts: {
           create: mocks.createConcept,
+          delete: mocks.deleteConcept,
           get: mocks.getConcept,
         },
         terms: {
@@ -228,5 +230,30 @@ describe("GlossaryConceptDetail leave guard", () => {
     // The term itself is still empty.
     expect(fireEvent.click(screen.getByRole("link", { name: "Inbox" }))).toBe(false);
     expect(await screen.findByText("Leave without saving?")).toBeInTheDocument();
+  });
+
+  it("asks before it deletes a concept, and deletes it only when told to", async () => {
+    mocks.getConcept.mockResolvedValue({ concept: savedConcept });
+    mocks.getTermsPage.mockResolvedValue({
+      terms: [savedTerm],
+      nextCursor: null,
+      total: 1,
+      pagination: { limit: 50, returned: 1, hasMore: false },
+    });
+    mocks.deleteConcept.mockResolvedValue({});
+    renderConcept("con_1");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Delete concept" }));
+    let dialog = await screen.findByRole("alertdialog", { name: "Delete this concept?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(mocks.deleteConcept).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Delete concept" }));
+    dialog = await screen.findByRole("alertdialog", { name: "Delete this concept?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Delete concept" }));
+    await waitFor(() => {
+      expect(mocks.deleteConcept).toHaveBeenCalledWith("acme", "glo_1", "con_1");
+    });
   });
 });

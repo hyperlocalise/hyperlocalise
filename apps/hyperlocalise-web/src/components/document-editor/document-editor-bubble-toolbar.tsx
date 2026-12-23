@@ -31,6 +31,10 @@ import { useIntl } from "react-intl";
 
 import { MarkdownSelectionAi } from "@/components/markdown-editor/markdown-selection-ai";
 import type { MarkdownSelectionAiConfig } from "@/components/markdown-editor/markdown-selection-ai.types";
+import {
+  getMarkdownEditorLinkLabels,
+  promptMarkdownEditorLink,
+} from "@/components/markdown-editor/markdown-editor-link-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -115,20 +119,17 @@ export function DocumentEditorBubbleToolbar({
       return;
     }
     const previous = editor.getAttributes("link").href;
-    const url = window.prompt(
-      intl.formatMessage(messages.linkPrompt),
-      typeof previous === "string" ? previous : "https://",
-    );
-    if (url === null) {
-      editor.commands.focus();
-      return;
-    }
-    const href = url.trim();
-    if (href === "") {
-      editor.chain().focus().unsetLink().run();
-      return;
-    }
-    editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
+    void promptMarkdownEditorLink(
+      getMarkdownEditorLinkLabels(intl),
+      typeof previous === "string" ? previous : undefined,
+    ).then((href) => {
+      if (editor.isDestroyed) return;
+      if (href) {
+        editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
+      } else {
+        editor.commands.focus();
+      }
+    });
   };
 
   return (

@@ -30,6 +30,10 @@ import { useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 
+import {
+  getMarkdownEditorLinkLabels,
+  promptMarkdownEditorLink,
+} from "./markdown-editor-link-dialog";
 import { markdownEditorMessages } from "./markdown-editor.messages";
 
 function BubbleMenuButton({
@@ -76,7 +80,6 @@ export function MarkdownEditorBubbleMenu({
 }) {
   const intl = useIntl();
   const [askOpen, setAskOpen] = useState(false);
-  const linkPrompt = intl.formatMessage(markdownEditorMessages.linkPrompt);
 
   return (
     <BubbleMenu
@@ -138,23 +141,18 @@ export function MarkdownEditorBubbleMenu({
 
             const previousUrl = editor.getAttributes("link").href;
             onLinkPromptOpenChange?.(true);
-            try {
-              const url = window.prompt(
-                linkPrompt,
-                typeof previousUrl === "string" ? previousUrl : "https://",
-              );
-              if (url === null) {
-                return;
+            void promptMarkdownEditorLink(
+              getMarkdownEditorLinkLabels(intl),
+              typeof previousUrl === "string" ? previousUrl : undefined,
+            ).then((url) => {
+              if (editor.isDestroyed) return;
+              if (url) {
+                editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+              } else {
+                editor.commands.focus();
               }
-              if (url.trim() === "") {
-                editor.chain().focus().unsetLink().run();
-                return;
-              }
-              editor.chain().focus().extendMarkRange("link").setLink({ href: url.trim() }).run();
-            } finally {
-              editor.commands.focus();
               queueMicrotask(() => onLinkPromptOpenChange?.(false));
-            }
+            });
           }}
         />
       </div>
