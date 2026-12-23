@@ -16,6 +16,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import {
   Select,
@@ -94,14 +95,14 @@ export function OauthConsentCard({
           </OauthPartnerLogoMark>
         </div>
 
-        <div className="flex flex-col gap-2 text-center">
+        <Rows spacing="1u" textAlign="center">
           <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
           {description ? (
             <Text size="small" tone="subtle">
               {description}
             </Text>
           ) : null}
-        </div>
+        </Rows>
 
         {children}
       </div>

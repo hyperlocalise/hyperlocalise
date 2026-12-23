@@ -30,6 +30,7 @@ import Image from "next/image";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
@@ -277,7 +278,7 @@ function ChatMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "chat
               {showTools ? (
                 <div className="flex flex-col gap-1.5 rounded-xl border border-dashed border-border bg-muted/40 p-2.5">
                   {visual.tools?.map((tool) => (
-                    <div key={tool.name} className="flex items-center gap-2 text-xs">
+                    <Row key={tool.name} spacing="1u" alignY="center" textSize="xsmall">
                       <WrenchIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
                       <code className="font-mono text-[0.7rem] font-medium">{tool.name}</code>
                       <Text
@@ -291,7 +292,7 @@ function ChatMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "chat
                         <FormattedMessage {...tool.detail} />
                       </Text>
                       <StatusChip status={tool.status} compact />
-                    </div>
+                    </Row>
                   ))}
                 </div>
               ) : null}
@@ -476,7 +477,7 @@ function StringsMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "s
           title={<FormattedMessage {...visual.title} />}
           subtitle={visual.subtitle ? <FormattedMessage {...visual.subtitle} /> : undefined}
         />
-        <ul className="flex flex-col gap-2">
+        <List spacing="1u">
           {visual.rows.map((row, index) => (
             <motion.li
               key={row.key}
@@ -520,7 +521,7 @@ function StringsMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "s
               ) : null}
             </motion.li>
           ))}
-        </ul>
+        </List>
       </div>
     </AppWindow>
   );

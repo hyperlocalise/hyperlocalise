@@ -407,10 +407,17 @@ function ProjectMatchSummary({
   }
   if (filesQuery.isPending) {
     return (
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+      <Row
+        tagName="p"
+        spacing="0.75u"
+        alignY="center"
+        textSize="xsmall"
+        textTone="subtle"
+        width="auto"
+      >
         <Spinner className="size-3" />
         <FormattedMessage {...messages.matchLoading} />
-      </p>
+      </Row>
     );
   }
   if (filesQuery.isError || !paths) return null;

@@ -106,9 +106,9 @@ function MatrixPermissionRow({ row }: { row: RolePermissionRow }) {
       <TableRowHeader>
         <Rows spacing="0.5u">
           <FormattedMessage {...rowMessages[row.id]} />
-          <span className="font-mono text-2xs leading-4 font-normal text-muted-foreground">
+          <Text tagName="span" font="mono" size="xxsmall" weight="regular" tone="subtle">
             {row.capability}
-          </span>
+          </Text>
         </Rows>
       </TableRowHeader>
       {ROLE_PERMISSION_MATRIX_ROLES.map((role) => (

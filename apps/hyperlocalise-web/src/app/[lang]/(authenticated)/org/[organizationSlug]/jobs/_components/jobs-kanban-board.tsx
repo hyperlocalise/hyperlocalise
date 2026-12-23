@@ -260,9 +260,9 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
         </span>
       ))}
       {hiddenCount > 0 ? (
-        <span className="shrink-0 text-2xs leading-none text-muted-foreground">
+        <Text tagName="span" flexSize="fixed" size="xxsmall" lineHeight="none" tone="subtle">
           {intl.formatMessage(jobsKanbanBoardMessages.moreLocales, { count: hiddenCount })}
-        </span>
+        </Text>
       ) : null}
     </Box>
   );
@@ -770,9 +770,18 @@ export function JobsKanbanBoard({
 
   if (jobs.length === 0) {
     return (
-      <div className="rounded-xl border bg-card px-4 py-12 text-center text-sm text-muted-foreground">
+      <Box
+        borderRadius="panel"
+        border="standard"
+        background="surface"
+        paddingX="2u"
+        paddingY="6u"
+        textAlign="center"
+        textSize="small"
+        textTone="subtle"
+      >
         {emptyLabel}
-      </div>
+      </Box>
     );
   }
 

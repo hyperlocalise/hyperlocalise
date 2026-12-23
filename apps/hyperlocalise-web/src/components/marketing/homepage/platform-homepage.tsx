@@ -316,7 +316,7 @@ function AccessIllustration() {
       </div>
       <Rows spacing="1u">
         {roles.map((person) => (
-          <div key={person.initials} className="flex items-center gap-2 text-xs">
+          <Row key={person.initials} spacing="1u" alignY="center" textSize="xsmall">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[0.6rem] font-semibold text-blue-900">
               {person.initials}
             </span>
@@ -326,7 +326,7 @@ function AccessIllustration() {
             <span className="shrink-0 text-[0.65rem] text-muted-foreground">
               <FormattedMessage {...person.role} />
             </span>
-          </div>
+          </Row>
         ))}
       </Rows>
     </div>
@@ -529,7 +529,7 @@ export function HomepageFinalCta() {
       background="muted"
     >
       <div className="mx-auto max-w-7xl px-5 py-28 sm:px-8 sm:py-32 lg:px-10">
-        <div className="flex flex-col items-center gap-6 text-center">
+        <Rows spacing="3u" alignX="center" textAlign="center">
           <h2
             id="homepage-final-cta-heading"
             className="max-w-3xl font-heading text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.1] text-balance text-foreground"
@@ -553,7 +553,7 @@ export function HomepageFinalCta() {
           <SignedOutOnly>
             <IrisAvailabilityNote className="text-muted-foreground" />
           </SignedOutOnly>
-        </div>
+        </Rows>
       </div>
     </Box>
   );

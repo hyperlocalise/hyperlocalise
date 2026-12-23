@@ -539,7 +539,7 @@ export function ContentEditorVideoWorkspace(props: {
                   {intl.formatMessage(props.targetSrc ? messages.regenerate : messages.generate)}
                 </Button>
               ) : null}
-              <p className="text-pretty text-xs leading-relaxed text-muted-foreground">
+              <Text wrapStyle="pretty" size="xsmall" lineHeight="relaxed" tone="subtle">
                 {intl.formatMessage(
                   !props.canEdit
                     ? messages.readOnly
@@ -549,7 +549,7 @@ export function ContentEditorVideoWorkspace(props: {
                         ? messages.draftHint
                         : messages.generateHint,
                 )}
-              </p>
+              </Text>
             </Box>
           </aside>
         </div>

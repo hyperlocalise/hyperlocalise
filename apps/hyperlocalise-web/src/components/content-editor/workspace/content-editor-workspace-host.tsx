@@ -271,10 +271,10 @@ const ContentEditorWorkspaceTab = observer(function ContentEditorWorkspaceTab({
   return (
     <Tooltip>
       <TooltipTrigger render={<div {...tabProps} aria-label={labelWithCount} />}>
-        <span className="relative inline-flex">
+        <Box tagName="span" position="relative" display="inline-flex">
           <Icon className="size-5 shrink-0" aria-hidden />
           {badge ? <ContentEditorViewBadge badge={badge} pinned /> : null}
-        </span>
+        </Box>
       </TooltipTrigger>
       <TooltipContent side={opensLeft ? "left" : "right"}>{label}</TooltipContent>
     </Tooltip>
@@ -426,9 +426,17 @@ const ContentEditorWorkspaceCollapseButton = observer(
 function ContentEditorWorkspaceEmptyTabset() {
   const intl = useIntl();
   return (
-    <div className="flex h-full items-center justify-center p-4 text-xs text-muted-foreground">
+    <Box
+      display="flex"
+      height="full"
+      alignY="center"
+      alignX="center"
+      padding="2u"
+      textSize="xsmall"
+      textTone="subtle"
+    >
       {intl.formatMessage(messages.emptyPanel)}
-    </div>
+    </Box>
   );
 }
 
@@ -549,14 +557,14 @@ function ContentEditorDockedWorkspace({
   const { keyboardPlace, getKeyboardMoveAnnouncement } = useKeyboardMoveAnnouncement(containerRef);
   useContentEditorDragThreshold(containerRef);
   return (
-    <div ref={containerRef} className="relative flex h-full min-h-0 min-w-0 flex-1">
+    <Box ref={containerRef} flexSize="fill" position="relative" display="flex" height="full">
       <Workspace<TabData, TabsetData>
         {...props}
         className={cn("h-full min-h-0 min-w-0 flex-1", className)}
         getKeyboardMoveAnnouncement={getKeyboardMoveAnnouncement}
       />
       <ContentEditorWorkspaceCompass containerRef={containerRef} keyboardPlace={keyboardPlace} />
-    </div>
+    </Box>
   );
 }
 

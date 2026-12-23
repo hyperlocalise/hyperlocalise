@@ -42,6 +42,7 @@ import {
 } from "@/components/ui/empty";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -967,7 +968,7 @@ export function ProjectOverviewSetup({
             <FormattedMessage {...messages.setupProgress} values={{ done: complete, total: 3 }} />
           </Text>
         </Row>
-        <ol className="flex flex-col">
+        <List ordered spacing="0">
           <SetupStep
             done={steps[0]!}
             icon={<CheckCircleIcon />}
@@ -1005,7 +1006,7 @@ export function ProjectOverviewSetup({
               </Button>
             }
           />
-        </ol>
+        </List>
       </Rows>
     </Rows>
   );

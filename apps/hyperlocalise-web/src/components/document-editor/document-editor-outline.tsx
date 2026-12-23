@@ -19,6 +19,7 @@ import { useIntl } from "react-intl";
 
 import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 import { cn } from "@/lib/primitives/cn";
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
@@ -199,7 +200,7 @@ export function DocumentEditorOutline({
           className="absolute end-full top-0 z-30 me-1 max-h-[70vh] w-64 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-floating"
           role="presentation"
         >
-          <ul className="flex flex-col">
+          <List spacing="0">
             {outline.map((entry) => {
               const active = entry.pos === activePos;
               return (
@@ -230,7 +231,7 @@ export function DocumentEditorOutline({
                 </li>
               );
             })}
-          </ul>
+          </List>
         </div>
       ) : null}
     </nav>

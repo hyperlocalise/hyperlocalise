@@ -385,15 +385,15 @@ export function ContentEditorAdvancedQueueFilterDialog({
             <Rows spacing="0.75u">
               <div className="min-h-4">
                 {invalidDateRange ? (
-                  <p role="alert" className="text-xs leading-4 text-destructive">
+                  <Text role="alert" size="xsmall" tone="critical">
                     <FormattedMessage {...messages.dateRangeInvalid} />
-                  </p>
+                  </Text>
                 ) : null}
               </div>
               {timeZone && providerKind !== "crowdin" ? (
-                <p className="text-xs leading-4 break-words text-muted-foreground">
+                <Text size="xsmall" breakBehavior="word" tone="subtle">
                   <FormattedMessage {...messages.timeZoneHint} values={{ timeZone }} />
-                </p>
+                </Text>
               ) : null}
             </Rows>
 

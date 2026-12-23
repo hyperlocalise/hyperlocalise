@@ -19,6 +19,7 @@ import { siGithub } from "simple-icons";
 import { Globe } from "@/components/ui/globe";
 
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 type IntegrationCard = {
   id: string;
@@ -143,7 +144,7 @@ export function GlobeHeroVisual() {
   const shouldReduceMotion = useReducedMotion();
 
   return (
-    <div className="relative flex shrink-0 items-center justify-center">
+    <Box position="relative" display="flex" flexSize="fixed" alignY="center" alignX="center">
       <div className="pointer-events-none absolute inset-0 rounded-full bg-primary-muted blur-3xl" />
       <ConcentricCircles shouldReduceMotion={shouldReduceMotion} />
       <div className="relative z-10 h-[300px] w-[300px] sm:h-[420px] sm:w-[420px] lg:h-[520px] lg:w-[520px]">
@@ -152,6 +153,6 @@ export function GlobeHeroVisual() {
       {CARDS.map((card) => (
         <FloatingCard key={card.id} card={card} shouldReduceMotion={shouldReduceMotion} />
       ))}
-    </div>
+    </Box>
   );
 }

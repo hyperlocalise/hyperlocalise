@@ -35,6 +35,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -120,7 +121,15 @@ export function NavUser({
         >
           <DropdownMenuGroup>
             <DropdownMenuLabel className="p-0 font-normal">
-              <div className="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
+              <Box
+                display="flex"
+                alignY="center"
+                spacing="1u"
+                paddingX="0.5u"
+                paddingY="0.75u"
+                textAlign="start"
+                textSize="small"
+              >
                 <Avatar className="size-8 rounded-full">
                   <AvatarImage src={user.avatar} alt={user.name} />
                   <AvatarFallback className="rounded-full">{initials}</AvatarFallback>
@@ -133,7 +142,7 @@ export function NavUser({
                     {user.email}
                   </Text>
                 </div>
-              </div>
+              </Box>
             </DropdownMenuLabel>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
@@ -143,12 +152,20 @@ export function NavUser({
             <Box tagName="span" flexSize="grow">
               <FormattedMessage {...localeDialogMessages.menuItem} />
             </Box>
-            <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+            <Row
+              tagName="span"
+              spacing="0.75u"
+              alignY="center"
+              textSize="xsmall"
+              textTone="subtle"
+              width="auto"
+              minWidth="0"
+            >
               <span aria-hidden="true">{getAppLocaleFlagEmoji(activeLocale)}</span>
               <Text tagName="span" lineClamp={1} size="inherit" lang={activeLocale}>
                 {getNativeLocaleDisplayName(activeLocale)}
               </Text>
-            </span>
+            </Row>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>

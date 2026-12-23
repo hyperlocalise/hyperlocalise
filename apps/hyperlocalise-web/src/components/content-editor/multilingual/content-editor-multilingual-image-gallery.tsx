@@ -230,12 +230,21 @@ const LocaleImageCard = observer(function LocaleImageCard({
   } else if (query.isError && target === undefined) {
     body = (
       <ImageFrame aspectRatio={aspectRatio}>
-        <div className="flex flex-col items-center gap-2 px-4 text-center text-sm text-muted-foreground">
+        <Box
+          display="flex"
+          flexDirection="column"
+          alignY="center"
+          spacing="1u"
+          paddingX="2u"
+          textAlign="center"
+          textSize="small"
+          textTone="subtle"
+        >
           <span>{intl.formatMessage(multilingualMessages.failed)}</span>
           <Button size="xs" variant="outline" onClick={() => void query.refetch()}>
             {intl.formatMessage(multilingualMessages.retry)}
           </Button>
-        </div>
+        </Box>
       </ImageFrame>
     );
   } else if (targetSrc) {
@@ -252,10 +261,19 @@ const LocaleImageCard = observer(function LocaleImageCard({
   } else {
     body = (
       <ImageFrame aspectRatio={aspectRatio}>
-        <div className="flex flex-col items-center gap-2 px-4 text-center text-sm text-muted-foreground">
+        <Box
+          display="flex"
+          flexDirection="column"
+          alignY="center"
+          spacing="1u"
+          paddingX="2u"
+          textAlign="center"
+          textSize="small"
+          textTone="subtle"
+        >
           <ImageIcon className="size-6 opacity-60" aria-hidden />
           <span>{intl.formatMessage(messages.missing)}</span>
-        </div>
+        </Box>
       </ImageFrame>
     );
   }

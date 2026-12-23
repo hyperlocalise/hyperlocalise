@@ -508,9 +508,9 @@ function WebhookEmptyState({ onAdd }: { onAdd: () => void }) {
               <Text tagName="span" size="small" weight="medium" tone="content">
                 <FormattedMessage {...title} />
               </Text>
-              <span className="text-sm leading-5 text-muted-foreground">
+              <Text tagName="span" size="small" tone="subtle">
                 <FormattedMessage {...description} />
-              </span>
+              </Text>
             </Box>
           </Row>
         ))}
@@ -900,7 +900,7 @@ function SecretDialog({
           </Text>
         ) : null}
         {secret ? (
-          <div className="relative">
+          <Box position="relative">
             <Input readOnly value={secret} font="mono" className="pe-24" />
             <Button
               type="button"
@@ -912,7 +912,7 @@ function SecretDialog({
               {copied ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
               <FormattedMessage {...(copied ? messages.copied : messages.copy)} />
             </Button>
-          </div>
+          </Box>
         ) : null}
         <DialogFooter>
           <Button type="button" onClick={onClose}>

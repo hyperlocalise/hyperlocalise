@@ -28,7 +28,6 @@ import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
 
 import type { ProductPageContent } from "./product-page-content";
 import { AutomationEditorMock } from "./automation-editor-mock";
@@ -145,7 +144,7 @@ function ProductShowcase({ content }: ProductPageProps) {
   if (content.visualKind === "knowledge") {
     return (
       <div className="mx-auto max-w-6xl space-y-10">
-        <div className="relative">
+        <Box position="relative">
           <div
             aria-hidden
             className="pointer-events-none absolute inset-x-[8%] -top-8 -bottom-10 rounded-lg bg-[radial-gradient(circle_at_top,rgba(96,116,9,0.16),transparent_58%),radial-gradient(circle_at_bottom_right,rgba(9,108,229,0.1),transparent_46%)] blur-3xl"
@@ -153,7 +152,7 @@ function ProductShowcase({ content }: ProductPageProps) {
           <div className="relative grid overflow-hidden rounded-lg border border-border bg-background p-2 shadow-floating sm:p-3">
             <KnowledgeMockUI />
           </div>
-        </div>
+        </Box>
       </div>
     );
   }
@@ -245,7 +244,7 @@ function ProductDetailsSection({ content }: ProductPageProps) {
 
 function ProductCta({ content }: ProductPageProps) {
   return (
-    <Text tagName="div" id="waitlist" alignment="center" size="inherit">
+    <Box id="waitlist" textAlign="center">
       <h2 className="font-heading text-4xl leading-[1.04] font-semibold tracking-normal text-balance sm:text-5xl">
         <ProductMessage messageKey={content.cta.headlineKey} />
       </h2>
@@ -254,7 +253,7 @@ function ProductCta({ content }: ProductPageProps) {
           <ProductMessage messageKey="ctaJoinEarlyAccess" />
         </Button>
       </div>
-    </Text>
+    </Box>
   );
 }
 

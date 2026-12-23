@@ -16,6 +16,7 @@ import { PlugsConnectedIcon, BookOpenIcon, RobotIcon, type Icon } from "@phospho
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 
 import { developerResourcesDocUrls } from "./overview-developer-resource-urls";
@@ -88,9 +89,9 @@ export function OverviewDeveloperResources({ className }: { className?: string }
                   {intl.formatMessage(item.title)}
                 </span>
               </Box>
-              <span className="text-sm leading-5 text-muted-foreground">
+              <Text tagName="span" size="small" tone="subtle">
                 {intl.formatMessage(item.description)}
-              </span>
+              </Text>
             </a>
           </li>
         ))}

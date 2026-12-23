@@ -500,8 +500,11 @@ function ProjectTemplateQualityFields({
           <Text size="small" weight="medium">
             <FormattedMessage {...messages.qaPolicyLabel} />
           </Text>
-          <div
-            className="grid gap-0.5 text-xs text-muted-foreground"
+          <Box
+            display="grid"
+            spacing="0.25u"
+            textSize="xsmall"
+            textTone="subtle"
             data-testid="project-template-qa-status"
           >
             {values.qaCheckPolicy !== null ? (
@@ -522,7 +525,7 @@ function ProjectTemplateQualityFields({
                 <FormattedMessage {...messages.qaPolicyDefault} />
               </p>
             )}
-          </div>
+          </Box>
         </Box>
         {hasCustomQa ? (
           <Button

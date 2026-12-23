@@ -23,6 +23,8 @@ import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -366,11 +368,11 @@ export function SanityConnectionPanel({
                   <Text size="xsmall" weight="medium" tone="content">
                     <FormattedMessage {...sanityConnectionPanelMessages.projectsLabel} />
                   </Text>
-                  <ul className="space-y-0.5 text-sm text-foreground">
+                  <List size="small" tone="content" spacing="0.25u">
                     {projects.map((project) => (
                       <li key={project.id}>{project.displayName}</li>
                     ))}
-                  </ul>
+                  </List>
                 </Rows>
               ) : projectsQuery.isSuccess ? (
                 <Text size="xsmall" tone="subtle">
@@ -464,7 +466,7 @@ export function SanityConnectionPanel({
                     <FieldLabel htmlFor={apiTokenFieldId}>
                       {intl.formatMessage(sanityConnectionPanelMessages.apiTokenLabel)}
                     </FieldLabel>
-                    <div className="relative">
+                    <Box position="relative">
                       <Input
                         id={apiTokenFieldId}
                         data-testid="sanity-api-token-input"
@@ -494,7 +496,7 @@ export function SanityConnectionPanel({
                           <EyeIcon className="size-4" />
                         )}
                       </Button>
-                    </div>
+                    </Box>
                     <FieldDescription>
                       <FormattedMessage
                         {...(isApiTokenConnected

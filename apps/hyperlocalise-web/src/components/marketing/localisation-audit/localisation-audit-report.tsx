@@ -26,6 +26,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -685,7 +686,7 @@ export function LocalisationAuditReportView({
                       <span className="font-sans text-2xl leading-none font-semibold text-muted-foreground tabular-nums">
                         {index + 1}
                       </span>
-                      <Text tagName="div" alignment="end" size="inherit">
+                      <Box textAlign="end">
                         <p
                           className={cn(
                             "font-sans text-3xl leading-none font-semibold tracking-tight tabular-nums",
@@ -697,7 +698,7 @@ export function LocalisationAuditReportView({
                         <p className="mt-1 text-xs text-muted-foreground">
                           {copy.fixFirstGainLabel}
                         </p>
-                      </Text>
+                      </Box>
                     </Row>
                     <p className="mt-5 text-xs text-muted-foreground">
                       {labels[criterion.dimension]}
@@ -771,7 +772,7 @@ export function LocalisationAuditReportView({
                   />
                 </Card>
                 <div className="space-y-4">
-                  <ol className="space-y-3">
+                  <List ordered spacing="1.5u">
                     {scoringSteps.map((step, index) => (
                       <Row tagName="li" key={step.title} spacing="1.5u" width="auto">
                         <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-medium text-background tabular-nums">
@@ -787,7 +788,7 @@ export function LocalisationAuditReportView({
                         </Rows>
                       </Row>
                     ))}
-                  </ol>
+                  </List>
                   <Link
                     href={getLocalisationAuditGuideHref(locale)}
                     className="inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"

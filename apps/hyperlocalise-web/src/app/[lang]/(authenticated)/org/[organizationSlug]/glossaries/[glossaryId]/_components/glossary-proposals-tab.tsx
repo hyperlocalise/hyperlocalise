@@ -286,7 +286,7 @@ export function GlossaryProposalsTab({
                   />
                 </TableCell>
                 <TableCell>
-                  <span className="flex items-center gap-2 text-muted-foreground">
+                  <Row tagName="span" spacing="1u" alignY="center" textTone="subtle" width="auto">
                     <GlossaryPersonAvatar
                       name={name}
                       userId={proposal.proposedBy?.userId}
@@ -298,7 +298,7 @@ export function GlossaryProposalsTab({
                         values={{ name, time: <RelativeTime value={proposal.createdAt} /> }}
                       />
                     </span>
-                  </span>
+                  </Row>
                 </TableCell>
                 {canReview ? (
                   <TableCell>

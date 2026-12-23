@@ -181,7 +181,7 @@ function WebPublishingSection() {
   return (
     <section className="px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
       <div className="mx-auto flex max-w-7xl flex-col gap-10 sm:gap-12">
-        <div className="mx-auto max-w-3xl text-center">
+        <Box centered maxWidth="article" textAlign="center">
           <Eyebrow>
             <FormattedMessage {...messages.publishEyebrow} />
           </Eyebrow>
@@ -191,7 +191,7 @@ function WebPublishingSection() {
           <p className="mt-6 text-pretty text-lg leading-8 text-muted-foreground">
             <FormattedMessage {...messages.publishBody} />
           </p>
-        </div>
+        </Box>
         <figure className="relative isolate min-w-0 overflow-hidden rounded-xl p-4 sm:p-8 lg:p-12">
           <SectionMeshBackground src={SEAFOAM_MESH_GRADIENT_SRC} className="opacity-80" />
           <figcaption className="relative mb-3 text-center text-xs text-foreground">
@@ -429,7 +429,7 @@ function FormatPreview({ format }: { format: FormatId }) {
           </div>
         </Box>
         <div className="flex flex-col gap-4 rounded-md bg-white p-5 text-[#0b121b]">
-          <div className="flex justify-between text-xs">
+          <Row spacing="0" alignX="spaceBetween" textSize="xsmall">
             <b>
               <FormattedMessage {...messages.previewSubtitles} />
             </b>
@@ -439,7 +439,7 @@ function FormatPreview({ format }: { format: FormatId }) {
                 values={{ selected: "02", total: "08" }}
               />
             </span>
-          </div>
+          </Row>
           <div>
             <p className="font-mono text-[11px] text-[#5f7188]">00:06.400 → 00:11.200</p>
             <p className="mt-2 text-[10px] tracking-wider text-[#5f7188]">
@@ -480,14 +480,14 @@ function FormatPreview({ format }: { format: FormatId }) {
           <div className="absolute inset-x-0 bottom-0 h-24 rounded-[50%_50%_0_0] bg-[#2458b4]" />
         </div>
         <div className="rounded-md bg-white p-5 text-[#0b121b]">
-          <div className="flex justify-between text-xs">
+          <Row spacing="0" alignX="spaceBetween" textSize="xsmall">
             <b>
               <FormattedMessage {...messages.previewTextLayers} />
             </b>
             <span className="text-[#006bff]">
               <FormattedMessage {...messages.previewHeadlineSelected} values={{ index: "02" }} />
             </span>
-          </div>
+          </Row>
           <p className="mt-6 text-[10px] tracking-wider text-[#5f7188]">
             <FormattedMessage {...messages.previewSourceEnglish} />
           </p>
@@ -686,7 +686,14 @@ export function MultilingualContentStudioPage() {
           {floatingWelcomes.map((welcome) => (
             <FloatingWelcome key={welcome.code} {...welcome} />
           ))}
-          <div className="relative mx-auto flex max-w-3xl flex-col items-center">
+          <Box
+            position="relative"
+            centered
+            display="flex"
+            maxWidth="article"
+            flexDirection="column"
+            alignY="center"
+          >
             <Eyebrow>
               <FormattedMessage {...messages.heroEyebrow} />
             </Eyebrow>
@@ -707,7 +714,7 @@ export function MultilingualContentStudioPage() {
                 <FormattedMessage {...messages.exploreStudio} /> ↓
               </Button>
             </div>
-          </div>
+          </Box>
         </section>
 
         <section className="px-3 pb-0 sm:px-6 lg:px-8">
@@ -759,14 +766,21 @@ export function MultilingualContentStudioPage() {
             <div className="relative isolate overflow-hidden rounded-xl p-4 sm:p-5">
               <SectionMeshBackground src={LAVENDER_MESH_GRADIENT_SRC} className="opacity-80" />
               <div className="relative rounded-xl border border-border bg-card p-6 text-card-foreground sm:p-8">
-                <div className="flex justify-between gap-3 border-b border-border pb-6 text-sm">
+                <Box
+                  display="flex"
+                  alignX="spaceBetween"
+                  spacing="1.5u"
+                  border="bottom"
+                  paddingBottom="3u"
+                  textSize="small"
+                >
                   <b>
                     <FormattedMessage {...messages.campaignContext} />
                   </b>
                   <span className="text-primary">
                     <FormattedMessage {...messages.appliedToDraft} /> ✓
                   </span>
-                </div>
+                </Box>
                 {contextRows.map(([label, value]) => (
                   <div key={label} className="grid gap-2 pt-5 text-sm sm:grid-cols-[8rem_1fr]">
                     <Text tagName="span" tone="subtle" size="inherit">
@@ -796,7 +810,13 @@ export function MultilingualContentStudioPage() {
           <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1.05fr_.95fr] lg:items-center">
             <div className="relative isolate overflow-hidden rounded-xl p-4 sm:p-5">
               <SectionMeshBackground src={ROSE_MESH_GRADIENT_SRC} className="opacity-75" />
-              <div className="relative overflow-hidden rounded-lg border border-border bg-card">
+              <Box
+                position="relative"
+                overflow="hidden"
+                borderRadius="medium"
+                border="standard"
+                background="surface"
+              >
                 <div className="flex justify-between bg-muted/60 p-5 text-sm">
                   <b>
                     <FormattedMessage {...messages.summerCampaign} />
@@ -823,7 +843,7 @@ export function MultilingualContentStudioPage() {
                     <span>↗</span>
                   </div>
                 ))}
-              </div>
+              </Box>
             </div>
             <div>
               <Eyebrow>

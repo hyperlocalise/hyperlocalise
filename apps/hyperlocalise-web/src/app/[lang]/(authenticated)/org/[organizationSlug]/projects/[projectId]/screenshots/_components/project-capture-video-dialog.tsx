@@ -89,12 +89,12 @@ export function ProjectCaptureVideoDialog(props: ProjectCaptureVideoDialogProps)
         <ScrollArea overscroll="contain" className="-mx-1 max-h-[70vh]">
           <Box display="flex" flexDirection="column" spacing="2.5u" paddingX="0.5u">
             {isError ? (
-              <div className="flex items-center gap-3 text-sm text-destructive">
+              <Row spacing="1.5u" alignY="center" textSize="small" textTone="critical">
                 <FormattedMessage {...messages.loadFailed} />
                 <Button size="sm" variant="outline" onClick={props.onReload}>
                   <FormattedMessage {...messages.retry} />
                 </Button>
-              </div>
+              </Row>
             ) : isLoading || !video ? (
               <Skeleton shape="control" width="full" aspectRatio="16/9" />
             ) : (
@@ -164,12 +164,19 @@ function VideoStrings(props: LoadedProps) {
         />
       </div>
       {unplayable ? (
-        <div className="flex items-center gap-3 text-sm text-destructive" role="status">
+        <Row
+          spacing="1.5u"
+          alignY="center"
+          textSize="small"
+          textTone="critical"
+          width="auto"
+          role="status"
+        >
           <FormattedMessage {...messages.videoUnavailable} />
           <Button size="sm" variant="outline" onClick={onReload}>
             <FormattedMessage {...messages.retry} />
           </Button>
-        </div>
+        </Row>
       ) : null}
 
       <Rows tagName="section" spacing="1u">

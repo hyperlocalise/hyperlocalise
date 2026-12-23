@@ -20,6 +20,8 @@ import type {
   VisualWorkflowValidationIssue,
 } from "@/lib/visual-workflows/schema/types";
 import type { VisualWorkflowV3ValidationIssue } from "@/lib/visual-workflows/validation/validate-workflow-v3";
+import { Box } from "@/components/ui/layout/box";
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
@@ -164,9 +166,13 @@ export function VisualWorkflowIssueList({
   ));
 
   return (
-    <div
+    <Box
       data-testid="visual-workflow-validation-issues"
-      className="border-t border-border px-4 py-3 text-sm text-destructive"
+      border="top"
+      paddingX="2u"
+      paddingY="1.5u"
+      textSize="small"
+      textTone="critical"
     >
       {stops.length > 1 ? (
         <div className="mb-1 flex items-center justify-between gap-2">
@@ -199,7 +205,9 @@ export function VisualWorkflowIssueList({
         </div>
       ) : null}
       {!node ? (
-        <p className="flex flex-col">{lines}</p>
+        <Rows tagName="p" spacing="0">
+          {lines}
+        </Rows>
       ) : (
         <Row spacing="0.5u" alignY="start">
           {onSelectNode ? (
@@ -214,12 +222,19 @@ export function VisualWorkflowIssueList({
               {lines}
             </button>
           ) : (
-            <p className="flex min-w-0 flex-1 flex-col py-1">
+            <Box
+              tagName="p"
+              display="flex"
+              minWidth="0"
+              flexSize="grow"
+              flexDirection="column"
+              paddingY="0.5u"
+            >
               <Text tagName="span" weight="medium" size="inherit">
                 {intl.formatMessage(visualWorkflowNodeTitleMessage(node.data.catalogType))}
               </Text>
               {lines}
-            </p>
+            </Box>
           )}
           {onShowNode ? (
             <Button
@@ -236,7 +251,7 @@ export function VisualWorkflowIssueList({
           ) : null}
         </Row>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -312,7 +327,7 @@ export function VisualWorkflowSetupChecklist({
           <FormattedMessage {...messages.setupChecklistHint} values={{ count: stops.length }} />
         </Text>
       </Rows>
-      <ul className="flex flex-col gap-1">
+      <List spacing="0.5u">
         {stops.map((stop) => {
           const lines = stop.issues.map((issue) => (
             <Text tagName="span" key={issueKey(issue)} display="block" size="inherit">
@@ -343,7 +358,17 @@ export function VisualWorkflowSetupChecklist({
                   </Rows>
                 </button>
               ) : (
-                <p className="flex items-start gap-2 rounded-lg border border-border px-3 py-2 text-sm">
+                <Box
+                  tagName="p"
+                  display="flex"
+                  alignY="start"
+                  spacing="1u"
+                  borderRadius="medium"
+                  border="standard"
+                  paddingX="1.5u"
+                  paddingY="1u"
+                  textSize="small"
+                >
                   <span
                     aria-hidden
                     className="mt-1.5 size-2 shrink-0 rounded-full border-2 border-destructive"
@@ -351,12 +376,12 @@ export function VisualWorkflowSetupChecklist({
                   <Text tagName="span" size="xsmall" tone="subtle">
                     {lines}
                   </Text>
-                </p>
+                </Box>
               )}
             </li>
           );
         })}
-      </ul>
+      </List>
     </section>
   );
 }

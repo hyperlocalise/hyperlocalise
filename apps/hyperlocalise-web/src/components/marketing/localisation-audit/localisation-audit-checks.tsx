@@ -20,6 +20,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -156,7 +157,7 @@ export function FindingList({
   }
 
   return (
-    <ul className="min-w-0 space-y-3">
+    <List spacing="1.5u">
       {findings.map((finding) => {
         const findingHref = sanitizeLocalisationAuditFindingUrl(finding.url, domainKey);
         return (
@@ -216,7 +217,7 @@ export function FindingList({
           </li>
         );
       })}
-    </ul>
+    </List>
   );
 }
 

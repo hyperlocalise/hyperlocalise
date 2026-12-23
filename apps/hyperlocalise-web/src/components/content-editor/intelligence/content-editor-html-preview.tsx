@@ -596,7 +596,7 @@ function FallbackNotice({
   const intl = useIntl();
   return (
     <div className="space-y-2 p-3">
-      <p className="text-xs leading-relaxed text-muted-foreground" role="status">
+      <Text size="xsmall" lineHeight="relaxed" tone="subtle" role="status">
         <FormattedMessage {...reason} />
         {screenshot ? (
           <>
@@ -604,7 +604,7 @@ function FallbackNotice({
             <FormattedMessage {...messages.showingScreenshot} />
           </>
         ) : null}
-      </p>
+      </Text>
       {onRetry ? (
         <Button type="button" size="sm" variant="outline" onClick={onRetry}>
           <FormattedMessage {...messages.retry} />

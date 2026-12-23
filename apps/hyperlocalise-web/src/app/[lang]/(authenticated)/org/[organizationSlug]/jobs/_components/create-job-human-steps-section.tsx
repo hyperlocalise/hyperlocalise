@@ -21,6 +21,7 @@ import {
   type JobTemplateAssigneeOptions,
 } from "@/components/job-templates/job-template-assignment-fields";
 import { Label } from "@/components/ui/label";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import {
@@ -254,10 +255,10 @@ export function CreateJobHumanStepsSection({
                 <FormattedMessage {...messages.previewPending} />
               </Text>
             ) : previewQuery.isPending ? (
-              <span className="flex items-center gap-1.5 text-muted-foreground">
+              <Row tagName="span" spacing="0.75u" alignY="center" textTone="subtle" width="auto">
                 <Spinner className="size-3" />
                 <FormattedMessage {...messages.previewLoading} />
-              </span>
+              </Row>
             ) : previewQuery.isError ? (
               <Text tagName="span" tone="critical" size="inherit">
                 {previewQuery.error.message}

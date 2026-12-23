@@ -179,6 +179,23 @@ describe("typography components", () => {
     expect(title).toContain("shrink-0");
   });
 
+  it("sets a line height on text and titles", () => {
+    const text = renderToStaticMarkup(
+      <Text size="small" lineHeight="relaxed">
+        Long passage
+      </Text>,
+    );
+    const title = renderToStaticMarkup(
+      <Title typographyRole="card-title" tagName="h2" lineHeight="snug">
+        Name
+      </Title>,
+    );
+
+    expect(text).toMatch(/class="[^"]*text-sm[^"]*leading-relaxed/);
+    expect(text).not.toMatch(/lineHeight/i);
+    expect(title).toContain("leading-snug");
+  });
+
   it("does not leak token props onto inline code", () => {
     const markup = renderToStaticMarkup(
       React.createElement(

@@ -94,9 +94,9 @@ export function ContentEditorVideoInspector({
       <Separator />
       <TabsContent value="sound" className="overflow-y-auto p-5">
         <FieldGroup>
-          <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
+          <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="subtle">
             {intl.formatMessage(messages.soundHint)}
-          </p>
+          </Text>
           <Field orientation="horizontal">
             <FieldContent>
               <FieldLabel htmlFor={`${id}-speech`}>
@@ -140,9 +140,9 @@ export function ContentEditorVideoInspector({
         </FieldGroup>
       </TabsContent>
       <TabsContent value="text" className="flex flex-col gap-4 overflow-y-auto p-5">
-        <p className="text-pretty text-sm leading-relaxed text-muted-foreground">
+        <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="subtle">
           {intl.formatMessage(messages.textHint)}
-        </p>
+        </Text>
         <Button
           variant="outline"
           pending={extracting}
@@ -152,9 +152,9 @@ export function ContentEditorVideoInspector({
         >
           {intl.formatMessage(messages.extract)}
         </Button>
-        <p className="text-pretty text-xs leading-relaxed text-muted-foreground">
+        <Text wrapStyle="pretty" size="xsmall" lineHeight="relaxed" tone="subtle">
           {intl.formatMessage(canExtract ? messages.frameHint : messages.external)}
-        </p>
+        </Text>
         {draft.elements.length ? (
           <div
             className="flex max-h-44 flex-col gap-1 overflow-y-auto"

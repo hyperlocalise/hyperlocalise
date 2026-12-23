@@ -888,7 +888,14 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                     })}
                   </Text>
                 </Box>
-                <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+                <Box
+                  display="flex"
+                  flexSize="fixed"
+                  alignY="center"
+                  spacing="1u"
+                  textSize="xsmall"
+                  textTone="subtle"
+                >
                   {points > 0 ? (
                     <Text tagName="span" tone="critical" numeric="tabular" size="inherit">
                       {intl.formatMessage(originalMessages.rowPoints, { points })}
@@ -928,7 +935,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                       className={cn("transition-transform", !expanded && "-rotate-90")}
                     />
                   </Button>
-                </div>
+                </Box>
               </div>
               {expanded ? (
                 <div id={detailsId} className="flex flex-col gap-3 pt-1 pe-3 pb-3 ps-10">

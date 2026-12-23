@@ -348,10 +348,18 @@ function PickerBody({
             <ScrollArea overscroll="contain" className="h-72 rounded-md border border-border">
               <Box padding="0.5u">
                 {filesQuery.isPending ? (
-                  <div className="flex h-full items-center justify-center gap-2 text-xs text-muted-foreground">
+                  <Box
+                    display="flex"
+                    height="full"
+                    alignY="center"
+                    alignX="center"
+                    spacing="1u"
+                    textSize="xsmall"
+                    textTone="subtle"
+                  >
                     <Spinner />
                     <FormattedMessage {...messages.loading} />
-                  </div>
+                  </Box>
                 ) : filesQuery.isError ? (
                   <LoadError
                     title={<FormattedMessage {...messages.loadFailed} />}
@@ -359,13 +367,29 @@ function PickerBody({
                     frame="none"
                   />
                 ) : tree.length === 0 ? (
-                  <p className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                  <Box
+                    tagName="p"
+                    display="flex"
+                    height="full"
+                    alignY="center"
+                    alignX="center"
+                    textSize="xsmall"
+                    textTone="subtle"
+                  >
                     <FormattedMessage {...messages.noFiles} />
-                  </p>
+                  </Box>
                 ) : visibleTree.length === 0 ? (
-                  <p className="flex h-full items-center justify-center text-xs text-muted-foreground">
+                  <Box
+                    tagName="p"
+                    display="flex"
+                    height="full"
+                    alignY="center"
+                    alignX="center"
+                    textSize="xsmall"
+                    textTone="subtle"
+                  >
                     <FormattedMessage {...messages.noSearchResults} />
-                  </p>
+                  </Box>
                 ) : (
                   <ul role="tree" aria-label={intl.formatMessage(messages.treeLabel)}>
                     {renderNodes(visibleTree, 0)}

@@ -220,9 +220,18 @@ function AiFilterChips({
         const label = dimensionLabel(intl, dimension);
         const { [dimension]: _dropped, ...rest } = state.aiFilters;
         return (
-          <li
+          <Box
+            tagName="li"
             key={dimension}
-            className="inline-flex items-center gap-1 rounded-md border bg-muted px-2 py-1 text-sm"
+            display="inline-flex"
+            alignY="center"
+            spacing="0.5u"
+            borderRadius="standard"
+            border="standard"
+            background="muted"
+            paddingX="1u"
+            paddingY="0.5u"
+            textSize="small"
           >
             {intl.formatMessage(messages.narrowedTo, {
               dimension: label,
@@ -243,7 +252,7 @@ function AiFilterChips({
             >
               <XIcon aria-hidden className="size-3.5" />
             </Button>
-          </li>
+          </Box>
         );
       })}
     </ul>
@@ -305,7 +314,7 @@ function AiUsageCards({ data, organizationSlug }: { data: AiUsageData; organizat
           {...change(totals.videos, previous.videos)}
         />
       </StatGroup>
-      <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+      <Rows spacing="0.5u" textSize="small" textTone="subtle">
         {totals.unrecordedCharges > 0 ? (
           <p>{intl.formatMessage(messages.unrecordedNote, { count: totals.unrecordedCharges })}</p>
         ) : null}
@@ -320,7 +329,7 @@ function AiUsageCards({ data, organizationSlug }: { data: AiUsageData; organizat
             {intl.formatMessage(messages.planCreditLink)}
           </Link>
         </p>
-      </div>
+      </Rows>
     </Rows>
   );
 }

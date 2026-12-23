@@ -21,6 +21,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 
 import { activityTabMessages } from "./activity-tab.messages";
@@ -99,14 +100,21 @@ export function ChartLegend({
   config: Record<string, { label: string; color: string }>;
 }) {
   return (
-    <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+    <Row
+      spacing="1.5u"
+      wrap="wrap"
+      constrainChildren={false}
+      textSize="xsmall"
+      textTone="subtle"
+      width="auto"
+    >
       {Object.entries(config).map(([key, entry]) => (
         <Box tagName="span" key={key} display="inline-flex" alignY="center" spacing="0.75u">
           <span aria-hidden className="size-2.5 rounded-xs" style={{ background: entry.color }} />
           {entry.label}
         </Box>
       ))}
-    </div>
+    </Row>
   );
 }
 

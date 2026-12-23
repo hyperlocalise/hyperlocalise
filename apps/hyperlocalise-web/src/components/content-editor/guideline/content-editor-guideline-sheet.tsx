@@ -102,7 +102,17 @@ function GuidelineEmpty({
     ) : null;
   return (
     <GuidelinePanel>
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 py-16 text-center">
+      <Box
+        display="flex"
+        flexSize="grow"
+        flexDirection="column"
+        alignY="center"
+        alignX="center"
+        spacing="2u"
+        paddingX="4u"
+        paddingY="8u"
+        textAlign="center"
+      >
         <div
           className="flex size-10 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground"
           aria-hidden="true"
@@ -111,7 +121,7 @@ function GuidelineEmpty({
         </div>
         <p className="max-w-xs text-sm text-pretty text-muted-foreground">{emptyMessage}</p>
         {action}
-      </div>
+      </Box>
     </GuidelinePanel>
   );
 }

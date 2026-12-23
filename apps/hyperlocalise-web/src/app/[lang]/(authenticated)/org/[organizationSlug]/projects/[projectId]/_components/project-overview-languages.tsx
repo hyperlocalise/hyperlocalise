@@ -932,8 +932,15 @@ export function ProjectOverviewLanguages({
           </div>
 
           {!busy && paged.pageCount > 1 ? (
-            <nav
-              className="flex flex-wrap items-center justify-between gap-3 pt-1 text-sm"
+            <Box
+              tagName="nav"
+              display="flex"
+              flexWrap="wrap"
+              alignY="center"
+              alignX="spaceBetween"
+              spacing="1.5u"
+              paddingTop="0.5u"
+              textSize="small"
               aria-label={intl.formatMessage(messages.pagination)}
             >
               <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
@@ -972,7 +979,7 @@ export function ProjectOverviewLanguages({
                   </Button>
                 ) : null}
               </Row>
-            </nav>
+            </Box>
           ) : null}
         </>
       )}

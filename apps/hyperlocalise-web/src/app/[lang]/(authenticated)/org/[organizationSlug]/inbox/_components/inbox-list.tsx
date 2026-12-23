@@ -850,7 +850,7 @@ function InboxListItemAvatar({
   children: ReactNode;
 }) {
   return (
-    <div className="relative shrink-0">
+    <Box position="relative" flexSize="fixed">
       <Avatar className="bg-muted">{children}</Avatar>
       <span
         className={cn(
@@ -867,7 +867,7 @@ function InboxListItemAvatar({
           className: cn("shrink-0", visual.tone === "neutral" && visual.badgeClassName),
         })}
       </span>
-    </div>
+    </Box>
   );
 }
 

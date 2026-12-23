@@ -489,7 +489,7 @@ function OverviewMetricsTray({
         className="object-cover object-center"
         priority
       />
-      <div className="relative">
+      <Box position="relative">
         {isLoading ? (
           <StatGroupSkeleton variant="cards" charts count={Math.max(metrics.length, 1)} />
         ) : isError || metrics.length === 0 ? (
@@ -515,7 +515,7 @@ function OverviewMetricsTray({
             </StatGroup>
           </div>
         )}
-      </div>
+      </Box>
     </section>
   );
 }
@@ -1180,9 +1180,9 @@ function OverviewBoardRow({
           <Text lineClamp={1} size="small" weight="medium" tone="content">
             {issue.title}
           </Text>
-          <p className="truncate text-xs leading-4 text-muted-foreground">
+          <Text lineClamp={1} size="xsmall" tone="subtle">
             {[issue.projectName, issue.locale, asked].filter(Boolean).join(" · ")}
-          </p>
+          </Text>
         </Box>
         <span className="flex w-8 shrink-0 justify-end text-end text-xs leading-4 text-muted-foreground">
           <RelativeTime value={issue.updatedAt} format="compact" />

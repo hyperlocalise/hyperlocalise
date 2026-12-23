@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -267,7 +268,7 @@ export function FigmaConnectionPanel({
       >
         <Rows spacing="2.5u">
           {connections.length > 0 ? (
-            <ul className="flex flex-col gap-2">
+            <List spacing="1u">
               {connections.map((connection) => (
                 <Box
                   tagName="li"
@@ -324,7 +325,7 @@ export function FigmaConnectionPanel({
                   </Row>
                 </Box>
               ))}
-            </ul>
+            </List>
           ) : null}
 
           {isConnected && !adding ? (

@@ -21,6 +21,7 @@ import {
   collapseBelowClassNames,
   gapClassNames,
   justifyContentClassNames,
+  layoutTextClassNames,
   withoutLayoutOverrides,
 } from "@/components/ui/layout/tokens";
 
@@ -81,6 +82,7 @@ function Row({
       justifyContentClassNames[alignX ?? align],
       alignItemsClassNames[alignY],
       collapseBelow ? collapseBelowClassNames[collapseBelow] : undefined,
+      layoutTextClassNames(props),
     ),
   });
 }

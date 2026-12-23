@@ -627,7 +627,7 @@ export function GitLabServerConnectionPanel({
               <FieldLabel htmlFor={tokenFieldId}>
                 <FormattedMessage {...messages.tokenLabel} />
               </FieldLabel>
-              <div className="relative">
+              <Box position="relative">
                 <Input
                   id={tokenFieldId}
                   type={showToken ? "text" : "password"}
@@ -650,7 +650,7 @@ export function GitLabServerConnectionPanel({
                 >
                   {showToken ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
                 </Button>
-              </div>
+              </Box>
               {host ? (
                 <Text size="xsmall" tone="subtle">
                   <FormattedMessage

@@ -88,7 +88,14 @@ function ContentEditorEditorCommentItem({
       <Row spacing="1.25u">
         <ContentEditorCommentAvatar author={comment.author} authorUserId={comment.authorUserId} />
         <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="0.5u">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-subtle-foreground">
+          <Row
+            spacing="1u"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            textSize="xsmall"
+            textTone="subtlest"
+          >
             {comment.type === "issue" ? (
               <Badge
                 variant="outline"
@@ -106,8 +113,10 @@ function ContentEditorEditorCommentItem({
               <span>{formatCommentTimestamp(intl, comment.createdAt)}</span>
             ) : null}
             {comment.status ? <span className="capitalize">{comment.status}</span> : null}
-          </div>
-          <p className="text-sm leading-relaxed text-foreground">{comment.text}</p>
+          </Row>
+          <Text size="small" lineHeight="relaxed" tone="content">
+            {comment.text}
+          </Text>
         </Box>
       </Row>
       {comment.type === "issue" && isOpenIssueStatus(comment.status) && onResolveComment ? (
@@ -227,7 +236,14 @@ function ThreadCommentBody({
     <Row spacing="1.25u" width="auto">
       <ContentEditorCommentAvatar author={comment.author} authorUserId={comment.authorUserId} />
       <div className="min-w-0 flex-1 space-y-1">
-        <div className="flex flex-wrap items-center gap-2 text-xs text-subtle-foreground">
+        <Row
+          spacing="1u"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          textSize="xsmall"
+          textTone="subtlest"
+        >
           {comment.author ? (
             <Text tagName="span" weight="medium" tone="content" size="inherit">
               {comment.author}
@@ -236,7 +252,7 @@ function ThreadCommentBody({
           {comment.createdAt ? (
             <span>{formatCommentTimestamp(intl, comment.createdAt)}</span>
           ) : null}
-        </div>
+        </Row>
         <MarkdownPreview
           value={comment.text}
           chrome="minimal"
@@ -553,7 +569,7 @@ export const ContentEditorEditorCommentsSection = observer(
           />
         )}
         {threads && commentInputType === "comment" ? (
-          <div className="relative">
+          <Box position="relative">
             <ContentEditorCommentMentionComposer
               key={`${segment.id}:${composerKey}`}
               organizationSlug={threads.organizationSlug}
@@ -565,9 +581,9 @@ export const ContentEditorEditorCommentsSection = observer(
               focusTarget
             />
             {canAddComment ? <ContentEditorShortcutHint shortcut="addComment" /> : null}
-          </div>
+          </Box>
         ) : (
-          <div className="relative">
+          <Box position="relative">
             <Textarea
               value={commentDraft}
               onChange={(event) => handleCommentDraftChange(event.currentTarget.value)}
@@ -577,7 +593,7 @@ export const ContentEditorEditorCommentsSection = observer(
               data-cat-comment-input="true"
             />
             {canAddComment ? <ContentEditorShortcutHint shortcut="addComment" /> : null}
-          </div>
+          </Box>
         )}
         {supportsIssueComments ? (
           <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">

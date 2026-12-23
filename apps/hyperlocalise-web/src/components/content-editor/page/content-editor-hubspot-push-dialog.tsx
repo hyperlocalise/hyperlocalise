@@ -233,10 +233,17 @@ export function ContentEditorHubspotPushDialog({
             className="min-h-48 flex-1 rounded-lg border border-border"
           >
             {itemsQuery.isLoading ? (
-              <div className="flex items-center justify-center gap-2 p-8 text-muted-foreground">
+              <Box
+                display="flex"
+                alignY="center"
+                alignX="center"
+                spacing="1u"
+                padding="4u"
+                textTone="subtle"
+              >
                 <Spinner />
                 <FormattedMessage {...messages.loadingItems} />
-              </div>
+              </Box>
             ) : itemsQuery.isError ? (
               <LoadError
                 title={<FormattedMessage {...messages.loadItemsError} />}

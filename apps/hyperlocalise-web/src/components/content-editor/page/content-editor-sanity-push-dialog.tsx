@@ -238,10 +238,17 @@ export function ContentEditorSanityPushDialog({
         </Rows>
         <ScrollArea overscroll="contain" className="min-h-0 flex-1 rounded-lg border border-border">
           {documentsQuery.isLoading ? (
-            <div className="flex items-center justify-center gap-2 p-8 text-muted-foreground">
+            <Box
+              display="flex"
+              alignY="center"
+              alignX="center"
+              spacing="1u"
+              padding="4u"
+              textTone="subtle"
+            >
               <Spinner />
               <FormattedMessage {...messages.loadingDocuments} />
-            </div>
+            </Box>
           ) : documentsQuery.isError ? (
             <LoadError
               title={<FormattedMessage {...messages.loadDocumentsError} />}

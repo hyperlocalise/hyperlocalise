@@ -190,13 +190,13 @@ export function MemberProjectAccessBody({
                 >
                   {project.projectName}
                 </Link>
-                <div className="flex items-start gap-3 text-sm">
+                <Row spacing="1.5u" alignY="start" textSize="small">
                   <ProjectAccessPathList
                     paths={project.access}
                     className="flex-1 text-muted-foreground"
                   />
                   <ProjectAccessLanguages paths={project.access} className="shrink-0 text-end" />
-                </div>
+                </Row>
               </Rows>
             </ListItem>
           ))}

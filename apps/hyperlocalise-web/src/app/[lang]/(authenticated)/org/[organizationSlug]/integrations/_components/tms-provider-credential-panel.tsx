@@ -37,6 +37,8 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -147,7 +149,7 @@ function CrowdinOAuthSetupFields({
           </p>
         </Rows>
         {providerKind === "crowdin" || providerKind === "phrase" ? (
-          <ul className="space-y-2">
+          <List spacing="1u">
             {(providerKind === "crowdin"
               ? CROWDIN_OAUTH_SCOPE_GUIDE
               : PHRASE_OAUTH_SCOPE_GUIDE
@@ -159,7 +161,7 @@ function CrowdinOAuthSetupFields({
                 <span className="text-sm leading-6 text-muted-foreground">{entry.description}</span>
               </li>
             ))}
-          </ul>
+          </List>
         ) : null}
       </div>
 
@@ -185,7 +187,7 @@ function CrowdinOAuthSetupFields({
         <FieldLabel htmlFor={oauthClientSecretFieldId}>
           {intl.formatMessage(tmsProviderCredentialPanelMessages.oauthClientSecretLabel)}
         </FieldLabel>
-        <div className="relative">
+        <Box position="relative">
           <KeyIcon className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             id={oauthClientSecretFieldId}
@@ -214,7 +216,7 @@ function CrowdinOAuthSetupFields({
           >
             {showSecret ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
           </Button>
-        </div>
+        </Box>
       </Field>
     </>
   );
@@ -513,7 +515,7 @@ export function TmsProviderCredentialPanel({
           <FieldLabel htmlFor={secretFieldId}>
             {intl.formatMessage(tmsProviderCredentialPanelMessages.apiTokenSecretLabel)}
           </FieldLabel>
-          <div className="relative">
+          <Box position="relative">
             <KeyIcon className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               id={secretFieldId}
@@ -539,7 +541,7 @@ export function TmsProviderCredentialPanel({
             >
               {showSecret ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
             </Button>
-          </div>
+          </Box>
         </Field>
       ) : null}
 

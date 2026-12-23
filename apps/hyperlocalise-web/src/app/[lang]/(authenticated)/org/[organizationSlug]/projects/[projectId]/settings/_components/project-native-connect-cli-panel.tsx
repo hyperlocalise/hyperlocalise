@@ -106,7 +106,7 @@ export function ProjectNativeConnectCliPanel({
         </pre>
       </Rows>
 
-      <div className="flex flex-wrap gap-2 text-sm">
+      <Row spacing="1u" wrap="wrap" constrainChildren={false} textSize="small" width="auto">
         <Button
           type="button"
           variant="outline"
@@ -143,7 +143,7 @@ export function ProjectNativeConnectCliPanel({
         >
           <FormattedMessage {...projectNativeConnectCliPanelMessages.apiKeys} />
         </Button>
-      </div>
+      </Row>
     </Box>
   );
 }

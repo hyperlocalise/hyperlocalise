@@ -1314,7 +1314,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     </ContentEditorPresenceField>
                   ) : (
                     <Rows spacing="1.5u">
-                      <div className="relative">
+                      <Box position="relative">
                         <ContentEditorPresenceField
                           segmentIds={[segment.id]}
                           targetLocale={segment.targetLocale}
@@ -1348,7 +1348,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         {showFloatingQaChecking ? (
                           <ContentEditorSideBySideQaChecking className="pointer-events-none absolute end-1.5 top-1.5 rounded bg-background/90 px-1" />
                         ) : null}
-                      </div>
+                      </Box>
                       {showInlineQa ? (
                         <ContentEditorSideBySideInlineQa
                           formatChecks={formatChecks}

@@ -212,9 +212,9 @@ export function PricingComparisonMatrix({
                             {row.label}
                           </Text>
                           {row.detail ? (
-                            <p className="text-xs leading-snug text-muted-foreground">
+                            <Text size="xsmall" lineHeight="snug" tone="subtle">
                               {row.detail}
-                            </p>
+                            </Text>
                           ) : null}
                         </Box>
                         {pricingPlanOrder.map((planId) => (

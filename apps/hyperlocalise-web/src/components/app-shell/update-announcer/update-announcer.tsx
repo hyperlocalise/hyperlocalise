@@ -24,6 +24,7 @@ import {
   readBrowserLocalStorageItem,
   writeBrowserLocalStorageItem,
 } from "@/lib/primitives/browser-local-storage/browser-local-storage";
+import { Title } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 
 import { updateAnnouncerMessages } from "./update-announcer.messages";
@@ -157,7 +158,7 @@ export function UpdateAnnouncer({
         finishExit();
       }}
     >
-      <div className="relative p-2 pb-0">
+      <Box position="relative" padding="1u" paddingBottom="0">
         <div className="relative aspect-[16/9] overflow-hidden rounded-2xl bg-muted">
           <Image src={announcement.imageSrc} alt="" fill sizes="22rem" className="object-cover" />
           {Preview ? <Preview /> : null}
@@ -172,11 +173,17 @@ export function UpdateAnnouncer({
         >
           <XIcon />
         </Button>
-      </div>
+      </Box>
       <Box paddingX="2.5u" paddingTop="2u" paddingBottom="2.5u">
-        <h2 id={titleId} className="text-base leading-snug font-semibold text-balance">
+        <Title
+          tagName="h2"
+          id={titleId}
+          typographyRole="card-title"
+          lineHeight="snug"
+          wrapStyle="balance"
+        >
           <FormattedMessage {...announcement.title} />
-        </h2>
+        </Title>
         <p className="mt-1.5 text-sm leading-6 text-pretty text-muted-foreground">
           <FormattedMessage {...announcement.description} />
         </p>

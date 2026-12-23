@@ -18,6 +18,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { aiGroupLabel } from "@/components/reports/ai-usage-labels";
+import { Text } from "@/components/ui/typography";
 import { Column } from "@/components/ui/layout/column";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -90,9 +91,9 @@ export function BillingAiUsageCard({
           </Link>
         }
       />
-      <p className="text-xs leading-none text-muted-foreground">
+      <Text size="xsmall" lineHeight="none" tone="subtle">
         <FormattedMessage {...messages.aiCreditByFeatureDescription} />
-      </p>
+      </Text>
 
       {usageQuery.isLoading ? (
         <Box display="flex" flexDirection="column" spacing="1.5u" border="top" paddingTop="1.5u">

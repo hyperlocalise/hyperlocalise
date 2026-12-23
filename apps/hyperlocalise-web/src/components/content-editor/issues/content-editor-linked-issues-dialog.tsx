@@ -21,6 +21,7 @@ import {
   IssueSheetCreateIssueDialog,
   type IssueSheetCreateStringLink,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/issue-sheet/_components/issue-sheet-create-issue-dialog";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Text } from "@/components/ui/typography";
@@ -300,7 +301,7 @@ export function ContentEditorLinkedIssuesDialog({
                   <FormattedMessage {...messages.emptyLinked} />
                 </Text>
               ) : (
-                <ul className="space-y-2">
+                <List spacing="1u">
                   {linkedIssuesQuery.data?.map((issue) => (
                     <Box
                       tagName="li"
@@ -340,7 +341,7 @@ export function ContentEditorLinkedIssuesDialog({
                       </Button>
                     </Box>
                   ))}
-                </ul>
+                </List>
               )}
             </Box>
           </ScrollArea>

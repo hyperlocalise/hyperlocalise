@@ -18,6 +18,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Column } from "@/components/ui/layout/column";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
@@ -365,7 +366,14 @@ export function DocumentEditorAssistantPanel({
                 ) : (
                   <ul className="flex flex-col gap-1.5">
                     {glossary.map(({ term, status }) => (
-                      <li key={term.id} className="flex items-start gap-2 text-sm">
+                      <Row
+                        tagName="li"
+                        key={term.id}
+                        spacing="1u"
+                        alignY="start"
+                        textSize="small"
+                        width="auto"
+                      >
                         <Column tagName="span" alignY="start">
                           <Text tagName="span" tone="subtle" size="inherit">
                             {term.source}
@@ -376,21 +384,37 @@ export function DocumentEditorAssistantPanel({
                           </span>
                         </Column>
                         {status === "forbidden" ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 text-xs text-destructive">
+                          <Box
+                            tagName="span"
+                            display="inline-flex"
+                            flexSize="fixed"
+                            alignY="center"
+                            spacing="0.5u"
+                            textSize="xsmall"
+                            textTone="critical"
+                          >
                             <ProhibitIcon className="size-3.5" />
                             {intl.formatMessage(messages.glossaryUsesForbidden)}
-                          </span>
+                          </Box>
                         ) : status === "missing" ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 text-xs text-warning">
+                          <Box
+                            tagName="span"
+                            display="inline-flex"
+                            flexSize="fixed"
+                            alignY="center"
+                            spacing="0.5u"
+                            textSize="xsmall"
+                            textTone="warn"
+                          >
                             <WarningIcon className="size-3.5" />
                             {intl.formatMessage(messages.glossaryMissing)}
-                          </span>
+                          </Box>
                         ) : term.forbidden ? (
                           <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
                             {intl.formatMessage(messages.glossaryForbidden)}
                           </Text>
                         ) : null}
-                      </li>
+                      </Row>
                     ))}
                   </ul>
                 )

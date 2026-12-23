@@ -281,10 +281,17 @@ function JobsResourceSection({
           <Title tagName="h2" typographyRole="card-title">
             <FormattedMessage {...listMessages.allJobs} />
           </Title>
-          <span className="flex items-center gap-1 text-sm text-muted-foreground">
+          <Row
+            tagName="span"
+            spacing="0.5u"
+            alignY="center"
+            textSize="small"
+            textTone="subtle"
+            width="auto"
+          >
             <ArrowDownIcon aria-hidden className="size-4" />
             <FormattedMessage {...listMessages.lastUpdated} />
-          </span>
+          </Row>
         </Row>
       )}
       {toolbar}

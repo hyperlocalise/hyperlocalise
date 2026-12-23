@@ -344,7 +344,9 @@ export function ContentEditorGlossaryConceptCard({
         {concept.definition || concept.subject ? (
           <div className="mb-2 rounded-lg bg-input/20 px-2.5 py-2">
             {concept.definition ? (
-              <p className="text-sm leading-relaxed text-foreground">{concept.definition}</p>
+              <Text size="small" lineHeight="relaxed" tone="content">
+                {concept.definition}
+              </Text>
             ) : null}
             {concept.subject ? (
               <p className="mt-0.5 text-xs text-muted-foreground">{concept.subject}</p>

@@ -74,9 +74,9 @@ export function IrisDetailsSection({ faqItems }: { faqItems: readonly HomepageFa
               border="top"
               paddingTop="2.5u"
             >
-              <h3 className="text-base font-semibold leading-snug text-balance">
+              <Title tagName="h3" typographyRole="card-title" lineHeight="snug" wrapStyle="balance">
                 <FormattedMessage {...item.title} />
-              </h3>
+              </Title>
               <p className="text-sm leading-6 text-pretty text-muted-foreground">
                 <FormattedMessage {...item.body} />
               </p>

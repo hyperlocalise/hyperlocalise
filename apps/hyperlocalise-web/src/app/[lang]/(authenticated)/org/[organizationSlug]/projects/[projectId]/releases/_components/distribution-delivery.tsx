@@ -474,7 +474,7 @@ function TurnOffDialog({
             )}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 text-sm">
+        <Box display="grid" spacing="2u" textSize="small">
           <Box tagName="section" display="grid" spacing="0.5u">
             <h3 className="font-medium">
               <FormattedMessage {...messages.affectedRequests} />
@@ -491,7 +491,7 @@ function TurnOffDialog({
             </List>
           </Box>
           <AffectedExperiments scope={scope} query={impact} />
-        </div>
+        </Box>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
             <FormattedMessage {...messages.cancel} />

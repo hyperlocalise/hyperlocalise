@@ -15,6 +15,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -232,7 +233,13 @@ export function ProjectScreenshotsMatchDialog({
                 placeholder={intl.formatMessage(messages.scopeKeysSearch)}
                 label={intl.formatMessage(messages.scopeKeysSearch)}
               />
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <Row
+                spacing="0"
+                alignX="spaceBetween"
+                alignY="center"
+                textSize="xsmall"
+                textTone="subtle"
+              >
                 <FormattedMessage {...messages.scopeKeysPicked} values={{ count: picked.length }} />
                 {picked.length >= PROJECT_SCREENSHOT_MATCH_MAX_KEYS ? (
                   <FormattedMessage
@@ -240,7 +247,7 @@ export function ProjectScreenshotsMatchDialog({
                     values={{ max: PROJECT_SCREENSHOT_MATCH_MAX_KEYS }}
                   />
                 ) : null}
-              </div>
+              </Row>
               <ScrollArea maxHeight="medium" overscroll="contain" className="rounded-lg border">
                 <ul className="divide-y">
                   {[...picked, ...results.filter((key) => !pickedIds.has(key.id))].map((key) => (

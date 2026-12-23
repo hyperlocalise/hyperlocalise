@@ -97,14 +97,21 @@ function QaFailureStatus({
   const stopped = report.errorCode === CANCELLED_CODE;
   if (compact) {
     return (
-      <div className="flex flex-wrap items-center gap-2 text-sm">
+      <Row
+        spacing="1u"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+        textSize="small"
+        width="auto"
+      >
         <Badge variant={stopped ? "secondary" : "destructive"}>
           {intl.formatMessage(stopped ? m.scanStoppedBadge : m.scanFailed)}
         </Badge>
         <Text tagName="span" wrapStyle="pretty" tone="subtle" size="inherit">
           {reason}
         </Text>
-      </div>
+      </Row>
     );
   }
   const attemptedAt = report.startedAt ?? report.createdAt;

@@ -43,7 +43,11 @@ function UnicodeGlyph({ character }: { character: ContentEditorUnicodeCharacter 
     );
   }
 
-  return <span className="text-xl leading-none text-foreground">{character.char}</span>;
+  return (
+    <Text tagName="span" size="xlarge" lineHeight="none" tone="content">
+      {character.char}
+    </Text>
+  );
 }
 
 function UnicodeCharacterButton({
@@ -80,7 +84,9 @@ function UnicodeCharacterButton({
         }
       >
         <UnicodeGlyph character={character} />
-        <span className="font-mono text-2xs leading-none text-muted-foreground">{code}</span>
+        <Text tagName="span" font="mono" size="xxsmall" lineHeight="none" tone="subtle">
+          {code}
+        </Text>
       </TooltipTrigger>
       <TooltipContent>
         {character.name} · {code}

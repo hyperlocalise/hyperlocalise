@@ -121,14 +121,14 @@ function RoleSelectItem({
       label={getRoleLabel(role, intl)}
       className="items-start py-2 [&>:first-child]:w-full [&>:first-child]:min-w-0 [&>:first-child]:shrink [&>:first-child]:whitespace-normal"
     >
-      <div className="flex min-w-0 flex-col gap-0.5 text-start">
+      <Rows spacing="0.25u" minWidth="0" textAlign="start">
         <Text tagName="span" weight="medium" size="inherit">
           {getRoleLabel(role, intl)}
         </Text>
         <p className="text-pretty text-xs leading-5 wrap-break-word text-muted-foreground">
           {getRoleDescription(role, intl)}
         </p>
-      </div>
+      </Rows>
     </SelectItem>
   );
 }

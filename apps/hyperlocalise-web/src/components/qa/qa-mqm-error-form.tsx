@@ -331,7 +331,14 @@ export function QaMqmErrorForm({
               className="rounded-md bg-muted/50 px-3 py-2"
             />
           )}
-          <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs" aria-live="polite">
+          <Row
+            spacing="1u"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            textSize="xsmall"
+            aria-live="polite"
+          >
             <Text tagName="span" tone="subtle" size="inherit">
               {intl.formatMessage(m.marking)}
             </Text>
@@ -363,7 +370,7 @@ export function QaMqmErrorForm({
                 {intl.formatMessage(m.selectHint)}
               </Text>
             )}
-          </div>
+          </Row>
         </Rows>
       ) : (
         <Text size="xsmall" tone="subtle">
@@ -389,14 +396,14 @@ export function QaMqmErrorForm({
                 label={mqmDimensionLabel(value, intl)}
                 className="items-start py-2 [&>:first-child]:w-full [&>:first-child]:min-w-0 [&>:first-child]:shrink [&>:first-child]:whitespace-normal"
               >
-                <div className="flex min-w-0 flex-col gap-0.5 text-start">
+                <Rows spacing="0.25u" minWidth="0" textAlign="start">
                   <Text tagName="span" weight="medium" size="inherit">
                     {mqmDimensionLabel(value, intl)}
                   </Text>
                   <span className="text-pretty text-xs leading-5 text-muted-foreground">
                     {mqmDimensionHelp(value, intl)}
                   </span>
-                </div>
+                </Rows>
               </SelectItem>
             ))}
           </SelectContent>

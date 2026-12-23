@@ -269,14 +269,21 @@ function DailyAuditSection({ locale }: { locale: AppLocale }) {
         <div className="relative isolate overflow-hidden rounded-xl p-4 sm:p-5">
           <SectionMeshBackground src={ROSE_MESH_GRADIENT_SRC} className="opacity-75" />
           <div className="relative rounded-xl border border-border bg-card p-6 text-card-foreground sm:p-8">
-            <div className="flex justify-between gap-3 border-b border-border pb-6 text-sm">
+            <Box
+              display="flex"
+              alignX="spaceBetween"
+              spacing="1.5u"
+              border="bottom"
+              paddingBottom="3u"
+              textSize="small"
+            >
               <b>
                 <FormattedMessage {...messages.auditCardTitle} />
               </b>
               <span className="text-primary">
                 <FormattedMessage {...messages.auditCardSchedule} />
               </span>
-            </div>
+            </Box>
             <div className="grid gap-2 pt-5 text-sm sm:grid-cols-[8rem_1fr]">
               <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage {...messages.auditChecks} />
@@ -304,9 +311,12 @@ function DailyAuditSection({ locale }: { locale: AppLocale }) {
               </p>
               <div className="mt-3 space-y-3">
                 {auditFindings.map((finding) => (
-                  <div
+                  <Row
                     key={finding.target}
-                    className="flex items-center justify-between gap-3 text-sm"
+                    spacing="1.5u"
+                    alignX="spaceBetween"
+                    alignY="center"
+                    textSize="small"
                   >
                     <span>
                       <FormattedMessage {...messages[finding.target]} />
@@ -314,7 +324,7 @@ function DailyAuditSection({ locale }: { locale: AppLocale }) {
                     <span className={finding.flagged ? "text-destructive" : "text-primary"}>
                       <FormattedMessage {...messages[finding.result]} />
                     </span>
-                  </div>
+                  </Row>
                 ))}
               </div>
             </div>
@@ -431,14 +441,21 @@ export function GuidelinesPage() {
             <div className="relative isolate overflow-hidden rounded-xl p-4 sm:p-5">
               <SectionMeshBackground src={LAVENDER_MESH_GRADIENT_SRC} className="opacity-80" />
               <div className="relative rounded-xl border border-border bg-card p-6 text-card-foreground sm:p-8">
-                <div className="flex justify-between gap-3 border-b border-border pb-6 text-sm">
+                <Box
+                  display="flex"
+                  alignX="spaceBetween"
+                  spacing="1.5u"
+                  border="bottom"
+                  paddingBottom="3u"
+                  textSize="small"
+                >
                   <b>
                     <FormattedMessage {...messages.campaignGuidelines} />
                   </b>
                   <span className="text-primary">
                     <FormattedMessage {...messages.appliedToDraft} /> ✓
                   </span>
-                </div>
+                </Box>
                 {attachedRows.map(([label, value]) => (
                   <div key={label} className="grid gap-2 pt-5 text-sm sm:grid-cols-[8rem_1fr]">
                     <Text tagName="span" tone="subtle" size="inherit">

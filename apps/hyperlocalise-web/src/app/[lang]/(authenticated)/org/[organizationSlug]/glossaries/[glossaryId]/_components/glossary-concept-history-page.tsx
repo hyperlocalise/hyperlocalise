@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Row } from "@/components/ui/layout/row";
 import { PageHeader } from "@/components/ui/page-header";
 import { useMemo, useState } from "react";
 import { ArrowCounterClockwiseIcon, ColumnsIcon } from "@phosphor-icons/react";
@@ -357,7 +358,7 @@ function HistoryEntry({
   const intl = useIntl();
   const summary = describeGlossaryEvent(event, intl);
   return (
-    <article className="flex gap-3 text-sm">
+    <Row tagName="article" spacing="1.5u" textSize="small" width="auto">
       <GlossaryPersonAvatar
         name={event.actorDisplayName}
         userId={event.actorUserId}
@@ -405,6 +406,6 @@ function HistoryEntry({
         ) : null}
         <GlossaryChangeList changes={event.changes} />
       </Box>
-    </article>
+    </Row>
   );
 }

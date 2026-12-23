@@ -124,7 +124,7 @@ export function HomepageFaqSection({
                   "**:data-[slot=accordion-trigger-icon]:hidden",
                 ].join(" ")}
               >
-                <TypographyP tagName="span" className="pe-2 leading-snug">
+                <TypographyP tagName="span" lineHeight="snug" className="pe-2">
                   {item.question}
                 </TypographyP>
                 <span

@@ -525,7 +525,18 @@ export function GlossaryConceptTableFooter({
 }) {
   const intl = useIntl();
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2.5 text-sm text-muted-foreground">
+    <Box
+      display="flex"
+      flexWrap="wrap"
+      alignY="center"
+      alignX="spaceBetween"
+      spacing="1.5u"
+      border="top"
+      paddingX="2u"
+      paddingY="1.25u"
+      textSize="small"
+      textTone="subtle"
+    >
       <Text tagName="span" numeric="tabular" size="inherit">
         {total > 0 ? intl.formatMessage(messages.pageRange, { from, to, total }) : null}
       </Text>
@@ -543,7 +554,7 @@ export function GlossaryConceptTableFooter({
         </span>
         {children}
       </Row>
-    </div>
+    </Box>
   );
 }
 
