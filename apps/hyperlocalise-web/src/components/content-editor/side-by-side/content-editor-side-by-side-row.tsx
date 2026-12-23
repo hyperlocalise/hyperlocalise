@@ -640,9 +640,9 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           variant="default"
           size={actionButtonSize}
           onClick={onApprove}
+          pending={isApproving}
           disabled={!canTriggerApprove}
         >
-          {isApproving ? <Spinner className="size-3.5 text-primary-foreground" /> : null}
           {resolvedPrimaryActionLabel}
           <ContentEditorEditorShortcutKbd
             shortcut="approve"
@@ -657,9 +657,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           variant="outline"
           size={actionButtonSize}
           onClick={onSaveDraft}
+          pending={isSavingDraft}
           disabled={!canTriggerReview}
         >
-          {isSavingDraft ? <Spinner className="size-3" /> : <FloppyDiskIcon className="size-3.5" />}
+          <FloppyDiskIcon className="size-3.5" data-icon="inline-start" />
           <FormattedMessage {...contentEditorEditorPanelMessages.draftAction} />
         </Button>
       ) : null}

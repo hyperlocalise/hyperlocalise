@@ -340,7 +340,10 @@ describe("ProjectContentSyncPanel", () => {
     expect(
       await screen.findByText("A sync is running. You can start another when it finishes."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Sync now/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Sync now/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(screen.getByRole("button", { name: "Remove sync" })).toBeDisabled();
   });
 

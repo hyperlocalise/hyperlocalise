@@ -103,7 +103,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { Spinner } from "@/components/ui/spinner";
 import { FieldError } from "@/components/ui/field";
 import { AHREFS_PIPES_SLUG } from "@/lib/ahrefs/constants";
 import { BRAZE_PIPES_SLUG } from "@/lib/braze/constants";
@@ -5026,10 +5025,10 @@ export function WorkspaceAutomationEditor({
                   type="button"
                   size="sm"
                   variant="outline"
-                  disabled={runHistoryRefreshing}
+                  pending={runHistoryRefreshing}
                   onClick={onRefreshRunHistory}
                 >
-                  {runHistoryRefreshing ? <Spinner className="size-3.5" /> : <ArrowClockwiseIcon />}
+                  <ArrowClockwiseIcon data-icon="inline-start" />
                   <FormattedMessage {...workspaceAutomationFormMessages.refreshRunHistory} />
                 </Button>
               </Row>

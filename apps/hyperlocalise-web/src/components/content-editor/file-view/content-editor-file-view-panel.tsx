@@ -468,6 +468,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                 <Button
                   variant="default"
                   size="xs"
+                  pending={isApproving}
                   disabled={
                     !canTriggerApprove ||
                     (isDocumentViewer && documentReviewBlocked) ||
@@ -476,7 +477,6 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                   }
                   onClick={onApprove}
                 >
-                  {isApproving ? <Spinner className="size-3 text-primary-foreground" /> : null}
                   {resolvedPrimaryActionLabel}
                 </Button>
               ) : null}

@@ -228,17 +228,22 @@ export function ProjectScreenshotEditModeView({
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={isReplacing}
+                  pending={isReplacing}
+                  pendingLabel={<FormattedMessage {...messages.replacing} />}
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  {isReplacing ? <Spinner /> : <ImageIcon />}
-                  <FormattedMessage
-                    {...(isReplacing ? messages.replacing : messages.replaceImage)}
-                  />
+                  <ImageIcon data-icon="inline-start" />
+                  <FormattedMessage {...messages.replaceImage} />
                 </Button>
-                <Button size="sm" variant="outline" disabled={isMatching} onClick={onMatchAgain}>
-                  {isMatching ? <Spinner /> : <SparkleIcon />}
-                  <FormattedMessage {...(isMatching ? messages.matching : messages.matchAgain)} />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  pending={isMatching}
+                  pendingLabel={<FormattedMessage {...messages.matching} />}
+                  onClick={onMatchAgain}
+                >
+                  <SparkleIcon data-icon="inline-start" />
+                  <FormattedMessage {...messages.matchAgain} />
                 </Button>
                 <input
                   ref={fileInputRef}

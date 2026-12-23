@@ -23,7 +23,6 @@ import { FormattedMessage } from "react-intl";
 
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
@@ -127,13 +126,9 @@ export function ContentEditorEditorAiRecommendation({
               variant={hasSuggestion ? "ghost" : "outline"}
               size="xs"
               onClick={onGenerateAiRecommendation}
-              disabled={isLoading}
+              pending={isLoading}
             >
-              {isLoading ? (
-                <Spinner className="size-3" />
-              ) : (
-                <ArrowClockwiseIcon className="size-3" aria-hidden />
-              )}
+              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
               {hasSuggestion ? (
                 <FormattedMessage {...contentEditorEditorPanelMessages.regenerate} />
               ) : (

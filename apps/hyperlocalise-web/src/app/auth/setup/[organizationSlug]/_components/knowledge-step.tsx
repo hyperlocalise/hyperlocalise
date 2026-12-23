@@ -219,18 +219,14 @@ export const KnowledgeStep = observer(function KnowledgeStep() {
         <Button
           type="button"
           size="lg"
-          disabled={busy}
+          pending={busy}
+          pendingLabel={<FormattedMessage {...messages.importing} />}
           onClick={() =>
             store.hasKnowledgeFiles ? void controller.importKnowledge() : store.skipKnowledge()
           }
         >
-          {busy ? <Spinner className="size-4" /> : null}
           <FormattedMessage
-            {...(busy
-              ? messages.importing
-              : store.hasKnowledgeFiles
-                ? messages.importAndContinue
-                : messages.continue)}
+            {...(store.hasKnowledgeFiles ? messages.importAndContinue : messages.continue)}
           />
         </Button>
         {store.hasKnowledgeFiles ? (

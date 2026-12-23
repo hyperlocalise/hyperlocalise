@@ -32,7 +32,6 @@ import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import type {
   ProjectCaptureNode,
   ProjectCaptureNodeStatus,
@@ -187,10 +186,10 @@ function NodeRow({
               <Button
                 size="sm"
                 variant="ghost"
+                pending={isPending}
                 disabled={isSaving}
                 onClick={() => onBind(node.nodeId, null)}
               >
-                {isPending ? <Spinner /> : null}
                 <FormattedMessage {...messages.unbind} />
               </Button>
             ) : null}
@@ -209,10 +208,10 @@ function NodeRow({
                   <Button
                     size="sm"
                     variant="outline"
+                    pending={isPending}
                     disabled={isSaving}
                     onClick={() => onBind(node.nodeId, candidate.translationKeyId)}
                   >
-                    {isPending ? <Spinner /> : null}
                     <FormattedMessage {...messages.bind} />
                   </Button>
                 ) : null}

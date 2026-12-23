@@ -30,7 +30,6 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -112,20 +111,15 @@ function ContentEditorEditorCommentItem({
             variant="ghost"
             size="sm"
             onClick={() => void onResolveComment(comment.id)}
+            pending={isResolvingComment && resolvingCommentId === comment.id}
+            pendingLabel={<FormattedMessage {...contentEditorEditorPanelMessages.resolvingIssue} />}
             disabled={
               isResolvingComment ||
               isPostingComment ||
               (resolvingCommentId !== null && resolvingCommentId !== comment.id)
             }
           >
-            {isResolvingComment && resolvingCommentId === comment.id ? (
-              <Spinner className="size-4" />
-            ) : null}
-            {isResolvingComment && resolvingCommentId === comment.id ? (
-              <FormattedMessage {...contentEditorEditorPanelMessages.resolvingIssue} />
-            ) : (
-              <FormattedMessage {...contentEditorEditorPanelMessages.resolveIssue} />
-            )}
+            <FormattedMessage {...contentEditorEditorPanelMessages.resolveIssue} />
           </Button>
         </div>
       ) : null}
@@ -364,9 +358,9 @@ function ContentEditorCommentThreadItem({
             <Button
               size="sm"
               onClick={() => void sendReply()}
-              disabled={!replyDraft.trim() || isSendingReply}
+              pending={isSendingReply}
+              disabled={!replyDraft.trim()}
             >
-              {isSendingReply ? <Spinner className="size-4" /> : null}
               <FormattedMessage {...threadMessages.sendReply} />
             </Button>
           </div>
@@ -384,9 +378,9 @@ function ContentEditorCommentThreadItem({
               variant="ghost"
               size="sm"
               onClick={() => void reopen()}
-              disabled={isBusy || isReopening}
+              pending={isReopening}
+              disabled={isBusy}
             >
-              {isReopening ? <Spinner className="size-4" /> : null}
               <FormattedMessage {...threadMessages.reopen} />
             </Button>
           ) : onResolveComment ? (
@@ -394,9 +388,10 @@ function ContentEditorCommentThreadItem({
               variant="ghost"
               size="sm"
               onClick={() => void onResolveComment(root.id)}
+              pending={resolvingThis}
               disabled={isBusy || isResolvingComment}
             >
-              {resolvingThis ? <Spinner className="size-4" /> : <CheckIcon className="size-4" />}
+              <CheckIcon className="size-4" data-icon="inline-start" />
               <FormattedMessage {...threadMessages.resolve} />
             </Button>
           ) : null}
@@ -624,18 +619,11 @@ export const ContentEditorEditorCommentsSection = observer(
             variant={trimmedCommentDraft ? "default" : "outline"}
             size="sm"
             onClick={() => void handleAddComment()}
-            disabled={
-              !canAddComment ||
-              !trimmedCommentDraft ||
-              isPostingComment ||
-              isResolvingComment ||
-              !onAddComment
-            }
+            pending={isPostingComment}
+            pendingLabel={<FormattedMessage {...contentEditorEditorPanelMessages.postingComment} />}
+            disabled={!canAddComment || !trimmedCommentDraft || isResolvingComment || !onAddComment}
           >
-            {isPostingComment ? <Spinner className="size-4" /> : null}
-            {isPostingComment ? (
-              <FormattedMessage {...contentEditorEditorPanelMessages.postingComment} />
-            ) : supportsIssueComments && commentInputType === "issue" ? (
+            {supportsIssueComments && commentInputType === "issue" ? (
               <FormattedMessage {...contentEditorEditorPanelMessages.addIssue} />
             ) : (
               <FormattedMessage {...contentEditorEditorPanelMessages.addComment} />

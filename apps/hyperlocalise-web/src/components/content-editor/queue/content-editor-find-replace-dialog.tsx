@@ -37,7 +37,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type {
   CatReplaceFindIn,
@@ -361,14 +360,12 @@ export function ContentEditorFindReplaceDialog({
               type="submit"
               variant="outline"
               size="sm"
+              pending={busy === "find"}
+              pendingLabel={<FormattedMessage {...messages.finding} />}
               disabled={!input.find || busy !== null}
             >
-              {busy === "find" ? (
-                <Spinner className="size-3.5" data-icon="inline-start" />
-              ) : (
-                <MagnifyingGlassIcon data-icon="inline-start" />
-              )}
-              <FormattedMessage {...(busy === "find" ? messages.finding : messages.find)} />
+              <MagnifyingGlassIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.find} />
             </Button>
           </div>
         </form>

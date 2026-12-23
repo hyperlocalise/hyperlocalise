@@ -16,7 +16,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 
 import { contentEditorSourceTextEditorMessages as messages } from "./content-editor-source-text-editor.messages";
@@ -215,8 +214,7 @@ export function ContentEditorSourceTextEditor({
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" size="sm" disabled={editing.isSaving} onClick={() => void save()}>
-          {editing.isSaving ? <Spinner /> : null}
+        <Button type="button" size="sm" pending={editing.isSaving} onClick={() => void save()}>
           <FormattedMessage {...messages.save} />
         </Button>
         <Button type="button" size="sm" variant="ghost" disabled={editing.isSaving} onClick={close}>

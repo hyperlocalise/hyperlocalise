@@ -463,10 +463,10 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
                     <Button
                       size="sm"
                       variant="outline"
-                      disabled={isDownloading}
+                      pending={isDownloading}
                       onClick={() => onDownload([...selectedIds])}
                     >
-                      {isDownloading ? <Spinner /> : <DownloadSimpleIcon />}
+                      <DownloadSimpleIcon data-icon="inline-start" />
                       <FormattedMessage {...messages.downloadSelected} />
                     </Button>
                     {canManage ? (

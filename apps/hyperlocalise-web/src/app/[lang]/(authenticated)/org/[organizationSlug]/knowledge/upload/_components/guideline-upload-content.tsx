@@ -24,7 +24,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { OperationProgress } from "@/components/ui/operation-progress";
-import { Spinner } from "@/components/ui/spinner";
 import { TypographyH1, TypographyP } from "@/components/ui/typography";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -214,10 +213,10 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
         </Button>
         <Button
           type="button"
-          disabled={!store.canUploadFile || uploading}
+          pending={uploading}
+          disabled={!store.canUploadFile}
           onClick={uploadStagedFile}
         >
-          {uploading ? <Spinner data-icon="inline-start" /> : null}
           <FormattedMessage {...messages.uploadFile} />
         </Button>
       </footer>

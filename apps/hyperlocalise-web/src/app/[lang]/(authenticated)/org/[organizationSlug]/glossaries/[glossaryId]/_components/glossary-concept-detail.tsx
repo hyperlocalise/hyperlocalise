@@ -57,7 +57,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import {
@@ -504,10 +503,10 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
               <Button
                 type="button"
                 aria-busy={saveConcept.isPending}
-                disabled={!store.canSave || saveConcept.isPending}
+                pending={saveConcept.isPending}
+                disabled={!store.canSave}
                 onClick={() => saveConcept.mutate()}
               >
-                {saveConcept.isPending ? <Spinner className="size-4" /> : null}
                 <FormattedMessage
                   {...(isCreatingConcept ? messages.saveTerm : messages.saveChanges)}
                 />

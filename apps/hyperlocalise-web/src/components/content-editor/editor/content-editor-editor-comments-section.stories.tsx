@@ -204,7 +204,10 @@ export const PostingIssue: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("tab", { name: "Issue" }));
-    await expect(canvas.getByRole("button", { name: /Posting/ })).toBeDisabled();
+    await expect(canvas.getByRole("button", { name: /Posting/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     await expect(canvas.getByPlaceholderText("Add a comment...")).toBeDisabled();
   },
 };

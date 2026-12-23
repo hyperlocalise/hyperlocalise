@@ -34,7 +34,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
@@ -273,9 +272,9 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
                 type="button"
                 variant="secondary"
                 onClick={() => submit(false)}
+                pending={isSaving && save.variables === false}
                 disabled={isSaving}
               >
-                {isSaving && save.variables === false ? <Spinner data-icon="inline-start" /> : null}
                 <FormattedMessage {...messages.saveDraft} />
               </Button>
               {nextStep ? (
@@ -286,9 +285,9 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
                 <Button
                   type="button"
                   onClick={() => submit(true)}
+                  pending={isSaving && save.variables}
                   disabled={isSaving || isBlocked || distributionsQuery.isPending}
                 >
-                  {isSaving && save.variables ? <Spinner data-icon="inline-start" /> : null}
                   <FormattedMessage {...(startsLater ? messages.schedule : messages.start)} />
                 </Button>
               )}

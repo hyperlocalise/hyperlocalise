@@ -159,13 +159,9 @@ export const ContentEditorSegmentActivityTab = observer(function ContentEditorSe
           size="sm"
           className="self-center"
           onClick={() => activityQuery.fetchNextPage()}
-          disabled={activityQuery.isFetchingNextPage}
+          pending={activityQuery.isFetchingNextPage}
         >
-          {activityQuery.isFetchingNextPage ? (
-            <Spinner className="size-3.5" />
-          ) : (
-            <FormattedMessage {...messages.loadMore} />
-          )}
+          <FormattedMessage {...messages.loadMore} />
         </Button>
       ) : null}
     </div>

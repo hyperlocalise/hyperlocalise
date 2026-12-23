@@ -19,7 +19,6 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { ApiResponseError } from "@/lib/api-error";
 import type { GoSvcDownload } from "@/lib/go-svc/go-svc-client.types";
 import { cn } from "@/lib/primitives/cn";
@@ -198,16 +197,12 @@ export function DownloadCsvButton({ download }: { download: () => Promise<GoSvcD
     }
   };
   return (
-    <Button variant="ghost" size="sm" disabled={pending} onClick={() => void run()}>
-      {pending ? (
-        <Spinner data-icon="inline-start" aria-hidden className="size-3.5" />
-      ) : (
-        <DownloadSimpleIcon
-          data-icon="inline-start"
-          aria-hidden
-          className="size-3.5 text-muted-foreground"
-        />
-      )}
+    <Button variant="ghost" size="sm" pending={pending} onClick={() => void run()}>
+      <DownloadSimpleIcon
+        data-icon="inline-start"
+        aria-hidden
+        className="size-3.5 text-muted-foreground"
+      />
       <FormattedMessage {...messages.downloadCsv} />
     </Button>
   );

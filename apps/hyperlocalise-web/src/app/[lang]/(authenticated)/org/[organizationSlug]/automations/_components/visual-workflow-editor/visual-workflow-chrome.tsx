@@ -26,7 +26,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
-import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -219,13 +218,16 @@ export function VisualWorkflowChrome({
         ) : null}
         {onSave ? (
           <ShortcutHintAnchor shortcut="save">
-            <Button type="button" size="sm" disabled={saveDisabled || isSaving} onClick={onSave}>
-              {isSaving ? <Spinner /> : <FloppyDiskIcon />}
-              {isSaving ? (
-                <FormattedMessage {...messages.saving} />
-              ) : (
-                <FormattedMessage {...messages.save} />
-              )}
+            <Button
+              type="button"
+              size="sm"
+              pending={isSaving}
+              pendingLabel={<FormattedMessage {...messages.saving} />}
+              disabled={saveDisabled}
+              onClick={onSave}
+            >
+              <FloppyDiskIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.save} />
             </Button>
           </ShortcutHintAnchor>
         ) : (

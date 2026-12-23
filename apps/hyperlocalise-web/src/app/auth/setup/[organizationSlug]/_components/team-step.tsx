@@ -201,15 +201,12 @@ export const TeamStep = observer(function TeamStep() {
         <Button
           type="button"
           size="lg"
-          disabled={busy || unsentCount === 0}
+          pending={busy}
+          pendingLabel={<FormattedMessage {...messages.sendingInvites} />}
+          disabled={unsentCount === 0}
           onClick={() => void controller.sendInvites()}
         >
-          {busy ? <Spinner className="size-4" /> : null}
-          {busy ? (
-            <FormattedMessage {...messages.sendingInvites} />
-          ) : (
-            <FormattedMessage {...messages.sendInvites} values={{ count: unsentCount }} />
-          )}
+          <FormattedMessage {...messages.sendInvites} values={{ count: unsentCount }} />
         </Button>
         <Button
           type="button"

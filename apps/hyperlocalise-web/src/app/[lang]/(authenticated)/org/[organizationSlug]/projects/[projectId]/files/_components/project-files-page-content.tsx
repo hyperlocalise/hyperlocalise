@@ -1245,16 +1245,14 @@ export function ProjectFilesPageContentView({
             </div>
             <Button
               type="button"
-              disabled={isUploading || isCheckingSelectedFiles || hasWrongSourceLocale}
+              pending={isUploading}
+              pendingLabel={<FormattedMessage {...messages.uploading} />}
+              disabled={isCheckingSelectedFiles || hasWrongSourceLocale}
               onClick={onUploadSelectedFiles}
               width="full-on-mobile"
             >
-              {isUploading ? <Spinner /> : <UploadSimpleIcon />}
-              {isUploading ? (
-                <FormattedMessage {...messages.uploading} />
-              ) : (
-                <FormattedMessage {...messages.upload} />
-              )}
+              <UploadSimpleIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.upload} />
             </Button>
           </div>
           {uploadProgress && uploadProgress.total > 1 ? (
