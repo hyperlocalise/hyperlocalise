@@ -357,7 +357,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
             <TabsTrigger value="schedule">{intl.formatMessage(d.tabSchedule)}</TabsTrigger>
           </TabsList>
           <ScrollArea overscroll="contain" className="-mx-6 max-h-[60vh]">
-            <div className="px-6">
+            <Box paddingX="3u">
               <TabsContent value="checks" className="flex flex-col gap-5">
                 <Rows spacing="1.5u">
                   <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
@@ -460,7 +460,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                   />
                 </Field>
               </TabsContent>
-            </div>
+            </Box>
           </ScrollArea>
         </Tabs>
         {isError ? <QaNotice message={intl.formatMessage(m.policyError)} /> : null}
@@ -694,7 +694,7 @@ const QaLocaleLevels = observer(function QaLocaleLevels({
         </PopoverDescription>
         {targetLocales.length > 0 ? (
           <ScrollArea overscroll="contain" className="max-h-72">
-            <div className="flex flex-col gap-2">
+            <Rows spacing="1u">
               {targetLocales.map((locale) => {
                 const override = overrides[normalizeQaLocale(locale)];
                 const value = override ? levelChoice(override) : DEFAULT;
@@ -746,7 +746,7 @@ const QaLocaleLevels = observer(function QaLocaleLevels({
                   </Row>
                 );
               })}
-            </div>
+            </Rows>
           </ScrollArea>
         ) : null}
       </PopoverContent>

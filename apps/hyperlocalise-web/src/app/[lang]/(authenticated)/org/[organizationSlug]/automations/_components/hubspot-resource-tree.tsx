@@ -116,7 +116,7 @@ function HubspotTreeGroup({
         </span>
       </Box>
       {expanded ? (
-        <div className="ps-4">
+        <Box paddingStart="2u">
           {resources.length === 0 ? (
             <TypographyP size="small" tone="subtle" className="py-1 ps-8">
               None yet.
@@ -125,7 +125,14 @@ function HubspotTreeGroup({
             resources.map((resource) => {
               const checked = selectedIds.includes(resource.id);
               return (
-                <div key={resource.id} className="flex items-center gap-2 py-1 ps-8">
+                <Box
+                  key={resource.id}
+                  display="flex"
+                  alignY="center"
+                  spacing="1u"
+                  paddingY="0.5u"
+                  paddingStart="4u"
+                >
                   <Checkbox
                     checked={checked}
                     disabled={disabled || !connected}
@@ -134,11 +141,11 @@ function HubspotTreeGroup({
                   />
                   <FileIcon className={cn(TREE_ICON_CLASS, "text-muted-foreground")} />
                   <span className="min-w-0 truncate text-sm">{resource.name}</span>
-                </div>
+                </Box>
               );
             })
           )}
-        </div>
+        </Box>
       ) : null}
     </div>
   );
@@ -193,9 +200,9 @@ export function HubspotResourceTree({
 
   return (
     <ScrollArea className="max-h-72 rounded-lg border bg-canvas">
-      <div className="py-1">
+      <Box paddingY="0.5u">
         {GROUPS.map((group) => (
-          <div key={group.kind} className="ps-4">
+          <Box key={group.kind} paddingStart="2u">
             <HubspotTreeGroup
               group={group}
               items={library[group.itemsKey]}
@@ -204,9 +211,9 @@ export function HubspotResourceTree({
               disabled={disabled}
               onToggle={(id) => onToggle(group.kind, id)}
             />
-          </div>
+          </Box>
         ))}
-      </div>
+      </Box>
     </ScrollArea>
   );
 }

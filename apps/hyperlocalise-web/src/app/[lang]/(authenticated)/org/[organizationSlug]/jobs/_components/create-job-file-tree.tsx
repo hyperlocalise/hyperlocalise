@@ -381,7 +381,7 @@ export function CreateJobFileTree({
             </p>
           ) : (
             <ScrollArea className="max-h-52">
-              <div className="flex flex-col" role="group" aria-label={filesLabel}>
+              <Rows spacing="0" role="group" aria-label={filesLabel}>
                 {filteredTree.map((node) => (
                   <FileTreeNode
                     key={node.type === "folder" ? `folder:${node.path}` : node.id}
@@ -396,7 +396,7 @@ export function CreateJobFileTree({
                     fileMeta={fileMeta}
                   />
                 ))}
-              </div>
+              </Rows>
             </ScrollArea>
           )}
         </>

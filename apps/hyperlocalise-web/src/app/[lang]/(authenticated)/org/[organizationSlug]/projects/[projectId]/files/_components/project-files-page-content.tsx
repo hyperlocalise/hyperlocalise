@@ -41,6 +41,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
@@ -1230,8 +1231,14 @@ export function ProjectFilesPageContentView({
       ) : null}
 
       {canUploadFiles && selectedFiles.length > 0 ? (
-        <section className="rounded-lg border border-border bg-muted p-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Box
+          tagName="section"
+          borderRadius="medium"
+          border="standard"
+          background="muted"
+          padding="2u"
+        >
+          <Row spacing="1.5u" alignY="center" alignX="spaceBetween" collapseBelow="small">
             <div>
               <ProjectSectionTitle>
                 <FormattedMessage {...messages.readyToUpload} />
@@ -1254,7 +1261,7 @@ export function ProjectFilesPageContentView({
               <UploadSimpleIcon data-icon="inline-start" />
               <FormattedMessage {...messages.upload} />
             </Button>
-          </div>
+          </Row>
           {uploadProgress && uploadProgress.total > 1 ? (
             <Box paddingTop="1.5u">
               <OperationProgress
@@ -1275,14 +1282,14 @@ export function ProjectFilesPageContentView({
                 disabled={isUploading}
                 onCheckedChange={(checked) => onKeepApprovedTranslationsChange?.(checked === true)}
               />
-              <div className="min-w-0">
+              <Box minWidth="0">
                 <label htmlFor="keep-approved-translations" className="text-sm font-medium">
                   <FormattedMessage {...messages.keepApprovedTranslations} />
                 </label>
                 <TypographyP id="keep-approved-translations-help" size="xsmall" tone="subtle">
                   <FormattedMessage {...messages.keepApprovedTranslationsHelp} />
                 </TypographyP>
-              </div>
+              </Box>
             </div>
           ) : null}
           {offerDeleteMissingKeys ? (
@@ -1295,14 +1302,14 @@ export function ProjectFilesPageContentView({
                 disabled={isUploading}
                 onCheckedChange={(checked) => onDeleteMissingKeysChange?.(checked === true)}
               />
-              <div className="min-w-0">
+              <Box minWidth="0">
                 <label htmlFor="delete-missing-keys" className="text-sm font-medium">
                   <FormattedMessage {...messages.deleteMissingKeys} />
                 </label>
                 <TypographyP id="delete-missing-keys-help" size="xsmall" tone="subtle">
                   <FormattedMessage {...messages.deleteMissingKeysHelp} />
                 </TypographyP>
-              </div>
+              </Box>
             </div>
           ) : null}
           <div className="mt-3">
@@ -1312,9 +1319,9 @@ export function ProjectFilesPageContentView({
                 const wrongSourceLocale = wrongSourceLocales?.get(fileKey(file));
                 return (
                   <ListItem key={fileKey(file)}>
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="flex min-w-0 flex-wrap items-center gap-2">
+                    <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
+                      <Box minWidth="0">
+                        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                           <TypographyP font="mono" lineClamp={1} size="small" tone="content">
                             {sourcePathForFile(file)}
                           </TypographyP>
@@ -1342,11 +1349,11 @@ export function ProjectFilesPageContentView({
                               )}
                             </span>
                           ) : null}
-                        </div>
+                        </Row>
                         <TypographyP size="xsmall" tone="subtle">
                           {formatBytes(file.size, intl)}
                         </TypographyP>
-                      </div>
+                      </Box>
                       <Button
                         type="button"
                         variant="ghost"
@@ -1356,7 +1363,7 @@ export function ProjectFilesPageContentView({
                       >
                         <FormattedMessage {...messages.remove} />
                       </Button>
-                    </div>
+                    </Row>
                     {wrongSourceLocale ? (
                       <p className="mt-2 flex items-start gap-1.5 text-xs text-destructive">
                         <WarningIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
@@ -1399,15 +1406,27 @@ export function ProjectFilesPageContentView({
               />
             </>
           ) : null}
-        </section>
+        </Box>
       ) : null}
 
       <section className="flex min-h-64 flex-col overflow-hidden rounded-lg border border-border bg-muted">
         {filesTree ? (
-          <div className="flex min-h-0 flex-1 flex-col">{filesTree(selectedFile)}</div>
+          <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
+            {filesTree(selectedFile)}
+          </Box>
         ) : (
           <>
-            <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3">
+            <Box
+              tagName="header"
+              display="flex"
+              flexSize="fixed"
+              alignY="center"
+              alignX="spaceBetween"
+              spacing="1.5u"
+              border="bottom"
+              paddingX="2u"
+              paddingY="1.5u"
+            >
               <div>
                 <ProjectSectionTitle>
                   <FormattedMessage {...messages.projectFilesTitle} />
@@ -1423,17 +1442,17 @@ export function ProjectFilesPageContentView({
                 </TypographyP>
               </div>
               {isFilesFetching && !isFilesLoading ? <Spinner /> : null}
-            </header>
+            </Box>
 
-            <div className="flex min-h-0 flex-1 flex-col">
+            <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
               {isFilesLoading ? (
                 <TypographyP className="p-4" size="small" tone="subtle">
                   <FormattedMessage {...messages.loadingFiles} />
                 </TypographyP>
               ) : filesError ? (
-                <div className="p-4">{renderError({ organizationSlug, error: filesError })}</div>
+                <Box padding="2u">{renderError({ organizationSlug, error: filesError })}</Box>
               ) : files.length === 0 ? (
-                <div className="flex flex-col gap-2 p-4">
+                <Box display="flex" flexDirection="column" spacing="1u" padding="2u">
                   <TypographyP size="small" weight="medium" tone="content">
                     <FormattedMessage {...messages.noFilesYet} />
                   </TypographyP>
@@ -1444,17 +1463,17 @@ export function ProjectFilesPageContentView({
                       <FormattedMessage {...messages.noNativeFiles} />
                     ) : null}
                   </TypographyP>
-                </div>
+                </Box>
               ) : (
-                <div className="min-h-0 flex-1 p-2">
+                <Box minHeight="0" flexSize="grow" padding="1u">
                   {renderFilesTree({
                     files,
                     selectedSourcePath,
                     onSelectFile: onSelectSourcePath,
                   })}
-                </div>
+                </Box>
               )}
-            </div>
+            </Box>
           </>
         )}
       </section>
@@ -1509,7 +1528,7 @@ function BilingualUploadControl({
         disabled={disabled}
         onCheckedChange={(checked) => onIncludeChange(checked === true)}
       />
-      <div className="min-w-0">
+      <Box minWidth="0">
         <label htmlFor={checkboxId} className="text-sm font-medium">
           {option.locales.length === 1 && firstLocale ? (
             <FormattedMessage
@@ -1565,7 +1584,7 @@ function BilingualUploadControl({
             </>
           ) : null}
         </TypographyP>
-      </div>
+      </Box>
     </div>
   );
 }

@@ -263,7 +263,14 @@ function CustomerIoTreeActions({
   return (
     <>
       {sourceActions.map((action) => (
-        <div key={action.id} className="flex items-center gap-2 py-1 ps-12">
+        <Box
+          key={action.id}
+          display="flex"
+          alignY="center"
+          spacing="1u"
+          paddingY="0.5u"
+          paddingStart="6u"
+        >
           <span className="inline-flex size-6 shrink-0" aria-hidden />
           <Checkbox
             checked={
@@ -283,7 +290,7 @@ function CustomerIoTreeActions({
             {action.name || action.id}
           </span>
           <span className="shrink-0 text-xs text-muted-foreground">{action.type} · Default</span>
-        </div>
+        </Box>
       ))}
       {hiddenTranslations > 0 ? (
         <TypographyP size="small" tone="subtle" className="py-1 ps-12">
@@ -360,7 +367,7 @@ function CustomerIoTreeGroup({
         ) : null}
       </Box>
       {expandedGroups ? (
-        <div className="ps-4">
+        <Box paddingStart="2u">
           {libraryQuery.isLoading || (enabled && goSvcLoading) ? (
             <Box paddingStart="4u">
               <Skeleton shape="tile" height={6} />
@@ -427,7 +434,7 @@ function CustomerIoTreeGroup({
               );
             })
           )}
-        </div>
+        </Box>
       ) : null}
     </div>
   );
@@ -459,9 +466,9 @@ export function CustomerIoResourceTree({
 }) {
   return (
     <ScrollArea className="max-h-72 rounded-lg border bg-canvas">
-      <div className="py-1">
+      <Box paddingY="0.5u">
         {GROUPS.map((group) => (
-          <div key={group.kind} className="ps-4">
+          <Box key={group.kind} paddingStart="2u">
             <CustomerIoTreeGroup
               organizationSlug={organizationSlug}
               group={group}
@@ -475,9 +482,9 @@ export function CustomerIoResourceTree({
                 onToggleAction(group.kind, resourceId, actionId, visibleActionIds)
               }
             />
-          </div>
+          </Box>
         ))}
-      </div>
+      </Box>
     </ScrollArea>
   );
 }

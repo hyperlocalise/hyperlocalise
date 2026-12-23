@@ -31,6 +31,10 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -261,7 +265,7 @@ export function FigmaConnectionPanel({
         isLoading={connectionsQuery.isPending}
         isLast={isLast}
       >
-        <div className="flex flex-col gap-5">
+        <Rows spacing="2.5u">
           {connections.length > 0 ? (
             <ul className="flex flex-col gap-2">
               {connections.map((connection) => (
@@ -269,17 +273,19 @@ export function FigmaConnectionPanel({
                   key={connection.id}
                   className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
                 >
-                  <div className="min-w-0">
-                    <div className="truncate text-sm text-foreground">{connection.displayName}</div>
+                  <Box minWidth="0">
+                    <Text tagName="div" lineClamp={1} size="small" tone="content">
+                      {connection.displayName}
+                    </Text>
                     {showLocalTokenActions ? (
-                      <p className="text-xs text-muted-foreground">
+                      <Text size="xsmall" tone="subtle">
                         {intl.formatMessage(figmaConnectionPanelMessages.tokenPrefix, {
                           prefix: connection.connectionTokenPrefix,
                         })}
-                      </p>
+                      </Text>
                     ) : null}
-                  </div>
-                  <div className="flex items-center gap-2">
+                  </Box>
+                  <Row spacing="1u" alignY="center" width="auto">
                     {connection.enabled ? (
                       <Badge variant="secondary">
                         <FormattedMessage {...figmaConnectionPanelMessages.enabled} />
@@ -306,14 +312,14 @@ export function FigmaConnectionPanel({
                     >
                       <TrashIcon />
                     </Button>
-                  </div>
+                  </Row>
                 </li>
               ))}
             </ul>
           ) : null}
 
           {isConnected && !adding ? (
-            <div className="flex justify-end">
+            <Row spacing="0" alignX="end">
               <Button
                 type="button"
                 variant="outline"
@@ -323,11 +329,11 @@ export function FigmaConnectionPanel({
               >
                 <FormattedMessage {...figmaConnectionPanelMessages.addConnection} />
               </Button>
-            </div>
+            </Row>
           ) : null}
 
           {showForm ? (
-            <div className="grid gap-3">
+            <Box display="grid" spacing="1.5u">
               <Field>
                 <FieldLabel>
                   <FormattedMessage {...figmaConnectionPanelMessages.displayNameLabel} />
@@ -371,15 +377,15 @@ export function FigmaConnectionPanel({
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-muted-foreground">
+                <Text size="xsmall" tone="subtle">
                   {apiKeys.length === 0 ? (
                     <FormattedMessage {...figmaConnectionPanelMessages.noEligibleApiKeys} />
                   ) : (
                     <FormattedMessage {...figmaConnectionPanelMessages.apiKeyHelp} />
                   )}
-                </p>
+                </Text>
               </Field>
-              <div className="flex justify-end gap-2">
+              <Row spacing="1u" alignX="end" width="auto">
                 {isConnected ? (
                   <Button
                     type="button"
@@ -401,10 +407,10 @@ export function FigmaConnectionPanel({
                   <FloppyDiskIcon />
                   <FormattedMessage {...figmaConnectionPanelMessages.save} />
                 </Button>
-              </div>
-            </div>
+              </Row>
+            </Box>
           ) : null}
-        </div>
+        </Rows>
       </CollapsibleIntegrationRow>
 
       <Dialog

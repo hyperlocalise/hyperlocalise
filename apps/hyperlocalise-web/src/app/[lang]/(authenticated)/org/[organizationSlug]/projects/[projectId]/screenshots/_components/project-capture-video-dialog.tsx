@@ -87,7 +87,7 @@ export function ProjectCaptureVideoDialog(props: ProjectCaptureVideoDialogProps)
           </DialogDescription>
         </DialogHeader>
         <ScrollArea overscroll="contain" className="-mx-1 max-h-[70vh]">
-          <div className="flex flex-col gap-5 px-1">
+          <Box display="flex" flexDirection="column" spacing="2.5u" paddingX="0.5u">
             {isError ? (
               <div className="flex items-center gap-3 text-sm text-destructive">
                 <FormattedMessage {...messages.loadFailed} />
@@ -109,7 +109,7 @@ export function ProjectCaptureVideoDialog(props: ProjectCaptureVideoDialogProps)
                 <VideoCaptions {...props} video={video} />
               </>
             )}
-          </div>
+          </Box>
         </ScrollArea>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

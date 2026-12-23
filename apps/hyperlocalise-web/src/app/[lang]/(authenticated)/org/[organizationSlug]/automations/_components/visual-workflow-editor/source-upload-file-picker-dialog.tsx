@@ -360,7 +360,7 @@ function PickerBody({
               />
             </div>
             <ScrollArea overscroll="contain" className="h-72 rounded-md border border-border">
-              <div className="p-1">
+              <Box padding="0.5u">
                 {filesQuery.isPending ? (
                   <div className="flex h-full items-center justify-center gap-2 text-xs text-muted-foreground">
                     <Spinner />
@@ -385,7 +385,7 @@ function PickerBody({
                     {renderNodes(visibleTree, 0)}
                   </ul>
                 )}
-              </div>
+              </Box>
             </ScrollArea>
             {paths && paths.length >= SOURCE_UPLOAD_FILE_LIMIT ? (
               <Text size="xsmall" tone="subtle">

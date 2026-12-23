@@ -25,6 +25,8 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { WorkspaceSetupHeadline } from "@/components/workspace-setup/workspace-setup-layout";
@@ -70,7 +72,7 @@ export function KnowledgeFileSlot({
   const locked = disabled || status === "importing" || status === "imported";
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <Rows spacing="0.75u">
       <div
         className={cn(
           "flex items-center gap-3 rounded-xl border px-3.5 py-3",
@@ -140,7 +142,7 @@ export function KnowledgeFileSlot({
           {error}
         </Text>
       ) : null}
-    </div>
+    </Rows>
   );
 }
 
@@ -215,7 +217,7 @@ export const KnowledgeStep = observer(function KnowledgeStep() {
         <ConnectedKnowledgeSlot kind="glossary" />
         <ConnectedKnowledgeSlot kind="memory" />
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         <Button
           type="button"
           size="lg"
@@ -240,7 +242,7 @@ export const KnowledgeStep = observer(function KnowledgeStep() {
             <FormattedMessage {...messages.skipForNow} />
           </Button>
         ) : null}
-      </div>
+      </Row>
     </>
   );
 });

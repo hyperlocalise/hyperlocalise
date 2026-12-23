@@ -196,7 +196,7 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
           ) : null}
         </div>
         <ScrollArea className="-mx-2 max-h-72">
-          <div className="px-2">
+          <Box paddingX="1u">
             {visible.map((option) => (
               <CheckRow
                 key={option.id}
@@ -229,7 +229,7 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
                 <FormattedMessage {...messages.noMatchingLocales} />
               </p>
             ) : null}
-          </div>
+          </Box>
         </ScrollArea>
       </PopoverContent>
     </Popover>
@@ -307,7 +307,7 @@ const ProjectsPill = observer(function ProjectsPill({
                   placeholder={intl.formatMessage(messages.projectsSearchPlaceholder)}
                 />
                 <ScrollArea className="-mx-2 max-h-56">
-                  <div className="px-2">
+                  <Box paddingX="1u">
                     {visible.map((project) => (
                       <CheckRow
                         key={project.id}
@@ -322,7 +322,7 @@ const ProjectsPill = observer(function ProjectsPill({
                         <FormattedMessage {...messages.noMatchingProjects} />
                       </p>
                     ) : null}
-                  </div>
+                  </Box>
                 </ScrollArea>
               </>
             )}
