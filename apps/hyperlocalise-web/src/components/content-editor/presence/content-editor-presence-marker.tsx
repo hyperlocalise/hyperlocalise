@@ -72,7 +72,7 @@ export const ContentEditorPresenceMarker = observer(function ContentEditorPresen
       <div
         data-slot="presence-marker"
         className={cn(
-          "pointer-events-none absolute inset-0 z-20 animate-in border-s-2 duration-enter fade-in-0",
+          "pointer-events-none absolute inset-0 z-20 animate-in border-s-2 duration-enter ease-out-quint fade-in-0",
           tint.bar,
           isInput ? "-start-1.5" : cn("rounded-e-sm", tint.wash),
           className,
