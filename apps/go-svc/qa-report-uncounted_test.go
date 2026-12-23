@@ -98,6 +98,58 @@ func TestQaListShowsCurrentChargesFromTheCache(t *testing.T) {
 	require.Equal(t, current, qaListedCharges(t, warm, scope))
 }
 
+// A review also changes the same findings in older scans.
+func TestQaReviewRefreshesCachedChargesOfOlderScans(t *testing.T) {
+	api, scope := qaReportTestAPI(t, "admin")
+	seedLargeProject(t, scope, 60)
+	runID := seedLargeQaScan(t, scope, 90)
+	olderID := uuid.NewString()
+	_, err := scope.Pool.Exec(t.Context(), `
+		insert into translation_qa_runs (id, organization_id, project_id, trigger, status, summary, completed_at, created_at)
+		select $2, organization_id, project_id, trigger, status, summary, now() - interval '1 day', now() - interval '1 day'
+		from translation_qa_runs where id = $1`, runID, olderID)
+	require.NoError(t, err)
+	_, err = scope.Pool.Exec(t.Context(), `
+		insert into translation_qa_findings (run_id, organization_id, project_id, translation_key_id, translation_id, key,
+			target_locale, check_type, severity, category, message, related_tokens, source_text, target_text, status)
+		select $2, organization_id, project_id, translation_key_id, translation_id, key,
+			target_locale, check_type, severity, category, message, related_tokens, source_text, target_text, 'resolved'
+		from translation_qa_findings where run_id = $1 and check_type = 'spelling'`, runID, olderID)
+	require.NoError(t, err)
+	charged := func(api *qaReportAPI) (key, locale string) {
+		rec := qaReportRequest(api, scope, http.MethodGet, scope.OrgPath("/projects/"+scope.ProjectID+"/qa-reports/"+olderID), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			Findings []struct {
+				Key          string `json:"key"`
+				TargetLocale string `json:"targetLocale"`
+				Status       string `json:"status"`
+				Mqm          struct {
+					Charge string `json:"charge"`
+				} `json:"mqm"`
+			} `json:"findings"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		for _, finding := range body.Findings {
+			if finding.TargetLocale == "fr" && finding.Status != "ignored" && finding.Mqm.Charge == qaChargeCharged {
+				return finding.Key, finding.TargetLocale
+			}
+		}
+		require.Fail(t, "no charged finding", rec.Body.String())
+		return "", ""
+	}
+	key, locale := charged(api)
+	var latestID string
+	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select id::text from translation_qa_findings
+		where run_id = $1 and check_type = 'spelling' and key = $2 and target_locale = $3`, runID, key, locale).Scan(&latestID))
+
+	rec := qaReportRequest(api, scope, http.MethodPatch, scope.OrgPath("/qa-reports/findings/"+latestID), `{"status":"ignored","reason":"Brand name"}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+
+	next, _ := charged(api)
+	require.NotEqual(t, key, next)
+}
+
 func TestQaExplainRefreshesCachedCharges(t *testing.T) {
 	api, scope := qaReportTestAPI(t, "admin")
 	seedLargeProject(t, scope, 10)
@@ -187,6 +239,8 @@ func TestQaUncountedCacheDropsTheLeastUsedRuns(t *testing.T) {
 	require.True(t, ok)
 
 	cache.put(huge, "1", statuses(qaUncountedCacheLimit))
-	require.Empty(t, cache.entries)
-	require.Zero(t, cache.size)
+	_, ok = cache.get(huge, "1")
+	require.False(t, ok)
+	_, ok = cache.get(used, "1")
+	require.True(t, ok)
 }

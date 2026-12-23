@@ -46,7 +46,7 @@ func (cache *qaUncountedCache) get(runID uuid.UUID, version string) (map[string]
 }
 
 // put stores the statuses, which nobody may change afterwards, and drops the runs that were not
-// used for the longest time when the cache is full.
+// used for the longest time when the cache is full. A run that is too large by itself is not kept.
 func (cache *qaUncountedCache) put(runID uuid.UUID, version string, statuses map[string]string) {
 	cache.mu.Lock()
 	defer cache.mu.Unlock()
@@ -54,6 +54,9 @@ func (cache *qaUncountedCache) put(runID uuid.UUID, version string, statuses map
 		cache.entries = map[uuid.UUID]*qaUncountedEntry{}
 	}
 	cache.remove(runID)
+	if qaUncountedSize(statuses) > qaUncountedCacheLimit {
+		return
+	}
 	cache.clock++
 	cache.entries[runID] = &qaUncountedEntry{version: version, statuses: statuses, usedAt: cache.clock}
 	cache.size += qaUncountedSize(statuses)

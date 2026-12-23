@@ -120,11 +120,22 @@ func (api *qaReportAPI) applyQaFindingReview(ctx context.Context, actor qaReport
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	_, err = tx.Exec(ctx, `update translation_qa_findings f set status = $3,
-        ignore_reason = nullif($4, ''), reviewed_by_user_id = $5, reviewed_at = now()
-        from translation_qa_findings selected
-        where selected.id = any($2::uuid[]) and selected.organization_id = $1
-        and `+qaSameFindingSQL, actor.organizationID, ids, body.Status, body.Reason, actor.userID)
+	// The review also changes the same findings in older scans. Those keep their stored score, but
+	// their findings may cost something else now, so their updated_at changes too.
+	_, err = tx.Exec(ctx, `with reviewed as (
+            update translation_qa_findings f set status = $3,
+            ignore_reason = nullif($4, ''), reviewed_by_user_id = $5, reviewed_at = now()
+            from translation_qa_findings selected
+            where selected.id = any($2::uuid[]) and selected.organization_id = $1
+            and `+qaSameFindingSQL+`
+            returning f.run_id
+        ), scored as (
+            select id from translation_qa_runs
+            where id in (select run_id from reviewed) and summary ? 'quality'
+            order by id
+            for no key update
+        )
+        update translation_qa_runs r set updated_at = now() from scored where r.id = scored.id`, actor.organizationID, ids, body.Status, body.Reason, actor.userID)
 	if err != nil {
 		return err
 	}
