@@ -11,13 +11,11 @@
  * Version 2.0 or later.
  */
 import { describe, expect, it, vi } from "vite-plus/test";
-import {
-  MultilingualDraft,
-  multilingualCellId,
-  MultilingualDrafts,
-} from "./content-editor-multilingual-drafts";
 
-describe("multilingual drafts", () => {
+import { MultilingualDraft } from "./content-editor-multilingual-drafts-store";
+import { saveMultilingualDraft } from "./save-multilingual-draft";
+
+describe("saveMultilingualDraft", () => {
   it("serializes writes and retains newer typing while an earlier save completes", async () => {
     const draft = new MultilingualDraft("original");
     let finish!: () => void;
@@ -31,9 +29,9 @@ describe("multilingual drafts", () => {
       )
       .mockResolvedValue(undefined);
     draft.change("first");
-    const saving = draft.save(write);
+    const saving = saveMultilingualDraft(draft, write);
     draft.change("second");
-    await draft.save(write);
+    await saveMultilingualDraft(draft, write);
     expect(write).toHaveBeenCalledTimes(1);
     finish();
     await saving;
@@ -44,10 +42,10 @@ describe("multilingual drafts", () => {
   it("keeps failed drafts dirty and retries without losing text", async () => {
     const draft = new MultilingualDraft("original");
     draft.change("new");
-    await draft.save(() => Promise.reject(new Error("offline")));
+    await saveMultilingualDraft(draft, () => Promise.reject(new Error("offline")));
     expect(draft.error).toBe("offline");
     expect(draft.dirty).toBe(true);
-    await draft.save(() => Promise.resolve());
+    await saveMultilingualDraft(draft, () => Promise.resolve());
     expect(draft.error).toBeNull();
     expect(draft.dirty).toBe(false);
   });
@@ -61,7 +59,7 @@ describe("multilingual drafts", () => {
         }),
     );
     draft.change("saved");
-    const saving = draft.save(write);
+    const saving = saveMultilingualDraft(draft, write);
     draft.change("unsaved");
     draft.cancel();
     expect(draft.text).toBe("saved");
@@ -82,7 +80,7 @@ describe("multilingual drafts", () => {
         }),
     );
     draft.change("saved");
-    const saving = draft.save(write);
+    const saving = saveMultilingualDraft(draft, write);
     draft.cancel();
     fail(new Error("offline"));
     await saving;
@@ -91,42 +89,31 @@ describe("multilingual drafts", () => {
     expect(draft.dirty).toBe(false);
   });
 
-  it("accepts an external write as the new saved baseline", () => {
+  it("keeps text typed after a cancel when the save under way then fails", async () => {
     const draft = new MultilingualDraft("original");
-    draft.change("unsaved");
-    draft.accept("applied");
-    expect(draft.text).toBe("applied");
-    expect(draft.savedText).toBe("applied");
+    let fail!: (error: Error) => void;
+    const write = vi.fn(
+      () =>
+        new Promise<void>((_, reject) => {
+          fail = reject;
+        }),
+    );
+    draft.change("saved");
+    const saving = saveMultilingualDraft(draft, write);
+    draft.cancel();
+    draft.change("newer");
+    fail(new Error("offline"));
+    await saving;
+    expect(draft.text).toBe("newer");
+    expect(draft.error).toBe("offline");
+    expect(draft.dirty).toBe(true);
+  });
+
+  it("writes nothing when the text is already saved", async () => {
+    const draft = new MultilingualDraft("original");
+    const write = vi.fn(() => Promise.resolve());
+    await saveMultilingualDraft(draft, write);
+    expect(write).not.toHaveBeenCalled();
     expect(draft.dirty).toBe(false);
-    expect(draft.error).toBeNull();
   });
-
-  it("isolates language drafts and retains unsaved text during refetch", () => {
-    const drafts = new MultilingualDrafts();
-    drafts.get("file:key:fr", "French").change("Bonjour");
-    drafts.get("file:key:de", "German").change("Hallo");
-    expect(drafts.get("file:key:fr", "stale").text).toBe("Bonjour");
-    expect(drafts.get("file:key:de", "stale").text).toBe("Hallo");
-    expect(drafts.dirty).toBe(true);
-  });
-
-  it("names the cells with unsaved text by string and language", async () => {
-    const drafts = new MultilingualDrafts();
-    const cell = (locale: string) =>
-      drafts.get(JSON.stringify(["project", "en.json", "key", locale]), "");
-    cell("fr").change("Bonjour");
-    cell("de");
-    expect([...drafts.dirtyCellIds]).toEqual([multilingualCellId("key", "fr")]);
-    await cell("fr").save(() => Promise.resolve());
-    expect(drafts.dirtyCellIds.size).toBe(0);
-  });
-});
-
-it("puts refused text back as unsaved text, unless the cell holds newer text", () => {
-  const drafts = new MultilingualDrafts();
-  const key = JSON.stringify(["p", "en.json", "a", "de"]);
-  expect(drafts.restore(key, "Hallo", "Guten Tag")).toBe(true);
-  expect(drafts.cells.get(key)).toMatchObject({ text: "Guten Tag", savedText: "Hallo" });
-  expect(drafts.dirty).toBe(true);
-  expect(drafts.restore(key, "Hallo", "Servus")).toBe(false);
 });

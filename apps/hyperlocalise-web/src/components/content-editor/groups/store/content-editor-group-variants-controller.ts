@@ -20,7 +20,8 @@ import type {
 } from "@/components/content-editor/shared/types";
 import { EDITOR_GUIDELINE_CHECK_DEBOUNCE_MS } from "@/components/content-editor/project-file/content-editor-guideline-checks";
 
-import type { MultilingualDrafts } from "../../multilingual/content-editor-multilingual-drafts";
+import type { MultilingualDrafts } from "../../multilingual/store/content-editor-multilingual-drafts-store";
+import { saveMultilingualDraft } from "../../multilingual/store/save-multilingual-draft";
 import {
   ContentEditorGroupVariants,
   occurrenceMaxLength,
@@ -269,7 +270,7 @@ export class ContentEditorGroupVariantsController {
     try {
       if (!draft || variant.text === variant.savedText) await write(variant.text);
       else {
-        await draft.save(write);
+        await saveMultilingualDraft(draft, write);
         if (draft.error !== null) throw new Error(draft.error);
       }
       if (action === "all") store.reconcileUnlockedDrafts(variant.text, variant);

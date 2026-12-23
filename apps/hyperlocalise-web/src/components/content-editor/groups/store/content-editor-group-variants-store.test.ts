@@ -14,7 +14,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
 
-import { MultilingualDrafts } from "../../multilingual/content-editor-multilingual-drafts";
+import { MultilingualDrafts } from "../../multilingual/store/content-editor-multilingual-drafts-store";
 import { ContentEditorGroupVariants } from "./content-editor-group-variants-store";
 import {
   createGroup,

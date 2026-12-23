@@ -90,7 +90,7 @@ import {
 
 import { strictestMaxLength } from "../groups/content-editor-group-copies";
 import { ContentEditorGroupVariantsRegistry } from "../groups/store/content-editor-group-variants-registry";
-import { MultilingualDrafts } from "../multilingual/content-editor-multilingual-drafts";
+import { MultilingualDrafts } from "../multilingual/store/content-editor-multilingual-drafts-store";
 import { ContentEditorImageGenerationController } from "../multilingual/store/content-editor-image-generation-controller";
 import { ContentEditorImageGenerationStore } from "../multilingual/store/content-editor-image-generation-store";
 import { ContentEditorPanelLocaleStore } from "./store/content-editor-panel-locale-store";

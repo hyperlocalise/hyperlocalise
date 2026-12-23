@@ -59,7 +59,7 @@ import type {
 
 import { ContentEditorEditorShortcutKbd } from "../editor/content-editor-editor-shortcut-kbd";
 import { ContentEditorTargetEditor } from "../editor/content-editor-target-editor";
-import { MultilingualDrafts } from "../multilingual/content-editor-multilingual-drafts";
+import { MultilingualDrafts } from "../multilingual/store/content-editor-multilingual-drafts-store";
 import { GenerateAiSuggestionButton } from "../side-by-side/content-editor-side-by-side-ai-suggestion";
 import { ContentEditorSideBySideInlineQa } from "../side-by-side/content-editor-side-by-side-inline-qa";
 import {
