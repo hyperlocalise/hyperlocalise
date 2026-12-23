@@ -72,6 +72,7 @@ describe("recordLaraUsage", () => {
         payload: {
           lineItemId: "mt.lara.characters",
           unit: "character",
+          modelId: "lara/lara",
           quantity,
           jobId,
           credentialSource: "CREDENTIAL_SOURCE_GATEWAY",

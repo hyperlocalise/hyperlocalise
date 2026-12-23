@@ -47,6 +47,9 @@ export function mergeLaraCharacters(left: LaraCharacters, right: LaraCharacters)
   return merged;
 }
 
+/** Names Lara in reports, in the `provider/model` form of our other models. */
+const LARA_MODEL_ID = "lara/lara";
+
 export type LaraUsage = {
   organizationId: string;
   /**
@@ -82,6 +85,7 @@ export async function recordLaraUsage(
       lineItemId: "mt.lara.characters",
       quantity: String(characters),
       unit: "character",
+      modelId: LARA_MODEL_ID,
       credentialSource: CredentialSource.GATEWAY,
       projectId: usage.projectId,
       jobId: usage.jobId,
