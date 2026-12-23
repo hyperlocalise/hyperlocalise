@@ -89,6 +89,10 @@ func emptyQaSummary() qaSummary {
 	}
 }
 
+// qaFindingsMaxLimit is the most findings one page holds. A page costs a sort of every finding
+// whatever its size, so exports ask for large ones: QA_EXPORT_PAGE_SIZE in the web app.
+const qaFindingsMaxLimit = 1_000
+
 func parseWorkspaceFindingsQuery(r *http.Request) (projectID, locale, checkType, severity string, limit, offset int, err error) {
 	limit, offset = 50, 0
 	raw := r.URL.RawQuery
@@ -157,7 +161,7 @@ func parseWorkspaceFindingsQuery(r *http.Request) (projectID, locale, checkType,
 			gotLimit = true
 			if val != "" {
 				n, parseErr := strconv.Atoi(val)
-				if parseErr != nil || n < 1 || n > 100 {
+				if parseErr != nil || n < 1 || n > qaFindingsMaxLimit {
 					return "", "", "", "", 0, 0, qaReportFailure(400, "invalid_qa_report_query", "Invalid QA findings query")
 				}
 				limit = n
@@ -388,20 +392,27 @@ func (api *qaReportAPI) listWorkspaceFindings(ctx context.Context, actor qaRepor
         inner join projects p on p.id = f.project_id
         where ` + filterSQL
 
-	listSQL := `with ` + latestRunSQL + `
+	listSQL := `with ` + latestRunSQL + `,
+        -- Sorts ids only, and reads the texts of this page's findings after it.
+        page as materialized (
+            select f.id, p.name as project_name,
+                -- Rank each key's group by its worst finding so errors come first and a
+                -- group's findings stay together across pages.
+                min(f.severity) over (partition by f.project_id, f.source_path, f.key, f.target_locale) as worst
+            from translation_qa_findings f
+            inner join latest_succeeded_qa_run lr on lr.id = f.run_id
+            inner join projects p on p.id = f.project_id
+            where ` + filterSQL + `
+            order by worst, p.name, f.target_locale, f.key, f.source_path, f.severity, f.id
+            limit $` + strconv.Itoa(len(queryArgs)+1) + ` offset $` + strconv.Itoa(len(queryArgs)+2) + `
+        )
         select
-            f.id, f.run_id, f.project_id, p.name, f.translation_key_id, f.key, f.source_path,
+            f.id, f.run_id, f.project_id, page.project_name, f.translation_key_id, f.key, f.source_path,
             f.target_locale, f.check_type, f.severity, f.category, f.message, f.related_tokens,
             f.source_text, f.target_text, f.passage_id, f.passage_text, f.reasoning_available
-        from translation_qa_findings f
-        inner join latest_succeeded_qa_run lr on lr.id = f.run_id
-        inner join projects p on p.id = f.project_id
-        where ` + filterSQL + `
-        -- Rank each key's group by its worst finding so errors come first and a
-        -- group's findings stay together across pages.
-        order by min(f.severity) over (partition by f.project_id, f.source_path, f.key, f.target_locale),
-            p.name, f.target_locale, f.key, f.source_path, f.severity, f.id
-        limit $` + strconv.Itoa(len(queryArgs)+1) + ` offset $` + strconv.Itoa(len(queryArgs)+2)
+        from page
+        inner join translation_qa_findings f on f.id = page.id
+        order by page.worst, page.project_name, f.target_locale, f.key, f.source_path, f.severity, f.id`
 
 	var total int
 	if err := api.pool.QueryRow(ctx, countSQL, queryArgs...).Scan(&total); err != nil {

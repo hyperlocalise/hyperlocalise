@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -193,6 +194,20 @@ func BenchmarkDatabaseQaReport(b *testing.B) {
 					require.Equal(b, http.StatusOK, rec.Code, rec.Body.String())
 				}
 			})
+
+			// The QA pages' exports read their findings page by page, up to 20,000 of them.
+			for _, export := range []struct{ name, path string }{
+				{"export the scorecard", scope.OrgPath("/projects/" + scope.ProjectID + "/qa-reports/" + runID + "?status=all&limit=1000&offset=")},
+				{"export the workspace", scope.OrgPath("/qa-reports/findings?status=all&limit=1000&offset=")},
+			} {
+				b.Run(export.name, func(b *testing.B) {
+					for b.Loop() {
+						for offset := 0; offset < min(findingCount, 20_000); offset += qaFindingsMaxLimit {
+							send(b, http.MethodGet, export.path+strconv.Itoa(offset), "")
+						}
+					}
+				})
+			}
 
 			for _, count := range []int{1, 100} {
 				b.Run(fmt.Sprintf("ignore/findings=%d", count), func(b *testing.B) {
