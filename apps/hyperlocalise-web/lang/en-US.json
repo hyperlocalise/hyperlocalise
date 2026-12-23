@@ -25163,6 +25163,10 @@
     "defaultMessage": "With an API key created under Settings, read from an environment variable such as HYPERLOCALISE_API_KEY. Keys can be limited to the permissions CI needs and revoked at any time.",
     "description": "localisation-cli-and-api use case FAQ answer 3"
   },
+  "HpHsqDIX2B": {
+    "defaultMessage": "Only the first {count, plural, one {# string is} other {# strings are}} in the file. Filter the list to download the rest.",
+    "description": "Warning after a filtered Content Editor download, when more strings match than one file can hold"
+  },
   "HpWuYIzCu4": {
     "defaultMessage": "Regional dialects for many languages.",
     "description": "Compare table HeyGen cell for market variants"

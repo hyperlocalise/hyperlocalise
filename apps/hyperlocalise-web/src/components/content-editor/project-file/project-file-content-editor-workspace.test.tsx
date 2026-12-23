@@ -29,6 +29,7 @@ import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import type { HarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 
 import { createContentEditorLoadingWorkspaceState } from "./project-file-content-editor-mapper";
+import * as contentEditorExport from "./project-file-content-editor-export";
 import { ProjectFileContentEditorWorkspace } from "./project-file-content-editor-workspace";
 
 const SEGMENT_IDS: Record<string, string[]> = {
@@ -246,6 +247,48 @@ describe("ProjectFileContentEditorWorkspace file switching", () => {
     ).toBeInTheDocument();
     expect(screen.queryAllByRole("menuitem", { name: "Import bilingual file…" })).toHaveLength(
       allowed ? 1 : 0,
+    );
+  });
+});
+
+describe("ProjectFileContentEditorWorkspace filtered download", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  async function download() {
+    window.localStorage.clear();
+    const user = userEvent.setup();
+    renderWithContentEditorProviders(page("a.json"));
+    await expectFileShown("a.json");
+    await user.click(await screen.findByRole("button", { name: "Skip" }));
+    await user.click(await screen.findByLabelText("More actions"));
+    await user.click(await screen.findByRole("menuitem", { name: "Download filtered view…" }));
+    await user.click(await screen.findByRole("button", { name: "Download" }));
+  }
+
+  it("says that the file is cut when more strings match than it holds", async () => {
+    const warned = vi.spyOn(toast, "warning");
+    vi.spyOn(contentEditorExport, "downloadProjectFileContentEditorExport").mockResolvedValue({
+      exported: 5_000,
+      truncated: true,
+    });
+    await download();
+    await waitFor(() =>
+      expect(warned).toHaveBeenCalledWith(
+        "Only the first 5,000 strings are in the file. Filter the list to download the rest.",
+      ),
+    );
+  });
+
+  it("says why no file came", async () => {
+    const told = vi.spyOn(toast, "error");
+    vi.spyOn(contentEditorExport, "downloadProjectFileContentEditorExport").mockRejectedValue(
+      new Error("No segments match the current filters."),
+    );
+    await download();
+    await waitFor(() =>
+      expect(told).toHaveBeenCalledWith("No segments match the current filters."),
     );
   });
 });
