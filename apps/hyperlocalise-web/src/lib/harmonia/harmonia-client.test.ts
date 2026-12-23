@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { create, fromBinary, toBinary, type MessageInitShape } from "@bufbuild/protobuf";
-import { IDBFactory } from "fake-indexeddb";
+import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import {
   FOCUS_INTERVAL_MS,
@@ -136,6 +136,7 @@ function client() {
 }
 beforeEach(() => {
   vi.stubGlobal("indexedDB", new IDBFactory());
+  vi.stubGlobal("IDBKeyRange", IDBKeyRange);
   vi.stubGlobal("WebSocket", Socket);
 });
 afterEach(() => {
