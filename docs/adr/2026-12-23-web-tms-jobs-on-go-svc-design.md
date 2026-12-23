@@ -139,4 +139,4 @@ go-svc and the CLI call each TMS through the same client in `internal/tmsapi`.
   token the web app minted, and the two show different fields.
 - Crowdin's client is our fork of its SDK. The CLI keeps the Phrase and Lokalise SDKs for
   key sync and file transfers, which go-svc doesn't do.
-- Only the CLI retries, and only Phrase. go-svc answers a person who is waiting.
+- Only the CLI retries, for Phrase and Crowdin. go-svc answers a person who is waiting.
