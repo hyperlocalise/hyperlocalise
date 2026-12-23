@@ -59,6 +59,11 @@ export type ToolContext = {
   localUserId: string;
   membershipRole: OrganizationMembershipRole;
   projectId: string | null;
+  /**
+   * Also opens projects shared with the person, not only those of their teams. Set it only where
+   * the caller checks what the share allows: its level and its languages.
+   */
+  includeProjectGrants?: boolean;
   db: typeof db;
   /** Resolved at the web API boundary; omitted and false both disable Knowledge Memory tools. */
   knowledgeMemoryEnabled?: boolean;

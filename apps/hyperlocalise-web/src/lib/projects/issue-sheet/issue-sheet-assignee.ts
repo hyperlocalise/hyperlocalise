@@ -10,13 +10,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 
 import { hasCapability } from "@/api/auth/policy";
 import { formatMemberDisplayName } from "@/lib/members/member-management";
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import {
+  loadProjectGrantEntries,
+  projectGrantVisibilitySql,
+} from "@/lib/projects/access/project-grant-scope";
 import { backfillOrganizationProjectTeams } from "@/lib/teams/default-workspace-team";
 import { isActiveOrganizationMembership } from "@/lib/workos/constants";
 import { vendorTeamMemberSql } from "@/lib/workos/vendor-membership";
@@ -147,6 +151,16 @@ export async function assertAssignableIssueAssignee(input: {
     return ok(undefined);
   }
 
+  // A share opens the project's queries too, as go-svc's IssueProjectMemberSQL has it.
+  const grants = await loadProjectGrantEntries({
+    organizationId: input.organizationId,
+    userId: input.assigneeUserId,
+    projectId: input.projectId,
+  });
+  if (grants.length > 0) {
+    return ok(undefined);
+  }
+
   if (!project.teamId) {
     return err({ code: "assignee_not_assignable" });
   }
@@ -215,6 +229,11 @@ export async function listAssignableIssueMembers(input: {
         schema.users.id,
         schema.organizationMemberships.organizationId,
       ),
+      hasGrant: sql<boolean>`${projectGrantVisibilitySql({
+        organizationId: input.organizationId,
+        userId: schema.users.id,
+        projectIdColumn: sql`${input.projectId}`,
+      })}`,
     })
     .from(schema.organizationMemberships)
     .innerJoin(schema.users, eq(schema.organizationMemberships.userId, schema.users.id))
@@ -253,13 +272,15 @@ export async function listAssignableIssueMembers(input: {
   }
 
   return activeMemberships
-    .filter((row) =>
-      membershipHasProjectAccess(
-        row.role,
-        row.inVendorTeam,
-        project.teamId,
-        memberTeamIdsByUser.get(row.userId) ?? new Set(),
-      ),
+    .filter(
+      (row) =>
+        row.hasGrant ||
+        membershipHasProjectAccess(
+          row.role,
+          row.inVendorTeam,
+          project.teamId,
+          memberTeamIdsByUser.get(row.userId) ?? new Set(),
+        ),
     )
     .map((row) => ({
       userId: row.userId,

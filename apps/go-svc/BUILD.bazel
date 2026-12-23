@@ -725,6 +725,7 @@ go_integration_test(
         "project-jobs_test.go",
         "project-locale-progress_test.go",
         "project-locale_test.go",
+        "project-manage-grants_test.go",
         "project-mutations_test.go",
         "project-org-job-actions_test.go",
         "project-org-job-after_test.go",

@@ -136,7 +136,7 @@ async function resolveNativeMcpProject(
       targetLocales: schema.projects.targetLocales,
     })
     .from(schema.projects)
-    .where(await ownedProjectWhere(apiAuth, target.projectId))
+    .where(await ownedProjectWhere(apiAuth, target.projectId, { includeGrants: true }))
     .limit(1);
 
   if (!project) {

@@ -26,8 +26,8 @@ import {
 // `lib/workos/vendor-membership.ts`, which reads the schema when it loads: `api/auth/team-access.ts`
 // imports this module, and many tests load it with a partial schema mock.
 
-/** Whether the person is in a vendor team of the workspace. Both are values, not columns. */
-function vendorMemberSql(userId: string, organizationId: string): SQL {
+/** Whether the person is in a vendor team of the workspace. */
+function vendorMemberSql(userId: string | typeof schema.users.id, organizationId: string): SQL {
   return sql`exists (
     select 1 from team_memberships vtm join teams vt on vt.id = vtm.team_id
     where vtm.user_id = ${userId} and vt.organization_id = ${organizationId} and vt.is_vendor
@@ -58,7 +58,8 @@ async function isInVendorTeam(organizationId: string, userId: string): Promise<b
  */
 export function projectGrantVisibilitySql(input: {
   organizationId: string;
-  userId: string;
+  /** A person's id, or the users column of a query over several tables. */
+  userId: string | typeof schema.users.id;
   projectIdColumn?: SQL | typeof schema.projects.id;
 }): SQL {
   const projectId = input.projectIdColumn ?? schema.projects.id;
