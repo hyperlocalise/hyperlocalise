@@ -27,6 +27,8 @@ func TestLargeFilesTakeTimeInProportionToTheirSize(t *testing.T) {
 		return `{"sourceLanguage":"en","version":"1.0","strings":{` + strings.Join(entries, ",") + `}}`
 	}
 
+	mergedRanges := func(notes int) string { return string(mergedRangesXLSX(t, notes, 9)) }
+
 	for _, tc := range []struct {
 		name    string
 		size    int
@@ -51,6 +53,19 @@ func TestLargeFilesTakeTimeInProportionToTheirSize(t *testing.T) {
 			values, _, _, err := parseXCStringsCatalog(content, "fr")
 			require.NoError(t, err)
 			require.Len(t, values, size)
+		}},
+		{"read Excel with merged ranges", 500, mergedRanges, func(t *testing.T, content []byte, size int) {
+			values, err := ParseXLSXLocale(content, "en", "en")
+			require.NoError(t, err)
+			require.Len(t, values, 2*size)
+		}},
+		{"write Excel with merged ranges", 500, mergedRanges, func(t *testing.T, content []byte, size int) {
+			values := make(map[string]string, size)
+			for i := range size {
+				values[fmt.Sprintf("title.%d", i)] = "Titre"
+			}
+			_, err := MarshalXLSX(content, values, "en", "fr")
+			require.NoError(t, err)
 		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
