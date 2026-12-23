@@ -15,6 +15,7 @@ import { expect, waitFor } from "storybook/test";
 
 import { inboxUnreadBadgeClassName } from "@/components/app-shell/inbox-unread-badge";
 
+import { Input } from "./input";
 import {
   Sidebar,
   SidebarContent,
@@ -23,7 +24,6 @@ import {
   SidebarGroupContent,
   SidebarGroupLabel,
   SidebarHeader,
-  SidebarInput,
   SidebarInset,
   SidebarMenu,
   SidebarMenuBadge,
@@ -51,7 +51,7 @@ export const Overview: Story = {
     <SidebarProvider className="min-h-[28rem] rounded-2xl border">
       <Sidebar collapsible="icon">
         <SidebarHeader>
-          <SidebarInput placeholder="Search projects" />
+          <Input aria-label="Search projects" size="sm" placeholder="Search projects" />
         </SidebarHeader>
         <SidebarContent>
           <SidebarGroup>

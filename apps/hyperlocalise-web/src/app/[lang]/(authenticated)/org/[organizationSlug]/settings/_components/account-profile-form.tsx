@@ -123,7 +123,7 @@ export function AccountProfileForm({
                 persist();
               }
             }}
-            className="min-w-40 flex-1"
+            width="fill"
           />
           <Button
             type="button"
@@ -173,7 +173,7 @@ export function AccountProfileForm({
                 persist();
               }
             }}
-            className="min-w-40 flex-1"
+            width="fill"
           />
           <Button
             type="button"

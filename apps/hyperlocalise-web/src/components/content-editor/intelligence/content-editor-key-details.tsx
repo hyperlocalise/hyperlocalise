@@ -26,6 +26,7 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
@@ -282,7 +283,8 @@ function KeyTags({
               autoFocus
               placeholder={intl.formatMessage(messages.addTagPlaceholder)}
               aria-invalid={error ? true : undefined}
-              className="h-5 w-32 px-1.5 text-xs"
+              size="compact"
+              width="2xs"
               readOnly={isPending}
               onChange={(event) => {
                 setDraft(event.target.value);
@@ -409,8 +411,8 @@ function DesignLink({
         <label htmlFor={inputId} className="sr-only">
           <FormattedMessage {...messages.designUrlLabel} />
         </label>
-        <Box position="relative">
-          <Input
+        <InputGroup size="compact">
+          <InputGroupInput
             id={inputId}
             // Not type="url": the browser's own check would block the message below.
             type="text"
@@ -421,7 +423,6 @@ function DesignLink({
             placeholder="https://www.figma.com/…"
             aria-invalid={error ? true : undefined}
             aria-describedby={hintId}
-            className={cn("h-7 text-xs", isPending && "pe-7")}
             readOnly={isPending}
             onChange={(event) => {
               setDraft(event.target.value);
@@ -440,8 +441,12 @@ function DesignLink({
               }
             }}
           />
-          {isPending ? <Spinner size="xs" tone="subtle" placement="fieldEnd" /> : null}
-        </Box>
+          {isPending ? (
+            <InputGroupAddon align="inline-end">
+              <Spinner size="xs" tone="subtle" />
+            </InputGroupAddon>
+          ) : null}
+        </InputGroup>
         {error ? (
           <FieldError size="xsmall">{error}</FieldError>
         ) : (

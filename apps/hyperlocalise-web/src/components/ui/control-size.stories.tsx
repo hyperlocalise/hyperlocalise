@@ -92,7 +92,6 @@ export const MixedRows: Story = {
                   <InputGroup size={size}>
                     <InputGroupInput
                       id={`callback-${size}`}
-                      size={size}
                       defaultValue="https://example.com/translation/workflows/callback"
                     />
                     <InputGroupAddon align="inline-end">

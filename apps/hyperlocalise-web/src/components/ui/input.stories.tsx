@@ -156,3 +156,33 @@ export const FontAndNumbers: Story = {
     });
   },
 };
+
+/** The larger widths are a limit, so they still fit a narrow column. */
+export const Widths: Story = {
+  render: () => (
+    <div className="flex max-w-lg flex-col gap-3 p-6">
+      {(["4xs", "3xs", "2xs", "xs", "sm", "md", "lg", "xl", "full"] as const).map((width) => (
+        <Input key={width} width={width} aria-label={width} defaultValue={width} />
+      ))}
+      <Input width="3xs" align="end" numeric="tabular" aria-label="Rate" defaultValue="0.12" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByLabelText("3xs").offsetWidth).toBe(96);
+    await expect(canvas.getByLabelText("xl").offsetWidth).toBe(320);
+    await expect(canvas.getByLabelText("Rate")).toHaveStyle({ textAlign: "end" });
+  },
+};
+
+/** A name at the top of a dialog, and at the top of a page with `size="lg"`. */
+export const Title: Story = {
+  render: () => (
+    <div className="flex max-w-lg flex-col gap-3 p-6">
+      <Input variant="title" aria-label="Job title" placeholder="Job title" />
+      <Input variant="title" size="lg" aria-label="Automation name" defaultValue="Weekly sync" />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByLabelText("Automation name")).toHaveStyle({ fontSize: "24px" });
+  },
+};

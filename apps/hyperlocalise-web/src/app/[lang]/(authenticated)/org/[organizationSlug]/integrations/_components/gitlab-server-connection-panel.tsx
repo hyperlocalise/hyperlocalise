@@ -13,12 +13,13 @@
  * Version 2.0 or later.
  */
 import { useId, useState } from "react";
-import { EyeIcon, EyeSlashIcon, FloppyDiskIcon, PlusIcon } from "@phosphor-icons/react";
+import { FloppyDiskIcon, PlusIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { siGitlab } from "simple-icons";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { PasswordInput } from "@/components/ui/password-input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -193,7 +194,6 @@ export function GitLabServerConnectionPanel({
   const [hostChoice, setHostChoice] = useState<GitLabHost | null>(null);
   const [serverUrl, setServerUrl] = useState<string | null>(null);
   const [accessToken, setAccessToken] = useState("");
-  const [showToken, setShowToken] = useState(false);
   const [confirmingRemove, setConfirmingRemove] = useState<string | null>(null);
   const userCanManage = !disabled;
   const listKey = gitlabConnectionsQueryKey(organizationSlug);
@@ -226,7 +226,6 @@ export function GitLabServerConnectionPanel({
     setHostChoice(null);
     setServerUrl(null);
     setAccessToken("");
-    setShowToken(false);
   };
 
   const changeExpanded = (open: boolean) => {
@@ -332,7 +331,6 @@ export function GitLabServerConnectionPanel({
     setHostChoice(null);
     setServerUrl(null);
     setAccessToken("");
-    setShowToken(false);
     setConfirmingRemove(null);
   };
 
@@ -634,30 +632,15 @@ export function GitLabServerConnectionPanel({
               <FieldLabel htmlFor={tokenFieldId}>
                 <FormattedMessage {...messages.tokenLabel} />
               </FieldLabel>
-              <Box position="relative">
-                <Input
-                  id={tokenFieldId}
-                  type={showToken ? "text" : "password"}
-                  autoComplete="off"
-                  value={accessToken}
-                  disabled={busy}
-                  onChange={(event) => setAccessToken(event.target.value)}
-                  className="pe-9"
-                />
-                <Button
-                  type="button"
-                  variant="quiet"
-                  size="icon-xs"
-                  onClick={() => setShowToken((current) => !current)}
-                  disabled={busy}
-                  className="absolute inset-y-0 end-1.5 my-auto"
-                  aria-label={intl.formatMessage(
-                    showToken ? messages.hideToken : messages.showToken,
-                  )}
-                >
-                  {showToken ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
-                </Button>
-              </Box>
+              <PasswordInput
+                id={tokenFieldId}
+                autoComplete="off"
+                value={accessToken}
+                disabled={busy}
+                onChange={(event) => setAccessToken(event.target.value)}
+                showLabel={intl.formatMessage(messages.showToken)}
+                hideLabel={intl.formatMessage(messages.hideToken)}
+              />
               {host ? (
                 <Text size="xsmall" tone="subtle">
                   <FormattedMessage

@@ -758,7 +758,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                   aria-describedby={wordHelpId}
                   onChange={(event) => store.setNewWord(event.target.value)}
                   placeholder={intl.formatMessage(messages.wordPlaceholder)}
-                  className="min-w-40 flex-1"
+                  width="fill"
                 />
                 <Button type="submit" pending={addWord.isPending} disabled={!wordCheck?.ok}>
                   <PlusIcon data-icon="inline-start" />

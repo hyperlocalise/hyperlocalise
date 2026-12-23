@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { SearchField } from "@/components/ui/search-field";
 import { Grid } from "@/components/ui/layout/grid";
 import { PageHeader } from "@/components/ui/page-header";
 import { LoadError } from "@/components/ui/load-error";
@@ -22,7 +23,6 @@ import {
   ClockCounterClockwiseIcon,
   CaretDownIcon,
   CheckIcon,
-  FunnelIcon,
   LinkIcon,
   PlusIcon,
   TrashIcon,
@@ -607,14 +607,13 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                 alignX="spaceBetween"
                 collapseBelow="small"
               >
-                <Box position="relative" minWidth="0" flexSize="grow">
-                  <FunnelIcon className="absolute start-2 top-2.5 size-4 text-muted-foreground" />
-                  <Input
-                    className="ps-8"
+                <Box minWidth="0" flexSize="grow">
+                  <SearchField
+                    label={intl.formatMessage(messages.filterLanguages)}
                     placeholder={intl.formatMessage(messages.filterLanguages)}
                     value={store.languageFilter}
                     disabled={isDirty}
-                    onChange={(event) => store.setLanguageFilter(event.target.value)}
+                    onValueChange={(value) => store.setLanguageFilter(value)}
                   />
                 </Box>
                 <Button

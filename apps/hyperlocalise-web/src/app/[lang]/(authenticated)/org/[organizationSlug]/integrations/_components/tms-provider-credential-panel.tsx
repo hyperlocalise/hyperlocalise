@@ -13,14 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import {
-  CaretDownIcon,
-  TrashIcon,
-  KeyIcon,
-  FloppyDiskIcon,
-  EyeIcon,
-  EyeSlashIcon,
-} from "@phosphor-icons/react";
+import { CaretDownIcon, TrashIcon, KeyIcon, FloppyDiskIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { tmsProviderCredentialPanelMessages } from "./tms-provider-credential-panel.messages";
@@ -32,6 +25,7 @@ import {
 } from "@/lib/providers/contracts/external-tms-provider-credential";
 import { CROWDIN_OAUTH_SCOPE_GUIDE } from "@/lib/providers/adapters/crowdin/crowdin-oauth-scopes";
 import { PHRASE_OAUTH_SCOPE_GUIDE } from "@/lib/providers/adapters/phrase/phrase-oauth-scopes";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -86,8 +80,6 @@ function CrowdinOAuthSetupFields({
   oauthClientSecretFieldId,
   oauthClientSecret,
   onOauthClientSecretChange,
-  showSecret,
-  onToggleShowSecret,
   allowExistingCredentials,
 }: {
   providerKind: ExternalTmsProviderKind;
@@ -100,8 +92,6 @@ function CrowdinOAuthSetupFields({
   oauthClientSecretFieldId: string;
   oauthClientSecret: string;
   onOauthClientSecretChange: (value: string) => void;
-  showSecret: boolean;
-  onToggleShowSecret: () => void;
   allowExistingCredentials?: boolean;
 }) {
   const intl = useIntl();
@@ -121,7 +111,6 @@ function CrowdinOAuthSetupFields({
             aria-label={intl.formatMessage(
               tmsProviderCredentialPanelMessages.oauthCallbackUrlAriaLabel,
             )}
-            className="truncate text-sm cursor-default"
           />
           <InputGroupAddon align="inline-end">
             <CopyButton
@@ -197,36 +186,22 @@ function CrowdinOAuthSetupFields({
         <FieldLabel htmlFor={oauthClientSecretFieldId}>
           {intl.formatMessage(tmsProviderCredentialPanelMessages.oauthClientSecretLabel)}
         </FieldLabel>
-        <Box position="relative">
-          <KeyIcon className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            id={oauthClientSecretFieldId}
-            type={showSecret ? "text" : "password"}
-            autoComplete="off"
-            value={oauthClientSecret}
-            onChange={(event) => onOauthClientSecretChange(event.target.value)}
-            placeholder={intl.formatMessage(
-              allowExistingCredentials
-                ? tmsProviderCredentialPanelMessages.oauthClientSecretPlaceholderKeep
-                : tmsProviderCredentialPanelMessages.oauthClientSecretPlaceholderNew,
-              { providerName },
-            )}
-            className="ps-9 pe-9"
-          />
-          <Button
-            variant="quiet"
-            size="icon-xs"
-            onClick={onToggleShowSecret}
-            className="absolute inset-y-0 end-2 my-auto"
-            aria-label={intl.formatMessage(
-              showSecret
-                ? tmsProviderCredentialPanelMessages.hideSecretAriaLabel
-                : tmsProviderCredentialPanelMessages.showSecretAriaLabel,
-            )}
-          >
-            {showSecret ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
-          </Button>
-        </Box>
+        <PasswordInput
+          key={providerName}
+          id={oauthClientSecretFieldId}
+          autoComplete="off"
+          value={oauthClientSecret}
+          onChange={(event) => onOauthClientSecretChange(event.target.value)}
+          placeholder={intl.formatMessage(
+            allowExistingCredentials
+              ? tmsProviderCredentialPanelMessages.oauthClientSecretPlaceholderKeep
+              : tmsProviderCredentialPanelMessages.oauthClientSecretPlaceholderNew,
+            { providerName },
+          )}
+          icon={<KeyIcon aria-hidden />}
+          showLabel={intl.formatMessage(tmsProviderCredentialPanelMessages.showSecretAriaLabel)}
+          hideLabel={intl.formatMessage(tmsProviderCredentialPanelMessages.hideSecretAriaLabel)}
+        />
       </Field>
     </>
   );
@@ -252,8 +227,6 @@ type TmsProviderCredentialPanelProps = {
   onOauthClientSecretChange: (value: string) => void;
   baseUrl: string;
   onBaseUrlChange: (value: string) => void;
-  showSecret: boolean;
-  onToggleShowSecret: () => void;
   onDisconnect: () => void;
   onSave: () => void;
   isSaving: boolean;
@@ -285,8 +258,6 @@ export function TmsProviderCredentialPanel({
   onOauthClientSecretChange,
   baseUrl,
   onBaseUrlChange,
-  showSecret,
-  onToggleShowSecret,
   onDisconnect,
   onSave,
   isSaving,
@@ -513,8 +484,6 @@ export function TmsProviderCredentialPanel({
               oauthClientSecretFieldId={oauthClientSecretFieldId}
               oauthClientSecret={oauthClientSecret}
               onOauthClientSecretChange={onOauthClientSecretChange}
-              showSecret={showSecret}
-              onToggleShowSecret={onToggleShowSecret}
               allowExistingCredentials={isOAuthConnected}
             />
           </CollapsibleContent>
@@ -533,8 +502,6 @@ export function TmsProviderCredentialPanel({
           oauthClientSecretFieldId={oauthClientSecretFieldId}
           oauthClientSecret={oauthClientSecret}
           onOauthClientSecretChange={onOauthClientSecretChange}
-          showSecret={showSecret}
-          onToggleShowSecret={onToggleShowSecret}
         />
       ) : null}
 
@@ -543,33 +510,17 @@ export function TmsProviderCredentialPanel({
           <FieldLabel htmlFor={secretFieldId}>
             {intl.formatMessage(tmsProviderCredentialPanelMessages.apiTokenSecretLabel)}
           </FieldLabel>
-          <Box position="relative">
-            <KeyIcon className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              id={secretFieldId}
-              type={showSecret ? "text" : "password"}
-              autoComplete="off"
-              value={secret}
-              onChange={(event) => onSecretChange(event.target.value)}
-              placeholder={intl.formatMessage(
-                tmsProviderCredentialPanelMessages.apiTokenPlaceholder,
-              )}
-              className="ps-9 pe-9"
-            />
-            <Button
-              variant="quiet"
-              size="icon-xs"
-              onClick={onToggleShowSecret}
-              className="absolute inset-y-0 end-2 my-auto"
-              aria-label={intl.formatMessage(
-                showSecret
-                  ? tmsProviderCredentialPanelMessages.hideSecretAriaLabel
-                  : tmsProviderCredentialPanelMessages.showSecretAriaLabel,
-              )}
-            >
-              {showSecret ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
-            </Button>
-          </Box>
+          <PasswordInput
+            key={providerName}
+            id={secretFieldId}
+            autoComplete="off"
+            value={secret}
+            onChange={(event) => onSecretChange(event.target.value)}
+            placeholder={intl.formatMessage(tmsProviderCredentialPanelMessages.apiTokenPlaceholder)}
+            icon={<KeyIcon aria-hidden />}
+            showLabel={intl.formatMessage(tmsProviderCredentialPanelMessages.showSecretAriaLabel)}
+            hideLabel={intl.formatMessage(tmsProviderCredentialPanelMessages.hideSecretAriaLabel)}
+          />
         </Field>
       ) : null}
 

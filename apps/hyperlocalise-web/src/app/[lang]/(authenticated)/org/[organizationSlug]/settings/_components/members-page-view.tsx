@@ -837,7 +837,6 @@ export function MembersPageView({
                 value={inviteEmail}
                 onChange={(e) => onInviteEmailChange(e.target.value)}
                 placeholder={intl.formatMessage(membersPageContentMessages.emailPlaceholder)}
-                className="border-border bg-muted"
                 required
               />
             </Field>

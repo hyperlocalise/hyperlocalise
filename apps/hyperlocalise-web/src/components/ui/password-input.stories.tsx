@@ -13,6 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
+import { KeyIcon } from "@phosphor-icons/react";
 import { PasswordInput } from "./password-input";
 
 const meta = {
@@ -37,6 +38,7 @@ export const Overview: Story = {
         />
       ))}
       <PasswordInput {...args} aria-invalid aria-label="Expired key" defaultValue="expired-key" />
+      <PasswordInput {...args} icon={<KeyIcon aria-hidden />} aria-label="Key with an icon" />
       <PasswordInput {...args} disabled aria-label="Locked key" defaultValue="locked-key" />
     </div>
   ),

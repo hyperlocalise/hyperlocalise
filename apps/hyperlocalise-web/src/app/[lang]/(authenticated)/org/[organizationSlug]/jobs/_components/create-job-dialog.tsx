@@ -1299,7 +1299,7 @@ export function CreateJobDialog({
                 required={titleRequired}
                 autoFocus
                 maxLength={256}
-                className="h-auto rounded-none border-0 bg-transparent px-0 py-1 text-base font-medium shadow-none focus-visible:ring-0 md:text-lg"
+                variant="title"
               />
 
               <MarkdownEditor

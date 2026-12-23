@@ -186,10 +186,6 @@ export function IssueCustomColumnField({
       disabled={disabled}
       placeholder={emptyValue}
       variant={variant === "sidebar" ? "inline" : "default"}
-      className={cn(
-        variant === "sidebar" && "w-full px-2 text-start hover:bg-accent-muted",
-        variant === "main" ? "w-full" : "max-w-full",
-      )}
     />
   );
 }
