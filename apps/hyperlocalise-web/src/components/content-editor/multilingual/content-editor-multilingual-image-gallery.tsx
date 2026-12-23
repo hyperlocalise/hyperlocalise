@@ -48,14 +48,12 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 
 import type { ContentEditorMultilingualConfig } from "./content-editor-multilingual-table";
 import { ContentEditorImageEditActions } from "./image-edit/content-editor-image-edit-actions";
-import {
-  prepareImageEdit,
-  type ImageEditDrawing,
-} from "./image-edit/content-editor-image-edit-canvas";
+import { prepareImageEdit } from "./image-edit/content-editor-image-edit-canvas";
 import { ContentEditorImageEditOverlay } from "./image-edit/content-editor-image-edit-overlay";
 import { ContentEditorImageEditStore } from "./image-edit/content-editor-image-edit-store";
 import { imageEditMessages } from "./image-edit/content-editor-image-edit.messages";
 import { multilingualImageGalleryMessages as messages } from "./content-editor-multilingual-image-gallery.messages";
+import type { ImageEditDrawing } from "./store/content-editor-image-edit-drawing";
 import type { ContentEditorImageGenerationController } from "./store/content-editor-image-generation-controller";
 import type { ContentEditorImageGenerationStore } from "./store/content-editor-image-generation-store";
 import { multilingualMessages } from "./content-editor-multilingual.messages";

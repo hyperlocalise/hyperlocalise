@@ -26,11 +26,8 @@ import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import {
-  drawImageEditStrokes,
-  type ImageEditPin,
-  type ImageEditPoint,
-} from "./content-editor-image-edit-canvas";
+import type { ImageEditPin, ImageEditPoint } from "../store/content-editor-image-edit-drawing";
+import { drawImageEditStrokes } from "./content-editor-image-edit-canvas";
 import type { ContentEditorImageEditStore, ImageEditTool } from "./content-editor-image-edit-store";
 import { imageEditMessages as messages } from "./content-editor-image-edit.messages";
 

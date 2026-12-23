@@ -32,11 +32,11 @@ import { useImageGenerationReveal } from "@/components/ui/use-image-generation-r
 import { useImageNaturalSize } from "@/components/content-editor/shared/use-image-natural-size";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { ContentEditorImageEditActions } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-actions";
+import { prepareImageEdit } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-canvas";
 import {
   imageEditRequest,
-  prepareImageEdit,
   type ImageEditDrawing,
-} from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-canvas";
+} from "@/components/content-editor/multilingual/store/content-editor-image-edit-drawing";
 import { ContentEditorImageEditOverlay } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-overlay";
 import { ContentEditorImageEditStore } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit-store";
 import { imageEditMessages } from "@/components/content-editor/multilingual/image-edit/content-editor-image-edit.messages";

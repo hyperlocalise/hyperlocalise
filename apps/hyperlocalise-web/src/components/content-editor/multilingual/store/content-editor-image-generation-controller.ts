@@ -14,10 +14,7 @@ import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
 
-import {
-  imageEditRequest,
-  type ImageEditDrawing,
-} from "../image-edit/content-editor-image-edit-canvas";
+import { imageEditRequest, type ImageEditDrawing } from "./content-editor-image-edit-drawing";
 import type { ContentEditorImageGenerationStore } from "./content-editor-image-generation-store";
 
 /** Asks for a new image for one locale. */
