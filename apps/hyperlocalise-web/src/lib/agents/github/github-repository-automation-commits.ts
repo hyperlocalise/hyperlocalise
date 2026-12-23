@@ -114,6 +114,23 @@ export function buildCommitScopedDiffArgs(input: {
   return args;
 }
 
+/**
+ * Lists the files that a merge itself changed: those that differ from every parent, such as one
+ * with a resolved conflict. The rest came unchanged from a commit that was there before.
+ */
+export function buildMergeCommitPathsArgs(input: { commitSha: string; paths: string[] }): string[] {
+  return [
+    "diff-tree",
+    "-c",
+    "-r",
+    "--no-commit-id",
+    "--name-only",
+    input.commitSha,
+    "--",
+    ...input.paths,
+  ];
+}
+
 /** Lists what a commit changed. Every file of a commit without a parent counts as added. */
 export function buildCommitScopedNameStatusDiffArgs(input: {
   parentSha: string | null;

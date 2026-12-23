@@ -22,6 +22,7 @@ import {
   buildCommitRangeLogArgs,
   buildCommitScopedDiffArgs,
   buildCommitScopedPatchArgs,
+  buildMergeCommitPathsArgs,
   buildSuggestedFixesFromHlCheckReport,
   classifyHlCheckReport,
   EMPTY_TREE_SHA,
@@ -236,9 +237,13 @@ export async function runGithubRepositoryAutomationValidation(input: {
     }
 
     for (const commit of commits) {
+      // Git lists a merge commit's parents with spaces between them. The first is the branch it went into.
+      const parents = commit.parentSha?.split(" ") ?? [];
+      const parentSha = parents[0] ?? null;
+
       // What the oldest commit of a clone changed is unknown. Checking all its files would blame it
       // for older problems.
-      if (!commit.parentSha && !(await isFirstCommitInSandbox(sandboxId, commit.sha))) {
+      if (!parentSha && !(await isFirstCommitInSandbox(sandboxId, commit.sha))) {
         await upsertGithubRepositoryAutomationCommitResult({
           jobId: job.id,
           commitSha: commit.sha,
@@ -250,21 +255,29 @@ export async function runGithubRepositoryAutomationValidation(input: {
       }
 
       // Every file of a repository's first commit is new.
-      const diffFrom = commit.parentSha ?? EMPTY_TREE_SHA;
+      const diffFrom = parentSha ?? EMPTY_TREE_SHA;
       await checkoutCommitInSandbox(sandboxId, commit.sha);
 
+      const paths = [...i18nConfig.patterns.sourcePatterns, ...i18nConfig.patterns.targetPatterns];
       const nameOnlyDiff = await runGitDiffInSandbox(
         sandboxId,
-        buildCommitScopedDiffArgs({
-          parentSha: diffFrom,
-          commitSha: commit.sha,
-          paths: [...i18nConfig.patterns.sourcePatterns, ...i18nConfig.patterns.targetPatterns],
-        }),
+        parents.length > 1
+          ? buildMergeCommitPathsArgs({ commitSha: commit.sha, paths })
+          : buildCommitScopedDiffArgs({ parentSha: diffFrom, commitSha: commit.sha, paths }),
       );
 
-      const changedPaths = parseNameOnlyDiffPaths(
-        nameOnlyDiff.exitCode === 0 ? nameOnlyDiff.output : "",
-      );
+      if (nameOnlyDiff.exitCode !== 0) {
+        await upsertGithubRepositoryAutomationCommitResult({
+          jobId: job.id,
+          commitSha: commit.sha,
+          parentCommitSha: parentSha,
+          status: "error",
+          skipReason: "failed_to_build_commit_diff",
+        });
+        continue;
+      }
+
+      const changedPaths = parseNameOnlyDiffPaths(nameOnlyDiff.output);
       const skipDecision = shouldSkipCommitForPaths({
         changedPaths,
         patterns: i18nConfig.patterns,
@@ -274,7 +287,7 @@ export async function runGithubRepositoryAutomationValidation(input: {
         await upsertGithubRepositoryAutomationCommitResult({
           jobId: job.id,
           commitSha: commit.sha,
-          parentCommitSha: commit.parentSha,
+          parentCommitSha: parentSha,
           status: "skipped",
           skipReason: skipDecision.reason,
           changedPaths,
@@ -295,7 +308,7 @@ export async function runGithubRepositoryAutomationValidation(input: {
         await upsertGithubRepositoryAutomationCommitResult({
           jobId: job.id,
           commitSha: commit.sha,
-          parentCommitSha: commit.parentSha,
+          parentCommitSha: parentSha,
           status: "error",
           skipReason: "failed_to_build_commit_diff",
           changedPaths: skipDecision.paths,
@@ -321,7 +334,7 @@ export async function runGithubRepositoryAutomationValidation(input: {
         await upsertGithubRepositoryAutomationCommitResult({
           jobId: job.id,
           commitSha: commit.sha,
-          parentCommitSha: commit.parentSha,
+          parentCommitSha: parentSha,
           status: "error",
           skipReason: "hl_check_failed",
           changedPaths: skipDecision.paths,
@@ -336,7 +349,7 @@ export async function runGithubRepositoryAutomationValidation(input: {
           sandboxId,
           workflowRunId: input.workflowRunId,
           commitSha: commit.sha,
-          parentCommitSha: commit.parentSha,
+          parentCommitSha: parentSha,
           changedPaths: skipDecision.paths,
           diffExcerpt: truncateDiff(patchDiff.output),
         });
@@ -358,7 +371,7 @@ export async function runGithubRepositoryAutomationValidation(input: {
       await upsertGithubRepositoryAutomationCommitResult({
         jobId: job.id,
         commitSha: commit.sha,
-        parentCommitSha: commit.parentSha,
+        parentCommitSha: parentSha,
         status: hlStatus,
         changedPaths: skipDecision.paths,
         hlCheckReport,

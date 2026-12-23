@@ -22,6 +22,7 @@ import type { GithubRepositoryAutomationJobWithRepository } from "./github-repos
 
 const mocks = vi.hoisted(() => ({
   directory: "",
+  failDiff: false,
   results: [] as Record<string, unknown>[],
   check: vi.fn<(input: { diffPatch: string }) => Promise<unknown>>(),
 }));
@@ -63,6 +64,9 @@ vi.mock("@/lib/translation/sandbox", () => ({
   prepareSandbox: async () => undefined,
   runSandboxCommand: async (_: string, command: string, args: string[]) => {
     expect(command).toBe("git");
+    if (mocks.failDiff && args[0] === "diff") {
+      return { exitCode: 128, output: "" };
+    }
     return git(args).then(
       (output) => ({ exitCode: 0, output }),
       () => ({ exitCode: 128, output: "" }),
@@ -112,6 +116,7 @@ async function useNewDirectory() {
 
 beforeEach(async () => {
   mocks.results.length = 0;
+  mocks.failDiff = false;
   mocks.check.mockReset();
   mocks.check.mockResolvedValue({ findings: [] });
   await useNewDirectory();
@@ -178,5 +183,52 @@ describe("runGithubRepositoryAutomationValidation", () => {
       expect.objectContaining({ commitSha: newest, status: "passed" }),
     ]);
     expect(mocks.check).toHaveBeenCalledOnce();
+  });
+
+  it("checks what a merge changed itself, and not what it brought in", async () => {
+    const english = "locales/en.json";
+    const french = "locales/fr.json";
+    await commit({ [english]: "0\n", [french]: "0\n" });
+    await git(["checkout", "--quiet", "-b", "feature"]);
+    await commit({ [english]: "feature\n", [french]: "feature\n" });
+    await git(["checkout", "--quiet", "main"]);
+    const main = await commit({ [french]: "main\n" });
+    await git(["merge", "--no-commit", "feature"]).catch(() => undefined);
+    const conflict = await commit({ [french]: "resolved\n" });
+    await git(["checkout", "--quiet", "-b", "readme"]);
+    await commit({ [french]: "later\n" });
+    await git(["checkout", "--quiet", "main"]);
+    await git(["merge", "--quiet", "--no-ff", "--no-edit", "readme"]);
+    const clean = (await git(["rev-parse", "HEAD"])).trim();
+
+    await expect(validate()).resolves.toMatchObject({ status: "succeeded" });
+
+    const resultOf = (sha: string) => mocks.results.find(({ commitSha }) => commitSha === sha);
+    expect(resultOf(conflict)).toMatchObject({
+      parentCommitSha: main,
+      status: "passed",
+      changedPaths: [french],
+    });
+    const patches = mocks.check.mock.calls.map(([{ diffPatch }]) => diffPatch);
+    expect(patches.filter((patch) => patch.includes("+resolved"))).toEqual([
+      expect.stringMatching(/^-main$/m),
+    ]);
+    expect(resultOf(clean)).toMatchObject({
+      parentCommitSha: conflict,
+      status: "skipped",
+      skipReason: "no_configured_localisation_paths_changed",
+    });
+  });
+
+  it("reports an error when git cannot say what a commit changed", async () => {
+    await commit({ "locales/en.json": "{}\n" });
+    mocks.failDiff = true;
+
+    await validate();
+
+    expect(mocks.results).toEqual([
+      expect.objectContaining({ status: "error", skipReason: "failed_to_build_commit_diff" }),
+    ]);
+    expect(mocks.check).not.toHaveBeenCalled();
   });
 });
