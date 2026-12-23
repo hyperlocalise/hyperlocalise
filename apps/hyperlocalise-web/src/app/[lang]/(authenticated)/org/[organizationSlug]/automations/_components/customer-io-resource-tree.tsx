@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { useQuery } from "@tanstack/react-query";
 import {
   BellIcon,
@@ -41,6 +42,7 @@ import type {
 } from "@/lib/go-svc/go-svc-marketing-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
+import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
 
 export type CustomerIoTreeResourceKind = CustomerIoResourceKind;
 
@@ -55,31 +57,36 @@ const TREE_ICON_CLASS = "size-4 shrink-0";
 
 const GROUPS: Array<{
   kind: CustomerIoTreeResourceKind;
-  label: string;
+  label: MessageDescriptor;
+  loadError: MessageDescriptor;
   endpoint: CustomerIoResourceList;
   icon: typeof FolderIcon;
 }> = [
   {
     kind: "broadcast",
-    label: "Broadcasts",
+    label: connectorSettingsMessages.groupBroadcasts,
+    loadError: connectorSettingsMessages.broadcastsLoadError,
     endpoint: "broadcasts",
     icon: MegaphoneIcon,
   },
   {
     kind: "campaign",
-    label: "Campaigns",
+    label: connectorSettingsMessages.groupCampaigns,
+    loadError: connectorSettingsMessages.campaignsLoadError,
     endpoint: "campaigns",
     icon: RocketIcon,
   },
   {
     kind: "newsletter",
-    label: "Newsletters",
+    label: connectorSettingsMessages.groupNewsletters,
+    loadError: connectorSettingsMessages.newslettersLoadError,
     endpoint: "newsletters",
     icon: NewspaperIcon,
   },
   {
     kind: "transactional",
-    label: "Transactional",
+    label: connectorSettingsMessages.groupTransactional,
+    loadError: connectorSettingsMessages.transactionalLoadError,
     endpoint: "transactional",
     icon: ReceiptIcon,
   },
@@ -215,6 +222,7 @@ function CustomerIoTreeActions({
   disabled: boolean;
   onToggle: (actionId: string, visibleActionIds: string[]) => void;
 }) {
+  const intl = useIntl();
   const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
   const actionsQuery = useQuery({
     queryKey: ["customer-io-actions", organizationSlug, kind, resourceId],
@@ -233,7 +241,7 @@ function CustomerIoTreeActions({
     return (
       <div className="flex items-center gap-2 py-1 ps-12 text-sm text-muted-foreground">
         <Spinner className="size-4" />
-        Loading actions…
+        <FormattedMessage {...connectorSettingsMessages.loadingActions} />
       </div>
     );
   }
@@ -241,7 +249,7 @@ function CustomerIoTreeActions({
   if (actionsQuery.isError) {
     return (
       <TypographyP size="small" tone="subtle" className="py-1 ps-12">
-        Could not load message actions.
+        <FormattedMessage {...connectorSettingsMessages.actionsLoadError} />
       </TypographyP>
     );
   }
@@ -254,8 +262,7 @@ function CustomerIoTreeActions({
   if (sourceActions.length === 0) {
     return (
       <TypographyP size="small" tone="subtle" className="py-1 ps-12">
-        No localizable actions. Selecting this item will not import any file until a
-        default-language email, in-app, push, SMS, Slack, Twilio, or WhatsApp action exists.
+        <FormattedMessage {...connectorSettingsMessages.noActions} />
       </TypographyP>
     );
   }
@@ -283,21 +290,28 @@ function CustomerIoTreeActions({
                 sourceActions.map((item) => item.id),
               )
             }
-            aria-label={`Select ${action.name || action.id}`}
+            aria-label={intl.formatMessage(connectorSettingsMessages.selectItem, {
+              name: action.name || action.id,
+            })}
           />
           <ActionTypeIcon type={action.type} />
           <Text tagName="span" minWidth="0" lineClamp={1} size="small" tone="subtle">
             {action.name || action.id}
           </Text>
           <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
-            {action.type} · Default
+            <FormattedMessage
+              {...connectorSettingsMessages.defaultLanguageAction}
+              values={{ type: action.type }}
+            />
           </Text>
         </Box>
       ))}
       {hiddenTranslations > 0 ? (
         <TypographyP size="small" tone="subtle" className="py-1 ps-12">
-          {hiddenTranslations} translated {hiddenTranslations === 1 ? "variant" : "variants"}{" "}
-          hidden.
+          <FormattedMessage
+            {...connectorSettingsMessages.hiddenVariants}
+            values={{ count: hiddenTranslations }}
+          />
         </TypographyP>
       ) : null}
     </>
@@ -325,6 +339,7 @@ function CustomerIoTreeGroup({
   onToggle: (id: string) => void;
   onToggleAction: (resourceId: string, actionId: string, visibleActionIds: string[]) => void;
 }) {
+  const intl = useIntl();
   const [expandedGroups, setExpandedGroups] = useState(false);
   const [expandedResources, setExpandedResources] = useState<Set<string>>(new Set());
   const { client: goSvcClient, loading: goSvcLoading } = useGoSvcClient();
@@ -354,7 +369,12 @@ function CustomerIoTreeGroup({
           size="icon-xs"
           onClick={() => setExpandedGroups((open) => !open)}
           aria-expanded={expandedGroups}
-          aria-label={`${expandedGroups ? "Collapse" : "Expand"} ${group.label}`}
+          aria-label={intl.formatMessage(
+            expandedGroups
+              ? connectorSettingsMessages.collapseItem
+              : connectorSettingsMessages.expandItem,
+            { name: intl.formatMessage(group.label) },
+          )}
         >
           <CaretRightIcon
             className={cn("size-4 transition-transform", expandedGroups && "rotate-90")}
@@ -362,11 +382,15 @@ function CustomerIoTreeGroup({
         </Button>
         <GroupIcon className={TREE_ICON_CLASS} weight="fill" />
         <Text tagName="span" minWidth="0" lineClamp={1} size="small" weight="medium">
-          {group.label}
+          <FormattedMessage {...group.label} />
         </Text>
         {libraryQuery.data ? (
           <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
-            {selectedCount > 0 ? `${selectedCount} selected` : `${resources.length}`}
+            {selectedCount > 0
+              ? intl.formatMessage(connectorSettingsMessages.selectedCount, {
+                  count: selectedCount,
+                })
+              : intl.formatNumber(resources.length)}
           </Text>
         ) : null}
       </Box>
@@ -378,11 +402,11 @@ function CustomerIoTreeGroup({
             </Box>
           ) : libraryQuery.isError ? (
             <TypographyP size="small" tone="subtle" className="py-1 ps-8">
-              Could not load {group.label.toLowerCase()}.
+              <FormattedMessage {...group.loadError} />
             </TypographyP>
           ) : resources.length === 0 ? (
             <TypographyP size="small" tone="subtle" className="py-1 ps-8">
-              None yet.
+              <FormattedMessage {...connectorSettingsMessages.noneYet} />
             </TypographyP>
           ) : (
             resources.map((resource) => {
@@ -406,7 +430,12 @@ function CustomerIoTreeGroup({
                         })
                       }
                       aria-expanded={expanded}
-                      aria-label={`${expanded ? "Collapse" : "Expand"} ${resource.name}`}
+                      aria-label={intl.formatMessage(
+                        expanded
+                          ? connectorSettingsMessages.collapseItem
+                          : connectorSettingsMessages.expandItem,
+                        { name: resource.name },
+                      )}
                     >
                       <CaretRightIcon
                         className={cn("size-4 transition-transform", expanded && "rotate-90")}
@@ -416,7 +445,9 @@ function CustomerIoTreeGroup({
                       checked={checked}
                       disabled={disabled || !connected}
                       onCheckedChange={() => onToggle(resource.id)}
-                      aria-label={`Select ${resource.name}`}
+                      aria-label={intl.formatMessage(connectorSettingsMessages.selectItem, {
+                        name: resource.name,
+                      })}
                     />
                     <FolderIcon className={cn(TREE_ICON_CLASS, "text-muted-foreground")} />
                     <Text tagName="span" minWidth="0" lineClamp={1} size="small">

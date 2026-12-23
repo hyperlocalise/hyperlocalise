@@ -2615,6 +2615,7 @@ export function VisualWorkflowConfigPanel({
                       condition: value,
                     })
                   }
+                  // oxlint-disable-next-line hyperlocalise/no-hard-coded-text -- An expression, not a sentence.
                   placeholder="{{nodes.http.json.status}} === ready"
                 />
 
@@ -3177,7 +3178,7 @@ export function VisualWorkflowConfigPanel({
               {...connectedInputProps("changeReference")}
               invalid={invalidFields.has("changeReference")}
               onChange={(changeReference) => onChangeConfig({ ...config, changeReference })}
-              placeholder="Commit SHA or prepared change ID"
+              placeholder={intl.formatMessage(messages.commitOrChangePlaceholder)}
             />
             <TextField
               id="vw-create-pull-request-title"
@@ -3214,6 +3215,7 @@ export function VisualWorkflowConfigPanel({
               value={config.labels}
               {...connectedInputProps("labels")}
               onChange={(labels) => onChangeConfig({ ...config, labels })}
+              // oxlint-disable-next-line hyperlocalise/no-hard-coded-text -- Example GitHub labels.
               placeholder="localisation, automation"
             />
           </>
@@ -6427,15 +6429,21 @@ function ContractFieldList({
     <div className="grid gap-1.5">
       <Label>{label}</Label>
       {fields.length === 0 ? (
-        <p className="text-xs text-muted-foreground">None</p>
+        <p className="text-xs text-muted-foreground">
+          <FormattedMessage {...messages.contractNoFields} />
+        </p>
       ) : (
         <ul className="grid gap-1 rounded-md border border-border p-2 text-xs">
           {fields.map((field) => (
             <li key={field.id ?? field.name} className="flex items-center justify-between gap-2">
               <span className="truncate font-mono">{field.name}</span>
               <span className="text-muted-foreground">
-                {field.type}
-                {field.required === false ? " · optional" : " · required"}
+                <FormattedMessage
+                  {...(field.required === false
+                    ? messages.contractFieldOptional
+                    : messages.contractFieldRequired)}
+                  values={{ type: field.type }}
+                />
               </span>
             </li>
           ))}

@@ -1462,7 +1462,7 @@ function AddToolMenu({
               onClick={() => onChange({ ...form, intercomEnabled: true })}
             >
               <AutomationToolMenuIcon icon={siIntercom} />
-              Intercom Help Center
+              <FormattedMessage {...workspaceAutomationFormMessages.syncIntercomTitle} />
               {form.intercomEnabled ? (
                 <DropdownMenuHint>
                   <FormattedMessage {...workspaceAutomationFormMessages.addedShortcut} />
@@ -1478,7 +1478,7 @@ function AddToolMenu({
               onClick={() => onChange({ ...form, sanityEnabled: true })}
             >
               <AutomationToolMenuIcon icon={siSanity} />
-              Sanity documents
+              <FormattedMessage {...workspaceAutomationFormMessages.syncSanityTitle} />
               {form.sanityEnabled ? (
                 <DropdownMenuHint>
                   <FormattedMessage {...workspaceAutomationFormMessages.addedShortcut} />
@@ -1494,7 +1494,7 @@ function AddToolMenu({
               onClick={() => onChange({ ...form, webflowEnabled: true })}
             >
               <AutomationToolMenuIcon icon={siWebflow} />
-              Webflow CMS items
+              <FormattedMessage {...workspaceAutomationFormMessages.syncWebflowTitle} />
               {form.webflowEnabled ? (
                 <DropdownMenuHint>
                   <FormattedMessage {...workspaceAutomationFormMessages.addedShortcut} />
@@ -1510,7 +1510,7 @@ function AddToolMenu({
               onClick={() => onChange({ ...form, storyblokEnabled: true })}
             >
               <AutomationToolMenuIcon icon={siStoryblok} />
-              Storyblok stories
+              <FormattedMessage {...workspaceAutomationFormMessages.syncStoryblokTitle} />
               {form.storyblokEnabled ? (
                 <DropdownMenuHint>
                   <FormattedMessage {...workspaceAutomationFormMessages.addedShortcut} />
@@ -1542,7 +1542,7 @@ function AddToolMenu({
               }
             >
               <BrazeToolIcon />
-              Braze Email Templates
+              <FormattedMessage {...workspaceAutomationFormMessages.syncBrazeTitle} />
               {form.brazeEnabled ? (
                 <DropdownMenuHint>
                   <FormattedMessage {...workspaceAutomationFormMessages.addedShortcut} />
@@ -1552,7 +1552,9 @@ function AddToolMenu({
                   <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : form.brazeCampaignsEnabled ? (
-                <DropdownMenuHint>Use a separate automation</DropdownMenuHint>
+                <DropdownMenuHint>
+                  <FormattedMessage {...workspaceAutomationFormMessages.useSeparateAutomation} />
+                </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -1576,7 +1578,7 @@ function AddToolMenu({
               }
             >
               <BrazeToolIcon />
-              Braze Campaigns & Canvas
+              <FormattedMessage {...workspaceAutomationFormMessages.syncBrazeCampaignsTitle} />
               {form.brazeCampaignsEnabled ? (
                 <DropdownMenuHint>
                   <FormattedMessage {...workspaceAutomationFormMessages.addedShortcut} />
@@ -1586,7 +1588,9 @@ function AddToolMenu({
                   <FormattedMessage {...workspaceAutomationFormMessages.connectFirstShortcut} />
                 </DropdownMenuHint>
               ) : form.brazeEnabled ? (
-                <DropdownMenuHint>Use a separate automation</DropdownMenuHint>
+                <DropdownMenuHint>
+                  <FormattedMessage {...workspaceAutomationFormMessages.useSeparateAutomation} />
+                </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -1612,7 +1616,7 @@ function AddToolMenu({
               }
             >
               <CustomerIoToolIcon />
-              Customer.io Campaigns, Broadcasts, Newsletters & Transactional
+              <FormattedMessage {...workspaceAutomationFormMessages.syncCustomerIoTitle} />
               {form.customerIoEnabled ? (
                 <DropdownMenuHint>
                   <FormattedMessage {...workspaceAutomationFormMessages.addedShortcut} />
@@ -1625,7 +1629,9 @@ function AddToolMenu({
                 form.brazeCampaignsEnabled ||
                 form.iterableEnabled ||
                 form.loopsEnabled ? (
-                <DropdownMenuHint>Use a separate automation</DropdownMenuHint>
+                <DropdownMenuHint>
+                  <FormattedMessage {...workspaceAutomationFormMessages.useSeparateAutomation} />
+                </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -1651,7 +1657,7 @@ function AddToolMenu({
               }
             >
               <IterableToolIcon />
-              Iterable templates & snippets
+              <FormattedMessage {...workspaceAutomationFormMessages.syncIterableTitle} />
               {form.iterableEnabled ? (
                 <DropdownMenuHint>
                   <FormattedMessage {...workspaceAutomationFormMessages.addedShortcut} />
@@ -1664,7 +1670,9 @@ function AddToolMenu({
                 form.brazeCampaignsEnabled ||
                 form.customerIoEnabled ||
                 form.loopsEnabled ? (
-                <DropdownMenuHint>Use a separate automation</DropdownMenuHint>
+                <DropdownMenuHint>
+                  <FormattedMessage {...workspaceAutomationFormMessages.useSeparateAutomation} />
+                </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -1690,7 +1698,7 @@ function AddToolMenu({
               }
             >
               <LoopsToolIcon />
-              Loops Transactional, Campaigns & Workflows
+              <FormattedMessage {...workspaceAutomationFormMessages.syncLoopsTitle} />
               {form.loopsEnabled ? (
                 <DropdownMenuHint>
                   <FormattedMessage {...workspaceAutomationFormMessages.addedShortcut} />
@@ -1703,7 +1711,9 @@ function AddToolMenu({
                 form.brazeCampaignsEnabled ||
                 form.customerIoEnabled ||
                 form.iterableEnabled ? (
-                <DropdownMenuHint>Use a separate automation</DropdownMenuHint>
+                <DropdownMenuHint>
+                  <FormattedMessage {...workspaceAutomationFormMessages.useSeparateAutomation} />
+                </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -1729,7 +1739,7 @@ function AddToolMenu({
               }
             >
               <HubspotToolIcon />
-              HubSpot emails, forms, pages, and blog posts
+              <FormattedMessage {...workspaceAutomationFormMessages.syncHubspotTitle} />
               {form.hubspotEnabled ? (
                 <DropdownMenuHint>
                   <FormattedMessage {...workspaceAutomationFormMessages.addedShortcut} />
@@ -1743,7 +1753,9 @@ function AddToolMenu({
                 form.customerIoEnabled ||
                 form.loopsEnabled ||
                 form.mailchimpEnabled ? (
-                <DropdownMenuHint>Use a separate automation</DropdownMenuHint>
+                <DropdownMenuHint>
+                  <FormattedMessage {...workspaceAutomationFormMessages.useSeparateAutomation} />
+                </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -1771,7 +1783,7 @@ function AddToolMenu({
               }
             >
               <MailchimpToolIcon />
-              Mailchimp campaigns and templates
+              <FormattedMessage {...workspaceAutomationFormMessages.syncMailchimpTitle} />
               {form.mailchimpEnabled ? (
                 <DropdownMenuHint>
                   <FormattedMessage {...workspaceAutomationFormMessages.addedShortcut} />
@@ -1786,7 +1798,9 @@ function AddToolMenu({
                 form.customerIoEnabled ||
                 form.iterableEnabled ||
                 form.loopsEnabled ? (
-                <DropdownMenuHint>Use a separate automation</DropdownMenuHint>
+                <DropdownMenuHint>
+                  <FormattedMessage {...workspaceAutomationFormMessages.useSeparateAutomation} />
+                </DropdownMenuHint>
               ) : null}
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -3241,7 +3255,9 @@ function ToolsSettings({
             tone="external"
             title={
               <>
-                <span>Intercom Help Center</span>
+                <span>
+                  <FormattedMessage {...workspaceAutomationFormMessages.syncIntercomTitle} />
+                </span>
                 {!intercomConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3249,12 +3265,14 @@ function ToolsSettings({
                 ) : null}
               </>
             }
-            description="Import articles on a schedule, translate in Jobs, then push approved translations when you are ready."
+            description={intl.formatMessage(
+              workspaceAutomationFormMessages.syncIntercomDescription,
+            )}
             action={
               <DeleteToolButton
                 disabled={disabled}
                 requiredBySkills={skillTools.get("import_intercom_articles")}
-                label="Remove Intercom"
+                label={intl.formatMessage(workspaceAutomationFormMessages.removeSyncIntercom)}
                 onClick={() => onChange({ ...form, intercomEnabled: false })}
               />
             }
@@ -3278,7 +3296,9 @@ function ToolsSettings({
             tone="external"
             title={
               <>
-                <span>Google Drive files</span>
+                <span>
+                  <FormattedMessage {...workspaceAutomationFormMessages.syncGoogleDriveTitle} />
+                </span>
                 {!googleDriveConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3286,12 +3306,14 @@ function ToolsSettings({
                 ) : null}
               </>
             }
-            description="Import selected Drive folders and files into the project, translate in the Content editor, then push locale copies back to Drive."
+            description={intl.formatMessage(
+              workspaceAutomationFormMessages.syncGoogleDriveDescription,
+            )}
             action={
               <DeleteToolButton
                 disabled={disabled}
                 requiredBySkills={skillTools.get("import_google_drive_files")}
-                label="Remove Google Drive"
+                label={intl.formatMessage(workspaceAutomationFormMessages.removeSyncGoogleDrive)}
                 onClick={() => onChange({ ...form, googleDriveEnabled: false })}
               />
             }
@@ -3312,7 +3334,9 @@ function ToolsSettings({
             tone="external"
             title={
               <>
-                <span>Sanity documents</span>
+                <span>
+                  <FormattedMessage {...workspaceAutomationFormMessages.syncSanityTitle} />
+                </span>
                 {!sanityConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3320,12 +3344,12 @@ function ToolsSettings({
                 ) : null}
               </>
             }
-            description="Import documents on a schedule, translate in Jobs, then push approved translations when you are ready."
+            description={intl.formatMessage(workspaceAutomationFormMessages.syncSanityDescription)}
             action={
               <DeleteToolButton
                 disabled={disabled}
                 requiredBySkills={skillTools.get("import_sanity_documents")}
-                label="Remove Sanity"
+                label={intl.formatMessage(workspaceAutomationFormMessages.removeSyncSanity)}
                 onClick={() => onChange({ ...form, sanityEnabled: false })}
               />
             }
@@ -3349,7 +3373,9 @@ function ToolsSettings({
             tone="external"
             title={
               <>
-                <span>Webflow CMS items</span>
+                <span>
+                  <FormattedMessage {...workspaceAutomationFormMessages.syncWebflowTitle} />
+                </span>
                 {!webflowConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3357,12 +3383,12 @@ function ToolsSettings({
                 ) : null}
               </>
             }
-            description="Import collection items on a schedule, translate in Jobs, then push approved translations when you are ready."
+            description={intl.formatMessage(workspaceAutomationFormMessages.syncWebflowDescription)}
             action={
               <DeleteToolButton
                 disabled={disabled}
                 requiredBySkills={skillTools.get("import_webflow_items")}
-                label="Remove Webflow"
+                label={intl.formatMessage(workspaceAutomationFormMessages.removeSyncWebflow)}
                 onClick={() => onChange({ ...form, webflowEnabled: false })}
               />
             }
@@ -3387,7 +3413,9 @@ function ToolsSettings({
             tone="external"
             title={
               <>
-                <span>Storyblok stories</span>
+                <span>
+                  <FormattedMessage {...workspaceAutomationFormMessages.syncStoryblokTitle} />
+                </span>
                 {!storyblokConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3395,12 +3423,14 @@ function ToolsSettings({
                 ) : null}
               </>
             }
-            description="Import stories on a schedule, translate in Jobs, then push approved translations when you are ready."
+            description={intl.formatMessage(
+              workspaceAutomationFormMessages.syncStoryblokDescription,
+            )}
             action={
               <DeleteToolButton
                 disabled={disabled}
                 requiredBySkills={skillTools.get("import_storyblok_stories")}
-                label="Remove Storyblok"
+                label={intl.formatMessage(workspaceAutomationFormMessages.removeSyncStoryblok)}
                 onClick={() => onChange({ ...form, storyblokEnabled: false })}
               />
             }
@@ -3423,7 +3453,9 @@ function ToolsSettings({
             icon={<BrazeToolIcon />}
             title={
               <>
-                <span>Braze Email Templates</span>
+                <span>
+                  <FormattedMessage {...workspaceAutomationFormMessages.syncBrazeTitle} />
+                </span>
                 {!brazeConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3431,12 +3463,12 @@ function ToolsSettings({
                 ) : null}
               </>
             }
-            description="Import templates on a schedule, translate in Jobs, then push approved locales as library copies."
+            description={intl.formatMessage(workspaceAutomationFormMessages.syncBrazeDescription)}
             action={
               <DeleteToolButton
                 disabled={disabled}
                 requiredBySkills={skillTools.get("import_braze_templates")}
-                label="Remove Braze"
+                label={intl.formatMessage(workspaceAutomationFormMessages.removeSyncBraze)}
                 onClick={() => onChange({ ...form, brazeEnabled: false })}
               />
             }
@@ -3459,7 +3491,9 @@ function ToolsSettings({
             icon={<BrazeToolIcon />}
             title={
               <>
-                <span>Braze Campaigns & Canvas</span>
+                <span>
+                  <FormattedMessage {...workspaceAutomationFormMessages.syncBrazeCampaignsTitle} />
+                </span>
                 {!brazeConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3467,12 +3501,14 @@ function ToolsSettings({
                 ) : null}
               </>
             }
-            description="Import tagged draft campaigns and Canvas as JSON, translate in Jobs, then push approved locales through the Translation API."
+            description={intl.formatMessage(
+              workspaceAutomationFormMessages.syncBrazeCampaignsDescription,
+            )}
             action={
               <DeleteToolButton
                 disabled={disabled}
                 requiredBySkills={skillTools.get("import_braze_campaigns")}
-                label="Remove Braze"
+                label={intl.formatMessage(workspaceAutomationFormMessages.removeSyncBraze)}
                 onClick={() => onChange({ ...form, brazeCampaignsEnabled: false })}
               />
             }
@@ -3495,7 +3531,9 @@ function ToolsSettings({
             icon={<CustomerIoToolIcon />}
             title={
               <>
-                <span>Customer.io Campaigns, Broadcasts, Newsletters & Transactional</span>
+                <span>
+                  <FormattedMessage {...workspaceAutomationFormMessages.syncCustomerIoTitle} />
+                </span>
                 {!customerIoConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3503,12 +3541,14 @@ function ToolsSettings({
                 ) : null}
               </>
             }
-            description="Import campaigns, broadcasts, newsletters, and transactional messages as JSON, translate in Jobs, then push approved locales back to Customer.io."
+            description={intl.formatMessage(
+              workspaceAutomationFormMessages.syncCustomerIoDescription,
+            )}
             action={
               <DeleteToolButton
                 disabled={disabled}
                 requiredBySkills={skillTools.get("import_customer_io_campaigns")}
-                label="Remove Customer.io"
+                label={intl.formatMessage(workspaceAutomationFormMessages.removeSyncCustomerIo)}
                 onClick={() => onChange({ ...form, customerIoEnabled: false })}
               />
             }
@@ -3528,7 +3568,9 @@ function ToolsSettings({
             icon={<IterableToolIcon />}
             title={
               <>
-                <span>Iterable templates & snippets</span>
+                <span>
+                  <FormattedMessage {...workspaceAutomationFormMessages.syncIterableTitle} />
+                </span>
                 {!iterableConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3536,12 +3578,14 @@ function ToolsSettings({
                 ) : null}
               </>
             }
-            description="Import Iterable templates and snippets on a schedule, translate in Jobs, then push approved locales back to Iterable."
+            description={intl.formatMessage(
+              workspaceAutomationFormMessages.syncIterableDescription,
+            )}
             action={
               <DeleteToolButton
                 disabled={disabled}
                 requiredBySkills={skillTools.get("import_iterable_templates")}
-                label="Remove Iterable"
+                label={intl.formatMessage(workspaceAutomationFormMessages.removeSyncIterable)}
                 onClick={() => onChange({ ...form, iterableEnabled: false })}
               />
             }
@@ -3564,7 +3608,9 @@ function ToolsSettings({
             icon={<LoopsToolIcon />}
             title={
               <>
-                <span>Loops Transactional, Campaigns & Workflows</span>
+                <span>
+                  <FormattedMessage {...workspaceAutomationFormMessages.syncLoopsTitle} />
+                </span>
                 {!loopsConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3572,12 +3618,12 @@ function ToolsSettings({
                 ) : null}
               </>
             }
-            description="Import Loops emails as HTML, translate in Jobs, then push approved locales as separate unpublished Loops copies."
+            description={intl.formatMessage(workspaceAutomationFormMessages.syncLoopsDescription)}
             action={
               <DeleteToolButton
                 disabled={disabled}
                 requiredBySkills={skillTools.get("import_loops_emails")}
-                label="Remove Loops"
+                label={intl.formatMessage(workspaceAutomationFormMessages.removeSyncLoops)}
                 onClick={() => onChange({ ...form, loopsEnabled: false })}
               />
             }
@@ -3591,7 +3637,9 @@ function ToolsSettings({
             icon={<HubspotToolIcon />}
             title={
               <>
-                <span>HubSpot emails, forms, pages, and blog posts</span>
+                <span>
+                  <FormattedMessage {...workspaceAutomationFormMessages.syncHubspotTitle} />
+                </span>
                 {!hubspotConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3599,12 +3647,12 @@ function ToolsSettings({
                 ) : null}
               </>
             }
-            description="Import HubSpot marketing emails, forms, blog posts, landing pages, and website pages, translate in Jobs, then push approved locales as unpublished copies."
+            description={intl.formatMessage(workspaceAutomationFormMessages.syncHubspotDescription)}
             action={
               <DeleteToolButton
                 disabled={disabled}
                 requiredBySkills={skillTools.get("import_hubspot_content")}
-                label="Remove HubSpot"
+                label={intl.formatMessage(workspaceAutomationFormMessages.removeSyncHubSpot)}
                 onClick={() => onChange({ ...form, hubspotEnabled: false })}
               />
             }
@@ -3626,7 +3674,9 @@ function ToolsSettings({
             tone="external"
             title={
               <>
-                <span>Mailchimp campaigns and templates</span>
+                <span>
+                  <FormattedMessage {...workspaceAutomationFormMessages.syncMailchimpTitle} />
+                </span>
                 {!mailchimpConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3634,12 +3684,14 @@ function ToolsSettings({
                 ) : null}
               </>
             }
-            description="Import Mailchimp campaigns and user templates, translate in Jobs, then push approved locales as draft copies."
+            description={intl.formatMessage(
+              workspaceAutomationFormMessages.syncMailchimpDescription,
+            )}
             action={
               <DeleteToolButton
                 disabled={disabled}
                 requiredBySkills={skillTools.get("import_mailchimp_content")}
-                label="Remove Mailchimp"
+                label={intl.formatMessage(workspaceAutomationFormMessages.removeSyncMailchimp)}
                 onClick={() => onChange({ ...form, mailchimpEnabled: false })}
               />
             }

@@ -14,7 +14,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -44,17 +44,24 @@ import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automa
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import type { IntercomHelpCenterSummary } from "@/lib/intercom/articles-api";
-import { intercomRestEndpointLabel, isIntercomRestEndpoint } from "@/lib/intercom/constants";
+import { isIntercomRestEndpoint, type IntercomRestEndpoint } from "@/lib/intercom/constants";
 import type { IntercomExistingTranslationPolicy } from "@/lib/intercom/intercom-existing-translation-policy";
 import { resolveIntercomLocaleKey } from "@/lib/intercom/intercom-locale";
+import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
+
+const INTERCOM_REGION_MESSAGES: Record<IntercomRestEndpoint, MessageDescriptor> = {
+  us: connectorSettingsMessages.regionUs,
+  eu: connectorSettingsMessages.regionEurope,
+  au: connectorSettingsMessages.regionAustralia,
+};
 
 const INTERCOM_EXISTING_TRANSLATION_POLICY_LABELS: Record<
   IntercomExistingTranslationPolicy,
-  string
+  MessageDescriptor
 > = {
-  seed_empty: "Only empty locales",
-  refresh_imported: "Refresh imported locales",
-  overwrite_all: "Overwrite all locales",
+  seed_empty: connectorSettingsMessages.policySeedEmpty,
+  refresh_imported: connectorSettingsMessages.policyRefreshImported,
+  overwrite_all: connectorSettingsMessages.policyOverwriteAll,
 };
 
 function uniqueLocales(values: Array<string | null | undefined>): string[] {
@@ -288,20 +295,25 @@ export function WorkspaceAutomationIntercomSettings({
     <div className="space-y-4 rounded-lg border border-border p-4">
       {connectedRestEndpoint ? (
         <Text size="xsmall" tone="subtle">
-          Connected region: {intercomRestEndpointLabel(connectedRestEndpoint)}
+          <FormattedMessage
+            {...connectorSettingsMessages.connectedRegion}
+            values={{ region: intl.formatMessage(INTERCOM_REGION_MESSAGES[connectedRestEndpoint]) }}
+          />
         </Text>
       ) : null}
 
       <Rows spacing="1u">
-        <Label htmlFor="intercom-help-center">Help Center</Label>
+        <Label htmlFor="intercom-help-center">
+          <FormattedMessage {...connectorSettingsMessages.helpCenter} />
+        </Label>
         {canLoad && helpCentersQuery.isPending ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
-            Loading help centers…
+            <FormattedMessage {...connectorSettingsMessages.loadingHelpCenters} />
           </div>
         ) : helpCentersQuery.isError ? (
           <Text size="small" tone="critical">
-            Failed to load Intercom help centers.
+            <FormattedMessage {...connectorSettingsMessages.helpCentersLoadError} />
           </Text>
         ) : (
           <Select
@@ -323,7 +335,9 @@ export function WorkspaceAutomationIntercomSettings({
               width="full"
               aria-invalid={Boolean(errors.intercomHelpCenterId)}
             >
-              <SelectValue placeholder="Select a help center">
+              <SelectValue
+                placeholder={intl.formatMessage(connectorSettingsMessages.selectHelpCenter)}
+              >
                 {selectedHelpCenter?.displayName ?? form.intercomHelpCenterId}
               </SelectValue>
             </SelectTrigger>
@@ -348,7 +362,9 @@ export function WorkspaceAutomationIntercomSettings({
       </Rows>
 
       <Rows spacing="1u">
-        <Label htmlFor="intercom-source-locale">Intercom source locale</Label>
+        <Label htmlFor="intercom-source-locale">
+          <FormattedMessage {...connectorSettingsMessages.intercomSourceLocale} />
+        </Label>
         <Select
           value={form.intercomSourceLocale || undefined}
           onValueChange={(locale) => {
@@ -364,10 +380,12 @@ export function WorkspaceAutomationIntercomSettings({
             width="full"
             aria-invalid={Boolean(errors.intercomSourceLocale)}
           >
-            <SelectValue placeholder="Select a source locale">
+            <SelectValue
+              placeholder={intl.formatMessage(connectorSettingsMessages.selectSourceLocale)}
+            >
               {form.intercomSourceLocale
                 ? formatLocaleOptionLabel(intl, form.intercomSourceLocale)
-                : "Select a source locale"}
+                : intl.formatMessage(connectorSettingsMessages.selectSourceLocale)}
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -384,20 +402,22 @@ export function WorkspaceAutomationIntercomSettings({
           </p>
         ) : (
           <Text size="xsmall" tone="subtle">
-            The Help Center language for original article copy. It must be the same language as the
-            project source, for example English (United States) maps to English (en).
+            <FormattedMessage {...connectorSettingsMessages.intercomSourceLocaleHint} />
           </Text>
         )}
         {localeMappingRows.length > 0 ? (
           <ul className="space-y-1 text-xs text-muted-foreground">
             {localeMappingRows.map((row) => (
               <li key={`${row.role}-${row.projectLocale}`}>
-                {formatLocaleOptionLabel(intl, row.projectLocale)}
-                {row.role === "source" ? " (source)" : ""}
+                {row.role === "source"
+                  ? intl.formatMessage(connectorSettingsMessages.sourceLanguage, {
+                      language: formatLocaleOptionLabel(intl, row.projectLocale),
+                    })
+                  : formatLocaleOptionLabel(intl, row.projectLocale)}
                 {" → "}
                 {row.intercomLocale
                   ? formatLocaleOptionLabel(intl, row.intercomLocale)
-                  : "Unmapped, skipped"}
+                  : intl.formatMessage(connectorSettingsMessages.unmappedSkipped)}
               </li>
             ))}
           </ul>
@@ -405,19 +425,21 @@ export function WorkspaceAutomationIntercomSettings({
       </Rows>
 
       <div className="space-y-2">
-        <Label htmlFor="intercom-collections">Collections (optional)</Label>
+        <Label htmlFor="intercom-collections">
+          <FormattedMessage {...connectorSettingsMessages.intercomCollections} />
+        </Label>
         {!form.intercomHelpCenterId ? (
           <Text size="small" tone="subtle">
-            Select a help center first.
+            <FormattedMessage {...connectorSettingsMessages.selectHelpCenterFirst} />
           </Text>
         ) : canLoadCollections && collectionsQuery.isPending ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
-            Loading collections…
+            <FormattedMessage {...connectorSettingsMessages.loadingCollections} />
           </div>
         ) : collectionsQuery.isError ? (
           <Text size="small" tone="critical">
-            Failed to load Intercom collections.
+            <FormattedMessage {...connectorSettingsMessages.intercomCollectionsLoadError} />
           </Text>
         ) : (
           <Popover open={collectionPickerOpen} onOpenChange={setCollectionPickerOpen}>
@@ -437,13 +459,18 @@ export function WorkspaceAutomationIntercomSettings({
               <Text tagName="span" lineClamp={1} alignment="start" size="inherit">
                 {selectedCollectionNames.length > 0
                   ? selectedCollectionNames.join(", ")
-                  : "All collections"}
+                  : intl.formatMessage(connectorSettingsMessages.allCollections)}
               </Text>
             </PopoverTrigger>
             <PopoverContent align="start" width="anchor" padding="0">
               <Command>
-                <CommandInput placeholder="Search collections" />
-                <CommandList aria-label="Collections" aria-multiselectable={true}>
+                <CommandInput
+                  placeholder={intl.formatMessage(connectorSettingsMessages.searchCollections)}
+                />
+                <CommandList
+                  aria-label={intl.formatMessage(connectorSettingsMessages.webflowCollections)}
+                  aria-multiselectable={true}
+                >
                   <CommandGroup>
                     <CommandItems
                       items={collections}
@@ -470,13 +497,15 @@ export function WorkspaceAutomationIntercomSettings({
                     </CommandItems>
                   </CommandGroup>
                 </CommandList>
-                <CommandEmpty>No collections found.</CommandEmpty>
+                <CommandEmpty>
+                  <FormattedMessage {...connectorSettingsMessages.noCollectionsFound} />
+                </CommandEmpty>
               </Command>
             </PopoverContent>
           </Popover>
         )}
         <Text size="xsmall" tone="subtle">
-          Leave empty to import every collection in the Help Center.
+          <FormattedMessage {...connectorSettingsMessages.intercomCollectionsHint} />
         </Text>
       </div>
 
@@ -487,11 +516,13 @@ export function WorkspaceAutomationIntercomSettings({
             onChange({ ...form, intercomIncludeDrafts: checked === true })
           }
         />
-        Include draft articles on import
+        <FormattedMessage {...connectorSettingsMessages.includeDraftArticles} />
       </label>
 
       <Rows spacing="1u">
-        <Label htmlFor="intercom-existing-translation-policy">Existing Intercom translations</Label>
+        <Label htmlFor="intercom-existing-translation-policy">
+          <FormattedMessage {...connectorSettingsMessages.existingIntercomTranslations} />
+        </Label>
         <Select
           value={form.intercomExistingTranslationPolicy}
           onValueChange={(policy) => {
@@ -507,24 +538,25 @@ export function WorkspaceAutomationIntercomSettings({
         >
           <SelectTrigger id="intercom-existing-translation-policy" width="full">
             <SelectValue>
-              {INTERCOM_EXISTING_TRANSLATION_POLICY_LABELS[form.intercomExistingTranslationPolicy]}
+              {intl.formatMessage(
+                INTERCOM_EXISTING_TRANSLATION_POLICY_LABELS[form.intercomExistingTranslationPolicy],
+              )}
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {(
               Object.entries(INTERCOM_EXISTING_TRANSLATION_POLICY_LABELS) as Array<
-                [IntercomExistingTranslationPolicy, string]
+                [IntercomExistingTranslationPolicy, MessageDescriptor]
               >
             ).map(([policy, label]) => (
-              <SelectItem key={policy} value={policy} label={label}>
-                {label}
+              <SelectItem key={policy} value={policy} label={intl.formatMessage(label)}>
+                {intl.formatMessage(label)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <Text size="xsmall" tone="subtle">
-          When an Intercom article already has a translation, import it into the project. The
-          default never overwrites work already in Hyperlocalise.
+          <FormattedMessage {...connectorSettingsMessages.existingIntercomTranslationsHint} />
         </Text>
       </Rows>
 
@@ -535,7 +567,7 @@ export function WorkspaceAutomationIntercomSettings({
             onChange({ ...form, intercomOverwriteIntercomDrafts: checked === true })
           }
         />
-        Overwrite Intercom drafts when remote target is newer
+        <FormattedMessage {...connectorSettingsMessages.overwriteIntercomDrafts} />
       </label>
     </div>
   );

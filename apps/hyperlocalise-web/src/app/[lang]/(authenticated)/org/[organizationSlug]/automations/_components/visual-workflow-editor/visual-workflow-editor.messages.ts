@@ -4251,4 +4251,80 @@ export const visualWorkflowEditorMessages = defineMessages({
     description:
       "Accessible name of the small map of the whole workflow in the corner of a large canvas",
   },
+  commitOrChangePlaceholder: {
+    defaultMessage: "Commit SHA or prepared change ID",
+    id: "Cvv3s1tAjU",
+    description: "Placeholder of the field for a commit or a prepared change",
+  },
+  contractNoFields: {
+    defaultMessage: "None",
+    id: "uddyG7sUNw",
+    description: "Shown when a workflow has no input or output fields",
+  },
+  executionInput: {
+    defaultMessage: "Execution input",
+    id: "5AUtIWhIQ7",
+    description: "Screen reader name of the point where a workflow step is started from",
+  },
+  runModeLive: {
+    defaultMessage: "live",
+    id: "2El07LhKHm",
+    description: "Run mode of a workflow run that did real work, not a test",
+  },
+  addStepDialog: {
+    defaultMessage: "Add a step",
+    id: "loMmEQfzgz",
+    description: "Screen reader name of the popup that picks the next step of a workflow",
+  },
+  dataInput: {
+    defaultMessage: "Data input: {name}, {type}",
+    id: "K3LUBWZH0E",
+    description: "Screen reader name of a data input of a workflow step",
+  },
+  dataInputOptional: {
+    defaultMessage: "Data input: {name}, {type}, optional",
+    id: "xOWt+brR1O",
+    description: "Screen reader name of an optional data input of a workflow step",
+  },
+  dataOutput: {
+    defaultMessage: "Data output: {name}, {type}",
+    id: "6G5y2uQC7I",
+    description: "Screen reader name of a data output of a workflow step",
+  },
+  dataOutputOptional: {
+    defaultMessage: "Data output: {name}, {type}, optional",
+    id: "HFJEYQo3UJ",
+    description: "Screen reader name of an optional data output of a workflow step",
+  },
+  optionalType: {
+    defaultMessage: "{type} (optional)",
+    id: "zSS1ZXjmSU",
+    description: "Type of an optional input or output of a workflow step, in its tooltip",
+  },
+  mergeInput: {
+    defaultMessage: "Merge input: {name}",
+    id: "d+bONYYZMb",
+    description: "Screen reader name of an input of a workflow step that joins branches",
+  },
+  literalSegment: {
+    defaultMessage: "Literal {number}",
+    id: "8Yvg0g5L6b",
+    description: "Name of a piece of fixed text in the step that joins text",
+  },
+  templatePlaceholder: {
+    defaultMessage: "Hello, {token}!",
+    id: "LUr39bmJIO",
+    description:
+      "Example in the text template field. {token} is a placeholder such as name in double braces.",
+  },
+  contractFieldOptional: {
+    defaultMessage: "{type} · optional",
+    id: "p2k1al6Y/F",
+    description: "Type of a workflow field that can be left empty",
+  },
+  contractFieldRequired: {
+    defaultMessage: "{type} · required",
+    id: "vQPeCl00ud",
+    description: "Type of a workflow field that must be filled in",
+  },
 });
