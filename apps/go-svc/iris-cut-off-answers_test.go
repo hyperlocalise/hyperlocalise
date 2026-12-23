@@ -9,9 +9,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// A model that fails after it started answering still sends a 200 with the text it had so far.
+// A model that fails or runs out of tokens partway still sends a 200 with the text it had so far.
 func TestIrisListenFallsBackWhenTheAnswerIsCutOff(t *testing.T) {
-	for _, reason := range []string{"error", "content_filter"} {
+	for _, reason := range []string{"error", "content_filter", "length"} {
 		t.Run(reason, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				var payload struct {

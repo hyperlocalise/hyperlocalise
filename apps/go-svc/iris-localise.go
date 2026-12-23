@@ -824,7 +824,7 @@ func (p *irisGatewayProvider) Complete(ctx context.Context, req irisChatRequest)
 		return reply, fmt.Errorf("gateway chat returned no reply")
 	}
 	// The model stopped partway, and the text it had so far comes with a 200.
-	if reason := parsed.Choices[0].FinishReason; reason == "error" || reason == "content_filter" {
+	if reason := parsed.Choices[0].FinishReason; reason == "error" || reason == "content_filter" || reason == "length" {
 		return reply, fmt.Errorf("gateway chat reply is not complete (finish_reason=%s)", reason)
 	}
 	reply.Text = irisChatContentText(parsed.Choices[0].Message.Content)
