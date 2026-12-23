@@ -14,13 +14,9 @@
  */
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 
-import type { DomainResearchNavId } from "@/lib/domains/research-prototype";
-
-import { DomainResearchShellStore } from "./domain-research-shell-store";
 import { DomainsPageStore } from "./domains-page-store";
 
 const DomainsPageStoreContext = createContext<DomainsPageStore | null>(null);
-const DomainResearchShellStoreContext = createContext<DomainResearchShellStore | null>(null);
 
 export function DomainsPageStoreProvider({
   organizationSlug,
@@ -35,34 +31,6 @@ export function DomainsPageStoreProvider({
   );
 }
 
-export function DomainResearchShellStoreProvider({
-  organizationSlug,
-  linkedDomainId,
-  surface,
-  children,
-}: {
-  organizationSlug: string;
-  linkedDomainId: string;
-  surface: DomainResearchNavId;
-  children: ReactNode;
-}) {
-  const store = useMemo(
-    () =>
-      new DomainResearchShellStore({
-        organizationSlug,
-        linkedDomainId,
-        surface,
-      }),
-    [linkedDomainId, organizationSlug, surface],
-  );
-
-  return (
-    <DomainResearchShellStoreContext.Provider value={store}>
-      {children}
-    </DomainResearchShellStoreContext.Provider>
-  );
-}
-
 export function useOptionalDomainsPageStore() {
   return useContext(DomainsPageStoreContext);
 }
@@ -71,16 +39,6 @@ export function useDomainsPageStore() {
   const store = useContext(DomainsPageStoreContext);
   if (!store) {
     throw new Error("useDomainsPageStore must be used within DomainsPageStoreProvider");
-  }
-  return store;
-}
-
-export function useDomainResearchShellStore() {
-  const store = useContext(DomainResearchShellStoreContext);
-  if (!store) {
-    throw new Error(
-      "useDomainResearchShellStore must be used within DomainResearchShellStoreProvider",
-    );
   }
   return store;
 }
