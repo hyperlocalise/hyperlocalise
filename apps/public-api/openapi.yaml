@@ -3082,7 +3082,8 @@ paths:
         `use_base` keeps the target's. `deleteAfter` (default `true`) removes the merged
         branch's files and strings; the branch row stays with `status: merged`. A branch with
         active child branches returns `409 has_child_branches`, and one that is already merged
-        returns `409 cannot_merge_merged_branch`.
+        returns `409 cannot_merge_merged_branch`. When people keep saving strings on the two
+        branches while they are merged, it returns `409 branch_busy` and merges nothing: try again.
       requestBody:
         required: true
         content:

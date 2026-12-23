@@ -7,6 +7,7 @@ go_library(
         "branch-apply.go",
         "branch-settings.go",
         "branch-synced-keys.go",
+        "branch-unchanged.go",
         "branch_three_way.go",
         "branches.go",
         "create.go",

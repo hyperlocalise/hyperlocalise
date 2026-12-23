@@ -24,8 +24,8 @@ type applyOptions struct {
 	baseSettings map[string]*branchSettings
 	// written, when set, collects the ids of the source keys whose source text was written.
 	written map[string]bool
-	// sourceKeys are the source branch's keys, when the caller has read them; nil reads the ones it needs.
-	sourceKeys []keySnapshot
+	// sourceKeys and targetKeys are the keys of both branches as the changes were found in them.
+	sourceKeys, targetKeys []keySnapshot
 	// propagateRemovals hides on the target the keys a merge's source removed.
 	propagateRemovals bool
 	// keepHidden keeps a key as it is on the target, hidden or shown, when a sync writes source text:
@@ -70,6 +70,7 @@ type branchApplier struct {
 	// addedByPath has the strings this adds to each file, by key, to place among the target's own
 	// afterwards.
 	addedByPath map[string]map[string]string
+	compared    comparedKeys
 }
 
 func applyBranchChanges(
@@ -102,26 +103,15 @@ func applyBranchChanges(
 	if len(accepted) == 0 {
 		return nil
 	}
-	sourceKeys := opts.sourceKeys
-	if sourceKeys == nil {
-		names := make([]string, len(accepted))
-		for i, change := range accepted {
-			names[i] = change.Key
-		}
-		loaded, err := loadKeySnapshotsNamed(ctx, db, projectID, sourceBranch, names)
-		if err != nil {
-			return err
-		}
-		sourceKeys = loaded
-	}
-	sourceByID := make(map[string]keySnapshot, len(sourceKeys))
-	for _, key := range sourceKeys {
+	sourceByID := make(map[string]keySnapshot, len(opts.sourceKeys))
+	for _, key := range opts.sourceKeys {
 		sourceByID[keyIdentity(key.sourcePath, key.key)] = key
 	}
 	applier := branchApplier{
 		db: db, organizationID: organizationID, projectID: projectID,
 		sourceBranch: sourceBranch, targetBranch: targetBranch, useBranch: useBranch, opts: opts,
 		addedByPath: map[string]map[string]string{},
+		compared:    newComparedKeys(opts.targetKeys),
 	}
 	if err := applier.load(ctx); err != nil {
 		return err
@@ -170,16 +160,7 @@ func applyBranchChanges(
 		return err
 	}
 	for path, added := range applier.addedByPath {
-		var positioned []positionedKey
-		if opts.sourceKeys != nil {
-			positioned = positionedSnapshots(opts.sourceKeys, path)
-		} else {
-			loaded, _, err := loadPositionedKeys(ctx, db, projectID, sourceBranch, path)
-			if err != nil {
-				return err
-			}
-			positioned = loaded
-		}
+		positioned := positionedSnapshots(opts.sourceKeys, path)
 		if err := placeAddedKeys(ctx, db, projectID, targetBranch, path, positioned, added); err != nil {
 			return err
 		}
@@ -247,8 +228,14 @@ func (a *branchApplier) apply(ctx context.Context, group []branchKeyWrite) error
 	if err := a.lockTargetKeys(ctx, group); err != nil {
 		return err
 	}
+	if err := a.compared.check(ctx, a.db, group); err != nil {
+		return err
+	}
 	if err := a.insertKeys(ctx, group); err != nil {
 		return err
+	}
+	for _, write := range group {
+		a.compared.written[write.keyID] = true
 	}
 	if err := a.updateKeys(ctx, group); err != nil {
 		return err

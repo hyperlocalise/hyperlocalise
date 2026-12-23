@@ -681,6 +681,7 @@ go_integration_test(
         "project-branches-scale_test.go",
         "project-branches-screenshots_test.go",
         "project-branches_activity_test.go",
+        "project-branches-saves-meanwhile_test.go",
         "project-branches_test.go",
         "project-content-editor-behavior-preview_test.go",
         "project-content-editor-behavior_test.go",
