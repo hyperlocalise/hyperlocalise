@@ -29,7 +29,7 @@ export const tmsUserOAuthErrorCopyByCode = {
   crowdin_user_oauth_enterprise_mismatch: {
     title: "Crowdin Enterprise account link failed",
     description:
-      "Crowdin returned an access token, but your Enterprise API rejected it when loading your profile. Create the OAuth app under Organization Settings → OAuth Apps in your Enterprise workspace (yourorg.crowdin.com), use that app's client ID and secret in Integrations, and when authorizing sign in with your Enterprise account—not a personal crowdin.com account.",
+      "Crowdin returned an access token, but your Enterprise API rejected it when loading your profile. Create the OAuth app under Organization Settings → OAuth Apps in your Enterprise workspace (yourorg.crowdin.com), use that app's client ID and secret in Integrations, and when authorizing sign in with your Enterprise account, not a personal crowdin.com account.",
   },
   crowdin_user_lookup_failed: {
     title: "Crowdin account link failed",

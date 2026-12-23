@@ -22,8 +22,8 @@ export const crowdinUserPatConnectDialogMessages = defineMessages({
   },
   description: {
     defaultMessage:
-      "Paste your personal access token from Crowdin. Your admin already configured the API base URL for this workspace—you only need your token.",
-    id: "6xVOEtsDdv",
+      "Paste your personal access token from Crowdin. Your admin already configured the API base URL for this workspace, so you only need your token.",
+    id: "SbpLxFnz6Q",
     description:
       "Dialog description explaining how to connect Crowdin with a personal access token",
   },

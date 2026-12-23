@@ -190,8 +190,8 @@ export const contentEditorFileViewMessages = defineMessages({
   },
   targetUntranslatedHint: {
     defaultMessage:
-      "No translated file yet — showing the source text as a starting point. Edit and save before approving.",
-    id: "TBfAG1U1q6",
+      "No translated file yet, so this shows the source text as a starting point. Edit and save before approving.",
+    id: "vgzH++XN6b",
     description:
       "Banner when a plain-text file has no translated target and the source text is prefilled",
   },

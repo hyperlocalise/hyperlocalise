@@ -44,7 +44,7 @@ const library = {
       reason: "drag-and-drop (import campaigns or HTML templates instead)",
     },
   ],
-  warnings: ["Care guide is drag-and-drop — import the campaign instead."],
+  warnings: ["Care guide is drag-and-drop. Import the campaign instead."],
 };
 
 const emptyLibrary = {
@@ -90,7 +90,7 @@ describe("MailchimpResourceTree", () => {
       "true",
     );
     expect(
-      screen.getByText("Care guide is drag-and-drop — import the campaign instead."),
+      screen.getByText("Care guide is drag-and-drop. Import the campaign instead."),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Promo" }));

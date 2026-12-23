@@ -268,7 +268,7 @@ async function sendReplyEmail(
       "",
       "Let me know if anything looks off or if you need another language.",
       "",
-      "—Hyperlocalise Agent",
+      "Hyperlocalise Agent",
       `Request ID: ${task.requestId}`,
     ]
       .filter((line): line is string => line !== null)
@@ -312,12 +312,12 @@ async function sendFailureReplyEmail(
     replyTo: task.inboundEmailAddress,
     subject: `Re: ${task.subject}`,
     text: [
-      `Sorry — I hit a snag while processing ${attachment.filename} and couldn't finish the task.`,
+      `Sorry, I hit a snag while processing ${attachment.filename} and couldn't finish the task.`,
       "",
       `What happened: ${reason}`,
       "Could you double-check the file and send it again? If it fails a second time, just reply and I'll flag it for the team.",
       "",
-      "—Hyperlocalise Agent",
+      "Hyperlocalise Agent",
       `Request ID: ${task.requestId}`,
     ].join("\n"),
     headers: {

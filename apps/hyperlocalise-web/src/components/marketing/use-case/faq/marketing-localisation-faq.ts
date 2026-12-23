@@ -31,7 +31,7 @@ export const marketingLocalisationFaqItems: UseCaseFaqDescriptor[] = [
     "Can Hyperlocalise protect brand voice across marketing locales?",
     "mKfaqQ001",
     "Marketing localisation FAQ about brand voice",
-    "Yes. Glossaries, tone guides, and campaign briefs are applied before drafts reach reviewers so adaptations respect positioning, legal disclaimers, and regional nuance—not word-for-word translation.",
+    "Yes. Glossaries, tone guides, and campaign briefs are applied before drafts reach reviewers so adaptations respect positioning, legal disclaimers, and regional nuance, not word-for-word translation.",
     "mKfaqA001",
     "Marketing localisation FAQ answer about brand voice",
   ),

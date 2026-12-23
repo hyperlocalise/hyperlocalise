@@ -63,8 +63,8 @@ export const contentfulConnectionPanelMessages = defineMessages({
   },
   tokenGuidance: {
     defaultMessage:
-      "Use a Content Management API personal access token from Contentful Settings → Content management tokens. Do not use Content Delivery or Preview API keys — those are read-only and cannot write draft translations or register webhooks.",
-    id: "YnIu9s0qeQ",
+      "Use a Content Management API personal access token from Contentful Settings → Content management tokens. Do not use Content Delivery or Preview API keys. Those are read-only and cannot write draft translations or register webhooks.",
+    id: "ph5vBb1B1f",
     description: "Guidance for choosing a Contentful Management API token",
   },
   enterCredentialsForContentTypes: {
