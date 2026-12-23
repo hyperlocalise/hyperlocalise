@@ -14,13 +14,8 @@ func manualPDF(pages, lines int) []byte {
 		margin     = 40
 	)
 	height := lines*lineHeight + 2*margin
-	var out bytes.Buffer
-	out.WriteString("%PDF-1.4\n")
-	var offsets []int
-	object := func(content string) {
-		offsets = append(offsets, out.Len())
-		fmt.Fprintf(&out, "%d 0 obj\n%s\nendobj\n", len(offsets), content)
-	}
+	var objects []string
+	object := func(content string) { objects = append(objects, content) }
 	// Objects 1 to 3 are the catalog, the page list and the font. Each page is two more.
 	var kids strings.Builder
 	for page := range pages {
@@ -37,17 +32,29 @@ func manualPDF(pages, lines int) []byte {
 		}
 		object(fmt.Sprintf("<</Length %d>>stream\n%s\nendstream", text.Len(), text.String()))
 	}
+	return writeTestPDF(objects)
+}
+
+// writeTestPDF writes objects numbered from 1. The first one is the catalog.
+func writeTestPDF(objects []string) []byte {
+	var out bytes.Buffer
+	out.WriteString("%PDF-1.4\n")
+	offsets := make([]int, len(objects))
+	for i, content := range objects {
+		offsets[i] = out.Len()
+		fmt.Fprintf(&out, "%d 0 obj\n%s\nendobj\n", i+1, content)
+	}
 	xref := out.Len()
-	fmt.Fprintf(&out, "xref\n0 %d\n0000000000 65535 f \n", len(offsets)+1)
+	fmt.Fprintf(&out, "xref\n0 %d\n0000000000 65535 f \n", len(objects)+1)
 	for _, offset := range offsets {
 		fmt.Fprintf(&out, "%010d 00000 n \n", offset)
 	}
-	fmt.Fprintf(&out, "trailer<</Size %d/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF", len(offsets)+1, xref)
+	fmt.Fprintf(&out, "trailer<</Size %d/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF", len(objects)+1, xref)
 	return out.Bytes()
 }
 
-// Eight times the pages takes more than eight times as long to write: PDFium spends longer on
-// each page the more pages the file has.
+// Eight times the pages must take about eight times as long. PDFium looks through the whole
+// file for each page it writes, so long files are translated in groups of pages.
 func BenchmarkPDF(b *testing.B) {
 	for _, pages := range []int{40, 320} {
 		content := manualPDF(pages, 45)
