@@ -56,7 +56,9 @@ function ReviewSettings({ defaultOpen }: { defaultOpen?: boolean }) {
 export const Overview: Story = {
   render: () => <ReviewSettings defaultOpen />,
   play: async () => {
-    await expect(await screen.findByRole("dialog", { name: "Review settings" })).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole("dialog", { name: "Review settings" })).toBeVisible(),
+    );
   },
 };
 
@@ -95,15 +97,25 @@ async function swipe(target: Element, distance: number) {
   touch(target, "touchend", x + distance, y);
 }
 
+const isRtl = () => document.documentElement.dir === "rtl";
+
+/** How far the sheet is from the edge it opens on: the right, or the left in right-to-left. */
+function distanceFromEdge(sheet: HTMLElement) {
+  const { left, right } = sheet.getBoundingClientRect();
+  return Math.round(isRtl() ? left : window.innerWidth - right);
+}
+
+function swipeOut(target: Element) {
+  return swipe(target, isRtl() ? -250 : 250);
+}
+
 /** A finger can push it back off the screen. */
 export const SwipeToClose: Story = {
   ...Overview,
   play: async () => {
     const sheet = await screen.findByRole("dialog", { name: "Review settings" });
-    await waitFor(() =>
-      expect(Math.round(sheet.getBoundingClientRect().right)).toBe(window.innerWidth),
-    );
-    await swipe(screen.getByText("Review settings"), 250);
+    await waitFor(() => expect(distanceFromEdge(sheet)).toBe(0));
+    await swipeOut(screen.getByText("Review settings"));
     await waitFor(() => expect(sheet).not.toBeInTheDocument());
   },
 };
@@ -122,10 +134,9 @@ export const RefusesSwipe: Story = {
   ),
   play: async () => {
     const sheet = await screen.findByRole("dialog", { name: "Saving rates" });
-    const rest = () => Math.round(sheet.getBoundingClientRect().right);
-    await waitFor(() => expect(rest()).toBe(window.innerWidth));
-    await swipe(screen.getByText("Saving rates"), 250);
-    await waitFor(() => expect(rest()).toBe(window.innerWidth));
+    await waitFor(() => expect(distanceFromEdge(sheet)).toBe(0));
+    await swipeOut(screen.getByText("Saving rates"));
+    await waitFor(() => expect(distanceFromEdge(sheet)).toBe(0));
     await expect(sheet).toBeVisible();
   },
 };
@@ -189,9 +200,9 @@ export const DividedSections: Story = {
     const close = screen.getByRole("button", { name: "Close" });
     const range = document.createRange();
     range.selectNodeContents(title);
-    await expect(range.getBoundingClientRect().right).toBeLessThanOrEqual(
-      close.getBoundingClientRect().left,
-    );
+    const text = range.getBoundingClientRect();
+    const button = close.getBoundingClientRect();
+    await expect(isRtl() ? text.left - button.right : button.left - text.right).toBeGreaterThan(0);
   },
 };
 

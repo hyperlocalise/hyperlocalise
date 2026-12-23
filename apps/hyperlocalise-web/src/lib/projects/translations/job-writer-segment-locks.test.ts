@@ -137,7 +137,7 @@ describe("job writers and segment locks", () => {
   it("leaves a locked segment out of a file job and does not lock it again", async () => {
     const seeded = await seedLockedFile();
 
-    await persistFileJobTranslations({
+    const result = await persistFileJobTranslations({
       organizationId: seeded.organization.id,
       projectId: seeded.project.id,
       jobId: seeded.jobId,
@@ -149,6 +149,8 @@ describe("job writers and segment locks", () => {
       approvedKeys: ["locked", "open"],
       lockKeys: ["locked", "open"],
     });
+
+    expect(result).toEqual({ matchedKeyCount: 2, unsavedKeys: ["locked"] });
 
     expect(await translationFor(seeded.lockedKeyId)).toMatchObject({
       text: "locked existing",
@@ -169,6 +171,49 @@ describe("job writers and segment locks", () => {
     expect(
       locks.find((lock) => lock.externalStringId === seeded.lockedKeyId)?.lockedByUserId,
     ).not.toBeNull();
+  });
+
+  it("names the strings the project did not take from a file job", async () => {
+    const seeded = await seedLockedFile();
+    const persist = (targetEntries: Record<string, string>) =>
+      persistFileJobTranslations({
+        organizationId: seeded.organization.id,
+        projectId: seeded.project.id,
+        jobId: seeded.jobId,
+        sourcePath: "locales/en.json",
+        sourceLocale: "en-US",
+        targetLocale: "fr-FR",
+        sourceEntries: { locked: "locked source", open: "open source", gone: "gone source" },
+        targetEntries,
+      });
+
+    expect(await persist({ locked: "machine", open: "machine", gone: "machine" })).toEqual({
+      matchedKeyCount: 2,
+      unsavedKeys: ["locked", "gone"],
+    });
+    // The step runs again after a crash: the string is still the job's.
+    expect((await persist({ open: "machine" }))?.unsavedKeys).toEqual([]);
+
+    // Someone approves and locks the job's text: it is still the job's.
+    const open = and(
+      eq(schema.projectTranslations.translationKeyId, seeded.openKeyId),
+      eq(schema.projectTranslations.targetLocale, "fr-FR"),
+    );
+    await db.update(schema.projectTranslations).set({ status: "approved" }).where(open);
+    await db.insert(schema.projectContentEditorSegmentLocks).values({
+      organizationId: seeded.organization.id,
+      projectId: seeded.project.id,
+      targetLocale: "fr-FR",
+      externalStringId: seeded.openKeyId,
+    });
+    expect((await persist({ open: "machine" }))?.unsavedKeys).toEqual([]);
+
+    // Someone writes their own text: it is theirs, even with the same words.
+    await db
+      .update(schema.projectTranslations)
+      .set({ provenance: "manual", sourceJobId: null })
+      .where(open);
+    expect((await persist({ open: "machine" }))?.unsavedKeys).toEqual(["open"]);
   });
 
   it("leaves a locked segment out of a review job", async () => {

@@ -43,7 +43,7 @@ const resourceOptionsMock = vi.hoisted(() => ({
     provider: string;
     defaultModel: string;
   }[],
-  machineTranslationEngines: [] as { provider: "lara"; id: "lara" }[],
+  machineTranslationEngines: [] as { provider: "lara"; id: "lara" | "lara-think-low" }[],
   defaultTranslationChoice: null as ModelChoice | null,
   repositories: [{ id: "repo-1", fullName: "acme/web", enabled: true, archived: false }],
   gitlabProjects: [{ id: 42, pathWithNamespace: "acme/platform" }],
@@ -2607,7 +2607,10 @@ describe("AI translate model", () => {
     const picker = () => document.getElementById("vw-machine-translate-model")!;
 
     beforeEach(() => {
-      resourceOptionsMock.machineTranslationEngines = [{ provider: "lara", id: "lara" }];
+      resourceOptionsMock.machineTranslationEngines = [
+        { provider: "lara", id: "lara" },
+        { provider: "lara", id: "lara-think-low" },
+      ];
     });
     afterEach(() => {
       resourceOptionsMock.machineTranslationEngines = [];
@@ -2623,6 +2626,21 @@ describe("AI translate model", () => {
       await user.click(await screen.findByRole("option", { name: "Lara · Machine translation" }));
 
       expect(onChangeConfig).toHaveBeenLastCalledWith(expect.objectContaining({ model: lara }));
+    });
+
+    it("tells Lara Think apart from Lara, and says it costs more", async () => {
+      const user = userEvent.setup();
+      renderStepPanel(aiTranslate({ ...lara, id: "lara-think-low" }));
+
+      expect(picker()).toHaveTextContent("Lara Think");
+      expect(screen.getByText(/costs more per character/)).toBeInTheDocument();
+      await user.click(picker());
+      expect(
+        await screen.findByRole("option", { name: "Lara Think · Machine translation" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("option", { name: "Lara · Machine translation" }),
+      ).toBeInTheDocument();
     });
 
     it("says how a step with Lara is billed", () => {

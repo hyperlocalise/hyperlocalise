@@ -1180,7 +1180,11 @@ describe("translateProviderJobFiles", () => {
   });
 
   it("keeps what Lara translated, counts it, and proposes nothing for a failed string", async () => {
-    vi.mocked(loadSandboxByokCredential).mockResolvedValueOnce({ managed: true, provider: "lara" });
+    vi.mocked(loadSandboxByokCredential).mockResolvedValueOnce({
+      managed: true,
+      provider: "lara",
+      engineId: "lara",
+    });
     // The CLI exits with an error when any string failed.
     runSandboxCommandMock.mockResolvedValueOnce({ exitCode: 1, output: "SECRET" });
     const [first, second] = ["work_file-1_c2bb3ccfff6a_a", "work_file-2_69453e62c1ee_b"];
@@ -1233,7 +1237,7 @@ describe("translateProviderJobFiles", () => {
     });
 
     expect(result.changedItems.map((item) => item.key)).toEqual(["hello"]);
-    expect(result.laraCharacters).toEqual({ fr: 5 });
+    expect(result.laraCharacters).toEqual({ lara: { fr: 5 } });
     expect(result.tokenUsage).toBeNull();
     expect(result.warnings).toEqual([expect.stringMatching(/^1 string in b\.json \(fr\)/)]);
   });

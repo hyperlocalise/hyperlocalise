@@ -58,7 +58,7 @@ export function createMachineTranslationEstimateRoutes() {
       const project = await getOwnedProjectRecord(c.var.auth, c.req.valid("param").projectId);
       if (!project) return projectNotFoundResponse(c);
 
-      const { jobs } = c.req.valid("json");
+      const { engine, jobs } = c.req.valid("json");
       for (const job of jobs) {
         const locales = validateJobLocalesAgainstProject(
           project,
@@ -72,6 +72,7 @@ export function createMachineTranslationEstimateRoutes() {
       const estimate = await estimateMachineTranslation({
         organizationId: c.var.auth.organization.localOrganizationId,
         projectId: project.id,
+        engineId: engine,
         jobs,
       });
       return c.json({ estimate }, 200);

@@ -64,7 +64,11 @@ vi.mock("@/lib/translation/sandbox", () => ({
   ),
 }));
 vi.mock("@/lib/translation/sandbox-byok", () => ({
-  loadSandboxByokCredentialForJob: vi.fn(async () => ({ managed: true, provider: "lara" })),
+  loadSandboxByokCredentialForJob: vi.fn(async () => ({
+    managed: true,
+    provider: "lara",
+    engineId: "lara",
+  })),
 }));
 vi.mock("@/lib/translation/lara-file-translation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/translation/lara-file-translation")>()),
@@ -113,7 +117,7 @@ describe("an emailed file on Lara", () => {
     await emailTranslationWorkflow(task);
 
     expect(steps.markEmailTranslationJobSucceeded).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ laraCharacters: { fr: 8 }, tokenUsage: null }),
+      expect.objectContaining({ laraCharacters: { lara: { fr: 8 } }, tokenUsage: null }),
     );
   });
 

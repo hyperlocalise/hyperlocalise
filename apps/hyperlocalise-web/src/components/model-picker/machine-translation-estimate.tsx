@@ -23,7 +23,9 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
+import type { LaraEngineId } from "@/lib/providers/lara/lara-engines";
 
+import { engineNote } from "./engine-note";
 import { modelMessages as m } from "./model-picker.messages";
 
 export type { MachineTranslationEstimateJob };
@@ -45,11 +47,13 @@ const MEMORY_NOTES = {
 export function MachineTranslationEstimate({
   organizationSlug,
   projectId,
+  engineId,
   jobs,
   chosen,
 }: {
   organizationSlug: string;
   projectId: string;
+  engineId: LaraEngineId;
   jobs: MachineTranslationEstimateJob[];
   /** Lara was picked for this job, not inherited from the workspace default. */
   chosen: boolean;
@@ -61,12 +65,13 @@ export function MachineTranslationEstimate({
         <Estimate
           organizationSlug={organizationSlug}
           projectId={projectId}
+          engineId={engineId}
           jobs={jobs}
           chosen={chosen}
         />
       ) : null}
       <Text size="small" tone="subtle">
-        {t(m.laraLimits)}
+        {engineNote(t, [engineId])}
       </Text>
     </Rows>
   );
@@ -75,11 +80,13 @@ export function MachineTranslationEstimate({
 function Estimate({
   organizationSlug,
   projectId,
+  engineId,
   jobs,
   chosen,
 }: {
   organizationSlug: string;
   projectId: string;
+  engineId: LaraEngineId;
   jobs: MachineTranslationEstimateJob[];
   chosen: boolean;
 }) {
@@ -92,13 +99,13 @@ function Estimate({
     return () => clearTimeout(timer);
   }, [current]);
   const query = useQuery({
-    queryKey: ["machine-translation-estimate", organizationSlug, projectId, asked],
+    queryKey: ["machine-translation-estimate", organizationSlug, projectId, engineId, asked],
     queryFn: async () => {
       const response = await apiClient.api.orgs[":organizationSlug"].projects[":projectId"][
         "machine-translation-estimates"
       ].$post({
         param: { organizationSlug, projectId },
-        json: { jobs: JSON.parse(asked) as MachineTranslationEstimateJob[] },
+        json: { engine: engineId, jobs: JSON.parse(asked) as MachineTranslationEstimateJob[] },
       });
       if (!response.ok) throw new Error("machine_translation_estimate_failed");
       return (await response.json()).estimate;

@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { toVercelAiGatewayModelId } from "@/lib/providers/shared/vercel-ai-gateway-model-id";
+import { laraEngines, type LaraEngineId } from "@/lib/providers/lara/lara-engines";
 import { hyperlocaliseAgentModelId } from "@/lib/agent-runtime/loops/model-id";
 
 export const sandboxOpenAiApiKeyEnv = "OPENAI_API_KEY";
@@ -42,7 +43,11 @@ export type SandboxLlmCredential =
     };
 
 /** Lara, a machine translation engine that runs on Hyperlocalise's account and takes no prompt. */
-export type SandboxMachineTranslation = { managed: true; provider: "lara" };
+export type SandboxMachineTranslation = {
+  managed: true;
+  provider: "lara";
+  engineId: LaraEngineId;
+};
 
 /** What `hl run` translates with. Null, where allowed, is the managed default LLM. */
 export type SandboxByokCredential = SandboxLlmCredential | SandboxMachineTranslation;
@@ -113,6 +118,7 @@ export function sandboxTranslationConfigLines(
   prompts: { system: string; user: string },
 ): string[] {
   if (isSandboxMachineTranslation(byok)) {
+    const { reasoningEffort } = laraEngines[byok.engineId];
     return [
       // `hl` refuses a config without a default LLM profile. The translation default below sends
       // every string to Lara, so nothing calls this one, and the run has no LLM key either.
@@ -135,6 +141,7 @@ export function sandboxTranslationConfigLines(
       `      access_key_id_env: ${sandboxLaraAccessKeyIdEnv}`,
       `      access_key_secret_env: ${sandboxLaraAccessKeySecretEnv}`,
       "      no_trace: true",
+      ...(reasoningEffort ? [`      reasoning_effort: ${reasoningEffort}`] : []),
     ];
   }
   const llmProfile = resolveSandboxLlmProfile(source, byok);

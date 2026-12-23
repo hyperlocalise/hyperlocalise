@@ -10,9 +10,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ApiAuthContext } from "@/api/auth/workos";
+import type { ApiAuthContext, AuthVariables } from "@/api/auth/workos";
 import { hasCapability } from "@/api/auth/policy";
+import { isWorkspaceFeatureFlagEnabled } from "@/api/middleware/workspace-feature-flag";
 import type { JsonContext } from "@/api/response.schema";
+import { workspaceLaraThinkFlag, workspaceLaraTranslationFlag } from "@/lib/flags/workspace-flags";
+import { isLaraThink } from "@/lib/providers/lara/lara-engines";
+import {
+  isMachineTranslationChoice,
+  managedMachineTranslationEngines,
+  type ModelChoice,
+} from "@/lib/providers/shared/model-preferences";
 
 export function invalidProviderCredentialPayloadResponse(c: { json: JsonContext["json"] }) {
   return c.json({ error: "invalid_provider_credential_payload" }, 400);
@@ -30,7 +38,23 @@ export function invalidProviderModelResponse(c: { json: JsonContext["json"] }) {
   return c.json({ error: "invalid_provider_model" }, 400);
 }
 
-/** The workspace cannot choose a machine translation engine yet. */
+/** The machine translation engines a workspace can choose: none, Lara, or Lara and Lara Think. */
+export async function availableMachineTranslationEngines(auth: AuthVariables["auth"]) {
+  const [lara, think] = await Promise.all([
+    isWorkspaceFeatureFlagEnabled(workspaceLaraTranslationFlag, auth),
+    isWorkspaceFeatureFlagEnabled(workspaceLaraThinkFlag, auth),
+  ]);
+  return managedMachineTranslationEngines.filter(({ id }) => lara && (think || !isLaraThink(id)));
+}
+
+/** Whether a choice is a machine translation engine that the workspace cannot choose. */
+export async function isUnavailableEngine(choice: ModelChoice, auth: AuthVariables["auth"]) {
+  if (!isMachineTranslationChoice(choice)) return false;
+  const engines = await availableMachineTranslationEngines(auth);
+  return !engines.some(({ id }) => id === choice.id);
+}
+
+/** The workspace cannot choose this machine translation engine yet. */
 export function machineTranslationUnavailableResponse(c: { json: JsonContext["json"] }) {
   return c.json(
     {

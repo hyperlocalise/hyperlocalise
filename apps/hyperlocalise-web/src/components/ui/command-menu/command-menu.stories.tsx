@@ -271,7 +271,9 @@ export const ServerSearch: Story = {
   play: async () => {
     await openWithKeyboard();
     await userEvent.keyboard("welcome");
-    await expect(await screen.findByRole("option", { name: "emails/welcome.html" })).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole("option", { name: "emails/welcome.html" })).toBeVisible(),
+    );
   },
 };
 
@@ -279,7 +281,7 @@ export const NoResults: Story = {
   play: async () => {
     await openWithKeyboard();
     await userEvent.keyboard("zzzz");
-    await expect(await screen.findByText("No results for “zzzz”")).toBeVisible();
+    await waitFor(() => expect(screen.getByText("No results for “zzzz”")).toBeVisible());
   },
 };
 
@@ -299,7 +301,7 @@ export const FailedCommand: Story = {
   play: async () => {
     await openWithKeyboard();
     await userEvent.keyboard("sync{Enter}");
-    await expect(await screen.findByText("Didn’t work. Try again.")).toBeVisible();
+    await waitFor(() => expect(screen.getByText("Didn’t work. Try again.")).toBeVisible());
   },
 };
 

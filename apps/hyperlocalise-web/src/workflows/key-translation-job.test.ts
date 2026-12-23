@@ -204,13 +204,13 @@ describe("keyTranslationJobWorkflow", () => {
       translated: { "fr-FR": 10 },
       failed: {},
       tokenUsage: null,
-      laraCharacters: { "fr-FR": 100 },
+      laraCharacters: { lara: { "fr-FR": 100 } },
     };
     mocks.translateKeyBatch.mockResolvedValue(batch);
     mocks.completeKeyTranslationJob.mockResolvedValue({ completed: true });
     await keyTranslationJobWorkflow(event);
     expect(mocks.completeKeyTranslationJob).toHaveBeenCalledWith(
-      expect.objectContaining({ tokenUsage: null, laraCharacters: { "fr-FR": 200 } }),
+      expect.objectContaining({ tokenUsage: null, laraCharacters: { lara: { "fr-FR": 200 } } }),
     );
     expect(mocks.chargeFailedKeyTranslationRun).not.toHaveBeenCalled();
 
@@ -219,7 +219,7 @@ describe("keyTranslationJobWorkflow", () => {
     expect(mocks.chargeFailedKeyTranslationRun).toHaveBeenCalledWith(
       expect.objectContaining({
         tokenUsage: null,
-        laraCharacters: { "fr-FR": 100 },
+        laraCharacters: { lara: { "fr-FR": 100 } },
         reason: "cancelled",
       }),
     );

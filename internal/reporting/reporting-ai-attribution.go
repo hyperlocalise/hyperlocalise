@@ -1,22 +1,24 @@
 package reporting
 
-// reportingLaraLineItem is the billing line item of Lara machine translation, counted in source
-// characters. reportingLaraSource stands for Lara work whose own source is not known; the web app's ai-usage-origins.ts names it.
+// reportingLaraLineItems are the billing line items of Lara machine translation, counted in source
+// characters: standard Lara and each effort of Lara Think, as in proto/billing/v1/line-items.json.
+// reportingLaraSource stands for Lara work whose own source is not known; the web app's ai-usage-origins.ts names it.
 const (
-	reportingLaraLineItem = "mt.lara.characters"
-	reportingLaraSource   = "lara_translation"
-	reportingLaraModel    = "lara/lara"
+	reportingLaraLineItems = `'mt.lara.characters', 'mt.lara_think.low.characters'`
+	reportingLaraSource    = "lara_translation"
+	reportingLaraModel     = "lara/lara"
 )
 
 // reportingLaraUsageSQL is one workspace's Lara translations as rows like those of usage_events.
 // Lara has no tokens and writes no usage_events row: the web app records its characters in
 // usage_outbox (src/lib/billing/lara-usage.ts), a row per target language under the key
-// "<work>:lara:<locale>". The languages of one piece of work are one row here, as an LLM job is one
+// "<work>:<engine>:<locale>", where the engine is lara or a Lara Think one such as lara-think-low.
+// The languages one engine translated in one piece of work are one row here, as an LLM job is one
 // run. The work's key says where it ran, and leads to the parent row of a job or of a connected
 // TMS's agent run. A charge stays
 // null until billing has answered for every language.
 func reportingLaraUsageSQL(organizationParam string) string {
-	const work = `regexp_replace(o.operation_key, ':lara:[^:]*$', '')`
+	const work = `regexp_replace(o.operation_key, ':lara[^:]*:[^:]*$', '')`
 	return `
         select ` + organizationParam + `::uuid as organization_id, l.created_at, l.model_id, l.credential_source,
             l.amount_usd, l.actor_user_id, l.job_id,
@@ -29,7 +31,7 @@ func reportingLaraUsageSQL(organizationParam string) string {
                 else '` + reportingLaraSource + `' end as source
         from (
             select ` + work + ` as work, o.created_at,
-                coalesce(nullif(max(o.payload ->> 'modelId'), ''), '` + reportingLaraModel + `') as model_id,
+                coalesce(nullif(o.payload ->> 'modelId', ''), '` + reportingLaraModel + `') as model_id,
                 case max(o.payload ->> 'credentialSource')
                     when 'CREDENTIAL_SOURCE_GATEWAY' then 'gateway' when 'CREDENTIAL_SOURCE_BYOK' then 'byok' end as credential_source,
                 case when bool_and(o.amount_usd is not null) then sum(o.amount_usd) end as amount_usd,
@@ -38,8 +40,8 @@ func reportingLaraUsageSQL(organizationParam string) string {
                 nullif(max(o.payload ->> 'projectId'), '') as project_id,
                 sum((o.payload ->> 'quantity')::numeric) as characters
             from usage_outbox o
-            where o.organization_id = ` + organizationParam + ` and o.payload ->> 'lineItemId' = '` + reportingLaraLineItem + `'
-            group by 1, 2
+            where o.organization_id = ` + organizationParam + ` and o.payload ->> 'lineItemId' in (` + reportingLaraLineItems + `)
+            group by 1, 2, 3
         ) l`
 }
 

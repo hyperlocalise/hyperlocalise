@@ -73,7 +73,7 @@ function CardTitle({
       data-typography-role={typographyRole}
       className={cn(
         titleTypographyRoleClassName(typographyRole),
-        "text-balance text-foreground",
+        "text-balance wrap-anywhere text-foreground",
         className,
       )}
       {...props}
@@ -85,7 +85,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-description"
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn("text-sm wrap-anywhere text-muted-foreground", className)}
       {...props}
     />
   );

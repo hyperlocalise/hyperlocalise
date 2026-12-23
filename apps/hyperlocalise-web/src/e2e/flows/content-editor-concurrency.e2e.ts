@@ -444,7 +444,7 @@ describe("two people, or a person and a job, editing the same file", () => {
           sourceEntries: { "cart.empty": EMPTY },
           targetEntries: { "cart.empty": "Panier vide (machine)" },
         });
-        expect(written).toEqual({ matchedKeyCount: 1 });
+        expect(written).toEqual({ matchedKeyCount: 1, unsavedKeys: ["cart.empty"] });
         expect((await readTranslations(projectId))["cart.empty"]).toEqual({
           text: "Le panier est vide",
           status: "draft",

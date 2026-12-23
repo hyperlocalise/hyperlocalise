@@ -22,7 +22,12 @@ import {
 } from "@/components/ui/status-panel";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
-import { isJobStatusActive, latestWorkItem, type JobActivityRun } from "./build-job-activity";
+import {
+  isJobStatusActive,
+  latestWorkItem,
+  remainingStrings,
+  type JobActivityRun,
+} from "./build-job-activity";
 import { isRunActive, liveStatus, localeStatus, runStatus, STAGE_LABEL } from "./job-activity-view";
 import { jobActivityViewMessages } from "./job-activity-view.messages";
 import { jobAgentStatusPanelMessages as messages } from "./job-agent-status-panel.messages";
@@ -102,8 +107,7 @@ function LocalesRow({
       {failed.length > 0 ? (
         <>
           {failed.slice(0, MAX_FAILED_LOCALES).map((locale) => {
-            const left =
-              locale.totalCount === null ? 0 : locale.totalCount - (locale.translatedCount ?? 0);
+            const left = remainingStrings(locale);
             return (
               <StatusPanelItem
                 key={locale.locale}

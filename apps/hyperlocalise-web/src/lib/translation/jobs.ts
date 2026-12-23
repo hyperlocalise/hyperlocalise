@@ -436,7 +436,7 @@ class TranslationJobExecutor {
     await recordJobGenerationProvenance(
       claimedJob.id,
       organizationGenerator.engine === "lara"
-        ? laraGenerationProvenance()
+        ? laraGenerationProvenance(organizationGenerator.modelId)
         : {
             model: generationModelFromGatewayId(
               organizationGenerator.modelId,

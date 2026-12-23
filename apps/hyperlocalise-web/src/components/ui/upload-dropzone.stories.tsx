@@ -39,7 +39,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Overview: Story = {
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Drag a file here" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /^Drag a file here/ })).toBeInTheDocument();
     await expect(canvas.getByText("Up to 5 MB")).toBeInTheDocument();
   },
 };
@@ -65,7 +65,7 @@ export const VisualContext: Story = {
   ],
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole("button", { name: "Drag a screenshot here" }),
+      canvas.getByRole("button", { name: /^Drag a screenshot here/ }),
     ).toBeInTheDocument();
   },
 };

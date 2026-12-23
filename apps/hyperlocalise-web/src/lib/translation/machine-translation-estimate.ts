@@ -18,6 +18,7 @@ import type {
 } from "@/api/routes/project/job.schema";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
+import type { LaraEngineId } from "@/lib/providers/lara/lara-engines";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import {
   DEFAULT_PROJECT_BRANCH_NAME,
@@ -47,6 +48,12 @@ import { isWritable } from "./key-translation-job";
 const MAX_MEMORY_CHECKED_TRANSLATIONS = 50_000;
 const MEMORY_LOOKUP_CONCURRENCY = 4;
 const CHARACTERS_PER_PRICED_UNIT = 1_000_000;
+
+/** The environment variable with each engine's customer rate. */
+const CUSTOMER_RATES = {
+  lara: "LARA_CUSTOMER_USD_PER_MILLION_CHARACTERS",
+  "lara-think-low": "LARA_THINK_LOW_CUSTOMER_USD_PER_MILLION_CHARACTERS",
+} as const satisfies Record<LaraEngineId, keyof typeof env>;
 
 export type MachineTranslationEstimate = {
   /** Source characters to translate as sent, tags and placeholders included, once per language. */
@@ -88,9 +95,10 @@ type PendingText = { id: string; sourceText: string };
 export async function estimateMachineTranslation(input: {
   organizationId: string;
   projectId: string;
+  engineId: LaraEngineId;
   jobs: EstimateJob[];
 }): Promise<MachineTranslationEstimate> {
-  const { jobs, ...scope } = input;
+  const { jobs, engineId, ...scope } = input;
   const projectPolicy = await loadProjectPretranslationPolicy(scope);
   const totals = { characters: 0, words: 0 };
   let memory: MachineTranslationEstimate["memory"] = jobs.every(ignoresMemory)
@@ -148,7 +156,7 @@ export async function estimateMachineTranslation(input: {
     );
   }
 
-  const rate = env.LARA_CUSTOMER_USD_PER_MILLION_CHARACTERS;
+  const rate = env[CUSTOMER_RATES[engineId]];
   return {
     ...totals,
     costUsd: rate === undefined ? null : (totals.characters * rate) / CHARACTERS_PER_PRICED_UNIT,

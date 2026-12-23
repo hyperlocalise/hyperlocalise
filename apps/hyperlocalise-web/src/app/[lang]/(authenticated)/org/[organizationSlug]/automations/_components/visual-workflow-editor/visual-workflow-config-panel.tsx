@@ -159,7 +159,7 @@ import {
 } from "@/lib/visual-workflows/catalog/ai-agent-tools";
 import { WORKFLOW_LIMITS } from "@/lib/visual-workflows/runtime/limits";
 import { cn } from "@/lib/primitives/cn";
-import { modelMessages } from "@/components/model-picker/model-picker.messages";
+import { engineNote } from "@/components/model-picker/engine-note";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { llmProviderContentEditoralog } from "@/lib/providers/shared/catalog";
 import {
@@ -6403,7 +6403,7 @@ function TranslationModelField({
   const modelLabel = (model: VisualTranslationModel) =>
     isMachineTranslationChoice(model)
       ? intl.formatMessage(messages.translationModelEngine, {
-          engine: choiceProviderLabel(model.provider),
+          engine: formatModelName(model.id),
         })
       : intl.formatMessage(messages.translationModelOption, {
           model: formatModelName(model.id),
@@ -6420,7 +6420,8 @@ function TranslationModelField({
   ];
   const defaultEngine =
     defaultChoice && isMachineTranslationChoice(defaultChoice) ? defaultChoice : null;
-  const runsOnEngine = value ? isMachineTranslationChoice(value) : defaultEngine !== null;
+  const current = value ?? defaultEngine;
+  const engine = current && isMachineTranslationChoice(current) ? current : null;
   const keyMissing =
     value !== undefined &&
     !isMachineTranslationChoice(value) &&
@@ -6431,7 +6432,7 @@ function TranslationModelField({
       value: WORKSPACE_DEFAULT_MODEL_VALUE,
       label: defaultEngine
         ? intl.formatMessage(messages.translationModelWorkspaceDefault, {
-            model: choiceProviderLabel(defaultEngine.provider),
+            model: formatModelName(defaultEngine.id),
           })
         : !known
           ? intl.formatMessage(messages.translationModelWorkspaceDefaultUnknown)
@@ -6463,13 +6464,13 @@ function TranslationModelField({
         description={
           keyMissing
             ? undefined
-            : intl.formatMessage(
-                runsOnEngine
-                  ? modelMessages.laraLimits
-                  : !known || modelKeys.length > 0
+            : engine
+              ? engineNote(intl.formatMessage, [engine.id])
+              : intl.formatMessage(
+                  !known || modelKeys.length > 0
                     ? messages.translationModelHint
                     : messages.translationModelNoKeysHint,
-              )
+                )
         }
         onValueChange={(next) => {
           if (!next || next === WORKSPACE_DEFAULT_MODEL_VALUE) {

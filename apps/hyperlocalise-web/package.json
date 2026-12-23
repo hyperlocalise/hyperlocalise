@@ -25,6 +25,7 @@
     "start": "next start",
     "storybook": "storybook dev -p 6006",
     "test:e2e": "vp test run --config vite.e2e.config.ts",
+    "test:ui-stories": "vp test run --config vite.ui-stories.config.ts src/components/ui/",
     "test:eval": "vp test run --config vite.eval.config.ts",
     "typecheck": "next typegen && tsrs --noEmit --fast",
     "workos:setup": "bun --env-file=.env src/lib/workos/run-workos-setup.ts",

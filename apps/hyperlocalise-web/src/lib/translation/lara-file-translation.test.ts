@@ -45,9 +45,10 @@ describe("laraRunCharacters", () => {
   it("counts the source text of each language's translated strings in code points", () => {
     expect(
       laraRunCharacters(
+        "lara-think-low",
         { translatedKeysByLocale: { fr: ["hi", "wave"], de: ["hi"], ja: [] } },
         { hi: "Hi {name}", wave: "👋" },
       ),
-    ).toEqual({ fr: 10, de: 9 });
+    ).toEqual({ "lara-think-low": { fr: 10, de: 9 } });
   });
 });
