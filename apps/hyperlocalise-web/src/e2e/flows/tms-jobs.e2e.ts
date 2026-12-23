@@ -19,7 +19,6 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { jobsGroupedListMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-grouped-list.messages";
 import { jobsKanbanBoardMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-kanban-board.messages";
-import { jobsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-content.messages";
 import { jobsPageViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-page-view.messages";
 import { jobDetailAssigneeFieldMessages as assigneeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-assignee-field.messages";
 import { jobDetailTaskViewMessages as taskViewMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-detail-task-view.messages";
@@ -328,7 +327,9 @@ describe("TMS jobs", () => {
       await openJobsPage(page, workspace);
 
       await openTab(page, "tms");
-      await shows(page.getByText(uiText(jobsPageContentMessages.loadTmsJobsFailed)));
+      await shows(page.getByText(uiText(jobsPageViewMessages.loadErrorTitle)));
+      // go-svc writes this text, from Crowdin's answer.
+      await shows(page.getByText(/^Crowdin: /));
 
       await openTab(page, "native");
       await shows(page.getByText(workspace.nativeJobTitle, { exact: true }));

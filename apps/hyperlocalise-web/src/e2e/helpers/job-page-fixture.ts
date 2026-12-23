@@ -143,6 +143,8 @@ export async function openJobPageWithAuthorization(
 export async function openStaleJobPage(page: Page, project: NativeProjectFixture, jobId: string) {
   const jobApiPath = `/v1/orgs/${project.organizationSlug}/jobs/${jobId}`;
   const isJobRead = (url: URL) => url.pathname === jobApiPath;
+  // The page may already show this job. Leave it, so that the first answer is the new page's.
+  await page.goto("about:blank");
   const [first] = await Promise.all([
     page.waitForResponse(
       (response) => response.request().method() === "GET" && isJobRead(new URL(response.url())),

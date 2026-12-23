@@ -617,7 +617,10 @@ describe("translation-qa-scan", () => {
       const next = await runScan(page, project);
       expect(next.id).not.toBe(stuckRunId);
       expect(next.findingCount).toBe(PROBLEMS.length);
-      await expectOpenOnce(project.projectId);
+      // Each scan keeps its own findings, and only problems that are gone get resolved.
+      expect((await readRunFindings(next.id)).map(({ key }) => key).toSorted()).toEqual(
+        PROBLEMS.toSorted(),
+      );
     },
     TEST_TIMEOUT_MS,
   );

@@ -561,7 +561,8 @@ describe("a translator in a task", () => {
       // My jobs marks an overdue task's due date in red.
       await page
         .locator(`[data-job-id="${world.taskId}"]`)
-        .locator("time.text-destructive")
+        .locator(".text-destructive")
+        .filter({ has: page.locator("time") })
         .first()
         .waitFor({ timeout: 30_000 });
 

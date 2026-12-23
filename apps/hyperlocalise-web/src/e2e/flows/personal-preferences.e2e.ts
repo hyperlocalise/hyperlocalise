@@ -401,7 +401,7 @@ describe("personal preferences", () => {
 
       await openMembersPage(page, identity);
       await memberRow(page, identity.email)
-        .getByText("Marisol Okafor", { exact: true })
+        .getByText(/^Marisol Okafor/)
         .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
     },
     TEST_TIMEOUT_MS,

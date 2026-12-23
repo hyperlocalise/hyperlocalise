@@ -115,7 +115,10 @@ async function chooseTms(importPage: Locator) {
 function crowdinChoice(importPage: Locator, glossary: CrowdinMockGlossary) {
   const count = uiText(messages.tmsTermCount, { count: glossary.terms.length });
   return importPage
-    .getByRole("radiogroup", { name: uiText(messages.tmsLegend, { provider: CROWDIN }), exact: true })
+    .getByRole("radiogroup", {
+      name: uiText(messages.tmsLegend, { provider: CROWDIN }),
+      exact: true,
+    })
     .getByRole("radio", { name: glossary.name, description: count, exact: true });
 }
 

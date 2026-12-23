@@ -219,9 +219,8 @@ export async function openTaskFromInbox(
     .getByText(uiText(inboxNotificationsMessages[labels.typeLabel]), { exact: true })
     .first()
     .waitFor({ state: "visible" });
-  // A link that looks like a button, and has that role.
   await panel
-    .getByRole("button", { name: uiText(inboxNotificationsMessages[labels.button]) })
+    .getByRole("link", { name: uiText(inboxNotificationsMessages[labels.button]) })
     .click();
   await page.waitForURL(
     (url) => url.pathname.endsWith(`/projects/${project.projectId}/jobs/${task.id}`),
