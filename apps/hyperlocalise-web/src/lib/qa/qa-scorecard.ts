@@ -22,6 +22,8 @@ import type {
 
 /** Findings one scorecard or workspace export reads at most; the file says when it stops early. */
 export const QA_SCORECARD_MAX_FINDINGS = 20_000;
+/** Findings an export asks for at a time: the most go-svc returns, `qaFindingsMaxLimit`. */
+export const QA_EXPORT_PAGE_SIZE = 1_000;
 
 export type QaExportFormat = "csv" | "xlsx";
 

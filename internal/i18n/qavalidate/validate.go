@@ -10,12 +10,15 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/glossarymatch"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
+	"golang.org/x/sync/errgroup"
 )
 
 const PolicyVersion = 1
@@ -470,25 +473,42 @@ func collectSpelling(ctx context.Context, segments []Segment, policy Policy, acc
 	}
 	binary, binaryErr := exec.LookPath("hunspell")
 	registry := spellcheck.LoadRegistry()
+	var mu sync.Mutex
+	group, groupCtx := errgroup.WithContext(ctx)
+	// Hunspell uses one core, and a page of a scan can have 30 languages.
+	group.SetLimit(runtime.GOMAXPROCS(0))
 	for locale, words := range wordsByLocale {
 		dictionary, ok := hunspellDictionary(registry, locale)
 		if binaryErr != nil || !ok {
+			mu.Lock()
 			skipped[locale] = true
+			mu.Unlock()
 			continue
 		}
 		if len(words) == 0 {
 			continue
 		}
-		misspelled, err := misspelledWords(ctx, binary, registry, locale, words)
-		if err == nil && len(misspelled) > 0 {
-			issues[locale], err = suggestSpellings(ctx, binary, dictionary, misspelled)
-		}
-		if err != nil {
-			if ctx.Err() != nil {
-				return nil, nil, ctx.Err()
+		group.Go(func() error {
+			var suggestions map[spellcheck.Word][]string
+			misspelled, err := misspelledWords(groupCtx, binary, registry, locale, words)
+			if err == nil && len(misspelled) > 0 {
+				suggestions, err = suggestSpellings(groupCtx, binary, dictionary, misspelled)
 			}
-			skipped[locale] = true
-		}
+			if groupCtx.Err() != nil {
+				return groupCtx.Err()
+			}
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				skipped[locale] = true
+			} else if suggestions != nil {
+				issues[locale] = suggestions
+			}
+			return nil
+		})
+	}
+	if err := group.Wait(); err != nil {
+		return nil, nil, err
 	}
 	return issues, skipped, nil
 }
