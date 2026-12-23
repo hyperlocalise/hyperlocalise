@@ -447,6 +447,7 @@ export class SmartlingTmsProvider extends TmsProvider {
             {
               completedStringCount: status.completedStringCount,
               authorizedStringCount: status.authorizedStringCount,
+              totalStringCount: status.totalStringCount,
               lastCompleted: status.lastCompleted,
               lastAuthorized: status.lastAuthorized,
             },
@@ -1882,6 +1883,8 @@ export class SmartlingTmsProvider extends TmsProvider {
               Number(record.completedStringCount ?? 0) + Number(next.completedStringCount ?? 0),
             authorizedStringCount:
               Number(record.authorizedStringCount ?? 0) + Number(next.authorizedStringCount ?? 0),
+            totalStringCount:
+              Number(record.totalStringCount ?? 0) + Number(next.totalStringCount ?? 0),
             lastCompleted: next.lastCompleted ?? record.lastCompleted ?? null,
             lastAuthorized: next.lastAuthorized ?? record.lastAuthorized ?? null,
           };
@@ -2606,12 +2609,14 @@ function mapSmartlingFileLocaleStatusToReadiness(
     const existing = localeReadiness[status.localeId];
     const completed = status.completedStringCount ?? 0;
     const authorized = status.authorizedStringCount ?? 0;
+    const total = status.totalStringCount ?? completed + authorized;
 
     if (existing && typeof existing === "object" && !Array.isArray(existing)) {
       const record = existing as Record<string, unknown>;
       localeReadiness[status.localeId] = {
         completedStringCount: Number(record.completedStringCount ?? 0) + completed,
         authorizedStringCount: Number(record.authorizedStringCount ?? 0) + authorized,
+        totalStringCount: Number(record.totalStringCount ?? 0) + total,
         lastCompleted: status.lastCompleted ?? record.lastCompleted ?? null,
         lastAuthorized: status.lastAuthorized ?? record.lastAuthorized ?? null,
       };
@@ -2621,6 +2626,7 @@ function mapSmartlingFileLocaleStatusToReadiness(
     localeReadiness[status.localeId] = {
       completedStringCount: completed,
       authorizedStringCount: authorized,
+      totalStringCount: total,
       lastCompleted: status.lastCompleted ?? null,
       lastAuthorized: status.lastAuthorized ?? null,
     };

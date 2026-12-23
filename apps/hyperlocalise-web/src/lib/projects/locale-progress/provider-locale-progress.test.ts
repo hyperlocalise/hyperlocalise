@@ -54,7 +54,8 @@ describe("normalizeProviderLocaleProgress", () => {
       readiness: {
         "fr-FR": {
           completedStringCount: 8,
-          authorizedStringCount: 20,
+          authorizedStringCount: 12,
+          totalStringCount: 32,
           lastCompleted: "2026-08-19T01:42:00.000Z",
         },
       },
@@ -62,10 +63,29 @@ describe("normalizeProviderLocaleProgress", () => {
 
     expect(rows[0]).toMatchObject({
       locale: "fr-FR",
-      translationProgress: 40,
+      translationProgress: 25,
       approvalProgress: 0,
-      phrases: { total: 20, translated: 8, approved: 0 },
+      phrases: { total: 32, translated: 8, approved: 0 },
       lastActivityAt: "2026-08-19T01:42:00.000Z",
+    });
+  });
+
+  it("adds Smartling completed and authorized strings when no total was stored", () => {
+    const rows = normalizeProviderLocaleProgress({
+      targetLocales: ["fr-FR", "de-DE"],
+      readiness: {
+        "fr-FR": { completedStringCount: 10, authorizedStringCount: 0 },
+        "de-DE": { completedStringCount: 1, authorizedStringCount: 3 },
+      },
+    });
+
+    expect(rows[0]).toMatchObject({
+      translationProgress: 100,
+      phrases: { total: 10, translated: 10, approved: 0 },
+    });
+    expect(rows[1]).toMatchObject({
+      translationProgress: 25,
+      phrases: { total: 4, translated: 1, approved: 0 },
     });
   });
 

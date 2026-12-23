@@ -19,7 +19,7 @@ func phraseAdminServer(t *testing.T) (string, *[]string) {
 		"GET /projects/p/locales/l1":                         tmsReply(`{"statistics":{"keys_total_count":2}}`),
 		"GET /projects/p/locales/l2":                         tmsReply(`{"statistics":{"keys_total_count":2,"keys_untranslated_count":1}}`),
 		"GET /projects/p/branches":                           tmsReply(`[{"name":"feature","state":"success"}]`),
-		"POST /projects/p/branches":                          tmsReply(`{"name":"new","state":"initializing"}`),
+		"POST /projects/p/branches":                          tmsReply(`{"name":"new","state":"creating_branch"}`),
 		"DELETE /projects/p/branches/feature":                func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) },
 		"GET /projects/p/keys":                               tmsReply(`[{"id":"k","name":"home.title","tags":["a","b"]}]`),
 		"GET /accounts/a/glossaries":                         tmsReply(`[{"id":"g","name":"Brand","terms_count":2}]`),
@@ -55,7 +55,7 @@ func TestPhraseAdminCommands(t *testing.T) {
 		{name: "status gate fails", args: []string{"phrase", "status", "--fail-if-incomplete"}, want: status + "locale=de code=de-DE percent=50 keys=2 untranslated=1 unverified=0\n", wantErr: "translations are not complete"},
 		{name: "status gate passes", args: []string{"phrase", "status", "--fail-if-incomplete", "-l", "fr-FR"}, want: status},
 		{name: "branches list", args: []string{"phrase", "branches", "list"}, want: "name=feature state=success merged_at=\n"},
-		{name: "branches create", args: []string{"phrase", "branches", "create", "--name", "new", "--base", "feature"}, want: "name=new state=initializing\n"},
+		{name: "branches create", args: []string{"phrase", "branches", "create", "--name", "new", "--base", "feature"}, want: "name=new state=creating_branch\n"},
 		{name: "branches delete", args: []string{"phrase", "branches", "delete", "--name", "feature"}, want: "deleted name=feature\n"},
 		{name: "branches delete blank", args: []string{"phrase", "branches", "delete", "--name", " "}, wantErr: "--name is required"},
 		{name: "branches delete dry run unknown", args: []string{"phrase", "branches", "delete", "--name", "feat", "--dry-run"}, wantErr: "not found"},
@@ -119,7 +119,7 @@ func TestPhraseUploadTranslations(t *testing.T) {
 				}
 			}
 			w.WriteHeader(http.StatusCreated)
-			_, _ = fmt.Fprint(w, `{"id":"up","state":"waiting"}`)
+			_, _ = fmt.Fprint(w, `{"id":"up","state":"initialized"}`)
 		},
 		"GET /projects/p/uploads/up": func(w http.ResponseWriter, _ *http.Request) {
 			_, _ = fmt.Fprintf(w, `{"id":"up","state":%q,"summary":{"translations_created":1}}`, state)

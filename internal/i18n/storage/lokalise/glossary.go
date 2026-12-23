@@ -81,12 +81,32 @@ type projectLanguage struct {
 type glossaryTermsResponse struct {
 	Items           []glossaryTerm `json:"items"`
 	Data            []glossaryTerm `json:"data"`
-	NextCursor      string         `json:"nextCursor"`
-	NextCursorSnake string         `json:"next_cursor"`
+	NextCursor      glossaryCursor `json:"nextCursor"`
+	NextCursorSnake glossaryCursor `json:"next_cursor"`
 	Meta            struct {
-		NextCursor      string `json:"nextCursor"`
-		NextCursorSnake string `json:"next_cursor"`
+		NextCursor      glossaryCursor `json:"nextCursor"`
+		NextCursorSnake glossaryCursor `json:"next_cursor"`
 	} `json:"meta"`
+}
+
+// glossaryCursor is the next-page cursor. Lokalise documents it as a number in the response body,
+// while the pagination header is text.
+type glossaryCursor string
+
+func (c *glossaryCursor) UnmarshalJSON(raw []byte) error {
+	var text string
+	if err := json.Unmarshal(raw, &text); err == nil {
+		*c = glossaryCursor(text)
+		return nil
+	}
+	var number json.Number
+	if err := json.Unmarshal(raw, &number); err != nil {
+		return fmt.Errorf("decode next cursor: %w", err)
+	}
+	if number != "0" {
+		*c = glossaryCursor(number)
+	}
+	return nil
 }
 
 type projectLanguagesResponse struct {
@@ -179,7 +199,7 @@ func (c *HTTPClient) listGlossaryTerms(ctx context.Context, projectID string) ([
 		terms = append(terms, pageItems...)
 
 		if nextCursor == "" {
-			nextCursor = firstNonEmpty(page.NextCursor, page.NextCursorSnake, page.Meta.NextCursor, page.Meta.NextCursorSnake)
+			nextCursor = firstNonEmpty(string(page.NextCursor), string(page.NextCursorSnake), string(page.Meta.NextCursor), string(page.Meta.NextCursorSnake))
 		}
 		if nextCursor == "" {
 			break

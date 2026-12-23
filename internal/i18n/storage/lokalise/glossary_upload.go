@@ -2,6 +2,7 @@ package lokalise
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -40,6 +41,32 @@ type glossaryTranslationCreate struct {
 	LanguageID  int64  `json:"langId"`
 	Translation string `json:"translation"`
 	Description string `json:"description,omitempty"`
+}
+
+// glossaryErrors holds the terms Lokalise refused. The API reference types the field as an object
+// without describing it, so this accepts one error, a list of errors, or any other JSON value.
+type glossaryErrors []string
+
+func (e *glossaryErrors) UnmarshalJSON(raw []byte) error {
+	var items []json.RawMessage
+	if err := json.Unmarshal(raw, &items); err != nil {
+		items = []json.RawMessage{raw}
+	}
+	*e = nil
+	for _, item := range items {
+		if text := string(item); text == "null" || text == "{}" || text == `""` {
+			continue
+		}
+		var detail struct {
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(item, &detail); err == nil && detail.Message != "" {
+			*e = append(*e, detail.Message)
+			continue
+		}
+		*e = append(*e, string(item))
+	}
+	return nil
 }
 
 // UploadGlossaryCSV adds the terms that the project glossary does not have yet. Terms that
@@ -86,16 +113,14 @@ func (c *HTTPClient) UploadGlossaryCSV(ctx context.Context, in GlossaryUploadInp
 	for batch := range slices.Chunk(terms, glossaryUploadBatchSize) {
 		var resp struct {
 			Data   []glossaryTerm `json:"data"`
-			Errors []struct {
-				Message string `json:"message"`
-			} `json:"errors"`
+			Errors glossaryErrors `json:"errors"`
 		}
 		if _, err := c.doLokaliseJSONBody(ctx, http.MethodPost, endpoint, map[string]any{"terms": batch}, &resp); err != nil {
 			return result, fmt.Errorf("%s: %w", action, err)
 		}
 		result.Created += len(resp.Data)
 		if len(resp.Errors) > 0 {
-			return result, fmt.Errorf("%s: Lokalise rejected %d term(s): %s", action, len(resp.Errors), resp.Errors[0].Message)
+			return result, fmt.Errorf("%s: Lokalise rejected %d term(s): %s", action, len(resp.Errors), resp.Errors[0])
 		}
 		if len(resp.Data) < len(batch) {
 			return result, fmt.Errorf("%s: Lokalise created %d of %d terms", action, len(resp.Data), len(batch))

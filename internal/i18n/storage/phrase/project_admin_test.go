@@ -119,7 +119,7 @@ func TestBranchCalls(t *testing.T) {
 				t.Errorf("body = %v", got)
 			}
 			w.WriteHeader(http.StatusCreated)
-			_, _ = fmt.Fprint(w, `{"name":"new","state":"initializing"}`)
+			_, _ = fmt.Fprint(w, `{"name":"new","state":"creating_branch"}`)
 		},
 		"DELETE /projects/p/branches/feature/x": func(w http.ResponseWriter, r *http.Request) {
 			deleted = r.URL.EscapedPath()
@@ -134,7 +134,7 @@ func TestBranchCalls(t *testing.T) {
 	}
 	in.Branch = "new"
 	created, err := client.CreateBranch(ctx, in, " main ")
-	if err != nil || created != (Branch{Name: "new", State: "initializing"}) {
+	if err != nil || created != (Branch{Name: "new", State: "creating_branch"}) {
 		t.Fatalf("CreateBranch = %+v, %v", created, err)
 	}
 	in.Branch = "feature/x"

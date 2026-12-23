@@ -69,8 +69,11 @@ function readSmartlingCounts(record: Record<string, unknown>): {
     return null;
   }
 
-  const total = Math.max(0, Math.round(authorized ?? translated ?? 0));
   const done = Math.max(0, Math.round(translated ?? 0));
+  // Smartling takes a string out of the authorized count once it is completed, so the two counts
+  // add up. Rows synced before totalStringCount was stored have only those two.
+  const known = done + Math.max(0, Math.round(authorized ?? 0));
+  const total = Math.max(known, Math.round(asFiniteNumber(record.totalStringCount) ?? 0));
 
   return {
     phrases: {

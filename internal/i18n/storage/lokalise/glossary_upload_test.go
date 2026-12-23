@@ -27,7 +27,7 @@ func (s *glossaryUploadServer) handler(t *testing.T) http.HandlerFunc {
 			}
 			_, _ = fmt.Fprint(w, `{"languages":[{"lang_id":597,"lang_iso":"fr","lang_name":"French"},{"lang_id":600,"lang_iso":"pt_BR","lang_name":"Portuguese"}]}`)
 		case "GET /projects/p/glossary-terms":
-			_, _ = fmt.Fprintf(w, `{"data":[%s]}`, s.existing)
+			_, _ = fmt.Fprintf(w, `{"data":[%s],"meta":{"count":1,"limit":500,"cursor":0,"hasMore":false,"nextCursor":null}}`, s.existing)
 		case "POST /projects/p/glossary-terms":
 			var body struct {
 				Terms []glossaryTermCreate `json:"terms"`
@@ -92,8 +92,11 @@ func TestUploadGlossaryCSVDryRunAndBatches(t *testing.T) {
 
 func TestUploadGlossaryCSVReportsRejectedTerms(t *testing.T) {
 	for reply, want := range map[string]string{
-		`{"data":[],"errors":[{"message":"term is too long","code":400}]}`: "term is too long",
-		`{"data":[]}`: "created 0 of 1 terms",
+		`{"data":[],"errors":[{"message":"term is too long","code":400}]}`:                               "term is too long",
+		`{"data":[],"meta":{"count":1,"created":0,"limit":500},"errors":{"message":"glossary is full"}}`: "glossary is full",
+		`{"data":[],"errors":{"0":"term is reserved"}}`:                                                  "term is reserved",
+		`{"data":[],"errors":{}}`: "created 0 of 1 terms",
+		`{"data":[]}`:             "created 0 of 1 terms",
 	} {
 		server := &glossaryUploadServer{reply: reply}
 		client := newLokaliseTestClient(t, server.handler(t))
@@ -146,5 +149,24 @@ func TestGlossaryDownloadCanBeUploaded(t *testing.T) {
 	}}}
 	if !reflect.DeepEqual(server.batches, want) {
 		t.Fatalf("sent = %+v, want %+v", server.batches, want)
+	}
+}
+
+func TestListGlossaryTermsFollowsNumericMetaCursor(t *testing.T) {
+	var cursors []string
+	client := newLokaliseTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		cursors = append(cursors, r.URL.Query().Get("cursor"))
+		if len(cursors) == 1 {
+			_, _ = fmt.Fprint(w, `{"data":[{"id":1,"term":"a"}],"meta":{"count":1,"limit":500,"cursor":0,"hasMore":true,"nextCursor":5489103}}`)
+			return
+		}
+		_, _ = fmt.Fprint(w, `{"data":[{"id":2,"term":"b"}],"meta":{"count":1,"limit":500,"cursor":5489103,"hasMore":false}}`)
+	})
+	terms, err := client.listGlossaryTerms(context.Background(), "p")
+	if err != nil || len(terms) != 2 {
+		t.Fatalf("terms = %+v, %v", terms, err)
+	}
+	if want := []string{"", "5489103"}; !reflect.DeepEqual(cursors, want) {
+		t.Fatalf("cursors = %q, want %q", cursors, want)
 	}
 }

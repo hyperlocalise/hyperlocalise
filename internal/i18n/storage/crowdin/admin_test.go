@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestListProjectsPages(t *testing.T) {
@@ -185,14 +186,25 @@ func TestUploadTranslationFile(t *testing.T) {
 		}
 		writeJSON(t, w, map[string]any{"data": map[string]any{"id": 61, "fileName": "fr.json"}})
 	})
-	uploaded := false
-	mux.HandleFunc("/api/v2/projects/123/translations/fr", func(w http.ResponseWriter, r *http.Request) {
-		assertJSONBody(t, r, map[string]any{"storageId": 61, "fileId": 17})
+	previousInterval := importPollInterval
+	importPollInterval = time.Millisecond
+	t.Cleanup(func() { importPollInterval = previousInterval })
+	uploaded, finalStatus := false, "finished"
+	mux.HandleFunc("/api/v2/projects/123/translations/imports", func(w http.ResponseWriter, r *http.Request) {
+		assertJSONBody(t, r, map[string]any{"storageId": 61, "fileId": 17, "languageIds": []any{"fr"}})
+		w.WriteHeader(http.StatusAccepted)
+		writeJSON(t, w, map[string]any{"data": map[string]any{"identifier": "b5215a34", "status": "created", "progress": 0}})
+	})
+	mux.HandleFunc("/api/v2/projects/123/translations/imports/b5215a34", func(w http.ResponseWriter, _ *http.Request) {
 		uploaded = true
-		writeJSON(t, w, map[string]any{"data": map[string]any{"projectId": 123, "storageId": 61, "languageId": "fr", "fileId": 17}})
+		writeJSON(t, w, map[string]any{"data": map[string]any{"identifier": "b5215a34", "status": finalStatus, "progress": 100}})
 	})
 	if err := client.UploadTranslationFile(context.Background(), "123", "fr", 17, path); err != nil || !uploaded {
 		t.Fatalf("UploadTranslationFile: %v, uploaded %t", err, uploaded)
+	}
+	finalStatus = "failed"
+	if err := client.UploadTranslationFile(context.Background(), "123", "fr", 17, path); err == nil || !strings.Contains(err.Error(), "import failed") {
+		t.Fatalf("err = %v, want the failed import", err)
 	}
 	if err := client.UploadTranslationFile(context.Background(), "x", "fr", 17, path); err == nil {
 		t.Fatal("expected an error for a bad project id")
