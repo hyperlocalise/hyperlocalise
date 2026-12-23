@@ -152,11 +152,7 @@ export const MobileReview: Story = {
 };
 
 export const MobileEmptyQueue: Story = {
-  parameters: {
-    viewport: {
-      defaultViewport: "mobile1",
-    },
-  },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: {
     initialState: createContentEditorWorkspaceState({ segments: [], selectedSegmentId: "" }),
   },
