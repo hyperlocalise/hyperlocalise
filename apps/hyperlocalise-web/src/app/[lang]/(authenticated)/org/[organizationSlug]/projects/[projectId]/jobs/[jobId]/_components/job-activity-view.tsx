@@ -18,24 +18,21 @@ import {
   ArrowClockwiseIcon,
   ArrowCounterClockwiseIcon,
   CheckCircleIcon,
-  CheckIcon,
-  CircleDashedIcon,
   PencilSimpleIcon,
   ProhibitIcon,
   UserCircleIcon,
   WarningCircleIcon,
-  XIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { AgentLoader, AgentProgress } from "@/components/ui/agent-progress";
+import { AgentProgress } from "@/components/ui/agent-progress";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StatusIcon, type StatusPanelStatus } from "@/components/ui/status-panel";
 import { Text, TypographyH4 } from "@/components/ui/typography";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
-import { cn } from "@/lib/primitives/cn";
 
 import type { JobDetailField } from "@/lib/job-events/job-events-contract";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -46,6 +43,7 @@ import type {
   JobActivityAction,
   JobActivityItem,
   JobActivityLocale,
+  JobActivityLocaleStatus,
   JobActivityRun,
   JobActivityRunStage,
 } from "./build-job-activity";
@@ -158,7 +156,7 @@ function ActionRow({
 /** With many locales at work, only the first few get a unicorn. The rest show a plain rainbow. */
 const MAX_UNICORNS = 3;
 
-const STAGE_LABEL = {
+export const STAGE_LABEL = {
   preparing: messages.stagePreparing,
   translating: messages.stageTranslating,
   succeeded: messages.stageSucceeded,
@@ -166,7 +164,7 @@ const STAGE_LABEL = {
   stopped: messages.stageStopped,
 } as const satisfies Record<JobActivityRunStage, unknown>;
 
-function isRunActive(stage: JobActivityRunStage) {
+export function isRunActive(stage: JobActivityRunStage) {
   return stage === "preparing" || stage === "translating";
 }
 
@@ -239,106 +237,54 @@ function RunSummary({ run }: { run: JobActivityRun }) {
   }
 }
 
-const MARK_TONES = {
-  positive: "bg-success-muted text-success",
-  critical: "bg-destructive-muted text-destructive",
-  // An agent's finished run stays grey: green is for a check that passed or a person's approval.
-  neutral: "bg-muted text-muted-foreground",
-} as const;
+const RUN_STATUS = {
+  preparing: "working",
+  translating: "working",
+  succeeded: "finished",
+  failed: "failed",
+  stopped: "stopped",
+} as const satisfies Record<JobActivityRunStage, StatusPanelStatus>;
 
-/** A small icon on a tinted disc. It carries the row's only colour, so the text stays neutral. */
-function StatusMark({
-  tone,
-  label,
-  children,
-}: {
-  tone: keyof typeof MARK_TONES;
-  label?: string;
-  children: ReactNode;
-}) {
-  return (
-    <span
-      role={label ? "img" : undefined}
-      aria-label={label}
-      aria-hidden={label ? undefined : true}
-      className={cn(
-        "flex size-4 shrink-0 items-center justify-center rounded-full [&_svg]:size-2.5",
-        MARK_TONES[tone],
-      )}
-    >
-      {children}
-    </span>
-  );
+const LOCALE_STATUS = {
+  pending: "waiting",
+  translating: "working",
+  retrying: "working",
+  completed: "passed",
+  failed: "failed",
+} as const satisfies Record<JobActivityLocaleStatus, StatusPanelStatus>;
+
+const LOCALE_STATUS_LABEL = {
+  pending: messages.localeStatusPending,
+  translating: messages.localeStatusTranslating,
+  retrying: messages.localeStatusRetrying,
+  completed: messages.localeStatusCompleted,
+  failed: messages.localeStatusFailed,
+} as const satisfies Record<JobActivityLocaleStatus, unknown>;
+
+/** Without a live run, work that was going is only waiting, so it looks the same. */
+export function liveStatus(status: StatusPanelStatus, live: boolean): StatusPanelStatus {
+  return status === "working" && !live ? "waiting" : status;
 }
 
-function RunMark({ stage, live }: { stage: JobActivityRunStage; live: boolean }) {
-  switch (stage) {
-    case "preparing":
-    case "translating":
-      return live ? (
-        <AgentLoader />
-      ) : (
-        <CircleDashedIcon aria-hidden className="size-4 text-muted-foreground" />
-      );
-    case "succeeded":
-      return (
-        <StatusMark tone="neutral">
-          <CheckIcon weight="bold" />
-        </StatusMark>
-      );
-    case "failed":
-      return (
-        <StatusMark tone="critical">
-          <XIcon weight="bold" />
-        </StatusMark>
-      );
-    case "stopped":
-      return <ProhibitIcon aria-hidden className="size-4 text-muted-foreground" />;
-    default:
-      return assertNever(stage);
-  }
+export function runStatus(run: JobActivityRun, live: boolean) {
+  return liveStatus(RUN_STATUS[run.stage], live);
+}
+
+export function localeStatus(locale: JobActivityLocale, live: boolean) {
+  return liveStatus(LOCALE_STATUS[locale.status], live);
 }
 
 function LocaleStatusIcon({ locale, live }: { locale: JobActivityLocale; live: boolean }) {
   const intl = useIntl();
-  switch (locale.status) {
-    case "translating":
-    case "retrying":
-      if (live) {
-        return (
-          <AgentLoader
-            label={intl.formatMessage(
-              locale.status === "retrying"
-                ? messages.localeStatusRetrying
-                : messages.localeStatusTranslating,
-            )}
-          />
-        );
-      }
-    // Without a live run it is only waiting, so it looks the same.
-    // falls through
-    case "pending":
-      return (
-        <CircleDashedIcon
-          aria-label={intl.formatMessage(messages.localeStatusPending)}
-          className="size-4 text-muted-foreground"
-        />
-      );
-    case "completed":
-      return (
-        <StatusMark tone="positive" label={intl.formatMessage(messages.localeStatusCompleted)}>
-          <CheckIcon weight="bold" />
-        </StatusMark>
-      );
-    case "failed":
-      return (
-        <StatusMark tone="critical" label={intl.formatMessage(messages.localeStatusFailed)}>
-          <XIcon weight="bold" />
-        </StatusMark>
-      );
-    default:
-      return assertNever(locale.status);
-  }
+  const status = localeStatus(locale, live);
+  return (
+    <StatusIcon
+      status={status}
+      label={intl.formatMessage(
+        LOCALE_STATUS_LABEL[status === "waiting" ? "pending" : locale.status],
+      )}
+    />
+  );
 }
 
 function isLocaleWorking(locale: JobActivityLocale) {
@@ -440,7 +386,7 @@ function RunCard({
   return (
     <Box tagName="li" position="relative" display="flex" spacing="1.5u">
       <span className="flex size-5 shrink-0 items-center justify-center bg-background">
-        <RunMark stage={run.stage} live={live} />
+        <StatusIcon status={runStatus(run, live)} />
       </span>
       <section
         aria-label={intl.formatMessage(messages.agentName) + " · " + run.id}

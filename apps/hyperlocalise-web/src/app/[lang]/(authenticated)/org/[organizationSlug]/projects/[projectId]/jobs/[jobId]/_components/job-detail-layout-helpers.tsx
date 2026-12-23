@@ -225,6 +225,7 @@ export function jobDetailTaskProperties(
 
   const properties: JobDetailViewProperty[] = [
     {
+      id: "status",
       label: intl.formatMessage(messages.labelStatus),
       value: (
         <Badge
@@ -239,6 +240,7 @@ export function jobDetailTaskProperties(
     ...(progressLabel || input.externalStatus
       ? [
           {
+            id: "progress",
             label: intl.formatMessage(messages.labelProgress),
             value:
               progressLabel ??

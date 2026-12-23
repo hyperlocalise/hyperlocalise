@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { StatusPanelColumn, StatusPanelTitle } from "@/components/ui/status-panel";
 import { Text, TypographyH1, TypographyH4 } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -82,9 +83,12 @@ function CompactPropertyRow({ label, value }: JobDetailViewProperty) {
 }
 
 function PropertiesCard({
+  framed = true,
   properties,
   secondaryProperties = [],
 }: {
+  /** Off under a status panel, whose groups have no frames either. */
+  framed?: boolean;
   properties: JobDetailViewProperty[];
   secondaryProperties?: JobDetailViewProperty[];
 }) {
@@ -95,14 +99,19 @@ function PropertiesCard({
   return (
     <Box
       tagName="section"
-      borderRadius="medium"
-      border="standard"
-      background="surface"
-      padding="2u"
+      {...(framed
+        ? { borderRadius: "medium", border: "standard", background: "surface", padding: "2u" }
+        : null)}
     >
-      <TypographyH4 tagName="h2">
-        <FormattedMessage {...messages.propertiesHeading} />
-      </TypographyH4>
+      {framed ? (
+        <TypographyH4 tagName="h2">
+          <FormattedMessage {...messages.propertiesHeading} />
+        </TypographyH4>
+      ) : (
+        <StatusPanelTitle>
+          <FormattedMessage {...messages.propertiesHeading} />
+        </StatusPanelTitle>
+      )}
       {hasSecondary ? (
         <Collapsible open={showMore} onOpenChange={setShowMore}>
           <dl className="mt-3">
@@ -158,6 +167,7 @@ export function JobDetailView({
   renderError = defaultRenderError,
   renderMain,
   secondaryProperties = [],
+  statusPanel,
   title,
 }: {
   buildJobsListHref?: typeof buildJobsListHref;
@@ -173,10 +183,14 @@ export function JobDetailView({
   renderError?: JobDetailErrorRenderer;
   renderMain?: () => ReactNode;
   secondaryProperties?: JobDetailViewProperty[];
+  /** The state of the work, above the properties. An event's details take its place while open. */
+  statusPanel?: ReactNode;
   title?: ReactNode;
 }) {
   const [inspectorHost, setInspectorHost] = useState<HTMLDivElement | null>(null);
   const host = useRef<HTMLDivElement>(null);
+  // The two layouts of the side column have a host each.
+  const hasStatusPanel = Boolean(statusPanel);
   useEffect(() => {
     if (!host.current || !window.matchMedia) return;
     const wide = window.matchMedia("(min-width: 80rem)");
@@ -184,7 +198,7 @@ export function JobDetailView({
     syncHost();
     wide.addEventListener("change", syncHost);
     return () => wide.removeEventListener("change", syncHost);
-  }, [isLoading, error]);
+  }, [isLoading, error, hasStatusPanel]);
   const jobsListHref = buildJobsListHrefProp(organizationSlug, projectId);
   const intl = useIntl();
 
@@ -230,8 +244,21 @@ export function JobDetailView({
             </Rows>
           </JobInspectorHost.Provider>
           <aside className="flex min-w-0 flex-col gap-4 xl:sticky xl:top-5 xl:self-start xl:max-h-[calc(100dvh-2.5rem)] xl:overflow-y-auto">
-            <PropertiesCard properties={properties} secondaryProperties={secondaryProperties} />
-            <div ref={host} className="empty:hidden" />
+            {statusPanel ? (
+              <StatusPanelColumn detailsRef={host}>
+                {statusPanel}
+                <PropertiesCard
+                  framed={false}
+                  properties={properties}
+                  secondaryProperties={secondaryProperties}
+                />
+              </StatusPanelColumn>
+            ) : (
+              <>
+                <PropertiesCard properties={properties} secondaryProperties={secondaryProperties} />
+                <div ref={host} className="empty:hidden" />
+              </>
+            )}
           </aside>
         </div>
       ) : null}

@@ -41,6 +41,7 @@ import {
 import { CrowdinJobAssigneesField } from "./job-detail-assignee-field";
 import { buildJobActivity } from "./build-job-activity";
 import { JobActivityView } from "./job-activity-view";
+import { JobAgentStatusPanel } from "./job-agent-status-panel";
 import { timedOutJobEvents, JOB_ACTIVITY_FIXTURE_START } from "./job-activity.fixture";
 import { JobDetailTaskView } from "./job-detail-task-view";
 import type { JobDetailRecord } from "./job-detail-types";
@@ -473,9 +474,37 @@ const timeoutJob = createNativeJobDetail({
 
 const timedOutActivity = buildJobActivity(timedOutJobEvents, { jobStatus: "failed" });
 const failedRun = timedOutActivity.at(-1);
+
+function agentPanel(events: typeof timedOutJobEvents, jobStatus: string, label: string) {
+  return (
+    <JobAgentStatusPanel
+      jobStatus={jobStatus}
+      jobStatusLabel={label}
+      targetLocales={["fr-FR", "de-DE"]}
+      laterOpenJobCount={1}
+      activity={{
+        items: buildJobActivity(events, { jobStatus }),
+        isPrevious: false,
+        loadFailed: false,
+        now: JOB_ACTIVITY_FIXTURE_START + 240000,
+      }}
+    />
+  );
+}
+
+/** The page leaves out the two properties that the status panel already shows. */
+function agentViewArgs(job: typeof timeoutJob) {
+  const args = taskViewArgsFromRecord(job);
+  return {
+    ...args,
+    properties: args.properties.filter(({ id }) => id !== "status" && id !== "progress"),
+  };
+}
+
 export const AgentTimeline: Story = {
   args: {
-    ...taskViewArgsFromRecord(timeoutJob),
+    ...agentViewArgs(timeoutJob),
+    statusPanel: agentPanel(timedOutJobEvents, "failed", "Failed"),
     renderReportSection: () => (
       <TaskReport
         organizationSlug={organizationSlug}
@@ -531,7 +560,8 @@ export const AgentTimeline: Story = {
 export const AgentRunning: Story = {
   args: {
     ...AgentTimeline.args,
-    ...taskViewArgsFromRecord({ ...timeoutJob, status: "running", outcomePayload: null }),
+    ...agentViewArgs({ ...timeoutJob, status: "running", outcomePayload: null }),
+    statusPanel: agentPanel(timedOutJobEvents.slice(0, -3), "running", "Running"),
     headerActions: <Button size="sm">Open Editor</Button>,
     renderExtraMain: () => (
       <JobActivityView
