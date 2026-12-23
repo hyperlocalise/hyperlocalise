@@ -5,6 +5,7 @@ Read this before you build or change UI. Find what you need to do, and use the c
 - **Look here before you build.** If nothing fits, extend the closest component, or add a new one to `components/ui` with a story and a row in this guide. Don't build a one-off inside a feature.
 - **Use props before `className`.** If a component can't do what you need, add a prop to it.
 - **This guide wins over the `shadcn` skill.** That skill is generic. It suggests community registries and doesn't know about our own components. Don't add a component from a registry when one here does the job.
+- **Don't add raw layout and text tags in features.** The lint rule `hyperlocalise/no-raw-html` fails on new `div`, `section`, `span`, `p`, `h1` to `h6`, `ul`, `li` and similar tags. The Raw HTML section below says what to use instead.
 - **Build new components on ui-sdk** (`@ui-sdk/react`). Check what it ships first.
 
 [`DESIGN.md`](../../DESIGN.md) has the design rules, [`DESIGN-TOKENS.md`](DESIGN-TOKENS.md) has colors, type and motion, and the [layout guide](src/components/ui/layout/README.md) has spacing.
@@ -143,3 +144,19 @@ These support other components or one screen. Don't import them into new feature
 | [`PopoutDocumentContext`](src/components/ui/popout-document.tsx)                           | Makes layers open in the right window when the editor is popped out. |
 | [`ImageLightboxEditLayer`](src/components/ui/image-lightbox/image-lightbox-edit-layer.tsx) | Part of `ImageLightbox`, for editing markers.                        |
 | [`Globe`](src/components/ui/globe.tsx)                                                     | Artwork for the marketing site.                                      |
+
+## Raw HTML
+
+`hyperlocalise/no-raw-html` runs in `vp check`. It covers features, not `components/ui`, marketing pages, emails, stories or tests.
+
+| Instead of                                                              | Use                                                                                                        |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `div`, `section`, `main`, `article`, `aside`, `nav`, `header`, `footer` | `Row`, `Rows`, `Grid` or `Box` from the [layout guide](src/components/ui/layout/README.md), with `tagName` |
+| `p`, `span`, `blockquote`                                               | [`Text`](src/components/ui/typography.tsx), with `tagName`                                                 |
+| `h1` to `h6`                                                            | [`Title`](src/components/ui/typography.tsx), with `tagName`                                                |
+| `ul`, `ol`, `li`                                                        | [`List` and `ListItem`](src/components/ui/list.tsx)                                                        |
+
+- **Elements placed on top of other content stay raw.** The rule skips tags with `absolute` or `fixed` in their `className`.
+- **Older files keep what they had.** [`raw-html-counts.json`](oxlint-plugin/raw-html-counts.json) says how many raw tags each one may have. Never raise a number. If you rename or split a file, move its number along.
+- **After you replace raw tags, run `vp run lint:lower-raw-html-counts`** and commit the result, so the file can't go back up.
+- **If no component fits, extend one first.** For a real exception, such as an element a library needs, put `oxlint-disable-next-line hyperlocalise/no-raw-html -- <why>` above the tag.

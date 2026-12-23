@@ -11,7 +11,7 @@ node scripts/add-bsl-headers.mjs apps/hyperlocalise-web
 
 # Design
 
-Before building or changing UI, read [`DESIGN.md`](../../DESIGN.md), and find the component to use in [`COMPONENTS.md`](COMPONENTS.md). `COMPONENTS.md` wins over the generic `shadcn` skill.
+Before building or changing UI, read [`DESIGN.md`](../../DESIGN.md), and find the component to use in [`COMPONENTS.md`](COMPONENTS.md). `COMPONENTS.md` wins over the generic `shadcn` skill. New raw layout and text tags in features fail `vp check`; its Raw HTML section says what to use instead.
 
 For bulk actions and anything that can take longer than a second, follow its
 [Progress and waiting](../../DESIGN.md#progress-and-waiting) rules: `OperationProgress`, `useBulkRun` and

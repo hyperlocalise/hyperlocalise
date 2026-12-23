@@ -17,6 +17,8 @@ import { config as loadDotenv } from "dotenv";
 import { defineConfig } from "vite-plus";
 import type { DummyRuleMap } from "vite-plus/lint";
 
+import rawHtmlCounts from "./oxlint-plugin/raw-html-counts.json" with { type: "json" };
+
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
 loadDotenv({ path: path.join(rootDir, ".env") });
@@ -178,6 +180,12 @@ export default defineConfig({
         // and "octocat" and "hubot" are example GitHub names.
         { allow: ["Acme", "HTTPS", "TXT", "UTC", "hubot", "main", "octocat"] },
       ],
+      // Older files keep the raw tags they had. scripts/lower-raw-html-counts.ts sets the variable
+      // to have every one of them reported.
+      "hyperlocalise/no-raw-html": [
+        "error",
+        { counts: process.env.RAW_HTML_REPORT_ALL ? {} : rawHtmlCounts, root: rootDir },
+      ],
       "hyperlocalise/no-sparkles-icon": "error",
       "hyperlocalise/require-centered-scroll-gutter": "error",
       "hyperlocalise/require-format-locale": "error",
@@ -212,6 +220,22 @@ export default defineConfig({
           "src/app/global-error.tsx",
         ],
         rules: { "hyperlocalise/no-hard-coded-text": "off" },
+      },
+      {
+        files: [
+          "**/*.{stories,test,browser,fixture}.tsx",
+          ".storybook/**",
+          // The components themselves.
+          "src/components/ui/**",
+          // Pages with their own look, and emails and share images, which can't use the components.
+          "**/(marketing)/**",
+          "src/components/marketing/**",
+          "src/emails/**",
+          "src/lib/og/**",
+          // Replaces the root layout, so it can't rely on the app's styles.
+          "src/app/global-error.tsx",
+        ],
+        rules: { "hyperlocalise/no-raw-html": "off" },
       },
     ],
   },
