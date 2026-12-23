@@ -32,6 +32,8 @@ type FileRules = {
   /** File types, such as `.csv,image/*`. Checked for dropped and pasted files too. */
   accept?: string;
   multiple?: boolean;
+  /** The picker takes a folder and gives every file in it. Dropped folders are always read. */
+  directory?: boolean;
   /** The most files taken at a time. */
   maxFiles?: number;
   /** The largest file, in bytes. */
@@ -62,7 +64,7 @@ function rejectionMessage(intl: IntlShape, rejected: SDK.FileRejection[], rules:
       return intl.formatMessage(messages.empty, { name });
     case "too-many-files":
       return intl.formatMessage(messages.tooManyFiles, {
-        count: rules.multiple ? (rules.maxFiles ?? 1) : 1,
+        count: rules.multiple || rules.directory ? (rules.maxFiles ?? 1) : 1,
       });
     default:
       return intl.formatMessage(messages.notAdded, { name });
@@ -72,11 +74,13 @@ function rejectionMessage(intl: IntlShape, rejected: SDK.FileRejection[], rules:
 /** The rules as ui-sdk takes them. It never holds a file, so the same one can be picked twice. */
 function useFileInput(rules: FileRules, onReject: (message: string | null) => void) {
   const intl = useIntl();
-  const { accept, multiple, maxFiles, maxSize, disabled, includeRefused, onFiles } = rules;
+  const { accept, multiple, directory, maxFiles, maxSize, disabled, includeRefused, onFiles } =
+    rules;
   const handedOver = React.useRef(false);
   return {
     accept,
     multiple,
+    directory,
     maxFiles,
     maxSize,
     minSize: 1,
@@ -271,4 +275,7 @@ function FileRow({ file, detail, onRemove, disabled, children }: FileRowProps) {
   );
 }
 
-export { FileDropArea, FilePickerButton, FileRow };
+/** Where a file sits in the folder it was dropped or picked with; its name when it came alone. */
+const filePathInFolder: (file: File) => string = SDK.relativePath;
+
+export { FileDropArea, FilePickerButton, FileRow, filePathInFolder };

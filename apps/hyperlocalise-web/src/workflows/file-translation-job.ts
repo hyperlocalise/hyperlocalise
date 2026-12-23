@@ -34,7 +34,7 @@ import {
 } from "@/lib/glossary/validate-glossary-terms-in-translation";
 import { planFilePretranslation } from "@/lib/projects/translations/plan-file-pretranslation";
 import { fileTranslationAnswerOutcome } from "@/workflows/file-translation-answer-outcome";
-import { hlEntriesPayloadToStringMap } from "@/lib/projects/files/hl-entries";
+import { fileKeysByStoredKey, hlEntriesPayloadToStringMap } from "@/lib/projects/files/hl-entries";
 import { htmlCopySourcePrefills } from "@/lib/projects/files/html-copy-source";
 import {
   excelTargetColumnMissingMessage,
@@ -1818,6 +1818,10 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       );
     }
     const sourceEntries = extracted.entries;
+    // The project stores keys trimmed; the job keeps the file's spelling, which `hl run` needs.
+    const fileKeyByStoredKey = fileKeysByStoredKey(sourceEntries);
+    const toFileKey = (storedKey: string) =>
+      Object.hasOwn(fileKeyByStoredKey, storedKey) ? fileKeyByStoredKey[storedKey]! : storedKey;
     stage = "prepare";
     // PDF block keys are layout positions that a rewritten PDF renumbers, so hl
     // translates a JSON copy and the PDF is rendered from its output.
@@ -1963,10 +1967,15 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
                 targetLocale,
                 jobId: claim.job.id,
               });
-              existingPrefilled = projectPrefill.prefilled;
-              retryKeys = projectPrefill.retryKeys;
+              existingPrefilled = Object.fromEntries(
+                Object.entries(projectPrefill.prefilled).map(([key, text]) => [
+                  toFileKey(key),
+                  text,
+                ]),
+              );
+              retryKeys = projectPrefill.retryKeys.map(toFileKey);
               const approved: Record<string, string> = {};
-              for (const key of projectPrefill.approvedKeys ?? []) {
+              for (const key of (projectPrefill.approvedKeys ?? []).map(toFileKey)) {
                 const text = existingPrefilled[key];
                 if (text !== undefined) approved[key] = text;
               }
@@ -2516,6 +2525,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               approvedKeys: acceptedKeysIn(approvedKeysByLocale[targetLocale]),
               lockKeys: acceptedKeysIn(lockKeysByLocale[targetLocale]),
               memoryKeys: acceptedKeysIn(memoryKeysByLocale[targetLocale]),
+              ...(Object.keys(fileKeyByStoredKey).length > 0 ? { fileKeyByStoredKey } : {}),
             });
             if (persisted) {
               projectAcceptedCount += Object.keys(accepted).length;

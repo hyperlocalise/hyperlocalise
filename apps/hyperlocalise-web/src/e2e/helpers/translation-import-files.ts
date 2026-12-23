@@ -435,6 +435,32 @@ export const TRANSLATION_IMPORT_CASES: TranslationImportCase[] = [
     },
   },
   {
+    name: "Rails YAML with Polish plurals",
+    source: { filename: "en-US.yml", content: RAILS_YAML },
+    locale: POLISH,
+    translated: {
+      filename: "pl-PL.yml",
+      content: rewrite(RAILS_YAML, [
+        ["en-US:", "pl-PL:"],
+        ["Hello, %{name}!", "Cześć, %{name}!"],
+        [`"%{count} file"`, `"%{count} plik"`],
+        [
+          `other: "%{count} files"`,
+          `few: "%{count} pliki"
+      many: "%{count} plików"
+      other: "%{count} pliku"`,
+        ],
+      ]),
+    },
+    translations: {
+      "en-US.home.greeting": "Cześć, %{name}!",
+      "en-US.home.files.one": "%{count} plik",
+      "en-US.home.files.few": "%{count} pliki",
+      "en-US.home.files.many": "%{count} plików",
+      "en-US.home.files.other": "%{count} pliku",
+    },
+  },
+  {
     name: "Java .properties",
     source: { filename: "messages.properties", content: PROPERTIES },
     locale: FRENCH,

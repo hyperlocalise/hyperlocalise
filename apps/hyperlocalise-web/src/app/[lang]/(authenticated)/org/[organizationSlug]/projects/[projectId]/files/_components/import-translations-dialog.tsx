@@ -12,7 +12,7 @@
  */
 "use client";
 
-import { FileDropArea } from "@/components/ui/file-drop-area";
+import { FileDropArea, FilePickerButton, filePathInFolder } from "@/components/ui/file-drop-area";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FileTextIcon, UploadSimpleIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
@@ -43,7 +43,7 @@ import {
   inspectTranslationFile,
   isTranslationFileCompatible,
   matchProjectLocale,
-  matchProjectLocaleInFilename,
+  matchProjectLocaleInPath,
   matchSourcePathForTranslationFile,
   type BilingualFileFormat,
 } from "@/lib/projects/files/bilingual-file-inspection";
@@ -85,12 +85,14 @@ type ImportFileRow = {
   /** Identifies the picked file, shared by a String Catalog's rows. */
   fileKey: string;
   file: File;
+  /** The file's path in the folder it came with, else its name. */
+  path: string;
   sourcePath: string | null;
   locale: string | null;
   /** The locale (or locales) the file names, as written. */
   fileLocale: string | null;
   fileLocaleCount: number;
-  /** The picked locale is the one the file, or its name, carries. */
+  /** The picked locale is the one the file, its name or its folder carries. */
   localeFromFile: boolean;
   format: BilingualFileFormat | null;
   translatedUnits: number | null;
@@ -137,7 +139,7 @@ function dirname(path: string) {
 }
 
 function rowKey(file: File) {
-  return `${file.name}:${file.size}:${file.lastModified}`;
+  return `${filePathInFolder(file)}:${file.size}:${file.lastModified}`;
 }
 
 export function ImportTranslationsDialog({
@@ -225,6 +227,7 @@ export function ImportTranslationsDialog({
 
   const rowsForFile = async (file: File): Promise<ImportFileRow[]> => {
     const fileKey = rowKey(file);
+    const path = filePathInFolder(file);
     const summary = await inspectTranslationFile(file).catch(() => null);
     // A catalog lists locales it barely started; only those with text are offered.
     const targets = (summary?.targets ?? []).filter(
@@ -243,16 +246,17 @@ export function ImportTranslationsDialog({
       }
     }
     const fileLocales = targets.flatMap((target) => (target.locale ? [target.locale] : []));
-    // JSON and most other formats name no locale inside, so their file name is all there is.
-    const filenameLocale =
-      fileLocales.length === 0 ? matchProjectLocaleInFilename(file.name, targetLocales) : null;
+    // JSON and most other formats name no locale inside, so their name and folder are all there is.
+    const pathLocale =
+      fileLocales.length === 0 ? matchProjectLocaleInPath(path, targetLocales) : null;
     const base = {
       fileKey,
       file,
+      path,
       sourcePath:
         initialSourcePath ??
         matchSourcePathForTranslationFile(file.name, sourcePaths, {
-          locale: matched[0]?.fileLocale ?? fileLocales[0] ?? filenameLocale,
+          locale: matched[0]?.fileLocale ?? fileLocales[0] ?? pathLocale,
           sourceLocale,
         }),
       format: summary?.format ?? null,
@@ -272,16 +276,17 @@ export function ImportTranslationsDialog({
     }
     const fileLocale =
       fileLocales.length > 0 ? intl.formatList(fileLocales, { type: "conjunction" }) : null;
+    // A folder can hold the source file too, so only a file that came alone takes the one language.
+    const loneLocale =
+      !fileLocale && path === file.name && targetLocales.length === 1 ? targetLocales[0] : null;
     return [
       {
         ...base,
         key: fileKey,
-        locale:
-          filenameLocale ??
-          (!fileLocale && targetLocales.length === 1 ? (targetLocales[0] ?? null) : null),
+        locale: pathLocale ?? loneLocale ?? null,
         fileLocale,
         fileLocaleCount: fileLocales.length,
-        localeFromFile: filenameLocale !== null,
+        localeFromFile: pathLocale !== null,
         translatedUnits: targets[0]?.translatedUnits ?? null,
       },
     ];
@@ -434,6 +439,17 @@ export function ImportTranslationsDialog({
                   disabled={isStarting || rows.length >= MAX_IMPORT_FILES}
                   onFiles={(files) => void addFiles(files)}
                 />
+                <Row spacing="1u">
+                  <FilePickerButton
+                    directory
+                    accept={FILE_ACCEPT}
+                    maxFiles={MAX_IMPORT_FILES - rows.length}
+                    disabled={isStarting || rows.length >= MAX_IMPORT_FILES}
+                    onFiles={(files) => void addFiles(files)}
+                  >
+                    <FormattedMessage {...messages.chooseFolder} />
+                  </FilePickerButton>
+                </Row>
 
                 {rows.length > 0 ? (
                   <List variant="divided" density="compact" frame="outline" maxHeight="medium">
@@ -529,7 +545,7 @@ function ImportFileRowItem({
           <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
             <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <Text tagName="span" lineClamp={1} font="mono" size="xsmall" tone="content">
-              {row.file.name}
+              {row.path}
             </Text>
           </Row>
           <Button
@@ -537,7 +553,7 @@ function ImportFileRowItem({
             variant="ghost"
             size="icon-sm"
             disabled={disabled}
-            aria-label={intl.formatMessage(messages.removeFile, { filename: row.file.name })}
+            aria-label={intl.formatMessage(messages.removeFile, { filename: row.path })}
             onClick={onRemove}
           >
             <XIcon />
