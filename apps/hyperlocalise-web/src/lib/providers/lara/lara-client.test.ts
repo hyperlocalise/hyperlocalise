@@ -13,7 +13,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { LaraClient, type LaraClientOptions } from "./lara-client";
-import { startLaraServer, writeLaraError, writeTranslations } from "./lara-server.fixture";
+import {
+  startLaraServer,
+  writeLaraError,
+  writeTranslations,
+  writeReasoningFallback,
+} from "./lara-server.fixture";
 
 let server: Awaited<ReturnType<typeof startLaraServer>>;
 const sleep = vi.fn(async (_ms: number) => undefined);
@@ -46,6 +51,28 @@ describe("LaraClient", () => {
       adapt_to: [],
       glossaries: [],
     });
+  });
+
+  it("asks for reasoning, with its effort and more time, only for Lara Think", async () => {
+    const lara = new LaraClient(server.options);
+    const request = { texts: ["a"], source: "en-US", target: "fr-FR" };
+    await lara.translate(request);
+    await lara.translate({ ...request, reasoningEffort: "low" });
+
+    const [standard, think] = server.requests.map(({ body }) => body);
+    expect(standard).not.toHaveProperty("reasoning");
+    expect(standard).not.toHaveProperty("effort");
+    expect(think).toMatchObject({ reasoning: true, effort: "low", adapt_to: [], glossaries: [] });
+    expect(think!.timeout).toBeGreaterThan(standard!.timeout);
+  });
+
+  it("refuses the standard translation Lara sends when it could not reason", async () => {
+    server.translate = (body, response) => writeReasoningFallback(response, body.q);
+    const lara = new LaraClient(server.options);
+    await expect(
+      lara.translate({ texts: ["a"], source: "en-US", target: "fr-FR", reasoningEffort: "low" }),
+    ).rejects.toMatchObject({ code: "mt_upstream_error" });
+    expect(server.requests).toHaveLength(1);
   });
 
   it("sends at most 128 texts per request and keeps their order", async () => {

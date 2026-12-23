@@ -30,6 +30,10 @@ type Config struct {
 	// NoTrace asks Lara not to keep the text or learn from it.
 	NoTrace bool
 
+	// ReasoningEffort makes Lara reason about each translation (Lara Think): "low", "medium" or
+	// "high". Empty is standard Lara.
+	ReasoningEffort string
+
 	BaseURL    string
 	HTTPClient *http.Client
 }

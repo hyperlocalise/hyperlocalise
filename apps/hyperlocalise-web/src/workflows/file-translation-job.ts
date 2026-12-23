@@ -19,9 +19,12 @@ import {
   type FailureCause,
   type FailureCounts,
 } from "@/lib/job-events/failure-cause";
-import type { LaraCharacters } from "@/lib/billing/lara-usage";
+import {
+  addLaraCharacters,
+  keepLaraLocales,
+  type LaraCharacters,
+} from "@/lib/billing/lara-characters";
 import type { CliImportSettings } from "@/lib/projects/files/import-settings-cli";
-import { countRunes } from "@/lib/qa/count-runes";
 import { getWorkflowMetadata } from "workflow";
 
 import {
@@ -721,8 +724,8 @@ async function runTranslationStep(
       ...result,
       progress,
       tokenUsage,
-      /** Whether Lara translated instead of an LLM. */
-      machineTranslation: isSandboxMachineTranslation(byok),
+      /** The Lara engine that translated, or null when an LLM did. */
+      laraEngineId: isSandboxMachineTranslation(byok) ? byok.engineId : null,
       writtenKeysByLocale: writtenEntries.writtenKeysByLocale,
       translatedKeysByLocale: writtenEntries.translatedKeysByLocale,
       failureCausesByLocale: failures.causesByLocale,
@@ -961,6 +964,7 @@ async function assembleFileTranslationContextStep(input: {
     await import("@/lib/translation/generation-provenance");
   const { recordJobGenerationProvenance } =
     await import("@/lib/translation/generation-provenance-store");
+  const { laraModelId } = await import("@/lib/providers/lara/lara-engines");
 
   const { glossarySourceText, guidelineSourceText } = resolveFileTranslationSourceTexts(
     input.sourceText ?? input.sourceContent?.toString("utf8") ?? "",
@@ -1038,7 +1042,10 @@ async function assembleFileTranslationContextStep(input: {
   } satisfies SandboxTranslationContext;
 
   if (isSandboxMachineTranslation(byok)) {
-    await recordJobGenerationProvenance(input.jobId, laraGenerationProvenance());
+    await recordJobGenerationProvenance(
+      input.jobId,
+      laraGenerationProvenance(laraModelId(byok.engineId)),
+    );
   } else {
     const llmProfile = resolveSandboxLlmProfile(env, byok);
     await recordJobGenerationProvenance(input.jobId, {
@@ -1460,15 +1467,15 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
   let localeFailureCounts = (_locale: string): FailureCounts => ({});
   const failureCountsOf = (locales: readonly string[]) =>
     sumFailureCounts(locales.map((locale) => localeFailureCounts(locale)));
-  // Source characters of the Lara translations kept, by language.
-  const laraCharacters: LaraCharacters = {};
+  // Source characters of the Lara translations kept, by engine and language.
+  let laraCharacters: LaraCharacters = {};
   const keptLaraCharacters = (): LaraCharacters | undefined => {
     // Without a project file, strings are kept only in the language's output file.
     const delivered = new Set(outputFiles.map((file) => file.locale));
-    const kept = Object.entries(laraCharacters).filter(
-      ([locale]) => repositorySourcePath || delivered.has(locale),
+    return keepLaraLocales(
+      laraCharacters,
+      (locale) => Boolean(repositorySourcePath) || delivered.has(locale),
     );
-    return kept.length > 0 ? Object.fromEntries(kept) : undefined;
   };
   // Languages where all that is missing are strings Lara got wrong. The same request would give
   // the same answer, so no follow-up asks again. Set once the strings are known.
@@ -2274,7 +2281,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           keyRefusedBy,
           failureCausesByLocale: runFailureCauses,
           tokenUsage: translation.tokenUsage,
-          machineTranslation: translation.machineTranslation,
+          laraEngineId: translation.laraEngineId,
           writtenKeysByLocale: translation.writtenKeysByLocale,
           translatedKeysByLocale: translation.translatedKeysByLocale,
         };
@@ -2316,7 +2323,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         keyRefusedBy,
         failureCausesByLocale: runFailureCauses,
         tokenUsage: translation.tokenUsage,
-        machineTranslation: translation.machineTranslation,
+        laraEngineId: translation.laraEngineId,
         writtenKeysByLocale: translation.writtenKeysByLocale,
         translatedKeysByLocale: translation.translatedKeysByLocale,
       };
@@ -2351,7 +2358,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         });
         let acceptedCount = 0;
         let invalidCount = 0;
-        if (result.machineTranslation) {
+        if (result.laraEngineId) {
           // The CLI refused these answers. Lara takes no feedback, so it is not asked again.
           for (const [locale, causes] of Object.entries(result.failureCausesByLocale)) {
             const rejected = Object.keys(causes).filter(
@@ -2367,7 +2374,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         }
         for (const [targetLocale, entries] of Object.entries(delta)) {
           const laraKeys = new Set(
-            result.machineTranslation ? result.translatedKeysByLocale[targetLocale] : [],
+            result.laraEngineId ? result.translatedKeysByLocale[targetLocale] : [],
           );
           const accepted: Record<string, string> = {};
           const feedback: string[] = [];
@@ -2505,9 +2512,13 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           prefilledByLocale[targetLocale] = { ...prefilledByLocale[targetLocale], ...accepted };
           acceptedCount += Object.keys(accepted).length;
           for (const key of Object.keys(accepted)) {
-            if (!laraKeys.has(key)) continue;
-            laraCharacters[targetLocale] =
-              (laraCharacters[targetLocale] ?? 0) + countRunes(sourceEntries[key]!);
+            if (!result.laraEngineId || !laraKeys.has(key)) continue;
+            laraCharacters = addLaraCharacters(
+              laraCharacters,
+              result.laraEngineId,
+              targetLocale,
+              sourceEntries[key]!,
+            );
           }
         }
         const progressEvents: JobEventInput[] = [];
@@ -2549,7 +2560,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           );
         }
         if (
-          result.machineTranslation &&
+          result.laraEngineId &&
           pendingCount > 0 &&
           Object.values(result.failureCausesByLocale).some((causes) =>
             Object.values(causes).includes("model_auth_failed"),

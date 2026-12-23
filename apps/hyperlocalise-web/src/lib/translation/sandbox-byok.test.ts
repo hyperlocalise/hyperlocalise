@@ -85,7 +85,7 @@ describe("loadSandboxByokCredential", () => {
 describe("a translation set to Lara", () => {
   it("runs on Lara, pinned or by default, once the sandbox CLI can", async () => {
     cliRunsLara.mockReturnValue(true);
-    const lara = { managed: true, provider: "lara" };
+    const lara = { managed: true, provider: "lara", engineId: "lara" };
     await expect(
       loadSandboxByokCredential("org_123", { source: "managed", provider: "lara", id: "lara" }),
     ).resolves.toEqual(lara);
@@ -93,8 +93,12 @@ describe("a translation set to Lara", () => {
       ok: false,
       code: "machine_translation_not_supported",
       message: "any wording",
+      engineId: "lara-think-low",
     });
-    await expect(loadSandboxByokCredential("org_123")).resolves.toEqual(lara);
+    await expect(loadSandboxByokCredential("org_123")).resolves.toEqual({
+      ...lara,
+      engineId: "lara-think-low",
+    });
     cliRunsLara.mockReturnValue(false);
   });
 

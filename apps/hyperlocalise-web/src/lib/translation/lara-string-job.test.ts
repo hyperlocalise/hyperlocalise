@@ -12,7 +12,7 @@
  */
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { eq, like } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 const mocks = vi.hoisted(() => ({
@@ -40,6 +40,7 @@ import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { db, schema } from "@/lib/database/client";
 import { ok } from "@/lib/primitives/result/results";
 import { LaraClient } from "@/lib/providers/lara/lara-client";
+import type { LaraEngineId } from "@/lib/providers/lara/lara-engines";
 import { startLaraServer, writeLaraError } from "@/lib/providers/lara/lara-server.fixture";
 
 import { claimTranslationJob, completeTranslationJob, executeClaimedTranslationJob } from "./jobs";
@@ -63,7 +64,7 @@ afterEach(async () => {
 });
 
 /** Claims and runs a string job pinned to Lara. */
-async function runLaraJob(targetLocales: string[]) {
+async function runLaraJob(targetLocales: string[], id: LaraEngineId = "lara") {
   const { organization, project } = await projectFixture.createStoredProjectFixture();
   await db
     .update(schema.projects)
@@ -80,7 +81,7 @@ async function runLaraJob(targetLocales: string[]) {
       sourceText: "Hello [[NAME]]",
       sourceLocale: "en-US",
       targetLocales,
-      metadata: translationModelMetadata({ source: "managed", provider: "lara", id: "lara" }),
+      metadata: translationModelMetadata({ source: "managed", provider: "lara", id }),
     },
   });
   await db.insert(schema.translationJobDetails).values({ jobId, type: "string" });
@@ -104,7 +105,7 @@ describe("a string job on Lara", () => {
         locale,
         text: `Hello [[NAME]] [${locale}]`,
       })),
-      laraCharacters: { "fr-FR": 14, "de-DE": 14, "ja-JP": 14 },
+      laraCharacters: { lara: { "fr-FR": 14, "de-DE": 14, "ja-JP": 14 } },
     });
 
     const stored = await completeTranslationJob({ ...job, result: execution.result });
@@ -118,6 +119,32 @@ describe("a string job on Lara", () => {
       expect.objectContaining({ placeholderPatterns: ["\\[\\[[A-Z]+\\]\\]"] }),
       expect.anything(),
     );
+  });
+
+  it("runs, names and bills a job on Lara Think as Lara Think", async () => {
+    const { job, execution } = await runLaraJob(["fr-FR", "de-DE"], "lara-think-low");
+    if (!execution.ok) throw new Error(execution.message);
+    await completeTranslationJob({ ...job, result: execution.result });
+
+    expect(server.requests.map(({ body }) => [body.reasoning, body.effort])).toEqual([
+      [true, "low"],
+      [true, "low"],
+    ]);
+    const [stored] = await db
+      .select({ provenance: schema.jobs.generationProvenance })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, job.jobId));
+    expect(stored?.provenance).toMatchObject({
+      model: { provider: "lara", model: "lara-think-low" },
+    });
+    const rows = await db
+      .select({ payload: schema.usageOutbox.payload })
+      .from(schema.usageOutbox)
+      .where(like(schema.usageOutbox.operationKey, `job:${job.jobId}:%`));
+    expect(rows.map(({ payload }) => [payload.lineItemId, payload.quantity])).toEqual([
+      ["mt.lara_think.low.characters", "14"],
+      ["mt.lara_think.low.characters", "14"],
+    ]);
   });
 
   it("succeeds with the languages that worked and records why the others didn't", async () => {

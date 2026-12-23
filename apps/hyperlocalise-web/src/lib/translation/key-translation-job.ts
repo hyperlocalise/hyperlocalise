@@ -99,7 +99,11 @@ import {
   type KeyTranslationJobOutcome,
   type KeyTranslationTokenUsage,
 } from "@/lib/translation/key-translation-job-results";
-import type { LaraCharacters } from "@/lib/billing/lara-usage";
+import {
+  keepLaraLocales,
+  mergeLaraCharacters,
+  type LaraCharacters,
+} from "@/lib/billing/lara-characters";
 import {
   billLaraUsage,
   reportingEveryLaraFailure,
@@ -1101,7 +1105,7 @@ export async function translateKeyBatch(input: {
         await recordJobGenerationProvenance(
           input.jobId,
           generator.engine === "lara"
-            ? laraGenerationProvenance()
+            ? laraGenerationProvenance(generator.modelId)
             : {
                 model: generationModelFromGatewayId(generator.modelId, generator.credentialSource),
                 ...context.use,
@@ -1116,7 +1120,7 @@ export async function translateKeyBatch(input: {
       );
       const accepted = new Map<string, string>();
       const acceptedChecks = new Map<string, TranslationRevisionQaCheck | null>();
-      const laraCharacters = new Map<string, number>();
+      let laraCharacters: LaraCharacters | undefined;
       // Dropped for the rest of the string once a call with it fails, so a model that refuses
       // images still translates the string from its text.
       let visualContext = visualContexts.get(key.id) ?? null;
@@ -1188,9 +1192,7 @@ export async function translateKeyBatch(input: {
         for (const failure of translation.failures ?? []) {
           causes.set(failure.locale, failure.cause);
         }
-        for (const [locale, count] of Object.entries(translation.laraCharacters ?? {})) {
-          laraCharacters.set(locale, count);
-        }
+        laraCharacters = translation.laraCharacters;
         const checks = await Promise.all(
           answers.map((entry) =>
             checkTranslation({
@@ -1294,13 +1296,12 @@ export async function translateKeyBatch(input: {
       for (const locale of written) {
         result.translated[locale] = (result.translated[locale] ?? 0) + 1;
       }
-      for (const locale of written) {
-        const characters = laraCharacters.get(locale);
-        if (characters === undefined || saved.repeatedLocales.includes(locale)) continue;
-        result.laraCharacters = {
-          ...result.laraCharacters,
-          [locale]: (result.laraCharacters?.[locale] ?? 0) + characters,
-        };
+      const billed = keepLaraLocales(
+        laraCharacters,
+        (locale) => written.includes(locale) && !saved.repeatedLocales.includes(locale),
+      );
+      if (billed) {
+        result.laraCharacters = mergeLaraCharacters(result.laraCharacters ?? {}, billed);
       }
       // Recorded right after the save, so a step that dies later loses no finished strings.
       if (written.length > 0) {

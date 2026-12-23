@@ -426,6 +426,7 @@ translation:
   - Optional for `lara`. Defaults to `https://api.laratranslate.com`.
 - `access_key_id_env` and `access_key_secret_env` (required for `lara`): names of the environment variables that hold your Lara Translate access key ID and secret.
 - `no_trace` (optional, `lara` only): set it to `true` to ask Lara not to keep the text or use it to improve its models. Defaults to `false`.
+- `reasoning_effort` (optional, `lara` only): `low`, `medium` or `high`. Translates with Lara Think, Lara's reasoning mode, at that effort. It is slower than standard Lara, and Lara charges more for it, most of all at `high`. Leave it out to use standard Lara. When Lara can't apply the reasoning, the strings fail instead of getting a standard translation.
 
 ```yaml
 mt:

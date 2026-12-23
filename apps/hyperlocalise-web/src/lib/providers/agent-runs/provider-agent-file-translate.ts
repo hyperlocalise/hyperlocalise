@@ -46,7 +46,8 @@ import {
 import type { SandboxTranslationContext } from "@/lib/translation/domain";
 import { addCliTokenUsage, type CliBilledTokenUsage } from "@/lib/translation/cli-token-usage";
 import type { ExternalTmsProviderKind } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
-import { mergeLaraCharacters, type LaraCharacters } from "@/lib/billing/lara-usage";
+import { mergeLaraCharacters, type LaraCharacters } from "@/lib/billing/lara-characters";
+import type { LaraEngineId } from "@/lib/providers/lara/lara-engines";
 import {
   failureCauseMessage,
   sumFailureCounts,
@@ -294,6 +295,8 @@ async function runMultiFileTranslationInSandbox(input: {
   tokenUsage: CliBilledTokenUsage | null;
   /** What happened to every string, when Lara translated them. */
   laraEntries: HlRunEntries | null;
+  /** The Lara engine that translated them. */
+  laraEngineId: LaraEngineId | null;
 }> {
   const {
     buildMultiFileMultiLocaleTempConfig,
@@ -360,7 +363,7 @@ async function runMultiFileTranslationInSandbox(input: {
     { env: getSandboxTranslationEnv(byok) },
   );
 
-  if (machineTranslation) {
+  if (isSandboxMachineTranslation(byok)) {
     const { readTranslatedFile } = await import("@/lib/translation/sandbox");
     const result = await readSandboxHlRunWrittenEntries(
       input.sandboxId,
@@ -378,7 +381,7 @@ async function runMultiFileTranslationInSandbox(input: {
           "Lara refused the managed access key",
         );
       }
-      return { tokenUsage: null, laraEntries: result.document };
+      return { tokenUsage: null, laraEntries: result.document, laraEngineId: byok.engineId };
     }
   }
 
@@ -392,6 +395,7 @@ async function runMultiFileTranslationInSandbox(input: {
       byok,
     ),
     laraEntries: null,
+    laraEngineId: null,
   };
 }
 
@@ -871,6 +875,7 @@ export async function translateProviderJobFiles(input: {
         );
 
         let laraEntries: HlRunEntries | null = null;
+        let laraEngineId: LaraEngineId | null = null;
         try {
           const batch = await runMultiFileTranslationInSandbox({
             sandboxId,
@@ -884,7 +889,7 @@ export async function translateProviderJobFiles(input: {
             prefilledByLocale,
             organizationId: input.organizationId,
           });
-          laraEntries = batch.laraEntries;
+          ({ laraEntries, laraEngineId } = batch);
           const combined = addCliTokenUsage(tokenUsage, batch.tokenUsage);
           tokenUsage =
             combined?.modelId && combined.credentialSource
@@ -920,10 +925,10 @@ export async function translateProviderJobFiles(input: {
             const laraRun = laraEntries
               ? hlRunWrittenEntriesOfSource(laraEntries, prepared.workFilename)
               : null;
-            if (laraRun) {
+            if (laraRun && laraEngineId) {
               laraCharacters = mergeLaraCharacters(
                 laraCharacters,
-                laraRunCharacters(laraRun, prepared.sourceEntries ?? {}),
+                laraRunCharacters(laraEngineId, laraRun, prepared.sourceEntries ?? {}),
               );
             }
             for (const [

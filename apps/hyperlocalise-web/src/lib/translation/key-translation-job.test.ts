@@ -1064,7 +1064,7 @@ describe("translateKeyBatch when things change mid-run", () => {
             { locale: "fr-FR", text: "Bonjour" },
             { locale: "de-DE", text: "Kaputt" },
           ],
-          laraCharacters: { "fr-FR": 12, "de-DE": 12 },
+          laraCharacters: { lara: { "fr-FR": 12, "de-DE": 12 } },
         };
       },
     );
@@ -1092,7 +1092,7 @@ describe("translateKeyBatch when things change mid-run", () => {
         "de-DE": { validation_failed: 1, model_language_unsupported: 1 },
       },
       tokenUsage: null,
-      laraCharacters: { "fr-FR": 12 },
+      laraCharacters: { lara: { "fr-FR": 12 } },
     });
 
     // A repeated step saves the string again without counting it again.
@@ -1465,7 +1465,7 @@ describe("Lara usage of a key job", () => {
       organizationId,
       workflowRunId: "run_1",
       tokenUsage: null,
-      laraCharacters: { "fr-FR": 12, "de-DE": 30 },
+      laraCharacters: { lara: { "fr-FR": 12, "de-DE": 30 } },
     };
     const finish = () =>
       ending === "completed"
