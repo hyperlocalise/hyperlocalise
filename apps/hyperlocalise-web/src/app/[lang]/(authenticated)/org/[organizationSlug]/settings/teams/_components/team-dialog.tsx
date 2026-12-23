@@ -34,7 +34,6 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
 
 import { teamDialogMessages } from "./team-dialog.messages";
 import {
@@ -187,11 +186,13 @@ export function TeamDialog({
             >
               <FormattedMessage {...teamDialogMessages.cancel} />
             </Button>
-            <Button type="submit" disabled={isSaving}>
-              {isSaving ? <Spinner /> : <FloppyDiskIcon />}
-              {isSaving ? (
-                <FormattedMessage {...teamDialogMessages.saving} />
-              ) : mode === "create" ? (
+            <Button
+              type="submit"
+              pending={isSaving}
+              pendingLabel={<FormattedMessage {...teamDialogMessages.saving} />}
+            >
+              <FloppyDiskIcon data-icon="inline-start" />
+              {mode === "create" ? (
                 <FormattedMessage {...teamDialogMessages.createTeam} />
               ) : (
                 <FormattedMessage {...teamDialogMessages.saveChanges} />

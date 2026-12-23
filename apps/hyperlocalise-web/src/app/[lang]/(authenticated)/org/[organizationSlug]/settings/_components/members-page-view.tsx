@@ -541,17 +541,14 @@ function ChangeMemberRoleDialog({
             >
               <FormattedMessage {...membersPageContentMessages.cancel} />
             </Button>
-            <Button type="submit" disabled={isSaving || !member || role === member.role}>
-              {isSaving ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <CheckIcon data-icon="inline-start" />
-              )}
-              {isSaving ? (
-                <FormattedMessage {...membersPageContentMessages.updatingRole} />
-              ) : (
-                <FormattedMessage {...membersPageContentMessages.updateRole} />
-              )}
+            <Button
+              type="submit"
+              pending={isSaving}
+              pendingLabel={<FormattedMessage {...membersPageContentMessages.updatingRole} />}
+              disabled={!member || role === member.role}
+            >
+              <CheckIcon data-icon="inline-start" />
+              <FormattedMessage {...membersPageContentMessages.updateRole} />
             </Button>
           </DialogFooter>
         </form>

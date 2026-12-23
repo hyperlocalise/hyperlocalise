@@ -707,8 +707,12 @@ export function DeleteConceptsDialog({
           <AlertDialogCancel disabled={pending}>
             <FormattedMessage {...messages.deleteDialogCancel} />
           </AlertDialogCancel>
-          <Button variant="destructive" disabled={pending || count === 0} onClick={onConfirm}>
-            {pending && !progress ? <Spinner /> : null}
+          <Button
+            variant="destructive"
+            pending={pending && !progress}
+            disabled={pending || count === 0}
+            onClick={onConfirm}
+          >
             {intl.formatMessage(messages.deleteDialogConfirm, { count })}
           </Button>
         </AlertDialogFooter>

@@ -62,7 +62,10 @@ describe("ContentEditorEditorPanel UI", () => {
   it("disables approve while another action is in flight", () => {
     renderEditorPanel({ isApproving: true });
 
-    expect(screen.getByRole("button", { name: /Approve/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Approve/i })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   });
 
   it("disables approve when the target string is empty", () => {

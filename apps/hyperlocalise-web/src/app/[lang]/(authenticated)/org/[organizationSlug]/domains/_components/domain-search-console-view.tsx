@@ -25,7 +25,6 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Spinner } from "@/components/ui/spinner";
 import {
   Select,
   SelectContent,
@@ -321,9 +320,9 @@ export const DomainSearchConsoleView = observer(function DomainSearchConsoleView
             <Button
               size="sm"
               type="submit"
-              disabled={searchConsoleUi.inspecting || searchConsoleUi.inspectUrl.trim() === ""}
+              pending={searchConsoleUi.inspecting}
+              disabled={searchConsoleUi.inspectUrl.trim() === ""}
             >
-              {searchConsoleUi.inspecting ? <Spinner className="size-3.5" /> : null}
               <FormattedMessage {...messages.inspectCta} />
             </Button>
           </form>

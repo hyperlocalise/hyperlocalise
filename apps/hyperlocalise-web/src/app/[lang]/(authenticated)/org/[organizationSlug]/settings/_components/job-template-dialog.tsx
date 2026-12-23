@@ -49,7 +49,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { JobTemplateAssignmentMode } from "@/lib/projects/job-templates/job-template-assignment-draft";
@@ -385,9 +384,13 @@ export function JobTemplateDialog({
               <FormattedMessage {...(readOnly ? messages.close : messages.cancel)} />
             </Button>
             {readOnly ? null : (
-              <Button type="submit" disabled={isSaving}>
-                {isSaving ? <Spinner /> : <FloppyDiskIcon />}
-                <FormattedMessage {...(isSaving ? messages.saving : messages.save)} />
+              <Button
+                type="submit"
+                pending={isSaving}
+                pendingLabel={<FormattedMessage {...messages.saving} />}
+              >
+                <FloppyDiskIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.save} />
               </Button>
             )}
           </DialogFooter>

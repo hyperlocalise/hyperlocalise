@@ -199,21 +199,17 @@ export function ContentEditorOfficeFileViewerPane({
         type="button"
         variant="outline"
         size="xs"
+        pending={isSaving}
         disabled={
           !canEdit ||
           isBusy ||
-          isSaving ||
           isMounting ||
           Boolean(isLoading) ||
           (useStoryPreview && !previewSnapshot)
         }
         onClick={() => void handleSave()}
       >
-        {isSaving ? (
-          <Spinner className="size-3" aria-hidden />
-        ) : (
-          <FloppyDiskIcon className="size-3" aria-hidden />
-        )}
+        <FloppyDiskIcon className="size-3" aria-hidden data-icon="inline-start" />
         <FormattedMessage {...contentEditorFileViewMessages.saveEdits} />
       </Button>
     ) : null;

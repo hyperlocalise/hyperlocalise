@@ -28,7 +28,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
 import { readApiResponseError } from "@/lib/api-error";
 import { cn } from "@/lib/primitives/cn";
 import {
@@ -406,12 +405,13 @@ export function DownloadTranslationsDialog({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             <FormattedMessage {...messages.cancel} />
           </Button>
-          <Button type="button" disabled={!canDownload || isDownloading} onClick={handleDownload}>
-            {isDownloading ? (
-              <Spinner className="size-4" data-icon="inline-start" />
-            ) : (
-              <DownloadSimpleIcon data-icon="inline-start" />
-            )}
+          <Button
+            type="button"
+            pending={isDownloading}
+            disabled={!canDownload}
+            onClick={handleDownload}
+          >
+            <DownloadSimpleIcon data-icon="inline-start" />
             <FormattedMessage {...messages.download} />
           </Button>
         </DialogFooter>

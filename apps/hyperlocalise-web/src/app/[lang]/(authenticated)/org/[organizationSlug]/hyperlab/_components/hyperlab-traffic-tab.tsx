@@ -24,7 +24,6 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 
 import { useHyperlabWorkspace } from "../store/hyperlab-workspace-context";
@@ -92,9 +91,14 @@ function SettingsCard({
       <CardContent>{children}</CardContent>
       {canEdit ? (
         <CardFooter className="gap-3">
-          <Button type="button" onClick={onSave} disabled={isSaving || !isDirty || !canSave}>
-            {isSaving ? <Spinner data-icon="inline-start" /> : null}
-            {isSaving ? <FormattedMessage {...messages.saving} /> : saveLabel}
+          <Button
+            type="button"
+            onClick={onSave}
+            pending={isSaving}
+            pendingLabel={<FormattedMessage {...messages.saving} />}
+            disabled={!isDirty || !canSave}
+          >
+            {saveLabel}
           </Button>
         </CardFooter>
       ) : null}

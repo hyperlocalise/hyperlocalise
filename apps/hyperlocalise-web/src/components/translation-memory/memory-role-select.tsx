@@ -14,6 +14,8 @@
  */
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -66,7 +68,14 @@ export function MemoryRoleSelect({
 
   return (
     // The switch comes first so the role select stays at the row's end on every row.
-    <div className="flex flex-wrap items-center justify-end gap-3">
+    <Row
+      spacing="1.5u"
+      alignX="end"
+      alignY="center"
+      wrap="wrap"
+      constrainChildren={false}
+      width="auto"
+    >
       {role === "master" ? (
         <label className="flex items-center gap-2 text-sm text-muted-foreground">
           <Switch
@@ -106,17 +115,17 @@ export function MemoryRoleSelect({
               }
             >
               <span className="flex flex-col gap-0.5">
-                <span className="text-sm text-foreground">
+                <Text tagName="span" size="small" tone="content">
                   <FormattedMessage {...item.label} />
-                </span>
-                <span className="text-xs text-muted-foreground">
+                </Text>
+                <Text tagName="span" size="xsmall" tone="subtle">
                   <FormattedMessage {...item.description} />
-                </span>
+                </Text>
               </span>
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
-    </div>
+    </Row>
   );
 }

@@ -280,13 +280,10 @@ export function ContentEditorCustomerIoPushDialog({
                 sourcePaths: selectedSourcePaths,
               });
             }}
-            disabled={!canConfirmPush || pending || itemsQuery.isLoading}
+            pending={pending}
+            disabled={!canConfirmPush || itemsQuery.isLoading}
           >
-            {pending ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <PaperPlaneRightIcon data-icon="inline-start" />
-            )}
+            <PaperPlaneRightIcon data-icon="inline-start" />
             <FormattedMessage
               {...messages.pushSelectedItems}
               values={{ count: selectedSourcePaths.length }}

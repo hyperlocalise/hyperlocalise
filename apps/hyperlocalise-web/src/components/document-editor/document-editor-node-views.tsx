@@ -40,6 +40,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/primitives/cn";
@@ -124,7 +128,7 @@ function CalloutView({ node, editor, updateAttributes }: NodeViewProps) {
       )}
       style={intercomColors}
     >
-      <div contentEditable={false} className="pt-1">
+      <Box contentEditable={false} paddingTop="0.5u">
         {editor.isEditable ? (
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -155,7 +159,7 @@ function CalloutView({ node, editor, updateAttributes }: NodeViewProps) {
         ) : (
           icon
         )}
-      </div>
+      </Box>
       <NodeViewContent className="min-w-0 flex-1 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0" />
     </NodeViewWrapper>
   );
@@ -193,7 +197,7 @@ function MdxSourcePopover({
           className="min-h-32"
           aria-label={intl.formatMessage(messages.mdxEditSource)}
         />
-        <div className="flex justify-end gap-2">
+        <Row spacing="1u" alignX="end" width="auto">
           <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
             {intl.formatMessage(messages.cancel)}
           </Button>
@@ -206,7 +210,7 @@ function MdxSourcePopover({
           >
             {intl.formatMessage(messages.mdxSave)}
           </Button>
-        </div>
+        </Row>
       </PopoverContent>
     </Popover>
   );
@@ -222,7 +226,7 @@ function MdxRawView({ node, editor, updateAttributes, selected }: NodeViewProps)
         selected && "ring-2 ring-ring/40",
       )}
     >
-      <div contentEditable={false} className="flex items-start gap-2">
+      <Row contentEditable={false} spacing="1u" alignY="start" width="auto">
         <LockSimpleIcon className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
         <pre className="min-w-0 flex-1 overflow-x-auto font-mono text-xs leading-5 whitespace-pre-wrap text-muted-foreground">
           {value}
@@ -243,8 +247,8 @@ function MdxRawView({ node, editor, updateAttributes, selected }: NodeViewProps)
             }
           />
         ) : null}
-      </div>
-      <span className="sr-only">{intl.formatMessage(messages.mdxLocked)}</span>
+      </Row>
+      <VisuallyHidden>{intl.formatMessage(messages.mdxLocked)}</VisuallyHidden>
     </NodeViewWrapper>
   );
 }
@@ -263,13 +267,13 @@ function MdxComponentView({ node, editor, updateAttributes }: NodeViewProps) {
         className="flex items-center gap-2 border-b border-border/60 px-3 py-1.5"
       >
         <BracketsAngleIcon className="size-3.5 text-muted-foreground" aria-hidden />
-        <span className="font-mono text-xs font-medium text-muted-foreground">
+        <Text tagName="span" font="mono" size="xsmall" weight="medium" tone="subtle">
           {node.attrs.name}
-        </span>
+        </Text>
         {props.length > 0 ? (
-          <span className="truncate text-xs text-subtle-foreground">
+          <Text tagName="span" lineClamp={1} size="xsmall" tone="subtlest">
             {props.map((prop) => prop.value).join(" · ")}
-          </span>
+          </Text>
         ) : null}
         <div className="ms-auto">
           <Popover>
@@ -279,13 +283,15 @@ function MdxComponentView({ node, editor, updateAttributes }: NodeViewProps) {
             <PopoverContent align="end" width="lg">
               <PopoverTitle className="text-sm">{`<${node.attrs.name}>`}</PopoverTitle>
               {props.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
+                <Text size="small" tone="subtle">
                   {intl.formatMessage(messages.mdxNoProperties)}
-                </p>
+                </Text>
               ) : (
                 props.map((prop) => (
                   <label key={prop.name} className="flex flex-col gap-1">
-                    <span className="font-mono text-xs text-muted-foreground">{prop.name}</span>
+                    <Text tagName="span" font="mono" size="xsmall" tone="subtle">
+                      {prop.name}
+                    </Text>
                     <Input
                       defaultValue={prop.value}
                       disabled={!editor.isEditable}

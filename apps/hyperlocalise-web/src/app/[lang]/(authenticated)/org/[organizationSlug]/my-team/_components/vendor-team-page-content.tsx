@@ -318,8 +318,7 @@ function VendorTeamInviteDialog({
             >
               <FormattedMessage {...messages.cancel} />
             </Button>
-            <Button type="submit" disabled={isSaving || !email.trim()}>
-              {isSaving ? <Spinner /> : null}
+            <Button type="submit" pending={isSaving} disabled={!email.trim()}>
               <FormattedMessage {...messages.send} />
             </Button>
           </DialogFooter>

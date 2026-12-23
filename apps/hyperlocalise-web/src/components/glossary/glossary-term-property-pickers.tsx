@@ -27,6 +27,8 @@ import {
   CommandItems,
   CommandList,
 } from "@/components/ui/command";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -188,7 +190,11 @@ export function GenderMark({ value }: { value: string }) {
 
 export function PartOfSpeechDisplay({ value }: { value: string | null | undefined }) {
   if (!value) {
-    return <span className="truncate text-muted-foreground">—</span>;
+    return (
+      <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
+        —
+      </Text>
+    );
   }
 
   return (
@@ -196,14 +202,20 @@ export function PartOfSpeechDisplay({ value }: { value: string | null | undefine
       <span className="flex w-10 shrink-0 items-center">
         <PartOfSpeechMark value={value} />
       </span>
-      <span className="truncate">{readableEnumLabel(value)}</span>
+      <Text tagName="span" lineClamp={1} size="inherit">
+        {readableEnumLabel(value)}
+      </Text>
     </span>
   );
 }
 
 export function GenderDisplay({ value }: { value: string | null | undefined }) {
   if (!value) {
-    return <span className="truncate text-muted-foreground">—</span>;
+    return (
+      <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
+        —
+      </Text>
+    );
   }
 
   return (
@@ -211,14 +223,20 @@ export function GenderDisplay({ value }: { value: string | null | undefined }) {
       <span className="flex w-10 shrink-0 items-center">
         <GenderMark value={value} />
       </span>
-      <span className="truncate">{readableEnumLabel(value)}</span>
+      <Text tagName="span" lineClamp={1} size="inherit">
+        {readableEnumLabel(value)}
+      </Text>
     </span>
   );
 }
 
 export function TermTypeDisplay({ value }: { value: string | null | undefined }) {
   if (!value) {
-    return <span className="truncate text-muted-foreground">—</span>;
+    return (
+      <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
+        —
+      </Text>
+    );
   }
 
   return (
@@ -226,7 +244,9 @@ export function TermTypeDisplay({ value }: { value: string | null | undefined })
       <span className="flex w-10 shrink-0 items-center">
         <TermMark mark={termTypeMark(value)} />
       </span>
-      <span className="truncate">{readableEnumLabel(value)}</span>
+      <Text tagName="span" lineClamp={1} size="inherit">
+        {readableEnumLabel(value)}
+      </Text>
     </span>
   );
 }
@@ -358,7 +378,7 @@ export function PartOfSpeechPicker({
             }`}
             className={cn(
               termPropertyTriggerClassName,
-              "w-[80px] max-w-[80px] shrink-0 justify-start gap-2 text-left",
+              "w-[80px] max-w-[80px] shrink-0 justify-start gap-2 text-start",
               className,
             )}
           />
@@ -367,7 +387,9 @@ export function PartOfSpeechPicker({
         {value ? (
           <PartOfSpeechMark value={value} />
         ) : (
-          <span className="truncate text-muted-foreground">—</span>
+          <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
+            —
+          </Text>
         )}
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </PopoverTrigger>
@@ -425,12 +447,14 @@ export function GenderPicker({
         aria-label={`${intl.formatMessage(messages.genderLabel)}: ${
           value ? readableEnumLabel(value) : "—"
         }`}
-        className={cn(termPropertyTriggerClassName, "justify-start gap-2 text-left")}
+        className={cn(termPropertyTriggerClassName, "justify-start gap-2 text-start")}
       >
         {value ? (
           <GenderMark value={value} />
         ) : (
-          <span className="truncate text-muted-foreground">—</span>
+          <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
+            —
+          </Text>
         )}
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </SelectTrigger>
@@ -463,12 +487,14 @@ export function TermTypePicker({
         aria-label={`${intl.formatMessage(messages.typeLabel)}: ${
           value ? readableEnumLabel(value) : "—"
         }`}
-        className={cn(termPropertyTriggerClassName, "justify-start gap-2 text-left")}
+        className={cn(termPropertyTriggerClassName, "justify-start gap-2 text-start")}
       >
         {value ? (
           <TermMark mark={termTypeMark(value)} />
         ) : (
-          <span className="truncate text-muted-foreground">—</span>
+          <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
+            —
+          </Text>
         )}
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       </SelectTrigger>
@@ -480,10 +506,12 @@ export function TermTypePicker({
                 <TermMark mark={termTypeMark(option)} />
               </span>
               <span className="min-w-0">
-                <span className="block">{readableEnumLabel(option)}</span>
-                <span className="block text-xs text-muted-foreground">
+                <Text tagName="span" display="block" size="inherit">
+                  {readableEnumLabel(option)}
+                </Text>
+                <Text tagName="span" display="block" size="xsmall" tone="subtle">
                   {intl.formatMessage(termTypeDescriptionMessages[option])}
-                </span>
+                </Text>
               </span>
             </span>
           </SelectItem>
@@ -548,7 +576,7 @@ export function GlossaryTermMetadataFields({
   const intl = useIntl();
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
       <TermStatusPicker
         value={value.status}
         onValueChange={(status) => onChange({ ...value, status })}
@@ -570,7 +598,7 @@ export function GlossaryTermMetadataFields({
         onValueChange={(partOfSpeech) => onChange({ ...value, partOfSpeech })}
         disabled={disabled}
       />
-    </div>
+    </Row>
   );
 }
 

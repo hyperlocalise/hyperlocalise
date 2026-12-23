@@ -15,6 +15,8 @@
 import { useId } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { TranslationImportStatus } from "@/lib/projects/files/translation-file-import-state-schema";
 import { cn } from "@/lib/primitives/cn";
@@ -69,10 +71,10 @@ export function TranslationImportStatusToggle({
 
   return (
     <div className={cn("space-y-1.5", className)}>
-      <div className="flex flex-wrap items-center gap-3">
-        <span id={labelId} className="text-sm text-muted-foreground">
+      <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+        <Text tagName="span" id={labelId} size="small" tone="subtle">
           <FormattedMessage {...messages.label} />
-        </span>
+        </Text>
         <ToggleGroup<TranslationImportStatus>
           size="sm"
           value={[value]}
@@ -91,11 +93,11 @@ export function TranslationImportStatusToggle({
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-      </div>
+      </Row>
       {showHelp ? (
-        <p id={helpId} className="text-xs text-muted-foreground">
+        <Text id={helpId} size="xsmall" tone="subtle">
           <FormattedMessage {...CHOICE_HELP[value]} />
-        </p>
+        </Text>
       ) : null}
     </div>
   );

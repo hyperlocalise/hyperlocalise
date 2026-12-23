@@ -439,19 +439,13 @@ export function CreateTranslationJobDialog({
           </Button>
           <Button
             type="button"
+            pending={createJob.isPending}
             disabled={
-              createJob.isPending ||
-              targetLocales.length === 0 ||
-              selectedLocales.length === 0 ||
-              !file?.storedFileId
+              targetLocales.length === 0 || selectedLocales.length === 0 || !file?.storedFileId
             }
             onClick={() => createJob.mutate()}
           >
-            {createJob.isPending ? (
-              <Spinner className="size-4" data-icon="inline-start" />
-            ) : (
-              <PlusIcon data-icon="inline-start" />
-            )}
+            <PlusIcon data-icon="inline-start" />
             <FormattedMessage {...messages.submit} />
           </Button>
         </DialogFooter>

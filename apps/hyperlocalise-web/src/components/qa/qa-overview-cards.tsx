@@ -29,6 +29,7 @@ import {
   type ChartConfig,
 } from "@/components/ui/chart";
 import { StatGroupSkeleton } from "@/components/ui/stat";
+import { Text } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
 import { qaMessages } from "./qa.messages";
@@ -149,7 +150,11 @@ export function QaOverviewTray({
           >
             {intl.formatMessage(showCharts ? qaMessages.hideCharts : qaMessages.showCharts)}
           </Button>
-          {showCharts && hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+          {showCharts && hint ? (
+            <Text size="xsmall" tone="subtle">
+              {hint}
+            </Text>
+          ) : null}
           {actions ? (
             <div className="ms-auto flex flex-wrap items-center gap-x-3 gap-y-1">{actions}</div>
           ) : null}
@@ -212,7 +217,11 @@ function QaChartCardFrame({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 className="text-xs leading-5 font-medium text-muted-foreground">{title}</h2>
-        {note ? <p className="text-xs text-muted-foreground tabular-nums">{note}</p> : null}
+        {note ? (
+          <Text size="xsmall" tone="subtle" numeric="tabular">
+            {note}
+          </Text>
+        ) : null}
       </div>
       {children}
     </section>

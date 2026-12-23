@@ -15,6 +15,9 @@
 import type { IntlShape } from "react-intl";
 import { useIntl } from "react-intl";
 
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import {
   Table,
   TableBody,
@@ -89,7 +92,7 @@ export function ContributorsTab({
   const contributors = useContributors(input);
   const data = contributors.data;
   return (
-    <div className="flex flex-col gap-6">
+    <Rows spacing="3u">
       {contributors.isPending && !data ? (
         <StatGroupSkeleton count={3} />
       ) : data ? (
@@ -124,12 +127,20 @@ export function ContributorsTab({
         </StatGroup>
       ) : null}
       {data && !data.financial ? (
-        <p className="text-sm text-muted-foreground">{intl.formatMessage(messages.ownWorkOnly)}</p>
+        <Text size="small" tone="subtle">
+          {intl.formatMessage(messages.ownWorkOnly)}
+        </Text>
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+      >
         <UnitSwitch value={input.state.unit} onChange={(unit) => onChange({ unit })} />
         <DownloadCsvButton download={() => csv.section("contributors", contributorsQuery(input))} />
-      </div>
+      </Row>
       <ReportSectionState query={contributors}>
         {(report) =>
           report.rows.length === 0 ? (
@@ -191,7 +202,7 @@ export function ContributorsTab({
           )
         }
       </ReportSectionState>
-    </div>
+    </Rows>
   );
 }
 

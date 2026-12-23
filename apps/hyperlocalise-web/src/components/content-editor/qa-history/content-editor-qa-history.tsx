@@ -383,13 +383,9 @@ export function ContentEditorQaHistory({
             size="sm"
             className="self-center"
             onClick={() => historyQuery.fetchNextPage()}
-            disabled={historyQuery.isFetchingNextPage}
+            pending={historyQuery.isFetchingNextPage}
           >
-            {historyQuery.isFetchingNextPage ? (
-              <Spinner className="size-3.5" />
-            ) : (
-              <FormattedMessage {...messages.loadMore} />
-            )}
+            <FormattedMessage {...messages.loadMore} />
           </Button>
         ) : null}
       </div>

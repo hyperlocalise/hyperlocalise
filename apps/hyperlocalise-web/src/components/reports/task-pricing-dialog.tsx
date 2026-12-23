@@ -28,6 +28,7 @@ import {
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { isApiResponseErrorCode } from "@/lib/api-error";
+import { Box } from "@/components/ui/layout/box";
 
 import { stepLabel } from "./report-format";
 import { ReportSelect } from "./reports-filter-bar";
@@ -105,8 +106,8 @@ export function TaskPricingDialog({
           <DialogTitle>{intl.formatMessage(messages.pricingTitle, { step })}</DialogTitle>
           <DialogDescription>{intl.formatMessage(messages.pricingDescription)}</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4">
-          <div className="grid gap-1.5">
+        <Box display="grid" spacing="2u">
+          <Box display="grid" spacing="0.75u">
             <ReportSelect
               className="w-full"
               label={intl.formatMessage(messages.rateCardField)}
@@ -120,7 +121,7 @@ export function TaskPricingDialog({
             <FieldDescription>
               {intl.formatMessage(messages.rateCardHelp, { step })}
             </FieldDescription>
-          </div>
+          </Box>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field>
               <FieldLabel htmlFor={ids.minutes}>
@@ -148,7 +149,7 @@ export function TaskPricingDialog({
             </Field>
           </div>
           {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
-        </div>
+        </Box>
         <DialogFooter>
           <Button variant="outline" disabled={save.isPending} onClick={onClose}>
             {intl.formatMessage(messages.cancel)}

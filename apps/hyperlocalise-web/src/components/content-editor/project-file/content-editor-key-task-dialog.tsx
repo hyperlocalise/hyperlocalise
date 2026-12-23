@@ -457,10 +457,13 @@ export function ContentEditorKeyTaskDialog({
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             <FormattedMessage {...messages.cancel} />
           </Button>
-          <Button type="button" disabled={!canSubmit} onClick={() => void submit()}>
-            {pending ? (
-              <Spinner data-icon="inline-start" />
-            ) : isAi ? (
+          <Button
+            type="button"
+            pending={pending}
+            disabled={!canSubmit}
+            onClick={() => void submit()}
+          >
+            {isAi ? (
               <UnicornIcon data-icon="inline-start" />
             ) : mode === "new" ? (
               <PlusIcon data-icon="inline-start" />

@@ -16,6 +16,8 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from "r
 import { createRoot, type Root } from "react-dom/client";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
 
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -52,15 +54,23 @@ function initials(name: string) {
 
 function MentionListSkeleton() {
   return (
-    <div className="grid gap-1 p-0.5" aria-busy="true" aria-live="polite">
+    <Box display="grid" spacing="0.5u" padding="0.25u" aria-busy="true" aria-live="polite">
       {Array.from({ length: MENTION_SKELETON_ROW_COUNT }, (_, index) => (
-        <div key={index} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5">
+        <Box
+          key={index}
+          display="flex"
+          alignY="center"
+          spacing="1.25u"
+          borderRadius="medium"
+          paddingX="1u"
+          paddingY="0.75u"
+        >
           <Skeleton shape="round" size={6} fixed />
           <Skeleton shape="tile" height={4} grow />
           {index > 2 ? <Skeleton shape="tile" height={4} width={14} fixed /> : null}
-        </div>
+        </Box>
       ))}
-    </div>
+    </Box>
   );
 }
 
@@ -143,7 +153,9 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
               <span className="min-w-0 flex-1 truncate">
                 <span className="block truncate font-medium leading-5">{item.displayName}</span>
                 {item.displayName.trim() !== item.email ? (
-                  <span className="block truncate text-xs text-muted-foreground">{item.email}</span>
+                  <Text tagName="span" display="block" lineClamp={1} size="xsmall" tone="subtle">
+                    {item.email}
+                  </Text>
                 ) : null}
               </span>
               {item.isAgent ? (
@@ -175,7 +187,7 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
         tabStop={false}
         className="max-h-80 w-80 rounded-xl border border-border bg-popover text-popover-foreground shadow-floating"
       >
-        <div className="p-1.5" role="listbox" data-markdown-mention-menu="">
+        <Box padding="0.75u" role="listbox" data-markdown-mention-menu="">
           {loading ? (
             <MentionListSkeleton />
           ) : items.length === 0 ? (
@@ -208,7 +220,7 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
               ) : null}
             </>
           )}
-        </div>
+        </Box>
       </ScrollArea>
     );
   },

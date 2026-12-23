@@ -16,6 +16,7 @@ import { useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
 import { getAppLocaleFlagEmoji } from "@/lib/app-i18n/rewrite-app-locale-path";
@@ -41,9 +42,9 @@ export function LocaleToggle() {
               onClick={() => setDialogOpen(true)}
             >
               <span aria-hidden="true">{getAppLocaleFlagEmoji(activeLocale)}</span>
-              <span className="sr-only">
+              <VisuallyHidden>
                 <FormattedMessage {...localeToggleMessages.changeLanguage} />
-              </span>
+              </VisuallyHidden>
             </Button>
           }
         />

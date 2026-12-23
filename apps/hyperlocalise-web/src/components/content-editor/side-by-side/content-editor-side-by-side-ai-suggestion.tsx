@@ -241,9 +241,8 @@ export function ContentEditorSideBySideAiSuggestion({
                 variant="ghost"
                 size="xs"
                 onClick={onGenerateAiRecommendation}
-                disabled={isLoading}
+                pending={isLoading}
               >
-                {isLoading ? <Spinner className="size-3" /> : null}
                 <FormattedMessage {...contentEditorEditorPanelMessages.regenerate} />
               </Button>
             ) : null}

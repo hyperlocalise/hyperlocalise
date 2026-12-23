@@ -25,7 +25,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
 import {
   contentEditorFilteredExportFormats,
   type ContentEditorFilteredExportFormat,
@@ -82,17 +81,13 @@ export function ContentEditorExportDialog({
           </Button>
           <Button
             type="button"
-            disabled={isDownloading}
+            pending={isDownloading}
             onClick={() => {
               onDownload(format);
               onOpenChange(false);
             }}
           >
-            {isDownloading ? (
-              <Spinner className="size-3.5 text-primary-foreground" data-icon="inline-start" />
-            ) : (
-              <DownloadSimpleIcon data-icon="inline-start" />
-            )}
+            <DownloadSimpleIcon data-icon="inline-start" />
             <FormattedMessage {...messages.download} />
           </Button>
         </DialogFooter>

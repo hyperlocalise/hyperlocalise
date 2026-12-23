@@ -36,7 +36,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import {
   Table,
   TableBody,
@@ -278,8 +277,7 @@ const KeywordScreen = observer(function KeywordScreen({
             disabled={store.seedPending}
           />
         </Field>
-        <Button type="submit" disabled={store.seedPending}>
-          {store.seedPending ? <Spinner className="size-3.5" /> : null}
+        <Button type="submit" pending={store.seedPending}>
           {t(messages.search)}
         </Button>
       </form>

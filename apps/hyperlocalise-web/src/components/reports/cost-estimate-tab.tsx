@@ -19,6 +19,9 @@ import { Button } from "@/components/ui/button";
 import type { PricedBy } from "@/lib/go-svc/go-svc-reports-api";
 import { REPORT_STEPS, type RateBasis } from "@/lib/reporting/report-units";
 import { MATCH_BUCKETS, type MatchBucket } from "@/lib/reporting/word-analysis";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 import { costEstimateTabMessages as messages } from "./cost-estimate-tab.messages";
 import { MatchBandTable, visibleBands } from "./match-band-table";
@@ -129,15 +132,21 @@ export function CostEstimateTab({
       />
     );
   return (
-    <div className="flex flex-col gap-6">
+    <Rows spacing="3u">
       {wholeProject ? (
-        <p className="text-sm text-muted-foreground">
+        <Text size="small" tone="subtle">
           {intl.formatMessage(messages.wholeProjectNote)}
-        </p>
+        </Text>
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+      >
         <UnitSwitch value={input.state.unit} onChange={(unit) => onChange({ unit })} />
-        <div className="flex flex-wrap items-center gap-2">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           <Button
             variant="outline"
             size="sm"
@@ -149,8 +158,8 @@ export function CostEstimateTab({
           <DownloadCsvButton
             download={() => csv.section("cost-estimate", costEstimateQuery(estimateInput))}
           />
-        </div>
-      </div>
+        </Row>
+      </Row>
       {quoting ? (
         <QuoteDialog
           organizationSlug={input.organizationSlug}
@@ -169,7 +178,7 @@ export function CostEstimateTab({
           />
         )}
       </ReportSectionState>
-    </div>
+    </Rows>
   );
 }
 
@@ -347,7 +356,9 @@ function EstimateBody({
       />
       {data.fixedFees.length ? (
         <div className="flex flex-col gap-1 text-sm">
-          <p className="font-medium">{intl.formatMessage(messages.fixedFees)}</p>
+          <Text weight="medium" size="inherit">
+            {intl.formatMessage(messages.fixedFees)}
+          </Text>
           <ul className="flex flex-col gap-0.5 text-muted-foreground">
             {data.fixedFees.map((fee) => (
               <li key={`${fee.jobId}:${fee.step}`}>

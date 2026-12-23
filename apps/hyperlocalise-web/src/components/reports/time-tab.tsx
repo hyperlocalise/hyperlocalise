@@ -16,6 +16,8 @@ import { useState } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import {
   Table,
   TableBody,
@@ -54,7 +56,7 @@ export function TimeTab({
   const time = useLoggedTime(input);
   const [logging, setLogging] = useState(false);
   return (
-    <div className="flex flex-col gap-6">
+    <Rows spacing="3u">
       {time.isPending && !time.data ? (
         <StatGroupSkeleton count={3} />
       ) : time.data ? (
@@ -110,14 +112,20 @@ export function TimeTab({
           ) : null}
         </StatGroup>
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+      >
         {settings.canLogTime ? (
           <Button onClick={() => setLogging(true)}>{intl.formatMessage(messages.logTime)}</Button>
         ) : (
           <span />
         )}
         <DownloadCsvButton download={() => csv.section("time", loggedTimeQuery(input))} />
-      </div>
+      </Row>
       <ReportSectionState query={time}>
         {(data) =>
           data.logged.rows.length === 0 ? (
@@ -172,6 +180,6 @@ export function TimeTab({
           onClose={() => setLogging(false)}
         />
       ) : null}
-    </div>
+    </Rows>
   );
 }

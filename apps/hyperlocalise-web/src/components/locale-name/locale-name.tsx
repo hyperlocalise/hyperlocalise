@@ -18,6 +18,7 @@ import { useIntl } from "react-intl";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 
 export function LocaleName({ locale, className }: { locale: string; className?: string }) {
   const intl = useIntl();
@@ -26,7 +27,9 @@ export function LocaleName({ locale, className }: { locale: string; className?: 
   return (
     <span className={cn("inline-flex min-w-0 items-center gap-1", className)}>
       {flag ? <span aria-hidden="true">{flag}</span> : null}
-      <span className="truncate">{formatLocaleDisplayName(intl, locale)}</span>
+      <Text tagName="span" lineClamp={1} size="inherit">
+        {formatLocaleDisplayName(intl, locale)}
+      </Text>
     </span>
   );
 }

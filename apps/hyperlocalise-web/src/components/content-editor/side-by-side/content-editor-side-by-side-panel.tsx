@@ -19,7 +19,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
 import type { ContentEditorSegmentCheckHandler } from "@/components/content-editor/segment/content-editor-segment-checkbox";
@@ -509,9 +508,8 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
               size="compact"
               className="px-2"
               onClick={onLoadMoreQueue}
-              disabled={isFetchingPage}
+              pending={isFetchingPage}
             >
-              {isFetchingPage ? <Spinner className="size-3.5" /> : null}
               <FormattedMessage {...contentEditorQueuePanelMessages.loadMore} />
             </Button>
           ) : (
