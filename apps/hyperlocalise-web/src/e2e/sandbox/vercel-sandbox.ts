@@ -15,15 +15,32 @@
  * package to this file. Vercel's official mock keeps sandboxes in memory, so no Vercel login is
  * needed. Its shell only simulates common commands, so the hooks below add what the app relies on.
  */
-import { command, setupSandbox } from "@vercel/sandbox-mock";
+import { command, Sandbox as MockSandbox, setupSandbox } from "@vercel/sandbox-mock";
 
+import { cloneRepository, runGit } from "./git";
 import { runHyperlocaliseCli, runInContainer, shellQuote } from "./hyperlocalise-cli";
 
 export * from "@vercel/sandbox-mock";
 
+/** The mock ignores a repository given as the `source`, so it is cloned here. */
+export class Sandbox extends MockSandbox {
+  static override async create(params?: Parameters<typeof MockSandbox.create>[0]) {
+    const source = params?.source;
+    if (source?.type !== "git") {
+      return super.create(params);
+    }
+    // Cloned first, as a sandbox whose repository cannot be cloned does not start.
+    const files = await cloneRepository(source);
+    const sandbox = await super.create({ ...params, source: undefined });
+    await sandbox.writeFiles(files);
+    return sandbox;
+  }
+}
+
 setupSandbox(
   command("hl", runHyperlocaliseCli),
   command("hyperlocalise", runHyperlocaliseCli),
+  command("git", runGit),
   // The mock's own `bash` takes `-lc` for a file name.
   command("bash", ([flag = "", ...rest], { exec }) => {
     if (flag !== "-lc" && flag !== "-c") {

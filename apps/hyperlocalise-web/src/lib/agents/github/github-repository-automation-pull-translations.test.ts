@@ -56,11 +56,6 @@ vi.mock("./github-repository-automation-pull-translations-export", () => ({
   listPullTranslationExportCandidates: mocks.listCandidates,
 }));
 
-vi.mock("./github-repository-automation-pull-translations.errors", () => ({
-  persistPullTranslationsFailedJob: vi.fn(async () => undefined),
-  persistPullTranslationsSkippedJob: vi.fn(async () => undefined),
-}));
-
 vi.mock("./github-repository-automation-pull-translations-pr", () => ({
   commitPushAndCreatePullTranslationsPullRequest: mocks.commitPush,
   hasDiffAgainstBase: mocks.hasDiffAgainstBase,
