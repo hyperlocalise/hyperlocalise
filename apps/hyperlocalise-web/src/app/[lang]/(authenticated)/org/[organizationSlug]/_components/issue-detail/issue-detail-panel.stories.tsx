@@ -12,7 +12,7 @@
  */
 import type { Decorator, Meta, StoryObj } from "@storybook/nextjs-vite";
 import { http, HttpResponse } from "msw";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, screen } from "storybook/test";
 
 import {
   issueDetailColumnsErrorMswHandlers,
@@ -100,6 +100,7 @@ export const Default: Story = {
 
 /** An open query that blocks this one is listed in the status panel. */
 export const Blocked: Story = {
+  decorators: [(Story, context) => withAgent(Story, context)],
   parameters: {
     msw: {
       handlers: [
@@ -127,7 +128,7 @@ export const Blocked: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await waitFor(async () => expect(await canvas.findByText("Blocked by 1")).toBeVisible());
+    await waitFor(async () => expect(await canvas.findByText("Blocked by")).toBeVisible());
   },
 };
 
@@ -195,6 +196,20 @@ const withAgent: Decorator = (Story) => (
   </AppShellSessionProvider>
 );
 
+/** The assignee opens a list of people and the agent, as `A` does. */
+export const AssigneeMenu: Story = {
+  decorators: [withAgent],
+  parameters: { msw: { handlers: issueSheetMswHandlers }, viewport: desktopViewport },
+  play: async ({ canvas }) => {
+    const [assignee] = await canvas.findAllByRole("button", { name: /^Select assignee/ });
+    await waitFor(() => expect(assignee!).toBeEnabled());
+    await userEvent.click(assignee!);
+    await waitFor(async () =>
+      expect(await screen.findByRole("option", { name: /Hyperlocalise/ })).toBeVisible(),
+    );
+  },
+};
+
 /** Someone mentioned the agent, which is searching the project's repositories. */
 export const AgentFindingContext: Story = {
   decorators: [withAgent],
@@ -239,7 +254,9 @@ export const AgentReplyFailed: Story = {
     await waitFor(async () =>
       expect(await canvas.findByRole("link", { name: "Repository settings" })).toBeVisible(),
     );
-    await waitFor(() => expect(canvas.getByRole("button", { name: "Try again" })).toBeVisible());
+    await waitFor(() =>
+      expect(canvas.getAllByRole("button", { name: "Try again" })).toHaveLength(2),
+    );
   },
 };
 
@@ -294,7 +311,9 @@ export const MinimizedSidebar: Story = {
     await expect(
       await canvas.findByRole("button", { name: "Collapse properties" }),
     ).toBeInTheDocument();
-    await expect(await canvas.findByText("Assignee")).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("button", { name: /^Select assignee/ }),
+    ).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: /^Select source file:/ })).toBeInTheDocument();
     await expect(canvas.queryByText("Reporter")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Created")).not.toBeInTheDocument();

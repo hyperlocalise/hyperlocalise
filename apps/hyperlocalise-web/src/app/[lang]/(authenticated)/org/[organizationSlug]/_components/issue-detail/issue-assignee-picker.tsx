@@ -40,7 +40,7 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden";
 const UNASSIGNED_VALUE = "__unassigned__";
 const ASSIGN_TO_ME_VALUE = "__assign_to_me__";
 
-function memberPrimaryLabel(member: Pick<AssignableIssueMember, "displayName" | "email">) {
+export function memberPrimaryLabel(member: Pick<AssignableIssueMember, "displayName" | "email">) {
   const name = member.displayName.trim();
   return name.length > 0 ? name : member.email;
 }
@@ -54,7 +54,7 @@ function initials(name: string) {
     .join("");
 }
 
-function AssigneeAvatar({
+export function AssigneeAvatar({
   label,
   avatarUrl,
   seed,

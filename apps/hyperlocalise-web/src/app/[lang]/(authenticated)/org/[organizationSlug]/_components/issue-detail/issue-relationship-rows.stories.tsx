@@ -13,7 +13,9 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
-import { IssueRelationshipSection } from "./issue-relationship-section";
+import { StatusPanel, StatusPanelGroup } from "@/components/ui/status-panel";
+
+import { IssueRelationshipRows } from "./issue-relationship-rows";
 import type { IssueRelationship } from "./use-issue-relationships-query";
 
 const organizationSlug = "acme";
@@ -43,12 +45,16 @@ const allKinds: IssueRelationship[] = [
 ];
 
 const meta = {
-  title: "App/Queries/Relationship Section",
-  component: IssueRelationshipSection,
+  title: "App/Queries/Relationship Rows",
+  component: IssueRelationshipRows,
   decorators: [
     (Story) => (
-      <div className="w-full max-w-xl rounded-lg border border-border bg-background p-6">
-        <Story />
+      <div className="w-full max-w-xs rounded-lg border border-border bg-background p-6">
+        <StatusPanel aria-label="Query status">
+          <StatusPanelGroup title="Links">
+            <Story />
+          </StatusPanelGroup>
+        </StatusPanel>
       </div>
     ),
   ],
@@ -59,7 +65,7 @@ const meta = {
     issueId,
     relationships: [],
   },
-} satisfies Meta<typeof IssueRelationshipSection>;
+} satisfies Meta<typeof IssueRelationshipRows>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -79,7 +85,7 @@ export const AllKinds: Story = {
 export const Empty: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("No relationships yet")).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Add relationship" })).toBeEnabled();
   },
 };
 
@@ -87,7 +93,7 @@ export const Loading: Story = {
   args: { isLoading: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.queryByText("No relationships yet")).not.toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: "Add relationship" })).toBeDisabled();
   },
 };
 

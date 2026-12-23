@@ -18,7 +18,7 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { IssueAssigneePicker } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker";
+import { IssueAssigneeMenu } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-menu";
 import type { AssignableIssueMember } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/use-assignable-issue-members";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,6 +34,7 @@ import {
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { apiClient } from "@/lib/api-client-instance";
 import { readApiError } from "@/lib/api-error";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -44,6 +45,7 @@ import { cn } from "@/lib/primitives/cn";
 
 import { JobAssigneeOverflowLabel } from "./job-assignee-overflow-label";
 import { getAssigneeOverflowParts } from "./job-assignee-overflow";
+import { jobActivityViewMessages } from "./job-activity-view.messages";
 import { jobDetailAssigneeFieldMessages as messages } from "./job-detail-assignee-field.messages";
 
 function toggleValue(values: string[], value: string) {
@@ -152,7 +154,7 @@ export function NativeJobOwnerField({
   });
 
   return (
-    <IssueAssigneePicker
+    <IssueAssigneeMenu
       value={assigneeType === "agent" ? "agent" : ownerUserId}
       members={members}
       onChange={(next) => saveOwner.mutate({ ownerUserId: next })}
@@ -165,10 +167,10 @@ export function NativeJobOwnerField({
       onSelectTeam={(teamId) => saveOwner.mutate({ ownerTeamId: teamId })}
       disabled={disabled || saveOwner.isPending}
       isLoading={membersQuery.isLoading}
-      size="ghost"
+      currentIcon={assigneeType === "agent" ? <UnicornIcon className="size-4" /> : undefined}
       currentLabel={
         assigneeType === "agent"
-          ? intl.formatMessage(messages.agent)
+          ? intl.formatMessage(jobActivityViewMessages.agentName)
           : intl.formatMessage(messages.unassigned)
       }
     />
@@ -238,13 +240,12 @@ export function TeamTaskHandOutField({
   });
 
   return (
-    <IssueAssigneePicker
+    <IssueAssigneeMenu
       value={ownerUserId}
       members={membersQuery.data?.members ?? []}
       onChange={(next) => handOut.mutate(next)}
       disabled={disabled || handOut.isPending}
       isLoading={membersQuery.isLoading}
-      size="ghost"
       unassignedLabel={intl.formatMessage(messages.notHandedOut)}
       currentLabel={intl.formatMessage(
         membersQuery.isLoading ? messages.loading : messages.outsideTeam,

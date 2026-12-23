@@ -421,6 +421,20 @@ describe("agent job detail", () => {
     expect(screen.queryByRole("button", { name: "More job actions" })).toBeNull();
     expect(screen.getByRole("tab", { name: "Report" })).toBeVisible();
   });
+  it("changes an agent's job from the side panel, and repeats none of it in Properties", async () => {
+    mocks.getJob.mockResolvedValue({ job: { ...agent, status: "running" } });
+    mocks.listEvents.mockResolvedValue({ events: [] });
+    mocks.assignableOwners.mockResolvedValue({ members: [] });
+    renderPage({ canEditJobFields: true, canManageAnyJobs: true });
+
+    expect(await screen.findByRole("button", { name: /^Select assignee:/ })).toBeVisible();
+    for (const label of ["Assignees", "Target locales", "Progress"]) {
+      expect(screen.queryByText(label)).toBeNull();
+    }
+    await userEvent.click(screen.getByRole("button", { name: "Change status: Running" }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Cancel job" }));
+    expect(await screen.findByRole("alertdialog")).toBeVisible();
+  });
   it("names the language a job from the public API left, with its retry job", async () => {
     mocks.getJob.mockResolvedValue({
       job: {

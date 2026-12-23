@@ -125,7 +125,7 @@ async function openAssigneeField(page: Page) {
   await page
     .getByRole("button", { name: uiText(issueAssigneePickerMessages.triggerAria) })
     .click({ timeout: UI_TIMEOUT_MS });
-  return (person: Teammate) => page.getByRole("option").filter({ hasText: person.identity.email });
+  return (person: Teammate) => page.getByRole("option").filter({ hasText: person.displayName });
 }
 
 async function readAssignmentMode(task: PersonTask) {

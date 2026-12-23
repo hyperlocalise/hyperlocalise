@@ -1,0 +1,242 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { ComponentProps, KeyboardEvent, ReactNode } from "react";
+import { useIntl } from "react-intl";
+
+import { Button } from "@/components/ui/button";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandItems,
+  CommandList,
+} from "@/components/ui/command";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { propertyMenuMessages as messages } from "@/components/ui/property-menu.messages";
+import { Shortcut } from "@/components/ui/shortcuts/shortcut";
+import { cn } from "@/lib/primitives/cn";
+
+/**
+ * A field as its icon and value, which fills in as a pill once it is pointed at or open. While it
+ * is `empty`, `children` says what to do, such as "Assign", in grey.
+ */
+export function PropertyPill({
+  icon,
+  empty = false,
+  children,
+  ...props
+}: Omit<ComponentProps<typeof Button>, "variant" | "size" | "shape" | "tone" | "className"> & {
+  icon?: ReactNode;
+  empty?: boolean;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="compact"
+      shape="pill"
+      data-slot="property-pill"
+      className={cn(
+        "max-w-full min-w-0 justify-start gap-2 px-2 text-sm font-normal hover:bg-accent disabled:opacity-100",
+        empty && "text-subtle-foreground",
+      )}
+      {...props}
+    >
+      {icon ? (
+        // As wide as the icon of a `StatusPanelRow`, so all text starts on one line. A picture is a
+        // little larger and reaches past it on both sides.
+        <span className="flex w-3.5 shrink-0 items-center justify-center *:shrink-0 [&_svg:not([class*=size-])]:size-3.5 [&>[data-slot=avatar]]:size-4 [&>[data-slot=avatar]]:text-[0.5rem]">
+          {icon}
+        </span>
+      ) : null}
+      <span className="min-w-0 truncate">{children}</span>
+    </Button>
+  );
+}
+
+export type PropertyMenuOption = {
+  value: string;
+  label: string;
+  /** Also found by these. */
+  keywords?: readonly string[];
+  icon?: ReactNode;
+  /** A word or two after the name. */
+  detail?: ReactNode;
+  /** Left out for a row that is an action, not a value. */
+  checked?: boolean;
+  onSelect: () => void;
+};
+
+export type PropertyMenuGroup = {
+  id: string;
+  heading?: string;
+  options: readonly PropertyMenuOption[];
+};
+
+const LAST_NUMBER_KEY = 9;
+
+/** With nothing typed yet, a number chooses the row that shows it. */
+function chooseByNumber(event: KeyboardEvent<HTMLElement>) {
+  if (event.metaKey || event.ctrlKey || event.altKey || !/^\d$/.test(event.key)) return;
+  if (event.target instanceof HTMLInputElement && event.target.value) return;
+  const row = event.currentTarget
+    .querySelector(`[data-number-key="${event.key}"]`)
+    ?.closest<HTMLElement>("[role=option]");
+  if (!row) return;
+  event.preventDefault();
+  row.click();
+}
+
+/**
+ * A field people change where it stands: a `PropertyPill` that opens a list to search. The first
+ * rows can be chosen with a number.
+ */
+export function PropertyMenu({
+  name,
+  value,
+  icon,
+  empty = false,
+  children,
+  searchPlaceholder,
+  shortcut,
+  hint,
+  groups,
+  firstNumber = 1,
+  loading = false,
+  disabled = false,
+  open,
+  onOpenChange,
+}: {
+  /** What the field is, said before its value: "Status: Open". */
+  name: string;
+  /** The value in words. */
+  value: string;
+  icon?: ReactNode;
+  empty?: boolean;
+  /** What the pill shows in place of `value`. */
+  children?: ReactNode;
+  /** Names the list, such as "Change status…". */
+  searchPlaceholder: string;
+  /** The key that opens it. The page runs it, with `useShortcutGroup` and `open`. */
+  shortcut?: string;
+  /** A card shown on hover: what the pill leaves out. */
+  hint?: ReactNode;
+  groups: readonly PropertyMenuGroup[];
+  /** 0 when the first row clears the field. */
+  firstNumber?: 0 | 1;
+  loading?: boolean;
+  disabled?: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const intl = useIntl();
+  const shown = groups.filter(({ options }) => options.length > 0);
+  const numbers = new Map(
+    shown
+      .flatMap(({ options }) => options)
+      .map((option, index) => [option.value, index + firstNumber] as const),
+  );
+
+  const trigger = (
+    <PopoverTrigger
+      render={
+        <PropertyPill
+          icon={icon}
+          empty={empty}
+          disabled={disabled}
+          aria-label={intl.formatMessage(messages.trigger, { name, value })}
+        />
+      }
+    >
+      {children ?? value}
+    </PopoverTrigger>
+  );
+
+  return (
+    <Popover open={open} onOpenChange={onOpenChange}>
+      {hint ? (
+        <HoverCard disabled={open || disabled}>
+          <HoverCardTrigger render={trigger} />
+          <HoverCardContent side="inline-start" align="start" className="w-auto min-w-44 p-3">
+            {hint}
+          </HoverCardContent>
+        </HoverCard>
+      ) : (
+        trigger
+      )}
+      <PopoverContent align="start" width="sm" padding="0" sideOffset={4}>
+        <Command onKeyDownCapture={chooseByNumber}>
+          <CommandInput
+            placeholder={searchPlaceholder}
+            trailing={shortcut ? <Shortcut keys={shortcut} /> : null}
+          />
+          <CommandList>
+            {shown.map((group) => (
+              <CommandGroup key={group.id} heading={group.heading}>
+                <CommandItems
+                  items={group.options}
+                  search={({ label, keywords }) => ({ label, keywords })}
+                >
+                  {(option) => {
+                    const number = numbers.get(option.value)!;
+                    return (
+                      <CommandItem
+                        key={option.value}
+                        value={option.value}
+                        checked={option.checked}
+                        trailing={
+                          number <= LAST_NUMBER_KEY ? (
+                            <kbd
+                              data-number-key={number}
+                              aria-hidden
+                              className={cn(
+                                "w-3 text-end font-sans text-xs text-subtle-foreground tabular-nums",
+                                option.checked === undefined && "ms-auto",
+                              )}
+                            >
+                              {number}
+                            </kbd>
+                          ) : (
+                            <span className="w-3" />
+                          )
+                        }
+                        onSelect={() => {
+                          onOpenChange(false);
+                          option.onSelect();
+                        }}
+                      >
+                        {option.icon}
+                        <span className="min-w-0 truncate">{option.label}</span>
+                        {option.detail ? (
+                          <span className="shrink-0 text-xs text-subtle-foreground">
+                            {option.detail}
+                          </span>
+                        ) : null}
+                      </CommandItem>
+                    );
+                  }}
+                </CommandItems>
+              </CommandGroup>
+            ))}
+          </CommandList>
+          <CommandEmpty>
+            {intl.formatMessage(loading ? messages.loading : messages.empty)}
+          </CommandEmpty>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}

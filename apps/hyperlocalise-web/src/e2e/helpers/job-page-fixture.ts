@@ -257,6 +257,16 @@ export async function displayNameOf(userId: string) {
   return name || user!.email;
 }
 
+/** The same name, for someone a test knows only by their email address. */
+export async function displayNameOfEmail(email: string) {
+  const [user] = await db
+    .select({ id: schema.users.id })
+    .from(schema.users)
+    .where(eq(schema.users.email, email))
+    .limit(1);
+  return displayNameOf(user!.id);
+}
+
 export async function readJob(jobId: string) {
   const [job] = await db
     .select({

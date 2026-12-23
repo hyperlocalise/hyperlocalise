@@ -160,6 +160,18 @@ export function StatusPanelGroup({
 const DETAIL_CLASS_NAME =
   "ms-auto flex shrink-0 items-center gap-2 ps-2 text-xs text-subtle-foreground tabular-nums";
 
+/** Buttons at the end of a line, out of sight until it is pointed at or focused, or on touch. */
+function LineAction({ children }: { children: ReactNode }) {
+  return (
+    <span
+      data-slot="status-panel-action"
+      className="-me-1 flex shrink-0 items-center opacity-0 transition-opacity [&:not([data-slot=status-panel-detail]+*)]:ms-auto group-hover/line:opacity-100 focus-within:opacity-100 has-aria-expanded:opacity-100 pointer-coarse:opacity-100"
+    >
+      {children}
+    </span>
+  );
+}
+
 /**
  * One line of a group. Give it `children`, a few `StatusPanelItem`s, only while someone needs to
  * see them, so a settled row stays one line. They glide open and closed.
@@ -170,6 +182,7 @@ export function StatusPanelRow({
   icon,
   label,
   detail,
+  action,
   children,
 }: {
   /** Says the status aloud when neither `label` nor `detail` does. */
@@ -177,6 +190,8 @@ export function StatusPanelRow({
   label: ReactNode;
   /** At the end of the line: a word or two, a count, a link or a `StatusPanelBar`. */
   detail?: ReactNode;
+  /** A small icon button that changes or removes what the line shows. */
+  action?: ReactNode;
   children?: ReactNode;
 } & (
   | { status: StatusPanelStatus; icon?: never }
@@ -190,10 +205,15 @@ export function StatusPanelRow({
 
   return (
     <li data-slot="status-panel-row" data-status={status} className="text-sm">
-      <div className="flex min-h-7 items-center gap-2 [&>svg]:size-3.5 [&>svg]:shrink-0">
+      <div className="group/line flex min-h-7 items-center gap-2 [&>svg]:size-3.5 [&>svg]:shrink-0">
         {status ? <StatusIcon status={status} size="small" label={statusLabel} /> : icon}
         <span className="min-w-0 truncate">{label}</span>
-        {detail ? <span className={DETAIL_CLASS_NAME}>{detail}</span> : null}
+        {detail ? (
+          <span data-slot="status-panel-detail" className={DETAIL_CLASS_NAME}>
+            {detail}
+          </span>
+        ) : null}
+        {action ? <LineAction>{action}</LineAction> : null}
       </div>
       <Collapsible open={open}>
         <CollapsibleContent>
@@ -213,21 +233,29 @@ export function StatusPanelRow({
 export function StatusPanelItem({
   media,
   detail,
+  action,
   children,
 }: {
   /** A 16px avatar or icon. */
   media?: ReactNode;
   detail?: ReactNode;
+  /** As on a `StatusPanelRow`. */
+  action?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <li
       data-slot="status-panel-item"
-      className="flex min-h-6.5 items-center gap-2 text-sm [&>svg]:size-4 [&>svg]:shrink-0"
+      className="group/line flex min-h-6.5 items-center gap-2 text-sm [&>svg]:size-4 [&>svg]:shrink-0"
     >
       {media}
       <span className="min-w-0 truncate">{children}</span>
-      {detail ? <span className={DETAIL_CLASS_NAME}>{detail}</span> : null}
+      {detail ? (
+        <span data-slot="status-panel-detail" className={DETAIL_CLASS_NAME}>
+          {detail}
+        </span>
+      ) : null}
+      {action ? <LineAction>{action}</LineAction> : null}
     </li>
   );
 }
@@ -241,10 +269,22 @@ const CONTROL_CLASS_NAME =
  * A row or an item that is a control with 8px of padding at its sides, such as a status `Select`
  * or a person picker. Its text and icon line up with the rows around it.
  */
-export function StatusPanelControl({ children }: { children: ReactNode }) {
+export function StatusPanelControl({
+  detail,
+  children,
+}: {
+  /** As on a `StatusPanelRow`, beside the control. */
+  detail?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <li data-slot="status-panel-control">
-      <div className={CONTROL_CLASS_NAME}>{children}</div>
+    <li data-slot="status-panel-control" className={cn(detail && "flex items-center text-sm")}>
+      <div className={cn(CONTROL_CLASS_NAME, detail && "min-w-0 flex-1")}>{children}</div>
+      {detail ? (
+        <span data-slot="status-panel-detail" className={DETAIL_CLASS_NAME}>
+          {detail}
+        </span>
+      ) : null}
     </li>
   );
 }

@@ -141,7 +141,15 @@ function Command({
 }
 
 /** The search field. Its placeholder also names it, unless it has an `aria-label`. */
-function CommandInput({ className, placeholder, ...props }: SlotProps<typeof SDK.CommandInput>) {
+function CommandInput({
+  className,
+  placeholder,
+  trailing,
+  ...props
+}: SlotProps<typeof SDK.CommandInput> & {
+  /** At the end of the field, such as the `Shortcut` that opens this list. */
+  trailing?: React.ReactNode;
+}) {
   return (
     <div data-slot="command-input-wrapper" className="p-1 pb-0">
       <InputGroup className="h-9 bg-input/30">
@@ -157,6 +165,7 @@ function CommandInput({ className, placeholder, ...props }: SlotProps<typeof SDK
         <InputGroupAddon>
           <MagnifyingGlassIcon className="size-4 shrink-0 opacity-50" />
         </InputGroupAddon>
+        {trailing ? <InputGroupAddon align="inline-end">{trailing}</InputGroupAddon> : null}
       </InputGroup>
     </div>
   );
@@ -243,12 +252,15 @@ function CommandItem({
   value,
   checked,
   disabled,
+  trailing,
   ...props
 }: Omit<SlotProps<typeof SDK.CommandItem>, "value"> & {
   /** Identifies the row, so each one needs its own. Search doesn't read it. */
   value: string;
   /** For rows that are on or off. Keeps room for the check mark while off. */
   checked?: boolean;
+  /** At the end of the row, after the check mark. */
+  trailing?: React.ReactNode;
 }) {
   const disabledItems = React.use(DisabledItemsContext);
   const search = React.use(RowSearchContext);
@@ -277,6 +289,7 @@ function CommandItem({
       {checked === undefined ? null : (
         <CheckIcon aria-hidden className={cn("ms-auto", !checked && "invisible")} />
       )}
+      {trailing}
     </SDK.CommandItem>
   );
 }
