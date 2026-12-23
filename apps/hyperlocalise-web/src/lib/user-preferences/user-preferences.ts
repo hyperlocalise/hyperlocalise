@@ -36,6 +36,8 @@ export type UserPreferences = {
    * The server merges what's sent with what it has; it never forgets a tip.
    */
   editorTipsSeen: readonly string[];
+  /** The unicorn on Overview and on an agent's progress bar. */
+  showUnicorn: boolean;
 };
 
 /**
@@ -85,6 +87,7 @@ export function buildDefaultUserPreferences(locale: AppLocale): UserPreferences 
     editorDensity: DEFAULT_USER_EDITOR_DENSITY,
     editorOneLine: false,
     editorTipsSeen: [],
+    showUnicorn: true,
   };
 }
 
@@ -125,5 +128,7 @@ export function parseUserPreferences(value: unknown): UserPreferences | null {
     editorTipsSeen: Array.isArray(record.editorTipsSeen)
       ? record.editorTipsSeen.filter((tip): tip is string => typeof tip === "string")
       : [],
+    // Accounts answered by a server that doesn't know the setting yet keep the unicorn.
+    showUnicorn: record.showUnicorn !== false,
   };
 }

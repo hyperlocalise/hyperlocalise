@@ -166,6 +166,16 @@ export const preferencesFormMessages = defineMessages({
     id: "3wFY4iC3df",
     description: "Helper text under the one line per segment switch",
   },
+  unicornLabel: {
+    defaultMessage: "Show the unicorn",
+    id: "pWPJTQa1tm",
+    description: "Label for the switch that shows or hides the unicorn mascot",
+  },
+  unicornDescription: {
+    defaultMessage: "It greets you on Overview and runs along the bar while an agent works.",
+    id: "j8OasDWR6r",
+    description: "Helper text under the switch that shows or hides the unicorn mascot",
+  },
   saving: {
     defaultMessage: "Saving…",
     id: "R57BrBtQO4",

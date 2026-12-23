@@ -94,6 +94,12 @@ export function useEditorRowPreferences(): EditorRowPreferences | null {
   }, [value]);
 }
 
+/** Whether to draw the unicorn. False until the account loads, so it never flashes for people who hid it. */
+export function useShowUnicorn(): boolean {
+  const value = useContext(UserPreferencesContext);
+  return value ? !value.isLoading && value.preferences.showUnicorn : true;
+}
+
 function withPatches(
   account: SessionAccount,
   patches: readonly Partial<UserPreferences>[],

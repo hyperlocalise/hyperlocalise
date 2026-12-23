@@ -133,10 +133,11 @@ func TestSessionAccountPatchEditorPreferences(t *testing.T) {
 		require.NotNil(t, body.Preferences)
 		require.Equal(t, "compact", body.Preferences.EditorDensity)
 		require.False(t, body.Preferences.EditorOneLine)
+		require.True(t, body.Preferences.ShowUnicorn)
 	})
 
 	t.Run("saves density and one line", func(t *testing.T) {
-		rec := sessionAccountRequest(api, claims, http.MethodPatch, "/v1/me/preferences", `{"theme":"light","locale":"en","timezone":"UTC","hourCycle":"h12","editorDensity":"comfortable","editorOneLine":true}`)
+		rec := sessionAccountRequest(api, claims, http.MethodPatch, "/v1/me/preferences", `{"theme":"light","locale":"en","timezone":"UTC","hourCycle":"h12","editorDensity":"comfortable","editorOneLine":true,"showUnicorn":false}`)
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 
 		again := sessionAccountRequest(api, claims, http.MethodGet, "/v1/me", "")
@@ -146,6 +147,7 @@ func TestSessionAccountPatchEditorPreferences(t *testing.T) {
 		require.NotNil(t, body.Preferences)
 		require.Equal(t, "comfortable", body.Preferences.EditorDensity)
 		require.True(t, body.Preferences.EditorOneLine)
+		require.False(t, body.Preferences.ShowUnicorn)
 	})
 
 	t.Run("clients without editor fields keep the stored values", func(t *testing.T) {
@@ -157,6 +159,7 @@ func TestSessionAccountPatchEditorPreferences(t *testing.T) {
 		require.Equal(t, "dark", body.Preferences.Theme)
 		require.Equal(t, "comfortable", body.Preferences.EditorDensity)
 		require.True(t, body.Preferences.EditorOneLine)
+		require.False(t, body.Preferences.ShowUnicorn)
 	})
 
 	t.Run("rejects unknown density", func(t *testing.T) {

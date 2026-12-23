@@ -27,7 +27,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
-import { AgentProgress } from "@/components/ui/agent-progress";
+import { AgentProgress, AgentProgressFinish } from "@/components/ui/agent-progress";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Progress } from "@/components/ui/progress";
@@ -35,6 +35,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatusIcon, type StatusPanelStatus } from "@/components/ui/status-panel";
 import { Text, TypographyH4 } from "@/components/ui/typography";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { useShowUnicorn } from "@/components/user-preferences/user-preferences-provider";
+import { unicornDoneWord } from "@/lib/i18n/unicorn-words";
 import { cn } from "@/lib/primitives/cn";
 
 import type { JobDetailField, JobRetryPlan } from "@/lib/job-events/job-events-contract";
@@ -351,6 +353,15 @@ function LocaleRow({
   unicorn: boolean;
   now: number;
 }) {
+  // The unicorn hops only if it was running here when the last string arrived, never on a page
+  // opened after the work was done.
+  const isRiding = unicorn && live && isLocaleWorking(locale);
+  const [wasRiding, setWasRiding] = useState(isRiding);
+  const [justFinished, setJustFinished] = useState(false);
+  if (wasRiding !== isRiding) {
+    setWasRiding(isRiding);
+    setJustFinished(wasRiding && locale.status === "completed");
+  }
   const waitingRetry =
     live && locale.status === "retrying" && isRetryWaiting(locale.retry, now) ? locale.retry : null;
   const hasCounts = locale.totalCount != null && locale.totalCount > 0;
@@ -402,6 +413,14 @@ function LocaleRow({
             aria-label={locale.locale}
             className="w-20 sm:w-28"
           />
+        ) : justFinished ? (
+          <AgentProgressFinish
+            word={unicornDoneWord(locale.locale)}
+            lang={locale.locale}
+            aria-label={locale.locale}
+            onDone={() => setJustFinished(false)}
+            className="w-20 sm:w-28"
+          />
         ) : (
           <Progress
             value={percent}
@@ -441,10 +460,11 @@ function RunCard({
   const showStart = open && run.steps.some((event) => event.type === "job_started");
   const live = isRunActive(run.stage) && !stale;
   const followUpHref = run.followUpJobId ? buildJobHref(run.followUpJobId) : null;
+  const showUnicorn = useShowUnicorn();
   const withUnicorn = new Set(
     run.locales
       .filter(isLocaleWorking)
-      .slice(0, MAX_UNICORNS)
+      .slice(0, showUnicorn ? MAX_UNICORNS : 0)
       .map((locale) => locale.locale),
   );
 
@@ -490,6 +510,7 @@ function RunCard({
         {live && run.stage === "preparing" ? (
           <AgentProgress
             value={null}
+            unicorn={showUnicorn}
             aria-label={intl.formatMessage(messages.stagePreparing)}
             className="my-1"
           />

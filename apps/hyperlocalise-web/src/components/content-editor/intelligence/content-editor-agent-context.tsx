@@ -30,6 +30,7 @@ import {
   StatusPanelRow,
 } from "@/components/ui/status-panel";
 import { Text } from "@/components/ui/typography";
+import { useShowUnicorn } from "@/components/user-preferences/user-preferences-provider";
 
 import { contentEditorAgentContextMessages as messages } from "./content-editor-agent-context.messages";
 import { ContentEditorExpandableContent } from "./content-editor-show-more-fade";
@@ -120,6 +121,7 @@ export function ContentEditorAgentContext({
   action?: ReactNode;
 }) {
   const intl = useIntl();
+  const showUnicorn = useShowUnicorn();
   const rootRef = useRef<HTMLDivElement>(null);
   // The button leaves while the search runs. If it had focus, focus waits here instead of being lost.
   const wasLookingUpRef = useRef(isLookingUp);
@@ -145,7 +147,13 @@ export function ContentEditorAgentContext({
       <StatusPanelRow
         status="working"
         label={<FormattedMessage {...messages.searching} />}
-        detail={<AgentProgress value={null} aria-label={intl.formatMessage(messages.searching)} />}
+        detail={
+          <AgentProgress
+            value={null}
+            unicorn={showUnicorn}
+            aria-label={intl.formatMessage(messages.searching)}
+          />
+        }
       />
     );
   } else if (error !== undefined) {

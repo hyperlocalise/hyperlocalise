@@ -183,6 +183,20 @@ export function PreferencesForm() {
             }}
           />
         </SettingsItem>
+        <SettingsItem
+          label={intl.formatMessage(messages.unicornLabel)}
+          description={intl.formatMessage(messages.unicornDescription)}
+          htmlFor="preferences-show-unicorn"
+        >
+          <Switch
+            id="preferences-show-unicorn"
+            checked={preferences.showUnicorn}
+            disabled={isSaving}
+            onCheckedChange={(checked) => {
+              void update({ showUnicorn: checked });
+            }}
+          />
+        </SettingsItem>
       </SettingsSection>
 
       <SettingsSection title={intl.formatMessage(messages.languageAndTime)}>

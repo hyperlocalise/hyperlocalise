@@ -358,3 +358,29 @@ describe("DashboardPageView states", () => {
     expect(screen.queryByText("View automations")).not.toBeInTheDocument();
   });
 });
+
+describe("DashboardPageView greeting", () => {
+  const greeting = (container: HTMLElement) =>
+    container.querySelector("[data-slot=overview-greeting] [lang]");
+
+  it("greets in the language of the assigned work", () => {
+    const { container } = renderDashboard({ adaptive: overviewPersonalStateFixture });
+
+    expect(greeting(container)).toHaveAttribute("lang", "de-DE");
+    expect(greeting(container)).toHaveTextContent("Guten Morgen");
+  });
+
+  it("greets in a workspace language when everything is done", () => {
+    const { container } = renderDashboard({ adaptive: overviewCaughtUpStateFixture });
+
+    expect(greeting(container)).toBeInTheDocument();
+  });
+
+  it("stays away from late work and new workspaces", () => {
+    for (const adaptive of [overviewAttentionStateFixture, overviewSetupStateFixture]) {
+      const { container, unmount } = renderDashboard({ adaptive });
+      expect(greeting(container)).toBeNull();
+      unmount();
+    }
+  });
+});

@@ -67,6 +67,7 @@ import { recordRecentProjectVisit } from "../../projects/_components/recent-proj
 import { dashboardPageViewMessages } from "./dashboard-page-view.messages";
 import type { OverviewLinkRenderer } from "./overview-action-row";
 import { calendarDaysUntil, formatNextDelivery } from "./overview-format";
+import { OverviewGreeting } from "./overview-greeting";
 import { OverviewProjectProgress } from "./overview-project-progress";
 import {
   OVERVIEW_ASSIGNMENT_LIMIT,
@@ -805,27 +806,30 @@ export function DashboardPageView({
         }
       />
 
-      <OverviewMetricsTray
-        metrics={
-          isPersonal && !adaptive.personal.isLoading
-            ? personalMetrics(mode, adaptive, queriesEnabled, intl)
-            : teamMetrics({
-                overview,
-                adaptive,
-                automationsVisible: automationsMetricVisible,
-                queriesEnabled,
-                intl,
-              })
-        }
-        isLoading={
-          isPersonal
-            ? adaptive.personal.isLoading
-            : metricsStatus.isLoading || (mode.kind === "loading" && mode.holdMetrics)
-        }
-        isError={isPersonal ? false : metricsStatus.isError}
-        loadingLabel={loadingLabel}
-        errorMessage={errorMessage}
-      />
+      <Box position="relative">
+        <OverviewGreeting adaptive={adaptive} />
+        <OverviewMetricsTray
+          metrics={
+            isPersonal && !adaptive.personal.isLoading
+              ? personalMetrics(mode, adaptive, queriesEnabled, intl)
+              : teamMetrics({
+                  overview,
+                  adaptive,
+                  automationsVisible: automationsMetricVisible,
+                  queriesEnabled,
+                  intl,
+                })
+          }
+          isLoading={
+            isPersonal
+              ? adaptive.personal.isLoading
+              : metricsStatus.isLoading || (mode.kind === "loading" && mode.holdMetrics)
+          }
+          isError={isPersonal ? false : metricsStatus.isError}
+          loadingLabel={loadingLabel}
+          errorMessage={errorMessage}
+        />
+      </Box>
 
       {mode.kind === "setup" ? (
         <>

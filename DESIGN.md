@@ -38,6 +38,10 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`my-jobs-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/my-jobs-view.tsx).
   <!-- 2026-12-23: "let's review all the empty screen design pattern, I would love to incorporate our unicorn mascot in someway", then chose "All five moments in the mock-up" -->
 
+- **Outside empty screens the unicorn turns up in two places, and there it speaks the language of the work. On Overview it stands on the edge of the numbers with a greeting for the time of day ([`OverviewGreeting`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/overview-greeting.tsx)); it stays away while work is late or failed. When an agent finishes a language while someone watches, it hops once and says "done" ([`AgentProgressFinish`](apps/hyperlocalise-web/src/components/ui/agent-progress.tsx)). Its words live in [`unicorn-words.ts`](apps/hyperlocalise-web/src/lib/i18n/unicorn-words.ts) and are never translated. People can hide it in Preferences, so ask `useShowUnicorn` before drawing it in either place.**
+  Why: a mascot that greets people in the language they are working on belongs to a translation product, and one short word stays out of the way.
+  <!-- 2026-12-23: "maybe in the overview and finish line is great, but add language flavor", then "probably just say good morning/afternoon/evening in different locale" -->
+
 ## Interaction
 
 - **List and editor screens with views, filters, and display controls always compose `ViewToolbar` (`apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx`) instead of building per-screen header bars.**

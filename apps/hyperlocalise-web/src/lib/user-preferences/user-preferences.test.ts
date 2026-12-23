@@ -30,6 +30,7 @@ describe("user preferences", () => {
         editorDensity: "compact",
         editorOneLine: true,
         editorTipsSeen: ["tour", 3, "nudge:grid+qa"],
+        showUnicorn: false,
       }),
     ).toEqual({
       theme: "dark",
@@ -39,7 +40,16 @@ describe("user preferences", () => {
       editorDensity: "compact",
       editorOneLine: true,
       editorTipsSeen: ["tour", "nudge:grid+qa"],
+      showUnicorn: false,
     });
+  });
+
+  it("shows the unicorn until someone hides it", () => {
+    expect(
+      parseUserPreferences({ theme: "light", locale: "en", timezone: "UTC", hourCycle: "h12" })
+        ?.showUnicorn,
+    ).toBe(true);
+    expect(buildDefaultUserPreferences("en").showUnicorn).toBe(true);
   });
 
   it("starts without editor tips seen when the bundle has none", () => {

@@ -1318,6 +1318,7 @@ describe("GoSvcClient", () => {
       editorDensity: "compact",
       editorOneLine: false,
       editorTipsSeen: [],
+      showUnicorn: true,
     });
     await client.account.updateProfile({ firstName: "Ada", lastName: "Lee" });
 
