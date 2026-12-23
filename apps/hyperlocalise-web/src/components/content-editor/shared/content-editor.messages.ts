@@ -661,6 +661,12 @@ export const contentEditorTargetEditorMessages = defineMessages({
     id: "zVk2EFJa3O",
     description: "Label for required ICU and placeholder tokens below the CAT target editor",
   },
+  characterCountShort: {
+    defaultMessage: "{count, number} / {maxLength, number}",
+    id: "9/PFqe5ska",
+    description:
+      "Characters used out of the most allowed, beside a label that says it is a character limit",
+  },
   characterCount: {
     defaultMessage: "{count} / {maxLength} characters",
     id: "m6jiE/qhjy",

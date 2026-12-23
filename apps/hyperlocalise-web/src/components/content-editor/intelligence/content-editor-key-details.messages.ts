@@ -20,6 +20,12 @@ export const contentEditorKeyDetailsMessages = defineMessages({
     id: "ZTpZqdYE6W",
     description: "Title of the context panel section that holds a string's tags and design link",
   },
+  propertiesTitle: {
+    defaultMessage: "Properties",
+    id: "C/tVG5OKt8",
+    description:
+      "Heading above a string's tags, design link and character limit in the context panel",
+  },
   tagsLabel: {
     defaultMessage: "Tags",
     id: "8vCpYHi50M",

@@ -28,7 +28,10 @@ import {
 } from "@/components/content-editor/side-by-side/content-editor-side-by-side-qa";
 
 import { resolveCatFileViewCapabilities } from "../content-editor-file-view-capabilities";
-import { concordanceFailedCheckId } from "../controllers/content-editor-lookup-failure-checks";
+import {
+  concordanceFailedCheckId,
+  contextLookupFailedCheckId,
+} from "../controllers/content-editor-lookup-failure-checks";
 import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-workspace-orchestrator";
 import type { ContentEditorRowSelectGesture } from "../store/content-editor-queue-store";
 import type { ContentEditorWorkspaceViewInputs } from "../store/content-editor-workspace-view-inputs-store";
@@ -250,6 +253,12 @@ export function selectIsConcordanceFailed(store: Workspace, segmentId: string) {
   return checks.some((check) => check.id === concordanceFailedCheckId(segmentId));
 }
 
+/** Why the string's last context lookup failed. A lookup that succeeds clears it. */
+export function selectContextLookupError(store: Workspace, segmentId: string) {
+  const checks = store.intelligenceState.segmentFormatChecks[segmentId] ?? [];
+  return checks.find((check) => check.id === contextLookupFailedCheckId(segmentId))?.message;
+}
+
 /** Fetches the string's TM and glossary again, for the language the tools show. */
 export function selectReloadConcordance(store: Workspace, segmentId: string) {
   const inputs = readViewInputs(store);
@@ -395,6 +404,7 @@ export function selectDetailsPanelProps(
     organizationSlug: inputs.organizationSlug,
     projectId: inputs.projectId,
     isLookingUpContext,
+    contextLookupError: selectContextLookupError(store, segment.id),
     isConcordanceLoading: store.isLoadingConcordance,
     isConcordanceFailed: selectIsConcordanceFailed(store, segment.id),
     onRetryConcordance: selectReloadConcordance(store, segment.id),

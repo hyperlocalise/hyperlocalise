@@ -18,10 +18,13 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/primitives/cn";
 import { countRunes } from "@/lib/qa/count-runes";
+
+import { revealClassName } from "@/components/content-editor/shared/reveal-class-name";
 
 import { useKeyDetailsEditingFor } from "./content-editor-key-details";
 import { contentEditorKeyContextEditorMessages as messages } from "./content-editor-key-context-editor.messages";
@@ -40,10 +43,13 @@ function errorMessage(error: unknown, fallback: string) {
 export function ContentEditorKeyContextEditor({
   segmentId,
   context,
+  title,
   children,
 }: {
   segmentId?: string;
   context?: string;
+  /** Names the note. The buttons that change it sit at the end of its line. */
+  title: ReactNode;
   children: ReactNode;
 }) {
   const intl = useIntl();
@@ -58,7 +64,12 @@ export function ContentEditorKeyContextEditor({
   const [error, setError] = useState<string | null>(null);
 
   if (!onSetContext || !segmentId) {
-    return <>{children}</>;
+    return (
+      <Rows spacing="0.75u">
+        {title}
+        {children}
+      </Rows>
+    );
   }
 
   const count = countRunes(draft.trim());
@@ -115,7 +126,7 @@ export function ContentEditorKeyContextEditor({
           submit();
         }}
       >
-        <label htmlFor={fieldId} className="text-xs font-medium text-muted-foreground">
+        <label htmlFor={fieldId} className="text-sm/5 text-subtle-foreground">
           <FormattedMessage {...messages.contextLabel} />
         </label>
         <Textarea
@@ -152,9 +163,9 @@ export function ContentEditorKeyContextEditor({
           textSize="xxsmall"
           textTone="subtlest"
         >
-          <span id={hintId}>
+          <Text id={hintId} tagName="span" size="inherit" tone="inherit">
             <FormattedMessage {...messages.contextHint} />
-          </span>
+          </Text>
           <span className={cn("tabular-nums", isTooLong && "font-medium text-destructive")}>
             <FormattedMessage
               {...messages.contextCount}
@@ -193,41 +204,40 @@ export function ContentEditorKeyContextEditor({
   }
 
   return (
-    <div className="space-y-2">
-      {children}
-      <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
+    <Rows spacing="0.75u">
+      <div className="group flex min-h-6 items-center justify-between gap-2">
+        {title}
         {current ? (
-          <>
+          <span className={cn("flex shrink-0 items-center", isPending ? null : revealClassName)}>
             <Button
               type="button"
-              variant="quiet"
-              size="xs"
-
+              variant="ghost"
+              size="icon-xs"
+              aria-label={intl.formatMessage(messages.editContext)}
+              title={intl.formatMessage(messages.editContext)}
               disabled={isBusy}
               onClick={startEditing}
             >
               <PencilSimpleIcon />
-              <FormattedMessage {...messages.editContext} />
             </Button>
             <Button
               type="button"
-              variant="quiet"
-              size="xs"
-
+              variant="ghost"
+              size="icon-xs"
+              aria-label={intl.formatMessage(messages.removeContext)}
+              title={intl.formatMessage(messages.removeContext)}
               pending={isPending}
               disabled={isBusy}
               onClick={() => void save(null)}
             >
-              <XIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.removeContext} />
+              <XIcon />
             </Button>
-          </>
+          </span>
         ) : (
           <Button
-            variant="outline"
+            variant="quiet"
             size="xs"
-            tone="muted"
-            className="rounded-md border-dashed bg-transparent px-2 hover:border-foreground/30 hover:bg-transparent"
+            className="-me-2.5"
             disabled={isBusy}
             onClick={startEditing}
           >
@@ -235,12 +245,13 @@ export function ContentEditorKeyContextEditor({
             <FormattedMessage {...messages.addContext} />
           </Button>
         )}
-      </Row>
+      </div>
+      {children}
       {error ? (
         <Text size="xsmall" tone="critical" role="alert">
           {error}
         </Text>
       ) : null}
-    </div>
+    </Rows>
   );
 }
