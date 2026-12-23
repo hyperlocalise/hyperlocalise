@@ -15,16 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const issueGroupedListMessages = defineMessages({
-  collapseGroupAria: {
-    defaultMessage: "Collapse {status}",
-    id: "NRH7Cv54cL",
-    description: "Accessible label to collapse an issue status group",
-  },
-  expandGroupAria: {
-    defaultMessage: "Expand {status}",
-    id: "BdS7ZiKy6/",
-    description: "Accessible label to expand an issue status group",
-  },
   emptyValue: {
     defaultMessage: "—",
     id: "MgM7OBu7rL",

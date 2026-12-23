@@ -146,8 +146,6 @@ function DateGroupHeader({
   collapsed: boolean;
   onToggle: () => void;
 }) {
-  const intl = useIntl();
-
   const chevron = collapsed ? ArrowRightIcon : CaretDownIcon;
 
   return (
@@ -155,12 +153,6 @@ function DateGroupHeader({
       type="button"
       className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm font-medium text-foreground hover:bg-accent-muted"
       aria-expanded={!collapsed}
-      aria-label={intl.formatMessage(
-        collapsed ? messages.expandGroupAria : messages.collapseGroupAria,
-        {
-          date: label,
-        },
-      )}
       onClick={onToggle}
     >
       {createElement(chevron, { className: "size-3.5 text-muted-foreground" })}

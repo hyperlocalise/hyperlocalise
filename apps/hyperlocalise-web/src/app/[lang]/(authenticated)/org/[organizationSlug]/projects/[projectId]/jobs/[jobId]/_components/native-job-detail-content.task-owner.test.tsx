@@ -132,7 +132,7 @@ describe("the task page for a vendor team's manager", () => {
 
     renderPage({ taskOwnerOnly: true, canHandOutTask: true, canMarkOwnTaskDone: true });
 
-    const picker = await screen.findByRole("button", { name: "Select assignee" });
+    const picker = await screen.findByRole("button", { name: /^Select assignee:/ });
     await waitFor(() => expect(picker.textContent).toContain("Rita Lopez"));
     expect(screen.queryByRole("button", { name: "Mark done" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Open Editor" })).toBeNull();
@@ -152,7 +152,7 @@ describe("the task page for a vendor team's manager", () => {
 
     expect(await screen.findByRole("button", { name: "Mark done" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Open Editor" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Select assignee" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Select assignee:/ })).toBeTruthy();
   });
 });
 

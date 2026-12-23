@@ -210,8 +210,8 @@ export const CreateEmpty: Story = {
     await expect(
       canvas.getByText("Add at least one supported tool to activate this automation."),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Model" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Model" })).toHaveTextContent("GPT-6 Luna");
+    await expect(canvas.getByRole("button", { name: /^Model:/ })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /^Model:/ })).toHaveTextContent("GPT-6 Luna");
   },
 };
 
@@ -230,7 +230,7 @@ export const ProjectSelectorForScheduledTrigger: Story = {
 export const CreateModelOptions: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("button", { name: "Model" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Model:/ }));
     await expect(await body.findByRole("menuitem", { name: "GPT-6 Luna" })).toBeInTheDocument();
     await expect(body.getByRole("menuitem", { name: "GPT-6 Astra" })).toBeInTheDocument();
     await expect(body.getByRole("menuitem", { name: "GPT-6 Sol" })).toBeInTheDocument();
@@ -539,7 +539,7 @@ export const DetailDefault: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByDisplayValue("Validate localisation on push")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Owner" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /^Owner:/ })).toBeInTheDocument();
     await expect(canvas.getByRole("tab", { name: "Run History" })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Run now" })).not.toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();

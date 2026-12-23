@@ -327,9 +327,9 @@ describe("CreateJobDialog", () => {
     expect(screen.getByRole("dialog", { name: "New job" })).toBeInTheDocument();
     expect(screen.getByLabelText("Title")).toBeInTheDocument();
     expect(screen.queryByLabelText("Source locale")).not.toBeInTheDocument();
-    expect(screen.getByLabelText("Target locales")).toHaveTextContent("All locales");
+    expect(screen.getByLabelText(/^Target locales:/)).toHaveTextContent("All locales");
     // A translation goes to the agent unless people are picked.
-    expect(screen.getByLabelText("Assignees")).toHaveTextContent("Hyperlocalise agent");
+    expect(screen.getByLabelText(/^Assignees:/)).toHaveTextContent("Hyperlocalise agent");
     expect(screen.getByLabelText("Task type")).toHaveTextContent("Translation");
     expect(screen.getByLabelText("Description")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create job" })).toBeDisabled();
@@ -397,7 +397,7 @@ describe("CreateJobDialog", () => {
     const user = userEvent.setup();
     renderDialog();
 
-    await user.click(screen.getByLabelText("Target locales"));
+    await user.click(screen.getByLabelText(/^Target locales:/));
     const localeList = await screen.findByRole("listbox", { name: "Target locales" });
     expect(localeList).toHaveAttribute("aria-multiselectable", "true");
     expect(screen.getByRole("option", { name: /French \(France\)/ })).toHaveAttribute(
@@ -420,7 +420,7 @@ describe("CreateJobDialog", () => {
     );
     await user.keyboard("{Escape}");
 
-    await user.click(screen.getByLabelText("Target locales"));
+    await user.click(screen.getByLabelText(/^Target locales:/));
     expect(screen.getByRole("option", { name: /French \(France\)/ })).toHaveAttribute(
       "aria-checked",
       "false",
@@ -506,7 +506,7 @@ describe("CreateJobDialog", () => {
     const user = userEvent.setup();
     renderDialog();
 
-    await user.click(screen.getByLabelText("Assignees"));
+    await user.click(screen.getByLabelText(/^Assignees:/));
     const assigneeList = await screen.findByRole("listbox", { name: "Assignees" });
     expect(assigneeList).toHaveAttribute("aria-multiselectable", "true");
     const mina = await screen.findByRole("option", { name: /Mina Chen/ });
@@ -515,9 +515,9 @@ describe("CreateJobDialog", () => {
     await user.click(mina);
     expect(mina).toHaveAttribute("aria-checked", "true");
     await user.keyboard("{Escape}");
-    expect(screen.getByLabelText("Assignees")).toHaveTextContent("Mina Chen");
+    expect(screen.getByLabelText(/^Assignees:/)).toHaveTextContent("Mina Chen");
 
-    await user.click(screen.getByLabelText("Assignees"));
+    await user.click(screen.getByLabelText(/^Assignees:/));
     expect(await screen.findByRole("option", { name: /Mina Chen/ })).toHaveAttribute(
       "aria-checked",
       "true",
@@ -529,7 +529,7 @@ describe("CreateJobDialog", () => {
     apiMocks.nativeMembersList.mockRejectedValue(new Error("boom"));
     renderDialog();
 
-    await user.click(screen.getByLabelText("Assignees"));
+    await user.click(screen.getByLabelText(/^Assignees:/));
     expect(await screen.findByRole("option", { name: /Hyperlocalise agent/ })).toBeInTheDocument();
     // The load error's own message, as go-svc gave it.
     expect(await screen.findByRole("alert")).toHaveTextContent("boom");
@@ -544,7 +544,7 @@ describe("CreateJobDialog", () => {
       }),
     });
 
-    await user.click(screen.getByLabelText("Assignees"));
+    await user.click(screen.getByLabelText(/^Assignees:/));
     const assigneeList = await screen.findByRole("listbox", { name: "Assignees" });
     expect(assigneeList).toHaveAttribute("aria-multiselectable", "true");
     const mina = await screen.findByRole("option", { name: /Mina Chen/ });
@@ -554,7 +554,7 @@ describe("CreateJobDialog", () => {
     expect(mina).toHaveAttribute("aria-checked", "true");
     await user.keyboard("{Escape}");
 
-    await user.click(screen.getByLabelText("Assignees"));
+    await user.click(screen.getByLabelText(/^Assignees:/));
     expect(await screen.findByRole("option", { name: /Mina Chen/ })).toHaveAttribute(
       "aria-checked",
       "true",
@@ -665,7 +665,7 @@ describe("CreateJobDialog", () => {
 
     expect(screen.getByLabelText("Task type")).toHaveTextContent("Translation");
     expect(screen.getByLabelText("Description")).toBeInTheDocument();
-    expect(screen.getByLabelText("Assignees")).toHaveTextContent("Unassigned");
+    expect(screen.getByLabelText(/^Assignees:/)).toHaveTextContent("Unassigned");
     expect(screen.queryByLabelText("Source locale")).not.toBeInTheDocument();
 
     await user.click(screen.getByLabelText("Task type"));
@@ -784,7 +784,7 @@ describe("CreateJobDialog", () => {
       }),
     );
     await user.click(screen.getByRole("button", { name: "Then proofread" }));
-    await user.click(screen.getByLabelText("Proofreader"));
+    await user.click(screen.getByLabelText(/^Proofreader:/));
     await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
 
     // home.json is fully translated, so only pricing.json is left.
@@ -819,11 +819,11 @@ describe("CreateJobDialog", () => {
 
     await user.type(screen.getByLabelText("Title"), "Spring");
     await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
-    await user.click(screen.getByLabelText("Assignees"));
+    await user.click(screen.getByLabelText(/^Assignees:/));
     await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Then proofread" }));
-    await user.click(screen.getByLabelText("Proofreader"));
+    await user.click(screen.getByLabelText(/^Proofreader:/));
     await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
     await user.click(screen.getByRole("button", { name: "Create job" }));
 
@@ -835,7 +835,7 @@ describe("CreateJobDialog", () => {
     expect(apiMocks.nativeJobsPost).not.toHaveBeenCalled();
 
     // Someone else may proofread, and the server is told to keep it that way.
-    await user.click(screen.getByLabelText("Proofreader"));
+    await user.click(screen.getByLabelText(/^Proofreader:/));
     await user.click(await screen.findByRole("option", { name: /Mina Chen/ }));
     await user.click(screen.getByRole("button", { name: "Create job" }));
     await waitFor(() => expect(apiMocks.nativeJobsPost).toHaveBeenCalledTimes(2));
@@ -853,14 +853,14 @@ describe("CreateJobDialog", () => {
 
     await user.type(screen.getByLabelText("Title"), "Spring");
     await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
-    await user.click(screen.getByLabelText("Assignees"));
+    await user.click(screen.getByLabelText(/^Assignees:/));
     await user.click(await screen.findByRole("option", { name: /Mina Chen/ }));
     await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: "Then proofread" }));
 
     // One file goes to the first of two people, so only Mina translates.
-    await user.click(screen.getByLabelText("Proofreader"));
+    await user.click(screen.getByLabelText(/^Proofreader:/));
     await user.click(await screen.findByRole("option", { name: /Mina Chen/ }));
     await user.click(screen.getByRole("button", { name: "Create job" }));
     await waitFor(() =>
@@ -870,7 +870,7 @@ describe("CreateJobDialog", () => {
     );
     expect(apiMocks.nativeJobsPost).not.toHaveBeenCalled();
 
-    await user.click(screen.getByLabelText("Proofreader"));
+    await user.click(screen.getByLabelText(/^Proofreader:/));
     await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
     await user.click(screen.getByRole("button", { name: "Create job" }));
     await waitFor(() => expect(apiMocks.nativeJobsPost).toHaveBeenCalledTimes(2));
@@ -892,7 +892,7 @@ describe("CreateJobDialog", () => {
     await user.click(
       await screen.findByRole("checkbox", { name: "Select all files in marketing" }),
     );
-    await user.click(screen.getByLabelText("Assignees"));
+    await user.click(screen.getByLabelText(/^Assignees:/));
     await user.click(await screen.findByRole("option", { name: /Mina Chen/ }));
     await user.click(await screen.findByRole("option", { name: /Omar Haddad/ }));
     await user.keyboard("{Escape}");

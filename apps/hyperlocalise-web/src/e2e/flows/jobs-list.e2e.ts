@@ -283,14 +283,16 @@ describe("finding jobs on the jobs list", () => {
     await openWorkspaceJobs(page);
 
     const groupNames = await page
-      .getByRole("button", { name: uiPattern(jobsGroupedListMessages.collapseGroupAria) })
-      .evaluateAll((buttons) => buttons.map((button) => button.getAttribute("aria-label")));
+      .getByRole("button", {
+        name: new RegExp(
+          `^(?:${DATE_GROUP_ORDER.map((group) => uiText(jobsGroupedListMessages[group])).join("|")}) \\d+$`,
+        ),
+        expanded: true,
+      })
+      // The button ends with the number of jobs in the group.
+      .evaluateAll((buttons) => buttons.map((button) => button.textContent?.replace(/\d+$/, "")));
     expect(groupNames).toEqual(
-      DATE_GROUP_ORDER.map((group) =>
-        uiText(jobsGroupedListMessages.collapseGroupAria, {
-          date: uiText(jobsGroupedListMessages[group]),
-        }),
-      ),
+      DATE_GROUP_ORDER.map((group) => uiText(jobsGroupedListMessages[group])),
     );
 
     for (const group of DATE_GROUP_ORDER) {
@@ -299,10 +301,8 @@ describe("finding jobs on the jobs list", () => {
         .locator("section")
         .filter({
           has: page.getByRole("button", {
-            name: uiText(jobsGroupedListMessages.collapseGroupAria, {
-              date: uiText(jobsGroupedListMessages[group]),
-            }),
-            exact: true,
+            name: new RegExp(`^${uiText(jobsGroupedListMessages[group])} \\d+$`),
+            expanded: true,
           }),
         })
         .last();
@@ -331,8 +331,8 @@ describe("finding jobs on the jobs list", () => {
         // Cancelled starts folded away.
         await page
           .getByRole("button", {
-            name: uiText(jobsKanbanBoardMessages.expandColumn, { status: label }),
-            exact: true,
+            name: new RegExp(` ${label}$`),
+            expanded: false,
           })
           .click();
       }

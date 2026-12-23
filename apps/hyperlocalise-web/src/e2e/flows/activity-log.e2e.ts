@@ -104,7 +104,7 @@ function rangeFilter(page: Page) {
 async function toggleEventType(page: Page, eventType: ImplementedActivityEventType) {
   const label = uiText(activityLogEventTypeLabels[eventType]);
   await page
-    .getByRole("button", { name: new RegExp(`^${uiText(messages.eventTypeLabel)}: `) })
+    .getByRole("button", { name: new RegExp(`^${uiText(messages.eventTypeLabel)} `) })
     .click();
   const search = page.getByPlaceholder(uiText(messages.searchEventTypes));
   await search.fill(label);

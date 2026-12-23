@@ -37,6 +37,7 @@ import { readApiError } from "@/lib/api-error";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { MemberRecord } from "@/lib/go-svc/go-svc-client.types";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import { automationOwnerFieldMessages as messages } from "./automation-owner-field.messages";
 
@@ -126,12 +127,14 @@ export function AutomationOwnerField({
             type="button"
             variant="quiet"
             disabled={disabled || saveOwner.isPending}
-            aria-label={intl.formatMessage(messages.ownerLabel)}
             className="h-auto gap-1 px-0 py-0 font-normal hover:bg-transparent disabled:opacity-50"
           />
         }
       >
         <UserIcon className="size-4" />
+        <VisuallyHidden>
+          <FormattedMessage {...messages.ownerLabel} />:{" "}
+        </VisuallyHidden>
         {membersQuery.isLoading ? <Skeleton shape="round" height={3.5} width={20} /> : triggerLabel}
         <CaretDownIcon className="size-3.5" />
       </PopoverTrigger>

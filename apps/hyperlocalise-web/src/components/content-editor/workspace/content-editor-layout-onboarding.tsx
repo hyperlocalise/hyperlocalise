@@ -74,7 +74,6 @@ const ContentEditorLayoutPicker = observer(function ContentEditorLayoutPicker({
           <Box tagName="li" key={preset}>
             <button
               type="button"
-              aria-label={intl.formatMessage(messages.pickerChoice, { name, hint })}
               className="flex size-full flex-col gap-1.5 rounded-lg border border-border p-2 text-start outline-none hover:border-primary/60 hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               onClick={() => {
                 applyPreset(preset);

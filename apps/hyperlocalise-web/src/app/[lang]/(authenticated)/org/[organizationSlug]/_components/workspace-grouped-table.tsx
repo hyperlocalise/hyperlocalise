@@ -133,7 +133,6 @@ export function WorkspaceGroupedTable<T>({
   showGroupHeaders?: boolean;
   compact?: boolean;
 }) {
-  const intl = useIntl();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const columnCount = columns.length;
 
@@ -174,10 +173,6 @@ export function WorkspaceGroupedTable<T>({
                   type="button"
                   className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-start text-sm font-medium text-foreground hover:bg-accent-muted"
                   aria-expanded={!isCollapsed}
-                  aria-label={intl.formatMessage(
-                    isCollapsed ? messages.expandGroupAria : messages.collapseGroupAria,
-                    { group: group.title },
-                  )}
                   onClick={() =>
                     setCollapsed((current) => ({
                       ...current,

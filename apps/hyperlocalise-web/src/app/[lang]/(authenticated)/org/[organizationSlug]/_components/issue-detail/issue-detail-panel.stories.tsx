@@ -297,7 +297,7 @@ export const MinimizedSidebar: Story = {
       await canvas.findByRole("button", { name: "Collapse properties" }),
     ).toBeInTheDocument();
     await expect(await canvas.findByText("Assignee")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Select source file" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /^Select source file:/ })).toBeInTheDocument();
     await expect(canvas.queryByText("Reporter")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Created")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Updated")).not.toBeInTheDocument();

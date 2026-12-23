@@ -324,7 +324,7 @@ function InboxListFiltersToolbar({
                   variant="outline"
                   size="xs"
                   className={cn("gap-1 font-normal", typeActive && "border-success-border")}
-                  aria-label={intl.formatMessage(inboxListMessages.filterTypeAria)}
+                  aria-label={`${intl.formatMessage(inboxListMessages.filterTypeAria)}: ${inboxTypeFilterLabel(filters.type, intl)}`}
                 />
               }
             >
@@ -374,7 +374,7 @@ function InboxListFiltersToolbar({
                   variant="outline"
                   size="xs"
                   className={cn("gap-1 font-normal", priorityActive && "border-success-border")}
-                  aria-label={intl.formatMessage(inboxListMessages.filterPriorityAria)}
+                  aria-label={`${intl.formatMessage(inboxListMessages.filterPriorityAria)}: ${inboxPriorityFilterLabel(filters.priority, intl)}`}
                 />
               }
             >

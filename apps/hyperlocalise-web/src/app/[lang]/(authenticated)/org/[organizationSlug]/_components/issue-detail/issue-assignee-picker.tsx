@@ -35,6 +35,7 @@ import { cn } from "@/lib/primitives/cn";
 
 import { issueAssigneePickerMessages as messages } from "./issue-assignee-picker.messages";
 import type { AssignableIssueMember } from "./use-assignable-issue-members";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 const UNASSIGNED_VALUE = "__unassigned__";
 const ASSIGN_TO_ME_VALUE = "__assign_to_me__";
@@ -63,7 +64,7 @@ function AssigneeAvatar({
   seed: string;
 }) {
   return (
-    <Avatar size="xs">
+    <Avatar size="xs" aria-hidden>
       {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
       <AvatarFallback identity={seed}>{initials(label) || "?"}</AvatarFallback>
     </Avatar>
@@ -166,11 +167,6 @@ export function IssueAssigneePicker({
                   variant={size === "ghost" ? "ghost" : isCompact ? "ghost" : "outline"}
                   size={isCompact ? "icon-sm" : size === "ghost" ? "default" : "default"}
                   disabled={disabled || isLoading}
-                  aria-label={
-                    isCompact
-                      ? `${intl.formatMessage(messages.triggerAria)}: ${triggerLabel}`
-                      : intl.formatMessage(messages.triggerAria)
-                  }
                   className={cn(
                     "justify-between gap-2 font-normal",
                     // Negative margins line the label up with plain text in property lists.
@@ -184,6 +180,9 @@ export function IssueAssigneePicker({
             />
           }
         >
+          <VisuallyHidden>
+            <FormattedMessage {...messages.triggerAria} />: {isCompact ? triggerLabel : null}
+          </VisuallyHidden>
           {isCompact ? (
             triggerAvatar
           ) : (

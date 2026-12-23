@@ -126,7 +126,7 @@ export function queryField(page: Page, field: MessageDescriptor) {
 export function assigneeButton(page: Page) {
   return page
     .getByTestId("page-issue-detail")
-    .getByRole("button", { name: uiText(issueAssigneePickerMessages.triggerAria), exact: true });
+    .getByRole("button", { name: uiText(issueAssigneePickerMessages.triggerAria) });
 }
 
 /** A person in an open assignee picker. "Assign to me" does not show an email address. */

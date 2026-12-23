@@ -365,9 +365,14 @@ export function ImageLightboxEditLayer({
             role="button"
             tabIndex={-1}
             aria-pressed={isSelected}
-            aria-label={intl.formatMessage(imageLightboxMessages.markerLabel, {
-              label: marker.label,
-            })}
+            aria-label={
+              marker.number === undefined
+                ? intl.formatMessage(imageLightboxMessages.markerLabel, { label: marker.label })
+                : intl.formatMessage(imageLightboxMessages.numberedMarkerLabel, {
+                    number: marker.number,
+                    label: marker.label,
+                  })
+            }
             data-marker-id={marker.id}
             data-tone={marker.tone}
             className={cn(
