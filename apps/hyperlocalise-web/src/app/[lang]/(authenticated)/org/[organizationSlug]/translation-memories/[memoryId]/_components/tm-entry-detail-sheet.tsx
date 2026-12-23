@@ -59,7 +59,7 @@ import {
   tmEntryDetailQueryKey,
 } from "./tm-entry-detail";
 import { TmEntryLocaleField } from "./tm-entry-locale-field";
-import { buildTmEntryLocaleOptions } from "./tm-entry-list-state";
+import { buildTmEntryLocaleOptions } from "../store/tm-entry-list-state";
 import { TM_ENTRY_SEARCH_QUERY_KEY } from "./tm-entry-search";
 import { tmEntryReviewSummaryQueryKey } from "./tm-entry-review";
 import { FloppyDiskIcon, PencilSimpleIcon } from "@phosphor-icons/react";

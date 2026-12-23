@@ -21,7 +21,7 @@ import {
   tmEntryListStateToApiQuery,
   type TmEntryListApiQuery,
   type TmEntryListUrlState,
-} from "./tm-entry-list-state";
+} from "../store/tm-entry-list-state";
 
 export const TM_ENTRY_SEARCH_QUERY_KEY = "translation-memory-entries" as const;
 

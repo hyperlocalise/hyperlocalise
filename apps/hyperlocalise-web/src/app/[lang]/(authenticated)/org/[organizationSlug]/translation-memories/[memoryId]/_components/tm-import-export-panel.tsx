@@ -59,7 +59,7 @@ import { Text } from "@/components/ui/typography";
 
 import { TmEntryLocaleField } from "./tm-entry-locale-field";
 import { tmImportAttemptsQueryKey } from "./tm-import-history";
-import { buildTmEntryLocaleOptions } from "./tm-entry-list-state";
+import { buildTmEntryLocaleOptions } from "../store/tm-entry-list-state";
 import { TM_ENTRY_SEARCH_QUERY_KEY } from "./tm-entry-search";
 import { tmImportExportPanelMessages as messages } from "./tm-import-export-panel.messages";
 
