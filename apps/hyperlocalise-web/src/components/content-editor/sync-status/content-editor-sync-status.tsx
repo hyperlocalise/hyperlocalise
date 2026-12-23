@@ -19,6 +19,7 @@ import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -95,7 +96,7 @@ const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEdi
   const Icon = isOffline ? CloudSlashIcon : kept.length > 0 ? WarningCircleIcon : CloudArrowUpIcon;
 
   return (
-    <div data-testid="content-editor-sync-status">
+    <Box data-testid="content-editor-sync-status">
       {/* Always there, so that a change in it is read out. */}
       <VisuallyHidden role="status">{label}</VisuallyHidden>
       {label ? (
@@ -129,9 +130,15 @@ const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEdi
                   {kept.map(({ id, text, reason, dismiss }) => (
                     <ListItem key={id}>
                       <Rows spacing="0.5u">
-                        <p dir="auto" className="line-clamp-4 break-words whitespace-pre-wrap">
+                        <Text
+                          dir="auto"
+                          lineClamp={4}
+                          breakBehavior="word"
+                          preserveWhitespace
+                          size="inherit"
+                        >
                           {text}
-                        </p>
+                        </Text>
                         <Text size="xsmall" wrapStyle="pretty" tone="subtle">
                           {reason}
                         </Text>
@@ -152,6 +159,6 @@ const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEdi
           </PopoverContent>
         </Popover>
       ) : null}
-    </div>
+    </Box>
   );
 });

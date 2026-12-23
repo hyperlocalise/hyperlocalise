@@ -14,6 +14,8 @@
  */
 import { FormattedMessage } from "react-intl";
 
+import { Rows } from "@/components/ui/layout/rows";
+import { Title } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,7 +29,7 @@ import { ContentEditorFormatChecks } from "./content-editor-format-checks";
 function FormatChecksSkeleton() {
   return (
     <div className="animate-skeleton-reveal overflow-hidden rounded-2xl bg-muted">
-      <div className="divide-y divide-border">
+      <Rows spacing="0" dividers>
         {[0, 1, 2].map((item) => (
           <Box
             key={item}
@@ -47,7 +49,7 @@ function FormatChecksSkeleton() {
             </Box>
           </Box>
         ))}
-      </div>
+      </Rows>
     </div>
   );
 }
@@ -76,9 +78,9 @@ export function ContentEditorEditorFormatChecksSection({
     >
       {showHeading ? (
         <Row spacing="1u" alignY="center" width="auto">
-          <h3 className="text-xs font-medium text-muted-foreground">
+          <Title tagName="h3" typographyRole="label-title" tone="subtle">
             <FormattedMessage {...contentEditorEditorPanelMessages.formatQaChecks} />
-          </h3>
+          </Title>
           {showLoadingSpinner ? <Spinner size="xs" tone="subtle" /> : null}
         </Row>
       ) : null}

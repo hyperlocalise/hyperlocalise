@@ -25,6 +25,7 @@ import {
 } from "@/components/content-editor/segment/content-editor-source-text-editor";
 import { contentEditorSourceTextEditorMessages } from "@/components/content-editor/segment/content-editor-source-text-editor.messages";
 import { Badge } from "@/components/ui/badge";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -378,7 +379,7 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
         ) : null}
 
         {showProperties ? (
-          <section>
+          <Box tagName="section">
             <StatusPanelTitle tagName="h4">
               <FormattedMessage {...contentEditorKeyDetailsMessages.propertiesTitle} />
             </StatusPanelTitle>
@@ -388,7 +389,7 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
               designUrl={intelligence.designUrl}
               limit={limit}
             />
-          </section>
+          </Box>
         ) : null}
       </Rows>
     </ContentEditorDetailsSection>

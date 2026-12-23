@@ -225,7 +225,7 @@ function KeyTags({
   const isSaving = editing?.isSaving ?? false;
 
   return (
-    <div>
+    <Box>
       <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
         {tags.map((tag) => (
           <span key={tag} className={chipClassName}>
@@ -313,7 +313,7 @@ function KeyTags({
         {isPending ? <Spinner size="xs" tone="subtle" /> : null}
       </Row>
       {error ? <FieldError className="mt-1 text-xs">{error}</FieldError> : null}
-    </div>
+    </Box>
   );
 }
 
@@ -430,9 +430,9 @@ function DesignLink({
         {error ? (
           <FieldError className="mt-1 text-xs">{error}</FieldError>
         ) : (
-          <p id={hintId} className="mt-1 text-2xs text-subtle-foreground">
+          <Box tagName="p" id={hintId} textSize="xxsmall" textTone="subtlest" paddingTop="0.5u">
             <FormattedMessage {...messages.designUrlHint} />
-          </p>
+          </Box>
         )}
       </form>
     );
@@ -469,7 +469,7 @@ function DesignLink({
   );
 
   return (
-    <div>
+    <Box>
       <div className="group relative flex h-5 min-w-0 items-center gap-1">
         {href ? (
           <a
@@ -533,7 +533,7 @@ function DesignLink({
         ) : null}
       </div>
       {error ? <FieldError className="mt-1 text-xs">{error}</FieldError> : null}
-    </div>
+    </Box>
   );
 }
 

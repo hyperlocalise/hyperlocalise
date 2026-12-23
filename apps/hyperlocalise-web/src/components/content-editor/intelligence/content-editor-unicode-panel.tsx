@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { insertTextIntoActiveContentEditorTarget } from "@/components/content-editor/editor/content-editor-target-insert";
 import { contentEditorUnicodePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { Text } from "@/components/ui/typography";
@@ -111,7 +112,7 @@ function UnicodeTableBody({
   const intl = useIntl();
 
   return (
-    <div className="space-y-3">
+    <Rows spacing="1.5u">
       <Text size="xsmall" weight="medium" tone="subtle">
         <FormattedMessage {...contentEditorUnicodePanelMessages.category} />
       </Text>
@@ -134,11 +135,11 @@ function UnicodeTableBody({
           ))}
         </Grid>
       ) : (
-        <p className="py-2 text-sm text-muted-foreground">
+        <Box tagName="p" paddingY="1u" textSize="small" textTone="subtle">
           <FormattedMessage {...contentEditorUnicodePanelMessages.emptySearch} values={{ query }} />
-        </p>
+        </Box>
       )}
-    </div>
+    </Rows>
   );
 }
 
@@ -180,12 +181,12 @@ export function ContentEditorUnicodePanel({
 
   if (variant === "tab") {
     return (
-      <div className="space-y-3">
+      <Rows spacing="1.5u">
         <VisuallyHidden tagName="h3">
           <FormattedMessage {...contentEditorUnicodePanelMessages.title} />
         </VisuallyHidden>
         {table}
-      </div>
+      </Rows>
     );
   }
 

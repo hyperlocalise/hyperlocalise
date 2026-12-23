@@ -710,11 +710,11 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         className={cn("flex flex-wrap items-center", isCompact ? "gap-1" : "gap-1.5")}
       >
         {primaryActions}
-        <div className="ms-auto flex items-center gap-0.5">
+        <Row spacing="0.25u" pushToEnd alignY="center" width="auto">
           {trigger}
           {toolbarLockToggle}
           {secondaryActions}
-        </div>
+        </Row>
       </div>
     );
   };
@@ -918,7 +918,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               : contentEditorOutsideTaskMessages.banner)}
           />
         </Text>
-        <div className="ms-auto flex items-center gap-0.5">
+        <Row spacing="0.25u" pushToEnd alignY="center" width="auto">
           {segment.isLocked && showLockToggle && onToggleLocked ? (
             <ContentEditorSegmentLockToggle
               isLocked
@@ -928,7 +928,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             />
           ) : null}
           {secondaryActions}
-        </div>
+        </Row>
       </Row>
     </Rows>
   );
@@ -1157,7 +1157,14 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           />
         )}
         {/* In a narrow cell the editor keeps a readable width and its controls drop below it. */}
-        <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
+        <Row
+          spacing="1u"
+          spacingY="0.5u"
+          alignY="start"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
           <div className="min-w-24 flex-1">
             {pluralForms ? (
               isFocused && canEdit ? (
@@ -1520,7 +1527,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           </div>
           {showCompactEditActions && !pluralFooterActions ? compactEditActions : null}
           {showCollapsedQaStatus && !pluralFooterActions ? collapsedQaStatus : null}
-        </div>
+        </Row>
         {rowToolbar}
         {isDirty ? (
           <span

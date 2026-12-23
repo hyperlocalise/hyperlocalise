@@ -88,12 +88,12 @@ function GlossaryGuidanceSkeleton() {
   const intl = useIntl();
 
   return (
-    <div
+    <Rows
       role="status"
       aria-label={intl.formatMessage(
         contentEditorIntelligencePanelMessages.glossaryGuidanceLoading,
       )}
-      className="space-y-3"
+      spacing="1.5u"
     >
       {Array.from({ length: GLOSSARY_SKELETON_CARD_COUNT }, (_, index) => (
         <div key={index} className="space-y-3 rounded-xl border border-border p-3.5">
@@ -105,7 +105,7 @@ function GlossaryGuidanceSkeleton() {
           <Skeleton shape="round" height={4} width="8/12" />
         </div>
       ))}
-    </div>
+    </Rows>
   );
 }
 
@@ -403,7 +403,7 @@ export function ContentEditorGlossaryGuidance({
       </header>
 
       <ScrollArea height="fill">
-        <div className="space-y-3 p-4">
+        <Box padding="2u" display="flex" flexDirection="column" spacing="1.5u">
           {addingConceptTeamId &&
           canOpenAddConcept &&
           addingConceptTeam &&
@@ -472,7 +472,14 @@ export function ContentEditorGlossaryGuidance({
 
                         return (
                           <Rows tagName="section" key={team.id} spacing="1.5u">
-                            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                            <Row
+                              spacing="1.5u"
+                              spacingY="0.5u"
+                              alignX="spaceBetween"
+                              alignY="center"
+                              wrap="wrap"
+                              constrainChildren={false}
+                            >
                               <Box minWidth="0" flexSize="grow">
                                 {team.name ? (
                                   <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
@@ -505,7 +512,7 @@ export function ContentEditorGlossaryGuidance({
                                   />
                                 </Button>
                               ) : null}
-                            </div>
+                            </Row>
                             {teamConcepts.length > 0 ? (
                               <Rows spacing="1.5u">
                                 {teamConcepts.map((concept) => (
@@ -519,12 +526,21 @@ export function ContentEditorGlossaryGuidance({
                                 ))}
                               </Rows>
                             ) : (
-                              <p className="rounded-xl border border-border bg-muted-faint px-3 py-2.5 text-sm text-muted-foreground">
+                              <Box
+                                tagName="p"
+                                borderRadius="panel"
+                                border="standard"
+                                background="faint"
+                                paddingX="1.5u"
+                                paddingY="1.25u"
+                                textSize="small"
+                                textTone="subtle"
+                              >
                                 <FormattedMessage
                                   {...contentEditorIntelligencePanelMessages.addToGlossaryTeamEmpty}
                                   values={{ teamName: team.name }}
                                 />
-                              </p>
+                              </Box>
                             )}
                           </Rows>
                         );
@@ -535,7 +551,7 @@ export function ContentEditorGlossaryGuidance({
               )}
             </>
           )}
-        </div>
+        </Box>
       </ScrollArea>
     </section>
   );

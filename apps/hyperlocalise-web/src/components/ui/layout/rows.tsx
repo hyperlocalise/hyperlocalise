@@ -31,6 +31,8 @@ export type RowsProps = LayoutProps & {
   alignX?: RowsAlign;
   /** `0` lets the stack shrink inside a flex or grid parent, so its content can truncate. */
   minWidth?: "0";
+  /** Draws a line between the children. Give them their own padding, and the stack no spacing. */
+  dividers?: boolean;
 };
 
 function Rows({
@@ -38,6 +40,7 @@ function Rows({
   align = "stretch",
   alignX,
   minWidth,
+  dividers,
   tagName = "div",
   ...props
 }: RowsProps) {
@@ -47,6 +50,7 @@ function Rows({
     className: cn(
       "flex flex-col",
       minWidth === "0" && "min-w-0",
+      dividers && "divide-y divide-border",
       gapClassNames[spacing],
       alignItemsClassNames[alignX ?? align],
       layoutTextClassNames(props),

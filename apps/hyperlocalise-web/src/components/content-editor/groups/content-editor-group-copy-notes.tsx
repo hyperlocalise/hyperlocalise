@@ -63,17 +63,17 @@ function MergedRowContextBody(props: MergedRowContextProps) {
 
   if (groups && groups.length > 1) {
     return (
-      <div className="space-y-3">
+      <Rows spacing="1.5u">
         <Text size="small" lineHeight="relaxed" tone="subtlest">
           <FormattedMessage {...m.copiesWithDifferentNotes} values={{ count: copies!.length }} />
         </Text>
         <ContentEditorGroupCopyNotes groups={groups} showNotes />
-      </div>
+      </Rows>
     );
   }
 
   return (
-    <div className="space-y-3">
+    <Rows spacing="1.5u">
       {props.note}
       {groups ? <ContentEditorGroupCopyNotes groups={groups} showNotes={false} /> : null}
       {isLoading ? (
@@ -87,7 +87,7 @@ function MergedRowContextBody(props: MergedRowContextProps) {
           <FormattedMessage {...m.copiesLoadFailed} />
         </Text>
       ) : null}
-    </div>
+    </Rows>
   );
 }
 
@@ -102,9 +102,9 @@ export function ContentEditorGroupCopyNotes({
 }) {
   const intl = useIntl();
   return (
-    <ul className="space-y-3" aria-label={intl.formatMessage(m.copiesAria)}>
+    <List spacing="1.5u" aria-label={intl.formatMessage(m.copiesAria)}>
       {groups.map((group) => (
-        <li key={group.note ?? "__no-note__"} className="space-y-1">
+        <Rows tagName="li" key={group.note ?? "__no-note__"} spacing="0.5u">
           {showNotes ? (
             group.note ? (
               <MarkdownContent
@@ -147,8 +147,8 @@ export function ContentEditorGroupCopyNotes({
               );
             })}
           </List>
-        </li>
+        </Rows>
       ))}
-    </ul>
+    </List>
   );
 }

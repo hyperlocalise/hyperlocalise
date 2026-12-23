@@ -134,7 +134,14 @@ export function ContentEditorFilesSidebar({
       <VisuallyHidden tagName="h2">
         <FormattedMessage {...contentEditorFilesSidebarMessages.filesTitle} />
       </VisuallyHidden>
-      <div className="space-y-2 border-b border-border px-3 py-2.5">
+      <Box
+        border="bottom"
+        paddingX="1.5u"
+        paddingY="1.25u"
+        display="flex"
+        flexDirection="column"
+        spacing="1u"
+      >
         {showRepositorySelect && repositoryFullNames ? (
           <ContentEditorRepositorySelect
             repositoryFullNames={repositoryFullNames}
@@ -178,7 +185,7 @@ export function ContentEditorFilesSidebar({
             </Button>
           ) : null}
         </Row>
-      </div>
+      </Box>
 
       <Box
         display="flex"

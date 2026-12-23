@@ -256,13 +256,13 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
           </Button>
         ) : null}
         {taskScoped ? null : logs.isPending ? (
-          <p role="status">
+          <Text size="inherit" role="status">
             <FormattedMessage
               defaultMessage="Loading activity…"
               id="WnNUs2UJBw"
               description="Activity loading"
             />
-          </p>
+          </Text>
         ) : logs.isError ? (
           <LoadError
             size="compact"
@@ -276,13 +276,13 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
             onRetry={() => void logs.refetch()}
           />
         ) : events.length === 0 ? (
-          <p>
+          <Text size="inherit">
             <FormattedMessage
               defaultMessage="No recorded activity for this occurrence and language."
               id="7ZwRKXo+Jx"
               description="Empty segment history"
             />
-          </p>
+          </Text>
         ) : null}
         {Array.from(operations.entries()).map(([key, entries]) => {
           const event = entries[0];
@@ -294,7 +294,14 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
                 : entries.length;
           return (
             <Box tagName="article" key={key} border="bottom" paddingY="1.5u">
-              <p className="flex flex-wrap items-center gap-2 font-medium">
+              <Row
+                tagName="p"
+                spacing="1u"
+                alignY="center"
+                wrap="wrap"
+                constrainChildren={false}
+                textWeight="medium"
+              >
                 <Badge variant={event.actor.kind === "user" ? "secondary" : "outline"}>
                   <FormattedMessage
                     {...revisionAuthorMessage({
@@ -304,7 +311,7 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
                   />
                 </Badge>
                 {event.actor.displayName} · {action(event.eventType)}
-              </p>
+              </Row>
               {typeof event.payload.restoredFromRevisionId === "string" ? (
                 <Text size="xsmall" tone="subtle">
                   <FormattedMessage {...revisionMessages.restoredLabel} />
@@ -338,7 +345,7 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
                 </Text>
               ) : null}
               {entries.map((entry) => (
-                <div key={entry.id} className="mt-3">
+                <Box key={entry.id} paddingTop="1.5u">
                   <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                     <Text tagName="span" breakBehavior="all" size="xsmall">
                       {typeof entry.payload.sourcePath === "string" ? entry.payload.sourcePath : ""}
@@ -371,7 +378,7 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
                   {typeof entry.payload.nextStatus === "string" ? (
                     <Text size="xsmall">{entry.payload.nextStatus}</Text>
                   ) : null}
-                </div>
+                </Box>
               ))}
             </Box>
           );
@@ -469,24 +476,24 @@ function ActivityTranslationText({
   });
   if (target.isPending) {
     return (
-      <p className="mt-2 text-xs text-muted-foreground" role="status">
+      <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="1u" role="status">
         <FormattedMessage
           defaultMessage="Loading translation…"
           id="sYhsdplS7o"
           description="Activity loading"
         />
-      </p>
+      </Box>
     );
   }
   if (target.isError) {
     return (
-      <p className="mt-2 text-xs text-destructive" role="alert">
+      <Box tagName="p" textSize="xsmall" textTone="critical" paddingTop="1u" role="alert">
         <FormattedMessage
           defaultMessage="Translation could not be loaded."
           id="nS7Aou3HTb"
           description="Activity load error"
         />
-      </p>
+      </Box>
     );
   }
   const text = target.data?.text ?? "";
@@ -510,7 +517,9 @@ function ActivityTranslationText({
           />
         )}
       </Text>
-      <p className="whitespace-pre-wrap break-words text-sm">{text || "—"}</p>
+      <Text preserveWhitespace breakBehavior="word" size="small">
+        {text || "—"}
+      </Text>
     </div>
   );
 }

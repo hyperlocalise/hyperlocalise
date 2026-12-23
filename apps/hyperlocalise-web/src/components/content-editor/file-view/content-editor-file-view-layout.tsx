@@ -31,7 +31,7 @@ export function FileViewHeader({ children }: { children: ReactNode }) {
 
 export function FileViewLocalePill({ children }: { children: ReactNode }) {
   return (
-    <span className="hidden shrink-0 sm:inline-flex">
+    <Box tagName="span" flexSize="fixed" hideBelow="small" display="inline-flex">
       <Box
         display="inline-flex"
         borderRadius="full"
@@ -43,7 +43,7 @@ export function FileViewLocalePill({ children }: { children: ReactNode }) {
           {children}
         </Text>
       </Box>
-    </span>
+    </Box>
   );
 }
 
