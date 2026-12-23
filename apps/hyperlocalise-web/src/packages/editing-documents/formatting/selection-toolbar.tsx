@@ -29,12 +29,12 @@ import { BubbleMenu } from "@tiptap/react/menus";
 import { createElement, useState } from "react";
 import { useIntl } from "react-intl";
 
-import { RewritePopover } from "@/packages/editing-markdown/rewriting-with-ai/rewrite-popover";
-import type { MarkdownSelectionAiConfig } from "@/packages/editing-markdown/markdown-editor.types";
+import { RewritePopover } from "@/packages/rewriting-with-ai/rewrite-popover";
+import type { MarkdownSelectionAiConfig } from "@/packages/rewriting-with-ai/rewriting-with-ai.types";
 import {
   getMarkdownEditorLinkLabels,
   promptMarkdownEditorLink,
-} from "@/packages/editing-markdown/linking/link-dialog";
+} from "@/packages/editing-markdown/link-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,

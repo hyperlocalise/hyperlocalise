@@ -32,7 +32,7 @@ import type { IntlShape, MessageDescriptor } from "react-intl";
 import {
   buildMarkdownSlashCommandItems,
   type MarkdownSlashCommandItem,
-} from "@/packages/editing-markdown/inserting-blocks/slash-menu-items";
+} from "@/packages/editing-markdown/slash-menu-items";
 
 import { documentEditorMessages as messages } from "../document-editor.messages";
 

@@ -28,13 +28,13 @@ import {
 } from "@phosphor-icons/react";
 import type { IntlShape } from "react-intl";
 
-import { type MarkdownEditorUploadImageFiles } from "../adding-images/image-upload";
+import { type MarkdownEditorUploadImageFiles } from "./adding-images/image-upload";
 import {
   getMarkdownEditorImageSourceLabels,
   insertMarkdownEditorImageViaSourceDialog,
-} from "../adding-images/image-source-dialog";
-import { getMarkdownEditorLinkLabels, promptMarkdownEditorLink } from "../linking/link-dialog";
-import { insertingBlocksMessages as messages } from "./inserting-blocks.messages";
+} from "./adding-images/image-source-dialog";
+import { getMarkdownEditorLinkLabels, promptMarkdownEditorLink } from "./link-dialog";
+import { insertingBlocksMessages as messages } from "./inserting-blocks/inserting-blocks.messages";
 
 export type MarkdownSlashShortcutPart = "mod" | "alt" | "shift" | (string & {});
 

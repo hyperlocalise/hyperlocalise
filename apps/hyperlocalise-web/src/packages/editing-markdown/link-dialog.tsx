@@ -26,7 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Rows } from "@/components/ui/layout/rows";
 
-import { linkingMessages } from "./linking.messages";
+import { linkDialogMessages } from "./link-dialog.messages";
 
 export type MarkdownEditorLinkLabels = {
   title: string;
@@ -37,10 +37,10 @@ export type MarkdownEditorLinkLabels = {
 
 export function getMarkdownEditorLinkLabels(intl: IntlShape): MarkdownEditorLinkLabels {
   return {
-    title: intl.formatMessage(linkingMessages.linkDialogTitle),
-    urlLabel: intl.formatMessage(linkingMessages.linkDialogUrlLabel),
-    save: intl.formatMessage(linkingMessages.linkDialogSave),
-    cancel: intl.formatMessage(linkingMessages.linkDialogCancel),
+    title: intl.formatMessage(linkDialogMessages.linkDialogTitle),
+    urlLabel: intl.formatMessage(linkDialogMessages.linkDialogUrlLabel),
+    save: intl.formatMessage(linkDialogMessages.linkDialogSave),
+    cancel: intl.formatMessage(linkDialogMessages.linkDialogCancel),
   };
 }
 

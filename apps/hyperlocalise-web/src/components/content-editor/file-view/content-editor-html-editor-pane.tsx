@@ -47,7 +47,7 @@ import {
   useDocumentAutosave,
 } from "@/packages/editing-documents/document-autosave";
 import { DocumentSaveStatus } from "@/packages/editing-documents/document-save-status";
-import { documentEditorMessages as messages } from "@/packages/editing-documents/document-editor.messages";
+import { contentEditorDocumentPaneMessages as paneMessages } from "@/components/content-editor/file-view/content-editor-document-pane.messages";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -265,7 +265,7 @@ export function ContentEditorHtmlEditorPane({
     restoreError: restoreSaveError,
     draftBase: documentSave.draftBase,
     onAbandonedSaveError: () => {
-      toast.error(intl.formatMessage(messages.saveAbandoned));
+      toast.error(intl.formatMessage(paneMessages.saveAbandoned));
     },
   });
   saveNowRef.current = autosave.saveNow;
@@ -358,7 +358,7 @@ export function ContentEditorHtmlEditorPane({
                 ) : (
                   <CodeSimpleIcon data-icon="inline-start" />
                 )}
-                {intl.formatMessage(codeMode ? messages.viewDocument : messages.viewCode)}
+                {intl.formatMessage(codeMode ? paneMessages.viewDocument : paneMessages.viewCode)}
               </Button>
             ) : null}
           </Row>

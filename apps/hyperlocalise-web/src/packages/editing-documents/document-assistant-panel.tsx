@@ -25,8 +25,6 @@ import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { SearchField } from "@/components/ui/search-field";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
-import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 import { cn } from "@/lib/primitives/cn";
 
 import {
@@ -54,7 +52,7 @@ export type DocumentAssistantFocus =
 type Loadable<T> =
   | { status: "idle" }
   | { status: "loading" }
-  | { status: "error"; aiCreditExhausted?: boolean }
+  | { status: "error"; message?: string | null }
   | { status: "ok"; value: T };
 
 function Section({
@@ -87,11 +85,7 @@ function SectionStatus({ state, empty }: { state: Loadable<unknown>; empty?: boo
   if (state.status === "error") {
     return (
       <Text size="small" tone="critical">
-        {intl.formatMessage(
-          state.aiCreditExhausted
-            ? aiCreditExhaustedMessages.exhausted
-            : messages.assistantLoadFailed,
-        )}
+        {state.message ?? intl.formatMessage(messages.assistantLoadFailed)}
       </Text>
     );
   }
@@ -269,7 +263,7 @@ export function DocumentEditorAssistantPanel({
       })
       .catch((error: unknown) => {
         if (aiKeyRef.current === key) {
-          setAi({ status: "error", aiCreditExhausted: isAiCreditExhaustedError(error) });
+          setAi({ status: "error", message: servicesRef.current.getErrorMessage?.(error) });
         }
       });
   };
@@ -327,7 +321,7 @@ export function DocumentEditorAssistantPanel({
             <Section
               title={intl.formatMessage(messages.assistantAi)}
               action={
-                ai.status === "ok" || (ai.status === "error" && !ai.aiCreditExhausted) ? (
+                ai.status === "ok" || (ai.status === "error" && !ai.message) ? (
                   <Tooltip>
                     <TooltipTrigger
                       render={

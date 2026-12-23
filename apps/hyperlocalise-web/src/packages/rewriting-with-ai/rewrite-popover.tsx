@@ -32,7 +32,7 @@ import { markdownSelectionAiMessages as messages } from "./rewriting-with-ai.mes
 import type {
   MarkdownSelectionAiConfig,
   MarkdownSelectionAiResult,
-} from "../markdown-editor.types";
+} from "./rewriting-with-ai.types";
 
 const ACTIONS = [
   {

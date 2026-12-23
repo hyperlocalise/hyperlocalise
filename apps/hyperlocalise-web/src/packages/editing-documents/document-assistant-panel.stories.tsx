@@ -104,6 +104,22 @@ export const Failed: Story = {
   },
 };
 
+/** Trying again wouldn't help, so there is no button for it. */
+export const OutOfCredits: Story = {
+  args: {
+    services: {
+      ...services,
+      translateBlock: fail,
+      getErrorMessage: () => "You have no AI credits left.",
+    },
+  },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Translate block" }));
+    await expect(await canvas.findByText("You have no AI credits left.")).toBeInTheDocument();
+    await expect(canvas.queryByRole("button", { name: "Regenerate" })).not.toBeInTheDocument();
+  },
+};
+
 export const ReadOnly: Story = {
   args: { canEdit: false },
   play: async ({ canvas }) => {

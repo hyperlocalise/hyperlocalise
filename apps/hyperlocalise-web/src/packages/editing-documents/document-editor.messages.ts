@@ -305,11 +305,6 @@ export const documentEditorMessages = defineMessages({
     id: "a1RzpD5r0+",
     description: "Document editor: retries a save",
   },
-  splitView: {
-    defaultMessage: "Show source side by side",
-    id: "gkMCgXHGV4",
-    description: "Document editor: toggles the source page beside the translation",
-  },
   assistant: {
     defaultMessage: "Assistant",
     id: "B7By52E26k",
@@ -319,39 +314,6 @@ export const documentEditorMessages = defineMessages({
     defaultMessage: "Translate document",
     id: "/aZHpwKK+I",
     description: "Document editor: drafts AI translations for the whole document",
-  },
-  viewCode: {
-    defaultMessage: "View code",
-    id: "dTNsUTceB4",
-    description: "Document editor: switches to raw Markdown",
-  },
-  viewDocument: {
-    defaultMessage: "View document",
-    id: "2D+3BSxBcl",
-    description: "Document editor: switches from raw Markdown back to the page view",
-  },
-  codeAria: {
-    defaultMessage: "Document source",
-    id: "q7SCM1n6xp",
-    description: "Document editor: raw Markdown text area label",
-  },
-  parseFallback: {
-    defaultMessage:
-      "The page view can't keep this file as written, so it opened as code to avoid changing it.",
-    id: "HnpxT9SEMg",
-    description:
-      "Document editor: banner when parse/serialize would change the file, so it falls back to raw source",
-  },
-  saveAbandoned: {
-    defaultMessage: "Couldn't save this document. Reopen it to retry.",
-    id: "EMCGlDDOh2",
-    description: "Document editor: toast when a save started by leaving the file fails",
-  },
-  reviewPendingSuggestions: {
-    defaultMessage:
-      "Accept or reject translation drafts before review. They are not in the saved file yet.",
-    id: "AASd53A8wJ",
-    description: "Document editor: warning that unaccepted AI drafts block review",
   },
   sourceTitle: {
     defaultMessage: "Source",
@@ -398,11 +360,6 @@ export const documentEditorMessages = defineMessages({
     defaultMessage: "Stop",
     id: "yXy1wWcYG6",
     description: "Document editor: stops translating the document",
-  },
-  translateNothing: {
-    defaultMessage: "There are no blocks to translate.",
-    id: "V1UeldRHjR",
-    description: "Document editor: translate document with an empty scope",
   },
   translateFailed: {
     defaultMessage:
@@ -494,10 +451,5 @@ export const documentEditorMessages = defineMessages({
     defaultMessage: "Uses a forbidden term",
     id: "w+mYM2FzF6",
     description: "Document editor: the block uses a forbidden glossary term",
-  },
-  shortcutHint: {
-    defaultMessage: "{shortcut} to toggle",
-    id: "xTxrHZIjDK",
-    description: "Document editor: keyboard shortcut hint",
   },
 });

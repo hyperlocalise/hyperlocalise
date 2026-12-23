@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const linkingMessages = defineMessages({
+export const linkDialogMessages = defineMessages({
   linkDialogTitle: {
     defaultMessage: "Add link",
     id: "zs3alXb+lv",

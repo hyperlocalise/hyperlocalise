@@ -18,22 +18,3 @@ export type MarkdownImages = {
    */
   upload: (file: File) => Promise<{ url: string }>;
 };
-
-export type MarkdownSelectionAiRequest = {
-  selectedText: string;
-  instruction: string;
-  documentContext: string;
-};
-
-export type MarkdownSelectionAiResult = {
-  suggestion: string;
-  reasoning: string;
-};
-
-export type MarkdownSelectionAiConfig = {
-  sourceLocale: string;
-  targetLocale: string;
-  request: (input: MarkdownSelectionAiRequest) => Promise<MarkdownSelectionAiResult>;
-  /** Text for a failure that trying again can't fix, or null for the usual message and a retry. */
-  getErrorMessage?: (error: unknown) => string | null;
-};
