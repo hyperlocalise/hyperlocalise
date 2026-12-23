@@ -104,11 +104,6 @@ export function isEditableShortcutTarget(target: EventTarget | null): boolean {
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable;
 }
 
-/** A dialog or sheet already has the keyboard; page shortcuts wait. */
-export function hasOpenShortcutModal(root: ParentNode = document): boolean {
-  return root.querySelector('[role="dialog"], [role="alertdialog"]') !== null;
-}
-
 /** True when a modal other than the shortcuts list is open. `?` can still close that list. */
 export function hasForeignShortcutModal(root: ParentNode = document): boolean {
   for (const modal of root.querySelectorAll('[role="dialog"], [role="alertdialog"]')) {

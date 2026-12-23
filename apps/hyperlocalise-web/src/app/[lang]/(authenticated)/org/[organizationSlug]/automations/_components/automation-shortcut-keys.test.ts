@@ -14,13 +14,14 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
+import { hasOpenShortcutModal } from "@/hooks/use-hotkeys";
+
 import {
   AUTOMATION_SHORTCUTS_DIALOG_ATTR,
   getAutomationShortcutKeys,
   getAutomationShortcutText,
   getRevealKeyLabel,
   hasForeignShortcutModal,
-  hasOpenShortcutModal,
   isEditableShortcutTarget,
   listAutomationShortcuts,
 } from "./automation-shortcut-keys";

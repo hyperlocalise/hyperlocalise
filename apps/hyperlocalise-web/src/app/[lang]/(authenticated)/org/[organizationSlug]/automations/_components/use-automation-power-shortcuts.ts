@@ -13,13 +13,9 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { useHotkeys } from "react-hotkeys-hook";
+import { hasOpenShortcutModal, useHotkeys } from "@/hooks/use-hotkeys";
 
-import {
-  hasForeignShortcutModal,
-  hasOpenShortcutModal,
-  isEditableShortcutTarget,
-} from "./automation-shortcut-keys";
+import { hasForeignShortcutModal, isEditableShortcutTarget } from "./automation-shortcut-keys";
 import { useAutomationAssistant } from "./automation-assistant-session-provider";
 
 function ignoreWhenModal(): boolean {
@@ -91,7 +87,6 @@ export function useAutomationPowerShortcuts({
       enabled: enabled && Boolean(onAddNode),
       enableOnFormTags: false,
       preventDefault: true,
-      useKey: true,
       ignoreEventWhen: ignoreWhenTypingOrModal,
     },
     [enabled, onAddNode],
@@ -140,7 +135,6 @@ export function useAutomationPowerShortcuts({
       enabled: enabled && Boolean(onFitView),
       enableOnFormTags: false,
       preventDefault: true,
-      useKey: true,
       ignoreEventWhen: ignoreWhenTypingOrModal,
     },
     [enabled, onFitView],
@@ -153,7 +147,6 @@ export function useAutomationPowerShortcuts({
       enabled,
       enableOnFormTags: false,
       preventDefault: true,
-      useKey: true,
       ignoreEventWhen: (event) =>
         isEditableShortcutTarget(event.target) || hasForeignShortcutModal(),
     },
