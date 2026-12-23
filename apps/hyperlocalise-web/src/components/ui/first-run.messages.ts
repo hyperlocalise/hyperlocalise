@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const workspaceEmptyStateMessages = defineMessages({
+export const firstRunMessages = defineMessages({
   eyebrow: {
     defaultMessage: "Get started",
     id: "O0UjHof5X8",

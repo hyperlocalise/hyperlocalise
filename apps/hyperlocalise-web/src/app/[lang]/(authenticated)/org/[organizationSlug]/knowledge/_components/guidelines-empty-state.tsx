@@ -26,11 +26,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 
-import {
-  WorkspaceEmptyState,
-  WorkspaceEmptyStateRows,
-  WorkspaceEmptyStateSheet,
-} from "../../_components/workspace-empty-state";
+import { FirstRun, FirstRunRows, FirstRunSheet } from "@/components/ui/first-run";
 import { guidelinesEmptyStateMessages as messages } from "./guidelines-empty-state.messages";
 
 const GUIDELINE_SKETCH = [
@@ -43,12 +39,12 @@ const GUIDELINE_SKETCH = [
 /** Decorative sketch: the unicorn reads a guideline document line by line, checking the rules it finds. */
 function GuidelinePreview() {
   return (
-    <WorkspaceEmptyStateSheet className="px-4 py-3.5">
+    <FirstRunSheet padding="roomy">
       <Box display="flex" alignY="center" spacing="1u" paddingX="1u">
         <BookOpenTextIcon className="size-3.5 shrink-0 text-muted-foreground" />
         <span className="h-2 w-20 rounded-full bg-foreground/60" />
       </Box>
-      <WorkspaceEmptyStateRows
+      <FirstRunRows
         rows={GUIDELINE_SKETCH}
         renderRow={({ width, checked }, delay) => (
           <>
@@ -65,13 +61,13 @@ function GuidelinePreview() {
           </>
         )}
       />
-    </WorkspaceEmptyStateSheet>
+    </FirstRunSheet>
   );
 }
 
 export function GuidelinesEmptyState({ uploadHref }: { uploadHref: string }) {
   return (
-    <WorkspaceEmptyState
+    <FirstRun
       title={<FormattedMessage {...messages.title} />}
       description={<FormattedMessage {...messages.description} />}
       preview={<GuidelinePreview />}

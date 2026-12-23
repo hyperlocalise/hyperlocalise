@@ -22,49 +22,44 @@ import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
 
-import { workspaceEmptyStateMessages as messages } from "./workspace-empty-state.messages";
+import { firstRunMessages as messages } from "./first-run.messages";
 
 /** Delay between sketch rows; matches the unicorn's hop in `empty-state-unicorn`. */
 const ROW_STAGGER_SECONDS = 0.6;
 
-type WorkspaceEmptyStateFeature = {
+type FirstRunFeature = {
   icon: Icon;
   title: ReactNode;
   description: ReactNode;
 };
 
 /**
- * A first-run explainer for an empty workspace list: what the feature is for,
+ * A first-run explainer for a list with nothing in it yet: what the feature is for,
  * how Hyperlocalise uses it, and one action to create the first item. The copy
  * sits beside an animated sketch, with the points in a row below.
  */
-export function WorkspaceEmptyState({
+export function FirstRun({
   title,
   description,
   features,
   preview,
   action,
   secondaryAction,
-  className,
 }: {
   title: ReactNode;
   description: ReactNode;
   /** What the feature does and how Hyperlocalise uses it; three reads best. */
-  features: readonly WorkspaceEmptyStateFeature[];
-  /** A decorative sketch beside the copy; `WorkspaceEmptyStateSheet` is its usual frame. */
+  features: readonly FirstRunFeature[];
+  /** A decorative sketch beside the copy; `FirstRunSheet` is its usual frame. */
   preview: ReactNode;
   action: ReactNode;
   secondaryAction?: ReactNode;
-  className?: string;
 }) {
   const titleId = useId();
   return (
     <section
       aria-labelledby={titleId}
-      className={cn(
-        "flex w-full flex-col gap-10 py-4 animate-in duration-enter ease-out-quint fade-in-0 motion-safe:slide-in-from-bottom-2",
-        className,
-      )}
+      className="flex w-full flex-col gap-10 py-4 animate-in duration-enter ease-out-quint fade-in-0 motion-safe:slide-in-from-bottom-2"
     >
       <div className="grid items-center gap-8 md:grid-cols-2 md:gap-12">
         <Rows spacing="0" alignX="start">
@@ -122,19 +117,20 @@ export function WorkspaceEmptyState({
   );
 }
 
-/** The floating sheet a `WorkspaceEmptyState` preview sketches its content on. */
-export function WorkspaceEmptyStateSheet({
-  className,
+/** The floating sheet a `FirstRun` preview sketches its content on. */
+export function FirstRunSheet({
+  padding = "default",
   children,
 }: {
-  className?: string;
+  /** `roomy` suits a sketch of a document. */
+  padding?: "default" | "roomy";
   children: ReactNode;
 }) {
   return (
     <div
       className={cn(
-        "flex w-[min(18rem,80%)] flex-col gap-2 rounded-xl bg-popover p-3 shadow-floating ring-1 ring-border",
-        className,
+        "flex w-[min(18rem,80%)] flex-col gap-2 rounded-xl bg-popover shadow-floating ring-1 ring-border",
+        padding === "roomy" ? "px-4 py-3.5" : "p-3",
       )}
     >
       {children}
@@ -143,7 +139,7 @@ export function WorkspaceEmptyStateSheet({
 }
 
 /** A stand-in for a line of text in a sketch row. Pass `delay` when the unicorn writes it. */
-export function WorkspaceEmptyStateLine({
+export function FirstRunLine({
   width,
   delay,
 }: {
@@ -164,7 +160,7 @@ export function WorkspaceEmptyStateLine({
 }
 
 /** The small icon that pops in at the end of a sketch row once it is finished. */
-export function WorkspaceEmptyStateMark({
+export function FirstRunMark({
   delay,
   children,
 }: {
@@ -184,7 +180,7 @@ export function WorkspaceEmptyStateMark({
  * animated parts). It plays once and rests on the last row. Rows are a fixed height so the hops
  * line up.
  */
-export function WorkspaceEmptyStateRows<Row>({
+export function FirstRunRows<Row>({
   rows,
   renderRow,
 }: {

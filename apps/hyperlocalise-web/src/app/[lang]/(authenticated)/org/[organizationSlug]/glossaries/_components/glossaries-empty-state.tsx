@@ -27,12 +27,12 @@ import { FormattedMessage } from "react-intl";
 import { Button } from "@/components/ui/button";
 
 import {
-  WorkspaceEmptyState,
-  WorkspaceEmptyStateLine,
-  WorkspaceEmptyStateMark,
-  WorkspaceEmptyStateRows,
-  WorkspaceEmptyStateSheet,
-} from "../../_components/workspace-empty-state";
+  FirstRun,
+  FirstRunLine,
+  FirstRunMark,
+  FirstRunRows,
+  FirstRunSheet,
+} from "@/components/ui/first-run";
 import { glossariesEmptyStateMessages as messages } from "./glossaries-empty-state.messages";
 import { glossariesPageViewMessages } from "./glossaries-page-view.messages";
 
@@ -46,25 +46,25 @@ const GLOSSARY_SKETCH = [
 /** Decorative sketch: the unicorn fills in each term's approved translation, row by row. */
 function GlossaryPreview() {
   return (
-    <WorkspaceEmptyStateSheet>
-      <WorkspaceEmptyStateRows
+    <FirstRunSheet>
+      <FirstRunRows
         rows={GLOSSARY_SKETCH}
         renderRow={({ source, target, kept }, delay) => (
           <>
-            <WorkspaceEmptyStateLine width={source} />
+            <FirstRunLine width={source} />
             <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground rtl:rotate-180" />
-            <WorkspaceEmptyStateLine width={target} delay={kept ? undefined : delay} />
-            <WorkspaceEmptyStateMark delay={delay}>
+            <FirstRunLine width={target} delay={kept ? undefined : delay} />
+            <FirstRunMark delay={delay}>
               {kept ? (
                 <LockSimpleIcon className="size-3 text-muted-foreground" />
               ) : (
                 <CheckIcon weight="bold" className="size-3 text-foreground" />
               )}
-            </WorkspaceEmptyStateMark>
+            </FirstRunMark>
           </>
         )}
       />
-    </WorkspaceEmptyStateSheet>
+    </FirstRunSheet>
   );
 }
 
@@ -76,7 +76,7 @@ export function GlossariesEmptyState({
   secondaryAction?: ReactNode;
 }) {
   return (
-    <WorkspaceEmptyState
+    <FirstRun
       title={<FormattedMessage {...messages.title} />}
       description={<FormattedMessage {...messages.description} />}
       preview={<GlossaryPreview />}

@@ -19,12 +19,12 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 
 import {
-  WorkspaceEmptyState,
-  WorkspaceEmptyStateLine,
-  WorkspaceEmptyStateMark,
-  WorkspaceEmptyStateRows,
-  WorkspaceEmptyStateSheet,
-} from "../../_components/workspace-empty-state";
+  FirstRun,
+  FirstRunLine,
+  FirstRunMark,
+  FirstRunRows,
+  FirstRunSheet,
+} from "@/components/ui/first-run";
 import { dictionariesEmptyStateMessages as messages } from "./dictionaries-empty-state.messages";
 import { dictionariesPageViewMessages } from "./dictionaries-page-view.messages";
 
@@ -56,28 +56,28 @@ function SpellcheckWave({ waves, delay }: { waves: number; delay: { animationDel
 /** Decorative sketch: the unicorn accepts each word, and its spelling mark goes away. */
 function DictionaryPreview() {
   return (
-    <WorkspaceEmptyStateSheet>
-      <WorkspaceEmptyStateRows
+    <FirstRunSheet>
+      <FirstRunRows
         rows={DICTIONARY_SKETCH}
         renderRow={({ word, wave }, delay) => (
           <>
             <Box position="relative" display="flex">
-              <WorkspaceEmptyStateLine width={word} />
+              <FirstRunLine width={word} />
               <SpellcheckWave waves={wave} delay={delay} />
             </Box>
-            <WorkspaceEmptyStateMark delay={delay}>
+            <FirstRunMark delay={delay}>
               <CheckIcon weight="bold" className="size-3 text-foreground" />
-            </WorkspaceEmptyStateMark>
+            </FirstRunMark>
           </>
         )}
       />
-    </WorkspaceEmptyStateSheet>
+    </FirstRunSheet>
   );
 }
 
 export function DictionariesEmptyState({ onCreate }: { onCreate: () => void }) {
   return (
-    <WorkspaceEmptyState
+    <FirstRun
       title={<FormattedMessage {...messages.title} />}
       description={<FormattedMessage {...messages.description} />}
       preview={<DictionaryPreview />}
