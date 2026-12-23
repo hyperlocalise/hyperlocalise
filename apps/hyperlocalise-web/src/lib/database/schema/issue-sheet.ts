@@ -125,6 +125,10 @@ export const issueSheetIssues = pgTable(
     uniqueIndex("issue_sheet_issues_project_external_ref_key")
       .on(table.projectId, table.externalRef)
       .where(sql`${table.externalRef} IS NOT NULL`),
+    // QA pages look up the query that was created from each finding.
+    index("idx_issue_sheet_issues_project_qa_finding")
+      .on(table.projectId, sql`(${table.metadata} -> 'qaFinding' ->> 'findingId')`)
+      .where(sql`(${table.metadata} -> 'qaFinding' ->> 'findingId') IS NOT NULL`),
     check("issue_sheet_issues_number_check", sql`${table.number} >= 1`),
   ],
 );

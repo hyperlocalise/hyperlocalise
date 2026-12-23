@@ -1,9 +1,11 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
@@ -152,4 +154,74 @@ func BenchmarkDatabaseFirstProgress(b *testing.B) {
 			progressRequest(b, scope, pool, "/locale-progress")
 		}
 	})
+}
+
+func BenchmarkDatabaseQaReport(b *testing.B) {
+	testenv.QuietLogs(b)
+	for _, findingCount := range []int{10_000, 100_000} {
+		b.Run(fmt.Sprintf("findings=%d", findingCount), func(b *testing.B) {
+			api, scope := qaReportTestAPI(b, "admin")
+			// Two languages with about 1.1 findings for each string and language.
+			seedLargeProject(b, scope, findingCount/2)
+			runID := seedLargeQaScan(b, scope, findingCount)
+			api.pool, _ = testenv.PoolWithConnections(b, goSvcMaxDBConns)
+
+			send := func(b *testing.B, method, path, body string) {
+				b.Helper()
+				rec := qaReportRequest(api, scope, method, path, body)
+				require.Equal(b, http.StatusOK, rec.Code, rec.Body.String())
+			}
+			findings := scope.OrgPath("/qa-reports/findings?limit=100&offset=")
+			for _, read := range []struct{ name, path string }{
+				{"list first page", findings + "0"},
+				{"list last page", fmt.Sprintf("%s%d", findings, findingCount-100)},
+				{"filter by check", findings + "0&checkType=glossary_violation&locale=fr"},
+				{"open the scan", scope.OrgPath("/projects/" + scope.ProjectID + "/qa-reports/" + runID)},
+			} {
+				b.Run(read.name, func(b *testing.B) {
+					for b.Loop() {
+						send(b, http.MethodGet, read.path, "")
+					}
+				})
+			}
+
+			// As after a deployment or a scan, when the task has not read this scan before.
+			b.Run("list first page of an unread scan", func(b *testing.B) {
+				for b.Loop() {
+					task := &qaReportAPI{pool: api.pool, membership: api.membership}
+					rec := qaReportRequest(task, scope, http.MethodGet, findings+"0", "")
+					require.Equal(b, http.StatusOK, rec.Code, rec.Body.String())
+				}
+			})
+
+			for _, count := range []int{1, 100} {
+				b.Run(fmt.Sprintf("ignore/findings=%d", count), func(b *testing.B) {
+					var ids []string
+					require.NoError(b, scope.Pool.QueryRow(b.Context(), `select array_agg(id::text) from (
+						select id from translation_qa_findings where run_id = $1 order by id limit $2) f`, runID, count).Scan(&ids))
+					encoded, err := json.Marshal(ids)
+					require.NoError(b, err)
+					round := 0
+					for b.Loop() {
+						// Ignore in odd rounds and reopen in even ones, so that every round writes.
+						round++
+						status := []string{"open", "ignored"}[round%2]
+						send(b, http.MethodPost, scope.OrgPath("/qa-reports/findings/review"),
+							fmt.Sprintf(`{"findingIds":%s,"status":"%s","reason":"Correct as it is"}`, encoded, status))
+					}
+				})
+			}
+
+			// The part of finishing a scan that go-svc does. The web app carries reviews over.
+			b.Run("score a finished scan", func(b *testing.B) {
+				body := fmt.Sprintf(`{"organizationId":"%s","projectId":"%s","runId":"%s","wordCountByLocale":{"fr":500000,"de":500000},"totalWordCountByLocale":{"fr":500000,"de":500000}}`,
+					scope.OrganizationID, scope.ProjectID, runID)
+				for b.Loop() {
+					rec := httptest.NewRecorder()
+					api.internalScore(rec, httptest.NewRequest(http.MethodPost, "/internal/qa/score", strings.NewReader(body)))
+					require.Equal(b, http.StatusOK, rec.Code, rec.Body.String())
+				}
+			})
+		})
+	}
 }
