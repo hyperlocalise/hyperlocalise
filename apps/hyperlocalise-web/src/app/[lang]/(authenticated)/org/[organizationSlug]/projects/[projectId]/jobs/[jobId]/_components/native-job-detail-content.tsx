@@ -58,7 +58,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
+import { MarkdownPreview } from "@/packages/editing-markdown/markdown-editor";
 import { TaskReport } from "@/components/reports/task-report";
 import { useAppShellBreadcrumbAppend } from "@/components/app-shell/store/use-app-shell-breadcrumb";
 import { apiClient } from "@/lib/api-client-instance";

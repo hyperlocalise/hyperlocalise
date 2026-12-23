@@ -18,7 +18,7 @@ import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
+import { MarkdownPreview } from "@/packages/editing-markdown/markdown-editor";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Badge } from "@/components/ui/badge";

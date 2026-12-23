@@ -16,7 +16,7 @@ import { Markdown } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { replaceMarkdownSelection } from "./markdown-selection-ai-replace";
+import { replaceMarkdownSelection } from "./replace-selection";
 
 let editor: Editor;
 afterEach(() => editor?.destroy());

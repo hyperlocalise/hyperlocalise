@@ -31,16 +31,13 @@ import type { IntlShape } from "react-intl";
 import {
   type MarkdownEditorImageUploadConfig,
   type MarkdownEditorUploadImageFiles,
-} from "./markdown-editor-image";
+} from "../adding-images/image-upload";
 import {
   getMarkdownEditorImageSourceLabels,
   insertMarkdownEditorImageViaSourceDialog,
-} from "./markdown-editor-image-source-dialog";
-import {
-  getMarkdownEditorLinkLabels,
-  promptMarkdownEditorLink,
-} from "./markdown-editor-link-dialog";
-import { markdownEditorMessages as messages } from "./markdown-editor.messages";
+} from "../adding-images/image-source-dialog";
+import { getMarkdownEditorLinkLabels, promptMarkdownEditorLink } from "../linking/link-dialog";
+import { markdownEditorMessages as messages } from "../markdown-editor.messages";
 
 export type MarkdownSlashShortcutPart = "mod" | "alt" | "shift" | (string & {});
 

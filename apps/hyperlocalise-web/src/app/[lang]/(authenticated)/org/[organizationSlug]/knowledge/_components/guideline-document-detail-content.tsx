@@ -21,7 +21,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { LoadError } from "@/components/ui/load-error";
-import { MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
+import { MarkdownPreview } from "@/packages/editing-markdown/markdown-editor";
 import { LocaleNameList } from "@/components/locale-name/locale-name";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

@@ -20,8 +20,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { ContentEditorTestProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { ApiResponseError } from "@/lib/api-error";
-import { MarkdownSelectionAi } from "./markdown-selection-ai";
-import type { MarkdownSelectionAiConfig } from "./markdown-selection-ai.types";
+import { RewritePopover } from "./rewrite-popover";
+import type { MarkdownSelectionAiConfig } from "../markdown-editor.types";
 
 let editor: Editor;
 afterEach(() => editor?.destroy());
@@ -30,7 +30,7 @@ function Host({ request }: { request: MarkdownSelectionAiConfig["request"] }) {
   const [open, setOpen] = useState(false);
   return (
     <ContentEditorTestProviders>
-      <MarkdownSelectionAi
+      <RewritePopover
         editor={editor}
         config={{ sourceLocale: "en", targetLocale: "fr", request }}
         open={open}
@@ -50,7 +50,7 @@ function setup(request: MarkdownSelectionAiConfig["request"]) {
   render(<Host request={request} />);
 }
 
-describe("MarkdownSelectionAi", () => {
+describe("RewritePopover", () => {
   it("sends Markdown for formatted selections and applies formatted replacements", async () => {
     const user = userEvent.setup();
     const request = vi.fn().mockResolvedValue({

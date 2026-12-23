@@ -21,7 +21,7 @@ import { toast } from "sonner";
 import {
   extractMentionIdsFromMarkdown,
   MarkdownPreview,
-} from "@/components/markdown-editor/markdown-editor";
+} from "@/packages/editing-markdown/markdown-editor";
 
 import {
   IssueTypePicker,

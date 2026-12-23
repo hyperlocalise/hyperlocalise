@@ -22,7 +22,7 @@ import { TableKit } from "@tiptap/extension-table";
 import TaskItem from "@tiptap/extension-task-item";
 import TaskList from "@tiptap/extension-task-list";
 import { Markdown } from "@tiptap/markdown";
-import type { MarkdownSelectionAiConfig } from "./markdown-selection-ai.types";
+import type { MarkdownSelectionAiConfig } from "./markdown-editor.types";
 import type { Editor, Extensions } from "@tiptap/core";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -31,7 +31,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
-import { MarkdownEditorBubbleMenu } from "./markdown-editor-bubble-menu";
+import { SelectionToolbar } from "./formatting/selection-toolbar";
 import { markdownEditorMessages } from "./markdown-editor.messages";
 import {
   collectImageFilesFromDataTransfer,
@@ -39,31 +39,31 @@ import {
   insertMarkdownEditorImage,
   uploadMarkdownEditorImage,
   type MarkdownEditorImageUploadConfig,
-} from "./markdown-editor-image";
+} from "./adding-images/image-upload";
 import {
   buildMarkdownSlashCommandItems,
   filterMarkdownSlashCommandItems,
-} from "./markdown-editor-slash-items";
+} from "./inserting-blocks/slash-menu-items";
 import {
   createMarkdownSlashCommandExtension,
   type MarkdownSlashCommandConfig,
-} from "./markdown-editor-slash-extension";
-import { createMarkdownMentionExtension } from "./markdown-editor-mention-extension";
+} from "./inserting-blocks/slash-menu-extension";
+import { createMarkdownMentionExtension } from "./mentioning/mention-extension";
 import {
   parseMentionHref,
   type MarkdownMentionConfig,
   type ParsedMarkdownMention,
-} from "./markdown-editor-mention-types";
-import { MarkdownEditorToolbar } from "./markdown-editor-toolbar";
+} from "./mention-links";
+import { EditorToolbar } from "./formatting/editor-toolbar";
 
 /** Whether the editor has focus; false while it isn't mounted, when it has no view. */
 function editorHasFocus(editor: Editor | null) {
   return Boolean(editor && !editor.isDestroyed && editor.view.hasFocus());
 }
 
-export type { MarkdownMentionConfig, ParsedMarkdownMention } from "./markdown-editor-mention-types";
-export type { MarkdownEditorImageUploadConfig } from "./markdown-editor-image";
-export { extractMentionIdsFromMarkdown, parseMentionHref } from "./markdown-editor-mention-types";
+export type { MarkdownMentionConfig, ParsedMarkdownMention } from "./mention-links";
+export type { MarkdownEditorImageUploadConfig } from "./adding-images/image-upload";
+export { extractMentionIdsFromMarkdown, parseMentionHref } from "./mention-links";
 
 function isMarkdownEditorChromeTarget(target: EventTarget | null) {
   return (
@@ -587,7 +587,7 @@ export function MarkdownEditor({
       )}
     >
       {(!disabled || isDocument) && !isMinimal ? (
-        <MarkdownEditorToolbar
+        <EditorToolbar
           document={isDocument}
           editor={editor}
           disabled={disabled}
@@ -631,7 +631,7 @@ export function MarkdownEditor({
         </div>
       ) : null}
       {!disabled ? (
-        <MarkdownEditorBubbleMenu
+        <SelectionToolbar
           editor={editor}
           selectionAi={selectionAi}
           onLinkPromptOpenChange={(open) => {

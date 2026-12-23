@@ -13,7 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent } from "storybook/test";
 
-import { markdownEditorImageMswHandlers } from "@/components/markdown-editor/markdown-editor-msw-handlers";
+import { markdownEditorImageMswHandlers } from "@/packages/editing-markdown/markdown-editor-msw-handlers";
 
 import { IssueMarkdownField } from "./issue-markdown-field";
 

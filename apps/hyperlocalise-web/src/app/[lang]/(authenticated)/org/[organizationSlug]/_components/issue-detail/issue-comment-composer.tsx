@@ -21,7 +21,7 @@ import {
   extractMentionIdsFromMarkdown,
   MarkdownEditor,
   type ParsedMarkdownMention,
-} from "@/components/markdown-editor/markdown-editor";
+} from "@/packages/editing-markdown/markdown-editor";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";

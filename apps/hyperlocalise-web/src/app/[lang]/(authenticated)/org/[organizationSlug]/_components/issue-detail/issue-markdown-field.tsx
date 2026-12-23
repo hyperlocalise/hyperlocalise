@@ -14,7 +14,7 @@
  */
 import { useState } from "react";
 
-import { MarkdownEditor, MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
+import { MarkdownEditor, MarkdownPreview } from "@/packages/editing-markdown/markdown-editor";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 

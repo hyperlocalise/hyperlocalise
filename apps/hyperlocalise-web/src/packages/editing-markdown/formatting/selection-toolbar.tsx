@@ -13,8 +13,8 @@
  * Version 2.0 or later.
  */
 import { createElement, useState } from "react";
-import { MarkdownSelectionAi } from "./markdown-selection-ai";
-import type { MarkdownSelectionAiConfig } from "./markdown-selection-ai.types";
+import { RewritePopover } from "../rewriting-with-ai/rewrite-popover";
+import type { MarkdownSelectionAiConfig } from "../markdown-editor.types";
 import type { Editor } from "@tiptap/core";
 import { BubbleMenu } from "@tiptap/react/menus";
 import {
@@ -30,11 +30,8 @@ import { useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 
-import {
-  getMarkdownEditorLinkLabels,
-  promptMarkdownEditorLink,
-} from "./markdown-editor-link-dialog";
-import { markdownEditorMessages } from "./markdown-editor.messages";
+import { getMarkdownEditorLinkLabels, promptMarkdownEditorLink } from "../linking/link-dialog";
+import { markdownEditorMessages } from "../markdown-editor.messages";
 
 function BubbleMenuButton({
   active,
@@ -69,7 +66,7 @@ function BubbleMenuButton({
   );
 }
 
-export function MarkdownEditorBubbleMenu({
+export function SelectionToolbar({
   editor,
   onLinkPromptOpenChange,
   selectionAi,
@@ -97,7 +94,7 @@ export function MarkdownEditorBubbleMenu({
         className="flex items-center gap-0.5 rounded-lg border border-border bg-popover p-1 shadow-floating"
       >
         {selectionAi ? (
-          <MarkdownSelectionAi
+          <RewritePopover
             editor={editor}
             config={selectionAi}
             open={askOpen}

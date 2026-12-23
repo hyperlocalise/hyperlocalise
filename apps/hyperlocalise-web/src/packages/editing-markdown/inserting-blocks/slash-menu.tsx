@@ -21,30 +21,26 @@ import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/primitives/cn";
 
-import {
-  formatMarkdownSlashShortcut,
-  type MarkdownSlashCommandItem,
-} from "./markdown-editor-slash-items";
-import { markdownEditorFloatingHost } from "./markdown-editor-floating-host";
-import { useMarkdownSuggestionHighlight } from "./use-markdown-suggestion-highlight";
+import { formatMarkdownSlashShortcut, type MarkdownSlashCommandItem } from "./slash-menu-items";
+import { floatingHost } from "../suggesting/floating-host";
+import { useSuggestionHighlight } from "../suggesting/use-suggestion-highlight";
 
-export type MarkdownSlashCommandListHandle = {
+export type SlashMenuHandle = {
   onKeyDown: (event: globalThis.KeyboardEvent) => boolean;
 };
 
-type MarkdownSlashCommandListProps = {
+type SlashMenuProps = {
   items: MarkdownSlashCommandItem[];
   emptyLabel: string;
   command: (item: MarkdownSlashCommandItem) => void;
 };
 
-export const MarkdownSlashCommandList = forwardRef<
-  MarkdownSlashCommandListHandle,
-  MarkdownSlashCommandListProps
->(function MarkdownSlashCommandList({ items, emptyLabel, command }, ref) {
+export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function SlashMenu(
+  { items, emptyLabel, command },
+  ref,
+) {
   const isMac = useIsMac();
-  const { listRef, selectedIndex, setSelectedIndex, moveSelection } =
-    useMarkdownSuggestionHighlight(items);
+  const { listRef, selectedIndex, setSelectedIndex, moveSelection } = useSuggestionHighlight(items);
 
   useImperativeHandle(ref, () => ({
     onKeyDown: (event: globalThis.KeyboardEvent) => {
@@ -134,7 +130,7 @@ export const MarkdownSlashCommandList = forwardRef<
 
 export function createMarkdownSlashCommandSuggestionRender(getEmptyLabel: () => string) {
   let root: Root | null = null;
-  let listHandle: MarkdownSlashCommandListHandle | null = null;
+  let listHandle: SlashMenuHandle | null = null;
   let unmountFloating: (() => void) | null = null;
   let popupElement: HTMLElement | null = null;
 
@@ -147,7 +143,7 @@ export function createMarkdownSlashCommandSuggestionRender(getEmptyLabel: () => 
     }
 
     root.render(
-      <MarkdownSlashCommandList
+      <SlashMenu
         ref={(instance) => {
           listHandle = instance;
         }}
@@ -169,7 +165,7 @@ export function createMarkdownSlashCommandSuggestionRender(getEmptyLabel: () => 
         items: props.items,
         command: (item) => props.command(item),
       });
-      markdownEditorFloatingHost(props.editor).append(element);
+      floatingHost(props.editor).append(element);
       unmountFloating = props.mount(element);
     },
     onUpdate: (props: SuggestionProps<MarkdownSlashCommandItem, MarkdownSlashCommandItem>) => {

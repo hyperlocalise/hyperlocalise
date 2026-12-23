@@ -19,8 +19,8 @@ import { useIntl } from "react-intl";
 import {
   MarkdownEditor,
   type MarkdownMentionConfig,
-} from "@/components/markdown-editor/markdown-editor";
-import { markdownEditorMessages } from "@/components/markdown-editor/markdown-editor.messages";
+} from "@/packages/editing-markdown/markdown-editor";
+import { markdownEditorMessages } from "@/packages/editing-markdown/markdown-editor.messages";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 

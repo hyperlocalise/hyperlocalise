@@ -21,7 +21,7 @@ import {
   insertMarkdownEditorImage,
   isAllowedMarkdownEditorImageFile,
   isValidMarkdownEditorImageSrc,
-} from "./markdown-editor-image";
+} from "./image-upload";
 
 describe("markdown editor image helpers", () => {
   it("accepts png jpeg and webp files", () => {
