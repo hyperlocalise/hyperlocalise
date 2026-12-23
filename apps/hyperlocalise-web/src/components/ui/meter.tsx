@@ -40,8 +40,11 @@ export type MeterProps = {
   size?: keyof typeof SIZES;
 } & (
   | { value: number; tone?: MeterTone; segments?: never }
-  /** Parts of one whole, from the start of the bar. What is left over stays empty. */
-  | { segments: readonly MeterSegment[]; value?: never; tone?: never }
+  /**
+   * Parts of one whole, from the start of the bar. What is left over stays empty. Screen readers get
+   * the sum of the parts; pass `value` when only some of them count towards what the label names.
+   */
+  | { segments: readonly MeterSegment[]; value?: number; tone?: never }
 );
 
 /** The share of the bar each part takes. Parts that go past the end are cut off. */
@@ -68,7 +71,7 @@ export function Meter({
   tone = "primary",
   segments,
 }: MeterProps) {
-  const parts = segments ?? [{ value, tone }];
+  const parts = segments ?? [{ value: value ?? 0, tone }];
   const track = cn("flex w-full overflow-hidden rounded-full bg-muted", SIZES[size]);
   const fill = segmentShares(parts, max).map((part, index) => (
     <span
@@ -92,7 +95,7 @@ export function Meter({
   }
   return (
     <SDK.Meter
-      value={parts.reduce((sum, part) => sum + part.value, 0)}
+      value={value ?? parts.reduce((sum, part) => sum + part.value, 0)}
       max={max}
       aria-label={label}
       getValueLabel={valueLabel === undefined ? undefined : () => valueLabel}

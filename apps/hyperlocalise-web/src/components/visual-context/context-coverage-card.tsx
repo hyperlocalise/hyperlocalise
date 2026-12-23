@@ -55,6 +55,8 @@ function CoverageBar({
   return (
     <Meter
       label={label}
+      // Pending matches still need a review, so they don't count as covered.
+      value={percents.covered}
       segments={[
         { value: percents.covered, tone: "positive" },
         { value: percents.pending, tone: "warning" },
