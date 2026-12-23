@@ -82,6 +82,7 @@ const flexSizeClassNames = {
   fill: "min-h-0 min-w-0 flex-1",
   fixed: "shrink-0",
   grow: "flex-1",
+  "grow-or-full-row": "min-w-0 basis-full lg:flex-1",
 } as const;
 
 const overflowClassNames = {
@@ -161,7 +162,8 @@ export type BoxProps = LayoutProps & {
   maxWidth?: keyof typeof maxWidthClassNames;
   /**
    * `fill` takes the remaining space and can shrink below its content, `grow` takes it without
-   * shrinking below its content, and `fixed` keeps the intrinsic size.
+   * shrinking below its content, and `fixed` keeps the intrinsic size. `grow-or-full-row` has a row
+   * of its own below the `lg` breakpoint, in a parent that wraps, and grows from there up.
    */
   flexSize?: keyof typeof flexSizeClassNames;
   overflow?: keyof typeof overflowClassNames;

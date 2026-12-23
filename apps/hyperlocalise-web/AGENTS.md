@@ -22,6 +22,13 @@ invalid states. After changing one, run its story in Chromium in light, dark and
 accessibility checks: `vp test run --config vite.ui-stories.config.ts src/components/ui/<name>`.
 `vp run test:ui-stories` runs them all. It doesn't run in CI, so run it before you open a pull request.
 `vp run test:stories` runs every story in the app once, in light mode (about 10 minutes).
+
+Design system stories are also the documentation, for people and for agents. Follow
+[`button.stories.tsx`](src/components/ui/button.stories.tsx): `tags: ["autodocs"]` on the meta, a
+`Default` story whose `args` drive every control, then one story per idea with a sentence above it on
+when to use it. Describe the component in a comment above the component itself. To show a story at
+phone width, set `globals: { viewport: { value: "mobile1", isRotated: false } }`; Storybook ignores
+`parameters.viewport.defaultViewport`.
 After changing a feature, run its own: add `--project light <path>` to the first command.
 Install the browser once with `vp run e2e:install`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
 
