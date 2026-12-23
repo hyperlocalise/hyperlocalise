@@ -455,7 +455,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
   const segmentTags = segment.tags ?? [];
   const hasTranslationVariants = useHasGroupTranslationVariants(segment, segment.targetLocale);
   const statusBadges = (
-    <Box display="flex" flexWrap="wrap" alignItems="center" gap="0.5u">
+    <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
       {isTargetLoading || !shouldShowSegmentStatusBadge(segment.status, segment.isHidden) ? null : (
         <SegmentStatusBadge status={segment.status} />
       )}
@@ -464,7 +464,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
       {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
       {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
       {segment.sourceOutdated ? <ContentEditorSourceChangedBadge /> : null}
-    </Box>
+    </Row>
   );
   const statusCell = isCompact ? (
     <Tooltip>
@@ -898,7 +898,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           </Text>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-1.5">
+      <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
         <LockIcon className="size-3.5 text-muted-foreground" aria-hidden />
         <Text size="xsmall" tone="subtle">
           <FormattedMessage
@@ -918,7 +918,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           ) : null}
           {secondaryActions}
         </div>
-      </div>
+      </Row>
     </Rows>
   );
 
@@ -1014,7 +1014,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           ) : isVideoSegment ? (
             <button
               type="button"
-              className="w-full text-left"
+              className="w-full text-start"
               onClick={onFocus}
               {...ROW_PREVIEW_PROPS}
             >
@@ -1032,7 +1032,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           ) : isImageSegment ? (
             <button
               type="button"
-              className="w-full text-left"
+              className="w-full text-start"
               onClick={onFocus}
               {...ROW_PREVIEW_PROPS}
             >
@@ -1050,9 +1050,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             </button>
           ) : isCompact ? (
             <>
-              <div className="flex items-start gap-1.5" title={segment.key}>
+              <Row spacing="0.75u" alignY="start" title={segment.key}>
                 <Text
                   size="small"
+                  dir={pluralSourceForms ? undefined : "auto"}
                   wrapStyle="pretty"
                   className={cn(CELL_TEXT_CLASS_NAME, "min-w-0 flex-1")}
                   data-slot={SEGMENT_TEXT_SLOT}
@@ -1069,7 +1070,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   )}
                 </Text>
                 {occurrenceBadge}
-              </div>
+              </Row>
               {/* Always shown, so a row is as tall before and after it is opened. */}
               <ContentEditorSegmentKeyMeta
                 segmentKey={segment.key}
@@ -1079,10 +1080,11 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
               />
             </>
           ) : (
-            <div className="overflow-hidden rounded-lg border border-border bg-background">
-              <div className="px-2.5 py-1.5">
+            <Box overflow="hidden" borderRadius="medium" border="standard" background="canvas">
+              <Box paddingX="1.25u" paddingY="0.75u">
                 <Text
                   size="small"
+                  dir={pluralSourceForms ? undefined : "auto"}
                   wrapStyle="pretty"
                   className={CELL_TEXT_CLASS_NAME}
                   data-slot={SEGMENT_TEXT_SLOT}
@@ -1098,14 +1100,14 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     />
                   )}
                 </Text>
-              </div>
+              </Box>
               <div className={cn(CELL_FOOTER_CLASS_NAME, "@container/source-footer")}>
                 {sourceMeta}
                 {sourceTags}
                 {occurrenceBadge}
                 {copyClearActions}
               </div>
-            </div>
+            </Box>
           )}
           {isAssetSegment ? (
             <>
@@ -1119,10 +1121,10 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             </>
           ) : null}
           {treatAsImageButton || treatAsVideoButton ? (
-            <Box display="flex" flexWrap="wrap" alignItems="center" gap="0.5u">
+            <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
               {treatAsImageButton}
               {treatAsVideoButton}
-            </Box>
+            </Row>
           ) : null}
         </Rows>
       </div>
@@ -1381,7 +1383,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             ) : (
               <button
                 type="button"
-                className="w-full bg-transparent text-left"
+                className="w-full bg-transparent text-start"
                 onClick={onFocus}
                 {...ROW_PREVIEW_PROPS}
               >
@@ -1451,6 +1453,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   <div className={cellBoxClassName}>
                     <Text
                       size="small"
+                      dir="auto"
                       wrapStyle="pretty"
                       className={CELL_TEXT_CLASS_NAME}
                       data-slot={SEGMENT_TEXT_SLOT}
@@ -1488,7 +1491,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         {rowToolbar}
         {isDirty ? (
           <span
-            className="absolute right-1 bottom-1 size-1.5 rounded-full bg-category-3-solid"
+            className="absolute end-1 bottom-1 size-1.5 rounded-full bg-category-3-solid"
             aria-hidden
           />
         ) : null}

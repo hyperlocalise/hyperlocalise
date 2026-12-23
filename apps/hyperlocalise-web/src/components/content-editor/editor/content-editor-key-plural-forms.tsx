@@ -25,6 +25,8 @@ import { ContentEditorPresenceField } from "@/components/content-editor/presence
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { contentEditorPluralFormsMessages as messages } from "./content-editor-plural-forms.messages";
 import {
@@ -249,23 +251,31 @@ export const ContentEditorKeyPluralTargetForms = observer(
             {findingLines.size > 0 ? (
               <ul id={findingsId} className="space-y-0.5 text-xs text-destructive">
                 {[...findingLines].map(([label, categories]) => (
-                  <li key={label} className="[overflow-wrap:anywhere]">
+                  <Text tagName="li" key={label} breakBehavior="anywhere" size="inherit">
                     {intl.formatMessage(messages.formFinding, {
                       form: categories.join(", "),
                       finding: label,
                     })}
-                  </li>
+                  </Text>
                 ))}
               </ul>
             ) : null}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-muted-foreground tabular-nums">
+            <Row
+              spacing="1u"
+              alignX="spaceBetween"
+              alignY="center"
+              wrap="wrap"
+              constrainChildren={false}
+            >
+              <Text size="xsmall" tone="subtle" numeric="tabular">
                 {intl.formatMessage(messages.formsFilled, { filled, total: forms.length })}
-              </p>
+              </Text>
               {footerActions ? (
-                <div className="flex items-center gap-2">{footerActions}</div>
+                <Row spacing="1u" alignY="center" width="auto">
+                  {footerActions}
+                </Row>
               ) : null}
-            </div>
+            </Row>
           </>
         ) : null}
       </div>
@@ -302,9 +312,9 @@ export const ContentEditorKeyPluralStackedForms = observer(
     const filled = forms.filter((form) => form.targetText.trim().length > 0).length;
     return (
       <div className="space-y-3" data-slot="plural-forms">
-        <p className="text-xs text-muted-foreground tabular-nums">
+        <Text size="xsmall" tone="subtle" numeric="tabular">
           {intl.formatMessage(messages.formsFilled, { filled, total: forms.length })}
-        </p>
+        </Text>
         <ol className="space-y-3">
           {forms.map((form) => (
             <KeyPluralStackedForm
@@ -367,24 +377,26 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
         disabled && "opacity-60",
       )}
     >
-      <div className="flex items-baseline justify-between gap-3">
+      <Row spacing="1.5u" alignX="spaceBetween" alignY="baseline" width="auto">
         <label htmlFor={fieldId} className="inline-flex items-baseline gap-1.5">
-          <span className="font-mono text-xs font-medium text-foreground">{category}</span>
+          <Text tagName="span" font="mono" size="xsmall" weight="medium" tone="content">
+            {category}
+          </Text>
           {example ? (
-            <span className="text-2xs text-muted-foreground tabular-nums">
+            <Text tagName="span" size="xxsmall" tone="subtle" numeric="tabular">
               {example.includes(".")
                 ? example
                 : intl.formatMessage(messages.usedFor, { numbers: example })}
-            </span>
+            </Text>
           ) : null}
         </label>
         {form.outsideTask && !form.isLocked ? (
           <ContentEditorOutsideTaskBadge className="h-5 shrink-0 px-1.5 text-2xs" />
         ) : null}
-      </div>
-      <p className="text-sm text-pretty text-muted-foreground [overflow-wrap:anywhere]">
+      </Row>
+      <Text size="small" wrapStyle="pretty" tone="subtle" breakBehavior="anywhere">
         {form.sourceText}
-      </p>
+      </Text>
       <ContentEditorPresenceField segmentIds={[form.id]} targetLocale={form.targetLocale}>
         <textarea
           id={fieldId}
@@ -405,7 +417,14 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
           )}
         />
       </ContentEditorPresenceField>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <Row
+        spacing="1u"
+        alignX="spaceBetween"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
         {hasError ? (
           <ul id={findingsId} className="flex flex-wrap gap-x-3 gap-y-1">
             {findings.map((finding) => (
@@ -435,7 +454,7 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
             }}
           />
         </div>
-      </div>
+      </Row>
     </li>
   );
 });

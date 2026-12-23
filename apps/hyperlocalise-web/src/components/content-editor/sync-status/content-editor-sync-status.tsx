@@ -19,6 +19,10 @@ import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { List, ListItem } from "@/components/ui/list";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { editText } from "@/lib/harmonia/replica";
@@ -93,9 +97,7 @@ const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEdi
   return (
     <div data-testid="content-editor-sync-status">
       {/* Always there, so that a change in it is read out. */}
-      <span role="status" className="sr-only">
-        {label}
-      </span>
+      <VisuallyHidden role="status">{label}</VisuallyHidden>
       {label ? (
         <Popover>
           <PopoverTrigger
@@ -116,34 +118,36 @@ const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEdi
           </PopoverTrigger>
           <PopoverContent align="end" className="w-80">
             {isOffline || isWaiting ? (
-              <p className="text-pretty text-muted-foreground">
+              <Text wrapStyle="pretty" tone="subtle" size="inherit">
                 {intl.formatMessage(isOffline ? messages.offlineDetail : messages.unsyncedDetail)}
-              </p>
+              </Text>
             ) : null}
             {kept.length > 0 ? (
-              <div className="flex flex-col gap-2">
+              <Rows spacing="1u">
                 <PopoverTitle>{intl.formatMessage(messages.notSavedTitle)}</PopoverTitle>
                 <List spacing="1.5u" maxHeight="medium">
                   {kept.map(({ id, text, reason, dismiss }) => (
                     <ListItem key={id}>
-                      <div className="flex flex-col gap-1">
+                      <Rows spacing="0.5u">
                         <p dir="auto" className="line-clamp-4 break-words whitespace-pre-wrap">
                           {text}
                         </p>
-                        <p className="text-xs text-pretty text-muted-foreground">{reason}</p>
-                        <div className="flex gap-1">
+                        <Text size="xsmall" wrapStyle="pretty" tone="subtle">
+                          {reason}
+                        </Text>
+                        <Row spacing="0.5u">
                           <CopyButton value={text} size="xs">
                             {intl.formatMessage(messages.copy)}
                           </CopyButton>
                           <Button type="button" variant="ghost" size="xs" onClick={dismiss}>
                             {intl.formatMessage(messages.dismiss)}
                           </Button>
-                        </div>
-                      </div>
+                        </Row>
+                      </Rows>
                     </ListItem>
                   ))}
                 </List>
-              </div>
+              </Rows>
             ) : null}
           </PopoverContent>
         </Popover>

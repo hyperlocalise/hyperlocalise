@@ -34,6 +34,8 @@ import {
 } from "@/components/ui/dialog";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -94,9 +96,9 @@ export const ContentEditorShortcutsDialog = observer(function ContentEditorShort
                           <ShortcutKeys keys={keys} />
                           {alternateKeys ? (
                             <>
-                              <span className="text-xs text-muted-foreground">
+                              <Text tagName="span" size="xsmall" tone="subtle">
                                 <FormattedMessage {...messages.alternateShortcut} />
-                              </span>
+                              </Text>
                               <ShortcutKeys keys={alternateKeys} />
                             </>
                           ) : null}
@@ -110,15 +112,22 @@ export const ContentEditorShortcutsDialog = observer(function ContentEditorShort
           </div>
         </ScrollArea>
 
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage
             {...messages.holdToReveal}
             values={{ key: <Kbd>{getModKeyLabel(isMac)}</Kbd> }}
           />
-        </p>
+        </Text>
 
         {store ? (
-          <div className="flex items-center justify-between gap-4 border-t border-border pt-4">
+          <Box
+            display="flex"
+            alignY="center"
+            alignX="spaceBetween"
+            spacing="2u"
+            border="top"
+            paddingTop="2u"
+          >
             <Label htmlFor={hintSwitchId} className="text-sm font-normal">
               <FormattedMessage {...messages.showHintBar} />
             </Label>
@@ -127,7 +136,7 @@ export const ContentEditorShortcutsDialog = observer(function ContentEditorShort
               checked={!store.ui.shortcutHintsHidden}
               onCheckedChange={(checked) => store.ui.setShortcutHintsHidden(!checked)}
             />
-          </div>
+          </Box>
         ) : null}
       </DialogContent>
     </Dialog>

@@ -16,6 +16,8 @@ import { useCallback, useLayoutEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/primitives/cn";
 
@@ -79,9 +81,15 @@ export const ContentEditorWorkspaceSkeleton = observer(function ContentEditorWor
   const { isCompact, workspaceRef } = useIsCompactWorkspace();
   const { ui } = useContentEditorWorkspace();
   return (
-    <div
+    <Box
       ref={workspaceRef}
-      className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background"
+      display="flex"
+      height="full"
+      minHeight="0"
+      minWidth="0"
+      flexDirection="column"
+      overflow="hidden"
+      background="canvas"
       aria-busy="true"
       aria-label={intl.formatMessage(contentEditorWorkspaceSkeletonMessages.loadingWorkspace)}
       data-density={ui.density}
@@ -91,7 +99,7 @@ export const ContentEditorWorkspaceSkeleton = observer(function ContentEditorWor
       ) : (
         <ContentEditorWorkspaceHost loading />
       )}
-    </div>
+    </Box>
   );
 });
 
@@ -179,7 +187,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
       ) : showsFilePane ? (
         filePane
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" overflow="hidden">
           <ContentEditorCompactSegmentHeader segment={selectedSegment} />
 
           <Tabs
@@ -208,7 +216,7 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
               {activePanel === "ai" ? detailsPane : null}
             </TabsContent>
           </Tabs>
-        </div>
+        </Box>
       )}
       <ContentEditorWorkspaceSegmentExtras />
     </div>
@@ -225,9 +233,9 @@ const ContentEditorCompactSegmentHeader = observer(function ContentEditorCompact
   const { segmentPosition, totalSegments } = selectEditorNavigation(store);
 
   return (
-    <div className="shrink-0 border-b border-border px-4 py-3">
+    <Box flexSize="fixed" border="bottom" paddingX="2u" paddingY="1.5u">
       <div className="min-w-0 space-y-1">
-        <p className="font-mono text-xs text-muted-foreground tabular-nums">
+        <Text font="mono" size="xsmall" tone="subtle" numeric="tabular">
           {totalSegments != null ? (
             <FormattedMessage
               {...contentEditorWorkspaceViewMessages.segmentPosition}
@@ -244,14 +252,14 @@ const ContentEditorCompactSegmentHeader = observer(function ContentEditorCompact
               }}
             />
           )}
-        </p>
+        </Text>
         <ContentEditorSegmentKeyMeta
           segmentKey={segment.key}
           sourcePath={segment.sourcePath}
           keyClassName="text-sm font-medium text-foreground"
         />
       </div>
-    </div>
+    </Box>
   );
 });
 

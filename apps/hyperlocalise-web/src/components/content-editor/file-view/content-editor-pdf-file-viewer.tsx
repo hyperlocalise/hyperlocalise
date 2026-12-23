@@ -16,6 +16,8 @@ import { useEffect, useRef, useState } from "react";
 import { FormattedMessage } from "react-intl";
 
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
@@ -256,7 +258,7 @@ function PdfCanvasPages({ bytes, className }: { bytes: Uint8Array; className?: s
           <Spinner className="size-5 text-muted-foreground" />
         </div>
       ) : null}
-      <div ref={containerRef} className="w-full py-2">
+      <Box ref={containerRef} width="full" paddingY="1u">
         {ready?.dims.map((page, index) => (
           <PdfLazyPage
             key={index}
@@ -266,7 +268,7 @@ function PdfCanvasPages({ bytes, className }: { bytes: Uint8Array; className?: s
             aspectRatio={page.aspectRatio}
           />
         ))}
-      </div>
+      </Box>
     </div>
   );
 }
@@ -402,21 +404,21 @@ export function ContentEditorPdfFileViewerPane({
   }
 
   return (
-    <div className="flex min-h-0 flex-col gap-2">
+    <Box display="flex" minHeight="0" flexDirection="column" spacing="1u">
       {loadState.showingSourceFallback ? (
-        <p className="text-center text-xs text-muted-foreground">
+        <Text alignment="center" size="xsmall" tone="subtle">
           <FormattedMessage {...contentEditorFileViewMessages.pdfTargetNotReady} />
-        </p>
+        </Text>
       ) : null}
       {loadState.overflowKeyCount > 0 ? (
-        <p className="text-center text-xs text-warning">
+        <Text alignment="center" size="xsmall" tone="warn">
           <FormattedMessage
             {...contentEditorFileViewMessages.pdfOverflowWarning}
             values={{ count: loadState.overflowKeyCount }}
           />
-        </p>
+        </Text>
       ) : null}
       <PdfCanvasPages bytes={loadState.bytes} />
-    </div>
+    </Box>
   );
 }

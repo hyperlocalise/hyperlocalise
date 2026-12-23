@@ -18,6 +18,7 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { analyzeCatMessageFormat } from "@/components/content-editor/message-format/content-editor-message-format";
@@ -76,7 +77,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
 
   return (
     <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
         <h3 className="text-xs font-medium text-muted-foreground">
           <FormattedMessage
             {...contentEditorEditorPanelMessages.targetHeading}
@@ -89,7 +90,7 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
           </p>
         ) : null}
         {canEditTarget ? (
-          <div className="flex flex-wrap items-center gap-1">
+          <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
             <Button
               variant="ghost"
               size="xs"
@@ -112,9 +113,9 @@ export const ContentEditorEditorTargetSection = observer(function ContentEditorE
               <FormattedMessage {...contentEditorEditorPanelMessages.clearTarget} />
               <ContentEditorShortcutHint shortcut="clearTarget" />
             </Button>
-          </div>
+          </Row>
         ) : null}
-      </div>
+      </Row>
       {isLoading ? (
         <Skeleton width="full" height={36} />
       ) : pluralForms && onPluralFormChange ? (

@@ -16,6 +16,9 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -96,7 +99,7 @@ function TimelineItem({
   return (
     <li className="relative flex gap-2 pb-3 last:pb-0">
       <span aria-hidden className={cn("mt-1.5 size-2 shrink-0 rounded-full", DOT_CLASSES[tone])} />
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+      <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.25u">
         <div className="flex flex-wrap items-baseline justify-between gap-x-2">
           <Text size="small" weight="medium" tone="content">
             {title}
@@ -106,7 +109,7 @@ function TimelineItem({
           </Text>
         </div>
         {children}
-      </div>
+      </Box>
     </li>
   );
 }
@@ -250,8 +253,15 @@ function VersionGroup({ version, isCurrent }: { version: QaHistoryVersion; isCur
   const intl = useIntl();
   const { revision } = version;
   return (
-    <section className="flex flex-col gap-2">
-      <header className="flex flex-col gap-0.5 border-b pb-1.5">
+    <Rows tagName="section" spacing="1u">
+      <Box
+        tagName="header"
+        display="flex"
+        flexDirection="column"
+        spacing="0.25u"
+        border="bottom"
+        paddingBottom="0.75u"
+      >
         <Text size="xsmall" weight="medium" tone="subtle" capitalization="uppercase">
           {revision ? (
             <FormattedMessage
@@ -277,7 +287,7 @@ function VersionGroup({ version, isCurrent }: { version: QaHistoryVersion; isCur
             </Text>
           </>
         ) : null}
-      </header>
+      </Box>
       <ol className="flex flex-col">
         {version.entries.map((entry) =>
           entry.kind === "run" ? (
@@ -289,7 +299,7 @@ function VersionGroup({ version, isCurrent }: { version: QaHistoryVersion; isCur
           ),
         )}
       </ol>
-    </section>
+    </Rows>
   );
 }
 
@@ -339,12 +349,12 @@ export function ContentEditorQaHistory({
   let body: React.ReactNode;
   if (historyQuery.isPending) {
     body = (
-      <div className="flex items-center gap-2 py-2" role="status">
+      <Box display="flex" alignY="center" spacing="1u" paddingY="1u" role="status">
         <Spinner className="size-4" />
         <Text size="small" tone="subtle">
           <FormattedMessage {...messages.loading} />
         </Text>
-      </div>
+      </Box>
     );
   } else if (historyQuery.isError) {
     body = (
@@ -362,7 +372,7 @@ export function ContentEditorQaHistory({
     );
   } else {
     body = (
-      <div className="flex flex-col gap-4">
+      <Rows spacing="2u">
         {visible.length === 0 ? (
           <Text size="small" tone="subtle">
             <FormattedMessage {...messages.emptyFiltered} />
@@ -388,20 +398,22 @@ export function ContentEditorQaHistory({
             <FormattedMessage {...messages.loadMore} />
           </Button>
         ) : null}
-      </div>
+      </Rows>
     );
   }
 
   return (
-    <section className="flex flex-col gap-2" data-qa-history>
-      <div className="flex items-center justify-between gap-2">
+    <Rows tagName="section" spacing="1u" data-qa-history>
+      <Row spacing="1u" alignX="spaceBetween" alignY="center">
         <Text size="small" weight="medium" tone="content">
           <FormattedMessage {...messages.title} />
         </Text>
-        <div
+        <Row
           role="group"
           aria-label={intl.formatMessage(messages.filterLabel)}
-          className="flex items-center gap-0.5"
+          spacing="0.25u"
+          alignY="center"
+          width="auto"
         >
           {FILTERS.map((option) => (
             <Button
@@ -415,9 +427,9 @@ export function ContentEditorQaHistory({
               <FormattedMessage {...option.message} />
             </Button>
           ))}
-        </div>
-      </div>
+        </Row>
+      </Row>
       {body}
-    </section>
+    </Rows>
   );
 }

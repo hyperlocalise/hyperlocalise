@@ -18,6 +18,9 @@ import { useQuery } from "@tanstack/react-query";
 import { BookOpenTextIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { LoadError } from "@/components/ui/load-error";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { LocaleNameList } from "@/components/locale-name/locale-name";
@@ -149,9 +152,9 @@ function GuidelineLoading() {
   return (
     <GuidelinePanel>
       <div className="space-y-3 p-5" aria-busy="true">
-        <span className="sr-only">
+        <VisuallyHidden>
           <FormattedMessage {...messages.loading} />
-        </span>
+        </VisuallyHidden>
         <Skeleton height={4} width="2/5" />
         <Skeleton height={4} width="full" />
         <Skeleton height={4} width="11/12" />
@@ -219,7 +222,7 @@ function GuidelineDocumentRow({
   return (
     <li>
       <Collapsible open={open} onOpenChange={setOpen}>
-        <div className="flex items-start gap-1 px-3 py-2.5">
+        <Box display="flex" alignY="start" spacing="0.5u" paddingX="1.5u" paddingY="1.25u">
           <CollapsibleTrigger
             render={
               <Button
@@ -239,7 +242,7 @@ function GuidelineDocumentRow({
               className={cn("size-4 transition-transform", open && "rotate-90")}
             />
           </CollapsibleTrigger>
-          <div className="min-w-0 flex-1 py-1">
+          <Box minWidth="0" flexSize="grow" paddingY="0.5u">
             {canOpenGuidelinePages ? (
               <Link
                 href={detailHref}
@@ -249,18 +252,25 @@ function GuidelineDocumentRow({
                 {document.title}
               </Link>
             ) : (
-              <span className="block truncate text-sm font-medium text-foreground">
+              <Text
+                tagName="span"
+                display="block"
+                lineClamp={1}
+                size="small"
+                weight="medium"
+                tone="content"
+              >
                 {document.title}
-              </span>
+              </Text>
             )}
             <div className="mt-1 flex flex-wrap items-center gap-1.5">
               <LocaleNameList
                 locales={locales}
                 className="text-xs text-muted-foreground"
                 empty={
-                  <span className="text-xs text-muted-foreground">
+                  <Text tagName="span" size="xsmall" tone="subtle">
                     {intl.formatMessage(messages.allLocales)}
-                  </span>
+                  </Text>
                 }
               />
               {document.mandatory ? (
@@ -270,15 +280,15 @@ function GuidelineDocumentRow({
               ) : null}
               <GuidelineStatusBadge status={document.status} />
             </div>
-          </div>
-        </div>
+          </Box>
+        </Box>
         <CollapsibleContent>
-          <div className="px-5 pb-5 ps-12">
+          <Box paddingX="2.5u" paddingBottom="2.5u" paddingStart="6u">
             {contentQuery.isPending ? (
               <div className="space-y-3" aria-busy="true">
-                <span className="sr-only">
+                <VisuallyHidden>
                   <FormattedMessage {...messages.loading} />
-                </span>
+                </VisuallyHidden>
                 <Skeleton height={4} width="2/5" />
                 <Skeleton height={4} width="full" />
                 <Skeleton height={4} width="11/12" />
@@ -292,9 +302,9 @@ function GuidelineDocumentRow({
               />
             ) : null}
             {contentQuery.data != null && !contentQuery.data.trim() ? (
-              <p className="text-sm text-pretty text-muted-foreground">
+              <Text size="small" wrapStyle="pretty" tone="subtle">
                 <FormattedMessage {...messages.previewUnavailable} />
-              </p>
+              </Text>
             ) : null}
             {contentQuery.data?.trim() ? (
               <MarkdownPreview
@@ -303,7 +313,7 @@ function GuidelineDocumentRow({
                 className="bg-transparent"
               />
             ) : null}
-          </div>
+          </Box>
         </CollapsibleContent>
       </Collapsible>
     </li>
@@ -449,7 +459,7 @@ export function ContentEditorGuidelineSheet({
           }}
           className="min-h-0 flex-1 gap-0 bg-muted"
         >
-          <div className="px-4 pt-4">
+          <Box paddingX="2u" paddingTop="2u">
             <TabsList className="grid h-auto w-full grid-cols-2">
               <TabsTrigger
                 value="guideline"
@@ -464,7 +474,7 @@ export function ContentEditorGuidelineSheet({
                 <FormattedMessage {...messages.tabStyleGuide} />
               </TabsTrigger>
             </TabsList>
-          </div>
+          </Box>
 
           <TabsContent value="style-guide" className="flex min-h-0 flex-1 flex-col p-4">
             {styleGuide.isPending ? (
@@ -479,13 +489,13 @@ export function ContentEditorGuidelineSheet({
             ) : styleGuide.content.trim() ? (
               <GuidelinePanel>
                 <ScrollArea overscroll="contain" className="min-h-0 flex-1">
-                  <div className="px-5 py-5">
+                  <Box paddingX="2.5u" paddingY="2.5u">
                     <MarkdownPreview
                       value={styleGuide.content}
                       chrome="minimal"
                       className="bg-transparent"
                     />
-                  </div>
+                  </Box>
                 </ScrollArea>
                 {canEditStyleGuide ? (
                   <div className="flex justify-end border-t border-border bg-muted/40 px-4 py-3">

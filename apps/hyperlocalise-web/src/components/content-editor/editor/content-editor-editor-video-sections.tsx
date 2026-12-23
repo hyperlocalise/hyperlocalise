@@ -17,6 +17,7 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
@@ -83,7 +84,7 @@ export const ContentEditorEditorVideoSourceSection = observer(
           </p>
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {showTreatToggle ? (
             <Button
               type="button"
@@ -115,7 +116,7 @@ export const ContentEditorEditorVideoSourceSection = observer(
               <FormattedMessage {...contentEditorEditorPanelMessages.regenerateVideo} />
             </Button>
           ) : null}
-        </div>
+        </Row>
       </section>
     );
   },
@@ -164,7 +165,7 @@ export const ContentEditorEditorVideoTargetSection = observer(
           />
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {onRegenerate ? (
             <Button
               type="button"
@@ -202,7 +203,7 @@ export const ContentEditorEditorVideoTargetSection = observer(
               />
             </label>
           ) : null}
-        </div>
+        </Row>
       </section>
     );
   },

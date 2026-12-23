@@ -27,6 +27,8 @@ import type {
   ContentEditorGlossaryConcept,
   ContentEditorGlossaryConceptTerm,
 } from "@/components/content-editor/shared/types";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 
 import {
   normalizedCatGlossaryTermStatus,
@@ -144,11 +146,18 @@ function ConceptTermRow({
       >
         {canonicalizeLocale(term.locale) ?? term.locale}
       </Badge>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+      <Box
+        display="flex"
+        minWidth="0"
+        flexSize="grow"
+        flexWrap="wrap"
+        alignY="center"
+        spacing="0.75u"
+      >
         <p className="min-w-24 flex-1 break-words text-sm font-medium leading-tight text-foreground">
           {term.text}
         </p>
-        <div className="flex flex-wrap gap-1">
+        <Row spacing="0.5u" wrap="wrap" constrainChildren={false} width="auto">
           {showUntranslatableBadge ? (
             <UntranslatableBadge intl={intl} />
           ) : (
@@ -170,8 +179,8 @@ function ConceptTermRow({
               {value}
             </span>
           ))}
-        </div>
-      </div>
+        </Row>
+      </Box>
       <CopyButton
         value={term.text}
         label={intl.formatMessage(contentEditorIntelligencePanelMessages.copyGlossaryTerm)}
@@ -192,7 +201,14 @@ function CollapsedTermRow({
   const intl = useIntl();
   const status = termStatus(term, intl);
   return (
-    <div className="flex items-center justify-between gap-3 px-3 py-1.5">
+    <Box
+      display="flex"
+      alignY="center"
+      alignX="spaceBetween"
+      spacing="1.5u"
+      paddingX="1.5u"
+      paddingY="0.75u"
+    >
       <span className="min-w-0 truncate text-sm font-medium text-foreground">{term.text}</span>
       {showUntranslatableBadge ? (
         <UntranslatableBadge intl={intl} />
@@ -207,7 +223,7 @@ function CollapsedTermRow({
           {status.label}
         </span>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -271,7 +287,7 @@ export function ContentEditorGlossaryConceptCard({
     <article className="overflow-hidden rounded-xl bg-muted/40">
       <button
         type="button"
-        className="flex w-full items-center justify-between gap-3 px-3 py-(--editor-item-py-tight) text-left transition-colors hover:bg-background/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full items-center justify-between gap-3 px-3 py-(--editor-item-py-tight) text-start transition-colors hover:bg-background/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-expanded={expanded}
         aria-controls={contentId}
         aria-label={intl.formatMessage(

@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Text } from "@/components/ui/typography";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { isValidLabelId } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
@@ -158,9 +159,9 @@ export function ContentEditorKeyTagsDialog({
             <OperationProgress label={<FormattedMessage {...messages.saving} />} {...progress} />
           ) : null}
           {error ? (
-            <p className="text-sm text-destructive" role="alert">
+            <Text size="small" tone="critical" role="alert">
               {error}
-            </p>
+            </Text>
           ) : null}
         </form>
         <DialogFooter>

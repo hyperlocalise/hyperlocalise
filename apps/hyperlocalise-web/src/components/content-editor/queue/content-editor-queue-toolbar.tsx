@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Box } from "@/components/ui/layout/box";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { ViewToolbarControls, ViewToolbarIconButton } from "@/components/ui/view-toolbar";
@@ -277,7 +278,15 @@ export function ContentEditorQueueToolbar({
   ) : null;
 
   return (
-    <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+    <Box
+      display="flex"
+      minWidth="0"
+      flexSize="grow"
+      flexWrap="wrap"
+      alignY="center"
+      alignX="end"
+      spacing="1u"
+    >
       {jobId && onQueueAdvancedChange ? (
         <div
           role="status"
@@ -376,7 +385,7 @@ export function ContentEditorQueueToolbar({
                 </InputGroup>
               ) : (
                 <>
-                  <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 start-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     value={search}
                     maxLength={CONTENT_EDITOR_SEARCH_MAX_LENGTH}
@@ -392,17 +401,17 @@ export function ContentEditorQueueToolbar({
                     aria-label={intl.formatMessage(contentEditorQueuePanelMessages.searchAria)}
                     font="mono"
                     size="sm"
-                    className="pl-9 text-xs [@media(pointer:coarse)]:text-base"
+                    className="ps-9 text-xs [@media(pointer:coarse)]:text-base"
                     data-content-editor-string-search="true"
                   />
                 </>
               )}
               {isSearching ? (
-                <Spinner className="absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2" />
+                <Spinner className="absolute top-1/2 end-2.5 size-3.5 -translate-y-1/2" />
               ) : (
                 <ContentEditorShortcutHint
                   shortcut="searchStrings"
-                  className="top-1/2 right-2 -translate-y-1/2"
+                  className="top-1/2 end-2 -translate-y-1/2"
                 />
               )}
               {tagSearch.suggestions}
@@ -485,7 +494,7 @@ export function ContentEditorQueueToolbar({
           findReplace={findReplace}
         />
       </ViewToolbarControls>
-    </div>
+    </Box>
   );
 }
 

@@ -17,6 +17,7 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
@@ -87,7 +88,7 @@ export const ContentEditorEditorImageSourceSection = observer(
           </p>
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {showTreatToggle ? (
             <Button
               type="button"
@@ -119,7 +120,7 @@ export const ContentEditorEditorImageSourceSection = observer(
               <FormattedMessage {...contentEditorEditorPanelMessages.regenerateImage} />
             </Button>
           ) : null}
-        </div>
+        </Row>
       </section>
     );
   },
@@ -189,7 +190,7 @@ export const ContentEditorEditorImageTargetSection = observer(
           />
         )}
 
-        <div className="flex flex-wrap items-center gap-2">
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           {onRegenerate ? (
             <Button
               type="button"
@@ -227,7 +228,7 @@ export const ContentEditorEditorImageTargetSection = observer(
               />
             </label>
           ) : null}
-        </div>
+        </Row>
       </section>
     );
   },

@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 import { useState } from "react";
 
+import { Box } from "@/components/ui/layout/box";
 import {
   Select,
   SelectContent,
@@ -198,22 +199,39 @@ export function ProjectContentEditorBehaviorSettings({
           };
 
   return (
-    <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="2u"
+      borderRadius="medium"
+      border="standard"
+      background="muted"
+      padding="2u"
+    >
       <ProjectSettingsSectionHeading
         icon={PencilSimpleIcon}
         tone="grove"
         title={<FormattedMessage {...projectContentEditorBehaviorMessages.title} />}
         description={<FormattedMessage {...projectContentEditorBehaviorMessages.description} />}
       />
-      <div className="flex items-start justify-between gap-6 rounded-md border border-border bg-background p-4">
-        <div className="min-w-0">
+      <Box
+        display="flex"
+        alignY="start"
+        alignX="spaceBetween"
+        spacing="3u"
+        borderRadius="standard"
+        border="standard"
+        background="canvas"
+        padding="2u"
+      >
+        <Box minWidth="0">
           <label htmlFor="automatic-identical-string-grouping" className="text-sm font-medium">
             <FormattedMessage {...projectContentEditorBehaviorMessages.settingLabel} />
           </label>
           <TypographyP className="mt-1 max-w-2xl" size="small" tone="subtle">
             <FormattedMessage {...projectContentEditorBehaviorMessages.settingDescription} />
           </TypographyP>
-        </div>
+        </Box>
         {behaviorQuery.isLoading ? (
           <Spinner />
         ) : (
@@ -224,16 +242,16 @@ export function ProjectContentEditorBehaviorSettings({
             onCheckedChange={requestChange}
           />
         )}
-      </div>
+      </Box>
       <div className="flex flex-col gap-3 rounded-md border border-border bg-background p-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-        <div className="min-w-0">
+        <Box minWidth="0">
           <label htmlFor="approved-translations-on-source-change" className="text-sm font-medium">
             <FormattedMessage {...projectContentEditorBehaviorMessages.sourceChangeLabel} />
           </label>
           <TypographyP className="mt-1 max-w-2xl" size="small" tone="subtle">
             <FormattedMessage {...projectContentEditorBehaviorMessages.sourceChangeDescription} />
           </TypographyP>
-        </div>
+        </Box>
         {behaviorQuery.isLoading ? (
           <Spinner />
         ) : (
@@ -266,8 +284,17 @@ export function ProjectContentEditorBehaviorSettings({
           </Select>
         )}
       </div>
-      <div className="flex items-start justify-between gap-6 rounded-md border border-border bg-background p-4">
-        <div className="min-w-0">
+      <Box
+        display="flex"
+        alignY="start"
+        alignX="spaceBetween"
+        spacing="3u"
+        borderRadius="standard"
+        border="standard"
+        background="canvas"
+        padding="2u"
+      >
+        <Box minWidth="0">
           <label htmlFor="source-text-editable" className="text-sm font-medium">
             <FormattedMessage {...projectContentEditorBehaviorMessages.sourceTextEditableLabel} />
           </label>
@@ -276,7 +303,7 @@ export function ProjectContentEditorBehaviorSettings({
               {...projectContentEditorBehaviorMessages.sourceTextEditableDescription}
             />
           </TypographyP>
-        </div>
+        </Box>
         {behaviorQuery.isLoading ? (
           <Spinner />
         ) : (
@@ -287,7 +314,7 @@ export function ProjectContentEditorBehaviorSettings({
             onCheckedChange={requestSourceTextChange}
           />
         )}
-      </div>
+      </Box>
       {!canManage ? (
         <TypographyP size="xsmall" tone="subtle">
           <FormattedMessage {...projectContentEditorBehaviorMessages.managerOnly} />
@@ -318,6 +345,6 @@ export function ProjectContentEditorBehaviorSettings({
         pending={updateMutation.isPending}
         onConfirm={confirmChange}
       />
-    </section>
+    </Box>
   );
 }

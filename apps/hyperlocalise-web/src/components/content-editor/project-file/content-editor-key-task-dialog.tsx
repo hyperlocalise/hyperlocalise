@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { DateInput } from "@/components/ui/date-input";
+import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { JobModelField } from "@/components/model-picker/model-picker";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
@@ -305,8 +306,8 @@ export function ContentEditorKeyTaskDialog({
           </TabsList>
         </Tabs>
         {mode === "new" ? (
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1.5">
+          <Rows spacing="1.5u">
+            <Rows spacing="0.75u">
               <Label htmlFor="key-task-type">
                 <FormattedMessage {...messages.taskType} />
               </Label>
@@ -332,9 +333,9 @@ export function ContentEditorKeyTaskDialog({
                   </SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Rows>
             {isAi ? null : (
-              <div className="flex flex-col gap-1.5">
+              <Rows spacing="0.75u">
                 <Label htmlFor="key-task-title">
                   <FormattedMessage {...messages.taskTitle} />
                 </Label>
@@ -344,7 +345,7 @@ export function ContentEditorKeyTaskDialog({
                   maxLength={256}
                   onChange={(event) => setTitle(event.target.value)}
                 />
-              </div>
+              </Rows>
             )}
             <fieldset className="flex flex-col gap-1.5">
               <legend className="mb-1.5 text-sm font-medium">
@@ -380,13 +381,13 @@ export function ContentEditorKeyTaskDialog({
               </Label>
             ) : (
               <>
-                <div className="flex flex-col gap-1.5">
+                <Rows spacing="0.75u">
                   <Label htmlFor="key-task-due">
                     <FormattedMessage {...messages.dueDate} />
                   </Label>
                   <DateInput id="key-task-due" value={dueDate} onValueChange={setDueDate} />
-                </div>
-                <div className="flex flex-col gap-1.5">
+                </Rows>
+                <Rows spacing="0.75u">
                   <Label htmlFor="key-task-description">
                     <FormattedMessage {...messages.taskDescription} />
                   </Label>
@@ -396,10 +397,10 @@ export function ContentEditorKeyTaskDialog({
                     maxLength={2048}
                     onChange={(event) => setDescription(event.target.value)}
                   />
-                </div>
+                </Rows>
               </>
             )}
-          </div>
+          </Rows>
         ) : openJobsQuery.isError ? (
           <LoadError
             size="compact"
@@ -416,7 +417,7 @@ export function ContentEditorKeyTaskDialog({
             <FormattedMessage {...messages.noOpenTasks} />
           </p>
         ) : (
-          <div className="flex flex-col gap-1.5">
+          <Rows spacing="0.75u">
             <Label htmlFor="key-task-existing">
               <FormattedMessage {...messages.existingTask} />
             </Label>
@@ -439,7 +440,7 @@ export function ContentEditorKeyTaskDialog({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Rows>
         )}
         {isAi && (
           <JobModelField

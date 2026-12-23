@@ -17,6 +17,9 @@ import { FormattedMessage } from "react-intl";
 
 import { QueueStatusDot } from "@/components/content-editor/segment/content-editor-segment-status";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { contentEditorVisualEditorMessages } from "./content-editor-visual-editor.messages";
 import type {
@@ -57,7 +60,7 @@ function TranslatableNode({
       data-status={segment.status}
       onClick={() => onSelect(segment.id)}
       className={cn(
-        "group/node relative rounded-sm text-left transition-[box-shadow,background-color,outline-color]",
+        "group/node relative rounded-sm text-start transition-[box-shadow,background-color,outline-color]",
         "hover:bg-success/5",
         highlightTranslatable &&
           !isSelected &&
@@ -67,7 +70,7 @@ function TranslatableNode({
       )}
     >
       {needsAttention || isSelected ? (
-        <span className="pointer-events-none absolute -top-1 -right-1 z-10 opacity-90">
+        <span className="pointer-events-none absolute -top-1 -end-1 z-10 opacity-90">
           <QueueStatusDot status={segment.status} />
         </span>
       ) : null}
@@ -122,14 +125,14 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
         data-node="trust"
         className="border-t border-gray-200 bg-gray-50/80 px-6 py-10 sm:px-10"
       >
-        <div className="flex justify-center">
+        <Row spacing="0" alignX="center">
           {renderNode(
             "ve-seg-trust-eyebrow",
             "Trusted by teams shipping worldwide",
             "inline-block px-1",
             "block text-center text-2xs font-medium tracking-[0.18em] text-gray-400 uppercase",
           )}
-        </div>
+        </Row>
         <div className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
           {HOME_LOGOS.map((logo) => (
             <span key={logo} className="text-sm font-semibold tracking-tight text-gray-300">
@@ -143,7 +146,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
         data-node="features"
         className="border-t border-gray-200 px-6 py-12 sm:px-10 sm:py-14"
       >
-        <div className="mx-auto max-w-5xl">
+        <Box centered maxWidth="wide">
           <div className="mx-auto flex max-w-xl flex-col items-center gap-2 text-center">
             {renderNode(
               "ve-seg-features-eyebrow",
@@ -194,7 +197,9 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
                 data-node={feature.node}
                 className="rounded-xl border border-gray-200 bg-gray-50/60 p-5"
               >
-                <span className="font-mono text-2xs font-medium text-success">{feature.mark}</span>
+                <Text tagName="span" font="mono" size="xxsmall" weight="medium" tone="positive">
+                  {feature.mark}
+                </Text>
                 <div className="mt-3">
                   {renderNode(
                     feature.titleId,
@@ -214,14 +219,14 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
               </article>
             ))}
           </div>
-        </div>
+        </Box>
       </section>
 
       <section
         data-node="product"
         className="border-t border-gray-200 bg-[linear-gradient(180deg,#fafafa_0%,#ffffff_55%)] px-6 py-12 sm:px-10 sm:py-14"
       >
-        <div className="mx-auto max-w-5xl">
+        <Box centered maxWidth="wide">
           <div className="mb-8 flex max-w-lg flex-col gap-2">
             {renderNode(
               "ve-seg-product-title",
@@ -245,12 +250,12 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
               <span className="size-2.5 rounded-full bg-gray-300" />
               <span className="size-2.5 rounded-full bg-gray-300" />
               <span className="size-2.5 rounded-full bg-gray-300" />
-              <div className="ml-3 flex-1 rounded-md border border-gray-200 bg-white px-3 py-1 text-2xs text-gray-400">
+              <div className="ms-3 flex-1 rounded-md border border-gray-200 bg-white px-3 py-1 text-2xs text-gray-400">
                 app.acme.com/projects/northwind
               </div>
             </div>
             <div className="grid min-h-56 grid-cols-[7.5rem_minmax(0,1fr)] sm:grid-cols-[9rem_minmax(0,1fr)]">
-              <aside className="space-y-2 border-r border-gray-200 bg-gray-50/90 p-3">
+              <aside className="space-y-2 border-e border-gray-200 bg-gray-50/90 p-3">
                 <div className="h-2 w-14 rounded bg-gray-200" />
                 <div className="mt-4 space-y-1.5">
                   <div className="h-7 rounded-md bg-success-muted ring-1 ring-success/15" />
@@ -260,13 +265,13 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
                 </div>
               </aside>
               <div className="space-y-4 p-4 sm:p-5">
-                <div className="flex items-center justify-between gap-3">
+                <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
                   <div className="space-y-1.5">
                     <div className="h-3 w-28 rounded bg-gray-1000/80" />
                     <div className="h-2 w-40 rounded bg-gray-200" />
                   </div>
                   <div className="h-7 w-20 rounded-md bg-success-solid" />
-                </div>
+                </Row>
                 <div className="overflow-hidden rounded-lg border border-gray-200">
                   <div className="grid grid-cols-[1.2fr_1fr_0.7fr] gap-3 border-b border-gray-200 bg-gray-50 px-3 py-2">
                     <div className="h-2 rounded bg-gray-300" />
@@ -292,7 +297,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
               </div>
             </div>
           </div>
-        </div>
+        </Box>
       </section>
 
       <footer className="border-t border-gray-200 bg-gray-1000 px-6 py-10 text-gray-300 sm:px-10">
@@ -421,7 +426,14 @@ function HomePreview({
               "inline-block px-1.5 py-0.5",
               "block text-base leading-relaxed text-gray-700 text-pretty sm:text-lg",
             )}
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <Box
+              display="flex"
+              flexWrap="wrap"
+              alignY="center"
+              alignX="center"
+              spacing="1.5u"
+              paddingTop="1u"
+            >
               {renderNode(
                 "ve-seg-hero-cta",
                 "Start free trial",
@@ -432,7 +444,7 @@ function HomePreview({
                 "Book a demo",
                 "rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-900",
               )}
-            </div>
+            </Box>
           </div>
         </section>
       </main>

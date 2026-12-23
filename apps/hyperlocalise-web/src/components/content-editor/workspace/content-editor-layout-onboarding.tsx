@@ -24,6 +24,7 @@ import {
   type OnboardingStepContentProps,
 } from "@/components/onboarding/onboarding-flow";
 import { OnboardingFlowHost } from "@/components/onboarding/onboarding-flow-host";
+import { Text } from "@/components/ui/typography";
 
 import { CONTENT_EDITOR_LAYOUT_PRESET_LABELS } from "./content-editor-layout-labels";
 import {
@@ -80,8 +81,12 @@ const ContentEditorLayoutPicker = observer(function ContentEditorLayoutPicker({
               }}
             >
               <ContentEditorLayoutPresetThumbnail preset={preset} family={family} />
-              <span className="text-sm font-medium text-foreground">{name}</span>
-              <span className="text-xs text-muted-foreground">{hint}</span>
+              <Text tagName="span" size="small" weight="medium" tone="content">
+                {name}
+              </Text>
+              <Text tagName="span" size="xsmall" tone="subtle">
+                {hint}
+              </Text>
             </button>
           </li>
         );

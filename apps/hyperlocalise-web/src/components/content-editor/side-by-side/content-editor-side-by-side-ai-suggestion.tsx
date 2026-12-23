@@ -23,6 +23,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
@@ -88,10 +89,10 @@ function wrapAiSuggestion(
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <Rows spacing="1.5u">
       {panel}
       {toolbar}
-    </div>
+    </Rows>
   );
 }
 

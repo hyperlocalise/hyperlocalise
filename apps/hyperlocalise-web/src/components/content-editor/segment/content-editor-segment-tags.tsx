@@ -14,6 +14,7 @@
  */
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 
 const COMMENT_TAG_PATTERN = /^\d+ comments?$/;
 const ISSUE_TAG_PATTERN = /^\d+ issues?$/;
@@ -68,7 +69,9 @@ export function ContentEditorSegmentTags({
             title={tag}
             className={cn("max-w-full font-normal", segmentTagClassName(kind), badgeClassName)}
           >
-            <span className="truncate">{tag}</span>
+            <Text tagName="span" lineClamp={1} size="inherit">
+              {tag}
+            </Text>
           </Badge>
         );
       })}

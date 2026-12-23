@@ -29,6 +29,9 @@ import { contentEditorGuidelineCheckMessages } from "@/components/content-editor
 import { guidelineCheckNeedsExplain } from "@/components/content-editor/project-file/content-editor-guideline-checks";
 import { contentEditorFormatChecksMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { ContentEditorAddToDictionary } from "./content-editor-add-to-dictionary";
 import { ContentEditorFormatCheckStatusIcon } from "./content-editor-format-check-status-icon";
@@ -74,7 +77,7 @@ export function ContentEditorFormatChecks({
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border border-border">
+    <Box overflow="hidden" borderRadius="medium" border="standard">
       <ul className="divide-y divide-border">
         {checks.map((check) => (
           <li
@@ -85,13 +88,15 @@ export function ContentEditorFormatChecks({
             )}
           >
             <ContentEditorFormatCheckStatusIcon status={check.status} />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-start justify-between gap-3">
-                <p className="text-sm font-medium text-foreground">{check.label}</p>
+            <Box minWidth="0" flexSize="grow">
+              <Row spacing="1.5u" alignX="spaceBetween" alignY="start">
+                <Text size="small" weight="medium" tone="content">
+                  {check.label}
+                </Text>
                 <Badge variant={formatCheckStatusBadgeVariant(check.status)}>
                   {formatCheckStatusLabel(check.status, intl)}
                 </Badge>
-              </div>
+              </Row>
               <p className="mt-1 text-sm leading-relaxed text-subtle-foreground">{check.message}</p>
               {check.passageText ? (
                 <GuidelinePassage className="mt-2" text={check.passageText} />
@@ -118,10 +123,10 @@ export function ContentEditorFormatChecks({
                   )}
                 </Button>
               ) : null}
-            </div>
+            </Box>
           </li>
         ))}
       </ul>
-    </div>
+    </Box>
   );
 }
