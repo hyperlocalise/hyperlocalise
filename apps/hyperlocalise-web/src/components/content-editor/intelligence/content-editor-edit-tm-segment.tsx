@@ -307,7 +307,7 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
             </Text>
           ) : !segment ? (
             <Box display="flex" alignX="center" paddingY="4u">
-              <Spinner className="size-5" />
+              <Spinner size="lg" />
             </Box>
           ) : (
             <DialogBody>

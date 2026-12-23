@@ -50,7 +50,7 @@ export function ContentEditorSideBySideQaStatus({
         role="status"
         aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.formatCheckLoading)}
       >
-        <Spinner className="size-3" />
+        <Spinner size="xs" />
       </span>
     );
   }

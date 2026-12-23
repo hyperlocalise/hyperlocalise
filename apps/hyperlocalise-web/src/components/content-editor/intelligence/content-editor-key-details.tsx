@@ -310,7 +310,7 @@ function KeyTags({
             {tags.length > 0 ? null : <FormattedMessage {...messages.addTag} />}
           </Button>
         ) : null}
-        {isPending ? <Spinner className="size-3 text-muted-foreground" /> : null}
+        {isPending ? <Spinner size="xs" tone="subtle" /> : null}
       </Row>
       {error ? <FieldError className="mt-1 text-xs">{error}</FieldError> : null}
     </div>
@@ -425,9 +425,7 @@ function DesignLink({
               }
             }}
           />
-          {isPending ? (
-            <Spinner className="absolute top-1/2 end-2 size-3 -translate-y-1/2 text-muted-foreground" />
-          ) : null}
+          {isPending ? <Spinner size="xs" tone="subtle" placement="fieldEnd" /> : null}
         </Box>
         {error ? (
           <FieldError className="mt-1 text-xs">{error}</FieldError>

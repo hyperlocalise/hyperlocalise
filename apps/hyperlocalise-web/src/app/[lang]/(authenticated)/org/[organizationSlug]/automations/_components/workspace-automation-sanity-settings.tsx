@@ -828,9 +828,7 @@ export function WorkspaceAutomationSanitySettings({
               <Text size="small" weight="medium">
                 <FormattedMessage {...connectorSettingsMessages.preview} />
               </Text>
-              {(sanityLocalesQuery.isFetching || datasetTypeNamesQuery.isFetching) && (
-                <Spinner className="size-4" />
-              )}
+              {(sanityLocalesQuery.isFetching || datasetTypeNamesQuery.isFetching) && <Spinner />}
             </Row>
             {!form.sanityDataset ? (
               <Text size="xsmall" tone="subtle">

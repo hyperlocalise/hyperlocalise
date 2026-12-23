@@ -199,11 +199,7 @@ export function ContentEditorVisualContextAddRow({
         onDragLeave={() => setIsOver(false)}
         onDrop={handleDrop}
       >
-        {isUploading ? (
-          <Spinner className="size-3" />
-        ) : (
-          <PlusIcon className="size-3 shrink-0" aria-hidden />
-        )}
+        {isUploading ? <Spinner size="xs" /> : <PlusIcon className="size-3 shrink-0" aria-hidden />}
         <Text tagName="span" lineClamp={1} size="inherit">
           {isUploading ? (
             <FormattedMessage {...contentEditorVisualContextPanelMessages.uploading} />

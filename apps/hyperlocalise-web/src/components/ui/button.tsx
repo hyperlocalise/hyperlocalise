@@ -19,7 +19,7 @@ import { renderElement } from "@ui-sdk/react/primitive";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { CONTROL_ICONS, CONTROL_SIZES } from "@/components/ui/control-size";
-import { Spinner } from "@/components/ui/spinner";
+import { SpinnerIcon } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
@@ -335,7 +335,7 @@ function PendingContent({
   if (label) {
     return (
       <>
-        <Spinner {...spinner} data-icon="inline-start" />
+        <SpinnerIcon {...spinner} data-icon="inline-start" />
         {label}
       </>
     );
@@ -343,7 +343,11 @@ function PendingContent({
 
   if (icon) {
     return parts.map((part) =>
-      isLeadingIcon(part) ? <Spinner key="spinner" {...spinner} data-icon="inline-start" /> : part,
+      isLeadingIcon(part) ? (
+        <SpinnerIcon key="spinner" {...spinner} data-icon="inline-start" />
+      ) : (
+        part
+      ),
     );
   }
 
@@ -351,7 +355,7 @@ function PendingContent({
   return (
     <span className="grid min-w-0 place-items-center gap-[inherit] *:col-start-1 *:row-start-1">
       <span className="inline-flex min-w-0 items-center gap-[inherit] opacity-0">{children}</span>
-      <Spinner {...spinner} />
+      <SpinnerIcon {...spinner} />
     </span>
   );
 }

@@ -107,7 +107,7 @@ const ContentEditorOfficeFileViewerPane = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex min-h-56 items-center justify-center border border-dashed border-border">
-        <Spinner className="size-5 text-muted-foreground" />
+        <Spinner size="lg" tone="subtle" />
       </div>
     ),
   },
@@ -122,7 +122,7 @@ const ContentEditorPdfFileViewerPane = dynamic(
     ssr: false,
     loading: () => (
       <div className="flex min-h-56 items-center justify-center border border-dashed border-border">
-        <Spinner className="size-5 text-muted-foreground" />
+        <Spinner size="lg" tone="subtle" />
       </div>
     ),
   },

@@ -249,7 +249,7 @@ function GroupsBody({
       <ScrollArea overscroll="contain" className="max-h-[60vh]">
         <Box display="grid" spacing="2u">
           {groupsQuery.isPending ? (
-            <Spinner className="size-4" />
+            <Spinner />
           ) : groupsQuery.isError ? (
             <LoadError
               size="compact"

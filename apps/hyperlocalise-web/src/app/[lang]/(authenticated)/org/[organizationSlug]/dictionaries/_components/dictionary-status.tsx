@@ -134,7 +134,7 @@ export function DictionaryStatusMenu({
           "hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         )}
       >
-        {pending ? <Spinner className="size-3" /> : <StatusDot status={status} />}
+        {pending ? <Spinner size="xs" /> : <StatusDot status={status} />}
         {label}
         <CaretDownIcon aria-hidden className="size-3" />
       </DropdownMenuTrigger>

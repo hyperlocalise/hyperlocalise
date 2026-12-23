@@ -196,7 +196,7 @@ function MemberProjects({
 }) {
   const intl = useIntl();
   if (projectAccess.status === "loading") {
-    return <Spinner className="size-3" />;
+    return <Spinner size="xs" />;
   }
   // "—" means no projects for this member, so a failed load must not look like it.
   if (projectAccess.status === "error") {
@@ -271,7 +271,7 @@ function LastActiveHeader({ lastActive }: { lastActive: MembersLastActive }) {
           )}
         </Button>
       ) : null}
-      {lastActive.status === "loading" ? <Spinner className="size-3" /> : null}
+      {lastActive.status === "loading" ? <Spinner size="xs" /> : null}
     </Row>
   );
 }

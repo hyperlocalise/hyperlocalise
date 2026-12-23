@@ -81,7 +81,7 @@ function Section({
 function SectionStatus({ state, empty }: { state: Loadable<unknown>; empty?: boolean }) {
   const intl = useIntl();
   if (state.status === "loading") {
-    return <Spinner className="size-4 text-muted-foreground" />;
+    return <Spinner tone="subtle" />;
   }
   if (state.status === "error") {
     return (

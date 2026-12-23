@@ -359,7 +359,7 @@ export function ContentEditorQaHistory({
   if (historyQuery.isPending) {
     body = (
       <Box display="flex" alignY="center" spacing="1u" paddingY="1u" role="status">
-        <Spinner className="size-4" />
+        <Spinner />
         <Text size="small" tone="subtle">
           <FormattedMessage {...messages.loading} />
         </Text>

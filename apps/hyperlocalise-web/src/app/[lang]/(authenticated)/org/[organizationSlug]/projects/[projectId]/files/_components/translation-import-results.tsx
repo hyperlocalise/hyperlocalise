@@ -123,7 +123,7 @@ function RowStatus({ row }: { row: TranslationImportRow }) {
   if (!state || state.status === "queued" || state.status === "importing") {
     return (
       <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Spinner className="size-3" />
+        <Spinner size="xs" />
         <FormattedMessage {...messages.importing} />
       </p>
     );
@@ -131,7 +131,7 @@ function RowStatus({ row }: { row: TranslationImportRow }) {
   if (state.status === "waiting_for_source") {
     return (
       <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Spinner className="size-3" />
+        <Spinner size="xs" />
         <FormattedMessage {...messages.waitingForSource} />
       </p>
     );
@@ -239,7 +239,7 @@ export function TranslationImportResults({
 }
 
 export function TranslationImportsTitleIcon({ phase }: { phase: TranslationImportsPhase }) {
-  if (phase === "working") return <Spinner className="size-4" />;
+  if (phase === "working") return <Spinner />;
   if (phase === "failed") {
     return <WarningCircleIcon className="size-5 text-destructive" aria-hidden="true" />;
   }

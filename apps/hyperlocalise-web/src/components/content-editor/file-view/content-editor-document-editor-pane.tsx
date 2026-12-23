@@ -523,7 +523,7 @@ export function ContentEditorDocumentEditorPane({
         paddingY="12u"
         textTone="subtle"
       >
-        <Spinner className="size-5" />
+        <Spinner size="lg" />
       </Box>
     );
   }

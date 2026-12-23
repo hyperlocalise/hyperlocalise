@@ -262,7 +262,7 @@ export function CreateJobHumanStepsSection({
               </Text>
             ) : previewQuery.isPending ? (
               <Row tagName="span" spacing="0.75u" alignY="center" textTone="subtle" width="auto">
-                <Spinner className="size-3" />
+                <Spinner size="xs" />
                 <FormattedMessage {...messages.previewLoading} />
               </Row>
             ) : previewQuery.isError ? (

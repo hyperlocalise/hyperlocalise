@@ -508,7 +508,7 @@ function ContentEditorTmSearchForm({
           textTone="subtlest"
           role="status"
         >
-          <Spinner className="size-3.5" />
+          <Spinner size="sm" />
           <FormattedMessage {...messages.searching} />
         </Row>
       ) : null}

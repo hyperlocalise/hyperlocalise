@@ -270,7 +270,7 @@ function AddManyForm({
                 spacing="1u"
                 textTone="subtle"
               >
-                <Spinner className="size-3" />
+                <Spinner size="xs" />
                 <FormattedMessage {...messages.checking} />
               </Box>
             )}

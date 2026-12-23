@@ -79,7 +79,7 @@ export function ContentEditorEditorFormatChecksSection({
           <h3 className="text-xs font-medium text-muted-foreground">
             <FormattedMessage {...contentEditorEditorPanelMessages.formatQaChecks} />
           </h3>
-          {showLoadingSpinner ? <Spinner className="size-3 text-muted-foreground" /> : null}
+          {showLoadingSpinner ? <Spinner size="xs" tone="subtle" /> : null}
         </Row>
       ) : null}
       {showInitialSkeleton ? (

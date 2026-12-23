@@ -281,7 +281,7 @@ export function DocumentSuggestionBar({
       >
         {progress ? (
           <>
-            <Spinner className="size-3.5 text-category-2" />
+            <Spinner size="sm" />
             <span className="ms-1.5 tabular-nums">
               {intl.formatMessage(messages.translateProgress, progress)}
             </span>

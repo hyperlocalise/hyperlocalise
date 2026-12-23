@@ -269,7 +269,9 @@ export function ContentEditorLinkedIssuesDialog({
                     </CommandList>
                     <CommandEmpty>
                       {searchIssuesQuery.isLoading ? (
-                        <Spinner className="mx-auto size-4" />
+                        <Box display="flex" alignX="center">
+                          <Spinner />
+                        </Box>
                       ) : (
                         <FormattedMessage {...messages.noMatches} />
                       )}
@@ -288,7 +290,7 @@ export function ContentEditorLinkedIssuesDialog({
                 </Text>
               ) : linkedIssuesQuery.isLoading ? (
                 <Box display="flex" alignX="center" paddingY="4u">
-                  <Spinner className="size-5" />
+                  <Spinner size="lg" />
                 </Box>
               ) : linkedIssuesQuery.isError ? (
                 <LoadError

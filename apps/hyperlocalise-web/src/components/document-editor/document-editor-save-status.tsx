@@ -61,7 +61,7 @@ export function DocumentSaveStatus({
     >
       {status.kind === "saving" ? (
         <>
-          <Spinner className="size-3" />
+          <Spinner size="xs" />
           {intl.formatMessage(messages.statusSaving)}
         </>
       ) : status.kind === "dirty" ? (

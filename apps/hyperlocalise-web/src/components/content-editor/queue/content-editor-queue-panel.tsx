@@ -142,7 +142,7 @@ export function ContentEditorQueuePanel({
         <>
           {showIngestBanner ? (
             <div className="flex items-center gap-2 border-b border-border px-(--editor-panel-px) py-(--editor-item-py-tight) text-sm text-muted-foreground">
-              <Spinner className="size-3.5" />
+              <Spinner size="sm" />
               <FormattedMessage {...contentEditorWorkspaceMessages.extractingSegments} />
             </div>
           ) : null}
@@ -185,7 +185,7 @@ export function ContentEditorQueuePanel({
               <FormattedMessage {...contentEditorQueuePanelMessages.loadMore} />
             </Button>
           ) : isFetchingPage ? (
-            <Spinner className="size-3.5" />
+            <Spinner size="sm" />
           ) : null}
         </div>
       ) : null}
