@@ -108,12 +108,17 @@ export function AiEnginePageContent({
               <SettingsItem
                 key={capability}
                 label={t(m[capability])}
-                description={t(m[`${capability}Hint`])}
+                description={
+                  isMachineTranslationChoice(settings.preferences[capability])
+                    ? `${t(m[`${capability}Hint`])} ${t(m.laraLimits)}`
+                    : t(m[`${capability}Hint`])
+                }
                 className="max-sm:flex-col max-sm:items-stretch max-sm:gap-3"
               >
                 <ModelPicker
                   organizationSlug={organizationSlug}
                   settings={settings}
+                  machineTranslation={capability === "translation"}
                   label={t(m[capability])}
                   value={settings.preferences[capability]}
                   disabled={!settings.canManage || save.isPending}

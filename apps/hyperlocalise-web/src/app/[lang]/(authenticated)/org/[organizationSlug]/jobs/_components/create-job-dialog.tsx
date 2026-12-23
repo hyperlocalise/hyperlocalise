@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { MachineTranslationEstimateJob } from "@/components/model-picker/machine-translation-estimate";
 import { JobModelField } from "@/components/model-picker/model-picker";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 import {
@@ -838,6 +839,37 @@ export function CreateJobDialog({
     });
   }, [agentOnJob, assigneeOptions, intl, selectedAssignees]);
 
+  const fileInputOf = (file: CreateJobPlanFile) => ({
+    sourceFileId: file.storedFileId,
+    fileFormat: file.fileFormat,
+    sourceLocale,
+    targetLocales: selectedLocales,
+    ...(branch ? { branch } : {}),
+  });
+  const keysInputOf = (files: CreateJobPlanFile[]) => ({
+    sourceLocale,
+    targetLocales: selectedLocales,
+    sourceFileIds: files.map((file) => file.storedFileId),
+    ...(branch ? { branch } : {}),
+  });
+  // AI translation leaves approved-pending text alone unless asked to replace it.
+  const agentKeysInputOf = (
+    files: CreateJobPlanFile[],
+    needing: (typeof scopeNeeding)[keyof typeof scopeNeeding],
+  ) => ({
+    ...keysInputOf(files),
+    needing,
+    ...(kind === "translation" && needing === "approval" ? { overwriteUnapproved: true } : {}),
+  });
+  const estimateJobs: MachineTranslationEstimateJob[] =
+    selectedLocales.length === 0
+      ? []
+      : planGroups.flatMap((group): MachineTranslationEstimateJob[] =>
+          scope === "all"
+            ? group.files.map((file) => ({ type: "file", fileInput: fileInputOf(file) }))
+            : [{ type: "keys", keysInput: agentKeysInputOf(group.files, scopeNeeding[scope]) }],
+        );
+
   const createRun = useBulkRun<"create">();
   const createJob = useMutation({
     mutationFn: async (): Promise<{
@@ -1023,13 +1055,7 @@ export function CreateJobDialog({
         file: CreateJobPlanFile,
         owner: { ownerWorkosUserId?: string },
       ) {
-        const fileInput = {
-          sourceFileId: file.storedFileId,
-          fileFormat: file.fileFormat,
-          sourceLocale,
-          targetLocales: selectedLocales,
-          ...(branch ? { branch } : {}),
-        };
+        const fileInput = fileInputOf(file);
         const jobId = await postJob({
           type: "file",
           ...sharedFields,
@@ -1069,12 +1095,6 @@ export function CreateJobDialog({
         needing: (typeof scopeNeeding)[keyof typeof scopeNeeding],
         owner: { ownerWorkosUserId?: string },
       ) {
-        const keysInput = {
-          sourceLocale,
-          targetLocales: selectedLocales,
-          sourceFileIds: files.map((file) => file.storedFileId),
-          ...(branch ? { branch } : {}),
-        };
         const jobId = await postJob({
           type: "keys",
           ...sharedFields,
@@ -1083,14 +1103,7 @@ export function CreateJobDialog({
             ? { assignToAgent: agentOnJob, ...(agentOnJob && model ? { model } : {}) }
             : {}),
           ...owner,
-          keysInput: {
-            ...keysInput,
-            needing,
-            // AI translation leaves approved-pending text alone unless asked to replace it.
-            ...(kind === "translation" && needing === "approval"
-              ? { overwriteUnapproved: true }
-              : {}),
-          },
+          keysInput: agentKeysInputOf(files, needing),
         });
         for (const file of files) filesWithJob.add(file.id);
         if (reviewStep) {
@@ -1099,7 +1112,7 @@ export function CreateJobDialog({
             type: "keys",
             ...reviewFields,
             afterJobId: jobId,
-            keysInput: { ...keysInput, needing: "approval" },
+            keysInput: { ...keysInputOf(files), needing: "approval" },
           });
         }
       }
@@ -1537,6 +1550,8 @@ export function CreateJobDialog({
               {agentOnJob && !applyOnly && (
                 <JobModelField
                   organizationSlug={organizationSlug}
+                  projectId={projectId}
+                  estimateJobs={estimateJobs}
                   value={model}
                   onChange={setModel}
                   disabled={createJob.isPending}

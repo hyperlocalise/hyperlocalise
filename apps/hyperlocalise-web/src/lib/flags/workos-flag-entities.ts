@@ -53,6 +53,11 @@ export const WORKSPACE_HARMONIA_READS_FLAG = "workspace-harmonia-reads";
  * from the project's repositories. go-svc checks it too (`issue-comment-agent-reply.go`).
  */
 export const WORKSPACE_QUERY_AGENT_REPLIES_FLAG = "workspace-query-agent-replies";
+/**
+ * Lara can be chosen for translation: as the workspace default, for one job and on a visual
+ * workflow step. Off until file jobs, string jobs and per-character billing all work.
+ */
+export const WORKSPACE_LARA_TRANSLATION_FLAG = "workspace-lara-translation";
 export const WORKSPACE_FEATURE_UNAVAILABLE_REASON = "feature-unavailable";
 
 export type WorkosFlagEntities = {

@@ -29,6 +29,7 @@ const apiMocks = vi.hoisted(() => ({
   nativeFilesGet: vi.fn(),
   nativeMembersList: vi.fn(),
   nativeJobsPost: vi.fn(),
+  estimatePost: vi.fn(),
   nativeFileProgress: vi.fn(),
   teamsList: vi.fn(),
   jobTemplatesGet: vi.fn(),
@@ -51,13 +52,19 @@ vi.mock("@/lib/api-client-instance", () => ({
             models: {
               $get: async () =>
                 jsonResponse({
-                  models: { canManage: false, connections: [], preferences: initialPreferences() },
+                  models: {
+                    canManage: false,
+                    connections: [],
+                    preferences: initialPreferences(),
+                    machineTranslationEngines: [{ provider: "lara", id: "lara" }],
+                  },
                 }),
             },
           },
           projects: {
             ":projectId": {
               jobs: { $post: apiMocks.nativeJobsPost },
+              "machine-translation-estimates": { $post: apiMocks.estimatePost },
             },
           },
         },
@@ -330,6 +337,40 @@ describe("CreateJobDialog", () => {
     expect(
       screen.queryByRole("checkbox", { name: "marketing/campaigns/spring.json" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("estimates a job for Lara before it is created", async () => {
+    const user = userEvent.setup();
+    apiMocks.estimatePost.mockImplementation(async () =>
+      jsonResponse({
+        estimate: {
+          characters: 5_400,
+          words: 900,
+          costUsd: 1.5,
+          memory: "excluded",
+          uncountedFiles: 0,
+        },
+      }),
+    );
+    renderDialog();
+
+    await user.type(screen.getByLabelText("Title"), "Launch");
+    await user.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    expect(apiMocks.estimatePost).not.toHaveBeenCalled();
+    await user.click(await screen.findByRole("combobox", { name: /Model for this job/ }));
+    await user.click(await screen.findByRole("option", { name: "Lara" }));
+
+    expect(await screen.findByText("Estimated cost: $1.50")).toBeInTheDocument();
+    expect(screen.getByText(/900 words \(5,400 characters\)/)).toBeInTheDocument();
+    const { json } = apiMocks.estimatePost.mock.calls.at(-1)![0];
+    expect(json.jobs).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: "Create job" }));
+    await waitFor(() => expect(apiMocks.nativeJobsPost).toHaveBeenCalledTimes(1));
+    const created = apiMocks.nativeJobsPost.mock.calls[0]![0].json;
+    expect(created.model).toEqual({ source: "managed", provider: "lara", id: "lara" });
+    // The estimate is for exactly the job that gets created.
+    expect(json.jobs[0].fileInput).toEqual(created.fileInput);
   });
 
   it("exposes locale and file membership to assistive technologies", async () => {

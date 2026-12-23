@@ -3934,6 +3934,12 @@ export const visualWorkflowEditorMessages = defineMessages({
     description:
       "A model in the AI translate model picker. {model} is the model's name, such as Claude Sonnet 5; {provider} is its company, such as Anthropic",
   },
+  translationModelEngine: {
+    defaultMessage: "{engine} · Machine translation",
+    id: "FNUVEfAYcf",
+    description:
+      "A machine translation engine in the AI translate model picker. {engine} is its product name, such as Lara",
+  },
   translationModelWorkspaceDefault: {
     defaultMessage: "Workspace default ({model})",
     id: "t777vagH+l",

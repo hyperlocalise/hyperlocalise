@@ -14,6 +14,11 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { delay, http, HttpResponse } from "msw";
 import { expect, fn, screen } from "storybook/test";
 
+import {
+  initialPreferences,
+  managedMachineTranslationEngines,
+} from "@/lib/providers/shared/model-preferences";
+
 import { CreateJobDialog } from "./create-job-dialog";
 import {
   createJobDialogMswHandlers,
@@ -65,6 +70,47 @@ export const Default: Story = {
     await expect(
       canvas.queryByRole("checkbox", { name: "marketing/campaigns/spring.json" }),
     ).not.toBeInTheDocument();
+  },
+};
+
+/** Lara for one job: what it costs and what it ignores show before the job is created. */
+export const LaraSelected: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.get("/api/orgs/:organizationSlug/provider-credential/models", () =>
+          HttpResponse.json({
+            models: {
+              canManage: false,
+              connections: [],
+              preferences: initialPreferences(),
+              machineTranslationEngines: managedMachineTranslationEngines,
+            },
+          }),
+        ),
+        http.post(
+          "/api/orgs/:organizationSlug/projects/:projectId/machine-translation-estimates",
+          () =>
+            HttpResponse.json({
+              estimate: {
+                characters: 123_000,
+                words: 20_500,
+                costUsd: 12.3,
+                memory: "excluded",
+                uncountedFiles: 1,
+              },
+            }),
+        ),
+        ...createJobDialogMswHandlers,
+      ],
+    },
+  },
+  play: async ({ userEvent }) => {
+    await userEvent.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
+    await userEvent.click(await screen.findByRole("combobox", { name: /Model for this job/ }));
+    await userEvent.click(await screen.findByRole("option", { name: "Lara" }));
+    await expect(await screen.findByText("Estimated cost: $12.30")).toBeVisible();
+    await expect(screen.getByText(/20,500 words/)).toBeVisible();
   },
 };
 
