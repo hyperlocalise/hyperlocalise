@@ -18,9 +18,20 @@ func TestValidateURL(t *testing.T) {
 		"https://192.168.1.1/hook", "https://169.254.169.254/latest", "https://[::1]/hook",
 		"https://[fd00::1]/hook", "https://[::ffff:7f00:1]/hook", "not-a-url",
 		"https://user:pass@hooks.example.com/in", "",
+		// Other ways to write a private address, which the delivery worker would refuse.
+		"https://2130706433/hook", "https://127.1/hook", "https://0x7f.0.0.1/hook",
+		"https://0177.0.0.1/hook", "https://127.0.0.1./hook", "https://[0:0:0:0:0:0:0:1]/hook",
+		"https://[0:0:0:0:0:ffff:7f00:1]/hook", "https://[fe80::1%25eth0]/hook",
 	} {
 		_, err := ValidateURL(raw)
 		require.ErrorIs(t, err, ErrURLInvalid, raw)
+	}
+	for _, raw := range []string{
+		"https://8.8.8.8/hook", "https://[2606:4700:4700::1111]/hook", "https://hooks.example.com:8443/in",
+		"https://1.hooks4.example/in", "https://fc.example.com/in", "https://10.0.0.8.example.com/in",
+	} {
+		_, err := ValidateURL(raw)
+		require.NoError(t, err, raw)
 	}
 }
 

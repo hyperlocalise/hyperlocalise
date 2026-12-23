@@ -60,6 +60,8 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/recovery-sweeps.e2e.ts",
   // Runs the global jobs that go on with waiting workflow runs and announce job changes.
   "src/e2e/flows/visual-workflow-events.e2e.ts",
+  // Runs the global job-change-events job, which sends every workspace's webhooks.
+  "src/e2e/flows/webhooks.e2e.ts",
   // Runs the global reporting-capture job, which records every workspace's work for Reports.
   "src/e2e/flows/report-numbers.e2e.ts",
   // Runs the same job.
