@@ -13,10 +13,9 @@
  * Version 2.0 or later.
  */
 import { createElement, useState, type ReactNode } from "react";
-import { CaretDownIcon, ArrowRightIcon, PlugIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { BrandLogomark } from "@/components/brand/brand-logomark";
 import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
@@ -36,12 +35,10 @@ import {
   type TableColumnWidth,
 } from "@/components/ui/table";
 import { cn } from "@/lib/primitives/cn";
-import { TmsProviderBrandMark } from "@/lib/providers/shared/tms-provider-brand-mark";
-import { hasTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
 
-import { workspaceGroupedTableMessages as messages } from "./workspace-grouped-table.messages";
+import { groupedTableMessages as messages } from "./grouped-table.messages";
 
-export type WorkspaceGroupedTableQuery = {
+export type GroupedTableQuery = {
   isLoading: boolean;
   isError: boolean;
   isSuccess: boolean;
@@ -50,35 +47,35 @@ export type WorkspaceGroupedTableQuery = {
 };
 
 /** Horizontal alignment shared by a column's header and its cells. */
-export type WorkspaceGroupedTableAlign = TableAlign;
+export type GroupedTableAlign = TableAlign;
 
 /**
  * Column width under the table's fixed layout. `fill` takes the remaining space; the
  * others reserve a fixed share so long values cannot push neighbouring columns.
  */
-export type WorkspaceGroupedTableWidth = Extract<
+export type GroupedTableWidth = Extract<
   TableColumnWidth,
   "fill" | "narrow" | "compact" | "medium" | "wide"
 >;
 
 /** How a cell handles content wider than its column. */
-export type WorkspaceGroupedTableOverflow = "truncate" | "wrap";
+export type GroupedTableOverflow = "truncate" | "wrap";
 
 /**
  * A column owns its heading and its cell renderer, so reordering columns moves both together.
  * A renderer that returns `null`, `undefined`, `false` or an empty string shows the shared
  * missing-value placeholder in that column only.
  */
-export type WorkspaceGroupedTableColumn<T> = {
+export type GroupedTableColumn<T> = {
   id: string;
   label: ReactNode;
   cell: (item: T) => ReactNode;
   /** Defaults to `end` for numeric columns and `start` otherwise. */
-  align?: WorkspaceGroupedTableAlign;
+  align?: GroupedTableAlign;
   /** Defaults to `fill`. */
-  width?: WorkspaceGroupedTableWidth;
+  width?: GroupedTableWidth;
   /** Defaults to `truncate`. */
-  overflow?: WorkspaceGroupedTableOverflow;
+  overflow?: GroupedTableOverflow;
   /** Uses tabular figures and aligns to the end unless `align` says otherwise. */
   numeric?: boolean;
   /** Marks the column that names the row; it reads in the foreground color. */
@@ -86,18 +83,18 @@ export type WorkspaceGroupedTableColumn<T> = {
 };
 
 /** Content for a state row: loading, first-use empty, no results, or a recoverable error. */
-export type WorkspaceGroupedTableStateContent = {
+export type GroupedTableStateContent = {
   title: string;
   description?: string;
   action?: ReactNode;
 };
 
-export type WorkspaceGroupedTableGroup<T> = {
+export type GroupedTableGroup<T> = {
   id: string;
   title: string;
   count: number;
   items: T[];
-  query: WorkspaceGroupedTableQuery;
+  query: GroupedTableQuery;
   emptyTitle: string;
   emptyDescription?: string;
   emptyAction?: ReactNode;
@@ -106,9 +103,10 @@ export type WorkspaceGroupedTableGroup<T> = {
    * instead of the first-use empty content.
    */
   isFiltered?: boolean;
-  noResults?: WorkspaceGroupedTableStateContent;
+  noResults?: GroupedTableStateContent;
   headerActions?: ReactNode;
-  providerKind?: string;
+  /** A decorative mark before the title, such as a logo. Screen readers skip it. */
+  icon?: ReactNode;
   hasMore?: boolean;
   isLoadingMore?: boolean;
   onLoadMore?: () => void;
@@ -118,7 +116,11 @@ function isMissingCellValue(value: ReactNode) {
   return value === null || value === undefined || value === false || value === "";
 }
 
-export function WorkspaceGroupedTable<T>({
+/**
+ * One table for each group of records, with a heading that opens and closes it. Each group loads,
+ * fails, runs empty and loads more on its own, and all of them share their columns.
+ */
+export function GroupedTable<T>({
   ariaLabel,
   columns,
   groups,
@@ -127,8 +129,8 @@ export function WorkspaceGroupedTable<T>({
   compact = false,
 }: {
   ariaLabel: string;
-  columns: readonly WorkspaceGroupedTableColumn<T>[];
-  groups: readonly WorkspaceGroupedTableGroup<T>[];
+  columns: readonly GroupedTableColumn<T>[];
+  groups: readonly GroupedTableGroup<T>[];
   getRowId: (item: T) => string;
   showGroupHeaders?: boolean;
   compact?: boolean;
@@ -144,7 +146,7 @@ export function WorkspaceGroupedTable<T>({
         const hasItems = group.items.length > 0;
         const showRows = hasItems && (group.query.isSuccess || group.query.isError);
         const showEmpty = group.query.isSuccess && !hasItems;
-        const emptyContent: WorkspaceGroupedTableStateContent =
+        const emptyContent: GroupedTableStateContent =
           group.isFiltered && group.noResults
             ? group.noResults
             : {
@@ -180,24 +182,9 @@ export function WorkspaceGroupedTable<T>({
                     }))
                   }
                 >
-                  {group.providerKind ? (
+                  {group.icon ? (
                     <span aria-hidden className="flex size-5 shrink-0 items-center justify-center">
-                      {group.providerKind === "native" ? (
-                        <BrandLogomark
-                          alt=""
-                          width={24}
-                          height={24}
-                          className="size-6 max-w-none shrink-0"
-                        />
-                      ) : hasTmsProviderBranding(group.providerKind) ? (
-                        <TmsProviderBrandMark
-                          providerKind={group.providerKind}
-                          compact
-                          className="size-5 rounded-none border-0 bg-transparent p-0"
-                        />
-                      ) : (
-                        <PlugIcon className="size-4 text-muted-foreground" />
-                      )}
+                      {group.icon}
                     </span>
                   ) : null}
                   <Text tagName="span" lineClamp={1} size="inherit">
@@ -253,7 +240,7 @@ export function WorkspaceGroupedTable<T>({
                     ? group.items.map((item) => (
                         <TableRow key={getRowId(item)}>
                           {columns.map((column) => (
-                            <WorkspaceGroupedTableCell
+                            <GroupedTableCell
                               key={column.id}
                               column={column}
                               value={column.cell(item)}
@@ -297,11 +284,11 @@ export function WorkspaceGroupedTable<T>({
   );
 }
 
-function WorkspaceGroupedTableCell<T>({
+function GroupedTableCell<T>({
   column,
   value,
 }: {
-  column: WorkspaceGroupedTableColumn<T>;
+  column: GroupedTableColumn<T>;
   value: ReactNode;
 }) {
   const truncate = (column.overflow ?? "truncate") === "truncate";

@@ -17,11 +17,11 @@ import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
-  WorkspaceGroupedTable,
-  type WorkspaceGroupedTableColumn,
-  type WorkspaceGroupedTableGroup,
-  type WorkspaceGroupedTableQuery,
-} from "./workspace-grouped-table";
+  GroupedTable,
+  type GroupedTableColumn,
+  type GroupedTableGroup,
+  type GroupedTableQuery,
+} from "./grouped-table";
 
 type Row = { id: string; name: string; count?: number; languages?: string };
 
@@ -30,20 +30,20 @@ const rows: Row[] = [
   { id: "b", name: "Support", languages: "" },
 ];
 
-const nameColumn: WorkspaceGroupedTableColumn<Row> = {
+const nameColumn: GroupedTableColumn<Row> = {
   id: "name",
   label: "Name",
   primary: true,
   cell: (row) => row.name,
 };
-const countColumn: WorkspaceGroupedTableColumn<Row> = {
+const countColumn: GroupedTableColumn<Row> = {
   id: "count",
   label: "Segments",
   numeric: true,
   width: "compact",
   cell: (row) => row.count?.toLocaleString("en"),
 };
-const languagesColumn: WorkspaceGroupedTableColumn<Row> = {
+const languagesColumn: GroupedTableColumn<Row> = {
   id: "languages",
   label: "Languages used across every connected translation project",
   width: "wide",
@@ -51,14 +51,14 @@ const languagesColumn: WorkspaceGroupedTableColumn<Row> = {
   cell: (row) => row.languages,
 };
 
-const successQuery: WorkspaceGroupedTableQuery = {
+const successQuery: GroupedTableQuery = {
   isLoading: false,
   isError: false,
   isSuccess: true,
   error: null,
 };
 
-function group(overrides: Partial<WorkspaceGroupedTableGroup<Row>> = {}) {
+function group(overrides: Partial<GroupedTableGroup<Row>> = {}) {
   return {
     id: "workspace",
     title: "Hyperlocalise",
@@ -67,16 +67,16 @@ function group(overrides: Partial<WorkspaceGroupedTableGroup<Row>> = {}) {
     query: successQuery,
     emptyTitle: "Create your first memory",
     ...overrides,
-  } satisfies WorkspaceGroupedTableGroup<Row>;
+  } satisfies GroupedTableGroup<Row>;
 }
 
 function renderTable(
-  columns: WorkspaceGroupedTableColumn<Row>[],
-  groups: WorkspaceGroupedTableGroup<Row>[] = [group()],
+  columns: GroupedTableColumn<Row>[],
+  groups: GroupedTableGroup<Row>[] = [group()],
 ) {
   return render(
     <IntlProvider locale="en" messages={{}}>
-      <WorkspaceGroupedTable
+      <GroupedTable
         ariaLabel="Translation memories"
         columns={columns}
         groups={groups}
@@ -93,31 +93,12 @@ function cellTexts(rowName: string) {
     .map((cell) => cell.textContent);
 }
 
-describe("WorkspaceGroupedTable", () => {
-  it("shows brand marks for native and provider groups", () => {
-    renderTable(
-      [nameColumn],
-      [
-        group({ id: "hyperlocalise", title: "Hyperlocalise", providerKind: "native" }),
-        group({ id: "phrase", title: "Phrase", providerKind: "phrase" }),
-        group({ id: "unknown", title: "TMS", providerKind: "unknown" }),
-      ],
-    );
+describe("GroupedTable", () => {
+  it("shows a group's icon without adding it to the button's name", () => {
+    renderTable([nameColumn], [group({ icon: <img alt="" src="/logo.svg" /> })]);
 
-    const nativeHeader = screen.getByRole("button", { name: /Hyperlocalise/ });
-    const providerHeader = screen.getByRole("button", { name: /Phrase/ });
-    const unknownHeader = screen.getByRole("button", { name: /TMS/ });
-
-    expect(nativeHeader.querySelector('img[src*="logomark-light-mode.svg"]')).toHaveAttribute(
-      "alt",
-      "",
-    );
-    expect(nativeHeader.querySelector('img[src*="logomark-dark-mode.svg"]')).toHaveAttribute(
-      "alt",
-      "",
-    );
-    expect(providerHeader.querySelector('img[src*="phrase.png"]')).toHaveAttribute("alt", "");
-    expect(unknownHeader.querySelector("img")).toBeNull();
+    const header = screen.getByRole("button", { name: "Hyperlocalise 2" });
+    expect(header.querySelector("img")).toHaveAttribute("src", "/logo.svg");
   });
 
   it("names the table and scopes each header to its column", () => {
