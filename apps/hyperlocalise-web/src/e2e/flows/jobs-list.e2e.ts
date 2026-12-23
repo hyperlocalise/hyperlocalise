@@ -405,9 +405,7 @@ describe("finding jobs on the jobs list", () => {
     await openWorkspaceJobs(page);
 
     await searchBox(page).fill(`no job matches ${randomUUID()}`);
-    await page
-      .getByText(uiText(jobsPageViewMessages.emptyNativeWorkspace), { exact: true })
-      .waitFor();
+    await page.getByText(uiText(jobsPageViewMessages.noMatches), { exact: true }).waitFor();
     await expectShownJobs(page, []);
     await expect(
       page.getByText(uiText(jobsPageContentMessages.loadJobsFailed)).count(),

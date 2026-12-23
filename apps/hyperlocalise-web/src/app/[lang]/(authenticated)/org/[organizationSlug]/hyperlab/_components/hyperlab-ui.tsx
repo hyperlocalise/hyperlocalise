@@ -23,6 +23,7 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { EmptyScene, type EmptySceneName } from "@/components/ui/empty-scene";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -69,10 +70,13 @@ export function HyperlabLoadingRows({ rows = 4 }: { rows?: number }) {
 }
 
 export function HyperlabEmptyState({
+  scene,
   title,
   description,
   action,
 }: {
+  /** For a list with nothing in it yet. Leave it out when filters hide everything. */
+  scene?: EmptySceneName;
   title: ReactNode;
   description: ReactNode;
   action?: ReactNode;
@@ -80,6 +84,7 @@ export function HyperlabEmptyState({
   return (
     <Empty frame="dashed">
       <EmptyHeader>
+        {scene ? <EmptyScene scene={scene} /> : null}
         <EmptyTitle>{title}</EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>

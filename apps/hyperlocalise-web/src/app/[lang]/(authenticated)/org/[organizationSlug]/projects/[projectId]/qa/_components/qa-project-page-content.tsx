@@ -23,6 +23,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { QaCleanScan } from "@/components/qa/qa-clean-scan";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { triggerQaExportDownload, type QaExportProgress } from "@/components/qa/qa-export-menu";
@@ -260,6 +261,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
   const unsupported =
     list.error instanceof GoSvcClientError && list.error.code === "qa_scan_not_supported";
   const viewingOlderScan = Boolean(report && reports[0] && report.id !== reports[0].id);
+  const isClean = report?.findingCount === 0 && !filtered && !viewingOlderScan;
   return (
     <ProjectPageShell data-testid="page-project-qa">
       <ProjectSectionHeader
@@ -410,7 +412,9 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                   }}
                 />
               ) : null}
-              {detail.isSuccess && findings.length === 0 ? (
+              {detail.isSuccess && findings.length === 0 && isClean ? (
+                <QaCleanScan />
+              ) : detail.isSuccess && findings.length === 0 ? (
                 <Text size="small" tone="subtle">
                   {intl.formatMessage(
                     report.findingCount === 0 && !filtered ? m.clean : m.noMatches,

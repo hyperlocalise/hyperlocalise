@@ -289,7 +289,6 @@ export function ReleaseDistributionsTab({
   } else if (distributions.length === 0) {
     body = (
       <ReleasesFirstUse
-        icon={BroadcastIcon}
         title={<FormattedMessage {...messages.emptyTitle} />}
         description={
           canManage ? (

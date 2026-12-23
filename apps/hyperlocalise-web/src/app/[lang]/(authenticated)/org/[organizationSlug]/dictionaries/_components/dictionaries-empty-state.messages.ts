@@ -26,37 +26,6 @@ export const dictionariesEmptyStateMessages = defineMessages({
     id: "zfSr60+clp",
     description: "Introduction to the first-run dictionary guide",
   },
-  before: {
-    defaultMessage: "Before adding the word",
-    id: "0/zmhuAdlU",
-    description: "Label for the example before a word is added to a dictionary",
-  },
-  after: {
-    defaultMessage: "After assigning the dictionary",
-    id: "etxy/9QKA8",
-    description: "Label for the example after the dictionary has been assigned to a project",
-  },
-  example: {
-    defaultMessage: "Publish with <word>Hyperlocalise</word>",
-    id: "eGf7MRQJwu",
-    description:
-      "Sample text for the spellcheck demonstration. Keep Hyperlocalise within the word tags.",
-  },
-  flagged: {
-    defaultMessage: "Flagged",
-    id: "MMD21AymUl",
-    description: "Status of a word flagged by spellcheck in the example",
-  },
-  accepted: {
-    defaultMessage: "Accepted",
-    id: "Jw7GrIo7iV",
-    description: "Status of a word accepted by spellcheck in the example",
-  },
-  setupTitle: {
-    defaultMessage: "How to get started",
-    id: "W8rNrFB3ee",
-    description: "Heading introducing the dictionary setup steps",
-  },
   nameTitle: {
     defaultMessage: "Name your dictionary",
     id: "kP/l+brmG1",

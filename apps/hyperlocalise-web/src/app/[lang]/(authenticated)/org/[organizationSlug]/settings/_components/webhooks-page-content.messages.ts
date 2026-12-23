@@ -48,8 +48,8 @@ export const webhooksPageContentMessages = defineMessages({
     description: "Error shown when webhook endpoints fail to load",
   },
   emptyTitle: {
-    defaultMessage: "Give your localization workflow a live event feed.",
-    id: "7CkZYH210a",
+    defaultMessage: "Send localization events to your own tools",
+    id: "uNuR85Nb+l",
     description: "Headline in the first-run webhook setup screen",
   },
   emptyDescription: {
@@ -58,11 +58,6 @@ export const webhooksPageContentMessages = defineMessages({
     id: "H5R4GF5H7u",
     description:
       "Short introduction shown above the webhook setup steps when the workspace has no endpoints",
-  },
-  emptyEyebrow: {
-    defaultMessage: "A live feed for your workflow",
-    id: "TNBJf4O0EH",
-    description: "Eyebrow in the first-run webhook setup screen",
   },
   emptySecurityNote: {
     defaultMessage: "Every event is signed. Failed deliveries retry automatically for about a day.",
@@ -73,26 +68,6 @@ export const webhooksPageContentMessages = defineMessages({
     defaultMessage: "Set up your first endpoint",
     id: "qRoEdk1nMe",
     description: "Primary call to action on the webhook first-run screen",
-  },
-  emptyEventJob: {
-    defaultMessage: "Job status changed",
-    id: "vE01UNjLD8",
-    description: "Example webhook event shown in the first-run illustration",
-  },
-  emptyEventContent: {
-    defaultMessage: "Translation approved",
-    id: "ifjtclW2Hd",
-    description: "Example webhook event shown in the first-run illustration",
-  },
-  emptyFlowAriaLabel: {
-    defaultMessage: "A localization event is sent as a signed webhook to your system",
-    id: "9ZDSQ2eN8f",
-    description: "Accessible description for the webhook flow illustration",
-  },
-  emptyDiagramTitle: {
-    defaultMessage: "From a localization change to your tools",
-    id: "cbffZac8Oo",
-    description: "Visible heading above the first-run webhook flow illustration",
   },
   emptyStepOne: {
     defaultMessage: "Connect your endpoint",
@@ -123,16 +98,6 @@ export const webhooksPageContentMessages = defineMessages({
     defaultMessage: "Copy the signing secret, then send a test event.",
     id: "9ns1kt4P5h",
     description: "Third onboarding step instructions",
-  },
-  emptySignedPost: {
-    defaultMessage: "Signed POST",
-    id: "9IpDMByV1l",
-    description: "Label for the signed webhook request in the empty state flow illustration",
-  },
-  emptyYourSystem: {
-    defaultMessage: "Your system",
-    id: "Ru0CEp4lvJ",
-    description: "Destination label in the empty state flow illustration",
   },
   endpointActionHelp: {
     defaultMessage:

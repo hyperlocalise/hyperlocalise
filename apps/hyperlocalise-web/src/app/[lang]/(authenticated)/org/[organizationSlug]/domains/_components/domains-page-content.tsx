@@ -144,6 +144,7 @@ const DomainsPageView = observer(function DomainsPageView({
         ) : store.isEmpty ? (
           <Box padding="2u">
             <DomainResearchEmpty
+              firstUse
               title={<FormattedMessage {...messages.emptyTitle} />}
               description={<FormattedMessage {...messages.emptyDescription} />}
               action={addDomainAction}

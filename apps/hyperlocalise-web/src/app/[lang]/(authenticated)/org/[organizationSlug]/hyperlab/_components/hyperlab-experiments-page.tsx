@@ -116,6 +116,7 @@ export function HyperlabExperimentsPage({
       {experimentsQuery.isPending ? <HyperlabLoadingRows /> : null}
       {experimentsQuery.isSuccess && experiments.length === 0 ? (
         <HyperlabEmptyState
+          scene="files"
           title={<FormattedMessage {...messages.experimentsEmptyTitle} />}
           description={<FormattedMessage {...messages.experimentsEmpty} />}
           action={createAction}

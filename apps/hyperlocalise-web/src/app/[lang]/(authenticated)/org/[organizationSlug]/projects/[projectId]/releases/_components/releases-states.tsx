@@ -27,6 +27,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { EmptyScene } from "@/components/ui/empty-scene";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -94,7 +95,26 @@ export function ReleasesEmpty({
 }
 
 /** First-use guidance: the list is empty because nothing was created yet, not because of filters. */
-export const ReleasesFirstUse = ReleasesEmpty;
+export function ReleasesFirstUse({
+  title,
+  description,
+  action,
+}: {
+  title: ReactNode;
+  description: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <Empty frame="dashed">
+      <EmptyHeader>
+        <EmptyScene scene="files" />
+        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyDescription>{description}</EmptyDescription>
+      </EmptyHeader>
+      {action ? <EmptyContent>{action}</EmptyContent> : null}
+    </Empty>
+  );
+}
 
 export function ReleasesNoMatches({ onClear }: { onClear: () => void }) {
   return (

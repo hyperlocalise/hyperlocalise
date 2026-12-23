@@ -94,6 +94,7 @@ import { importTranslationsDialogMessages } from "./import-translations-dialog.m
 import type { StartedTranslationImport } from "./translation-import-results";
 import type { ProjectFileTreeActionsConfig } from "./project-file-tree-context-menu";
 import { ProjectFilesBranchFilter, useIsProjectBranchMissing } from "./project-files-branch-filter";
+import { ProjectFilesEmpty } from "./project-files-empty";
 import {
   ProjectFilesTreePanel,
   projectFilesQueryKey,
@@ -1453,18 +1454,10 @@ export function ProjectFilesPageContentView({
               ) : filesError ? (
                 <Box padding="2u">{renderError({ organizationSlug, error: filesError })}</Box>
               ) : files.length === 0 ? (
-                <Box display="flex" flexDirection="column" spacing="1u" padding="2u">
-                  <TypographyP size="small" weight="medium" tone="content">
-                    <FormattedMessage {...messages.noFilesYet} />
-                  </TypographyP>
-                  <TypographyP size="small" tone="subtle">
-                    {isProviderProject ? (
-                      <FormattedMessage {...messages.noProviderFiles} />
-                    ) : canUploadFiles ? (
-                      <FormattedMessage {...messages.noNativeFiles} />
-                    ) : null}
-                  </TypographyP>
-                </Box>
+                <ProjectFilesEmpty
+                  isProviderProject={isProviderProject}
+                  canUpload={canUploadFiles}
+                />
               ) : (
                 <Box minHeight="0" flexSize="grow" padding="1u">
                   {renderFilesTree({

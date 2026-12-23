@@ -367,6 +367,7 @@ export function HyperlabAudienceLibrary({ organizationSlug, projectId, canWrite 
   if (query.data.length === 0) {
     return (
       <HyperlabEmptyState
+        scene="memory"
         title={<FormattedMessage {...hyperlabMessages.audiencesEmptyTitle} />}
         description={<FormattedMessage {...hyperlabMessages.audiencesEmpty} />}
         action={createAction}
@@ -449,6 +450,7 @@ export function HyperlabFlagLibrary({ organizationSlug, projectId, canWrite }: L
   if (query.data.length === 0) {
     return (
       <HyperlabEmptyState
+        scene="memory"
         title={<FormattedMessage {...hyperlabMessages.flagsEmptyTitle} />}
         description={<FormattedMessage {...hyperlabMessages.flagsEmpty} />}
         action={createAction}

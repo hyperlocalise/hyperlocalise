@@ -132,6 +132,7 @@ export function HyperlabKeysSection({
   } else if (keys.length === 0) {
     body = (
       <HyperlabEmptyState
+        scene="memory"
         title={<FormattedMessage {...messages.emptyTitle} />}
         description={
           <FormattedMessage {...(canWrite ? messages.emptyDescription : messages.emptyReadOnly)} />

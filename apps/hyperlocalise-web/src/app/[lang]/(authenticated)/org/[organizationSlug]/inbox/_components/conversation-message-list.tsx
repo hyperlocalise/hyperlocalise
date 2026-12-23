@@ -45,6 +45,7 @@ import {
 } from "@/components/ai-elements/tool";
 import { groupToolActivityBlocks } from "@/components/ai-elements/tool-activity";
 import { fetchFullToolOutput } from "@/components/app-shell/chat-dock/chat-run-api";
+import { EmptyScene } from "@/components/ui/empty-scene";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -140,6 +141,7 @@ export function ConversationMessageList({
               <MessageScrollerItem messageId="empty">
                 <ConversationEmptyState
                   className="min-h-96"
+                  icon={<EmptyScene scene="hello" />}
                   title={intl.formatMessage(conversationMessageListMessages.emptyTitle)}
                   description={intl.formatMessage(conversationMessageListMessages.emptyDescription)}
                 />
