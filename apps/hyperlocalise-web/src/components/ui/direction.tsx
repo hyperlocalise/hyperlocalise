@@ -12,18 +12,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  DirectionProvider as BaseDirectionProvider,
-  useDirection,
-  type TextDirection,
-} from "@base-ui/react/direction-provider";
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
+
+type TextDirection = "ltr" | "rtl";
+
+const DirectionContext = createContext<TextDirection>("ltr");
 
 /**
- * The page's reading direction, for components that need it in JavaScript: arrow keys, scroll
- * offsets, libraries with a direction option. Styles should use start/end classes instead.
- *
- * Base UI components read it from here. ui-sdk components read `dir` from the page.
+ * The page's reading direction, for components that need it in JavaScript: scroll offsets, libraries
+ * with a direction option. Styles should use start/end classes instead, and ui-sdk components read
+ * `dir` from the page.
  */
 export function DirectionProvider({
   direction,
@@ -32,7 +30,11 @@ export function DirectionProvider({
   direction: TextDirection;
   children: ReactNode;
 }) {
-  return <BaseDirectionProvider direction={direction}>{children}</BaseDirectionProvider>;
+  return <DirectionContext value={direction}>{children}</DirectionContext>;
 }
 
-export { useDirection, type TextDirection };
+export function useDirection(): TextDirection {
+  return useContext(DirectionContext);
+}
+
+export type { TextDirection };

@@ -454,14 +454,10 @@ function MobileNavigation({ auth, locale }: { auth: NavbarAuthState; locale: App
 
 function DesktopNavigation({ locale }: { locale: AppLocale }) {
   return (
-    // The header is sticky, so its triggers stay put in the viewport while the page scrolls.
-    // Fixed positioning keeps the popup's coordinates constant too; the default absolute
-    // positioning changes them on every scroll frame and the positioner's transition then
-    // makes the popup trail behind the header.
-    <NavigationMenu positionMethod="fixed" className="mx-auto hidden max-w-none md:flex">
+    <NavigationMenu className="mx-auto hidden max-w-none md:flex">
       <NavigationMenuList className="gap-1">
         <NavigationMenuItem>
-          <NavigationMenuTrigger className="px-3 py-2 font-medium text-muted-foreground hover:text-foreground data-popup-open:text-foreground data-open:text-foreground">
+          <NavigationMenuTrigger className="px-3 py-2 font-medium text-muted-foreground hover:text-foreground data-open:text-foreground">
             <FormattedMessage {...navbarMessages.navProduct} />
           </NavigationMenuTrigger>
           <NavigationMenuContent>
@@ -480,7 +476,7 @@ function DesktopNavigation({ locale }: { locale: AppLocale }) {
           </NavigationMenuContent>
         </NavigationMenuItem>
         <NavigationMenuItem>
-          <NavigationMenuTrigger className="px-3 py-2 font-medium text-muted-foreground hover:text-foreground data-popup-open:text-foreground data-open:text-foreground">
+          <NavigationMenuTrigger className="px-3 py-2 font-medium text-muted-foreground hover:text-foreground data-open:text-foreground">
             <FormattedMessage {...navbarMessages.navResources} />
           </NavigationMenuTrigger>
           <NavigationMenuContent>
