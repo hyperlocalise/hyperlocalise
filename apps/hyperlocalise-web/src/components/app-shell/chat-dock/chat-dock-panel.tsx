@@ -390,7 +390,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
         </div>
       ) : null}
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+      <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" overflow="hidden">
         {tab.isPending ? (
           <ChatDockEmptyState
             pageContext={store.pageContext}
@@ -423,11 +423,11 @@ export const ChatDockPanel = observer(function ChatDockPanel({
         )}
 
         {aiFeaturesAccess.status === "denied" ? (
-          <div className="border-t border-border">
+          <Box border="top">
             <Box paddingX="1.5u" paddingY="1u">
               <UpgradePlanButton organizationSlug={organizationSlug} size="sm" />
             </Box>
-          </div>
+          </Box>
         ) : aiFeaturesAccess.status === "allowed" ? (
           <ReplyComposer
             key={tab.id}
@@ -445,11 +445,11 @@ export const ChatDockPanel = observer(function ChatDockPanel({
           />
         ) : (
           // Match the empty composer (textarea, tools, padding and borders) while access resolves.
-          <div aria-hidden className="shrink-0 border-t border-border p-3">
+          <Box aria-hidden flexSize="fixed" border="top" padding="1.5u">
             <div className="h-[calc(5.5rem+2px)] rounded-xl border border-border bg-muted/30" />
-          </div>
+          </Box>
         )}
-      </div>
+      </Box>
     </section>
   );
 });

@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
 import {
   extractCustomPlaceholderSpans,
@@ -109,9 +110,9 @@ export function PlaceholderPatternsField({
         autoCorrect="off"
         rows={3}
       />
-      <p id={`${fieldId}-hint`} className="text-sm text-muted-foreground">
+      <Text id={`${fieldId}-hint`} size="small" tone="subtle">
         {hint}
-      </p>
+      </Text>
       {draft.invalid && !readOnly ? (
         <ul className="flex flex-col gap-1 text-sm text-destructive" role="alert">
           {draft.tooMany ? (
@@ -147,7 +148,7 @@ export function PlaceholderPatternsField({
             spellCheck={false}
           />
           {sampleText ? (
-            <p className="text-sm text-muted-foreground" aria-live="polite">
+            <Text size="small" tone="subtle" aria-live="polite">
               {sampleMatches.length > 0 ? (
                 <FormattedMessage
                   {...messages.sampleMatches}
@@ -159,7 +160,7 @@ export function PlaceholderPatternsField({
               ) : (
                 <FormattedMessage {...messages.sampleNoMatches} />
               )}
-            </p>
+            </Text>
           ) : null}
         </>
       ) : null}

@@ -19,10 +19,13 @@ import { useCustomer, useListPlans } from "autumn-js/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import {
   buildAvailablePlansHref,
   buildPlanUsageHref,
@@ -40,15 +43,18 @@ function PlanUsageSummarySkeleton() {
   const intl = useIntl();
 
   return (
-    <div
-      className="flex flex-col gap-3 py-2"
+    <Box
+      display="flex"
+      flexDirection="column"
+      spacing="1.5u"
+      paddingY="1u"
       aria-label={intl.formatMessage(planUsageSummaryMessages.loadingPlanUsageAriaLabel)}
     >
       <Skeleton height={4} width={28} />
       <Skeleton height={3} width={40} />
       <Skeleton height={2} width="full" />
       <Skeleton height={3} width={36} />
-    </div>
+    </Box>
   );
 }
 
@@ -72,8 +78,8 @@ export function PlanUsageSummaryContent({ summary }: { summary: ResolvedPlanUsag
   const renewalCopy = formatRenewalCopy(summary, intl);
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
+    <Rows spacing="1.5u">
+      <Rows spacing="0.5u">
         <TypographyP size="small" weight="medium" tone="content">
           {planName}
         </TypographyP>
@@ -82,7 +88,7 @@ export function PlanUsageSummaryContent({ summary }: { summary: ResolvedPlanUsag
             {renewalCopy}
           </TypographyP>
         ) : null}
-      </div>
+      </Rows>
       {summary.usageProgressPercent !== null ? (
         <Progress
           value={summary.usageProgressPercent}
@@ -93,7 +99,7 @@ export function PlanUsageSummaryContent({ summary }: { summary: ResolvedPlanUsag
       <TypographyP numeric="tabular" size="small" tone="subtlest">
         {summary.usageSummary}
       </TypographyP>
-    </div>
+    </Rows>
   );
 }
 
@@ -193,9 +199,9 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
               usage: triggerValue ?? intl.formatMessage(planUsageSummaryMessages.loadingPlan),
             })}
           >
-            <span className="font-semibold text-foreground">
+            <Text tagName="span" weight="semibold" tone="content" size="inherit">
               <FormattedMessage {...planUsageSummaryMessages.aiCreditLabel} />
-            </span>
+            </Text>
             {isLoading ? (
               <Skeleton height={1} width={14} />
             ) : meter && !hasError ? (
@@ -248,14 +254,16 @@ function AiCreditQuickView({
 
   return (
     <>
-      <div className="flex items-center justify-between gap-3">
+      <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
         <PopoverTitle className="text-sm font-semibold">
           <FormattedMessage {...planUsageSummaryMessages.creditThisCycle} />
         </PopoverTitle>
         {planName ? (
-          <span className="truncate text-xs font-medium text-muted-foreground">{planName}</span>
+          <Text tagName="span" lineClamp={1} size="xsmall" weight="medium" tone="subtle">
+            {planName}
+          </Text>
         ) : null}
-      </div>
+      </Row>
 
       {isLoading ? <PlanUsageSummarySkeleton /> : null}
       {!isLoading && hasError ? (
@@ -270,7 +278,7 @@ function AiCreditQuickView({
       ) : null}
       {!isLoading && !hasError && meter ? (
         <>
-          <div className="flex flex-col gap-1.5">
+          <Rows spacing="0.75u">
             <p className="text-base leading-6 font-semibold text-foreground tabular-nums">
               {meter.unlimited ? (
                 <FormattedMessage
@@ -288,7 +296,7 @@ function AiCreditQuickView({
               )}
             </p>
             <AiCreditMeterBar meter={meter} className="h-1.5 w-full bg-secondary" />
-          </div>
+          </Rows>
           <div className="flex justify-between gap-3 text-xs leading-none">
             {meter.unlimited ? (
               <span />
@@ -307,7 +315,7 @@ function AiCreditQuickView({
               </span>
             )}
             {meter.resetAt ? (
-              <span className="text-muted-foreground">
+              <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage
                   {...planUsageSummaryMessages.creditResets}
                   values={{
@@ -317,7 +325,7 @@ function AiCreditQuickView({
                     }),
                   }}
                 />
-              </span>
+              </Text>
             ) : null}
           </div>
         </>

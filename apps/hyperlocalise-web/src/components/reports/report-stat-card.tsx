@@ -17,6 +17,9 @@ import { Children } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
@@ -70,7 +73,7 @@ export function ReportStatCard({
       data-featured={featured || undefined}
       className="flex min-w-0 flex-col justify-between gap-2 border-s border-t border-border/60 px-4 py-3"
     >
-      <div className="flex min-w-0 items-center gap-1">
+      <Row spacing="0.5u" alignY="center">
         <p className="truncate text-xs leading-5 font-medium text-muted-foreground">{label}</p>
         {hint ? (
           <Tooltip>
@@ -91,10 +94,10 @@ export function ReportStatCard({
             <TooltipContent>{hint}</TooltipContent>
           </Tooltip>
         ) : null}
-      </div>
-      {hint ? <p className="sr-only">{hint}</p> : null}
-      <div className="flex items-end justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
+      </Row>
+      {hint ? <VisuallyHidden tagName="p">{hint}</VisuallyHidden> : null}
+      <Row spacing="1.5u" alignX="spaceBetween" alignY="end">
+        <Rows spacing="0.5u" minWidth="0">
           <p
             className={cn(
               "font-semibold tracking-[-0.02em] text-foreground tabular-nums",
@@ -117,9 +120,9 @@ export function ReportStatCard({
           {detail ? (
             <p className="text-xs leading-4 text-pretty text-muted-foreground">{detail}</p>
           ) : null}
-        </div>
+        </Rows>
         {featured && sparkline && sparkline.length > 1 ? <Sparkline values={sparkline} /> : null}
-      </div>
+      </Row>
     </div>
   );
 }

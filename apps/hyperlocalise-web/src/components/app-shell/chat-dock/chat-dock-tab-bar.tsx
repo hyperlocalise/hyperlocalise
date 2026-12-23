@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 import { AiFeatureAction } from "@/components/billing/ai-feature-action";
+import { Text } from "@/components/ui/typography";
 
 import { chatDockMessages } from "./chat-dock.messages";
 import type { ChatDockTab } from "./chat-dock-store";
@@ -72,9 +73,9 @@ export const ChatDockTabBar = observer(function ChatDockTabBar({
                     aria-label={intl.formatMessage(chatDockMessages.streaming)}
                   />
                 ) : null}
-                <span title={tab.title} className="truncate">
+                <Text tagName="span" title={tab.title} lineClamp={1} size="inherit">
                   {tab.title}
-                </span>
+                </Text>
               </button>
               <Button
                 type="button"

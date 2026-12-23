@@ -20,6 +20,9 @@ import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { REPORT_PRESET_DAYS } from "@/lib/reporting/report-period";
 
@@ -125,14 +128,14 @@ export function ReportsDateRange({
           }
         >
           <CalendarBlankIcon aria-hidden />
-          <span id={valueId} className="truncate tabular-nums">
+          <Text tagName="span" id={valueId} lineClamp={1} numeric="tabular" size="inherit">
             {state.range === "custom"
               ? range
               : intl.formatMessage(messages.presetRange, {
                   preset: presetLabel(intl, state.range),
                   range,
                 })}
-          </span>
+          </Text>
           <CaretDownIcon aria-hidden className="ms-auto" />
         </PopoverTrigger>
         <PopoverContent
@@ -167,8 +170,8 @@ export function ReportsDateRange({
                 </li>
               ))}
             </ul>
-            <div className="flex flex-col gap-3 p-3">
-              <div className="flex gap-2">
+            <Box display="flex" flexDirection="column" spacing="1.5u" padding="1.5u">
+              <Row spacing="1u">
                 <DateField
                   label={intl.formatMessage(messages.from)}
                   value={dates.from}
@@ -183,7 +186,7 @@ export function ReportsDateRange({
                   max={settings.today}
                   onChange={(to) => applyCustom(dates.from, to)}
                 />
-              </div>
+              </Row>
               <Calendar
                 mode="range"
                 timeZone="UTC"
@@ -210,10 +213,10 @@ export function ReportsDateRange({
                   setOpen(false);
                 }}
               />
-              <p aria-live="polite" className="text-xs text-muted-foreground">
+              <Text aria-live="polite" size="xsmall" tone="subtle">
                 {intl.formatMessage(pickedFrom ? messages.pickLastDay : messages.pickFirstDay)}
-              </p>
-            </div>
+              </Text>
+            </Box>
           </div>
         </PopoverContent>
       </Popover>

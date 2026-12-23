@@ -42,6 +42,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { Field, FieldLabel, FieldDescription } from "@/components/ui/field";
@@ -235,16 +239,23 @@ function QaListFooter({
     return () => observer.disconnect();
   }, [canLoad, onLoadMore]);
   return (
-    <div ref={sentinelRef} className="flex items-center justify-center gap-3 py-1">
-      <p className="text-xs text-muted-foreground tabular-nums">
+    <Box
+      ref={sentinelRef}
+      display="flex"
+      alignY="center"
+      alignX="center"
+      spacing="1.5u"
+      paddingY="0.5u"
+    >
+      <Text size="xsmall" tone="subtle" numeric="tabular">
         {intl.formatMessage(m.shown, { shown: shownCount, total })}
-      </p>
+      </Text>
       {hasMore ? (
         <Button variant="ghost" size="xs" disabled={isLoadingMore} onClick={onLoadMore}>
           {intl.formatMessage(isLoadingMore ? m.loading : m.more)}
         </Button>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -439,7 +450,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         />
         <FieldDescription>{intl.formatMessage(m.ignoreHelp)}</FieldDescription>
       </Field>
-      <div className="flex gap-2">
+      <Row spacing="1u">
         <Button
           size="sm"
           type="submit"
@@ -450,7 +461,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         <Button variant="ghost" size="sm" type="button" onClick={() => store.closeIgnore()}>
           {intl.formatMessage(m.cancel)}
         </Button>
-      </div>
+      </Row>
     </form>
   );
   const promoteMany = async (ids: string[]) => {
@@ -532,10 +543,10 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                   })}
                 </span>
                 {mqm.dimension ? (
-                  <span className="text-xs text-muted-foreground">
+                  <Text tagName="span" size="xsmall" tone="subtle">
                     {mqmDimensionLabel(mqm.dimension, intl)}
                     {mqm.subcategory ? ` › ${mqmSubcategoryLabel(mqm.subcategory, intl)}` : ""}
-                  </span>
+                  </Text>
                 ) : null}
                 {mqm.origin !== "automatic" ? (
                   <Badge variant="outline">
@@ -690,7 +701,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
     );
   };
   return (
-    <div className="flex flex-col gap-3">
+    <Rows spacing="1.5u">
       <div className="flex min-h-8 flex-wrap items-center gap-2">
         {canPromote && eligible.length ? (
           <Checkbox
@@ -708,13 +719,13 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             }
           />
         ) : null}
-        <span className="text-sm text-muted-foreground tabular-nums">
+        <Text tagName="span" size="small" tone="subtle" numeric="tabular">
           {selected.length
             ? intl.formatMessage(m.selectedCount, { count: selected.length })
             : intl.formatMessage(originalMessages.issueCount, { count: total })}
-        </span>
+        </Text>
         {selected.length ? (
-          <div className="flex flex-wrap items-center gap-1.5">
+          <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
             {promotable.length ? (
               <Button
                 size="sm"
@@ -748,7 +759,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
             >
               {intl.formatMessage(m.clearSelection)}
             </Button>
-          </div>
+          </Row>
         ) : null}
         {bulkRun.progress ? (
           <OperationProgress
@@ -839,7 +850,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                   ) : null}
                 </div>
                 <FindingIcon finding={lead} />
-                <div className="flex min-w-0 flex-1 items-baseline gap-2">
+                <Box display="flex" minWidth="0" flexSize="grow" alignY="baseline" spacing="1u">
                   <span className="max-w-[60%] shrink-0 truncate" title={leadMessage}>
                     {leadMessage}
                   </span>
@@ -859,12 +870,12 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                       target: qaDisplayText(first.targetText, first.sourceText),
                     })}
                   </span>
-                </div>
+                </Box>
                 <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
                   {points > 0 ? (
-                    <span className="text-destructive tabular-nums">
+                    <Text tagName="span" tone="critical" numeric="tabular" size="inherit">
                       {intl.formatMessage(originalMessages.rowPoints, { points })}
-                    </span>
+                    </Text>
                   ) : null}
                   {!rowOpen && leadStatus !== "open" ? (
                     <Badge variant={findingStatusVariant(leadStatus)}>
@@ -903,9 +914,9 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 </div>
               </div>
               {expanded ? (
-                <div id={detailsId} className="flex flex-col gap-3 pt-1 pr-3 pb-3 pl-10">
+                <div id={detailsId} className="flex flex-col gap-3 pt-1 pe-3 pb-3 ps-10">
                   <div className="grid gap-3 md:grid-cols-2">
-                    <div className="min-w-0">
+                    <Box minWidth="0">
                       <p className="mb-1 text-xs text-muted-foreground">
                         {intl.formatMessage(m.source)}
                       </p>
@@ -914,8 +925,8 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                         tokens={tokens}
                         visibleWhitespace={showWhitespace}
                       />
-                    </div>
-                    <div className="min-w-0">
+                    </Box>
+                    <Box minWidth="0">
                       <p className="mb-1 text-xs text-muted-foreground">
                         {intl.formatMessage(m.target)}
                       </p>
@@ -932,12 +943,10 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                           visibleWhitespace={showWhitespace}
                         />
                       )}
-                    </div>
+                    </Box>
                   </div>
-                  <div className="flex flex-col gap-1">
-                    {rows.map((finding) => renderFinding(finding, rows))}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <Rows spacing="0.5u">{rows.map((finding) => renderFinding(finding, rows))}</Rows>
+                  <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
                     <Button
                       nativeButton={false}
                       render={<Link href={first.editorHref} />}
@@ -978,24 +987,24 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                       </Button>
                     ) : null}
                     {canPromote && rowOpen && !rows.some((f) => f.mqm?.scored) ? (
-                      <span className="text-xs text-muted-foreground">
+                      <Text tagName="span" size="xsmall" tone="subtle">
                         {intl.formatMessage(mqmMessages.markErrorNeedsScoring)}
-                      </span>
+                      </Text>
                     ) : null}
                     <div className="ms-auto flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                       {first.projectName ? <span>{first.projectName}</span> : null}
                       {completedAt ? (
-                        <span className="tabular-nums">
+                        <Text tagName="span" numeric="tabular" size="inherit">
                           {intl.formatMessage(m.completedScanAt, {
                             date: intl.formatDate(completedAt, {
                               dateStyle: "medium",
                               timeStyle: "short",
                             }),
                           })}
-                        </span>
+                        </Text>
                       ) : null}
                     </div>
-                  </div>
+                  </Row>
                   {anchor && annotating ? (
                     <QaMqmErrorForm
                       mode="annotate"
@@ -1030,7 +1039,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         isLoadingMore={isLoadingMore}
         onLoadMore={onLoadMore}
       />
-    </div>
+    </Rows>
   );
 });
 const BULK_REVIEW_BATCH_SIZE = 100;
@@ -1179,7 +1188,9 @@ export function QaText({
           ),
         )
       ) : (
-        <span className="text-muted-foreground">{intl.formatMessage(m.emptyText)}</span>
+        <Text tagName="span" tone="subtle" size="inherit">
+          {intl.formatMessage(m.emptyText)}
+        </Text>
       )}
     </p>
   );
@@ -1224,9 +1235,9 @@ function renderQaChars(value: string, visibleWhitespace: boolean, nbspLabel: str
     if (mark) {
       const end = takeRun(value, index, char);
       nodes.push(
-        <span key={index} className="text-muted-foreground">
+        <Text tagName="span" key={index} tone="subtle" size="inherit">
           {mark.repeat(end - index)}
-        </span>,
+        </Text>,
       );
       index = end;
       continue;

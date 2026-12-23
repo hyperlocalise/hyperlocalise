@@ -28,6 +28,8 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
 
@@ -162,7 +164,11 @@ export function QaOverviewTray({
           >
             {intl.formatMessage(showCharts ? qaMessages.hideCharts : qaMessages.showCharts)}
           </Button>
-          {showCharts && hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
+          {showCharts && hint ? (
+            <Text size="xsmall" tone="subtle">
+              {hint}
+            </Text>
+          ) : null}
           {actions ? (
             <div className="ms-auto flex flex-wrap items-center gap-x-3 gap-y-1">{actions}</div>
           ) : null}
@@ -191,7 +197,7 @@ export function QaMetricCard({
   return (
     <div className="flex min-h-[84px] min-w-0 flex-col justify-between gap-2 border-s border-t border-border/60 px-4 py-3">
       <p className="truncate text-xs leading-5 font-medium text-muted-foreground">{label}</p>
-      <div className="flex flex-col gap-1">
+      <Rows spacing="0.5u">
         <p
           className={cn(
             "text-xl/tight font-semibold tracking-[-0.02em] text-foreground tabular-nums",
@@ -218,7 +224,7 @@ export function QaMetricCard({
           </p>
         )}
         <p className="text-xs leading-4 text-pretty text-muted-foreground">{detail}</p>
-      </div>
+      </Rows>
     </div>
   );
 }
@@ -258,7 +264,11 @@ function QaChartCardFrame({
     >
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 className="text-xs leading-5 font-medium text-muted-foreground">{title}</h2>
-        {note ? <p className="text-xs text-muted-foreground tabular-nums">{note}</p> : null}
+        {note ? (
+          <Text size="xsmall" tone="subtle" numeric="tabular">
+            {note}
+          </Text>
+        ) : null}
       </div>
       {children}
     </section>
