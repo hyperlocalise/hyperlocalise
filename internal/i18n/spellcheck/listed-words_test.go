@@ -9,14 +9,18 @@ import (
 )
 
 func TestWordListsAreClean(t *testing.T) {
-	registry := LoadRegistry()
+	// A file is for a locale or for all locales of a language.
+	names := map[string]bool{}
+	for _, locale := range LoadRegistry().SupportedLocales() {
+		names[locale], names[languageOf(locale)] = true, true
+	}
 	files, err := wordFiles.ReadDir(wordListDir)
 	require.NoError(t, err)
 	require.NotEmpty(t, files)
 	for _, file := range files {
 		t.Run(file.Name(), func(t *testing.T) {
 			locale := strings.TrimSuffix(file.Name(), dictionaryFileExt)
-			require.Contains(t, registry.SupportedLocales(), locale)
+			require.True(t, names[locale], "no dictionary for %s", locale)
 			data, err := wordFiles.ReadFile(wordListDir + "/" + file.Name())
 			require.NoError(t, err)
 

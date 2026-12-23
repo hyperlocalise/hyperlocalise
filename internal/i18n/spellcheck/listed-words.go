@@ -11,8 +11,9 @@ import (
 	"golang.org/x/text/unicode/norm"
 )
 
-// wordFiles holds the words that the dictionary of a locale lacks. The format
-// is in words/README.md.
+// wordFiles holds the words that the dictionary of a locale lacks. A file named
+// after a language, such as es.txt, is for all of its locales. The format is in
+// words/README.md.
 //
 //go:embed words/*.txt
 var wordFiles embed.FS
@@ -71,7 +72,11 @@ func listKey(locale, word string) string {
 // isListed reports whether word is on the list of locale. A listed word can
 // also start with a capital or be all capitals.
 func isListed(locale, word string) bool {
-	words := loadListedWords()[locale]
+	lists := loadListedWords()
+	return lists[locale].has(locale, word) || lists[languageOf(locale)].has(locale, word)
+}
+
+func (words listedWords) has(locale, word string) bool {
 	if len(words) == 0 {
 		return false
 	}
