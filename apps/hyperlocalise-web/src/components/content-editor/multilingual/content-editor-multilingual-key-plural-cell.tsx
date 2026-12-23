@@ -39,7 +39,8 @@ import {
   type CellHighlight,
   type CellStatus,
 } from "./content-editor-multilingual-cell-status";
-import type { MultilingualDrafts } from "./content-editor-multilingual-drafts";
+import type { MultilingualDrafts } from "./store/content-editor-multilingual-drafts-store";
+import { saveMultilingualDraft } from "./store/save-multilingual-draft";
 import type {
   ContentEditorMultilingualConfig,
   ContentEditorMultilingualOpenCell,
@@ -248,7 +249,9 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
       forms.forEach((form, index) => {
         const draft = cells[index];
         if (draft?.dirty) {
-          void draft.save((text) => config.onSaveTranslation!(form, locale, text));
+          void saveMultilingualDraft(draft, (text) =>
+            config.onSaveTranslation!(form, locale, text),
+          );
         }
       });
     };

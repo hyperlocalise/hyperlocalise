@@ -23,7 +23,7 @@ import {
   replaceGuidelineFormatCheck,
 } from "@/components/content-editor/project-file/content-editor-guideline-checks";
 
-import type { MultilingualDrafts } from "../../multilingual/content-editor-multilingual-drafts";
+import type { MultilingualDrafts } from "../../multilingual/store/content-editor-multilingual-drafts-store";
 
 export type ContentEditorGroupVariantAction = "save" | "approve" | "all";
 

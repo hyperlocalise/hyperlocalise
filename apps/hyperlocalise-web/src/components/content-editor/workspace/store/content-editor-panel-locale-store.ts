@@ -12,7 +12,7 @@
  */
 import { makeAutoObservable, observable } from "mobx";
 
-import type { MultilingualDrafts } from "@/components/content-editor/multilingual/content-editor-multilingual-drafts";
+import type { MultilingualDrafts } from "@/components/content-editor/multilingual/store/content-editor-multilingual-drafts-store";
 import type { ContentEditorSegmentConcordanceResult } from "@/components/content-editor/shared/dependencies";
 import type { ContentEditorFormatCheck } from "@/components/content-editor/shared/types";
 

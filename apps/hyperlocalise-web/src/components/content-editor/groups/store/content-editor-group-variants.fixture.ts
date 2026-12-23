@@ -15,7 +15,7 @@ import { vi } from "vite-plus/test";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import type { CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
 
-import { MultilingualDrafts } from "../../multilingual/content-editor-multilingual-drafts";
+import { MultilingualDrafts } from "../../multilingual/store/content-editor-multilingual-drafts-store";
 import {
   ContentEditorGroupVariantsController,
   type ContentEditorGroupVariantsPorts,

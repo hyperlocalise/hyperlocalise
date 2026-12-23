@@ -77,7 +77,8 @@ import {
 
 import { ContentEditorTargetEditor } from "../editor/content-editor-target-editor";
 import { ContentEditorPluralFormsGate } from "../editor/content-editor-plural-forms-gate";
-import { MultilingualDrafts } from "./content-editor-multilingual-drafts";
+import { MultilingualDrafts } from "./store/content-editor-multilingual-drafts-store";
+import { saveMultilingualDraft } from "./store/save-multilingual-draft";
 import type {
   ContentEditorEditImage,
   ContentEditorRegenerateImage,
@@ -283,7 +284,7 @@ const TranslationCell = observer(function TranslationCell({
   }, [active, editable, loadedText, cellKey]);
   const save = () => {
     if (draft && editable && config.onSaveTranslation) {
-      void draft.save((text) => config.onSaveTranslation!(segment, locale, text));
+      void saveMultilingualDraft(draft, (text) => config.onSaveTranslation!(segment, locale, text));
     }
   };
   const cancelled = useRef(false);

@@ -52,6 +52,9 @@ dictionaries/                            the list page
 - **A single request needs no controller.** Use `useMutation` in the component, and call a store
   action when it succeeds. Write a controller when the work has several steps, can be cancelled or
   overtaken by a newer run, or needs a timer.
+- **Work that keeps nothing between runs can be one function** instead of a controller class, named
+  after what it does and in the same `store/` folder:
+  [`save-multilingual-draft.ts`](src/components/content-editor/multilingual/store/save-multilingual-draft.ts).
 
 ### What a store may import
 

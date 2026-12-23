@@ -10,9 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { makeAutoObservable, observable, runInAction } from "mobx";
+import { makeAutoObservable, observable } from "mobx";
 
-/** A cell outlives its virtualized row and owns its serial write queue. */
+/** A cell outlives its virtualized row. {@link saveMultilingualDraft} writes its text, one save at a time. */
 export class MultilingualDraft {
   text: string;
   savedText: string;
@@ -34,6 +34,8 @@ export class MultilingualDraft {
   change(text: string) {
     this.text = text;
     this.error = null;
+    // Typing after a cancel is a new edit, so a failed save must not take it away.
+    this.ignoreSaveError = false;
   }
 
   /** Treats `text` as the saved baseline, including writes that did not go through `save`. */
@@ -54,42 +56,44 @@ export class MultilingualDraft {
     this.text = this.savedText;
   }
 
-  async save(write: (text: string) => Promise<void>) {
+  /** Asks for the text to be saved. False when a save under way will take it along. */
+  requestSave() {
     this.requestedText = this.text;
-    if (this.saving) return;
+    if (this.saving) return false;
     this.saving = true;
     this.error = null;
     this.ignoreSaveError = false;
-    try {
-      while (this.requestedText !== null) {
-        const submitted = this.requestedText;
-        this.requestedText = null;
-        if (submitted === this.savedText) continue;
-        this.submittedText = submitted;
-        await write(submitted);
-        runInAction(() => {
-          this.savedText = submitted;
-          this.submittedText = null;
-        });
-      }
-    } catch (error) {
-      runInAction(() => {
-        this.requestedText = null;
-        this.submittedText = null;
-        if (this.ignoreSaveError) {
-          this.text = this.savedText;
-          this.error = null;
-          this.ignoreSaveError = false;
-          return;
-        }
-        this.error = error instanceof Error ? error.message : String(error);
-      });
-    } finally {
-      runInAction(() => {
-        this.saving = false;
-        this.submittedText = null;
-      });
+    return true;
+  }
+
+  /** The text to write next, or null when everything asked for is saved. */
+  startNextWrite() {
+    const text = this.requestedText;
+    this.requestedText = null;
+    if (text === null || text === this.savedText) return null;
+    this.submittedText = text;
+    return text;
+  }
+
+  finishWrite(text: string) {
+    this.savedText = text;
+    this.submittedText = null;
+  }
+
+  finishSave() {
+    this.saving = false;
+  }
+
+  failSave(message: string) {
+    this.saving = false;
+    this.requestedText = null;
+    this.submittedText = null;
+    if (this.ignoreSaveError) {
+      this.ignoreSaveError = false;
+      this.text = this.savedText;
+      return;
     }
+    this.error = message;
   }
 }
 
