@@ -1,0 +1,24 @@
+in UX Audit, can you have the design of the public Audit too
+
+---
+
+Fix the labels
+
+---
+
+in mean in Paper, can you put the design of public audit to the UX audit page
+
+---
+
+<task-notification>
+<task-id>bqm06cn1a</task-id>
+<tool-use-id>toolu_013gHowUPXgR1Y2mrXZH7VVc</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-minhcung-work-hyperlocalise/4239b581-0e76-469b-8038-547100070dc4/tasks/bqm06cn1a.output</output-file>
+<status>killed</status>
+<summary>Task "Retake the reference screenshots in parallel" was stopped by the user or by the app connected to this session</summary>
+<note>When told to continue, leave this one off, even if no other work is left. Start it again for a new request that needs it.</note>
+</task-notification>
+
+---
+
+create pr regardless
