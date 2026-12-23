@@ -68,12 +68,12 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4566, 8080, 8081, 8082, 55432 and 56432 free.
+You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4140, 4566, 8080, 8081, 8082, 55432 and 56432 free.
 
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock mock-gateway pgbouncer go-svc public-api harmonia workers
+   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock github-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock mock-gateway pgbouncer go-svc public-api harmonia workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
@@ -122,6 +122,7 @@ Local Workspace has the project "Marketing site" with the file `locales/en.json`
 | `http://localhost:4100` | WorkOS emulator |
 | `http://localhost:4110` | Linear mock's test controls. `/connections/<token>/issues` lists the issues a connection created. |
 | `http://localhost:4120` | Slack mock. `/_e2e/workspaces/T0HYPERLOCALISE/channels` lists the Slack Connect channels and who was invited. |
+| `http://localhost:4140` | GitHub mock. `/_e2e/repositories/<owner>/<name>` lists a repository's branches and pull requests, and `/files?ref=<branch>` after it the files. |
 | `http://localhost:4566` | Floci, the local AWS |
 | `localhost:55432` | Postgres. The user, password and database are all `hyperlocalise`. |
 | `localhost:56432` | PgBouncer. See [Connection pooler](#connection-pooler). |
@@ -171,6 +172,7 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 | Linear | Our mock, `docker/linear-mock-e2e/server.mjs`, at `https://api.linear.app` through the [mock gateway](#mock-gateway) | Only the two operations the app sends: listing teams and creating an issue. It does not run GraphQL, so it does not notice a misspelled field in a query. Any other operation gets 400. Teams and issues are kept by the connection's token, and an unknown token gets 401, so a test connects Linear with `connectLinear` in `helpers/linear-fixture.ts`. A test can make access expire, Linear go down, or some issues fail by their title, and reads the issues received on `http://localhost:4110`. |
 | Resend | [Vercel's emulator](https://github.com/vercel-labs/emulate) | It keeps emails in memory and sends none. It accepts any key. The app receives no Resend webhooks, so the email agent gets no messages. Tests read what was sent with `helpers/emails.ts`. |
 | Slack | [Vercel's emulator](https://github.com/vercel-labs/emulate) with additions in `docker/slack-mock-e2e/server.mjs`, at `https://slack.com` through the [mock gateway](#mock-gateway) | See [Slack](#slack). |
+| GitHub | [Vercel's emulator](https://github.com/vercel-labs/emulate) with additions in `docker/github-mock-e2e/server.mjs`, and real Git repositories from `docker/git-server-e2e`, at `https://api.github.com` and `https://github.com` through the [mock gateway](#mock-gateway) | See [GitHub](#github). |
 | Vercel Cron | None. A test starts a job itself with `runCron`. | Nothing runs on a schedule. See [Scheduled jobs](#scheduled-jobs). |
 | Vercel Blob | [Payload's emulator](https://github.com/payloadcms/vercel-blob-emulator) with signed links added in `docker/blob-mock-e2e/server.mjs` | New files go to S3. Only a request that asks for `vercel_blob` uses it. |
 | turbopuffer | Our mock, `docker/turbopuffer-mock-e2e/server.mjs` | Reached at `https://e2e.turbopuffer.com` through the [mock gateway](#mock-gateway). The guideline index is in memory. There are no vectors. As with real embeddings, the vector search returns every passage of the project's current guidelines, ranked by how many of the text's words each holds. The text search returns only passages that share a word with the text. Like the real service, it refuses a text or vector search on an attribute whose schema lacks `full_text_search` or `embed`. It knows only the write, delete, filter and query options the guideline index sends, and answers anything else with 400. A guideline whose text contains `MOCK_TURBOPUFFER_FAIL` fails to index. |
@@ -218,12 +220,13 @@ Most clients call a fixed HTTPS address, such as `https://api.contentful.com`. I
 | `e2e.turbopuffer.com` | turbopuffer mock |
 | `api.linear.app` | Linear mock |
 | `slack.com` | Slack mock |
+| `api.github.com`, `github.com` | GitHub mock |
 | `storage.customer-bucket.test` | Floci, as a customer's own S3 storage. The bucket name goes in the path. |
 | `api.contentful.com`, `upload.contentful.com`, `gitlab.com` | No mock yet. The call gets 400. |
 
 - **Unknown calls.** A call to a host without a mock never leaves the stack. The gateway answers 400 and logs `no mock for GET https://...`. Read it with `docker logs hyperlocalise-e2e-mock-gateway-1`, or in a test with `gatewayRequests` in `helpers/mock-gateway.ts`.
 - **Addresses.** The app refuses a name that leads to a private address, so the stack's network uses `192.88.99.0/24`, a public range that is retired. The app's checks accept every container in it.
-- **Certificates.** The image build makes a CA. `web`, go-svc (with the `git` it runs), public-api and the worker Lambdas trust it. `hl` in the sandbox does not.
+- **Certificates.** The image build makes a CA. `web`, go-svc (with the `git` it runs), public-api and the worker Lambdas trust it. So does `git` in the sandbox, but `hl` there does not.
 
 Limits:
 
@@ -296,6 +299,22 @@ Limits:
 
 - A Slack Connect invitation is only recorded. No email is sent, and nobody can accept it.
 - There are no assistant threads (`assistant.threads.*`), slash commands or rate limits. A method the mock does not know gets `unknown_method` and a log line.
+
+### GitHub
+
+The web app is a GitHub App that is always set up in the stack, with a key made for it. Each test makes its own GitHub organization with `createGithubRepository` in `helpers/github-fixture.ts`. `connectGithub` then installs the app there from the Integrations page.
+
+The repositories are real Git repositories. The sandbox clones and pushes with the container's own `git`, and `pushToGithub` commits as a colleague. The mock then sends the app a signed `push` event, as GitHub does, and gives the test what the app answered.
+
+- **Tokens are checked.** Each belongs to an installation, and reads or pushes only the repositories that installation covers.
+- **A run needs a push that changes something.** Commit any file to start one. After an approval in the editor, for example, change `README.md`.
+- **Installing.** The browser runs on your machine, where `github.com` is the real site. `connectGithub` sends that one page to the mock and picks the organization. By hand, change `https://github.com` in the address to `http://localhost:4140`, and add `&account=<organization>`. The page has no button: it installs the app and goes back.
+
+Limits:
+
+- Files and branches change only through Git. The API's own calls for that get 501, so a project's **content sync** with GitHub, which uses them, does not work here.
+- The app hears of `installation`, `pull_request` and `push` only. Comments and reviews send no event.
+- Nothing runs on a pull request, and there are no rate limits.
 
 ### File translation pipeline
 
@@ -424,7 +443,7 @@ The stack and the tests read two files in `apps/hyperlocalise-web`. Neither read
 | `e2e/e2e.env` | Fake and local values, committed. Never put a real key here. |
 | `.env.e2e` | Your optional real keys, ignored by git. Copy it from `.env.e2e.example`. |
 
-A flow with a real key reaches the real service only when `E2E_ALLOWED_HOSTS` holds its host. See [Outside hosts](#outside-hosts). The stack always uses its mocks for AI, Autumn, Resend, Slack, Vercel Blob and turbopuffer, whatever `.env.e2e` holds.
+A flow with a real key reaches the real service only when `E2E_ALLOWED_HOSTS` holds its host. See [Outside hosts](#outside-hosts). The stack always uses its mocks for AI, Autumn, GitHub, Resend, Slack, Vercel Blob and turbopuffer, whatever `.env.e2e` holds.
 
 Do not set `DATABASE_URL` when you test the Docker stack. The tests would use that database and the app another.
 
@@ -508,6 +527,7 @@ Start from these helpers:
 | `helpers/ai-provider-fixture.ts` | Connect, manage or disconnect an OpenAI key on the AI engine page, choose the model for translations, make the provider refuse a key, and read which service received an AI request and with which key. |
 | `helpers/linear-fixture.ts` | Connect a person's Linear account, load its teams, make Linear fail or the connection expire, and read the issues it received. |
 | `helpers/slack-fixture.ts` | Make a Slack workspace, connect it on the Integrations page, add the bot to a channel, post as a person, and read a thread or the Slack Connect channel. |
+| `helpers/github-fixture.ts` | Make a GitHub repository, connect it on the Integrations page and set up its sync, push or merge as a colleague, wait for the run it starts, and read the repository's files and pull requests. |
 | `helpers/mock-gateway.ts` | Read the calls a service with a fixed address received through the mock gateway, and check that an outside host was blocked. |
 | `helpers/dictionary-fixture.ts` | Add a spellcheck dictionary, add a word or assign a project on its page, read what the dictionaries of a workspace hold, and check which words the editor or a QA scan flags. |
 | `helpers/vendor-task-fixture.ts` | Put a person in a vendor team, or give them a task. |
@@ -554,6 +574,7 @@ Start from these helpers:
 - **A new HubSpot call:** add it to `docker/hubspot-mock-e2e/server.mjs`, then rebuild `hubspot-mock`. Until then the mock answers 404 and logs the call.
 - **A new Linear operation:** add it to `docker/linear-mock-e2e/server.mjs`, then rebuild `linear-mock`. Until then the mock answers 400 and logs the operation.
 - **A new Slack method:** the emulator already has most. Add one it lacks to `docker/slack-mock-e2e/server.mjs`, then rebuild `slack-mock`.
+- **A new GitHub call:** the emulator already has most. Add one it lacks to `docker/github-mock-e2e/server.mjs`, then rebuild `github-mock`.
 - **A new turbopuffer option:** add it to `docker/turbopuffer-mock-e2e/server.mjs`, then rebuild `turbopuffer-mock`. Until then the mock answers 400 and logs the option.
 - **A sandbox command:** add a hook in `apps/hyperlocalise-web/src/e2e/sandbox/vercel-sandbox.ts`.
 
