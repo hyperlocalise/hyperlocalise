@@ -48,6 +48,8 @@ type MTProfile struct {
 	Region             string `json:"region,omitempty"`
 	BaseURL            string `json:"base_url,omitempty"`
 	CustomModel        string `json:"custom_model,omitempty"`
+	// NoTrace asks Lara not to keep the text or learn from it.
+	NoTrace bool `json:"no_trace,omitempty"`
 }
 
 func (c I18NConfig) validateMT() error {
@@ -99,6 +101,10 @@ func validateMTProfile(fieldPrefix string, profile MTProfile) error {
 		}
 	default:
 		return fmt.Errorf("%s.provider: unsupported provider %q", fieldPrefix, profile.Provider)
+	}
+
+	if profile.NoTrace && provider != mtProviderLara {
+		return fmt.Errorf("%s.no_trace: only supported for provider %q", fieldPrefix, mtProviderLara)
 	}
 
 	return nil

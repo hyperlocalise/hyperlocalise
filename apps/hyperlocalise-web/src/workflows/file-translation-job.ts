@@ -335,7 +335,7 @@ function userFacingTranslationFailureReason(
   }
 
   if (supportedFormat && label) {
-    return `translating the ${label} file failed. This is usually temporary — try again.`;
+    return `translating the ${label} file failed. This is usually temporary. Try again.`;
   }
   if (label) {
     return `the detected file format (${label}) may not be supported, or the content didn't match what the translator expected.`;
@@ -434,7 +434,7 @@ function leftoverFileTranslationDetails(
   return {
     ...failure,
     message:
-      "the translation could not finish every locale. This is usually temporary — a retry was started.",
+      "the translation could not finish every locale. This is usually temporary. A retry was started.",
     code: "leftover_locales",
   };
 }
@@ -469,7 +469,7 @@ function userFacingFailureReason(
   }
 
   if (isSandboxDisconnectMessage(message)) {
-    return "the translation environment disconnected mid-run. This is usually temporary — try again.";
+    return "the translation environment disconnected mid-run. This is usually temporary. Try again.";
   }
 
   if (

@@ -226,6 +226,17 @@ func TestLoadTranslationRouting(t *testing.T) {
 			errContains: "mt.profiles.lara.access_key_secret_env: must not be empty",
 		},
 		{
+			name: "mt profile no_trace is for lara only",
+			content: `{
+			  "locales": {"source": "en-US", "targets": ["es-ES"]},
+			  "buckets": {"ui": {"files": [{"from": "a", "to": "b"}]}},
+			  "groups": {"g": {"targets": ["es-ES"], "buckets": ["ui"]}},
+			  "llm": {"profiles": {"default": {"provider": "openai", "model": "x", "prompt": "p"}}},
+			  "mt": {"profiles": {"google": {"provider": "google", "api_key_env": "K", "no_trace": true}}}
+			}`,
+			errContains: "mt.profiles.google.no_trace: only supported for provider",
+		},
+		{
 			name: "mt profile amazon is not yet an accepted provider",
 			content: `{
 			  "locales": {"source": "en-US", "targets": ["es-ES"]},

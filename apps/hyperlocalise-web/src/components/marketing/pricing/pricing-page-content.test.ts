@@ -242,7 +242,7 @@ describe("pricing page content", () => {
       "Keep tone and terminology guidance for the next job.",
       "Fill missing locales and run QA while people stay in control.",
       "Sync, validate, and notify the team on a schedule or when something lands.",
-      "OpenAI, Anthropic, or Gemini — without changing how you work.",
+      "OpenAI, Anthropic, or Gemini, without changing how you work.",
     ]);
   });
 

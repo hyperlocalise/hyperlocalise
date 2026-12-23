@@ -85,8 +85,8 @@ export const connectorSettingsMessages = defineMessages({
   },
   mailchimpContentHint: {
     defaultMessage:
-      "Leave all unchecked to import everything listed. Drag-and-drop templates are shown but not importable — use campaigns or HTML templates.",
-    id: "gF+V/+6cA5",
+      "Leave all unchecked to import everything listed. Drag-and-drop templates are shown but not importable. Use campaigns or HTML templates.",
+    id: "Y7llZVbQtb",
     description: "Help text below the Mailchimp content tree",
   },
   existingMailchimpTranslations: {
@@ -208,8 +208,8 @@ export const connectorSettingsMessages = defineMessages({
   },
   hubspotContentHint: {
     defaultMessage:
-      "Tick the blog posts to translate. Nothing is imported until at least one post is ticked. Push writes unpublished drafts — it never publishes.",
-    id: "JhQobphFSo",
+      "Tick the blog posts to translate. Nothing is imported until at least one post is ticked. Push writes unpublished drafts and never publishes.",
+    id: "RBq37MGjjp",
     description: "Help text below the HubSpot content tree",
   },
   existingHubspotTranslations: {
@@ -417,8 +417,8 @@ export const connectorSettingsMessages = defineMessages({
   },
   customerIoContentHint: {
     defaultMessage:
-      "Leave everything unchecked to discover all broadcasts, campaigns, newsletters, and transactional messages. Tick a resource for all its actions, or expand it to pick individual actions. Push only updates content — it never sends.",
-    id: "pQMtZAPdGU",
+      "Leave everything unchecked to discover all broadcasts, campaigns, newsletters, and transactional messages. Tick a resource for all its actions, or expand it to pick individual actions. Push only updates content and never sends.",
+    id: "hh30auw9Ap",
     description: "Help text below the Customer.io content tree",
   },
   existingTranslations: {
@@ -908,8 +908,8 @@ export const connectorSettingsMessages = defineMessages({
       "Summary of the Locales collection section. {documentType} is the Sanity document type.",
   },
   summaryNoMatches: {
-    defaultMessage: "No matching documents — try other field names",
-    id: "h+VFLBDNBl",
+    defaultMessage: "No matching documents. Try other field names",
+    id: "WAZF70CppR",
     description: "Summary of the Locales collection section when custom settings find no languages",
   },
   summaryNoLocales: {

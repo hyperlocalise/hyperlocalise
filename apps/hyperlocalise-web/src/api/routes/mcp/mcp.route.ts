@@ -1201,7 +1201,7 @@ async function createMcpServerForRequest(
       title: "List source files",
       annotations: MCP_READ_ONLY_TOOL,
       description:
-        "List source files in an accessible Hyperlocalise project. Returns metadata only — use sourcePath values for upload, download, or run_workflow.",
+        "List source files in an accessible Hyperlocalise project. Returns metadata only. Use sourcePath values for upload, download, or run_workflow.",
       inputSchema: mcpListFilesInputSchema,
     },
     async ({ projectId, limit, offset, search }) => {

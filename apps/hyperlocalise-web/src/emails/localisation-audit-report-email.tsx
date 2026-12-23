@@ -127,12 +127,12 @@ export function localisationAuditReportEmailText(props: LocalisationAuditReportE
     "",
     "If you did not request this audit, you can ignore this email.",
     "",
-    "— Hyperlocalise",
+    "Hyperlocalise",
   ].join("\n");
 }
 
 export function LocalisationAuditReportEmail(props: LocalisationAuditReportEmailProps) {
-  const preview = `${props.domainKey} scored ${props.score}/100 — open your full localisation audit`;
+  const preview = `${props.domainKey} scored ${props.score}/100. Open your full localisation audit`;
   const scoreColor = emailAuditToneColor(scoreTone(props.score));
 
   return (

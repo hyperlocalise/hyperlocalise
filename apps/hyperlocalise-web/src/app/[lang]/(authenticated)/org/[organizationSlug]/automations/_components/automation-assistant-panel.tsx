@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Rows } from "@/components/ui/layout/rows";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { AgentPulse } from "@/components/ai-elements/agent-pulse";
 import { Spinner } from "@/components/ui/spinner";
 import { Text, TypographyMuted } from "@/components/ui/typography";
@@ -494,11 +494,11 @@ export function AutomationAssistantSidePanel({ minRowWidth }: { minRowWidth: num
       {assistant && inSheet ? (
         <Sheet open={assistant.open} onOpenChange={assistant.setOpen}>
           {/* The panel has its own close button. */}
-          <SheetContent showCloseButton={false} className="flex w-full flex-col p-2 sm:max-w-md">
-            <SheetHeader className="sr-only">
-              <SheetTitle>{intl.formatMessage(messages.title)}</SheetTitle>
-            </SheetHeader>
-            <AutomationAssistantPanel className="flex-1 border-0" />
+          <SheetContent showCloseButton={false} size="md">
+            <SheetTitle visuallyHidden>{intl.formatMessage(messages.title)}</SheetTitle>
+            <Box display="flex" flexDirection="column" flexSize="grow" minHeight="0" padding="1u">
+              <AutomationAssistantPanel className="flex-1 border-0" />
+            </Box>
           </SheetContent>
         </Sheet>
       ) : null}

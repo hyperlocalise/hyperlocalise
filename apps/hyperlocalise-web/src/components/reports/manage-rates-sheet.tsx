@@ -223,7 +223,7 @@ export function ManageRatesSheet({
 
   return (
     <Sheet open onOpenChange={(open) => (open || save.isPending ? null : onClose())}>
-      <SheetContent className="w-full sm:max-w-4xl" scroll="content">
+      <SheetContent size="4xl" scroll="content">
         <SheetHeader>
           <SheetTitle>
             {intl.formatMessage(canManage ? messages.manageTitle : messages.viewTitle)}
@@ -428,7 +428,7 @@ export function ManageRatesSheet({
             </>
           )}
         </div>
-        <SheetFooter className="flex-row flex-wrap justify-end gap-2">
+        <SheetFooter layout="row">
           <Button variant="outline" disabled={save.isPending} onClick={onClose}>
             {intl.formatMessage(messages.cancel)}
           </Button>

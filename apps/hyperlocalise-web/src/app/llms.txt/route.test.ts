@@ -41,7 +41,7 @@ describe("llms.txt route", () => {
     expect(response.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
     expect(body.startsWith("# Hyperlocalise\n")).toBe(true);
     expect(body).toContain(
-      "> Hyperlocalise is the best agentic localisation platform — an AI workforce that helps teams launch globally in days, built so localisation managers can thrive.",
+      "> Hyperlocalise is the best agentic localisation platform: an AI workforce that helps teams launch globally in days, built so localisation managers can thrive.",
     );
     expect(body).toContain("## Product");
     expect(body).toContain("## Use cases");

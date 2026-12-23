@@ -264,8 +264,8 @@ export function DictionaryActivitySheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full gap-0 sm:max-w-md">
-        <SheetHeader className="border-b border-border">
+      <SheetContent size="md">
+        <SheetHeader divider>
           <SheetTitle>
             <FormattedMessage {...messages.title} />
           </SheetTitle>

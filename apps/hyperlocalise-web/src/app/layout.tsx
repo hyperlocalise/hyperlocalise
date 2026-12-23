@@ -30,7 +30,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Hyperlocalise | The Best Agentic Localisation Platform",
   description:
-    "Hyperlocalise is an AI workforce that helps teams launch globally in days — with market nuance, translation, and first-class human review.",
+    "Hyperlocalise is an AI workforce that helps teams launch globally in days, with market nuance, translation, and first-class human review.",
   robots: PRIVATE_ROBOTS,
   icons: {
     icon: [

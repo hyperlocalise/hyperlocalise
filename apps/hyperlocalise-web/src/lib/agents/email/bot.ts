@@ -262,7 +262,7 @@ function buildSupportedRequestHelp() {
     "",
     "Supported files include documents, spreadsheets, JSON, or text files.",
     "",
-    "—Hyperlocalise Agent",
+    "Hyperlocalise Agent",
   ].join("\n");
 }
 
@@ -279,7 +279,7 @@ function buildUnsupportedCapabilityMessage(intent: EmailRequestIntent) {
     "",
     "For now, this inbox can translate supported files and localize images when you include a target language.",
     "",
-    "—Hyperlocalise Agent",
+    "Hyperlocalise Agent",
   ].join("\n");
 }
 
@@ -289,7 +289,7 @@ function buildImageStateLostMessage(pending: PendingEmailAgentTask) {
     "",
     "Please resend the image with the target language if you still need the image localized.",
     "",
-    "—Hyperlocalise Agent",
+    "Hyperlocalise Agent",
     `Request ID: ${pending.requestId}`,
   ].join("\n");
 }
@@ -308,7 +308,7 @@ function buildClarificationMessage(pending: PendingEmailAgentTask) {
     "- English to Vietnamese",
     "- source: en-US, target: vi-VN",
     "",
-    "—Hyperlocalise Agent",
+    "Hyperlocalise Agent",
     `Request ID: ${pending.requestId}`,
   ].join("\n");
 }
@@ -324,7 +324,7 @@ function buildConfirmationMessage(pending: PendingEmailAgentTask) {
     `Target: ${pending.targetLocale}`,
     pending.instructions ? `Instructions: ${pending.instructions}` : null,
     "",
-    "—Hyperlocalise Agent",
+    "Hyperlocalise Agent",
     `Request ID: ${pending.requestId}`,
   ]
     .filter((line): line is string => line !== null)
@@ -336,7 +336,7 @@ function buildIntakeReceipt(input: {
   skippedDuplicateCount: number;
 }) {
   const lines = [
-    `Thanks. I've queued ${input.pending.attachments.length === 1 ? "the file" : "the files"} for translation into ${input.pending.targetLocale}. You should receive the finished ${input.pending.attachments.length === 1 ? "file" : "files"} in this thread shortly — usually within a minute or two.`,
+    `Thanks. I've queued ${input.pending.attachments.length === 1 ? "the file" : "the files"} for translation into ${input.pending.targetLocale}. You should receive the finished ${input.pending.attachments.length === 1 ? "file" : "files"} in this thread shortly, usually within a minute or two.`,
     "",
     "Files:",
     formatPendingAttachmentList(input.pending),
@@ -348,7 +348,7 @@ function buildIntakeReceipt(input: {
       ? `I skipped ${input.skippedDuplicateCount} duplicate file request${input.skippedDuplicateCount === 1 ? "" : "s"} that were already in progress.`
       : null,
     "",
-    "—Hyperlocalise Agent",
+    "Hyperlocalise Agent",
     `Request ID: ${input.pending.requestId}`,
   ];
 
@@ -397,7 +397,7 @@ async function enqueuePendingTranslation(input: {
         "",
         "Please use the active email address shown in Hyperlocalise, or ask an admin to enable the email agent.",
         "",
-        "—Hyperlocalise Agent",
+        "Hyperlocalise Agent",
         `Request ID: ${pending.requestId}`,
       ].join("\n"),
     );
@@ -457,11 +457,11 @@ async function enqueuePendingTranslation(input: {
     log.error("failed to retrieve attachment URLs");
     await thread.post(
       [
-        `Sorry — I couldn't retrieve the attachments for this request. This sometimes happens when the file is too large or the download link expired.`,
+        `Sorry, I couldn't retrieve the attachments for this request. This sometimes happens when the file is too large or the download link expired.`,
         "",
         "Could you resend the file and try again?",
         "",
-        "—Hyperlocalise Agent",
+        "Hyperlocalise Agent",
         `Request ID: ${pending.requestId}`,
       ].join("\n"),
     );
@@ -551,7 +551,7 @@ async function enqueuePendingTranslation(input: {
         "",
         "If you meant to send a different file or change the language, just reply with the new details.",
         "",
-        "—Hyperlocalise Agent",
+        "Hyperlocalise Agent",
         `Request ID: ${pending.requestId}`,
       ].join("\n"),
     );
@@ -739,7 +739,7 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
             "",
             "Please send from an address that passes SPF, DKIM, or DMARC for your domain, or reply in an existing thread you started from your workspace email.",
             "",
-            "—Hyperlocalise Agent",
+            "Hyperlocalise Agent",
           ].join("\n"),
         );
         return;
@@ -753,7 +753,7 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
             "",
             "If you already have an account, try sending from your workspace email address, or ask an admin to invite you.",
             "",
-            "—Hyperlocalise Agent",
+            "Hyperlocalise Agent",
           ].join("\n"),
         );
         return;
@@ -834,7 +834,7 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
               "",
               "Please use the active email address shown in Hyperlocalise, or ask an admin to enable the email agent.",
               "",
-              "—Hyperlocalise Agent",
+              "Hyperlocalise Agent",
             ].join("\n"),
           );
           return;
@@ -845,7 +845,7 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
         });
         if (!pendingAiFeatures.ok) {
           await thread.post(
-            [formatAiFeaturesRefusal(pendingAiFeatures.error), "", "—Hyperlocalise Agent"].join(
+            [formatAiFeaturesRefusal(pendingAiFeatures.error), "", "Hyperlocalise Agent"].join(
               "\n",
             ),
           );
@@ -877,7 +877,7 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
             "",
             "Please use the active email address shown in Hyperlocalise, or ask an admin to enable the email agent.",
             "",
-            "—Hyperlocalise Agent",
+            "Hyperlocalise Agent",
           ].join("\n"),
         );
         return;
@@ -886,7 +886,7 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
       const aiFeatures = await ensureAiFeaturesAllowed({ organizationId: organization.id });
       if (!aiFeatures.ok) {
         await thread.post(
-          [formatAiFeaturesRefusal(aiFeatures.error), "", "—Hyperlocalise Agent"].join("\n"),
+          [formatAiFeaturesRefusal(aiFeatures.error), "", "Hyperlocalise Agent"].join("\n"),
         );
         return;
       }
@@ -960,11 +960,11 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
         log.error({ messageId: raw.messageId }, "missing email metadata");
         await thread.post(
           [
-            "Sorry — I couldn't process this email because some technical metadata was missing.",
+            "Sorry, I couldn't process this email because some technical metadata was missing.",
             "",
             "Please resend the request. If this keeps happening, contact support and include the original message.",
             "",
-            "—Hyperlocalise Agent",
+            "Hyperlocalise Agent",
           ].join("\n"),
         );
         return;
@@ -1003,7 +1003,7 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
               "- Target: Japanese",
               "- English to Vietnamese",
               "",
-              "—Hyperlocalise Agent",
+              "Hyperlocalise Agent",
             ].join("\n"),
           );
           return;
@@ -1019,7 +1019,7 @@ export function createEmailHandler(dependencies: EmailHandlerDependencies) {
                 "",
                 "Please resend it with the target language and any specific instructions you have in mind.",
                 "",
-                "—Hyperlocalise Agent",
+                "Hyperlocalise Agent",
               ].join("\n"),
             );
             return;

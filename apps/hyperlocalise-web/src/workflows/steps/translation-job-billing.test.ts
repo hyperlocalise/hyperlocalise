@@ -341,7 +341,7 @@ describe("translation job workflow billing", () => {
       failedLocales: ["ja-JP", "ko-KR"],
       followUpJobId: "job_retry",
       message:
-        "the translation environment disconnected mid-run. This is usually temporary — try again.",
+        "the translation environment disconnected mid-run. This is usually temporary. Try again.",
       code: "sandbox_timeout",
     });
 
@@ -354,7 +354,7 @@ describe("translation job workflow billing", () => {
         failedLocales: ["ja-JP", "ko-KR"],
         followUpJobId: "job_retry",
         message:
-          "the translation environment disconnected mid-run. This is usually temporary — try again.",
+          "the translation environment disconnected mid-run. This is usually temporary. Try again.",
         code: "sandbox_timeout",
       },
     });

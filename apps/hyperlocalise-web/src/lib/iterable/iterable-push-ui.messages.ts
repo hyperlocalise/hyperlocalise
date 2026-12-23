@@ -36,9 +36,9 @@ export const iterablePushUiMessages = defineMessages({
     description: "Title of the Content editor dialog for choosing Iterable items to push",
   },
   selectItemsDescription: {
-    id: "Zbyw15pS8D",
+    id: "iVkWkvXx+O",
     defaultMessage:
-      "Choose which mapped templates and snippets to update with approved translations. This only writes content — it never sends.",
+      "Choose which mapped templates and snippets to update with approved translations. This only writes content and never sends.",
     description: "Description of the Iterable item picker dialog",
   },
   pushPolicyLabel: {

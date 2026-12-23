@@ -36,7 +36,7 @@ WHEN NOT TO USE:
 - Conversation orchestrator (use task tool to delegate instead)
 
 USAGE:
-- Replaces the entire todo list — send the full updated list each time
+- Replaces the entire todo list, so send the full updated list each time
 - Only one todo should be in-progress at a time`,
     inputSchema: z.object({
       todos: z

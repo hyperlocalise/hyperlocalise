@@ -227,7 +227,7 @@ export const FullJourney: Story = {
   play: async ({ canvas }) => {
     await userEvent.type(canvas.getByRole("textbox", { name: "Domain" }), "acme.com");
     await userEvent.click(canvas.getByRole("button", { name: "Continue" }));
-    await userEvent.click(canvas.getByRole("button", { name: "I’ve added it — Verify" }));
+    await userEvent.click(canvas.getByRole("button", { name: "I’ve added it, verify now" }));
     await expect(
       await canvas.findByRole("heading", { name: "Choose research markets" }),
     ).toBeInTheDocument();
@@ -257,7 +257,7 @@ export const MarketResearchLoading: Story = {
   play: async ({ canvas }) => {
     await userEvent.type(canvas.getByRole("textbox", { name: "Domain" }), "acme.com");
     await userEvent.click(canvas.getByRole("button", { name: "Continue" }));
-    await userEvent.click(canvas.getByRole("button", { name: "I’ve added it — Verify" }));
+    await userEvent.click(canvas.getByRole("button", { name: "I’ve added it, verify now" }));
     await expect(await canvas.findByRole("status")).toHaveTextContent(
       "Finding recommended markets…",
     );
@@ -284,7 +284,7 @@ export const MarketResearchFailed: Story = {
   play: async ({ canvas }) => {
     await userEvent.type(canvas.getByRole("textbox", { name: "Domain" }), "acme.com");
     await userEvent.click(canvas.getByRole("button", { name: "Continue" }));
-    await userEvent.click(canvas.getByRole("button", { name: "I’ve added it — Verify" }));
+    await userEvent.click(canvas.getByRole("button", { name: "I’ve added it, verify now" }));
     await expect(
       await canvas.findByText("Market research is temporarily unavailable."),
     ).toBeInTheDocument();

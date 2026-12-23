@@ -222,8 +222,8 @@ export const addDomainDialogMessages = defineMessages({
   },
   back: { id: "oo/YC7RzA/", defaultMessage: "Back", description: "Back button label" },
   verify: {
-    id: "p0UpnHGnqj",
-    defaultMessage: "I’ve added it — Verify",
+    id: "mssQ40NAcQ",
+    defaultMessage: "I’ve added it, verify now",
     description: "Verify button label",
   },
   verifying: {

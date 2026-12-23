@@ -592,6 +592,7 @@ const DOCS_KEYWORDS: KeywordIdea[] = [
 const HYPERLOCALISE_SERP: SerpResult[] = [
   {
     position: 1,
+    // oxlint-disable-next-line hyperlocalise/no-em-dash-copy -- a page title as a search engine shows it
     title: "Traduction automatique — Wikipédia",
     url: "https://fr.wikipedia.org/wiki/Traduction_automatique",
     snippet: "La traduction automatique est un domaine de la linguistique et de l’informatique…",
@@ -616,6 +617,7 @@ const HYPERLOCALISE_SERP: SerpResult[] = [
   },
   {
     position: 22,
+    // oxlint-disable-next-line hyperlocalise/no-em-dash-copy -- a page title as a search engine shows it
     title: "Hyperlocalise — localisation produit pour les équipes",
     url: "https://hyperlocalise.com/fr",
     snippet: "Recherche, traduction et publication sur le marché français, dans le même workspace.",

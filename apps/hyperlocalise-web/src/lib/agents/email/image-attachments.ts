@@ -57,7 +57,7 @@ export async function handleImageAttachment(
       "",
       "Let me know if you'd like any adjustments to the text placement or tone.",
       "",
-      "—Hyperlocalise Agent",
+      "Hyperlocalise Agent",
     ].join("\n"),
     files: [
       {

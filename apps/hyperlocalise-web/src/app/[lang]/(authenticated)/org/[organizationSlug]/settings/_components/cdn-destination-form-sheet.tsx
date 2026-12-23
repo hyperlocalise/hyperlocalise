@@ -199,12 +199,12 @@ export function CdnDestinationFormSheet(props: FormProps) {
         }
       }}
     >
-      <SheetContent className="w-full gap-0 sm:max-w-[520px]">
-        <SheetHeader className="border-b pe-14">
+      <SheetContent size="lg">
+        <SheetHeader divider>
           <SheetTitle>
             <FormattedMessage {...title} />
           </SheetTitle>
-          <SheetDescription className="break-words">
+          <SheetDescription>
             {destination ? (
               <FormattedMessage {...messages.editDescription} />
             ) : isInline ? (
@@ -378,7 +378,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
             </Alert>
           </form>
         </ScrollArea>
-        <SheetFooter className="border-t">
+        <SheetFooter divider>
           {failure ? <DestinationFailure error={failure} /> : null}
           <Text size="small" tone="subtle" role="status">
             <FormattedMessage

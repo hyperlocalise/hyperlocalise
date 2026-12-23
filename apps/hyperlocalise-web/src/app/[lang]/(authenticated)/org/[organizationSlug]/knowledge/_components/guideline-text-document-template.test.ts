@@ -44,9 +44,9 @@ describe("GUIDELINE_TEMPLATE_CONTENT", () => {
     expect(applied).toContain("# Brand Style and Content Guide");
     expect(applied).toContain("## 1. Brand Foundations");
     expect(applied).toContain("### Tone Matrix");
-    expect(applied).toContain("**UI and Layout**");
-    expect(applied).toContain("**Error Messages**");
-    expect(applied).toContain("**Marketing and Docs**");
+    expect(applied).toContain("**UI and Layout:**");
+    expect(applied).toContain("**Error Messages:**");
+    expect(applied).toContain("**Marketing and Docs:**");
     expect(applied).toContain("**Dates/Time:**");
     expect(applied).toContain("`{userName}`");
     expect(applied).not.toContain("&amp;");

@@ -116,24 +116,45 @@ export async function readRuns(projectId: string) {
     .orderBy(desc(schema.translationQaRuns.createdAt));
 }
 
-/** Waits until the project has one more scan than `before`, and it succeeded. Returns that scan. */
-export async function waitForNextRun(projectId: string, before: number) {
+/**
+ * Which checker a scan must have used. `cli` is production's: `hl validate` in the sandbox, a page
+ * at a time. When that fails, a scan still succeeds through go-svc, one string at a time, so
+ * nothing but this check would show it.
+ */
+type ScanChecker = "cli" | "fallback";
+
+/**
+ * Waits until the project has one more scan than `before`, and it succeeded. Returns that scan.
+ * Fails when the scan did not use `checker`.
+ */
+export async function waitForNextRun(
+  projectId: string,
+  before: number,
+  checker: ScanChecker = "cli",
+) {
   await vi.waitFor(async () => {
     const runs = await readRuns(projectId);
     expect(runs).toHaveLength(before + 1);
     expect(runs[0]!.status).toBe("succeeded");
   }, BACKGROUND_WORK);
-  return (await readRuns(projectId))[0]!;
+  const run = (await readRuns(projectId))[0]!;
+  const usedFallback = run.summary.fallbackSegmentCount !== undefined;
+  expect(
+    usedFallback ? "fallback" : "cli",
+    `Scan ${run.id} checked ${run.summary.fallbackSegmentCount ?? 0} strings one at a time in go-svc. ` +
+      'Look for "sandbox validate failed" in the web container\'s log.',
+  ).toBe(checker);
+  return run;
 }
 
 /** Runs a scan from the project's QA page, waits for it, and shows its results. */
-export async function runScan(page: Page, project: NativeProjectFixture) {
+export async function runScan(page: Page, project: NativeProjectFixture, checker?: ScanChecker) {
   const { length: before } = await readRuns(project.projectId);
   await openProjectQa(page, project);
   await page
     .getByRole("button", { name: uiText(qaProjectMessages.run), exact: true })
     .click({ timeout: UI_TIMEOUT_MS });
-  const run = await waitForNextRun(project.projectId, before);
+  const run = await waitForNextRun(project.projectId, before, checker);
   await openProjectQa(page, project);
   return run;
 }

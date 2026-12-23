@@ -425,6 +425,7 @@ translation:
   - Required for `deepl`, and must be exactly one of DeepL's two API hosts: `https://api.deepl.com` (Pro accounts) or `https://api-free.deepl.com` (Free accounts). Any other value is rejected when the profile is selected.
   - Optional for `lara`. Defaults to `https://api.laratranslate.com`.
 - `access_key_id_env` and `access_key_secret_env` (required for `lara`): names of the environment variables that hold your Lara Translate access key ID and secret.
+- `no_trace` (optional, `lara` only): set it to `true` to ask Lara not to keep the text or use it to improve its models. Defaults to `false`.
 
 ```yaml
 mt:
@@ -440,6 +441,7 @@ mt:
       provider: lara
       access_key_id_env: LARA_ACCESS_KEY_ID
       access_key_secret_env: LARA_ACCESS_KEY_SECRET
+      no_trace: true # optional
 ```
 
 Lara profiles send plain strings only. Hyperlocalise does not pass Lara glossaries, translation memories, styles or instructions. Lara applies every translation memory in your Lara account when a request names none, so keep memories you don't want applied out of the account you use for Hyperlocalise.

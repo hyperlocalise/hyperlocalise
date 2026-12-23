@@ -294,7 +294,7 @@ export function GithubAutoReviewRow({
         </Button>
       </div>
       <Sheet open={configOpen} onOpenChange={setConfigOpen}>
-        <SheetContent className="w-full sm:max-w-xl md:max-w-2xl" scroll="content">
+        <SheetContent size="2xl" scroll="content">
           <SheetHeader>
             <SheetTitle>
               <FormattedMessage {...messages.title} />
