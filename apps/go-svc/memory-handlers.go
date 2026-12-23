@@ -118,6 +118,10 @@ func (api *memoryAPI) listMemories(r *http.Request, actor memoryActor) (any, int
 		args = append(args, source)
 		where += ` and m.source=$` + strconv.Itoa(len(args))
 	}
+	if patterns := nameSearchPatterns(r.URL.Query().Get("search")); len(patterns) > 0 {
+		args = append(args, patterns)
+		where += ` and m.name ilike all($` + strconv.Itoa(len(args)) + `::text[])`
+	}
 	limitPos := len(args) + 1
 	offsetPos := len(args) + 2
 	args = append(args, limit, offset)

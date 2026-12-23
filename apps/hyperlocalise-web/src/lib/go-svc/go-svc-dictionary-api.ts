@@ -35,7 +35,7 @@ export class GoSvcDictionaryApi {
 
   list(
     organizationSlug: string,
-    query: GoSvcPageQuery & { projectId?: string } = {},
+    query: GoSvcPageQuery & { search?: string; projectId?: string } = {},
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<{ dictionaries: DictionaryRecord[]; total: number }>(

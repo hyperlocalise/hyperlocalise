@@ -39,6 +39,8 @@ type jobListQuery struct {
 	kind, jobType, status, relationship string
 	open, triage                        bool
 	limit                               int
+	// One pattern per typed word (name-search.go). Empty without a search.
+	namePatterns []string
 }
 
 type jobQueryIssue struct {
@@ -76,6 +78,9 @@ func parseJobListQuery(values url.Values) (jobListQuery, error) {
 		limit, limitIssues := validateJobListLimit(value)
 		query.limit = limit
 		issues = append(issues, limitIssues...)
+	}
+	if patterns := nameSearchPatterns(values.Get("search")); len(patterns) > 0 {
+		query.namePatterns = patterns
 	}
 	if len(issues) > 0 {
 		return jobListQuery{}, projectFailureDetails(http.StatusBadRequest, "invalid_job_query", "Invalid job query parameters", map[string]any{"issues": issues})
@@ -349,7 +354,33 @@ func (api *projectAPI) liveProjectJobID(r *http.Request) (liveProjectID, string,
 	return project, jobID, true
 }
 
-func jobListConditions(query jobListQuery, args []any, now time.Time) ([]string, []any) {
+// jobNameSearchSQL is the text a search looks in: the name the job lists show (getJobName in the
+// web app's job-row.tsx), its file and its id. The shown name is cut, so long source text is too.
+// The file is looked up only when the job does not carry its name.
+func jobNameSearchSQL(actor projectActor) string {
+	fields := []string{
+		"e.title",
+		"j.input_payload->'metadata'->>'title'",
+		"j.input_payload->'metadata'->>'sourceFilename'",
+		"j.input_payload->'metadata'->>'sourcePath'",
+		`case when coalesce(j.input_payload->'metadata'->>'sourceFilename', j.input_payload->'metadata'->>'sourcePath', '') = '' then (
+                select concat_ws(' ', f.filename, f.metadata->>'sourcePath', max(v.source_path))
+                from stored_files f
+                left join repository_source_file_versions v on v.stored_file_id = f.id
+                where f.organization_id = j.organization_id and f.id = j.input_payload->>'sourceFileId'
+                group by f.id) end`,
+		"j.id",
+	}
+	// Left out for a vendor: redactJobForVendor hides them, and a search would give them away.
+	if !actor.isVendor() {
+		fields = append(fields,
+			"left(j.input_payload->>'sourceText', 200)", "j.input_payload->>'scope'",
+			"r.criteria", "s.direction", "s.connector_kind", "a.operation", "a.asset_type")
+	}
+	return "concat_ws(' ', " + strings.Join(fields, ", ") + ")"
+}
+
+func jobListConditions(actor projectActor, query jobListQuery, args []any, now time.Time) ([]string, []any) {
 	var conditions []string
 	add := func(format string, value any) {
 		args = append(args, value)
@@ -369,6 +400,9 @@ func jobListConditions(query jobListQuery, args []any, now time.Time) ([]string,
 		conditions = append(conditions, "j.status in ('queued', 'running', 'waiting_for_review')")
 	case query.status != "":
 		add("j.status = $%d::job_status", query.status)
+	}
+	if len(query.namePatterns) > 0 {
+		add(jobNameSearchSQL(actor)+" ilike all($%d::text[])", query.namePatterns)
 	}
 	return conditions, args
 }
@@ -509,7 +543,7 @@ func (api *projectAPI) projectJobsListHandler(r *http.Request, actor projectActo
 	}
 	args := []any{actor.organizationID, projectID}
 	conditions := []string{"j.organization_id = $1", "j.project_id = $2", overviewSyncedJobVisibleSQL()}
-	filters, args := jobListConditions(query, args, time.Now())
+	filters, args := jobListConditions(actor, query, args, time.Now())
 	conditions = append(conditions, filters...)
 	switch query.relationship {
 	case "assigned":
@@ -633,7 +667,7 @@ func (api *projectAPI) orgJobsListHandler(r *http.Request, actor projectActor) (
 		conditions = []string{overviewJobsVisibleSQL()}
 	}
 	conditions = append(conditions, overviewSyncedJobVisibleSQL())
-	filters, args := jobListConditions(query, args, time.Now())
+	filters, args := jobListConditions(actor, query, args, time.Now())
 	conditions = append(conditions, filters...)
 	args = append(args, query.limit)
 	jobs, err := api.listJobRecords(r.Context(), conditions, jobListOrderSQL(query.triage), args)

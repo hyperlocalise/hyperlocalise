@@ -196,15 +196,14 @@ const commandMenuHandlers = [
   http.get("*/v1/orgs/:organizationSlug/glossaries", () =>
     HttpResponse.json({ glossaries: [{ id: "glossary_1", name: "Checkout terms" }], total: 1 }),
   ),
-  http.get("*/v1/orgs/:organizationSlug/translation-memories", () =>
-    HttpResponse.json({
-      memories: [
-        { id: "memory_1", name: "Checkout and payments" },
-        { id: "memory_2", name: "Legal" },
-      ],
-      total: 2,
-    }),
-  ),
+  http.get("*/v1/orgs/:organizationSlug/translation-memories", ({ request }) => {
+    const search = new URL(request.url).searchParams.get("search")?.toLowerCase() ?? "";
+    const memories = [
+      { id: "memory_1", name: "Checkout and payments" },
+      { id: "memory_2", name: "Legal" },
+    ].filter(({ name }) => name.toLowerCase().includes(search));
+    return HttpResponse.json({ memories, total: memories.length });
+  }),
   http.get("*/v1/orgs/:organizationSlug/dictionaries", () =>
     HttpResponse.json({ dictionaries: [], total: 0 }),
   ),

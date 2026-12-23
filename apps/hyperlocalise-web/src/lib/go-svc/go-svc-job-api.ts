@@ -16,6 +16,8 @@ import type { GoSvcRequestOptions } from "./go-svc-client.types";
 import { orgPath, type GoSvcRequest } from "./go-svc-request";
 
 export type GoSvcJobListQuery = {
+  /** Every word must be in the job's name, file or id. Jobs that live in a TMS ignore it. */
+  search?: string;
   kind?: string;
   type?: string;
   status?: string;
