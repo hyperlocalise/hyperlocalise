@@ -92,19 +92,21 @@ import {
   getTmsProviderLiveContentEditorAllFiles,
   getTmsProviderLiveCatFile,
   getTmsProviderLiveCatLabels,
-  getTmsProviderLiveCatSegmentComments,
-  getTmsProviderLiveCatSegmentTarget,
   getTmsProviderLiveFileDetail,
   getTmsProviderLiveProject,
   getTmsProviderLiveProjectLocaleReadiness,
   listTmsProviderLiveFileProgress,
   listTmsProviderLiveFilesForProject,
   listTmsProviderLiveHiddenFiles,
-  saveTmsProviderLiveCatTranslation,
-  saveTmsProviderLiveCatComment,
-  setTmsProviderLiveCatStringsHidden,
-  resolveTmsProviderLiveCatComment,
 } from "@/lib/providers/jobs/tms-provider-live";
+import {
+  getTmsProviderLiveCatSegmentComments,
+  getTmsProviderLiveCatSegmentTarget,
+  resolveTmsProviderLiveCatComment,
+  saveTmsProviderLiveCatComment,
+  saveTmsProviderLiveCatTranslation,
+  setTmsProviderLiveCatStringsHidden,
+} from "@/lib/providers/jobs/tms-provider-live-strings";
 import { normalizeProviderLocaleProgress } from "@/lib/projects/locale-progress/provider-locale-progress";
 import { listOrganizationProjects } from "@/lib/projects/organization/organization-project-service";
 import {
@@ -1438,46 +1440,46 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return c.json({ target: segmentTarget }, 200);
         }
 
-        try {
-          const segmentTarget = await getTmsProviderLiveCatSegmentTarget(
-            c.var.auth.organization.localOrganizationId,
-            target.externalProjectId,
-            query.sourcePath,
-            query.targetLocale,
-            params.externalStringId,
-            {
-              actorUserId: c.var.auth.user.localUserId,
-              externalResourceId: query.externalResourceId,
-              resourceType: query.resourceType,
-            },
-          );
-          if (segmentTarget === "not_found") {
-            return notFoundResponse(c, "cat_segment_not_found");
-          }
-
-          if (!query.externalResourceId) {
-            return c.json({ target: segmentTarget }, 200);
-          }
-
-          const overlay = await getExternalContentEditorStringOverlay({
-            organizationId: c.var.auth.organization.localOrganizationId,
-            projectId: params.projectId,
-            sourcePath: query.sourcePath,
+        const loaded = await getTmsProviderLiveCatSegmentTarget(
+          c.var.auth.organization.localOrganizationId,
+          target.externalProjectId,
+          query.sourcePath,
+          query.targetLocale,
+          params.externalStringId,
+          {
+            actorUserId: c.var.auth.user.localUserId,
             externalResourceId: query.externalResourceId,
-            externalStringId: params.externalStringId,
-          });
-
-          return c.json(
-            {
-              target: segmentTarget
-                ? enrichExternalContentEditorTranslationImageFields(segmentTarget, overlay)
-                : segmentTarget,
-            },
-            200,
-          );
-        } catch (error) {
-          return tmsProviderLiveErrorResponse(c, error);
+            resourceType: query.resourceType,
+          },
+        );
+        if (isErr(loaded)) {
+          return tmsProviderLiveErrorResponse(c, loaded.error);
         }
+        const segmentTarget = loaded.value;
+        if (segmentTarget === "not_found") {
+          return notFoundResponse(c, "cat_segment_not_found");
+        }
+
+        if (!query.externalResourceId) {
+          return c.json({ target: segmentTarget }, 200);
+        }
+
+        const overlay = await getExternalContentEditorStringOverlay({
+          organizationId: c.var.auth.organization.localOrganizationId,
+          projectId: params.projectId,
+          sourcePath: query.sourcePath,
+          externalResourceId: query.externalResourceId,
+          externalStringId: params.externalStringId,
+        });
+
+        return c.json(
+          {
+            target: segmentTarget
+              ? enrichExternalContentEditorTranslationImageFields(segmentTarget, overlay)
+              : segmentTarget,
+          },
+          200,
+        );
       },
     )
     .get(
@@ -1510,24 +1512,24 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return c.json({ comments }, 200);
         }
 
-        try {
-          const comments = await getTmsProviderLiveCatSegmentComments(
-            c.var.auth.organization.localOrganizationId,
-            target.externalProjectId,
-            query.sourcePath,
-            query.targetLocale,
-            params.externalStringId,
-            {
-              actorUserId: c.var.auth.user.localUserId,
-              externalResourceId: query.externalResourceId,
-              resourceType: query.resourceType,
-            },
-          );
-
-          return c.json({ comments }, 200);
-        } catch (error) {
-          return tmsProviderLiveErrorResponse(c, error);
+        const loaded = await getTmsProviderLiveCatSegmentComments(
+          c.var.auth.organization.localOrganizationId,
+          target.externalProjectId,
+          query.sourcePath,
+          query.targetLocale,
+          params.externalStringId,
+          {
+            actorUserId: c.var.auth.user.localUserId,
+            externalResourceId: query.externalResourceId,
+            resourceType: query.resourceType,
+          },
+        );
+        if (isErr(loaded)) {
+          return tmsProviderLiveErrorResponse(c, loaded.error);
         }
+        const comments = loaded.value;
+
+        return c.json({ comments }, 200);
       },
     )
     .post(
@@ -1672,58 +1674,58 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return c.json({ translation }, 200);
         }
 
-        try {
-          const translation = await saveTmsProviderLiveCatTranslation(
-            c.var.auth.organization.localOrganizationId,
-            target.externalProjectId,
-            body.sourcePath,
-            {
-              targetLocale: body.targetLocale,
-              externalStringId: body.externalStringId,
-              externalResourceId: body.externalResourceId,
-              text: body.text,
-            },
-            { actorUserId: c.var.auth.user.localUserId },
-          );
-          if (!translation) {
-            return projectNotFoundResponse(c);
-          }
+        const saved = await saveTmsProviderLiveCatTranslation(
+          c.var.auth.organization.localOrganizationId,
+          target.externalProjectId,
+          body.sourcePath,
+          {
+            targetLocale: body.targetLocale,
+            externalStringId: body.externalStringId,
+            externalResourceId: body.externalResourceId,
+            text: body.text,
+          },
+          { actorUserId: c.var.auth.user.localUserId },
+        );
+        if (isErr(saved)) {
+          return tmsProviderLiveErrorResponse(c, saved.error);
+        }
+        const translation = saved.value;
+        if (!translation) {
+          return projectNotFoundResponse(c);
+        }
 
-          serverAnalytics.track(
-            translation.isApproved
-              ? PRODUCT_USAGE_ANALYTICS_EVENTS.contentEditorSegmentApproved
-              : PRODUCT_USAGE_ANALYTICS_EVENTS.contentEditorSegmentDraftSaved,
-            {
-              source: "external_tms",
-              status: translation.isApproved ? "approved" : "draft",
-            },
-          );
+        serverAnalytics.track(
+          translation.isApproved
+            ? PRODUCT_USAGE_ANALYTICS_EVENTS.contentEditorSegmentApproved
+            : PRODUCT_USAGE_ANALYTICS_EVENTS.contentEditorSegmentDraftSaved,
+          {
+            source: "external_tms",
+            status: translation.isApproved ? "approved" : "draft",
+          },
+        );
 
-          await enqueueStringSegmentTranslationUpdatedActivity({
+        await enqueueStringSegmentTranslationUpdatedActivity({
+          ...sessionActivityActor(c.var.auth.user.localUserId),
+          organizationId: c.var.auth.organization.localOrganizationId,
+          projectId: params.projectId,
+          segmentId: body.externalStringId,
+          sourcePath: body.sourcePath,
+          targetLocale: body.targetLocale,
+          nextStatus: translation.isApproved ? "approved" : "translated",
+        });
+
+        if (translation.isApproved) {
+          await enqueueStringSegmentApprovedActivity({
             ...sessionActivityActor(c.var.auth.user.localUserId),
             organizationId: c.var.auth.organization.localOrganizationId,
             projectId: params.projectId,
             segmentId: body.externalStringId,
             sourcePath: body.sourcePath,
             targetLocale: body.targetLocale,
-            nextStatus: translation.isApproved ? "approved" : "translated",
           });
-
-          if (translation.isApproved) {
-            await enqueueStringSegmentApprovedActivity({
-              ...sessionActivityActor(c.var.auth.user.localUserId),
-              organizationId: c.var.auth.organization.localOrganizationId,
-              projectId: params.projectId,
-              segmentId: body.externalStringId,
-              sourcePath: body.sourcePath,
-              targetLocale: body.targetLocale,
-            });
-          }
-
-          return c.json({ translation }, 200);
-        } catch (error) {
-          return tmsProviderLiveErrorResponse(c, error);
         }
+
+        return c.json({ translation }, 200);
       },
     )
     .post(
@@ -1789,43 +1791,43 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return c.json({ comment }, 200);
         }
 
-        try {
-          const comment = await saveTmsProviderLiveCatComment(
-            c.var.auth.organization.localOrganizationId,
-            target.externalProjectId,
-            body.sourcePath,
-            {
-              targetLocale: body.targetLocale,
-              externalStringId: body.externalStringId,
-              externalResourceId: body.externalResourceId,
-              text: body.text,
-              type: body.type,
-              issueType: body.issueType,
-            },
-            { actorUserId: c.var.auth.user.localUserId },
-          );
-          if (!comment) {
-            return projectNotFoundResponse(c);
-          }
-
-          serverAnalytics.track(PRODUCT_USAGE_ANALYTICS_EVENTS.contentEditorCommentCreated, {
-            source: "external_tms",
-            feature: body.type === "issue" ? "issue" : "comment",
-          });
-
-          await enqueueStringSegmentCommentedActivity({
-            ...sessionActivityActor(c.var.auth.user.localUserId),
-            organizationId: c.var.auth.organization.localOrganizationId,
-            projectId: params.projectId,
-            segmentId: body.externalStringId,
-            sourcePath: body.sourcePath,
+        const saved = await saveTmsProviderLiveCatComment(
+          c.var.auth.organization.localOrganizationId,
+          target.externalProjectId,
+          body.sourcePath,
+          {
             targetLocale: body.targetLocale,
-          });
-
-          return c.json({ comment }, 200);
-        } catch (error) {
-          return tmsProviderLiveErrorResponse(c, error);
+            externalStringId: body.externalStringId,
+            externalResourceId: body.externalResourceId,
+            text: body.text,
+            type: body.type,
+            issueType: body.issueType,
+          },
+          { actorUserId: c.var.auth.user.localUserId },
+        );
+        if (isErr(saved)) {
+          return tmsProviderLiveErrorResponse(c, saved.error);
         }
+        const comment = saved.value;
+        if (!comment) {
+          return projectNotFoundResponse(c);
+        }
+
+        serverAnalytics.track(PRODUCT_USAGE_ANALYTICS_EVENTS.contentEditorCommentCreated, {
+          source: "external_tms",
+          feature: body.type === "issue" ? "issue" : "comment",
+        });
+
+        await enqueueStringSegmentCommentedActivity({
+          ...sessionActivityActor(c.var.auth.user.localUserId),
+          organizationId: c.var.auth.organization.localOrganizationId,
+          projectId: params.projectId,
+          segmentId: body.externalStringId,
+          sourcePath: body.sourcePath,
+          targetLocale: body.targetLocale,
+        });
+
+        return c.json({ comment }, 200);
       },
     )
     .patch(
@@ -1838,7 +1840,6 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         }
 
         const params = c.req.valid("param");
-        const body = c.req.valid("json");
         const target = await resolveProjectResourceTarget(c.var.auth, params.projectId);
         if (target.kind === "provider_unavailable") {
           return providerProjectUnavailableResponse(c, target);
@@ -1871,25 +1872,18 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
           return c.json({ comment }, 200);
         }
 
-        try {
-          const comment = await resolveTmsProviderLiveCatComment(
-            c.var.auth.organization.localOrganizationId,
-            target.externalProjectId,
-            body.sourcePath,
-            {
-              externalCommentId: params.commentId,
-              externalResourceId: body.externalResourceId,
-            },
-            { actorUserId: c.var.auth.user.localUserId },
-          );
-          if (!comment) {
-            return projectNotFoundResponse(c);
-          }
-
-          return c.json({ comment }, 200);
-        } catch (error) {
-          return tmsProviderLiveErrorResponse(c, error);
+        const saved = await resolveTmsProviderLiveCatComment(
+          c.var.auth.organization.localOrganizationId,
+          target.externalProjectId,
+          params.commentId,
+          { actorUserId: c.var.auth.user.localUserId },
+        );
+        if (isErr(saved)) {
+          return tmsProviderLiveErrorResponse(c, saved.error);
         }
+        const comment = saved.value;
+
+        return c.json({ comment }, 200);
       },
     )
     .post(
@@ -2257,38 +2251,38 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             );
           }
 
-          try {
-            const result = await setTmsProviderLiveCatStringsHidden(
-              c.var.auth.organization.localOrganizationId,
-              target.externalProjectId,
-              {
-                externalStringIds: body.externalStringIds,
-                isHidden: body.isHidden,
-              },
-              { actorUserId: c.var.auth.user.localUserId },
-            );
-
-            await enqueueStringSegmentHiddenActivity({
-              ...sessionActivityActor(c.var.auth.user.localUserId),
-              isHidden: result.isHidden,
-              itemCount: result.updatedCount,
-              organizationId: c.var.auth.organization.localOrganizationId,
-              projectId: params.projectId,
-              segmentId: body.externalStringIds[0]!,
-              segmentIds: body.externalStringIds,
-              sourcePath: body.sourcePath,
-            });
-
-            return c.json(
-              {
-                updatedCount: result.updatedCount,
-                isHidden: result.isHidden,
-              },
-              200,
-            );
-          } catch (error) {
-            return tmsProviderLiveErrorResponse(c, error);
+          const hidden = await setTmsProviderLiveCatStringsHidden(
+            c.var.auth.organization.localOrganizationId,
+            target.externalProjectId,
+            {
+              externalStringIds: body.externalStringIds,
+              isHidden: body.isHidden,
+            },
+            { actorUserId: c.var.auth.user.localUserId },
+          );
+          if (isErr(hidden)) {
+            return tmsProviderLiveErrorResponse(c, hidden.error);
           }
+          const result = hidden.value;
+
+          await enqueueStringSegmentHiddenActivity({
+            ...sessionActivityActor(c.var.auth.user.localUserId),
+            isHidden: result.isHidden,
+            itemCount: result.updatedCount,
+            organizationId: c.var.auth.organization.localOrganizationId,
+            projectId: params.projectId,
+            segmentId: body.externalStringIds[0]!,
+            segmentIds: body.externalStringIds,
+            sourcePath: body.sourcePath,
+          });
+
+          return c.json(
+            {
+              updatedCount: result.updatedCount,
+              isHidden: result.isHidden,
+            },
+            200,
+          );
         }
 
         const project = await getOwnedProject(c.var.auth, params.projectId);
@@ -3153,7 +3147,7 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
 
           let translation;
           try {
-            translation = await saveTmsProviderLiveCatTranslation(
+            const saved = await saveTmsProviderLiveCatTranslation(
               organizationId,
               target.externalProjectId,
               sourcePath,
@@ -3165,6 +3159,10 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
               },
               { actorUserId: c.var.auth.user.localUserId },
             );
+            if (isErr(saved)) {
+              throw saved.error;
+            }
+            translation = saved.value;
           } catch (error) {
             await cleanupFailedExternalContentEditorImageUpload({
               organizationId,

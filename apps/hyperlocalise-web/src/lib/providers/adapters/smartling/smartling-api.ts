@@ -1744,14 +1744,6 @@ export class SmartlingApiClient {
     );
   }
 
-  async closeIssue(projectId: string, issueUid: string): Promise<SmartlingIssue> {
-    const token = await this.getAccessToken();
-    const issueUrl = `${this.issuesBaseUrl}/projects/${encodeURIComponent(projectId)}/issues/${encodeURIComponent(issueUid)}`;
-    await this.put<unknown>(`${issueUrl}/state`, token, { issueStateCode: "RESOLVED" });
-    // The state change answers with the state only, so read the issue back.
-    return this.get<SmartlingIssue>(issueUrl, token);
-  }
-
   async listWebhookSubscriptions(accountUid: string): Promise<SmartlingWebhookSubscription[]> {
     const token = await this.getAccessToken();
     const subscriptions: SmartlingWebhookSubscription[] = [];

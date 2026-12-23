@@ -27,13 +27,13 @@ import { db, schema } from "@/lib/database/client";
 import { ensureRepositorySourceFile } from "@/lib/file-storage/records";
 import { ensureImageVariantsForSourceFile } from "@/lib/projects/files/image-variant-service";
 import { upsertProjectTranslationKeysFromEntries } from "@/lib/projects/translations/project-translation-service";
+import { err, ok } from "@/lib/primitives/result/results";
 import { TmsProviderLiveError } from "@/lib/providers/jobs/tms-provider-live";
 import { DEFAULT_WORKSPACE_TEAM_NAME } from "@/lib/teams/default-workspace-team";
 
 import { createProjectTestFixture } from "./project.fixture";
 import { createTeamTestFixture } from "@/lib/teams/team.fixture";
 import type { TeamResponse } from "@/lib/teams/team.schema";
-import { ok } from "@/lib/primitives/result/results";
 import type {
   ProjectFileContentEditorConcordanceResponse,
   ProjectFileContentEditorCommentResponse,
@@ -146,16 +146,20 @@ vi.mock("@/lib/providers/jobs/tms-provider-live", async (importOriginal) => {
     getTmsProviderLiveCatFile: (...args: unknown[]) => getTmsProviderLiveCatFileMock(...args),
     getTmsProviderLiveContentEditorAllFiles: (...args: unknown[]) =>
       getTmsProviderLiveContentEditorAllFilesMock(...args),
-    saveTmsProviderLiveCatTranslation: (...args: unknown[]) =>
-      saveTmsProviderLiveCatTranslationMock(...args),
-    setTmsProviderLiveCatStringsHidden: (...args: unknown[]) =>
-      setTmsProviderLiveCatStringsHiddenMock(...args),
-    saveTmsProviderLiveCatComment: (...args: unknown[]) =>
-      saveTmsProviderLiveCatCommentMock(...args),
-    resolveTmsProviderLiveCatComment: (...args: unknown[]) =>
-      resolveTmsProviderLiveCatCommentMock(...args),
   };
 });
+
+vi.mock("@/lib/providers/jobs/tms-provider-live-strings", () => ({
+  getTmsProviderLiveCatSegmentTarget: vi.fn(),
+  getTmsProviderLiveCatSegmentComments: vi.fn(),
+  saveTmsProviderLiveCatTranslation: (...args: unknown[]) =>
+    saveTmsProviderLiveCatTranslationMock(...args),
+  setTmsProviderLiveCatStringsHidden: (...args: unknown[]) =>
+    setTmsProviderLiveCatStringsHiddenMock(...args),
+  saveTmsProviderLiveCatComment: (...args: unknown[]) => saveTmsProviderLiveCatCommentMock(...args),
+  resolveTmsProviderLiveCatComment: (...args: unknown[]) =>
+    resolveTmsProviderLiveCatCommentMock(...args),
+}));
 
 const { resolveApiAuthContextFromSessionMock } = vi.hoisted(() => ({
   resolveApiAuthContextFromSessionMock: vi.fn(
@@ -1255,11 +1259,12 @@ describe("project file CAT routes", () => {
         _externalProjectId: string,
         _sourcePath: string,
         input: { text: string },
-      ) => ({
-        text: input.text,
-        externalTranslationId: "9001",
-        isApproved: false,
-      }),
+      ) =>
+        ok({
+          text: input.text,
+          externalTranslationId: "9001",
+          isApproved: false,
+        }),
     );
 
     const formData = new FormData();
@@ -1354,8 +1359,8 @@ describe("project file CAT routes", () => {
       metadata: { publicMedia: true },
     });
     deleteStoredFileMock.mockResolvedValue(undefined);
-    saveTmsProviderLiveCatTranslationMock.mockRejectedValue(
-      new TmsProviderLiveError("provider_unauthorized", "Token expired"),
+    saveTmsProviderLiveCatTranslationMock.mockResolvedValue(
+      err(new TmsProviderLiveError("provider_unauthorized", "Token expired")),
     );
 
     const formData = new FormData();
@@ -1654,11 +1659,13 @@ describe("project file CAT routes", () => {
       validationStatus: "valid",
       validationMessage: null,
     });
-    saveTmsProviderLiveCatTranslationMock.mockResolvedValue({
-      text: "Bonjour",
-      externalTranslationId: "9001",
-      isApproved: false,
-    });
+    saveTmsProviderLiveCatTranslationMock.mockResolvedValue(
+      ok({
+        text: "Bonjour",
+        externalTranslationId: "9001",
+        isApproved: false,
+      }),
+    );
     const trackSpy = vi.spyOn(serverAnalytics, "track").mockImplementation(() => {});
 
     const response = await client.api.orgs[":organizationSlug"].projects[
@@ -1727,15 +1734,17 @@ describe("project file CAT routes", () => {
 
   it("posts Crowdin CAT comments for users with write-back permission", async () => {
     const translator = projectFixture.createWorkosIdentityWithRole("translator");
-    saveTmsProviderLiveCatCommentMock.mockResolvedValue({
-      externalCommentId: "5001",
-      type: "comment",
-      status: null,
-      text: "Please clarify tone.",
-      createdAt: "2026-06-19T00:00:00.000Z",
-      locale: "fr",
-      author: "Reviewer",
-    });
+    saveTmsProviderLiveCatCommentMock.mockResolvedValue(
+      ok({
+        externalCommentId: "5001",
+        type: "comment",
+        status: null,
+        text: "Please clarify tone.",
+        createdAt: "2026-06-19T00:00:00.000Z",
+        locale: "fr",
+        author: "Reviewer",
+      }),
+    );
     const trackSpy = vi.spyOn(serverAnalytics, "track").mockImplementation(() => {});
 
     const response = await client.api.orgs[":organizationSlug"].projects[
@@ -1789,15 +1798,17 @@ describe("project file CAT routes", () => {
 
   it("posts Crowdin CAT issues with issue type for users with write-back permission", async () => {
     const translator = projectFixture.createWorkosIdentityWithRole("translator");
-    saveTmsProviderLiveCatCommentMock.mockResolvedValue({
-      externalCommentId: "5002",
-      type: "issue",
-      status: "unresolved",
-      text: "Wrong tone.",
-      createdAt: "2026-06-19T00:00:00.000Z",
-      locale: "fr",
-      author: "Reviewer",
-    });
+    saveTmsProviderLiveCatCommentMock.mockResolvedValue(
+      ok({
+        externalCommentId: "5002",
+        type: "issue",
+        status: "unresolved",
+        text: "Wrong tone.",
+        createdAt: "2026-06-19T00:00:00.000Z",
+        locale: "fr",
+        author: "Reviewer",
+      }),
+    );
     const trackSpy = vi.spyOn(serverAnalytics, "track").mockImplementation(() => {});
 
     const response = await client.api.orgs[":organizationSlug"].projects[
@@ -1848,15 +1859,17 @@ describe("project file CAT routes", () => {
 
   it("resolves Crowdin CAT issues for users with write-back permission", async () => {
     const translator = projectFixture.createWorkosIdentityWithRole("translator");
-    resolveTmsProviderLiveCatCommentMock.mockResolvedValue({
-      externalCommentId: "5002",
-      type: "issue",
-      status: "resolved",
-      text: "Wrong tone.",
-      createdAt: "2026-06-19T00:00:00.000Z",
-      locale: "fr",
-      author: "Reviewer",
-    });
+    resolveTmsProviderLiveCatCommentMock.mockResolvedValue(
+      ok({
+        externalCommentId: "5002",
+        type: "issue",
+        status: "resolved",
+        text: "Wrong tone.",
+        createdAt: "2026-06-19T00:00:00.000Z",
+        locale: "fr",
+        author: "Reviewer",
+      }),
+    );
 
     const response = await client.api.orgs[":organizationSlug"].projects[
       ":projectId"
@@ -1879,11 +1892,7 @@ describe("project file CAT routes", () => {
     expect(resolveTmsProviderLiveCatCommentMock).toHaveBeenCalledWith(
       expect.any(String),
       "42",
-      "crowdin/home.json",
-      {
-        externalCommentId: "5002",
-        externalResourceId: "101",
-      },
+      "5002",
       expect.objectContaining({ actorUserId: expect.any(String) }),
     );
   });
@@ -2053,10 +2062,12 @@ describe("project file CAT routes", () => {
       validationStatus: "valid",
       validationMessage: null,
     });
-    setTmsProviderLiveCatStringsHiddenMock.mockResolvedValue({
-      updatedCount: 2,
-      isHidden: true,
-    });
+    setTmsProviderLiveCatStringsHiddenMock.mockResolvedValue(
+      ok({
+        updatedCount: 2,
+        isHidden: true,
+      }),
+    );
 
     const response = await client.api.orgs[":organizationSlug"].projects[
       ":projectId"

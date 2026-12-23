@@ -681,43 +681,6 @@ describe("SmartlingApiClient", () => {
     ).rejects.toThrow("smartling_translation_memory_file_must_be_tmx");
     expect(fetchMock).not.toHaveBeenCalled();
   });
-
-  it("closes an issue by setting its state, and returns the issue", async () => {
-    const issueUrl = "https://api.smartling.test/issues-api/v2/projects/proj-1/issues/issue-1";
-    const calls: Array<{ url: string; method: string; body: unknown }> = [];
-    const fetchMock = vi.fn(async (url, init) => {
-      if (String(url).endsWith("/authenticate")) {
-        return Response.json({
-          response: {
-            code: "SUCCESS",
-            data: { accessToken: "access-token", refreshToken: "refresh-token", expiresIn: 3600 },
-          },
-        });
-      }
-      calls.push({
-        url: String(url),
-        method: init?.method ?? "GET",
-        body: init?.body ? JSON.parse(String(init.body)) : undefined,
-      });
-      return Response.json({
-        response: {
-          code: "SUCCESS",
-          data:
-            init?.method === "PUT"
-              ? { issueStateCode: "RESOLVED" }
-              : { issueUid: "issue-1", issueStateCode: "RESOLVED", issueText: "Typo" },
-        },
-      });
-    }) as unknown as typeof fetch;
-
-    const issue = await createClient(fetchMock).closeIssue("proj-1", "issue-1");
-
-    expect(calls).toEqual([
-      { url: `${issueUrl}/state`, method: "PUT", body: { issueStateCode: "RESOLVED" } },
-      { url: issueUrl, method: "GET", body: undefined },
-    ]);
-    expect(issue).toMatchObject({ issueUid: "issue-1", issueText: "Typo" });
-  });
 });
 
 function smartlingJson(data: unknown) {

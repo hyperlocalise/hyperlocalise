@@ -1,0 +1,78 @@
+package main
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
+	"github.com/stretchr/testify/require"
+)
+
+func TestTMSStringRoutes(t *testing.T) {
+	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-password-that-is-long-enough-for-this")
+	refusal := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if refusal != 0 {
+			w.WriteHeader(refusal)
+			_, _ = w.Write([]byte(`{"error":{"message":"No"}}`))
+			return
+		}
+		switch r.URL.Path {
+		case "/projects/1/languages/fr/translations":
+			_, _ = w.Write([]byte(`{"data":[{"data":{"translationId":10,"text":"Bonjour","createdAt":"2026-12-01T10:00:00+00:00"}}]}`))
+		case "/projects/1/approvals", "/projects/1/comments", "/projects/1/strings":
+			_, _ = w.Write([]byte(`{"data":[]}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+	api := &projectAPI{tms: &tmsImports{
+		tokens: stubTMSMinter{token: &tmsauth.AccessToken{BaseURL: server.URL, HeaderName: "Authorization", HeaderValue: "Bearer x"}},
+		http:   server.Client(),
+	}}
+	mux := http.NewServeMux()
+	api.registerInternal(mux)
+	send := func(token, action, kind, fields string) *httptest.ResponseRecorder {
+		body := `{"organizationId":"org","providerKind":"` + kind + `","credentialId":"cred","externalProjectId":"1",` + fields + `}`
+		req := httptest.NewRequest(http.MethodPost, "/internal/tms/strings/"+action, strings.NewReader(body))
+		req.Header.Set(serverCallTokenHeader, token)
+		rec := httptest.NewRecorder()
+		mux.ServeHTTP(rec, req)
+		return rec
+	}
+	const fields = `"externalStringId":"5","targetLocale":"fr"`
+
+	require.Equal(t, http.StatusUnauthorized, send("wrong", "translation", "crowdin", fields).Code)
+	require.Equal(t, http.StatusNotFound, send(serverCallToken(), "delete", "crowdin", fields).Code)
+	require.Equal(t, http.StatusBadRequest, send(serverCallToken(), "translation", "crowdin", `"externalStringId":"5"`).Code)
+	require.Equal(t, http.StatusBadRequest, send(serverCallToken(), "add-comment", "crowdin", fields).Code)
+	require.Equal(t, http.StatusBadRequest, send(serverCallToken(), "set-hidden", "crowdin", `"isHidden":true`).Code)
+
+	read := send(serverCallToken(), "translation", "crowdin", fields)
+	require.Equal(t, http.StatusOK, read.Code, read.Body.String())
+	require.JSONEq(t, `{"translation":{"text":"Bonjour","externalTranslationId":"10","isApproved":false}}`, read.Body.String())
+	require.JSONEq(t, `{"comments":[]}`, send(serverCallToken(), "comments", "crowdin", fields).Body.String())
+	require.JSONEq(t, `{"updatedCount":2}`, send(serverCallToken(), "set-hidden", "crowdin", `"externalStringIds":["5","6"],"isHidden":true`).Body.String())
+
+	for _, test := range []struct {
+		refusal              int
+		action, kind, fields string
+		status               int
+		code                 string
+	}{
+		{0, "resolve-comment", "crowdin", `"externalCommentId":"x"`, http.StatusBadRequest, "invalid_crowdin_project_or_comment_id"},
+		{0, "translation", "crowdin", fields + `,"sourcePath":"k","externalResourceId":"7","resourceType":"key"`, http.StatusNotImplemented, "provider_cat_unsupported"},
+		{0, "resolve-comment", "lokalise", `"externalCommentId":"1"`, http.StatusNotImplemented, "provider_cat_unsupported"},
+		{http.StatusUnauthorized, "translation", "crowdin", fields, http.StatusUnauthorized, "crowdin_auth_invalid"},
+		{http.StatusForbidden, "comments", "lokalise", fields, http.StatusUnauthorized, "lokalise_auth_invalid"},
+		{http.StatusServiceUnavailable, "comments", "crowdin", fields, http.StatusServiceUnavailable, "tms_provider_unavailable"},
+	} {
+		refusal = test.refusal
+		rec := send(serverCallToken(), test.action, test.kind, test.fields)
+		require.Equal(t, test.status, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), `"`+test.code+`"`)
+	}
+}

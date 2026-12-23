@@ -10,11 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type {
-  ProjectFileContentEditorComment,
-  ProjectFileContentEditorQueueSegment,
-  ProjectFileContentEditorTranslation,
-} from "@/api/routes/project/project.schema";
+import type { ProjectFileContentEditorQueueSegment } from "@/api/routes/project/project.schema";
 import { legacyProviderContentEditorSegmentLimit } from "@/api/routes/project/project.schema";
 import {
   buildCatFilePagination,
@@ -1472,216 +1468,6 @@ export class LokaliseTmsProvider extends TmsProvider {
       segments,
     };
   }
-
-  /** Loads the current target translation for one CAT segment, or `"not_found"`. */
-  async getLiveCatSegmentTarget(input: {
-    secretMaterial: string;
-    baseUrl?: string | null;
-    externalProjectId: string;
-    file: TmsProviderLiveFile;
-    targetLocale: string;
-    externalStringId: string;
-  }) {
-    const scope = resolveLokaliseLiveCatContext({
-      file: input.file,
-      externalProjectId: input.externalProjectId,
-      secretMaterial: input.secretMaterial,
-      baseUrl: input.baseUrl,
-    });
-    const client = new LokaliseApiClient({
-      token: scope.token,
-      baseUrl: scope.baseUrl,
-    });
-
-    let languages: LokaliseLanguage[];
-    try {
-      languages = await client.listProjectLanguages(scope.projectId);
-    } catch (error) {
-      mapLokaliseApiError(error);
-    }
-
-    const targetLocale = resolveLokaliseTargetLocale(input.targetLocale, languages);
-    const keyId = Number(input.externalStringId);
-    if (!Number.isFinite(keyId) || keyId <= 0) {
-      return "not_found";
-    }
-
-    let keys: LokaliseKey[];
-    try {
-      keys = await fetchLokaliseKeysByIds({
-        client,
-        projectId: scope.projectId,
-        keyIds: [keyId],
-      });
-    } catch (error) {
-      if (error instanceof LokaliseApiError && error.status === 404) {
-        return "not_found";
-      }
-      mapLokaliseApiError(error);
-    }
-
-    const key = keys[0];
-    if (!key) {
-      return "not_found";
-    }
-
-    const translation = pickLokaliseKeyTranslation(key, targetLocale.langIso);
-    return mapLokaliseTargetTranslation(translation);
-  }
-
-  /** Lists key comments for one CAT segment. */
-  async getLiveCatSegmentComments(input: {
-    secretMaterial: string;
-    baseUrl?: string | null;
-    externalProjectId: string;
-    file: TmsProviderLiveFile;
-    targetLocale: string;
-    externalStringId: string;
-  }) {
-    const scope = resolveLokaliseLiveCatContext({
-      file: input.file,
-      externalProjectId: input.externalProjectId,
-      secretMaterial: input.secretMaterial,
-      baseUrl: input.baseUrl,
-    });
-    const client = new LokaliseApiClient({
-      token: scope.token,
-      baseUrl: scope.baseUrl,
-    });
-
-    const keyId = Number(input.externalStringId);
-    if (!Number.isFinite(keyId) || keyId <= 0) {
-      return [];
-    }
-
-    try {
-      const comments = await client.listKeyComments(scope.projectId, keyId);
-      return comments.map((comment) => mapLokaliseKeyComment(comment));
-    } catch (error) {
-      if (error instanceof LokaliseApiError && error.status === 404) {
-        return [];
-      }
-      mapLokaliseApiError(error);
-    }
-  }
-
-  /** Saves an approved target translation for one CAT segment via bulk key update. */
-  async saveLiveCatTranslation(input: {
-    secretMaterial: string;
-    baseUrl?: string | null;
-    externalProjectId: string;
-    file: TmsProviderLiveFile;
-    targetLocale: string;
-    externalStringId: string;
-    text: string;
-  }) {
-    const scope = resolveLokaliseLiveCatContext({
-      file: input.file,
-      externalProjectId: input.externalProjectId,
-      secretMaterial: input.secretMaterial,
-      baseUrl: input.baseUrl,
-    });
-    const client = new LokaliseApiClient({
-      token: scope.token,
-      baseUrl: scope.baseUrl,
-    });
-
-    let languages: LokaliseLanguage[];
-    try {
-      languages = await client.listProjectLanguages(scope.projectId);
-    } catch (error) {
-      mapLokaliseApiError(error);
-    }
-
-    const targetLocale = resolveLokaliseTargetLocale(input.targetLocale, languages);
-    const keyId = Number(input.externalStringId);
-    if (!Number.isFinite(keyId) || keyId <= 0) {
-      throw new LokaliseLiveCatError(
-        "invalid_lokalise_key_id",
-        "Lokalise key identifier is invalid.",
-      );
-    }
-
-    try {
-      await client.bulkUpdateKeys(scope.projectId, [
-        {
-          keyId,
-          translations: [
-            {
-              languageIso: targetLocale.langIso,
-              translation: input.text,
-              isUnverified: false,
-              isReviewed: true,
-            },
-          ],
-        },
-      ]);
-    } catch (error) {
-      mapLokaliseApiError(error);
-    }
-
-    const keys = await fetchLokaliseKeysByIds({
-      client,
-      projectId: scope.projectId,
-      keyIds: [keyId],
-    });
-    const savedTranslation = pickLokaliseKeyTranslation(keys[0], targetLocale.langIso);
-
-    return {
-      text: savedTranslation?.translation.trim() || input.text,
-      externalTranslationId: savedTranslation
-        ? String(savedTranslation.translationId)
-        : `${keyId}:${targetLocale.langIso}`,
-      isApproved: lokaliseTranslationIsApproved(savedTranslation),
-    };
-  }
-
-  /** Creates a key comment from the live CAT editor. */
-  async saveLiveCatComment(input: {
-    secretMaterial: string;
-    baseUrl?: string | null;
-    externalProjectId: string;
-    file: TmsProviderLiveFile;
-    targetLocale: string;
-    externalStringId: string;
-    text: string;
-  }) {
-    const scope = resolveLokaliseLiveCatContext({
-      file: input.file,
-      externalProjectId: input.externalProjectId,
-      secretMaterial: input.secretMaterial,
-      baseUrl: input.baseUrl,
-    });
-    const client = new LokaliseApiClient({
-      token: scope.token,
-      baseUrl: scope.baseUrl,
-    });
-
-    const keyId = Number(input.externalStringId);
-    if (!Number.isFinite(keyId) || keyId <= 0) {
-      throw new LokaliseLiveCatError(
-        "invalid_lokalise_key_id",
-        "Lokalise key identifier is invalid.",
-      );
-    }
-
-    let created: Awaited<ReturnType<typeof client.createKeyComments>>;
-    try {
-      created = await client.createKeyComments(scope.projectId, keyId, [{ comment: input.text }]);
-    } catch (error) {
-      mapLokaliseApiError(error);
-    }
-
-    const comment = created[0];
-    if (!comment) {
-      throw new LokaliseLiveCatError(
-        "lokalise_provider_comment_create_failed",
-        "Lokalise did not return the created comment.",
-      );
-    }
-
-    return mapLokaliseKeyComment(comment);
-  }
 }
 
 /** Shared Lokalise TMS provider instance registered in the provider registry. */
@@ -2462,34 +2248,6 @@ function filterKeysByFileTags(keys: LokaliseKey[], tags: string[]) {
   return keys.filter((key) => key.tags.some((tag) => tags.includes(tag)));
 }
 
-function lokaliseTranslationIsApproved(translation: LokaliseTranslation | null | undefined) {
-  if (!translation) {
-    return false;
-  }
-
-  return (
-    mapLokaliseTranslationReadiness({
-      content: translation.translation,
-      isUnverified: translation.isUnverified,
-      isReviewed: translation.isReviewed,
-    }) === "ready"
-  );
-}
-
-function mapLokaliseTargetTranslation(
-  translation: LokaliseTranslation | null | undefined,
-): ProjectFileContentEditorTranslation | null {
-  if (!translation?.translation?.trim()) {
-    return null;
-  }
-
-  return {
-    text: translation.translation,
-    externalTranslationId: String(translation.translationId),
-    isApproved: lokaliseTranslationIsApproved(translation),
-  };
-}
-
 function resolveLokaliseTargetLocale(
   targetLocale: string,
   languages: LokaliseLanguage[],
@@ -2505,23 +2263,6 @@ function resolveLokaliseTargetLocale(
   }
 
   return matched;
-}
-
-function mapLokaliseKeyComment(comment: {
-  commentId: number;
-  comment: string;
-  addedAt: string | null;
-  addedByEmail: string | null;
-}): ProjectFileContentEditorComment {
-  return {
-    externalCommentId: String(comment.commentId),
-    type: "comment",
-    status: null,
-    text: comment.comment,
-    createdAt: comment.addedAt,
-    locale: null,
-    author: comment.addedByEmail,
-  };
 }
 
 async function fetchLokaliseKeysByIds(input: {

@@ -37,6 +37,7 @@ type tmsTranslationFailure struct {
 }
 
 func (api *projectAPI) registerInternal(mux *http.ServeMux) {
+	api.registerInternalTMSStrings(mux)
 	mux.HandleFunc("POST /internal/tms/translations", func(w http.ResponseWriter, r *http.Request) {
 		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
 			writeUnauthorized(w, "service authentication unavailable")
@@ -79,10 +80,7 @@ func (api *projectAPI) saveTMSTranslations(r *http.Request) (any, error) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), tmsTranslationsTimeout)
 	defer cancel()
-	conn := tmsConnection{CredentialID: payload.CredentialID, ProviderKind: payload.ProviderKind, DisplayName: payload.ProviderKind}
-	if strings.EqualFold(payload.ProviderKind, "smartling") {
-		conn.DisplayName = "Smartling"
-	}
+	conn := tmsConnection{CredentialID: payload.CredentialID, ProviderKind: payload.ProviderKind, DisplayName: tmsProviderName(payload.ProviderKind)}
 	credentials, err := api.tms.credentials(ctx, api.pool, conn, payload.OrganizationID, "")
 	if err != nil {
 		return nil, asProjectFailure(err)

@@ -59,3 +59,10 @@ What each TMS can do with a job:
 - go-svc must be deployed before the web app that calls the new routes.
 - Still in the web app: the TMS connection status, agent runs on TMS jobs, and the
   content editor for connected projects with its job file detail. They move next.
+
+## Content editor strings
+
+The editor's Hono routes stay: they check access, segment locks and overlays, and
+record activity. They call `POST /internal/tms/strings/{action}` with the
+service token, and go-svc does the provider work for one string: its translation,
+comments, issues and hidden state. Moving the string list is the next step.

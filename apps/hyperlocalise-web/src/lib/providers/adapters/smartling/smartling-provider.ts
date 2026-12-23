@@ -11,10 +11,8 @@
  * Version 2.0 or later.
  */
 import type {
-  ProjectFileContentEditorComment,
   ProjectFileContentEditorQueueFile,
   ProjectFileContentEditorQueueSegment,
-  ProjectFileContentEditorTranslation,
 } from "@/api/routes/project/project.schema";
 import { legacyProviderContentEditorSegmentLimit } from "@/api/routes/project/project.schema";
 import {
@@ -45,7 +43,6 @@ import {
   type TmsProviderSourceFileUploadScope,
 } from "@/lib/providers/contracts/tms-provider";
 import type { ExternalTmsFileKeyFetcher } from "@/lib/providers/jobs/tms-provider-types";
-import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import type { SaveTmsTranslationsRequest } from "@/lib/go-svc/go-svc-tms-api";
 import type { TmsProviderLiveFile } from "@/lib/providers/jobs/tms-provider-live";
@@ -77,7 +74,6 @@ import {
   type SmartlingGlossaryEntry,
   type SmartlingIssue,
   type SmartlingIssueTemplate,
-  type SmartlingLocaleTranslation,
   type SmartlingSourceString,
   type SmartlingTranslationMemoryEntry,
 } from "./smartling-api";
@@ -1261,218 +1257,6 @@ export class SmartlingTmsProvider extends TmsProvider {
     };
   }
 
-  /** Loads the current target translation for one CAT segment, or `"not_found"`. */
-  async getLiveCatSegmentTarget(input: {
-    secretMaterial: string;
-    authBaseUrl?: string | null;
-    externalProjectId: string;
-    file: TmsProviderLiveFile;
-    targetLocale: string;
-    externalStringId: string;
-  }) {
-    const scope = resolveSmartlingLiveCatContext({
-      secretMaterial: input.secretMaterial,
-      externalProjectId: input.externalProjectId,
-      authBaseUrl: input.authBaseUrl,
-    });
-    const resourceScope = resolveSmartlingResourceScope(input.file);
-    const hashcode = input.externalStringId.trim();
-    if (!hashcode) {
-      return "not_found";
-    }
-
-    let translations: SmartlingLocaleTranslation[];
-    try {
-      translations = await scope.client.listLocaleTranslations(
-        scope.projectId,
-        input.targetLocale,
-        resourceScope.fileUri ? { fileUri: resourceScope.fileUri } : undefined,
-      );
-    } catch (error) {
-      if (error instanceof SmartlingApiError && error.status === 404) {
-        return "not_found";
-      }
-      mapSmartlingLiveCatApiError(error);
-    }
-
-    const target = translations.find((translation) => translation.hashcode === hashcode) ?? null;
-    if (!target) {
-      return null;
-    }
-
-    return mapSmartlingTargetTranslation(target);
-  }
-
-  /** Lists Smartling issues for one CAT segment in the target locale. */
-  async getLiveCatSegmentComments(input: {
-    secretMaterial: string;
-    authBaseUrl?: string | null;
-    externalProjectId: string;
-    file: TmsProviderLiveFile;
-    targetLocale: string;
-    externalStringId: string;
-  }) {
-    const scope = resolveSmartlingLiveCatContext({
-      secretMaterial: input.secretMaterial,
-      externalProjectId: input.externalProjectId,
-      authBaseUrl: input.authBaseUrl,
-    });
-    const hashcode = input.externalStringId.trim();
-    if (!hashcode) {
-      return [];
-    }
-
-    let issues: SmartlingIssue[];
-    try {
-      issues = await scope.client.listIssues(scope.projectId, {
-        stringFilter: {
-          hashcodes: [hashcode],
-          localeIds: [input.targetLocale],
-        },
-      });
-    } catch (error) {
-      if (error instanceof SmartlingApiError && error.status === 404) {
-        return [];
-      }
-      mapSmartlingLiveCatApiError(error);
-    }
-
-    return issues.map(mapSmartlingIssueToComment);
-  }
-
-  /** Saves a target translation for one content editor segment through go-svc. */
-  async saveLiveCatTranslation(input: {
-    organizationId: string;
-    credentialId: string;
-    externalProjectId: string;
-    file: TmsProviderLiveFile;
-    targetLocale: string;
-    externalStringId: string;
-    text: string;
-  }) {
-    const hashcode = input.externalStringId.trim();
-    const { fileUri } = resolveSmartlingResourceScope(input.file);
-    if (!hashcode || !fileUri) {
-      throw new SmartlingLiveCatError(
-        "invalid_smartling_string_id",
-        "Smartling string identifier is invalid.",
-      );
-    }
-    if (!input.text.trim()) {
-      throw new SmartlingLiveCatError(
-        "smartling_translation_empty",
-        "Smartling can't save an empty translation.",
-      );
-    }
-
-    let result;
-    try {
-      result = await saveSmartlingTranslations({
-        organizationId: input.organizationId,
-        credentialId: input.credentialId,
-        externalProjectId: input.externalProjectId,
-        externalFileId: fileUri,
-        targetLocale: input.targetLocale,
-        translations: [{ externalStringId: hashcode, text: input.text }],
-      });
-    } catch (error) {
-      if (
-        error instanceof GoSvcClientError &&
-        error.status !== null &&
-        error.code !== "internal_error"
-      ) {
-        throw new SmartlingLiveCatError("smartling_translation_not_saved", error.message);
-      }
-      throw error;
-    }
-    const failure = result.failures[0];
-    if (failure) {
-      throw new SmartlingLiveCatError("smartling_translation_not_saved", failure.message);
-    }
-
-    return {
-      text: input.text,
-      externalTranslationId: hashcode,
-      isApproved: false,
-    };
-  }
-
-  /** Creates a Smartling issue from the live CAT editor. */
-  async saveLiveCatComment(input: {
-    secretMaterial: string;
-    authBaseUrl?: string | null;
-    externalProjectId: string;
-    file: TmsProviderLiveFile;
-    targetLocale: string;
-    externalStringId: string;
-    text: string;
-    type?: "comment" | "issue";
-    issueType?: string;
-  }) {
-    const scope = resolveSmartlingLiveCatContext({
-      secretMaterial: input.secretMaterial,
-      externalProjectId: input.externalProjectId,
-      authBaseUrl: input.authBaseUrl,
-    });
-    const hashcode = input.externalStringId.trim();
-    if (!hashcode) {
-      throw new SmartlingLiveCatError(
-        "invalid_smartling_string_id",
-        "Smartling string identifier is invalid.",
-      );
-    }
-
-    const commentType = input.type ?? "comment";
-
-    let created: SmartlingIssue;
-    try {
-      created = await scope.client.createIssue(scope.projectId, {
-        string: {
-          hashcode,
-          localeId: input.targetLocale,
-        },
-        issueTypeCode:
-          commentType === "issue" ? input.issueType?.trim().toUpperCase() || "REVIEW" : "REVIEW",
-        issueText: input.text,
-        issueSeverityLevelCode: mapProviderSeverityToSmartling("warning"),
-      });
-    } catch (error) {
-      mapSmartlingLiveCatApiError(error);
-    }
-
-    return mapSmartlingIssueToComment(created);
-  }
-
-  /** Closes a Smartling issue from the live CAT editor. */
-  async resolveLiveCatComment(input: {
-    secretMaterial: string;
-    authBaseUrl?: string | null;
-    externalProjectId: string;
-    externalCommentId: string;
-  }) {
-    const scope = resolveSmartlingLiveCatContext({
-      secretMaterial: input.secretMaterial,
-      externalProjectId: input.externalProjectId,
-      authBaseUrl: input.authBaseUrl,
-    });
-    const issueUid = input.externalCommentId.trim();
-    if (!issueUid) {
-      throw new SmartlingLiveCatError(
-        "invalid_smartling_comment_id",
-        "Smartling issue identifier is invalid.",
-      );
-    }
-
-    let closed: SmartlingIssue;
-    try {
-      closed = await scope.client.closeIssue(scope.projectId, issueUid);
-    } catch (error) {
-      mapSmartlingLiveCatApiError(error);
-    }
-
-    return mapSmartlingIssueToComment(closed);
-  }
-
   /**
    * Loads screenshot visual context bindings for a Smartling source string hashcode.
    *
@@ -2038,44 +1822,6 @@ function segmentMatchesSearch(segment: SmartlingQueueSegmentDraft, search: strin
     segment.sourceText.toLowerCase().includes(query) ||
     (segment.context?.toLowerCase().includes(query) ?? false)
   );
-}
-
-function translationIsApproved(translation: SmartlingLocaleTranslation) {
-  if (!translation.translation?.trim()) {
-    return false;
-  }
-  if (translation.authorized === true || translation.published === true) {
-    return true;
-  }
-  const publishStatus = translation.publishStatus?.toLowerCase() ?? "";
-  return ["published", "authorized", "approved", "completed", "complete"].includes(publishStatus);
-}
-
-function mapSmartlingTargetTranslation(
-  translation: SmartlingLocaleTranslation | null | undefined,
-): ProjectFileContentEditorTranslation | null {
-  if (!translation?.translation?.trim()) {
-    return null;
-  }
-
-  return {
-    text: translation.translation,
-    externalTranslationId: translation.hashcode ?? null,
-    isApproved: translationIsApproved(translation),
-  };
-}
-
-function mapSmartlingIssueToComment(issue: SmartlingIssue): ProjectFileContentEditorComment {
-  const state = issue.issueStateCode?.trim().toUpperCase() ?? "";
-  return {
-    externalCommentId: issue.issueUid,
-    type: "issue",
-    status: state === "RESOLVED" || state === "CLOSED" ? "resolved" : "unresolved",
-    text: issue.issueText ?? "",
-    createdAt: null,
-    locale: issue.string?.localeId ?? null,
-    author: null,
-  };
 }
 
 async function loadOpenIssueHashcodes(input: {
