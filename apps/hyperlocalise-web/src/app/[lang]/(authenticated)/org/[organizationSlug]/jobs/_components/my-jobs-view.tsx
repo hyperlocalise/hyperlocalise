@@ -905,7 +905,7 @@ export function MyJobsView({
           setLocalTab(next);
           onTabChange?.(next);
         }}
-        className="gap-4"
+        spacing="2u"
       >
         <TabsList variant="line" aria-label={intl.formatMessage(messages.tabsAriaLabel)}>
           <TabsTrigger value="assigned">

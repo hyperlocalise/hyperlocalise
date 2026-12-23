@@ -194,13 +194,10 @@ function GitHubChrome() {
 export function AgentChannelPreview() {
   const intl = useIntl();
   return (
-    <Tabs defaultValue="slack" className="gap-5">
-      <TabsList
-        aria-label={intl.formatMessage(m.agentChannelSwitchAria)}
-        className="h-auto min-h-11"
-      >
+    <Tabs defaultValue="slack" spacing="2.5u">
+      <TabsList aria-label={intl.formatMessage(m.agentChannelSwitchAria)}>
         {CHANNELS.map((channel) => (
-          <TabsTrigger key={channel} value={channel} className="min-h-10 gap-2 px-4">
+          <TabsTrigger key={channel} value={channel}>
             <Image
               src={CHANNEL_META[channel].src}
               alt=""

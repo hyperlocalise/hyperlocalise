@@ -811,17 +811,16 @@ export function IntegrationsPageContent({
       ) : null}
 
       <Tabs
-        className="min-w-0"
         value={categoryFilter}
         onValueChange={(value) => setCategoryFilter(value as IntegrationCategoryFilter)}
       >
         <div className="min-w-0 max-w-full overflow-x-auto">
-          <TabsList className="w-max">
-            <TabsTrigger className="flex-none" value="all">
+          <TabsList>
+            <TabsTrigger value="all">
               <FormattedMessage {...integrationsPageContentMessages.categoryFilterAll} />
             </TabsTrigger>
             {visibleCategoryIds.map((categoryId) => (
-              <TabsTrigger key={categoryId} className="flex-none" value={categoryId}>
+              <TabsTrigger key={categoryId} value={categoryId}>
                 <FormattedMessage {...INTEGRATION_CATEGORY_MESSAGES[categoryId]} />
               </TabsTrigger>
             ))}

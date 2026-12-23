@@ -459,7 +459,8 @@ export function VisualWorkflowConfigPanel({
     <Tabs
       value={shownTab}
       onValueChange={(value) => setTab(value as StepSettingsTab)}
-      className="h-full min-h-0 gap-0"
+      spacing="0"
+      height="fill"
     >
       {/* Back and Delete step are icons, so the tabs fit beside them in the panel's one header row. */}
       <Box
@@ -491,15 +492,14 @@ export function VisualWorkflowConfigPanel({
         {onChangeContract ? (
           <TabsList
             aria-label={intl.formatMessage(messages.stepSettingsTabs)}
-            className="min-w-0 flex-1 group-data-horizontal/tabs:h-8"
+            width="fill"
+            size="small"
           >
             {STEP_SETTINGS_TABS.filter((entry) => entry.value !== "test" || hasTestTab).map(
               (entry) => (
                 // A tab is as wide as its name and gives way only when the row runs out of room.
-                <TabsTrigger key={entry.value} value={entry.value} className="min-w-0 flex-auto">
-                  <Text tagName="span" lineClamp={1} size="inherit">
-                    <FormattedMessage {...entry.message} />
-                  </Text>
+                <TabsTrigger key={entry.value} value={entry.value} truncate>
+                  <FormattedMessage {...entry.message} />
                 </TabsTrigger>
               ),
             )}
@@ -552,7 +552,7 @@ export function VisualWorkflowConfigPanel({
       {onChangeContract ? (
         <>
           {hasTestTab && onChangeTestData ? (
-            <TabsContent value="test" className="min-h-0 overflow-y-auto p-4">
+            <TabsContent value="test" padding="2u" overflow="auto">
               <WorkflowTestDataPanel
                 node={node}
                 value={testData}
@@ -566,7 +566,7 @@ export function VisualWorkflowConfigPanel({
               />
             </TabsContent>
           ) : null}
-          <TabsContent value="outputs" className="min-h-0 overflow-y-auto p-4">
+          <TabsContent value="outputs" padding="2u" overflow="auto">
             <WorkflowDataPanel
               section="outputs"
               node={node}
@@ -577,10 +577,7 @@ export function VisualWorkflowConfigPanel({
           </TabsContent>
         </>
       ) : null}
-      <TabsContent
-        value="configuration"
-        className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4"
-      >
+      <TabsContent value="configuration" spacing="2u" padding="2u" overflow="auto">
         {/* Without the tabs nothing else names this part. */}
         {onChangeContract ? null : (
           <Title tagName="h2" size="xxsmall" weight="medium">
@@ -4867,9 +4864,9 @@ function PickAssigneeFields({
             if (choice) onChangeConfig({ ...config, strategy: choice.value });
           }}
         >
-          <TabsList aria-labelledby="vw-pick-assignee-strategy-label" className="w-full">
+          <TabsList aria-labelledby="vw-pick-assignee-strategy-label" width="fill">
             {STRATEGY_CHOICES.map((choice) => (
-              <TabsTrigger key={choice.value} value={choice.value} className="flex-1">
+              <TabsTrigger key={choice.value} value={choice.value}>
                 <FormattedMessage {...choice.label} />
               </TabsTrigger>
             ))}

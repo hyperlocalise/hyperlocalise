@@ -218,6 +218,7 @@ export function DistributionDetail({
       </Row>
 
       <Tabs
+        spacing="3u"
         value={view === "mapping" ? "delivery" : view}
         onValueChange={(value) =>
           onNavigate({
@@ -263,7 +264,7 @@ export function DistributionDetail({
             <FormattedMessage {...historyMessages.viewActivity} />
           </Link>
         </Row>
-        <TabsContent value="history" className="pt-4">
+        <TabsContent value="history">
           <DistributionHistory
             scope={scope}
             distributionId={distribution.id}
@@ -272,7 +273,7 @@ export function DistributionDetail({
             onOpenRelease={(id) => onNavigate({ view: "history", releaseId: id })}
           />
         </TabsContent>
-        <TabsContent value="delivery" className="pt-4">
+        <TabsContent value="delivery">
           {view === "mapping" ? (
             <LanguageMapping
               scope={scope}
@@ -293,10 +294,10 @@ export function DistributionDetail({
             />
           )}
         </TabsContent>
-        <TabsContent value="integration" className="pt-4">
+        <TabsContent value="integration">
           <DistributionIntegration scope={scope} distribution={distribution} onReview={onReview} />
         </TabsContent>
-        <TabsContent value="overview" className="flex flex-col gap-6 pt-4">
+        <TabsContent value="overview" spacing="3u">
           {isRevoked ? (
             <Alert announce="static" intent="neutral">
               <AlertTitle>

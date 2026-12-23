@@ -33,6 +33,7 @@ import { Badge } from "./badge";
 import { Checkbox } from "./checkbox";
 import { Input } from "./input";
 import { InputGroupInput, InputGroupTextarea } from "./input-group";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
 import { Textarea } from "./textarea";
 import {
   DropdownMenu,
@@ -161,6 +162,31 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of tabs", () => {
+    render(
+      // @ts-expect-error Tabs take no className.
+      <Tabs defaultValue="one" className="mt-9" data-testid="tabs">
+        {/* @ts-expect-error The list takes no className. */}
+        <TabsList className="mt-9">
+          {/* @ts-expect-error A tab takes no className. */}
+          <TabsTrigger value="one" className="mt-9">
+            One
+          </TabsTrigger>
+        </TabsList>
+        {/* @ts-expect-error A panel takes no style. */}
+        <TabsContent value="one" className="mt-9" style={{ color: "red" }}>
+          Panel
+        </TabsContent>
+      </Tabs>,
+    );
+
+    expect(screen.getByTestId("tabs")).not.toHaveClass("mt-9");
+    expect(screen.getByRole("tablist")).not.toHaveClass("mt-9");
+    expect(screen.getByRole("tab")).not.toHaveClass("mt-9");
+    expect(screen.getByRole("tabpanel")).not.toHaveClass("mt-9");
+    expect(screen.getByRole("tabpanel")).not.toHaveAttribute("style");
   });
 
   it("ignores styling passed to a textarea", () => {

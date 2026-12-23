@@ -170,7 +170,6 @@ export function VisualWorkflowChrome({
             onTabChange?.(value);
           }
         }}
-        className="items-center"
       >
         <TabsList>
           <TabsTrigger value="editor">

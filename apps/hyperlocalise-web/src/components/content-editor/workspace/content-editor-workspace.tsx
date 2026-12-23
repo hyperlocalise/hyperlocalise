@@ -195,26 +195,29 @@ export const ContentEditorWorkspaceView = observer(function ContentEditorWorkspa
           <Tabs
             value={activePanel}
             onValueChange={(value) => views.showCompactPanel(value as ContentEditorCompactPanel)}
-            className="min-h-0 flex-1 gap-0 overflow-hidden"
+            spacing="1.5u"
+            height="fill"
           >
-            <TabsList className="mx-4 mt-3 grid h-10 w-auto grid-cols-3">
-              <TabsTrigger value="edit">
-                <FormattedMessage {...contentEditorWorkspaceMessages.tabEdit} />
-              </TabsTrigger>
-              <TabsTrigger value="queue">
-                <FormattedMessage {...contentEditorWorkspaceMessages.tabQueue} />
-              </TabsTrigger>
-              <TabsTrigger value="ai">
-                <FormattedMessage {...contentEditorWorkspaceMessages.tabAi} />
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="edit" className="mt-3 min-h-0 flex-1 overflow-hidden">
+            <Box paddingX="2u" paddingTop="1.5u">
+              <TabsList width="fill">
+                <TabsTrigger value="edit">
+                  <FormattedMessage {...contentEditorWorkspaceMessages.tabEdit} />
+                </TabsTrigger>
+                <TabsTrigger value="queue">
+                  <FormattedMessage {...contentEditorWorkspaceMessages.tabQueue} />
+                </TabsTrigger>
+                <TabsTrigger value="ai">
+                  <FormattedMessage {...contentEditorWorkspaceMessages.tabAi} />
+                </TabsTrigger>
+              </TabsList>
+            </Box>
+            <TabsContent value="edit" overflow="hidden">
               {editorPane}
             </TabsContent>
-            <TabsContent value="queue" className="mt-3 min-h-0 flex-1 overflow-hidden">
+            <TabsContent value="queue" overflow="hidden">
               {queuePane}
             </TabsContent>
-            <TabsContent value="ai" className="mt-3 min-h-0 flex-1 overflow-hidden">
+            <TabsContent value="ai" overflow="hidden">
               {activePanel === "ai" ? detailsPane : null}
             </TabsContent>
           </Tabs>

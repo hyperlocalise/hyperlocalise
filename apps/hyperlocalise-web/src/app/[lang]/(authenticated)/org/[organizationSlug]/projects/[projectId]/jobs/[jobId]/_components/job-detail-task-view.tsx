@@ -174,36 +174,36 @@ export function JobDetailTaskView({
     <Tabs
       value={activeTab}
       onValueChange={(value) => setActiveTab(value as JobDetailTaskTab)}
-      className="gap-4"
+      spacing="2u"
     >
-      <TabsList variant="line" className="w-full justify-start">
-        <TabsTrigger value="overview" className="flex-none px-3 after:bg-primary">
+      <TabsList variant="line">
+        <TabsTrigger value="overview">
           <FormattedMessage {...messages.overviewTab} />
         </TabsTrigger>
         {hasFilesTab ? (
-          <TabsTrigger value="files" className="flex-none px-3 after:bg-primary">
+          <TabsTrigger value="files">
             <FormattedMessage {...messages.filesTab} />
           </TabsTrigger>
         ) : null}
         {hasCommentsTab ? (
-          <TabsTrigger value="comments" className="flex-none px-3 after:bg-primary">
+          <TabsTrigger value="comments">
             <FormattedMessage {...messages.commentsTab} />
           </TabsTrigger>
         ) : null}
         {hasReportTab ? (
-          <TabsTrigger value="report" className="flex-none px-3 after:bg-primary">
+          <TabsTrigger value="report">
             <FormattedMessage {...messages.reportTab} />
           </TabsTrigger>
         ) : null}
       </TabsList>
 
-      <TabsContent value="overview" className="space-y-4">
+      <TabsContent value="overview" spacing="2u">
         {descriptionSection}
         {renderExtraMain?.()}
       </TabsContent>
 
       {hasFilesTab ? (
-        <TabsContent value="files" className="space-y-4">
+        <TabsContent value="files" spacing="2u">
           {isLoading ? (
             <Rows spacing="1.5u">
               <Skeleton height={10} width="full" />
@@ -216,13 +216,13 @@ export function JobDetailTaskView({
       ) : null}
 
       {hasCommentsTab ? (
-        <TabsContent value="comments" className="space-y-4">
+        <TabsContent value="comments" spacing="2u">
           {commentsSection}
         </TabsContent>
       ) : null}
 
       {hasReportTab ? (
-        <TabsContent value="report" className="space-y-4">
+        <TabsContent value="report" spacing="2u">
           {activeTab === "report" && !isLoading ? renderReportSection?.() : null}
         </TabsContent>
       ) : null}

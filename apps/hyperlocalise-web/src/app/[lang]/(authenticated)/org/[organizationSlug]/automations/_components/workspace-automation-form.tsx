@@ -5011,6 +5011,7 @@ export function WorkspaceAutomationEditor({
       <AutomationAssistantSummary organizationSlug={organizationSlug} />
 
       <Tabs
+        spacing="3u"
         value={activeTab}
         onValueChange={(value) => setActiveTab(value as WorkspaceAutomationEditorTab)}
       >
@@ -5018,7 +5019,7 @@ export function WorkspaceAutomationEditor({
         {hasHistory ? (
           // The rule runs the editor's width, and the active tab's underline sits on it.
           <Box border="bottom">
-            <TabsList variant="line" className="-ms-[3px]">
+            <TabsList variant="line">
               <TabsTrigger value="settings">
                 <FormattedMessage {...workspaceAutomationFormMessages.settingsTab} />
               </TabsTrigger>
@@ -5029,10 +5030,7 @@ export function WorkspaceAutomationEditor({
           </Box>
         ) : null}
 
-        <TabsContent
-          value="settings"
-          className={cn("flex flex-col gap-6", hasHistory ? "mt-4" : undefined)}
-        >
+        <TabsContent value="settings" spacing="3u">
           <TriggerSettings
             automationId={automationId}
             contentfulConnected={contentfulConnected}
@@ -5131,7 +5129,7 @@ export function WorkspaceAutomationEditor({
         </TabsContent>
 
         {hasHistory ? (
-          <TabsContent value="history" className="mt-4 flex flex-col gap-3">
+          <TabsContent value="history" spacing="1.5u">
             {onRefreshRunHistory ? (
               <Row spacing="0" alignX="end" width="auto">
                 <Button

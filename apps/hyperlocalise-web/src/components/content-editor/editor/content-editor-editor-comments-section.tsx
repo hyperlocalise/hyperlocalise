@@ -626,11 +626,11 @@ export const ContentEditorEditorCommentsSection = observer(
         {supportsIssueComments ? (
           <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
             <Tabs value={commentInputType} onValueChange={handleCommentInputTypeChange}>
-              <TabsList className="h-8">
-                <TabsTrigger value="comment" className="px-3 text-xs">
+              <TabsList size="small">
+                <TabsTrigger value="comment">
                   <FormattedMessage {...contentEditorEditorPanelMessages.commentTypeComment} />
                 </TabsTrigger>
-                <TabsTrigger value="issue" className="px-3 text-xs">
+                <TabsTrigger value="issue">
                   <FormattedMessage {...contentEditorEditorPanelMessages.commentTypeIssue} />
                 </TabsTrigger>
               </TabsList>
