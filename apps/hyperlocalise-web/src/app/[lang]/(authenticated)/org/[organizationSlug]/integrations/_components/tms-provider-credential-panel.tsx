@@ -37,6 +37,8 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -132,9 +134,9 @@ function CrowdinOAuthSetupFields({
 
       <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
         <div>
-          <p className="text-sm font-medium text-foreground">
+          <Text size="small" weight="medium" tone="content">
             <FormattedMessage {...tmsProviderCredentialPanelMessages.requiredOAuthScopesTitle} />
-          </p>
+          </Text>
           <p className="mt-1 text-sm leading-6 text-muted-foreground">
             <FormattedMessage
               {...(providerKind === "crowdin"
@@ -183,7 +185,7 @@ function CrowdinOAuthSetupFields({
           {intl.formatMessage(tmsProviderCredentialPanelMessages.oauthClientSecretLabel)}
         </FieldLabel>
         <div className="relative">
-          <KeyIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <KeyIcon className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             id={oauthClientSecretFieldId}
             type={showSecret ? "text" : "password"}
@@ -202,7 +204,7 @@ function CrowdinOAuthSetupFields({
             variant="quiet"
             size="icon-xs"
             onClick={onToggleShowSecret}
-            className="absolute inset-y-0 right-2 my-auto"
+            className="absolute inset-y-0 end-2 my-auto"
             aria-label={intl.formatMessage(
               showSecret
                 ? tmsProviderCredentialPanelMessages.hideSecretAriaLabel
@@ -328,12 +330,12 @@ export function TmsProviderCredentialPanel({
     >
       {isOAuthProvider && isOAuthConnected ? (
         <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-4 text-sm">
-          <p className="font-medium text-foreground">
+          <Text weight="medium" tone="content" size="inherit">
             <FormattedMessage
               {...tmsProviderCredentialPanelMessages.oauthConnectedTitle}
               values={{ providerName }}
             />
-          </p>
+          </Text>
           <p className="leading-6 text-muted-foreground">
             <FormattedMessage
               {...tmsProviderCredentialPanelMessages.oauthConnectedDescription}
@@ -341,23 +343,23 @@ export function TmsProviderCredentialPanel({
             />
           </p>
           {credential.oauthExpiresAt ? (
-            <p className="text-xs text-muted-foreground">
+            <Text size="xsmall" tone="subtle">
               {intl.formatMessage(tmsProviderCredentialPanelMessages.accessTokenExpires, {
                 expiresAt: formatTimestamp(credential.oauthExpiresAt, intl),
               })}
-            </p>
+            </Text>
           ) : null}
         </div>
       ) : null}
 
       {isPatConnected ? (
         <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-4 text-sm">
-          <p className="font-medium text-foreground">
+          <Text weight="medium" tone="content" size="inherit">
             <FormattedMessage
               {...tmsProviderCredentialPanelMessages.patConnectedTitle}
               values={{ providerName }}
             />
-          </p>
+          </Text>
           <p className="leading-6 text-muted-foreground">
             <FormattedMessage {...tmsProviderCredentialPanelMessages.patConnectedDescription} />
           </p>
@@ -511,7 +513,7 @@ export function TmsProviderCredentialPanel({
             {intl.formatMessage(tmsProviderCredentialPanelMessages.apiTokenSecretLabel)}
           </FieldLabel>
           <div className="relative">
-            <KeyIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <KeyIcon className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               id={secretFieldId}
               type={showSecret ? "text" : "password"}
@@ -527,7 +529,7 @@ export function TmsProviderCredentialPanel({
               variant="quiet"
               size="icon-xs"
               onClick={onToggleShowSecret}
-              className="absolute inset-y-0 right-2 my-auto"
+              className="absolute inset-y-0 end-2 my-auto"
               aria-label={intl.formatMessage(
                 showSecret
                   ? tmsProviderCredentialPanelMessages.hideSecretAriaLabel
@@ -579,7 +581,7 @@ export function TmsProviderCredentialPanel({
         </Collapsible>
       ) : null}
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <Row spacing="1u" alignY="center" alignX="spaceBetween" collapseBelow="small">
         {credential && userIsAdmin ? (
           <Button type="button" variant="outline" onClick={onDisconnect} disabled={isDisconnecting}>
             <TrashIcon />
@@ -618,7 +620,7 @@ export function TmsProviderCredentialPanel({
                     })
               : intl.formatMessage(tmsProviderCredentialPanelMessages.saveProviderGeneric)}
         </Button>
-      </div>
+      </Row>
     </form>
   );
 }

@@ -106,6 +106,10 @@ import {
   collectWorkflowSecrets,
 } from "@/lib/visual-workflows/runtime/snapshots";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { useCopy } from "@/components/ui/use-copy";
 import {
   Popover,
@@ -1352,14 +1356,19 @@ export function VisualWorkflowEditor({
 
   const editor = (
     <AutomationShortcutRevealProvider>
-      <div
+      <Box
         ref={rootRef}
-        className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background"
+        display="flex"
+        minHeight="0"
+        flexSize="grow"
+        flexDirection="column"
+        overflow="hidden"
+        background="canvas"
         data-undo-root="visual-workflow"
       >
-        <div role="status" className="sr-only">
+        <VisuallyHidden tagName="div" role="status">
           {undoAnnouncement ? <span key={undoAnnouncement.id}>{undoAnnouncement.text}</span> : null}
-        </div>
+        </VisuallyHidden>
         <VisualWorkflowChrome
           name={name}
           onNameChange={setName}
@@ -1485,12 +1494,12 @@ export function VisualWorkflowEditor({
                           </PopoverDescription>
                         </PopoverHeader>
                         <div className="mt-3 grid gap-2">
-                          <p className="text-sm">
+                          <Text size="small">
                             {intl.formatMessage(messages.testSettingsRealCount, {
                               count: realNodeIds.size,
                             })}
-                          </p>
-                          <div className="flex flex-wrap gap-2">
+                          </Text>
+                          <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                             <Button
                               type="button"
                               variant="outline"
@@ -1512,10 +1521,10 @@ export function VisualWorkflowEditor({
                             >
                               {intl.formatMessage(messages.testSettingsRunEverythingForReal)}
                             </Button>
-                          </div>
-                          <p className="text-xs text-muted-foreground">
+                          </Row>
+                          <Text size="xsmall" tone="subtle">
                             {intl.formatMessage(messages.testSettingsAllRealNote)}
-                          </p>
+                          </Text>
                         </div>
                       </PopoverContent>
                     </Popover>
@@ -1612,7 +1621,7 @@ export function VisualWorkflowEditor({
           surface="visual_workflow"
           assistant={Boolean(assistantEnabled && organizationSlug && visualWorkflowId)}
         />
-      </div>
+      </Box>
     </AutomationShortcutRevealProvider>
   );
 

@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
+import { Row } from "@/components/ui/layout/row";
 
 import { IssueLocalePicker } from "../../../_components/issue-detail/issue-locale-picker";
 import { tmEntryLocaleFieldMessages as messages } from "./tm-entry-locale-field.messages";
@@ -68,7 +69,7 @@ export function TmEntryLocaleField({
       />
       {showCustomInput ? (
         <Field className="gap-2">
-          <div className="flex gap-2">
+          <Row spacing="1u" width="auto">
             <Input
               id={customId}
               value={customLocale}
@@ -99,7 +100,7 @@ export function TmEntryLocaleField({
             >
               <FormattedMessage {...messages.applyCustomLocale} />
             </Button>
-          </div>
+          </Row>
           <FieldError errors={customError ? [{ message: customError }] : undefined} />
         </Field>
       ) : (

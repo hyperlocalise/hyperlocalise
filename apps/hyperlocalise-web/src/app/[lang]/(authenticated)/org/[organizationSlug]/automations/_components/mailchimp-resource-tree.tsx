@@ -249,9 +249,9 @@ export function MailchimpResourceTree({
   return (
     <div className="space-y-2">
       <ScrollArea className="max-h-72 rounded-lg border bg-canvas">
-        <div className="py-1">
+        <Box paddingY="0.5u">
           {GROUPS.map((group) => (
-            <div key={group.kind} className="ps-4">
+            <Box key={group.kind} paddingStart="2u">
               <MailchimpTreeGroup
                 group={group}
                 items={library[group.itemsKey]}
@@ -263,9 +263,9 @@ export function MailchimpResourceTree({
                 disabled={disabled}
                 onToggle={(id) => onToggle(group.kind, id)}
               />
-            </div>
+            </Box>
           ))}
-        </div>
+        </Box>
       </ScrollArea>
       {library.warnings.length > 0 ? (
         <ul className="space-y-1 text-xs text-muted-foreground">

@@ -746,7 +746,7 @@ export function MembersPageView({
                             avatarUrl={member.avatarUrl}
                             identity={member.workosUserId}
                           />
-                          <div className="flex min-w-0 flex-col gap-1">
+                          <Rows spacing="0.5u" minWidth="0">
                             <Text lineClamp={1} size="small" weight="medium" tone="content">
                               {member.displayName}
                               {member.isCurrentUser ? (
@@ -759,7 +759,7 @@ export function MembersPageView({
                             <Text lineClamp={1} size="small" tone="subtle">
                               {member.email}
                             </Text>
-                          </div>
+                          </Rows>
                         </Row>
                       </TableRowHeader>
 

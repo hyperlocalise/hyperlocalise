@@ -656,7 +656,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                     </DialogDescription>
                   </DialogHeader>
                   <ScrollArea className="max-h-[min(60dvh,24rem)]">
-                    <div className="grid gap-2 pe-1">
+                    <Box display="grid" spacing="1u" paddingEnd="0.5u">
                       {availableTermLocales.map((locale) => (
                         <Button
                           key={locale}
@@ -677,7 +677,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                           </Text>
                         </Button>
                       ))}
-                    </div>
+                    </Box>
                   </ScrollArea>
                 </DialogContent>
               </Dialog>

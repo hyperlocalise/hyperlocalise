@@ -237,7 +237,7 @@ export function CreateDistributionDialog({
           </DialogHeader>
 
           <ScrollArea overscroll="contain" className="-mx-6 min-h-0 flex-1">
-            <div className="flex flex-col gap-4 px-6">
+            <Box display="flex" flexDirection="column" spacing="2u" paddingX="3u">
               {step === "content" ? (
                 <>
                   <div className="grid gap-4 sm:grid-cols-3">
@@ -537,7 +537,7 @@ export function CreateDistributionDialog({
                   ) : null}
                 </>
               )}
-            </div>
+            </Box>
           </ScrollArea>
 
           <DialogFooter>

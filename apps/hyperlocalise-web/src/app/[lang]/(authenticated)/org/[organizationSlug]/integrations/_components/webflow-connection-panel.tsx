@@ -344,7 +344,7 @@ export function WebflowConnectionPanel({
               <FormattedMessage {...webflowConnectionPanelMessages.collectionsLabel} />
             </FieldLegend>
             <ScrollArea overscroll="contain" className="max-h-48 rounded-md border">
-              <div className="flex flex-col gap-2 p-3">
+              <Box display="flex" flexDirection="column" spacing="1u" padding="1.5u">
                 {collections.map((collection) => {
                   const checked = collectionIds.includes(collection.id);
                   return (
@@ -369,7 +369,7 @@ export function WebflowConnectionPanel({
                     </label>
                   );
                 })}
-              </div>
+              </Box>
             </ScrollArea>
           </FieldSet>
         ) : null}

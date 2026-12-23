@@ -254,7 +254,7 @@ export function ProjectFileImportSettingsDialog({
           </Text>
         ) : (
           <ScrollArea overscroll="contain" className="max-h-[60vh]">
-            <div className="flex flex-col gap-3 pe-1">
+            <Box display="flex" flexDirection="column" spacing="1.5u" paddingEnd="0.5u">
               {kind === "html" ? (
                 <>
                   <Label htmlFor={excludedId}>
@@ -518,7 +518,7 @@ export function ProjectFileImportSettingsDialog({
                   </Text>
                 </>
               ) : null}
-            </div>
+            </Box>
           </ScrollArea>
         )}
 

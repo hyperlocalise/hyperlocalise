@@ -433,11 +433,11 @@ export function WorkspaceAutomationIntercomSettings({
                 />
               }
             >
-              <span className="truncate text-start">
+              <Text tagName="span" lineClamp={1} alignment="start" size="inherit">
                 {selectedCollectionNames.length > 0
                   ? selectedCollectionNames.join(", ")
                   : "All collections"}
-              </span>
+              </Text>
             </PopoverTrigger>
             <PopoverContent align="start" width="anchor" padding="0">
               <Command>

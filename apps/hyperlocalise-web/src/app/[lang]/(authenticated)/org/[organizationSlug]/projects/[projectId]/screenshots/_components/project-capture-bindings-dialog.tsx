@@ -99,7 +99,7 @@ export function ProjectCaptureBindingsDialog(props: ProjectCaptureBindingsDialog
           </div>
         ) : null}
         <ScrollArea overscroll="contain" className="-mx-1 max-h-[60vh]">
-          <div className="px-1">
+          <Box paddingX="0.5u">
             {isError ? (
               <Text size="small" tone="critical">
                 <FormattedMessage {...messages.bindingsLoadFailed} />
@@ -120,7 +120,7 @@ export function ProjectCaptureBindingsDialog(props: ProjectCaptureBindingsDialog
                 ))}
               </List>
             )}
-          </div>
+          </Box>
         </ScrollArea>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
