@@ -661,8 +661,12 @@ describe("what a file job tells Reports and its page", () => {
         payload: expect.objectContaining({ heldCount: 2 }),
       }),
     ]);
-    // French had its one translation when the job started, so only German's count is news.
+    // French had its one translation when the job started, but the string left for people is news.
     expect(events("locale_progress")).toEqual([
+      expect.objectContaining({
+        locale: "fr-FR",
+        payload: { translatedCount: 1, totalCount: 2, heldCount: 1 },
+      }),
       expect.objectContaining({
         locale: "de-DE",
         payload: { translatedCount: 0, totalCount: 2, heldCount: 2 },

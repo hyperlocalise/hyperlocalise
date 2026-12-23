@@ -1861,6 +1861,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     // Why a string's latest attempt gave no translation to keep.
     const failureCausesByLocale: Record<string, Record<string, FailureCause>> = {};
     const lastReportedProgressByLocale: Record<string, number> = {};
+    const lastReportedHeldByLocale: Record<string, number> = {};
     const hasTranslation = (locale: string, key: string) =>
       key in (confirmedByLocale[locale] ?? {}) || key in (prefilledByLocale[locale] ?? {});
     const countTranslated = (locale: string) =>
@@ -2551,15 +2552,22 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         const progressEvents: JobEventInput[] = [];
         for (const locale of locales) {
           const translatedCount = countTranslated(locale);
-          if (lastReportedProgressByLocale[locale] === translatedCount) continue;
+          const heldCount = localeHeldCount(locale);
+          if (
+            lastReportedProgressByLocale[locale] === translatedCount &&
+            (lastReportedHeldByLocale[locale] ?? 0) === heldCount
+          ) {
+            continue;
+          }
           lastReportedProgressByLocale[locale] = translatedCount;
+          lastReportedHeldByLocale[locale] = heldCount;
           progressEvents.push({
             type: "locale_progress",
             locale,
             payload: {
               translatedCount,
               totalCount: sourceEntryCount,
-              ...heldCountPayload(localeHeldCount(locale)),
+              ...heldCountPayload(heldCount),
             },
           });
         }
