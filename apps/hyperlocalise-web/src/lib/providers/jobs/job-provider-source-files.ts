@@ -12,6 +12,7 @@
  */
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 
+import { isErr } from "@/lib/primitives/result/results";
 import { db, schema } from "@/lib/database/client";
 
 import { resolveEncodedProviderJobId } from "@/lib/providers/jobs/tms-provider-resource-id";
@@ -163,13 +164,16 @@ export async function resolveProviderSourceFilesForJob(input: {
   if (encodedJobId) {
     try {
       const { listTmsProviderLiveJobFiles } =
-        await import("@/lib/providers/jobs/tms-provider-live");
+        await import("@/lib/providers/jobs/tms-provider-live-job-files");
       const liveFiles = await listTmsProviderLiveJobFiles(input.organizationId, encodedJobId, {
         actorUserId: input.actorUserId,
       });
 
-      if (liveFiles !== null) {
-        return mapLiveProviderFilesToProviderSourceFiles(liveFiles);
+      if (isErr(liveFiles)) {
+        throw liveFiles.error;
+      }
+      if (liveFiles.value !== null) {
+        return mapLiveProviderFilesToProviderSourceFiles(liveFiles.value);
       }
     } catch (err) {
       // Fall back to synced resolution below.

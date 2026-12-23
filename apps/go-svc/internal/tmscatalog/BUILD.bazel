@@ -32,6 +32,7 @@ go_library(
         "smartling.go",
         "smartling_jobs.go",
         "smartling_projects.go",
+        "source-files.go",
     ],
     importpath = "github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog",
     visibility = ["//apps/go-svc:__subpackages__"],
@@ -52,6 +53,7 @@ go_test(
         "projects_test.go",
         "provider-jobs_test.go",
         "smartling-translations_test.go",
+        "source-files_test.go",
     ],
     embed = [":tmscatalog"],
 )

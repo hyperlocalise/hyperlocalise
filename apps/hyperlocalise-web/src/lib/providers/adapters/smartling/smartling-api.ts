@@ -520,12 +520,6 @@ export interface SmartlingLocaleTranslation {
   publishStatus?: string | null;
 }
 
-export interface SmartlingJobProgress {
-  totalWordCount?: number;
-  completedWordCount?: number;
-  percentComplete?: number;
-}
-
 export interface SmartlingSourceUploadResult {
   fileUri: string;
   fileType: string;
@@ -974,15 +968,6 @@ export class SmartlingApiClient {
     return { strings, hasMore, totalCount };
   }
 
-  async downloadSourceFile(projectId: string, fileUri: string): Promise<Uint8Array> {
-    const token = await this.getAccessToken();
-    const params = new URLSearchParams({ fileUri });
-    return this.downloadBinary(
-      `${this.filesBaseUrl}/projects/${encodeURIComponent(projectId)}/file?${params.toString()}`,
-      token,
-    );
-  }
-
   async listJobs(projectId: string): Promise<SmartlingJobSummary[]> {
     const jobs: SmartlingJobSummary[] = [];
 
@@ -1160,36 +1145,6 @@ export class SmartlingApiClient {
     });
 
     return translations;
-  }
-
-  async getJobProgress(
-    projectId: string,
-    translationJobUid: string,
-    targetLocaleId?: string,
-  ): Promise<SmartlingJobProgress> {
-    const token = await this.getAccessToken();
-    const params = new URLSearchParams();
-    if (targetLocaleId) {
-      params.set("targetLocaleId", targetLocaleId);
-    }
-    const query = params.toString();
-    const url = `${this.jobsBaseUrl}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(translationJobUid)}/progress${query ? `?${query}` : ""}`;
-    const data = await this.get<{
-      progress?: SmartlingJobProgress;
-      totalWordCount?: number;
-      completedWordCount?: number;
-      percentComplete?: number;
-    }>(url, token);
-
-    if (data.progress) {
-      return data.progress;
-    }
-
-    return {
-      totalWordCount: data.totalWordCount,
-      completedWordCount: data.completedWordCount,
-      percentComplete: data.percentComplete,
-    };
   }
 
   async listAccountGlossaries(accountUid: string): Promise<SmartlingGlossarySummary[]> {
@@ -1977,30 +1932,6 @@ export class SmartlingApiClient {
     });
 
     await parseSmartlingResponse<Record<string, never>>(response, url);
-  }
-
-  private async downloadBinary(url: string, token: string): Promise<Uint8Array> {
-    const response = await this.fetchFn(url, {
-      method: "GET",
-      redirect: "error",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!response.ok) {
-      let body: unknown = null;
-      try {
-        body = await response.json();
-      } catch {
-        body = await response.text().catch(() => null);
-      }
-      const classified = classifySmartlingHttpError(response.status, body);
-      throw new SmartlingApiError(classified.message, response.status, classified.errorCode, body);
-    }
-
-    const buffer = await response.arrayBuffer();
-    return new Uint8Array(buffer);
   }
 }
 

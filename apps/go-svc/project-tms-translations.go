@@ -38,6 +38,7 @@ type tmsTranslationFailure struct {
 
 func (api *projectAPI) registerInternal(mux *http.ServeMux) {
 	api.registerInternalTMSStrings(mux)
+	api.registerInternalTMSJobs(mux)
 	mux.HandleFunc("POST /internal/tms/translations", func(w http.ResponseWriter, r *http.Request) {
 		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
 			writeUnauthorized(w, "service authentication unavailable")

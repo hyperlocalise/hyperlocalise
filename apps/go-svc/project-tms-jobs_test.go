@@ -147,6 +147,35 @@ func TestLiveCrowdinJobs(t *testing.T) {
 	require.Equal(t, http.StatusOK, files.Code, files.Body.String())
 	require.Contains(t, files.Body.String(), `"home.json"`)
 
+	t.Setenv("WORKOS_COOKIE_PASSWORD", "test-password-that-is-long-enough-for-this")
+	internal := http.NewServeMux()
+	api.registerInternal(internal)
+	send := func(token, action, jobID string) *httptest.ResponseRecorder {
+		body := `{"organizationId":"` + scope.OrganizationID + `","jobId":"` + jobID + `"}`
+		req := httptest.NewRequest(http.MethodPost, "/internal/tms/jobs/"+action, strings.NewReader(body))
+		req.Header.Set(serverCallTokenHeader, token)
+		rec := httptest.NewRecorder()
+		internal.ServeHTTP(rec, req)
+		return rec
+	}
+	require.JSONEq(t, detail.Body.String(), send(serverCallToken(), "detail", "ext:crowdin:7:10").Body.String())
+	require.Contains(t, send(serverCallToken(), "files", "ext:crowdin:7:10").Body.String(), `"home.json"`)
+	for _, test := range []struct {
+		token, action, jobID string
+		status               int
+		code                 string
+	}{
+		{"wrong", "detail", "ext:crowdin:7:10", http.StatusUnauthorized, ""},
+		{serverCallToken(), "delete", "ext:crowdin:7:10", http.StatusNotFound, "not_found"},
+		{serverCallToken(), "detail", "job_1", http.StatusBadRequest, "invalid_encoded_job_id"},
+		{serverCallToken(), "files", "ext:crowdin:7:99", http.StatusNotFound, "job_not_found"},
+		{serverCallToken(), "detail", "ext:phrase:7:10", http.StatusConflict, "provider_project_unavailable"},
+	} {
+		rec := send(test.token, test.action, test.jobID)
+		require.Equal(t, test.status, rec.Code, rec.Body.String())
+		require.Contains(t, rec.Body.String(), test.code)
+	}
+
 	created := projectMutationRequest(api, scope, http.MethodPost, scope.OrgPath("/projects/ext:crowdin:7/jobs"), map[string]any{
 		"title": "Homepage", "targetLocales": []string{"fr"}, "fileIds": []string{"1"},
 	})

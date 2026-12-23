@@ -89,13 +89,13 @@ import { projectBranchService } from "@/lib/projects/branches/project-branch-ser
 import { listProjectKeyTags } from "@/lib/projects/jobs/key-job";
 
 import {
-  getTmsProviderLiveFileDetail,
   getTmsProviderLiveProject,
   getTmsProviderLiveProjectLocaleReadiness,
   listTmsProviderLiveFileProgress,
   listTmsProviderLiveFilesForProject,
   listTmsProviderLiveHiddenFiles,
 } from "@/lib/providers/jobs/tms-provider-live";
+import { getTmsProviderLiveFileDetail } from "@/lib/providers/jobs/tms-provider-live-job-files";
 import {
   getTmsProviderLiveCatSegmentComments,
   getTmsProviderLiveCatSegmentTarget,
@@ -3696,24 +3696,23 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         }
 
         if (target.kind === "provider") {
-          try {
-            const file = await getTmsProviderLiveFileDetail(
-              c.var.auth.organization.localOrganizationId,
-              target.externalProjectId,
-              query.sourcePath,
-              {
-                actorUserId: c.var.auth.user.localUserId,
-                externalResourceId: query.externalResourceId,
-              },
-            );
-            if (!file) {
-              return projectNotFoundResponse(c);
-            }
-
-            return c.json({ file }, 200);
-          } catch (error) {
-            return tmsProviderLiveErrorResponse(c, error);
+          const file = await getTmsProviderLiveFileDetail(
+            c.var.auth.organization.localOrganizationId,
+            target.externalProjectId,
+            query.sourcePath,
+            {
+              actorUserId: c.var.auth.user.localUserId,
+              externalResourceId: query.externalResourceId,
+            },
+          );
+          if (isErr(file)) {
+            return tmsProviderLiveErrorResponse(c, file.error);
           }
+          if (!file.value) {
+            return projectNotFoundResponse(c);
+          }
+
+          return c.json({ file: file.value }, 200);
         }
 
         const project = await getOwnedProject(c.var.auth, params.projectId);

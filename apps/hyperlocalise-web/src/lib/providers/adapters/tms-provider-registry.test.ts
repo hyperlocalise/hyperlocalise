@@ -64,7 +64,6 @@ describe("tmsProviders", () => {
     for (const provider of Object.values(tmsProviders)) {
       expect(typeof provider.fetchProjects).toBe("function");
       expect(typeof provider.fetchFileKeys).toBe("function");
-      expect(typeof provider.fetchJobTasks).toBe("function");
       expect(typeof provider.pullTaskContent).toBe("function");
       expect(typeof provider.uploadSourceFile).toBe("function");
       expect(typeof provider.pushTranslations).toBe("function");

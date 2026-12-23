@@ -74,7 +74,6 @@ import {
   type PhraseTmsConversation,
   type PhraseTmsConversationUser,
   type PhraseTmsJobPart,
-  type PhraseTmsResourceReference,
   type PhraseTmsSearchSegmentResult,
 } from "./phrase-tms-api";
 
@@ -112,15 +111,6 @@ const MAX_PHRASE_SCREENSHOTS_TO_SCAN = 50;
 const MAX_PHRASE_SCREENSHOTS_PER_SEGMENT = 8;
 const PHRASE_MARKER_FETCH_CONCURRENCY = 5;
 const PHRASE_REVIEW_KEY_COMMENT_CHUNK_SIZE = 10;
-
-const PHRASE_TMS_PROOFREAD_STEP_TOKENS = new Set(["proofread", "proofreading"]);
-
-const PHRASE_TMS_REVIEW_STEP_TOKENS = new Set(["review", "editing", "revision", "lqa"]);
-
-type JobResourceBundle = {
-  translationMemories: PhraseTmsResourceReference[];
-  termBases: PhraseTmsResourceReference[];
-};
 
 type KeysByName = Map<string, { id: string; tags: string[] }>;
 
@@ -537,90 +527,6 @@ export class PhraseTmsProvider extends TmsProvider {
     }
 
     return results;
-  }
-
-  /**
-   * Lists Phrase TMS job parts as Hyperlocalise jobs.
-   *
-   * Optionally enriches each job with workflow-scoped translation memories and term bases.
-   */
-  async fetchJobTasks(scope: TmsProviderProjectScope) {
-    const tmsProjectUid = resolvePhraseTmsProjectUid(scope.project, scope.externalProjectId);
-
-    if (!tmsProjectUid) {
-      throw new Error("invalid_phrase_project_id");
-    }
-
-    const client = this.createTmsClient(scope);
-    const enrichResources = scope.enrichResources ?? true;
-
-    let jobParts: PhraseTmsJobPart[];
-    try {
-      jobParts = await client.listAllJobParts(tmsProjectUid);
-    } catch (error) {
-      throw mapPhraseTmsFetcherError(error);
-    }
-
-    const projectTermBases = enrichResources
-      ? await this.loadProjectTermBases(client, tmsProjectUid)
-      : [];
-    const resourceCache = new Map<string, JobResourceBundle>();
-
-    return Promise.all(
-      jobParts.map(async (jobPart) => {
-        const resources = enrichResources
-          ? await this.loadJobResources({
-              client,
-              projectUid: tmsProjectUid,
-              jobPart,
-              projectTermBases,
-              cache: resourceCache,
-            })
-          : { translationMemories: [], termBases: [] };
-
-        const targetLocale = jobPart.targetLang;
-        const externalJobId = buildPhraseExternalJobId(jobPart.innerId, targetLocale);
-        const assignedUsers = [
-          jobPart.owner?.userName?.trim(),
-          jobPart.owner?.email?.trim(),
-        ].filter((value): value is string => Boolean(value));
-
-        const createdAt = jobPart.dateCreated?.trim() || null;
-
-        return {
-          externalJobId,
-          externalTaskId: jobPart.uid,
-          externalStatus: jobPart.status,
-          title: this.buildPhraseJobTitle(jobPart),
-          dueDate: jobPart.dateDue ? new Date(jobPart.dateDue) : null,
-          targetLocales: targetLocale ? [targetLocale] : [],
-          assignedUsers,
-          createdAt,
-          updatedAt: createdAt,
-          externalUrl: this.buildPhraseTmsJobUrl(
-            client.resolvedBaseUrl,
-            tmsProjectUid,
-            jobPart.uid,
-          ),
-          providerPayload: {
-            workflowStep: jobPart.workflowStep?.name ?? null,
-            workflowStepDetails: jobPart.workflowStep,
-            ...(enrichResources
-              ? {
-                  translationMemories: resources.translationMemories,
-                  termBases: resources.termBases,
-                }
-              : {}),
-            innerId: jobPart.innerId,
-            filename: jobPart.filename,
-            importStatus: jobPart.importStatus,
-            dateCreated: jobPart.dateCreated,
-            tmsProjectUid,
-          },
-          kind: this.mapPhraseTmsJobKind(jobPart.workflowStep?.name),
-        };
-      }),
-    );
   }
 
   /**
@@ -1498,84 +1404,6 @@ export class PhraseTmsProvider extends TmsProvider {
     });
 
     return translationsByKeyId;
-  }
-
-  private async loadProjectTermBases(client: PhraseTmsApiClient, projectUid: string) {
-    try {
-      return await client.getProjectTermBases(projectUid);
-    } catch {
-      return [];
-    }
-  }
-
-  private async loadJobResources(input: {
-    client: PhraseTmsApiClient;
-    projectUid: string;
-    jobPart: PhraseTmsJobPart;
-    projectTermBases: PhraseTmsResourceReference[];
-    cache: Map<string, JobResourceBundle>;
-  }) {
-    const cacheKey = [
-      input.projectUid,
-      input.jobPart.targetLang,
-      input.jobPart.workflowStep?.id ?? "default",
-    ].join(":");
-
-    const cached = input.cache.get(cacheKey);
-    if (cached) {
-      return cached;
-    }
-
-    const [translationMemories, jobTermBases] = await Promise.all([
-      input.client
-        .getProjectTranslationMemories({
-          projectUid: input.projectUid,
-          targetLang: input.jobPart.targetLang || null,
-          workflowStepUid: input.jobPart.workflowStep?.id ?? null,
-        })
-        .catch(() => [] as PhraseTmsResourceReference[]),
-      Promise.resolve(input.projectTermBases),
-    ]);
-
-    const bundle = {
-      translationMemories,
-      termBases: jobTermBases,
-    };
-    input.cache.set(cacheKey, bundle);
-    return bundle;
-  }
-
-  private buildPhraseJobTitle(jobPart: PhraseTmsJobPart) {
-    const filename = jobPart.filename.trim() || "Untitled job";
-    if (!jobPart.targetLang.trim()) {
-      return filename;
-    }
-
-    return `${filename} (${jobPart.targetLang})`;
-  }
-
-  private buildPhraseTmsJobUrl(baseUrl: string, projectUid: string, jobUid: string) {
-    return `${baseUrl}/project2/translate/${encodeURIComponent(projectUid)}/job/${encodeURIComponent(jobUid)}`;
-  }
-
-  private mapPhraseTmsJobKind(
-    workflowStepName: string | null | undefined,
-  ): "translation" | "review" | "proofread" {
-    const tokens = (workflowStepName ?? "")
-      .toLowerCase()
-      .trim()
-      .split(/[^a-z0-9]+/)
-      .filter((token) => token.length > 0);
-
-    if (tokens.some((token) => PHRASE_TMS_PROOFREAD_STEP_TOKENS.has(token))) {
-      return "proofread";
-    }
-
-    if (tokens.some((token) => PHRASE_TMS_REVIEW_STEP_TOKENS.has(token))) {
-      return "review";
-    }
-
-    return "translation";
   }
 
   private resolvePhraseSourceLocale(

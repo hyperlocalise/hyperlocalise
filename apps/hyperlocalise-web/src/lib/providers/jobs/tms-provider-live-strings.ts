@@ -26,6 +26,7 @@ import {
 import type { ContentEditorCatLabel } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import type { ProjectFileContentEditorPaginationInput } from "@/lib/projects/content-editor/project-file-content-editor-pagination";
 import { getActiveOrganizationExternalTmsProviderCredentialRow } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
+import type { TmsProviderLiveFile } from "@/lib/providers/jobs/tms-provider-live";
 import { TmsProviderLiveError } from "@/lib/providers/jobs/tms-provider-live-error";
 
 /**
@@ -140,6 +141,52 @@ export async function getTmsProviderLiveContentEditorAllFiles(
     filename: CAT_ALL_FILES_FILENAME,
     canEditTranslations: options.canEditTranslations,
   }));
+}
+
+/** A file's text, or its strings when the TMS doesn't let us download it. */
+export type TmsProviderLiveSourceFileContent = {
+  byteSize: number | null;
+  /** Null when the file is too large to show. */
+  text: string | null;
+  strings?: Array<{
+    externalStringId: string;
+    key: string;
+    sourceText: string;
+    context: string | null;
+    type: string | null;
+  }>;
+  truncated?: boolean;
+};
+
+/** Null when the TMS has no such file. `content` is null when the TMS doesn't give it. */
+export async function readTmsProviderLiveSourceFile(
+  organizationId: string,
+  externalProjectId: string,
+  sourcePath: string,
+  options: ActorOptions & StringFile & { includeContent: boolean },
+): TmsStringResult<{
+  file: Pick<TmsProviderLiveFile, "sourcePath" | "filename" | "uploadedAt" | "provider">;
+  content: TmsProviderLiveSourceFileContent | null;
+} | null> {
+  const result = await runTmsStringAction<{
+    file: Pick<TmsProviderLiveFile, "sourcePath" | "filename" | "uploadedAt" | "provider">;
+    content: TmsProviderLiveSourceFileContent | null;
+  }>(
+    organizationId,
+    "file",
+    {
+      externalProjectId,
+      sourcePath,
+      externalResourceId: options.externalResourceId ?? undefined,
+      resourceType: options.resourceType,
+      includeContent: options.includeContent,
+    },
+    options,
+  );
+  if (isErr(result) && result.error.code === TMS_FILE_NOT_FOUND_CODE) {
+    return ok(null);
+  }
+  return result;
 }
 
 /** The labels strings can be filtered by; only Crowdin has them. */

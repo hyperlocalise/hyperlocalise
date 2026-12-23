@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"os"
 	"strings"
@@ -12,7 +13,8 @@ import (
 )
 
 // The routes behind the content editor of a connected TMS project: listing
-// strings, and reading and changing one string's translation and comments. The web app checks access, locks and activity, then calls
+// strings, reading and changing one string's translation and comments, and
+// reading a file. The web app checks access, locks and activity, then calls
 // these; the provider work is here.
 
 const (
@@ -38,6 +40,8 @@ type tmsStringPayload struct {
 	IssueType         string `json:"issueType"`
 	ExternalCommentID string `json:"externalCommentId"`
 	IsHidden          bool   `json:"isHidden"`
+	// IncludeContent asks "file" for what the file holds.
+	IncludeContent bool `json:"includeContent"`
 	// SourcePaths narrow list-project to some files.
 	SourcePaths []string                   `json:"sourcePaths"`
 	List        tmscatalog.StringListQuery `json:"list"`
@@ -124,6 +128,28 @@ func newTMSStringList(p tmsStringPayload, file *tmscatalog.File, page tmscatalog
 	return list
 }
 
+// tmsSourceFile is a file with its content, nil when the TMS doesn't give it.
+type tmsSourceFile struct {
+	File    liveFileRecord         `json:"file"`
+	Content *tmscatalog.SourceFile `json:"content"`
+}
+
+// readTMSSourceFile answers no content when the TMS refuses the file, so its
+// details still show. Credentials that no longer work are the caller's to fix.
+func readTMSSourceFile(ctx context.Context, editor tmscatalog.StringEditor, p tmsStringPayload) (*tmscatalog.SourceFile, error) {
+	reader, ok := editor.(tmscatalog.SourceFileReader)
+	if !ok || !p.IncludeContent || p.file.ResourceType != "file" {
+		return nil, nil
+	}
+	content, err := reader.SourceFile(ctx, p.ExternalProjectID, p.file.ExternalResourceID)
+	var refused *tmscatalog.ProviderError
+	if err != nil && (!errors.As(err, &refused) || refused.Status != http.StatusUnauthorized) {
+		slog.WarnContext(ctx, "tms_source_file_failed", "provider", p.ProviderKind, "organization_id", p.OrganizationID, "error", err)
+		return nil, nil
+	}
+	return content, err
+}
+
 var tmsStringActions = map[string]tmsStringAction{
 	"list": {
 		func(p tmsStringPayload) []string { return []string{p.TargetLocale, p.SourcePath} },
@@ -137,6 +163,14 @@ var tmsStringActions = map[string]tmsStringAction{
 		func(ctx context.Context, editor tmscatalog.StringEditor, p tmsStringPayload) (any, error) {
 			page, file, err := editor.ListProjectStrings(ctx, p.ExternalProjectID, p.SourcePaths, p.listQuery())
 			return newTMSStringList(p, file, page), err
+		},
+	},
+	"file": {
+		func(p tmsStringPayload) []string { return []string{p.SourcePath} },
+		func(ctx context.Context, editor tmscatalog.StringEditor, p tmsStringPayload) (any, error) {
+			content, err := readTMSSourceFile(ctx, editor, p)
+			record := liveFile(strings.ToLower(p.ProviderKind), p.ExternalProjectID, p.file, time.Now().UTC().Format(time.RFC3339Nano))
+			return tmsSourceFile{File: record, Content: content}, err
 		},
 	},
 	"labels": {
@@ -230,7 +264,10 @@ func (api *projectAPI) runTMSStringAction(r *http.Request) (any, error) {
 		return nil, asProjectFailure(err)
 	}
 	editor, err := tmscatalog.NewStringEditor(conn.ProviderKind, credentials, api.tms.http)
-	if err != nil {
+	// A file named by its id still opens on a connection without strings, such as
+	// Phrase TMS: nothing is read from the TMS.
+	named := r.PathValue("action") == "file" && payload.ExternalResourceID != ""
+	if err != nil && (!named || !errors.Is(err, tmscatalog.ErrUnsupported)) {
 		return nil, tmsStringFailure(conn, err)
 	}
 	if payload.SourcePath != "" {

@@ -429,95 +429,6 @@ export class SmartlingTmsProvider extends TmsProvider {
   }
 
   /**
-   * Lists Smartling translation jobs as Hyperlocalise jobs.
-   *
-   * Optionally enriches jobs with file ids and locale readiness when requested on the scope.
-   */
-  async fetchJobTasks(scope: TmsProviderProjectScope) {
-    const client = this.createClient(scope);
-
-    if (!scope.externalProjectId.trim()) {
-      throw new Error("invalid_smartling_project_id");
-    }
-
-    let projectDetails;
-    let jobs;
-    try {
-      [projectDetails, jobs] = await Promise.all([
-        client.getProjectDetails(scope.externalProjectId),
-        client.listJobs(scope.externalProjectId),
-      ]);
-    } catch (error) {
-      throw this.mapSmartlingFetcherError(error);
-    }
-
-    const accountUid = projectDetails.accountUid;
-    const projectLocaleReadiness = scope.includeLocaleProgress
-      ? await this.loadProjectLocaleReadiness({ client, projectId: scope.externalProjectId })
-      : null;
-
-    return Promise.all(
-      jobs.map(async (job) => {
-        let fileIds: string[] | undefined;
-        let localeReadiness: Record<string, unknown> | undefined;
-
-        if (scope.enrichResources) {
-          try {
-            const jobFiles = await client.listJobFiles(
-              scope.externalProjectId,
-              job.translationJobUid,
-            );
-            fileIds = jobFiles.map((file) => file.fileUri).filter(Boolean);
-          } catch {
-            fileIds = [];
-          }
-        }
-
-        if (scope.includeLocaleProgress) {
-          localeReadiness =
-            projectLocaleReadiness ??
-            (await loadSmartlingJobProgress(
-              client,
-              scope.externalProjectId,
-              job.translationJobUid,
-            ));
-        }
-
-        const createdAt = job.createdDate?.trim() || null;
-        const updatedAt = job.modifiedDate?.trim() || createdAt;
-
-        return {
-          externalJobId: job.translationJobUid,
-          externalTaskId: null,
-          externalStatus: job.jobStatus,
-          title: job.jobName,
-          dueDate: job.dueDate ? new Date(job.dueDate) : null,
-          targetLocales: job.targetLocaleIds,
-          assignedUsers: [],
-          createdAt,
-          updatedAt,
-          externalUrl: buildSmartlingJobUrl(
-            accountUid,
-            scope.externalProjectId,
-            job.translationJobUid,
-          ),
-          providerPayload: {
-            description: job.description,
-            createdDate: job.createdDate,
-            modifiedDate: job.modifiedDate,
-            referenceNumber: job.referenceNumber,
-            jobNumber: job.jobNumber,
-            rawJobStatus: job.jobStatus,
-            ...(fileIds ? { fileIds } : {}),
-            ...(localeReadiness ? { localeReadiness } : {}),
-          },
-          kind: mapSmartlingJobKind(job.jobStatus),
-        };
-      }),
-    );
-  }
-
-  /**
    * Pulls source strings and target translations for a Smartling translation job.
    *
    * Matches translations to source strings by hashcode and optional file URI prefixes.
@@ -1364,41 +1275,8 @@ function buildSmartlingFileUrl(accountUid: string, projectId: string, fileUri: s
   return `https://dashboard.smartling.com/app/accounts/${encodeURIComponent(accountUid)}/project/${encodeURIComponent(projectId)}/files?${params.toString()}`;
 }
 
-function buildSmartlingJobUrl(accountUid: string, projectId: string, translationJobUid: string) {
-  return `https://dashboard.smartling.com/app/accounts/${encodeURIComponent(accountUid)}/project/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(translationJobUid)}`;
-}
-
 function displayNameOf(fileUri: string) {
   return fileUri.split("/").filter(Boolean).at(-1) ?? fileUri;
-}
-
-function mapSmartlingJobKind(jobStatus: string): "translation" | "review" {
-  const normalized = jobStatus.toLowerCase().trim();
-  if (
-    ["in_review", "in-review", "in review", "in_edit", "in-edit", "in edit"].includes(normalized)
-  ) {
-    return "review";
-  }
-  return "translation";
-}
-
-async function loadSmartlingJobProgress(
-  client: SmartlingApiClient,
-  projectId: string,
-  jobUid: string,
-): Promise<Record<string, unknown>> {
-  try {
-    const progress = await client.getJobProgress(projectId, jobUid);
-    return {
-      job: {
-        totalWordCount: progress.totalWordCount ?? null,
-        completedWordCount: progress.completedWordCount ?? null,
-        percentComplete: progress.percentComplete ?? null,
-      },
-    };
-  } catch {
-    return {};
-  }
 }
 
 function translationLookupKey(input: {

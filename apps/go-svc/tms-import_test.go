@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
@@ -19,6 +20,28 @@ func TestTMSFailureError(t *testing.T) {
 	err := &tmsFailure{http.StatusConflict, "tms_not_connected", "Reconnect Crowdin"}
 	if err.Error() != "Reconnect Crowdin" {
 		t.Fatalf("Error() = %q", err.Error())
+	}
+}
+
+func TestTMSHTTPClientStaysOnPublicAddresses(t *testing.T) {
+	t.Parallel()
+	reached := false
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { reached = true }))
+	t.Cleanup(srv.Close)
+	client := newTMSHTTPClient()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := client.Do(req)
+	if err == nil {
+		_ = res.Body.Close()
+	}
+	if err == nil || reached {
+		t.Fatalf("a loopback address was reached: err = %v", err)
+	}
+	if err := client.CheckRedirect(req, []*http.Request{req}); !errors.Is(err, http.ErrUseLastResponse) {
+		t.Fatalf("CheckRedirect() = %v, want the redirect not to be followed", err)
 	}
 }
 
