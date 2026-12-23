@@ -23,6 +23,21 @@ export const issueStatusPanelMessages = defineMessages({
     id: "7j4kIgT9gP",
     description: "Heading of the query status panel group with who works on the query",
   },
+  agent: {
+    defaultMessage: "Agent",
+    id: "TLMp+FQjp/",
+    description: "Query status panel row for the AI agent someone asked in the comments",
+  },
+  agentDone: {
+    defaultMessage: "Replied in the comments",
+    id: "38QzPeQPH9",
+    description: "Accessible label: the AI agent has replied in the query's comments",
+  },
+  agentFailed: {
+    defaultMessage: "Couldn't reply",
+    id: "zky7Ds3Ym0",
+    description: "Accessible label: the AI agent failed to reply in the query's comments",
+  },
   links: {
     defaultMessage: "Links",
     id: "6lRh39bWgE",

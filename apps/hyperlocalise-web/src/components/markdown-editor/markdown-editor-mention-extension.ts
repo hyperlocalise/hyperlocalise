@@ -18,6 +18,7 @@ import { PluginKey } from "@tiptap/pm/state";
 
 import { createMarkdownMentionSuggestionRender } from "./markdown-editor-mention-list";
 import {
+  AGENT_MENTION_HREF,
   mentionHrefForIssue,
   mentionHrefForUser,
   type MarkdownMentionConfig,
@@ -61,11 +62,13 @@ export function createMarkdownMentionExtension(getConfig: () => MarkdownMentionC
             return [...result.users, ...result.issues];
           },
           command: ({ editor, range, props }) => {
-            const label = props.kind === "user" ? props.displayName : props.title;
+            const label = props.kind === "issue" ? props.title : props.displayName;
             const href =
               props.kind === "user"
                 ? mentionHrefForUser(props.userId)
-                : mentionHrefForIssue(props.issueId, props.projectId);
+                : props.kind === "agent"
+                  ? AGENT_MENTION_HREF
+                  : mentionHrefForIssue(props.issueId, props.projectId);
 
             editor
               .chain()

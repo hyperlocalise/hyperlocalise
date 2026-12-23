@@ -20,10 +20,20 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { issueFeedQueryKey } from "./use-issue-feed";
 
 export type IssueCommentAuthor = {
-  userId: string;
+  /** Absent from an older go-svc, which knows only people. */
+  kind?: "user" | "agent";
+  /** Null for the agent. */
+  userId: string | null;
   displayName: string;
   email: string | null;
   avatarUrl: string | null;
+};
+
+/** Where the reply of the agent this comment mentions stands. */
+export type IssueCommentAgentReply = {
+  status: "queued" | "running" | "done" | "failed";
+  errorCode: string | null;
+  replyCommentId: string | null;
 };
 
 export type IssueComment = {
@@ -42,6 +52,8 @@ export type IssueComment = {
   updatedAt: string;
   canEdit: boolean;
   canDelete: boolean;
+  /** Present on a comment that asked the agent. */
+  agentReply?: IssueCommentAgentReply;
 };
 
 export function useIssueCommentMutations({
@@ -122,5 +134,24 @@ export function useIssueCommentMutations({
     onSuccess: invalidate,
   });
 
-  return { createComment, updateComment, deleteComment };
+  const retryAgentReply = useMutation({
+    mutationFn: async (commentId: string) => {
+      try {
+        await goSvcClient.issueSheet.comments.retryAgentReply(
+          organizationSlug,
+          projectId,
+          issueId,
+          commentId,
+        );
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, "Failed to ask the agent again"), {
+          cause: error,
+        });
+      }
+    },
+    // Also when refused: someone else may have asked again first.
+    onSettled: invalidate,
+  });
+
+  return { createComment, updateComment, deleteComment, retryAgentReply };
 }

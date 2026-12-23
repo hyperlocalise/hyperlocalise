@@ -13,7 +13,7 @@
 import type { ReactNode } from "react";
 import { ArrowUpRightIcon, LinkSimpleIcon, TranslateIcon } from "@phosphor-icons/react";
 import Link from "next/link";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Row } from "@/components/ui/layout/row";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
@@ -23,11 +23,15 @@ import {
   StatusPanelGroup,
   StatusPanelItem,
   StatusPanelRow,
+  type StatusPanelStatus,
 } from "@/components/ui/status-panel";
 import { Text } from "@/components/ui/typography";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { cn } from "@/lib/primitives/cn";
+import { AGENT_DISPLAY_NAME } from "@/lib/projects/issue-sheet/issue-comment-agent";
 import type { GoSvcIssueSheetIssue } from "@/lib/go-svc/go-svc-client.types";
 
+import { issueAgentReplyMessages } from "./issue-agent-reply-status.messages";
 import { IssueAssigneePicker } from "./issue-assignee-picker";
 import { useIssueDetailLinkScope } from "./issue-detail-link-scope";
 import { issueDetailPanelMessages } from "./issue-detail-panel.messages";
@@ -41,7 +45,38 @@ import { issuePropertyControlClassName } from "./issue-property-control";
 import { IssueStatusIcon } from "./issue-status-icon";
 import { issueStatusPanelMessages as messages } from "./issue-status-panel.messages";
 import type { AssignableIssueMember } from "./use-assignable-issue-members";
+import type { IssueCommentAgentReply } from "./use-issue-comments";
 import type { IssueRelationship } from "./use-issue-relationships-query";
+
+const AGENT_REPLY_ROW = {
+  queued: { status: "working" },
+  running: { status: "working" },
+  done: { status: "finished", label: messages.agentDone },
+  failed: { status: "failed", label: messages.agentFailed },
+} as const satisfies Record<
+  IssueCommentAgentReply["status"],
+  { status: StatusPanelStatus; label?: MessageDescriptor }
+>;
+
+function AgentRow({ status: replyStatus }: { status: IssueCommentAgentReply["status"] }) {
+  const intl = useIntl();
+  const row = AGENT_REPLY_ROW[replyStatus];
+  return (
+    <StatusPanelRow
+      status={row.status}
+      // While it works, the text beside it says so.
+      statusLabel={"label" in row ? intl.formatMessage(row.label) : undefined}
+      label={<FormattedMessage {...messages.agent} />}
+      detail={
+        row.status === "working" ? (
+          <FormattedMessage {...issueAgentReplyMessages.findingContext} />
+        ) : null
+      }
+    >
+      <StatusPanelItem media={<UnicornIcon />}>{AGENT_DISPLAY_NAME}</StatusPanelItem>
+    </StatusPanelRow>
+  );
+}
 
 function isClosed(status: string) {
   return status === "resolved" || status === "wont_fix";
@@ -179,6 +214,7 @@ export function IssueStatusPanel({
   contentEditorHref,
   externalLink,
   relationships,
+  agentReply,
   members,
   membersLoading,
   canEdit,
@@ -191,6 +227,8 @@ export function IssueStatusPanel({
   contentEditorHref: string | null;
   externalLink: { href: string; label: string } | null;
   relationships: readonly IssueRelationship[];
+  /** The agent's reply in the comments, when someone asked for one. */
+  agentReply: IssueCommentAgentReply | null;
   members: AssignableIssueMember[];
   membersLoading: boolean;
   canEdit: boolean;
@@ -260,6 +298,7 @@ export function IssueStatusPanel({
             </StatusPanelItem>
           )}
         </StatusPanelRow>
+        {agentReply ? <AgentRow status={agentReply.status} /> : null}
       </StatusPanelGroup>
 
       <StatusPanelGroup title={intl.formatMessage(messages.links)}>

@@ -19,6 +19,7 @@ import Link from "next/link";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -1084,7 +1085,11 @@ const NotificationListItem = memo(function NotificationListItem({
 
   const content = (
     <>
-      {notification.actor ? (
+      {notification.actor?.kind === "agent" ? (
+        <InboxListItemAvatar visual={visual}>
+          <AgentAvatar className="size-full" />
+        </InboxListItemAvatar>
+      ) : notification.actor ? (
         <InboxListItemAvatar visual={visual}>
           {notification.actor.avatarUrl ? (
             <AvatarImage src={notification.actor.avatarUrl} alt={actorName} />

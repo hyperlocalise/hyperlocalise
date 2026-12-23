@@ -385,6 +385,27 @@ export class GoSvcIssueSheetCommentsApi {
       { method: "DELETE", ...options },
     );
   }
+
+  retryAgentReply(
+    organizationSlug: string,
+    projectId: string,
+    issueId: string,
+    commentId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<GoSvcRecord>(
+      issueSheetPath(
+        organizationSlug,
+        projectId,
+        issueId,
+        "comments",
+        commentId,
+        "agent-reply",
+        "retry",
+      ),
+      { method: "POST", ...options },
+    );
+  }
 }
 
 export class GoSvcIssueSheetRelationshipsApi {
