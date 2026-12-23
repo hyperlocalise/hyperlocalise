@@ -16,8 +16,8 @@ import { Sandbox, StreamError, type Command } from "@vercel/sandbox";
 
 import { env } from "@/lib/env";
 import {
-  resolveSandboxLlmProfile,
   resolveSandboxTranslationEnv,
+  sandboxTranslationConfigLines,
   type SandboxByokCredential,
 } from "@/lib/translation/sandbox-llm";
 import { createConfiguredVercelSandbox, disposeVercelSandbox } from "@/lib/vercel-sandbox-config";
@@ -583,7 +583,6 @@ export class HyperlocaliseCliConfigBuilder {
         ? [`        import_settings: ${yamlString(file.importSettings.trim())}`]
         : []),
     ]);
-    const llmProfile = resolveSandboxLlmProfile(env, byok);
 
     return [
       "locales:",
@@ -596,13 +595,7 @@ export class HyperlocaliseCliConfigBuilder {
       "    files:",
       ...fileLines,
       "",
-      "llm:",
-      "  profiles:",
-      "    default:",
-      `      provider: ${llmProfile.provider}`,
-      `      model: ${llmProfile.model}`,
-      `      system_prompt: ${yamlString(systemPrompt)}`,
-      `      user_prompt: ${yamlString(userPrompt)}`,
+      ...sandboxTranslationConfigLines(env, byok, { system: systemPrompt, user: userPrompt }),
     ].join("\n");
   }
 }

@@ -16,6 +16,8 @@ import { hyperlocaliseAgentModelId } from "@/lib/agent-runtime/loops/model-id";
 export const sandboxOpenAiApiKeyEnv = "OPENAI_API_KEY";
 export const sandboxAiGatewayApiKeyEnv = "AI_GATEWAY_API_KEY";
 export const sandboxAiGatewayBaseUrlEnv = "AI_GATEWAY_BASE_URL";
+export const sandboxLaraAccessKeyIdEnv = "LARA_ACCESS_KEY_ID";
+export const sandboxLaraAccessKeySecretEnv = "LARA_ACCESS_KEY_SECRET";
 
 export const sandboxByokProviders = ["openai", "anthropic", "gemini", "groq", "mistral"] as const;
 
@@ -26,9 +28,11 @@ export type SandboxTranslationEnvSource = {
   OPENAI_API_KEY?: string | undefined;
   AI_GATEWAY_API_KEY?: string | undefined;
   AI_GATEWAY_BASE_URL?: string | undefined;
+  LARA_ACCESS_KEY_ID?: string | undefined;
+  LARA_ACCESS_KEY_SECRET?: string | undefined;
 };
 
-export type SandboxByokCredential =
+export type SandboxLlmCredential =
   | { managed: true; provider: SandboxByokProvider; model: string }
   | {
       managed?: false;
@@ -36,6 +40,18 @@ export type SandboxByokCredential =
       apiKey: string;
       model: string;
     };
+
+/** Lara, a machine translation engine that runs on Hyperlocalise's account and takes no prompt. */
+export type SandboxMachineTranslation = { managed: true; provider: "lara" };
+
+/** What `hl run` translates with. Null, where allowed, is the managed default LLM. */
+export type SandboxByokCredential = SandboxLlmCredential | SandboxMachineTranslation;
+
+export function isSandboxMachineTranslation(
+  credential: SandboxByokCredential | null | undefined,
+): credential is SandboxMachineTranslation {
+  return credential?.provider === "lara";
+}
 
 export type SandboxLlmProfile = {
   provider: SandboxLlmProvider;
@@ -62,7 +78,7 @@ function trimEnvValue(value: string | undefined): string | undefined {
 
 export function resolveSandboxLlmProfile(
   source: object,
-  byok?: SandboxByokCredential | null,
+  byok?: SandboxLlmCredential | null,
 ): SandboxLlmProfile {
   if (byok && !byok.managed) {
     return {
@@ -85,10 +101,70 @@ export function resolveSandboxLlmProfile(
   };
 }
 
+const LARA_PROFILE_NAME = "lara";
+
+/**
+ * The part of a sandbox `i18n.yml` that says what translates. For Lara it names the environment
+ * variables of the key, never the key, and asks Lara not to keep the text or learn from it.
+ */
+export function sandboxTranslationConfigLines(
+  source: object,
+  byok: SandboxByokCredential | null | undefined,
+  prompts: { system: string; user: string },
+): string[] {
+  if (isSandboxMachineTranslation(byok)) {
+    return [
+      // `hl` refuses a config without a default LLM profile. The translation default below sends
+      // every string to Lara, so nothing calls this one, and the run has no LLM key either.
+      "llm:",
+      "  profiles:",
+      "    default:",
+      "      provider: openai",
+      "      model: unused",
+      "      prompt: unused",
+      "",
+      "translation:",
+      "  default:",
+      "    type: mt",
+      `    profile: ${LARA_PROFILE_NAME}`,
+      "",
+      "mt:",
+      "  profiles:",
+      `    ${LARA_PROFILE_NAME}:`,
+      "      provider: lara",
+      `      access_key_id_env: ${sandboxLaraAccessKeyIdEnv}`,
+      `      access_key_secret_env: ${sandboxLaraAccessKeySecretEnv}`,
+      "      no_trace: true",
+    ];
+  }
+  const llmProfile = resolveSandboxLlmProfile(source, byok);
+  return [
+    "llm:",
+    "  profiles:",
+    "    default:",
+    `      provider: ${llmProfile.provider}`,
+    `      model: ${llmProfile.model}`,
+    `      system_prompt: ${JSON.stringify(prompts.system)}`,
+    `      user_prompt: ${JSON.stringify(prompts.user)}`,
+  ];
+}
+
 export function resolveSandboxTranslationEnv(
   source: object,
   byok?: SandboxByokCredential | null,
 ): Record<string, string> {
+  if (isSandboxMachineTranslation(byok)) {
+    const accessKeyId = trimEnvValue(readEnvValue(source, "LARA_ACCESS_KEY_ID"));
+    const accessKeySecret = trimEnvValue(readEnvValue(source, "LARA_ACCESS_KEY_SECRET"));
+    if (!accessKeyId || !accessKeySecret) {
+      throw new Error("LARA_ACCESS_KEY_ID and LARA_ACCESS_KEY_SECRET are not configured");
+    }
+    return {
+      [sandboxLaraAccessKeyIdEnv]: accessKeyId,
+      [sandboxLaraAccessKeySecretEnv]: accessKeySecret,
+    };
+  }
+
   if (byok && !byok.managed) {
     const apiKey = trimEnvValue(byok.apiKey);
     if (!apiKey) {

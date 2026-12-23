@@ -99,7 +99,15 @@ import {
   type KeyTranslationJobOutcome,
   type KeyTranslationTokenUsage,
 } from "@/lib/translation/key-translation-job-results";
-import { generationModelFromGatewayId } from "@/lib/translation/generation-provenance";
+import type { LaraCharacters } from "@/lib/billing/lara-usage";
+import {
+  billLaraUsage,
+  reportingEveryLaraFailure,
+} from "@/lib/translation/lara-string-translation";
+import {
+  generationModelFromGatewayId,
+  laraGenerationProvenance,
+} from "@/lib/translation/generation-provenance";
 import { recordJobGenerationProvenance } from "@/lib/translation/generation-provenance-store";
 import { tagSyncChanges } from "@/lib/sync/sync-changes";
 
@@ -347,7 +355,12 @@ export async function planKeyTranslationJob(input: {
  * texts were made from it.
  */
 export type KeyJobWriteResult =
-  | { status: "saved"; locales: string[] }
+  | {
+      status: "saved";
+      locales: string[];
+      /** Of `locales`, those that replaced a machine translation this job had already saved. */
+      repeatedLocales: string[];
+    }
   | { status: "stopped" }
   | { status: "source_changed" };
 
@@ -390,7 +403,7 @@ export async function persistKeyJobTranslations(input: {
 }): Promise<KeyJobWriteResult> {
   const candidates = input.translations.filter((translation) => translation.text.trim() !== "");
   if (candidates.length === 0) {
-    return { status: "saved", locales: [] };
+    return { status: "saved", locales: [], repeatedLocales: [] };
   }
   const targetLocales = candidates.map((translation) => translation.locale);
   const addedLocales = new Set<string>();
@@ -425,7 +438,7 @@ export async function persistKeyJobTranslations(input: {
         )
         .limit(1);
       if (!key || key.isHidden) {
-        return { status: "saved", locales: [] };
+        return { status: "saved", locales: [], repeatedLocales: [] };
       }
       if (key.sourceText !== input.sourceText) {
         return { status: "source_changed" };
@@ -457,7 +470,7 @@ export async function persistKeyJobTranslations(input: {
         );
       });
       if (writable.length === 0) {
-        return { status: "saved", locales: [] };
+        return { status: "saved", locales: [], repeatedLocales: [] };
       }
       for (const translation of writable) {
         if (!current.get(translation.locale)?.text.trim()) {
@@ -531,7 +544,12 @@ export async function persistKeyJobTranslations(input: {
           )
           .onConflictDoNothing();
       }
-      return { status: "saved", locales: writable.map((translation) => translation.locale) };
+      const locales = writable.map((translation) => translation.locale);
+      const repeatedLocales = locales.filter((locale) => {
+        const existing = current.get(locale);
+        return existing?.sourceJobId === input.jobId && existing.origin === "machine";
+      });
+      return { status: "saved", locales, repeatedLocales };
     },
   );
 
@@ -785,6 +803,7 @@ export function joinStringContext(
  * settings decide how close a memory match must be, which exact matches are approved and locked,
  * and whether the model fills what the memory did not; off, those strings stay empty for people. Each answer passes the accept checks (`accept-translations.ts`);
  * languages that came back unusable or failed a check get one retry with the problems described.
+ * With Lara there is no retry, as it takes no feedback and each request is paid for.
  * A string that fails counts as failed in its languages; the others carry on.
  */
 export async function translateKeyBatch(input: {
@@ -1079,11 +1098,16 @@ export async function translateKeyBatch(input: {
       }
       if (provenancePending) {
         provenancePending = false;
-        await recordJobGenerationProvenance(input.jobId, {
-          model: generationModelFromGatewayId(generator.modelId, generator.credentialSource),
-          ...context.use,
-          customInstructions: false,
-        });
+        await recordJobGenerationProvenance(
+          input.jobId,
+          generator.engine === "lara"
+            ? laraGenerationProvenance()
+            : {
+                model: generationModelFromGatewayId(generator.modelId, generator.credentialSource),
+                ...context.use,
+                customInstructions: false,
+              },
+        );
       }
 
       const request = context.context.toStringTranslationInput(
@@ -1092,6 +1116,7 @@ export async function translateKeyBatch(input: {
       );
       const accepted = new Map<string, string>();
       const acceptedChecks = new Map<string, TranslationRevisionQaCheck | null>();
+      const laraCharacters = new Map<string, number>();
       // Dropped for the rest of the string once a call with it fails, so a model that refuses
       // images still translates the string from its text.
       let visualContext = visualContexts.get(key.id) ?? null;
@@ -1117,17 +1142,20 @@ export async function translateKeyBatch(input: {
       // only problem is a glossary term is kept for review, unless the project's terminology is
       // strict.
       const translate = async (targetLocales: string[], retryContext?: string) => {
+        const lastAttempt = Boolean(retryContext) || generator.engine === "lara";
         let translation: StringTranslationJobResult;
         const retry = new Map<string, string[]>();
         try {
-          translation = await callModel({
+          const call = callModel({
             ...request,
+            checkedByCaller: true,
             jobInput: {
               ...request.jobInput,
               targetLocales,
               ...(retryContext ? { context: retryContext } : {}),
             },
           });
+          translation = await reportingEveryLaraFailure(call);
         } catch (error) {
           if (!(error instanceof StringTranslationOutputError)) throw error;
           // The call was made, so its tokens count, and the languages that came back fine are kept.
@@ -1157,6 +1185,12 @@ export async function translateKeyBatch(input: {
             causes.set(locale, "empty_answer");
           }
         }
+        for (const failure of translation.failures ?? []) {
+          causes.set(failure.locale, failure.cause);
+        }
+        for (const [locale, count] of Object.entries(translation.laraCharacters ?? {})) {
+          laraCharacters.set(locale, count);
+        }
         const checks = await Promise.all(
           answers.map((entry) =>
             checkTranslation({
@@ -1173,7 +1207,7 @@ export async function translateKeyBatch(input: {
         );
         answers.forEach((entry, index) => {
           const check = checks[index]!;
-          if (check.ok || (retryContext && !check.blocking && !strictTerminology)) {
+          if (check.ok || (lastAttempt && !check.blocking && !strictTerminology)) {
             accepted.set(entry.locale, entry.text);
             acceptedChecks.set(entry.locale, jobRevisionQaCheck(check));
             return;
@@ -1182,12 +1216,12 @@ export async function translateKeyBatch(input: {
             entry.locale,
             check.blocking && !check.copy ? "validation_failed" : "answer_rejected",
           );
-          if (!retryContext) {
+          if (!lastAttempt) {
             retry.set(entry.locale, check.problems);
             return;
           }
           // The answer's text and problems can hold customer text, so only the reason is logged.
-          console.warn("[key-translation-job] answer rejected after the retry", {
+          console.warn("[key-translation-job] answer rejected on the last attempt", {
             jobId: input.jobId,
             translationKeyId: item.translationKeyId,
             locale: entry.locale,
@@ -1203,7 +1237,7 @@ export async function translateKeyBatch(input: {
 
       stage = "translate";
       const retry = await translate(item.targetLocales);
-      if (retry.size > 0) {
+      if (retry.size > 0 && generator.engine === "llm") {
         // No retry call once the job is no longer this run's, so Cancel stops the work.
         if (result.stopped || !(await ownsJob(db, input))) {
           result.stopped = true;
@@ -1259,6 +1293,14 @@ export async function translateKeyBatch(input: {
       const written = saved.locales;
       for (const locale of written) {
         result.translated[locale] = (result.translated[locale] ?? 0) + 1;
+      }
+      for (const locale of written) {
+        const characters = laraCharacters.get(locale);
+        if (characters === undefined || saved.repeatedLocales.includes(locale)) continue;
+        result.laraCharacters = {
+          ...result.laraCharacters,
+          [locale]: (result.laraCharacters?.[locale] ?? 0) + characters,
+        };
       }
       // Recorded right after the save, so a step that dies later loses no finished strings.
       if (written.length > 0) {
@@ -1445,22 +1487,27 @@ export async function completeKeyTranslationJob(input: {
   organizationId: string;
   outcome: KeyTranslationJobOutcome;
   tokenUsage: KeyTranslationTokenUsage | null;
+  laraCharacters?: LaraCharacters;
   madeModelCalls: boolean;
 }): Promise<{ completed: boolean }> {
-  const [updated] = await updateJobs(db, {
-    set: {
-      status: "succeeded",
-      outcomePayload: input.outcome,
-      lastError: null,
-      completedAt: new Date(),
-    },
-    where: and(
-      eq(schema.jobs.kind, "translation"),
-      eq(schema.jobs.id, input.jobId),
-      eq(schema.jobs.projectId, input.projectId),
-      eq(schema.jobs.workflowRunId, input.workflowRunId),
-    ),
-    returning: { id: schema.jobs.id },
+  const updated = await db.transaction(async (tx) => {
+    const [job] = await updateJobs(tx, {
+      set: {
+        status: "succeeded",
+        outcomePayload: input.outcome,
+        lastError: null,
+        completedAt: new Date(),
+      },
+      where: and(
+        eq(schema.jobs.kind, "translation"),
+        eq(schema.jobs.id, input.jobId),
+        eq(schema.jobs.projectId, input.projectId),
+        eq(schema.jobs.workflowRunId, input.workflowRunId),
+      ),
+      returning: { id: schema.jobs.id },
+    });
+    if (job) await billLaraUsage(tx, keyJobLaraUsage(input));
+    return job;
   });
   if (!updated) {
     return { completed: false };
@@ -1493,18 +1540,38 @@ export async function completeKeyTranslationJob(input: {
   return { completed: true };
 }
 
+function keyJobLaraUsage(input: {
+  jobId: string;
+  projectId?: string;
+  workflowRunId: string;
+  organizationId: string;
+  laraCharacters?: LaraCharacters;
+}) {
+  return {
+    organizationId: input.organizationId,
+    workKey: `job:${input.jobId}:run:${input.workflowRunId}`,
+    characters: input.laraCharacters,
+    projectId: input.projectId,
+    jobId: input.jobId,
+  };
+}
+
 /**
  * Charges the AI tokens of a run that ends without succeeding although its model calls answered:
- * every answer failed the checks, or the job was cancelled while it ran. The job itself is not
- * charged; each run is charged once.
+ * every answer failed the checks, or the job was cancelled while it ran. With Lara it charges the
+ * translations the run saved. The job itself is not charged; each run is charged once.
  */
 export async function chargeFailedKeyTranslationRun(input: {
   jobId: string;
   workflowRunId: string;
   organizationId: string;
-  tokenUsage: KeyTranslationTokenUsage;
+  projectId?: string;
+  tokenUsage: KeyTranslationTokenUsage | null;
+  laraCharacters?: LaraCharacters;
   reason?: "failed" | "cancelled";
 }) {
+  await billLaraUsage(db, keyJobLaraUsage(input));
+  if (!input.tokenUsage) return;
   const parentOperationKey = `job:${input.jobId}:run:${input.workflowRunId}`;
   const result = await trackAiCreditUsageInAutumn({
     organizationId: input.organizationId,

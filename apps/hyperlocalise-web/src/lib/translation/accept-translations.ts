@@ -22,7 +22,6 @@ import {
 } from "@/lib/glossary/validate-glossary-terms-in-translation";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import type { ValidateSegmentBody } from "@/lib/go-svc/go-svc-client.types";
-import type { MessageFormat } from "@/lib/i18n/message-format";
 import { extractCustomPlaceholderSpans } from "@/lib/i18n/placeholder-patterns";
 import type {
   TranslationRevisionQaCheck,
@@ -32,6 +31,7 @@ import {
   customPlaceholderFeedback,
   findCustomPlaceholderMismatch,
 } from "@/lib/translation/custom-placeholder-protection";
+import type { TranslationFileSettings } from "@/lib/translation/domain";
 
 const FORMAT_CHECK_TIMEOUT_MS = 10_000;
 
@@ -97,12 +97,6 @@ function failedCheckMessage(check: unknown) {
   // go-svc appends the source and candidate text after " | "; the model already has both.
   return message.split(" | ")[0]!.trim();
 }
-
-export type TranslationFileSettings = {
-  sourcePath?: string | null;
-  messageFormat?: MessageFormat | null;
-  placeholderPatterns?: readonly string[] | null;
-};
 
 /** Glossary rules the translation breaks, phrased as instructions for a retry. */
 export function glossaryProblems(input: {
