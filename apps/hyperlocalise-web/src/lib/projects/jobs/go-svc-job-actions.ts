@@ -34,6 +34,7 @@ import { failTranslationQaRun } from "@/lib/qa/run-project-qa-scan";
 import { notifyQaScanFailed } from "@/lib/qa/qa-scan-notifications";
 import { startTaskAnalysis } from "@/lib/reporting/task-analysis-start";
 import type {
+  IssueAgentReplyQueue,
   JobQueue,
   ProviderAgentCommentQueue,
   ProviderAgentQaQueue,
@@ -67,6 +68,7 @@ export type GoSvcJobActionDeps = {
   providerAgentQaQueue: ProviderAgentQaQueue;
   providerAgentCommentQueue: ProviderAgentCommentQueue;
   providerAgentWritebackQueue: ProviderAgentWritebackQueue;
+  issueAgentReplyQueue: IssueAgentReplyQueue;
 };
 
 const logger = createLogger("go-svc-job-actions");
@@ -109,6 +111,11 @@ const translationJobStartSchema = z.object({
 });
 
 const agentRunStartSchema = z.object({ agentRunId: z.uuid() });
+
+const issueAgentReplyStartSchema = z.object({
+  replyId: z.uuid(),
+  attempt: z.number().int().positive(),
+});
 
 const qaScanStartSchema = z.object({
   projectId: z.string().min(1),
@@ -180,6 +187,8 @@ export async function runGoSvcJobAction(
       return taskAutoAssign(organizationId, payload);
     case "agent_run_start":
       return agentRunStart(organizationId, payload, deps);
+    case "issue_agent_reply_start":
+      return issueAgentReplyStart(organizationId, payload, deps);
     case "jobs_bulk_cancel":
       return jobsBulkCancel(organizationId, userId, payload);
     case "translation_job_start":
@@ -320,6 +329,30 @@ async function agentRunStart(
  * Starts the workflow of a QA scan go-svc claimed (`qa-report-scan-start.go`), and tells people
  * about the dead scans it replaced.
  */
+/**
+ * Starts the Hyperlocalise agent's reply to a query comment, which go-svc recorded
+ * (apps/go-svc/issue-comment-agent-reply.go). The workflow claims the reply, so a second start
+ * does nothing.
+ */
+async function issueAgentReplyStart(
+  organizationId: string,
+  payload: Record<string, unknown>,
+  deps: GoSvcJobActionDeps,
+): Promise<ActionResult> {
+  const parsed = issueAgentReplyStartSchema.safeParse(payload);
+  if (!parsed.success) {
+    return fail(400, "invalid_request_body", "reply and attempt are required");
+  }
+  const { replyId, attempt } = parsed.data;
+  try {
+    await deps.issueAgentReplyQueue.enqueue({ replyId, attempt, organizationId });
+  } catch (error) {
+    logger.error({ replyId, err: serializeErrorForLog(error) }, "issue agent reply not started");
+    return fail(503, WORKFLOW_QUEUE_UNAVAILABLE, "Agent reply queue is unavailable");
+  }
+  return ok({ started: true });
+}
+
 async function qaScanStart(
   organizationId: string,
   payload: Record<string, unknown>,

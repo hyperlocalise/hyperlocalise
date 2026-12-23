@@ -30,6 +30,7 @@ import {
   createLocalisationAuditQueue,
   createTranslationFileImportQueue,
   createTranslationQaScanQueue,
+  createIssueAgentReplyQueue,
   createProviderAgentCommentQueue,
   createProviderAgentQaQueue,
   createProviderAgentTranslationQueue,
@@ -138,6 +139,7 @@ function createInternalRoutes(options: CreateAppOptions = {}) {
           options.providerAgentCommentQueue ?? createProviderAgentCommentQueue(),
         providerAgentWritebackQueue:
           options.providerAgentWritebackQueue ?? createProviderAgentWritebackQueue(),
+        issueAgentReplyQueue: createIssueAgentReplyQueue(),
       }),
     )
     .route("/internal/webhooks", createInternalWebhookRoutes())
