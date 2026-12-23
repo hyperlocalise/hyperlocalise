@@ -363,7 +363,10 @@ async function fillFilter(dialog: Locator, filter: ContentEditorAdvancedQueueFil
   for (const [field, [row, label]] of Object.entries(DATE_FIELDS)) {
     const value = filter[field as keyof typeof DATE_FIELDS];
     if (value) {
-      await dialog.getByLabel(uiText(label), { exact: true }).nth(row).fill(value);
+      const input = dialog.getByLabel(uiText(label), { exact: true }).nth(row);
+      await input.fill(value);
+      // A typed date counts once its field is left.
+      await input.blur();
     }
   }
   if (filter.includeLabelIds?.length) {
@@ -982,14 +985,14 @@ describe("advanced filter in the editor", () => {
         expect(advancedInUrl(page)).toBeUndefined();
         expect(asked.filter((url) => new URL(url).searchParams.has("queueAdvanced"))).toEqual([]);
 
-        // A range that ends before it starts is refused, not applied as an empty list.
+        // A range cannot end before it starts: the other date follows, so no list comes out empty.
         dialog = await openFilterDialog(page);
         await fillFilter(dialog, { updatedFrom: "2026-11-20", updatedTo: "2026-11-10" });
-        await dialog
-          .getByRole("alert")
-          .filter({ hasText: uiText(filterMessages.dateRangeInvalid) })
-          .waitFor();
-        expect(await dialogButton(dialog, filterMessages.apply).isDisabled()).toBe(true);
+        for (const label of [filterMessages.dateFrom, filterMessages.dateTo]) {
+          expect(await dialog.getByLabel(uiText(label), { exact: true }).nth(1).inputValue()).toBe(
+            "11/10/2026",
+          );
+        }
         await dialogButton(dialog, filterMessages.cancel).click();
         await dialog.waitFor({ state: "hidden" });
         expect(advancedInUrl(page)).toBeUndefined();

@@ -322,11 +322,6 @@ export const createJobDialogMessages = defineMessages({
     id: "iLbMGcVxAu",
     description: "Create job dialog due date chip with the picked date",
   },
-  clearDueDate: {
-    defaultMessage: "Clear due date",
-    id: "mkA3KpZhAh",
-    description: "Create job dialog action that removes the due date",
-  },
   scopeLabel: {
     defaultMessage: "Strings",
     id: "x6LjHwe2fK",
