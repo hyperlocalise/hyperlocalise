@@ -11,6 +11,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"path"
 	"slices"
 	"strings"
 	"time"
@@ -129,12 +130,17 @@ func (api *glossaryAPI) getGlossaryImportBackupHandler(r *http.Request, actor gl
 	if err != nil {
 		return nil, 0, err
 	}
-	if filename == "" {
-		filename = "glossary-backup.tbx"
-	} else {
-		filename = "glossary-backup-" + filename
+	return interchangeDownload{contentType: contentType, filename: glossaryBackupFilename(filename), body: data}, http.StatusOK, nil
+}
+
+// glossaryBackupFilename names a backup after the file whose import replaced the glossary. The
+// backup is TBX whatever that file was.
+func glossaryBackupFilename(importedFilename string) string {
+	name := strings.TrimSuffix(importedFilename, path.Ext(importedFilename))
+	if name == "" {
+		return "glossary-backup.tbx"
 	}
-	return interchangeDownload{contentType: contentType, filename: filename, body: data}, http.StatusOK, nil
+	return "glossary-backup-" + name + ".tbx"
 }
 
 func (api *glossaryAPI) getGlossaryImportReport(ctx context.Context, actor glossaryActor, g glossaryRecord, reportID string) (any, int, error) {

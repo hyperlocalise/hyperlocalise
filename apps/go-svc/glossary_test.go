@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore"
+	"github.com/hyperlocalise/hyperlocalise/internal/objectstore/memory"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -167,6 +169,34 @@ func TestGlossaryCreateListGet(t *testing.T) {
 		rec := glossaryRequest(api, scope, "GET", scope.OrgPath("/glossaries/"+id+"/import-reports/"+uuid.NewString()+"/backup"), "")
 		require.Equal(t, 503, rec.Code)
 		require.Contains(t, rec.Body.String(), "object_storage_unavailable")
+	})
+	t.Run("import backup downloads as TBX whatever file was imported", func(t *testing.T) {
+		api, scope := glossaryTestAPI(t, "admin")
+		objects := memory.New()
+		registry, err := objectstore.NewRegistry("primary", map[string]objectstore.Store{"primary": objects})
+		require.NoError(t, err)
+		api.objects = registry
+		id := scope.MustGlossary(t, "", "Product terms", "en-US")
+		_, err = objects.Put(t.Context(), objectstore.PutInput{Key: "backup.tbx", Body: strings.NewReader("<martif/>"), Size: 9, ContentType: "application/xml"})
+		require.NoError(t, err)
+		backup := func(filename *string, key string) *httptest.ResponseRecorder {
+			run := uuid.NewString()
+			_, err := scope.Pool.Exec(t.Context(), `
+                insert into glossary_import_runs (id, organization_id, glossary_id, operation, format, mode, status,
+                    source_filename, backup_object_location, backup_object_key)
+                values ($1, $2, $3, 'import', 'csv', 'replace', 'completed', $4, 'primary', nullif($5, ''))`,
+				run, scope.OrganizationID, id, filename, key)
+			require.NoError(t, err)
+			return glossaryRequest(api, scope, "GET", scope.OrgPath("/glossaries/"+id+"/import-reports/"+run+"/backup"), "")
+		}
+		csv := "terms.v2.csv"
+		rec := backup(&csv, "backup.tbx")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Equal(t, "<martif/>", rec.Body.String())
+		require.Contains(t, rec.Header().Get("Content-Type"), "application/xml")
+		require.Contains(t, rec.Header().Get("Content-Disposition"), "glossary-backup-terms.v2.tbx")
+		require.Contains(t, backup(nil, "backup.tbx").Header().Get("Content-Disposition"), "glossary-backup.tbx")
+		require.Equal(t, http.StatusConflict, backup(&csv, "").Code, "a merge keeps no backup")
 	})
 	t.Run("concepts page returns envelope", func(t *testing.T) {
 		api, scope := glossaryTestAPI(t, "admin")

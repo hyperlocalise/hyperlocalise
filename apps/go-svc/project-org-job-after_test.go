@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -119,4 +120,98 @@ func TestStatusAfterJob(t *testing.T) {
 	for _, earlier := range []string{"queued", "running", "waiting_for_review"} {
 		require.Equal(t, "queued", statusAfterJob(status(earlier)), "a task after an unfinished job waits")
 	}
+}
+
+func TestOrgJobAfter(t *testing.T) {
+	put := func(f taskFixture, jobID string, body any) *httptest.ResponseRecorder {
+		return projectMutationRequest(f.jobs, f.scope, http.MethodPut, f.scope.OrgPath("/jobs/"+jobID+"/after"), body)
+	}
+	candidates := func(t *testing.T, f taskFixture, jobID, query string) []string {
+		t.Helper()
+		rec := projectRequest(f.jobs, f.scope, f.scope.OrgPath("/jobs/"+jobID+"/after-candidates"+query))
+		return decodeProjectJobIDs(t, rec)
+	}
+
+	t.Run("makes a task wait for another, and opens it again", func(t *testing.T) {
+		captureJobActions(t, nil)
+		f := newTaskFixture(t, "admin")
+		first, second := f.mustTask(t, taskSeed{}), f.mustTask(t, taskSeed{})
+
+		rec := put(f, second, map[string]any{"afterJobId": first})
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.JSONEq(t, `{"job":{"id":"`+second+`","afterJobId":"`+first+`","status":"queued"}}`, rec.Body.String())
+		require.Equal(t, "queued", f.jobStatus(t, second))
+		require.Equal(t, 1, jobChangeCount(t, f.scope, second, "job.status_changed"))
+
+		// The same choice again changes nothing.
+		require.Equal(t, http.StatusOK, put(f, second, map[string]any{"afterJobId": first}).Code)
+		require.Equal(t, 1, jobChangeCount(t, f.scope, second, "job.status_changed"))
+
+		rec = put(f, second, map[string]any{"afterJobId": nil})
+		require.JSONEq(t, `{"job":{"id":"`+second+`","afterJobId":null,"status":"waiting_for_review"}}`, rec.Body.String())
+		require.Equal(t, "waiting_for_review", f.jobStatus(t, second))
+	})
+
+	t.Run("is open at once after a finished task", func(t *testing.T) {
+		captureJobActions(t, nil)
+		f := newTaskFixture(t, "admin")
+		done, task := f.mustTask(t, taskSeed{status: "succeeded"}), f.mustTask(t, taskSeed{})
+		rec := put(f, task, map[string]any{"afterJobId": done})
+		require.JSONEq(t, `{"job":{"id":"`+task+`","afterJobId":"`+done+`","status":"waiting_for_review"}}`, rec.Body.String())
+	})
+
+	t.Run("refuses a loop, a dead end and a task it cannot find", func(t *testing.T) {
+		captureJobActions(t, nil)
+		f := newTaskFixture(t, "admin")
+		first := f.mustTask(t, taskSeed{})
+		second := f.mustTask(t, taskSeed{status: "queued", after: &first})
+		third := f.mustTask(t, taskSeed{status: "queued", after: &second})
+		cancelled := f.mustTask(t, taskSeed{status: "cancelled"})
+		requireJobError(t, put(f, first, map[string]any{"afterJobId": first}), http.StatusBadRequest, "invalid_after_job")
+		requireJobError(t, put(f, first, map[string]any{"afterJobId": third}), http.StatusConflict, "after_job_cycle")
+		requireJobError(t, put(f, first, map[string]any{"afterJobId": cancelled}), http.StatusConflict, "after_job_not_open")
+		requireJobError(t, put(f, first, map[string]any{"afterJobId": "job_missing"}), http.StatusBadRequest, "after_job_not_found")
+		requireJobError(t, put(f, cancelled, map[string]any{"afterJobId": first}), http.StatusConflict, "job_action_unavailable")
+		requireJobError(t, put(f, "job_missing", map[string]any{"afterJobId": first}), http.StatusNotFound, "job_not_found")
+		require.Equal(t, "waiting_for_review", f.jobStatus(t, first))
+
+		other := newTaskFixture(t, "admin")
+		foreign := other.mustTask(t, taskSeed{})
+		requireJobError(t, put(f, first, map[string]any{"afterJobId": foreign}), http.StatusBadRequest, "after_job_not_found")
+	})
+
+	t.Run("is for managers and the task's creator", func(t *testing.T) {
+		captureJobActions(t, nil)
+		f := newTaskFixture(t, "translator")
+		f.scope.MustTeam(t, "default", "Default", "member")
+		first, second := f.mustTask(t, taskSeed{}), f.mustTask(t, taskSeed{})
+		requireJobError(t, put(f, second, map[string]any{"afterJobId": first}), http.StatusForbidden, "forbidden")
+
+		_, err := f.scope.Pool.Exec(t.Context(), `update jobs set created_by_user_id = $2 where id = $1`, second, f.scope.UserID)
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, put(f, second, map[string]any{"afterJobId": first}).Code)
+	})
+
+	t.Run("lists only tasks it may come after", func(t *testing.T) {
+		f := newTaskFixture(t, "admin")
+		task := f.mustTask(t, taskSeed{})
+		later := f.mustTask(t, taskSeed{status: "queued", after: &task})
+		f.mustTask(t, taskSeed{status: "queued", after: &later})
+		f.mustTask(t, taskSeed{status: "succeeded"})
+		synced := f.mustTask(t, taskSeed{})
+		mustExternalJobDetails(t, f.scope, synced, "synced", `[]`)
+		titled, plain := f.mustTask(t, taskSeed{}), f.mustTask(t, taskSeed{})
+		_, err := f.scope.Pool.Exec(t.Context(), `
+            update jobs set input_payload = jsonb_set(input_payload, '{metadata,title}', '"Spring 100% sale"') where id = $1`, titled)
+		require.NoError(t, err)
+
+		require.ElementsMatch(t, []string{titled, plain}, candidates(t, f, task, ""))
+		require.Equal(t, []string{titled}, candidates(t, f, task, "?q=100%25%20SALE"))
+		require.Equal(t, []string{plain}, candidates(t, f, task, "?q="+plain))
+		require.Len(t, candidates(t, f, task, "?limit=1"), 1)
+		for _, query := range []string{"?limit=0", "?limit=x", "?q=" + strings.Repeat("a", 201)} {
+			rec := projectRequest(f.jobs, f.scope, f.scope.OrgPath("/jobs/"+task+"/after-candidates"+query))
+			requireJobError(t, rec, http.StatusBadRequest, "invalid_after_job")
+		}
+	})
 }
