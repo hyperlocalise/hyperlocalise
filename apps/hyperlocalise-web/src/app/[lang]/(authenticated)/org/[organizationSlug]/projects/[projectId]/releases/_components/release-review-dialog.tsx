@@ -363,8 +363,8 @@ export function ReleaseReviewDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea overscroll="contain" className="-mx-6 min-h-0 flex-1">
-          <Box display="flex" flexDirection="column" spacing="2u" paddingX="3u">
+        <ScrollArea overscroll="contain" bleed="3u" height="fill">
+          <Box display="flex" flexDirection="column" spacing="2u">
             {phase.kind === "published" ? (
               <ReleaseReceiptView
                 receipt={phase.receipt}

@@ -86,8 +86,8 @@ export function ProjectCaptureVideoDialog(props: ProjectCaptureVideoDialogProps)
             <FormattedMessage {...messages.description} />
           </DialogDescription>
         </DialogHeader>
-        <ScrollArea overscroll="contain" className="-mx-1 max-h-[70vh]">
-          <Box display="flex" flexDirection="column" spacing="2.5u" paddingX="0.5u">
+        <ScrollArea overscroll="contain" bleed="0.5u" maxHeight="screen">
+          <Box display="flex" flexDirection="column" spacing="2.5u">
             {isError ? (
               <Row spacing="1.5u" alignY="center" textSize="small" textTone="critical">
                 <FormattedMessage {...messages.loadFailed} />

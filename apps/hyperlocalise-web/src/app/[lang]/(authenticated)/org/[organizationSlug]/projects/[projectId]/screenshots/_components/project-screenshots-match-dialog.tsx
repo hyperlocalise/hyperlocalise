@@ -248,7 +248,7 @@ export function ProjectScreenshotsMatchDialog({
                   />
                 ) : null}
               </Row>
-              <ScrollArea maxHeight="medium" overscroll="contain" className="rounded-lg border">
+              <ScrollArea maxHeight="medium" overscroll="contain" frame="outline">
                 <ul className="divide-y">
                   {[...picked, ...results.filter((key) => !pickedIds.has(key.id))].map((key) => (
                     <li key={key.id} className={cn(pickedIds.has(key.id) && "bg-primary-muted")}>

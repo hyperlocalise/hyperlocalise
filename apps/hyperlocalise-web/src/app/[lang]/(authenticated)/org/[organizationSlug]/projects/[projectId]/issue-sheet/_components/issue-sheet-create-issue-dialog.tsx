@@ -727,7 +727,7 @@ export function IssueSheetCreateIssueDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+          <ScrollArea overscroll="contain" height="fill">
             <div className="space-y-3 px-5 pb-3">
               <Input
                 id="create-issue-title"

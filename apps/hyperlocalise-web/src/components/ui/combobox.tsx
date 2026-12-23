@@ -157,17 +157,16 @@ function ComboboxContent({
 }
 
 function ComboboxList<T>({
-  className,
   children,
   ...props
-}: Omit<SlotProps<typeof SDK.ComboboxList>, "children"> & {
+}: Omit<SlotProps<typeof SDK.ComboboxList>, "children" | "className"> & {
   /** Renders one matching item. */
   children: (item: T) => React.ReactNode;
 }) {
   return (
     <ScrollArea
       overscroll="contain"
-      className={cn("max-h-63", className)}
+      maxHeight="medium"
       list={
         <SDK.ComboboxList className="p-1 empty:p-0" {...props}>
           {(state) => (state.items as SDK.ListItem<T>[]).map((item) => children(item.value))}

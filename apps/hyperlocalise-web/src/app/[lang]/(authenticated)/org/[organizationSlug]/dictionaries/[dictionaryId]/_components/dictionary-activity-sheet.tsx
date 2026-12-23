@@ -296,7 +296,7 @@ export function DictionaryActivitySheet({
             </Button>
           ))}
         </Box>
-        <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+        <ScrollArea overscroll="contain" height="fill">
           <Box paddingX="2u" paddingBottom="3u">
             {activity.isLoading ? (
               <Box display="grid" spacing="2u" paddingTop="1u">

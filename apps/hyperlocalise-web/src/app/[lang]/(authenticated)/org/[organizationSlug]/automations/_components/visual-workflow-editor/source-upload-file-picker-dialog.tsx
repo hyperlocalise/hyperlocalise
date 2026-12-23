@@ -346,7 +346,7 @@ function PickerBody({
               label={intl.formatMessage(messages.searchLabel)}
               placeholder={intl.formatMessage(messages.searchPlaceholder)}
             />
-            <ScrollArea overscroll="contain" className="h-72 rounded-md border border-border">
+            <ScrollArea overscroll="contain" height="medium" frame="outline">
               <Box padding="0.5u">
                 {filesQuery.isPending ? (
                   <Box
@@ -414,7 +414,7 @@ function PickerBody({
             <Text size="xsmall" weight="medium" tone="content">
               <FormattedMessage {...messages.selectedLabel} values={{ count: picks.length }} />
             </Text>
-            <ScrollArea overscroll="contain" className="max-h-24">
+            <ScrollArea overscroll="contain" maxHeight="xsmall">
               <List direction="row" spacing="0.75u">
                 {picks.map((pick) => {
                   const label = pick.kind === "folder" ? `${pick.path}/` : pick.path;

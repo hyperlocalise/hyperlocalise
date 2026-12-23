@@ -265,7 +265,7 @@ export function ContentEditorEditorIssuesSection({
       onCreate={() => setCreateOpen(true)}
       onClose={() => onOpenChange?.(false)}
     >
-      <ScrollArea className="min-h-0 flex-1">
+      <ScrollArea height="fill">
         <Box padding="2u">
           <IssueGroupedList
             organizationSlug={organizationSlug}

@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SearchField } from "@/components/ui/search-field";
@@ -103,28 +104,30 @@ const ShortcutList = observer(function ShortcutList() {
         placeholder={intl.formatMessage(messages.search)}
       />
       {/* A set height, so the dialog doesn't resize with each letter typed. */}
-      <ScrollArea className="h-[45vh] pe-3" overscroll="contain">
-        <Rows spacing="2.5u">
-          {visible.map((group) => (
-            <Rows tagName="section" spacing="0.5u" key={group.id} data-shortcut-group={group.id}>
-              <Title tagName="h3" size="xxsmall" tone="subtle">
-                {group.label}
-              </Title>
-              <DescriptionList layout="spread" divided labelTone="content">
-                {group.shortcuts.map(({ id, label, keys }) => (
-                  <DescriptionItem key={id} label={label}>
-                    <Shortcut keys={keys} all />
-                  </DescriptionItem>
-                ))}
-              </DescriptionList>
-            </Rows>
-          ))}
-          {visible.length === 0 ? (
-            <Text size="small" tone="subtle" role="status">
-              <FormattedMessage {...messages.noResults} values={{ query }} />
-            </Text>
-          ) : null}
-        </Rows>
+      <ScrollArea height="large" overscroll="contain">
+        <Box paddingEnd="1.5u">
+          <Rows spacing="2.5u">
+            {visible.map((group) => (
+              <Rows tagName="section" spacing="0.5u" key={group.id} data-shortcut-group={group.id}>
+                <Title tagName="h3" size="xxsmall" tone="subtle">
+                  {group.label}
+                </Title>
+                <DescriptionList layout="spread" divided labelTone="content">
+                  {group.shortcuts.map(({ id, label, keys }) => (
+                    <DescriptionItem key={id} label={label}>
+                      <Shortcut keys={keys} all />
+                    </DescriptionItem>
+                  ))}
+                </DescriptionList>
+              </Rows>
+            ))}
+            {visible.length === 0 ? (
+              <Text size="small" tone="subtle" role="status">
+                <FormattedMessage {...messages.noResults} values={{ query }} />
+              </Text>
+            ) : null}
+          </Rows>
+        </Box>
       </ScrollArea>
       <Rows spacing="1.5u">
         <SettingSwitch

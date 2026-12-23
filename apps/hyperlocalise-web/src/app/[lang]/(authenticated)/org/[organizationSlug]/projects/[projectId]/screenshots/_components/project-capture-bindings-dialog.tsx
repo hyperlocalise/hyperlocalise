@@ -98,29 +98,27 @@ export function ProjectCaptureBindingsDialog(props: ProjectCaptureBindingsDialog
             />
           </div>
         ) : null}
-        <ScrollArea overscroll="contain" className="-mx-1 max-h-[60vh]">
-          <Box paddingX="0.5u">
-            {isError ? (
-              <Text size="small" tone="critical">
-                <FormattedMessage {...messages.bindingsLoadFailed} />
-              </Text>
-            ) : isLoading || !nodes ? (
-              <Rows spacing="1u">
-                <Skeleton height={16} />
-                <Skeleton height={16} />
-              </Rows>
-            ) : nodes.length === 0 ? (
-              <Text size="small" tone="subtle">
-                <FormattedMessage {...messages.bindingsEmpty} />
-              </Text>
-            ) : (
-              <List variant="divided" density="compact" frame="outline">
-                {nodes.map((node) => (
-                  <NodeRow key={node.nodeId} node={node} {...props} />
-                ))}
-              </List>
-            )}
-          </Box>
+        <ScrollArea overscroll="contain" bleed="0.5u" maxHeight="screen">
+          {isError ? (
+            <Text size="small" tone="critical">
+              <FormattedMessage {...messages.bindingsLoadFailed} />
+            </Text>
+          ) : isLoading || !nodes ? (
+            <Rows spacing="1u">
+              <Skeleton height={16} />
+              <Skeleton height={16} />
+            </Rows>
+          ) : nodes.length === 0 ? (
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...messages.bindingsEmpty} />
+            </Text>
+          ) : (
+            <List variant="divided" density="compact" frame="outline">
+              {nodes.map((node) => (
+                <NodeRow key={node.nodeId} node={node} {...props} />
+              ))}
+            </List>
+          )}
         </ScrollArea>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>

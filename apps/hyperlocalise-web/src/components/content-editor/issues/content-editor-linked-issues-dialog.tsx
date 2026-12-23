@@ -282,7 +282,7 @@ export function ContentEditorLinkedIssuesDialog({
             ) : null}
           </Box>
 
-          <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+          <ScrollArea overscroll="contain" height="fill">
             <Box paddingX="3u" paddingY="2u">
               {!canManageLinks ? (
                 <Text size="small" tone="subtle">

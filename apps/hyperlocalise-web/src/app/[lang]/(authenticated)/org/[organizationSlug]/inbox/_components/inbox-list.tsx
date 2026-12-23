@@ -591,7 +591,7 @@ export const InboxList = memo(function InboxList({
         onFiltersChange={setFilters}
         onMarkAllRead={showMarkAllRead ? onMarkAllRead : undefined}
       />
-      <ScrollArea className="min-h-0 flex-1">
+      <ScrollArea height="fill">
         <Box padding="1u">
           {isLoading ? (
             <ConversationListSkeleton />

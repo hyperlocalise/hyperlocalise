@@ -168,7 +168,7 @@ export function ProjectTemplateDialog({
               <FormattedMessage {...messages.dialogDescription} />
             </DialogDescription>
           </DialogHeader>
-          <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+          <ScrollArea overscroll="contain" height="fill">
             <Box display="grid" spacing="2.5u" paddingX="3u" paddingY="2u">
               <Field className="gap-1.5">
                 <FieldLabel htmlFor={ids.name}>
@@ -602,11 +602,7 @@ function ResourcePicker({
           {empty}
         </Text>
       ) : (
-        <ScrollArea
-          maxHeight="medium"
-          overscroll="contain"
-          className="rounded-lg border border-border"
-        >
+        <ScrollArea maxHeight="medium" overscroll="contain" frame="outline">
           <Box display="grid" spacing="0.5u" padding="1u">
             {options.map((option) => {
               const position = selected.indexOf(option.id);

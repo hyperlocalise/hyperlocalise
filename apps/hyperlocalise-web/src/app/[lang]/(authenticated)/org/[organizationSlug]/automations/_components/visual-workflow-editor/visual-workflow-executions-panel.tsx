@@ -99,7 +99,7 @@ export function VisualWorkflowExecutionsPanel({
             <FormattedMessage {...messages.executionsTab} />
           </Title>
         </Box>
-        <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+        <ScrollArea overscroll="contain" height="fill">
           <Box>
             {runsQuery.isLoading ? (
               <Box tagName="p" paddingX="2u" paddingY="1.5u" textSize="small" textTone="subtle">
@@ -154,7 +154,7 @@ export function VisualWorkflowExecutionsPanel({
           </Box>
         </ScrollArea>
       </div>
-      <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+      <ScrollArea overscroll="contain" height="fill">
         <Box padding="2u">
           {!selectedRunId ? (
             <Text size="small" tone="subtle">

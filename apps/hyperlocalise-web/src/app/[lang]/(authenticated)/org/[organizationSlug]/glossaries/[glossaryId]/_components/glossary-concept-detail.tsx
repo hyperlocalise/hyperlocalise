@@ -661,7 +661,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                       <FormattedMessage {...messages.chooseTermLanguageDescription} />
                     </DialogDescription>
                   </DialogHeader>
-                  <ScrollArea className="max-h-[min(60dvh,24rem)]">
+                  <ScrollArea maxHeight="large">
                     <Box display="grid" spacing="1u" paddingEnd="0.5u">
                       {availableTermLocales.map((locale) => (
                         <Button

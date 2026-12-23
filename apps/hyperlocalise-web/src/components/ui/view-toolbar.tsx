@@ -554,8 +554,8 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
             className="min-w-0 flex-1 bg-transparent text-xs text-foreground placeholder:text-subtle-foreground outline-none"
           />
         </div>
-        <ScrollArea maxHeight="medium" overscroll="contain" className="mt-1">
-          <div className="flex flex-col gap-0.5">
+        <ScrollArea maxHeight="medium" overscroll="contain">
+          <div className="flex flex-col gap-0.5 pt-1">
             {filteredOptions.map((opt) => {
               const checked = selectedForField.includes(opt.value);
               return (

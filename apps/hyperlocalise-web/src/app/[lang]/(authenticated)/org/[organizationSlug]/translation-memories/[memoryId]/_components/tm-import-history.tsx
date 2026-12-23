@@ -186,7 +186,7 @@ export function TmImportHistory({
             </EmptyHeader>
           </Empty>
         ) : (
-          <ScrollArea className="max-h-[60vh]">
+          <ScrollArea maxHeight="screen">
             <Box paddingEnd="0.5u" display="flex" flexDirection="column" spacing="1.5u">
               {attempts.map((attempt) => {
                 const filename = memoryInterchangeHistoryFilename(attempt);
