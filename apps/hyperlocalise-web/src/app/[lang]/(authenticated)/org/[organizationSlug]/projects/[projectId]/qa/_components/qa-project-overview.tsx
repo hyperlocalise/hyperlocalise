@@ -15,7 +15,7 @@
 import { Stat, StatGroup } from "@/components/ui/stat";
 import { useIntl } from "react-intl";
 
-import { QaExportMenu } from "@/components/qa/qa-export-menu";
+import { QaExportMenu, type QaExportProgress } from "@/components/qa/qa-export-menu";
 import { qaCheckLabel } from "@/components/qa/qa-findings-table";
 import {
   QA_OVERVIEW_MAX_CHART_ROWS,
@@ -51,6 +51,7 @@ export function QaProjectOverview({
   onSelectRun,
   onExportScorecard,
   isExportingScorecard,
+  exportProgress,
 }: {
   report: ProjectQaReport;
   reports: ProjectQaReport[];
@@ -60,6 +61,7 @@ export function QaProjectOverview({
   onSelectRun: (runId: string) => void;
   onExportScorecard?: (format: QaExportFormat) => void;
   isExportingScorecard?: boolean;
+  exportProgress?: QaExportProgress | null;
 }) {
   const intl = useIntl();
   const locales = breakdown(report.summary.byLocale);
@@ -133,6 +135,7 @@ export function QaProjectOverview({
               label={intl.formatMessage(messages.exportScorecard)}
               exportingLabel={intl.formatMessage(messages.exportingScorecard)}
               isExporting={isExportingScorecard}
+              progress={exportProgress}
               onExport={onExportScorecard}
             />
           ) : null}

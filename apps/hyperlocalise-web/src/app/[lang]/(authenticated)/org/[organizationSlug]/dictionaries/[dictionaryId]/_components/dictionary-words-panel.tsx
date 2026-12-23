@@ -27,6 +27,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Box } from "@/components/ui/layout/box";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { SearchField } from "@/components/ui/search-field";
@@ -96,7 +97,8 @@ export function DictionaryWordsPanel({
   moveLocales: readonly string[];
   onBulkDelete: (wordIds: string[]) => Promise<void>;
   onBulkMove: (wordIds: string[], locale: string) => Promise<void>;
-  bulkPending: boolean;
+  /** The bulk action that is running, with how many words it covers. */
+  bulkPending: { action: "delete" | "move"; count: number } | null;
   hasMore: boolean;
   loadingMore: boolean;
   pageSize: number;
@@ -120,7 +122,12 @@ export function DictionaryWordsPanel({
   }
 
   async function runBulk(action: () => Promise<void>) {
-    await action();
+    try {
+      await action();
+    } catch {
+      // The toast has said why. The words stay selected to try again.
+      return;
+    }
     setSelected(new Set());
   }
 
@@ -294,6 +301,7 @@ export function DictionaryWordsPanel({
         <div className="flex flex-wrap items-center gap-2 border-b border-border bg-primary-muted px-3 py-1.5">
           <Checkbox
             checked={allShownSelected ? true : "indeterminate"}
+            disabled={bulkPending !== null}
             aria-label={intl.formatMessage(messages.selectAll)}
             onCheckedChange={(checked) =>
               setSelected(checked === true ? new Set(words.map((word) => word.id)) : new Set())
@@ -302,10 +310,23 @@ export function DictionaryWordsPanel({
           <span className="flex-1 text-sm font-semibold text-primary">
             <FormattedMessage {...messages.selectedCount} values={{ count: selectedIds.length }} />
           </span>
+          {bulkPending ? (
+            <OperationProgress
+              layout="inline"
+              label={
+                <FormattedMessage
+                  {...(bulkPending.action === "delete"
+                    ? messages.deletingWords
+                    : messages.movingWords)}
+                  values={{ count: bulkPending.count }}
+                />
+              }
+            />
+          ) : null}
           {moveLocales.length > 0 ? (
             <DropdownMenu>
               <DropdownMenuTrigger
-                disabled={bulkPending}
+                disabled={bulkPending !== null}
                 render={<Button type="button" size="sm" variant="outline" />}
               >
                 <FormattedMessage {...messages.moveToLocale} />
@@ -327,12 +348,18 @@ export function DictionaryWordsPanel({
             type="button"
             size="sm"
             variant="destructive"
-            disabled={bulkPending}
+            disabled={bulkPending !== null}
             onClick={() => void runBulk(() => onBulkDelete(selectedIds))}
           >
             <FormattedMessage {...messages.delete} />
           </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            disabled={bulkPending !== null}
+            onClick={() => setSelected(new Set())}
+          >
             <FormattedMessage {...messages.clear} />
           </Button>
         </div>
@@ -351,6 +378,7 @@ export function DictionaryWordsPanel({
                   {selectedIds.length === 0 ? (
                     <Checkbox
                       checked={false}
+                      disabled={bulkPending !== null}
                       aria-label={intl.formatMessage(messages.selectAll)}
                       onCheckedChange={(checked) =>
                         checked === true && setSelected(new Set(words.map((word) => word.id)))
@@ -390,6 +418,7 @@ export function DictionaryWordsPanel({
                     <td className="px-3 py-2">
                       <Checkbox
                         checked={isSelected}
+                        disabled={bulkPending !== null}
                         aria-label={intl.formatMessage(messages.selectWord, { word: word.word })}
                         onCheckedChange={(checked) => toggle(word.id, checked === true)}
                       />

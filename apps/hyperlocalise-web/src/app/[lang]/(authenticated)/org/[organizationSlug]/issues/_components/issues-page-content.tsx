@@ -143,7 +143,12 @@ export function IssuesPageContent({
     }
   }, [filterKey, resetSelectionForFilterChange]);
 
-  const { runBulkAction, isPending: isBulkPending } = useIssueBulkActions({
+  const {
+    runBulkAction,
+    isPending: isBulkPending,
+    pendingCount,
+    countedProgress,
+  } = useIssueBulkActions({
     organizationSlug,
     onSettled: selection.applyBulkResult,
   });
@@ -191,6 +196,8 @@ export function IssuesPageContent({
             selectedProjectIds={selection.selectedProjectIds}
             selectionLimitReached={selection.selectionLimitReached}
             isPending={isBulkPending}
+            pendingCount={pendingCount}
+            countedProgress={countedProgress}
             onSelectAllLoaded={selection.selectAllLoaded}
             onClearSelection={selection.clearSelection}
             onAssign={(assigneeUserId) =>

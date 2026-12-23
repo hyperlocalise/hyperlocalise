@@ -30,6 +30,7 @@ import { Label } from "@/components/ui/label";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
+import { OperationProgress, OperationSlowHint } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { Text, TypographyH2 } from "@/components/ui/typography";
 import type { GlossaryImportMode, TmsGlossariesResponse } from "@/lib/go-svc/go-svc-client.types";
@@ -332,9 +333,16 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
             border="top"
             paddingTop="2u"
           >
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...messages.previewHint} />
-            </Text>
+            {busy ? (
+              <OperationProgress
+                layout="inline"
+                label={<FormattedMessage {...messages.preparingPreview} />}
+              />
+            ) : (
+              <Text size="small" tone="subtle">
+                <FormattedMessage {...messages.previewHint} />
+              </Text>
+            )}
             <Button
               type="button"
               pending={busy}
@@ -426,7 +434,9 @@ const FileStep = observer(function FileStep({
           )
         }
         hint={
-          upload ? (
+          uploading !== null ? (
+            <OperationSlowHint />
+          ) : upload ? (
             <FormattedMessage {...messages.chooseAnotherFile} />
           ) : (
             <FormattedMessage {...detailMessages.importFormats} />

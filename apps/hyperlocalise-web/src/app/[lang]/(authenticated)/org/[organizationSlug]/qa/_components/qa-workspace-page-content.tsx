@@ -13,13 +13,13 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 import { LoadError } from "@/components/ui/load-error";
-import { triggerQaExportDownload } from "@/components/qa/qa-export-menu";
+import { triggerQaExportDownload, type QaExportProgress } from "@/components/qa/qa-export-menu";
 import { QaFindingsTable } from "@/components/qa/qa-findings-table";
 import { QaFindingFilterBar } from "@/components/qa/qa-filter";
 import { QaRunStatus } from "@/components/qa/qa-status";
@@ -148,7 +148,9 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
     },
   });
   const findings = findingsQuery.data?.pages.flatMap((page) => page.findings) ?? [];
+  const [exportProgress, setExportProgress] = useState<QaExportProgress | null>(null);
   const exportFindings = useMutation({
+    onMutate: () => setExportProgress(null),
     mutationFn: async (format: QaExportFormat) => {
       const all: WorkspaceQaFinding[] = [];
       let total = 0;
@@ -159,6 +161,8 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
         });
         total = page.total;
         all.push(...page.findings);
+        const exported = Math.min(total, QA_SCORECARD_MAX_FINDINGS);
+        setExportProgress({ completed: Math.min(all.length, exported), total: exported });
         if (page.findings.length === 0) break;
       } while (all.length < total && all.length < QA_SCORECARD_MAX_FINDINGS);
       const exportedAt = new Date().toISOString();
@@ -210,6 +214,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
               : undefined
           }
           isExporting={exportFindings.isPending}
+          exportProgress={exportProgress}
         />
       ) : null}
       {failedReports.length ? (

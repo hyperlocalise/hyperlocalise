@@ -30,9 +30,9 @@ export function useBulkRun<Action extends string>() {
 
   const lastRunRef = useRef<Promise<void> | null>(null);
 
-  const run = <T>(
+  const run = <T, Response = unknown>(
     action: Action,
-    input: Omit<Parameters<typeof runBulk<T>>[0], "onProgress" | "signal">,
+    input: Omit<Parameters<typeof runBulk<T, Response>>[0], "onProgress" | "signal">,
   ) => {
     const start = async () => {
       const controller = new AbortController();

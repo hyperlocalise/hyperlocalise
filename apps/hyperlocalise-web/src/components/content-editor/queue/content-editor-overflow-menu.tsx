@@ -42,7 +42,6 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { VIEW_TOOLBAR_TRIGGER_CLASS } from "@/components/ui/view-toolbar";
 import { cn } from "@/lib/primitives/cn";
@@ -126,11 +125,7 @@ export const ContentEditorOverflowMenu = observer(function ContentEditorOverflow
               />
             }
           >
-            {isDownloadingFilteredView || isImportingBilingualFile ? (
-              <Spinner className="size-4" />
-            ) : (
-              <DotsThreeIcon weight="bold" aria-hidden />
-            )}
+            <DotsThreeIcon weight="bold" aria-hidden />
             <ContentEditorShortcutHint shortcut="openShortcuts" placement="below" />
           </TooltipTrigger>
           <TooltipContent side="bottom">{intl.formatMessage(messages.triggerAria)}</TooltipContent>
