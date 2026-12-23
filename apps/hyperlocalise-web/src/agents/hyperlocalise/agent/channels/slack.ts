@@ -84,7 +84,7 @@ type SlackBotState = SlackBotThreadState;
 
 const logger = createLogger("slack-bot");
 
-const SLACK_PROCESSING_ACK_MESSAGE = "On it — I'll reply here shortly.";
+const SLACK_PROCESSING_ACK_MESSAGE = "On it. I'll reply here shortly.";
 
 let botInstance: Chat<{ slack: ReturnType<typeof createSlackAdapter> }, SlackBotState> | null =
   null;

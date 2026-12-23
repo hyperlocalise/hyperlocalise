@@ -32,8 +32,8 @@ export const useTranslationAsSourceDialogMessages = defineMessages({
     description: "Label of the project picker in the use translation as source dialog",
   },
   projectOption: {
-    defaultMessage: "{project} — {language}",
-    id: "T7mc3F7zcl",
+    defaultMessage: "{project}: {language}",
+    id: "ggMPr3ukG9",
     description:
       "A project that can take this file's translation, with its source language and language code",
   },

@@ -59,7 +59,7 @@ USAGE:
 
 IMPORTANT:
 - Read a file before assuming its contents
-- Cannot read directories — use glob instead`,
+- Cannot read directories. Use glob instead`,
     inputSchema: readInputSchema,
     execute: async ({ filePath, offset = 1, limit = DEFAULT_READ_LINE_LIMIT }) => {
       const path = normalizeWorkspacePath(filePath);

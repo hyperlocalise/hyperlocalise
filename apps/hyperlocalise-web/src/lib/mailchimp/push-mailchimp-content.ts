@@ -207,7 +207,7 @@ async function pushCampaignLocale(input: {
   const recreate = input.campaignRecreate;
   if (!mailchimpCampaignCanRecreate(recreate)) {
     input.pushWarning(
-      `${pushSkipLabel(input.mapping, input.locale)}: could not resolve audience list and reply-to for a new Mailchimp campaign — add an audience with campaign defaults in Mailchimp, set list/reply-to on the source campaign, re-import, then push again.`,
+      `${pushSkipLabel(input.mapping, input.locale)}: could not resolve audience list and reply-to for a new Mailchimp campaign. Add an audience with campaign defaults in Mailchimp, set list/reply-to on the source campaign, re-import, then push again.`,
     );
     return "skipped";
   }
@@ -223,7 +223,7 @@ async function pushCampaignLocale(input: {
     });
     if (!remoteEnvelope) {
       input.pushWarning(
-        `${pushSkipLabel(input.mapping, input.locale)}: could not load the existing Mailchimp locale copy — skip to avoid overwriting it with source text.`,
+        `${pushSkipLabel(input.mapping, input.locale)}: could not load the existing Mailchimp locale copy, so it was skipped to avoid overwriting it with source text.`,
       );
       return "skipped";
     }
@@ -267,7 +267,7 @@ async function pushCampaignLocale(input: {
       })
     ) {
       input.pushWarning(
-        `${pushSkipLabel(input.mapping, input.locale)}: Mailchimp copy was edited after the last Hyperlocalise push — turn on overwrite when remote is newer, or edit only in Hyperlocalise.`,
+        `${pushSkipLabel(input.mapping, input.locale)}: Mailchimp copy was edited after the last Hyperlocalise push. Turn on overwrite when remote is newer, or edit only in Hyperlocalise.`,
       );
       return "skipped";
     }
@@ -317,7 +317,7 @@ async function pushTemplateLocale(input: {
     });
     if (!remoteEnvelope) {
       input.pushWarning(
-        `${pushSkipLabel(input.mapping, input.locale)}: could not load the existing Mailchimp locale copy — skip to avoid overwriting it with source text.`,
+        `${pushSkipLabel(input.mapping, input.locale)}: could not load the existing Mailchimp locale copy, so it was skipped to avoid overwriting it with source text.`,
       );
       return "skipped";
     }
@@ -351,7 +351,7 @@ async function pushTemplateLocale(input: {
       })
     ) {
       input.pushWarning(
-        `${pushSkipLabel(input.mapping, input.locale)}: Mailchimp copy was edited after the last Hyperlocalise push — turn on overwrite when remote is newer, or edit only in Hyperlocalise.`,
+        `${pushSkipLabel(input.mapping, input.locale)}: Mailchimp copy was edited after the last Hyperlocalise push. Turn on overwrite when remote is newer, or edit only in Hyperlocalise.`,
       );
       return "skipped";
     }

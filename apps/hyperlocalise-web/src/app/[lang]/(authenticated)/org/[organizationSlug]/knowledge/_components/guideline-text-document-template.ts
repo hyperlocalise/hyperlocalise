@@ -29,7 +29,7 @@ Consistency in audience and identity builds a recognizable personality.
 - **Core Audience:** Global customers across web and mobile. They value clear, accurate communication in their own language.
 - **Knowledge Level:** Assume no prior familiarity with our product; explain domain terms on first use.
 - **Core Values:** Clarity and consistency. Focus on direct explanations and honest communication.
-- **Brand Persona:** A knowledgeable guide — direct, friendly, and precise, never condescending.
+- **Brand Persona:** A knowledgeable guide: direct, friendly, and precise, never condescending.
 
 ## 2. Voice, Tone, and Content Principles
 
@@ -39,9 +39,9 @@ Our **Voice** is our personality; our **Tone** adjusts to the user's current sit
 
 ### Tone Matrix
 
-- **UI and Layout** — Action-oriented. Use verbs. **Do:** Save Project. **Don't:** Project Saving.
-- **Error Messages** — Blame-free. Help the user recover. **Do:** Invalid email format. **Don't:** You entered a wrong email.
-- **Marketing and Docs** — Authoritative. Use active voice ("The team fixed...") vs passive ("The bug was fixed").
+- **UI and Layout:** Action-oriented. Use verbs. **Do:** Save Project. **Don't:** Project Saving.
+- **Error Messages:** Blame-free. Help the user recover. **Do:** Invalid email format. **Don't:** You entered a wrong email.
+- **Marketing and Docs:** Authoritative. Use active voice ("The team fixed...") vs passive ("The bug was fixed").
 
 ### Writing Principles
 

@@ -233,7 +233,7 @@ export class SandboxErrorMapper {
           : "the file couldn't be parsed for translation.";
       }
       if (supportedFormat && detected) {
-        return `translating the ${detected} file failed. This is usually temporary — try again.`;
+        return `translating the ${detected} file failed. This is usually temporary. Try again.`;
       }
       if (detected) {
         return `the detected file format (${detected}) may not be supported, or the content didn't match what the translator expected.`;
@@ -246,7 +246,7 @@ export class SandboxErrorMapper {
     }
 
     if (isSandboxDisconnectError(error)) {
-      return "the translation environment disconnected mid-run. This is usually temporary — try again.";
+      return "the translation environment disconnected mid-run. This is usually temporary. Try again.";
     }
 
     if (isSandboxTimeoutError(error)) {

@@ -154,8 +154,8 @@ export const tmsProviderCredentialPanelMessages = defineMessages({
   },
   patConnectedDescription: {
     defaultMessage:
-      "The API base URL is saved for this workspace. Each member connects with their own Crowdin personal access token—no OAuth app required.",
-    id: "J/94oLjLEp",
+      "The API base URL is saved for this workspace. Each member connects with their own Crowdin personal access token. No OAuth app is required.",
+    id: "ICZebziRjb",
     description: "Status description when Crowdin PAT mode is configured",
   },
   authenticationMethodLabel: {
@@ -187,8 +187,8 @@ export const tmsProviderCredentialPanelMessages = defineMessages({
   },
   crowdinPatIntro: {
     defaultMessage:
-      "Set the Crowdin API base URL once for this workspace. After you save, members connect by pasting their own personal access token—nothing else to configure.",
-    id: "p0T+Rt+a+4",
+      "Set the Crowdin API base URL once for this workspace. After you save, members connect by pasting their own personal access token. There is nothing else to configure.",
+    id: "HNiNotPrg9",
     description: "Intro text before enabling Crowdin personal access token mode",
   },
   saveCredentialsIntro: {

@@ -113,7 +113,7 @@ describe("taskDetailSummary", () => {
       createJob({
         assigneeType: "agent",
         status: "failed",
-        lastError: "translating the json file failed. This is usually temporary — try again.",
+        lastError: "translating the json file failed. This is usually temporary. Try again.",
         inputPayload: {
           sourceFileId: "file_abc",
           targetLocales: ["ja-JP", "ko-KR"],
@@ -125,7 +125,7 @@ describe("taskDetailSummary", () => {
     );
 
     expect(summary).toContain(
-      "Translating the json file failed. This is usually temporary — try again.",
+      "Translating the json file failed. This is usually temporary. Try again.",
     );
     expect(summary).toContain("Unfinished: ja-JP");
   });

@@ -147,7 +147,7 @@ export type HubspotLanguageVariationSummary = {
 };
 
 export const HUBSPOT_BLOG_LANGUAGE_HINT =
-  "add the language in HubSpot first — Settings → Blog → Add/edit multi-language variations";
+  "add the language in HubSpot first: Settings → Blog → Add/edit multi-language variations";
 
 export function isMissingBlogLanguageMessage(message: string): boolean {
   return (

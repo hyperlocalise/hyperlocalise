@@ -184,7 +184,7 @@ describe("ContentEditorFileViewPanel", () => {
 
     const targetArea = (await screen.findByLabelText("Document source")) as HTMLTextAreaElement;
     expect(targetArea.value).toContain("Original notes");
-    expect(screen.getByText(/showing the source text as a starting point/)).toBeInTheDocument();
+    expect(screen.getByText(/shows the source text as a starting point/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Approve" })).toBeDisabled();
 
     await user.click(targetArea);
@@ -194,7 +194,7 @@ describe("ContentEditorFileViewPanel", () => {
     await waitFor(() => expect(onUpload).toHaveBeenCalledTimes(1));
     await waitFor(() =>
       expect(
-        screen.queryByText(/showing the source text as a starting point/),
+        screen.queryByText(/shows the source text as a starting point/),
       ).not.toBeInTheDocument(),
     );
     await waitFor(() => expect(screen.getByRole("button", { name: "Approve" })).toBeEnabled());

@@ -293,7 +293,7 @@ describe("a file job whose AI provider refuses the workspace's key", () => {
     expect(steps.failTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         code: "file_translation_failed",
-        message: "translating the json file failed. This is usually temporary — try again.",
+        message: "translating the json file failed. This is usually temporary. Try again.",
         followUpJobId: "job_2",
       }),
     );

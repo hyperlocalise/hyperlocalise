@@ -186,6 +186,7 @@ export default defineConfig({
         "error",
         { counts: process.env.RAW_HTML_REPORT_ALL ? {} : rawHtmlCounts, root: rootDir },
       ],
+      "hyperlocalise/no-em-dash-copy": "error",
       "hyperlocalise/no-sparkles-icon": "error",
       "hyperlocalise/require-centered-scroll-gutter": "error",
       "hyperlocalise/require-format-locale": "error",
@@ -196,6 +197,11 @@ export default defineConfig({
       {
         files: ["**/*.stories.ts", "**/*.stories.tsx", "**/*.test.ts", "**/*.test.tsx"],
         rules: formatjsRulesOff,
+      },
+      {
+        // Nobody reads these in the app, and tests need text as people write it.
+        files: ["**/*.{stories,test,browser,fixture}.{ts,tsx}", "**/evals/**"],
+        rules: { "hyperlocalise/no-em-dash-copy": "off" },
       },
       {
         // Tables point at each other's columns, inside functions that run later.
