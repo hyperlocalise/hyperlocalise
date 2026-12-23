@@ -62,6 +62,18 @@ func TestIsCorrect(t *testing.T) {
 		{name: "Vietnamese decomposed letters", locale: "vi-VN", target: "ho\u0301a", lists: map[string][]string{"vi-VN": {"hoá"}}},
 		{name: "tone styles only in Vietnamese", locale: "es-ES", target: "hóa", lists: map[string][]string{"es-ES": {"hoá"}}, want: []string{"hóa"}},
 		{name: "Indonesian commands", locale: "id-ID", target: "Masukkan Masukan", lists: map[string][]string{"id-ID": {"dimasukkan"}}, want: []string{"Masukan"}},
+		{name: "Malay commands and -nya", locale: "ms-MY", target: "Padamkan failnya flnya", lists: map[string][]string{"ms-MY": {"dipadamkan", "fail"}}, want: []string{"flnya"}},
+		{name: "listed Malay word in any capitals", locale: "ms-MY", target: "tetingkap Tetingkap TETINGKAP tetingkapnya Tetingkp unikod", want: []string{"Tetingkp"}},
+		{name: "listed name needs its capital", locale: "ms-MY", target: "Itali ITALI itali", want: []string{"itali"}},
+		{name: "listed word of another language", locale: "id-ID", target: "tetingkap", want: []string{"tetingkap"}},
+		{name: "Hindi nasal sign and dot", locale: "hi-IN", target: "दिखाएँ दिखाएं फाइल", lists: map[string][]string{"hi-IN": {"दिखाए", "फाइल"}}},
+		{name: "Hindi word with a dot the dictionary leaves out", locale: "hi-IN", target: "फ़ाइल बड़ा", lists: map[string][]string{"hi-IN": {"फाइल", "बडा"}}, want: []string{"बड़ा"}},
+		{name: "Hindi plurals", locale: "hi-IN", target: "अनुमतियाँ अनुमतियों प्लगइनों संवादों", lists: map[string][]string{"hi-IN": {"अनुमति", "संवाद"}}, want: []string{"संवादों"}},
+		{name: "Korean particles after a listed word", locale: "ko-KR", target: "템플릿 템플릿을 템플릿를 로캘로 캐시를", lists: map[string][]string{"ko-KR": {"버튼을", "파일로", "서버를"}}, want: []string{"템플릿를"}},
+		{name: "Korean verbs after a listed noun", locale: "ko-KR", target: "동기화하세요 템플릿하세요", lists: map[string][]string{"ko-KR": {"검토하세요", "번역하세요"}}, want: []string{"템플릿하세요"}},
+		{name: "Korean suffixes", locale: "ko-KR", target: "언어별로 언어용 언별", lists: map[string][]string{"ko-KR": {"언어", "파일로"}}, want: []string{"언별"}},
+		{name: "Korean helper verbs", locale: "ko-KR", target: "알려줍니다 숨겨진 알림줍니다", lists: map[string][]string{"ko-KR": {"알려", "숨겨", "알림", "줍니다", "진"}}, want: []string{"알림줍니다"}},
+		{name: "Korean particles after a source word", locale: "ko-KR", target: "OAuth를 OAuthh를 OAuth륾 Mac용", source: "OAuth on Mac", lists: map[string][]string{"ko-KR": {"서버를"}}, want: []string{"OAuthh를", "OAuth륾"}},
 		{name: "Turkish suffix on a source name", locale: "tr-TR", target: "Docker'daki Docker'dakilerden docker'da", source: "Docker", want: []string{"Docker'dakilerden", "docker'da"}},
 	}
 	for _, tt := range tests {
@@ -89,6 +101,11 @@ func TestIsCorrectLooksUpTheSameWordsForEveryAnswer(t *testing.T) {
 		{"vi-VN", "tự-hóa", ""},
 		{"id-ID", "Masukkan-API", "API"},
 		{"tr-TR", "Docker'daki", "Docker"},
+		{"ms-MY", "Padamkannya", ""},
+		{"hi-IN", "अनुमतियाँ", ""},
+		{"ko-KR", "언어별로", ""},
+		{"ko-KR", "OAuth를", "OAuth"},
+		{"ko-KR", "알려줍니다", ""},
 	} {
 		word := WordsToCheck(tt.text, tt.source, AcceptedWords{})[0]
 		all := record(tt.locale, word, func(query) bool { return false })

@@ -27,7 +27,8 @@ const (
 // has it in its source.
 type Word struct {
 	Text string
-	// sourceParts has bit i set when part i of Text is also in the source.
+	// sourceParts has bit i set when part i of Text is also in the source. For
+	// "OAuth를" that means "OAuth" is: see splitForeignStem.
 	sourceParts uint64
 }
 
@@ -87,6 +88,9 @@ func (s sourceWords) covers(word string, accepted AcceptedWords) uint64 {
 		if i == maxCoveredParts {
 			break
 		}
+		if stem, _, ok := splitForeignStem(part); ok {
+			part = stem
+		}
 		if s.has(part) && !accepted.requiresOtherCase(part) {
 			covered |= 1 << i
 		}
@@ -135,11 +139,12 @@ type Lookup func(locale, word string) (bool, error)
 
 // IsCorrect reports whether word is spelled correctly in locale. A word the
 // dictionary does not have is still correct when:
+//   - it is on our list of words the dictionary lacks (see isListed)
 //   - it has a typographic apostrophe, and the dictionary has it with '
 //   - it is in the source text, unless it is the spelling of a regional
 //     variant: "color" stays wrong in en-GB when the source is en-US
 //   - every part of a hyphenated word is correct
-//   - a rule of its language accepts it (see languageVariant)
+//   - a rule of its language accepts it (see languageVariants)
 //
 // siblings are the regional variants of locale that have a dictionary. lookup
 // can also be asked about en-US, and returns false for a missing dictionary. The
@@ -148,6 +153,9 @@ type Lookup func(locale, word string) (bool, error)
 // and look them up together.
 func IsCorrect(locale string, siblings []string, word Word, lookup Lookup) (bool, error) {
 	text := norm.NFC.String(word.Text)
+	if isListed(locale, text) {
+		return true, nil
+	}
 	known, err := lookup(locale, text)
 	if known || err != nil {
 		return known, err
@@ -156,7 +164,7 @@ func IsCorrect(locale string, siblings []string, word Word, lookup Lookup) (bool
 	rules := wordRules{locale: locale, siblings: siblings, lookup: lookup}
 	straight := exactText(text)
 	correct := straight != text && rules.knows(straight)
-	if variant, ok := languageVariant(locale, straight); ok && rules.knows(variant) {
+	if rules.languageAccepts(straight) {
 		correct = true
 	}
 	if rules.partsCorrect(straight, word.sourceParts) {
@@ -174,7 +182,7 @@ type wordRules struct {
 }
 
 func (r *wordRules) knows(word string) bool {
-	return r.knowsIn(r.locale, word)
+	return isListed(r.locale, word) || r.knowsIn(r.locale, word)
 }
 
 func (r *wordRules) knowsIn(locale, word string) bool {
@@ -199,10 +207,10 @@ func (r *wordRules) partsCorrect(word string, sourceParts uint64) bool {
 	for i, part := range parts {
 		// Look the part up even when it is in the source: see IsCorrect.
 		correct := len(parts) > 1 && r.knows(part)
-		if variant, ok := languageVariant(r.locale, part); ok && len(parts) > 1 && r.knows(variant) {
+		if len(parts) > 1 && r.languageAccepts(part) {
 			correct = true
 		}
-		if i < maxCoveredParts && sourceParts&(1<<i) != 0 && !r.isVariantSpelling(part) {
+		if i < maxCoveredParts && sourceParts&(1<<i) != 0 && r.acceptsSourcePart(part) {
 			correct, anyFromSource = true, true
 		}
 		if hasApostrophe && i > 0 && isTurkishSuffix(r.locale, parts[0], part) {
@@ -218,6 +226,14 @@ func (r *wordRules) partsCorrect(word string, sourceParts uint64) bool {
 	return allCorrect && (anyFromSource || !hasApostrophe)
 }
 
+// acceptsSourcePart reports whether a part that the source covers is right.
+func (r *wordRules) acceptsSourcePart(part string) bool {
+	if _, ending, ok := splitForeignStem(part); ok {
+		return r.foreignTakesEnding(ending)
+	}
+	return !r.isVariantSpelling(part)
+}
+
 // isVariantSpelling reports whether word belongs to a regional variant of the
 // language. A word that English has too, such as "API" or "email" for pt-BR, is
 // a borrowed word and not a variant's spelling.
@@ -231,22 +247,41 @@ func (r *wordRules) isVariantSpelling(word string) bool {
 			known = true
 		}
 	}
-	if language, _, _ := strings.Cut(r.locale, "-"); language == "en" {
+	if languageOf(r.locale) == "en" {
 		return known
 	}
 	return !r.knowsIn(englishLocale, word) && known
 }
 
-// languageVariant returns another accepted form of word to look up, for
-// languages whose dictionary has only one of two forms.
-func languageVariant(locale, word string) (string, bool) {
-	switch language, _, _ := strings.Cut(locale, "-"); language {
+// languageAccepts reports whether a rule of the language accepts word.
+func (r *wordRules) languageAccepts(word string) bool {
+	if languageOf(r.locale) == "ko" {
+		return r.koreanCorrect(word)
+	}
+	accepted := false
+	for _, variant := range languageVariants(r.locale, word) {
+		if variant != word && r.knows(variant) {
+			accepted = true
+		}
+	}
+	return accepted
+}
+
+// languageVariants returns other forms of word to look up, for languages whose
+// dictionary does not have every accepted form. Word is right when the
+// dictionary has one of them.
+func languageVariants(locale, word string) []string {
+	switch languageOf(locale) {
 	case "vi":
 		return vietnameseNewToneStyle(word)
 	case "id":
-		return indonesianPassive(word)
+		return malayPassive(word)
+	case "ms":
+		return append(malayPassive(word), malayStem(word)...)
+	case "hi":
+		return hindiVariants(locale, word)
 	default:
-		return "", false
+		return nil
 	}
 }
 
@@ -260,16 +295,16 @@ var vietnameseToneStyles = map[string]string{
 
 // vietnameseNewToneStyle moves a traditional tone mark to its new place. The
 // dictionary has only the new style. After "qu" the mark has a single place.
-func vietnameseNewToneStyle(word string) (string, bool) {
+func vietnameseNewToneStyle(word string) []string {
 	runes := []rune(word)
 	if len(runes) < 2 {
-		return "", false
+		return nil
 	}
 	start := len(runes) - 2
 	ending := runes[start:]
 	replacement, ok := vietnameseToneStyles[strings.ToLower(string(ending))]
 	if !ok || start > 0 && unicode.ToLower(runes[start-1]) == 'q' {
-		return "", false
+		return nil
 	}
 	moved := []rune(replacement)
 	for i := range moved {
@@ -277,24 +312,33 @@ func vietnameseNewToneStyle(word string) (string, bool) {
 			moved[i] = unicode.ToUpper(moved[i])
 		}
 	}
-	return string(runes[:start]) + string(moved), true
+	return []string{string(runes[:start]) + string(moved)}
 }
 
-// indonesianPassive returns the "di-" form of a verb. The dictionary has the
-// passive ("dimasukkan") and not the command made by dropping "di-"
-// ("masukkan", enter).
-func indonesianPassive(word string) (string, bool) {
+// malayPassive returns the "di-" form of an Indonesian or Malay verb. The
+// dictionary has the passive ("dimasukkan") and not the command made by
+// dropping "di-" ("masukkan", enter).
+func malayPassive(word string) []string {
 	lower := strings.ToLower(word)
 	if !strings.HasSuffix(lower, "kan") && !strings.HasSuffix(lower, "i") {
-		return "", false
+		return nil
 	}
-	return "di" + lower, true
+	return []string{"di" + lower}
+}
+
+// malayStem drops "-nya" (its, the), which Malay joins to any noun or verb.
+func malayStem(word string) []string {
+	stem, ok := strings.CutSuffix(strings.ToLower(word), "nya")
+	if !ok || utf8.RuneCountInString(stem) < 3 {
+		return nil
+	}
+	return []string{stem}
 }
 
 // isTurkishSuffix reports whether part is a suffix after the apostrophe of a
 // name, as in "Docker'daki". The name itself is checked on its own.
 func isTurkishSuffix(locale, name, part string) bool {
-	if language, _, _ := strings.Cut(locale, "-"); language != "tr" {
+	if languageOf(locale) != "tr" {
 		return false
 	}
 	first, _ := utf8.DecodeRuneInString(name)
@@ -312,7 +356,7 @@ var italianArticles = map[string]struct{}{
 }
 
 func isItalianArticle(locale, part string) bool {
-	if language, _, _ := strings.Cut(locale, "-"); language != "it" {
+	if languageOf(locale) != "it" {
 		return false
 	}
 	_, ok := italianArticles[strings.ToLower(part)]
@@ -321,10 +365,10 @@ func isItalianArticle(locale, part string) bool {
 
 // Siblings returns the other supported locales of the same language, sorted.
 func (r *Registry) Siblings(locale string) []string {
-	language, _, _ := strings.Cut(locale, "-")
+	language := languageOf(locale)
 	var siblings []string
 	for other := range r.dictionaries {
-		if otherLanguage, _, _ := strings.Cut(other, "-"); otherLanguage == language && other != locale {
+		if other != locale && languageOf(other) == language {
 			siblings = append(siblings, other)
 		}
 	}
