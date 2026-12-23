@@ -493,6 +493,12 @@ export const reportingSummaryProjects = pgTable(
      * until the last string is counted, and are then replaced in one go.
      */
     rebuilding: boolean("rebuilding").notNull().default(false),
+    /**
+     * How far a rebuild has added up its new rows: the counts of every analysis made until then
+     * are in `reporting_summary_rebuilt_rows`. Null before the first step, `infinity` after the
+     * last.
+     */
+    rebuiltUntil: timestamp("rebuilt_until", { withTimezone: true, mode: "string" }),
     /** When every string was last counted from the start. */
     rebuiltAt: timestamp("rebuilt_at", { withTimezone: true }).notNull().defaultNow(),
     /** When strings were last counted: a project unchanged since `rebuiltAt` needs no rebuild. */
@@ -506,6 +512,24 @@ export const reportingSummaryProjects = pgTable(
     index("reporting_summary_projects_organization").on(t.organizationId),
     index("reporting_summary_projects_rebuilt").on(t.rebuiltAt),
   ],
+);
+
+/**
+ * What a rebuild has added up so far, kept so that a run that is cut off loses only its last step.
+ * A row holds counts to add to one row of `summaryTable`, by column; several can be for the same
+ * one. They are summed into the summary tables, and removed, when the rebuild ends.
+ */
+export const reportingSummaryRebuiltRows = pgTable(
+  "reporting_summary_rebuilt_rows",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    projectId: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    summaryTable: text("summary_table").notNull(),
+    counts: jsonb("counts").$type<Record<string, unknown>>().notNull(),
+  },
+  (t) => [index("reporting_summary_rebuilt_rows_table").on(t.projectId, t.summaryTable)],
 );
 
 /**

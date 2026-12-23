@@ -155,7 +155,7 @@ const columnsOf = (alias: string, columns: string[]) =>
  */
 const MAX_STRINGS_PER_REFRESH = 5_000;
 
-/** The analyses that each step of replacing a project's rows adds, plus any made at the same time. */
+/** The analyses that each step of finishing a rebuild adds, plus any made at the same time. */
 const ANALYSES_PER_STEP = 200_000;
 /**
  * The longest one statement of a refresh may run. Below the database's own 120 s cap and well
@@ -187,7 +187,7 @@ type SummaryProject = { organizationId: string; projectId: string };
 export type StringsRefresh =
   /** `more` when the project may have marked strings left, or a rebuild to finish. */
   | { outcome: "refreshed"; strings: number; more: boolean }
-  /** `finishing` when it was replacing the summary rows at the end of a rebuild. */
+  /** `finishing` when it was adding up or replacing the summary rows at the end of a rebuild. */
   | { outcome: "timed_out"; finishing: boolean }
   | { outcome: "busy" };
 
@@ -239,8 +239,14 @@ async function refreshStringsInTransaction(
     ).rows;
     if (!lock?.locked) return { outcome: "busy" };
     const [state] = (
-      await tx.execute<{ rebuilding: boolean; stringLimit: number | null }>(sql`
-        select rebuilding, string_limit as "stringLimit"
+      await tx.execute<{
+        rebuilding: boolean;
+        rebuiltUntil: string | null;
+        stringLimit: number | null;
+      }>(sql`
+        select rebuilding, string_limit as "stringLimit",
+          -- As text, because a JavaScript date drops the microseconds.
+          rebuilt_until::text as "rebuiltUntil"
         from reporting_summary_projects where project_id = ${projectId}
       `)
     ).rows;
@@ -267,14 +273,23 @@ async function refreshStringsInTransaction(
       insert into reporting_summary_taken select distinct segment_id from taken
     `);
     const strings = rowCount ?? 0;
-    // Once a rebuild has no string left to count, a refresh of its own replaces the rows, so
-    // running out of time there undoes no counting.
+    // Once a rebuild has no string left to count, each refresh adds up one step of its new rows,
+    // and the last puts them in place. A run that is cut off so continues where it stopped.
     const finishing = rebuilding && strings === 0;
-    const more = strings >= limit || (rebuilding && !finishing);
+    const rebuiltUntil = state?.rebuiltUntil ?? null;
+    const replacing = finishing && rebuiltUntil === "infinity";
+    const more = strings >= limit || (rebuilding && !replacing);
+    let nextRebuiltUntil = rebuiltUntil;
     if (strings === 0 && !finishing) return { outcome: "refreshed", strings, more };
     if (finishing) {
       progress.finishing = true;
-      await replaceSummaryRows(tx, input, input.analysesPerStep ?? ANALYSES_PER_STEP);
+      if (replacing) {
+        await replaceSummaryRows(tx, input);
+        nextRebuiltUntil = null;
+      } else {
+        const perStep = input.analysesPerStep ?? ANALYSES_PER_STEP;
+        nextRebuiltUntil = await addUpRebuiltRows(tx, input, rebuiltUntil, perStep);
+      }
     } else {
       await tx.execute(sql`analyze reporting_summary_taken`);
       await workOutChanges(tx, input);
@@ -286,10 +301,19 @@ async function refreshStringsInTransaction(
         on conflict (analysis_id) do update
         set ${sql.raw(COUNTED_COLUMNS.map((column) => `${column} = excluded.${column}`).join(", "))}
       `);
+      if (rebuilding && rebuiltUntil) {
+        // The rebuild has passed these analyses. It finds the later ones as counted just now.
+        await tx.execute(sql`
+          delete from reporting_summary_changes c using reporting_summary_analyses a
+          where a.id = c.id and a.created_at > ${rebuiltUntil}::timestamptz
+        `);
+        await addRebuiltRows(tx, input);
+      }
     }
 
-    // From `projects`, as the project may have been deleted meanwhile. Only finishing a rebuild
-    // changes `rebuilding`: another run may have started one since it was read above.
+    // From `projects`, as the project may have been deleted meanwhile. Another run may have started
+    // a rebuild since the row was read above. It starts from null, which is then kept.
+    const sameRebuild = sql`p.rebuilt_until is not distinct from ${rebuiltUntil}::timestamptz`;
     await tx.execute(sql`
       insert into reporting_summary_projects as p (organization_id, project_id)
       select organization_id, id from projects where id = ${projectId}
@@ -298,8 +322,10 @@ async function refreshStringsInTransaction(
         timed_out_at = null,
         string_limit = case when p.string_limit * 2 < ${MAX_STRINGS_PER_REFRESH}
           then p.string_limit * 2 end,
-        rebuilding = p.rebuilding and not ${finishing},
-        rebuilt_at = case when ${finishing} then now() else p.rebuilt_at end
+        rebuilding = p.rebuilding and not (${replacing} and ${sameRebuild}),
+        rebuilt_until = case when ${sameRebuild} then ${nextRebuiltUntil}::timestamptz
+          else p.rebuilt_until end,
+        rebuilt_at = case when ${replacing} then now() else p.rebuilt_at end
     `);
     return { outcome: "refreshed", strings, more };
   });
@@ -392,50 +418,86 @@ async function workOutChanges(tx: DatabaseClient, { organizationId, projectId }:
 }
 
 /**
- * Replaces a project's summary rows with the sum of how each of its analyses was counted. The
- * analyses are added in steps by when they were made, so that no statement grows with the project,
- * and readers see the new rows only when the transaction commits.
+ * Adds how the next `perStep` analyses after `rebuiltUntil` were counted to the new rows of a
+ * rebuild. The analyses are taken by when they were made, so that no transaction grows with the
+ * project. Returns until when they are added up now: `infinity` once all are.
  */
-async function replaceSummaryRows(tx: DatabaseClient, project: SummaryProject, perStep: number) {
+async function addUpRebuiltRows(
+  tx: DatabaseClient,
+  project: SummaryProject,
+  rebuiltUntil: string | null,
+  perStep: number,
+): Promise<string> {
   const { organizationId, projectId } = project;
-  for (const { table } of SUMMARY_TABLES) {
+  if (rebuiltUntil === null) {
+    // Left by a rebuild that was started again.
+    await tx.execute(sql`
+      delete from reporting_summary_rebuilt_rows where project_id = ${projectId}
+    `);
+  }
+  const after = rebuiltUntil ?? "-infinity";
+  const [step] = (
+    await tx.execute<{ until: string }>(sql`
+      select coalesce((
+        select created_at from reporting_analyses
+        where organization_id = ${organizationId} and project_id = ${projectId}
+          and created_at > ${after}::timestamptz
+        order by created_at offset ${perStep - 1} limit 1
+      ), 'infinity')::text as until
+    `)
+  ).rows;
+  const until = step?.until ?? "infinity";
+  await tx.execute(sql`
+    create temp table reporting_summary_changes on commit drop as
+    select 1 as sign, a.id,
+      ${sql.raw(
+        columnsOf("a", ANALYSIS_COLUMNS).replace(
+          "a.day",
+          "(a.created_at at time zone 'UTC')::date as day",
+        ),
+      )},
+      ${sql.raw(columnsOf("o", COUNTED_COLUMNS))}
+    from reporting_analyses a join reporting_counted_analyses o on o.analysis_id = a.id
+    where a.organization_id = ${organizationId} and a.project_id = ${projectId}
+      and a.created_at > ${after}::timestamptz and a.created_at <= ${until}::timestamptz
+  `);
+  await addRebuiltRows(tx, project);
+  return until;
+}
+
+/** Adds the changed analyses to the new rows of a rebuild. */
+async function addRebuiltRows(tx: DatabaseClient, { projectId }: SummaryProject) {
+  await tx.execute(sql`analyze reporting_summary_changes`);
+  for (const summary of SUMMARY_TABLES) {
+    await tx.execute(sql`
+      insert into reporting_summary_rebuilt_rows (project_id, summary_table, counts)
+      select ${projectId}, ${summary.table}, to_jsonb(delta) from (${changesOf(summary)}) delta
+    `);
+  }
+}
+
+/** Puts the new rows of a rebuild in the place of the project's summary rows. */
+async function replaceSummaryRows(tx: DatabaseClient, project: SummaryProject) {
+  const { organizationId, projectId } = project;
+  for (const { table, keys, measures } of SUMMARY_TABLES) {
     await tx.execute(sql`
       delete from ${sql.raw(table)}
       where organization_id = ${organizationId} and project_id = ${projectId}
     `);
-  }
-  // As text, because a JavaScript date drops the microseconds.
-  let after = "-infinity";
-  while (after !== "infinity") {
-    const [step] = (
-      await tx.execute<{ until: string }>(sql`
-        select coalesce((
-          select created_at from reporting_analyses
-          where organization_id = ${organizationId} and project_id = ${projectId}
-            and created_at > ${after}::timestamptz
-          order by created_at offset ${perStep - 1} limit 1
-        ), 'infinity')::text as until
-      `)
-    ).rows;
-    const until = step?.until ?? "infinity";
+    const { sums, anyLeft } = sumsOf(measures);
     await tx.execute(sql`
-      create temp table reporting_summary_changes on commit drop as
-      select 1 as sign, a.id,
-        ${sql.raw(
-          columnsOf("a", ANALYSIS_COLUMNS).replace(
-            "a.day",
-            "(a.created_at at time zone 'UTC')::date as day",
-          ),
-        )},
-        ${sql.raw(columnsOf("o", COUNTED_COLUMNS))}
-      from reporting_analyses a join reporting_counted_analyses o on o.analysis_id = a.id
-      where a.organization_id = ${organizationId} and a.project_id = ${projectId}
-        and a.created_at > ${after}::timestamptz and a.created_at <= ${until}::timestamptz
+      insert into ${sql.raw(table)}
+        (organization_id, project_id, ${sql.raw([...keys, ...measures].join(", "))})
+      select ${organizationId}, ${projectId}, ${sql.raw(columnsOf("counts", keys))}, ${sql.raw(sums)}
+      from reporting_summary_rebuilt_rows r,
+        jsonb_populate_record(null::${sql.raw(table)}, r.counts) counts
+      where r.project_id = ${projectId} and r.summary_table = ${table}
+      group by ${sql.raw(columnsOf("counts", keys))} having ${sql.raw(anyLeft)}
     `);
-    await applyChanges(tx, project);
-    await tx.execute(sql`drop table reporting_summary_changes`);
-    after = until;
   }
+  await tx.execute(sql`
+    delete from reporting_summary_rebuilt_rows where project_id = ${projectId}
+  `);
 }
 
 /**
@@ -513,18 +575,32 @@ const SUMMARY_TABLES: { table: string; keys: string[]; measures: string[]; facts
   },
 ];
 
+/** The sums of a summary table's measures, and whether a row has anything left to count. */
+function sumsOf(measures: string[]) {
+  return {
+    sums: measures.map((measure) => `sum(${measure})::integer as ${measure}`).join(", "),
+    anyLeft: measures.map((measure) => `sum(${measure}) <> 0`).join(" or "),
+  };
+}
+
+/** What `reporting_summary_changes` adds to each row of a summary table, less what cancels out. */
+function changesOf({ keys, measures, facts }: (typeof SUMMARY_TABLES)[number]): SQL {
+  const { sums, anyLeft } = sumsOf(measures);
+  return sql.raw(`
+    select ${keys.join(", ")}, ${sums} from (${facts}) facts
+    group by ${keys.join(", ")} having ${anyLeft}
+  `);
+}
+
 /** Adds what `reporting_summary_changes` holds to the project's rows of each summary table. */
 async function applyChanges(tx: DatabaseClient, { organizationId, projectId }: SummaryProject) {
   await tx.execute(sql`analyze reporting_summary_changes`);
-  for (const { table, keys, measures, facts } of SUMMARY_TABLES) {
+  for (const summary of SUMMARY_TABLES) {
+    const { table, keys, measures } = summary;
     const columns = [...keys, ...measures].join(", ");
-    const sums = measures.map((measure) => `sum(${measure})::integer as ${measure}`).join(", ");
-    // Changes that cancel out, and rows with nothing left to count, are left out.
-    const anyLeft = measures.map((measure) => `sum(${measure}) <> 0`).join(" or ");
+    const { sums, anyLeft } = sumsOf(measures);
     await tx.execute(sql`
-      create temp table reporting_summary_delta on commit drop as
-      select ${sql.raw(keys.join(", "))}, ${sql.raw(sums)} from (${sql.raw(facts)}) facts
-      group by ${sql.raw(keys.join(", "))} having ${sql.raw(anyLeft)}
+      create temp table reporting_summary_delta on commit drop as ${changesOf(summary)}
     `);
     await tx.execute(sql`analyze reporting_summary_delta`);
     // Only the task can be null. Compared as text rather than with `is not distinct from`, which
@@ -639,6 +715,7 @@ export async function refreshPendingSummary(
     signal?: AbortSignal;
     organizationIds?: string[];
     maxStrings?: number;
+    analysesPerStep?: number;
     statementTimeoutMs?: number;
   } = {},
 ): Promise<Omit<SummaryRefreshResult, "workspacesQueuedForBuild">> {
@@ -670,6 +747,7 @@ export async function refreshPendingSummary(
       const refresh = await refreshStrings({
         ...project,
         maxStrings: input.maxStrings,
+        analysesPerStep: input.analysesPerStep,
         statementTimeoutMs: input.statementTimeoutMs,
       });
       if (refresh.outcome === "refreshed") {
@@ -768,7 +846,7 @@ async function queueRebuild(organizationId: string, projectId?: string) {
           where a.organization_id = p.organization_id and a.project_id = p.id
         )
       order by id
-      on conflict (project_id) do update set rebuilding = true
+      on conflict (project_id) do update set rebuilding = true, rebuilt_until = null
     `);
     await tx.execute(sql`
       insert into reporting_summary_strings (organization_id, project_id, segment_id)
