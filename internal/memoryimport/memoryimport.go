@@ -1,5 +1,9 @@
 // Package memoryimport saves the units of a translation memory file sent inside a request. It
 // writes many units per statement, with the result of saving them one at a time in file order.
+//
+// A unit with an external key (TMX tuid) replaces the entry that has the key, whatever that entry's
+// source is, so a corrected source updates the entry. Other units match the entry with their source
+// and context, and so does a unit whose corrected source another entry already has.
 package memoryimport
 
 import (
@@ -23,9 +27,6 @@ const (
 type Import struct {
 	MemoryID, BatchID, UserID string
 	Options                   memoryinterchange.ImportOptions
-	// MatchExternalKeys lets a unit replace the entry with its external key (TMX tuid), whatever
-	// that entry's source is. Without it only an entry with the same source and context matches.
-	MatchExternalKeys bool
 	// Created, when set, receives the IDs of each batch's new entries in file order, before later
 	// units can change them.
 	Created func(ctx context.Context, ids []string) error
@@ -91,9 +92,20 @@ type unit struct {
 	normalized, contextKey string
 	action                 unitAction
 	entry                  *entry
-	// externalKey is the key to store. It is nil when the candidate's key belongs to an entry in
-	// another language.
+	// externalKey is the key to store. It is nil when the candidate's key belongs to an entry that
+	// the unit cannot replace.
 	externalKey *string
+	// keyContextKey is the context key that the entry with the candidate's external key gets when the
+	// unit replaces it. It is the unit's own contextKey when there is no such entry.
+	keyContextKey string
+}
+
+// contextKeyAfterUpdate returns the context key e has once the unit replaces it. An update adds to
+// the entry's metadata, so a context the unit leaves out stays.
+func (u unit) contextKeyAfterUpdate(e *entry) string {
+	return memoryinterchange.ContextKey(
+		cmp.Or(strings.TrimSpace(u.candidate.SegmentKey), e.segmentKey),
+		cmp.Or(strings.TrimSpace(u.candidate.Context), e.context))
 }
 
 func newUnit(candidate memoryinterchange.Candidate) unit {
@@ -143,22 +155,26 @@ func (im Import) match(ctx context.Context, tx pgx.Tx, window []unit) error {
 	if err != nil {
 		return err
 	}
-	byExternalKey := map[int]*entry{}
-	if im.MatchExternalKeys {
-		if byExternalKey, err = loadEntries(ctx, tx, matchExternalKeysSQL, im.MemoryID, externalKeys); err != nil {
-			return err
-		}
+	byExternalKey, err := loadEntries(ctx, tx, matchExternalKeysSQL, im.MemoryID, externalKeys)
+	if err != nil {
+		return err
+	}
+	sourceOwners, err := im.sourceOwners(ctx, tx, window, bySource, byExternalKey)
+	if err != nil {
+		return err
 	}
 	for i := range window {
 		u := &window[i]
 		u.externalKey = u.candidate.ExternalKey
 		if byKey := byExternalKey[i]; byKey != nil {
-			if byKey.targetLocale == u.candidate.TargetLocale {
+			owner := sourceOwners[i]
+			if byKey.targetLocale == u.candidate.TargetLocale && (owner == nil || owner.id == byKey.id) {
 				u.action, u.entry = updateEntry, byKey
 				continue
 			}
-			// The file uses one key for several languages. Import the unit without the key rather
-			// than replacing another language's entry.
+			// The file uses one key for several languages, or another entry already has the unit's
+			// source. Import the unit without the key rather than replacing another language's entry
+			// or giving two entries the same source.
 			u.externalKey = nil
 		}
 		u.entry = bySource[i]
@@ -172,6 +188,40 @@ func (im Import) match(ctx context.Context, tx pgx.Tx, window []unit) error {
 		}
 	}
 	return nil
+}
+
+// sourceOwners returns, for each unit whose external key has an entry, the entry that already has the
+// source and context the update would store. It sets each unit's keyContextKey.
+func (im Import) sourceOwners(ctx context.Context, tx pgx.Tx, window []unit, bySource, byExternalKey map[int]*entry) (map[int]*entry, error) {
+	owners := map[int]*entry{}
+	var positions []int
+	var sourceLocales, targetLocales, normalized, contextKeys []string
+	for i := range window {
+		u := &window[i]
+		u.keyContextKey = u.contextKey
+		byKey := byExternalKey[i]
+		if byKey == nil {
+			continue
+		}
+		u.keyContextKey = u.contextKeyAfterUpdate(byKey)
+		if u.keyContextKey == u.contextKey {
+			owners[i] = bySource[i]
+			continue
+		}
+		positions = append(positions, i)
+		sourceLocales = append(sourceLocales, u.candidate.SourceLocale)
+		targetLocales = append(targetLocales, u.candidate.TargetLocale)
+		normalized = append(normalized, u.normalized)
+		contextKeys = append(contextKeys, u.keyContextKey)
+	}
+	if len(positions) == 0 {
+		return owners, nil
+	}
+	found, err := loadEntries(ctx, tx, matchSourcesSQL, im.MemoryID, sourceLocales, targetLocales, normalized, contextKeys)
+	for i, position := range positions {
+		owners[position] = found[i]
+	}
+	return owners, err
 }
 
 // loadEntries returns the matched entries by the position of the unit in the window.
@@ -204,18 +254,18 @@ func independentUnits(window []unit) int {
 		return claim{"source", memoryinterchange.EntryLookupKey(sourceLocale, targetLocale, normalized, contextKey)}
 	}
 	for i, u := range window {
-		claims := []claim{source(u.candidate.SourceLocale, u.candidate.TargetLocale, u.normalized, u.contextKey)}
+		claims := []claim{
+			source(u.candidate.SourceLocale, u.candidate.TargetLocale, u.normalized, u.contextKey),
+			source(u.candidate.SourceLocale, u.candidate.TargetLocale, u.normalized, u.keyContextKey),
+		}
 		if u.candidate.ExternalKey != nil {
 			claims = append(claims, claim{"external", *u.candidate.ExternalKey})
 		}
 		if u.action == updateEntry {
-			// An update adds to the entry's metadata, so a context the unit leaves out stays.
-			segmentKey := cmp.Or(strings.TrimSpace(u.candidate.SegmentKey), u.entry.segmentKey)
-			unitContext := cmp.Or(strings.TrimSpace(u.candidate.Context), u.entry.context)
 			claims = append(claims,
 				claim{"entry", u.entry.id},
 				source(u.entry.sourceLocale, u.entry.targetLocale, u.entry.normalized, u.entry.contextKey),
-				source(u.candidate.SourceLocale, u.candidate.TargetLocale, u.normalized, memoryinterchange.ContextKey(segmentKey, unitContext)))
+				source(u.candidate.SourceLocale, u.candidate.TargetLocale, u.normalized, u.contextKeyAfterUpdate(u.entry)))
 			if u.entry.externalKey != nil {
 				claims = append(claims, claim{"external", *u.entry.externalKey})
 			}
@@ -256,7 +306,7 @@ func (im Import) write(ctx context.Context, tx pgx.Tx, units []unit, counts *Cou
 		for _, u := range updates {
 			c.ids = append(c.ids, u.entry.id)
 		}
-		if _, err := tx.Exec(ctx, updateEntriesSQL, im.args(c, im.MatchExternalKeys)...); err != nil {
+		if _, err := tx.Exec(ctx, updateEntriesSQL, im.args(c)...); err != nil {
 			return err
 		}
 		counts.Updated += len(updates)
@@ -300,11 +350,11 @@ func (im Import) columns(units []unit) columns {
 	return c
 }
 
-func (im Import) args(c columns, extra ...any) []any {
-	return append([]any{
+func (im Import) args(c columns) []any {
+	return []any{
 		im.MemoryID, im.UserID, im.BatchID, c.ids, c.sourceLocales, c.targetLocales, c.sourceTexts, c.normalizedTexts,
 		c.targetTexts, c.scores, c.externalKeys, c.statuses, c.metadata,
-	}, extra...)
+	}
 }
 
 const unitRows = `unnest($4::uuid[], $5::text[], $6::text[], $7::text[], $8::text[], $9::text[], $10::int[], $11::text[], $12::text[], $13::text[])
@@ -321,11 +371,10 @@ const createEntriesSQL = `insert into memory_entries (
 		case when u.review_status='approved' then $2::uuid end, case when u.review_status='approved' then now() end, u.metadata::jsonb
 	from ` + unitRows
 
-// updateEntriesSQL resets the review status, because the new text has not been reviewed. An import
-// that matches external keys ($14) stores the unit's source text too.
+// updateEntriesSQL resets the review status, because the new text has not been reviewed.
 const updateEntriesSQL = `update memory_entries e set
-		source_locale=u.source_locale, target_locale=u.target_locale, normalized_source_text=u.normalized_source_text,
-		source_text=case when $14 then u.source_text else e.source_text end,
+		source_locale=u.source_locale, target_locale=u.target_locale, source_text=u.source_text,
+		normalized_source_text=u.normalized_source_text,
 		target_text=u.target_text, match_score=u.match_score, provenance='import',
 		modified_by_user_id=$2::uuid, import_batch_id=$3::uuid,
 		external_key=coalesce(u.external_key, e.external_key),

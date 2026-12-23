@@ -54,7 +54,7 @@ func runImport(t *testing.T, scope *testenv.Scope, im Import, stored, units []me
 
 	im.MemoryID, im.UserID = scope.MustMemory(t, "", "Product TM"), scope.UserID
 	setup := im
-	setup.BatchID, setup.MatchExternalKeys, setup.Options.ReviewStatus = uuid.NewString(), false, memoryinterchange.REVIEW_STATUS_APPROVED
+	setup.BatchID, setup.Options.ReviewStatus = uuid.NewString(), memoryinterchange.REVIEW_STATUS_APPROVED
 	setup.Options.ConflictMode = memoryinterchange.IMPORT_CONFLICT_MODE_ADD
 	_, err = setup.apply(ctx, tx, stored, 1)
 	require.NoError(t, err)
@@ -96,8 +96,7 @@ func TestApplyMatchesSavingOneAtATime(t *testing.T) {
 	for seed := range uint64(24) {
 		random := rand.New(rand.NewPCG(seed, 1))
 		im := Import{
-			MatchExternalKeys: seed%2 == 0,
-			Options:           memoryinterchange.ImportOptions{ConflictMode: []string{memoryinterchange.IMPORT_CONFLICT_MODE_ADD, memoryinterchange.IMPORT_CONFLICT_MODE_OVERWRITE}[seed/2%2]},
+			Options: memoryinterchange.ImportOptions{ConflictMode: []string{memoryinterchange.IMPORT_CONFLICT_MODE_ADD, memoryinterchange.IMPORT_CONFLICT_MODE_OVERWRITE}[seed%2]},
 		}
 		stored, units := randomUnits(random, 40), randomUnits(random, 60)
 		for i := range stored {
@@ -105,13 +104,59 @@ func TestApplyMatchesSavingOneAtATime(t *testing.T) {
 				*stored[i].ExternalKey = fmt.Sprintf("key-%d", i)
 			}
 		}
-		if !im.MatchExternalKeys && seed%3 > 0 {
-			// Most files without matching keys: a key two units share fails the whole import.
-			for i := range units {
-				units[i].ExternalKey = nil
-			}
+		oneAtATime := runImport(t, scope, im, stored, units, 1)
+		require.Empty(t, oneAtATime.Failure, "seed %d", seed)
+		require.Equal(t, oneAtATime, runImport(t, scope, im, stored, units, maxBatchSize), "seed %d", seed)
+	}
+}
+
+// A corrected source can already belong to another entry. The unit is then imported as if it had no
+// key, and the entry with the key stays as it is.
+func TestApplyKeepsSourcesUniqueWhenAKeyMovesToATakenSource(t *testing.T) {
+	testenv.Require(t)
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	candidate := func(source, target, unitContext, key string) memoryinterchange.Candidate {
+		c := memoryinterchange.Candidate{SourceLocale: "en", TargetLocale: "fr", SourceText: source, TargetText: target, MatchScore: 100, Context: unitContext}
+		if key != "" {
+			c.ExternalKey = &key
 		}
-		require.Equal(t, runImport(t, scope, im, stored, units, 1), runImport(t, scope, im, stored, units, maxBatchSize), "seed %d", seed)
+		return c
+	}
+	for _, test := range []struct {
+		name, conflictMode, storedContext string
+		want                              Counts
+		wantEntries                       []string
+	}{
+		{"keep", memoryinterchange.IMPORT_CONFLICT_MODE_ADD, "", Counts{Created: 1, Skipped: 1}, []string{"Checkout|Caisse", "Chekout|Paiement", "Home|Accueil"}},
+		{"overwrite", memoryinterchange.IMPORT_CONFLICT_MODE_OVERWRITE, "", Counts{Created: 1, Updated: 1}, []string{"Checkout|Règlement", "Chekout|Paiement", "Home|Accueil"}},
+		// The entry with the key would keep its context, so its new source is the taken one. The unit
+		// itself has no context, and nothing has its source.
+		{"context the unit leaves out", memoryinterchange.IMPORT_CONFLICT_MODE_ADD, "cart", Counts{Created: 2}, []string{"Checkout|Caisse", "Checkout|Règlement", "Chekout|Paiement", "Home|Accueil"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			tx, err := scope.Pool.Begin(t.Context())
+			require.NoError(t, err)
+			defer func() { _ = tx.Rollback(context.Background()) }()
+			im := Import{
+				MemoryID: scope.MustMemory(t, "", "Product TM"), UserID: scope.UserID, BatchID: uuid.NewString(),
+				Options: memoryinterchange.ImportOptions{ConflictMode: test.conflictMode},
+			}
+			_, err = im.Apply(t.Context(), tx, []memoryinterchange.Candidate{
+				candidate("Chekout", "Paiement", test.storedContext, "checkout"), candidate("Checkout", "Caisse", test.storedContext, ""),
+			})
+			require.NoError(t, err)
+
+			got, err := im.Apply(t.Context(), tx, []memoryinterchange.Candidate{
+				candidate("Checkout", "Règlement", "", "checkout"), candidate("Home", "Accueil", "", "home"),
+			})
+			require.NoError(t, err)
+			require.Equal(t, test.want, got)
+			rows, err := tx.Query(t.Context(), `select source_text || '|' || target_text from memory_entries where memory_id=$1 order by 1`, im.MemoryID)
+			require.NoError(t, err)
+			entries, err := pgx.CollectRows(rows, pgx.RowTo[string])
+			require.NoError(t, err)
+			require.ElementsMatch(t, test.wantEntries, entries)
+		})
 	}
 }
 
@@ -129,7 +174,7 @@ func TestApplyStatementsGrowWithBatchesNotUnits(t *testing.T) {
 	tx, err := pool.Begin(t.Context())
 	require.NoError(t, err)
 	defer func() { _ = tx.Rollback(context.Background()) }()
-	im := Import{MemoryID: scope.MustMemory(t, "", "Product TM"), UserID: scope.UserID, BatchID: uuid.NewString(), MatchExternalKeys: true}
+	im := Import{MemoryID: scope.MustMemory(t, "", "Product TM"), UserID: scope.UserID, BatchID: uuid.NewString()}
 	for _, want := range []Counts{{Created: len(units)}, {Updated: len(units)}} {
 		count := statements.During(func() {
 			counts, err := im.Apply(t.Context(), tx, units)
@@ -177,7 +222,7 @@ func TestConcurrentImportsDoNotDeadlock(t *testing.T) {
 	}
 	run := func(memoryID string, units []memoryinterchange.Candidate) error {
 		return pgx.BeginFunc(t.Context(), scope.Pool, func(tx pgx.Tx) error {
-			_, err := Import{MemoryID: memoryID, UserID: scope.UserID, BatchID: uuid.NewString(), MatchExternalKeys: true}.Apply(t.Context(), tx, units)
+			_, err := Import{MemoryID: memoryID, UserID: scope.UserID, BatchID: uuid.NewString()}.Apply(t.Context(), tx, units)
 			return err
 		})
 	}
