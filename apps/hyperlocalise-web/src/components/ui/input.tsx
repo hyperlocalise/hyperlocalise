@@ -99,6 +99,10 @@ type InputProps = WithoutStyling<Omit<React.ComponentProps<"input">, "size">> &
     "data-slot"?: string;
   };
 
+/**
+ * One line of text. For a secret use `PasswordInput`, and for a search box use `SearchField`. It takes
+ * no `className` or `style`: `width` sets how much of the line it fills.
+ */
 function Input({
   type,
   variant = "default",

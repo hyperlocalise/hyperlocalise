@@ -15,56 +15,68 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
 import { Checkbox } from "./checkbox";
+import { Field, FieldContent, FieldDescription, FieldLabel } from "./field";
 import { Label } from "./label";
 import { Box } from "./layout/box";
-import { Field, FieldContent, FieldDescription, FieldLabel } from "./field";
+import { Rows } from "./layout/rows";
 
 const meta = {
   title: "UI/Checkbox",
   component: Checkbox,
+  tags: ["autodocs"],
+  args: { disabled: false },
+  argTypes: {
+    checked: { control: "inline-radio", options: [true, false, "indeterminate"] },
+  },
 } satisfies Meta<typeof Checkbox>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: function OverviewStory() {
-    const [includeDrafts, setIncludeDrafts] = useState<boolean | "indeterminate">(false);
-    return (
-      <div className="flex max-w-sm flex-col gap-3 p-6">
-        <Label>
-          <Checkbox checked={includeDrafts} onCheckedChange={setIncludeDrafts} />
-          Include drafts
-        </Label>
-        <Label>
-          <Checkbox checked />
-          Send for review
-        </Label>
-        <Label>
-          <Checkbox checked="indeterminate" />
-          All locales
-        </Label>
-        <Label>
-          <Checkbox aria-invalid />
-          Accept the glossary terms
-        </Label>
-        <Label>
-          <Checkbox disabled />
-          Publish now
-        </Label>
-        <Label>
-          <Checkbox checked disabled />
-          Keep a backup
-        </Label>
-      </div>
-    );
-  },
+/** A choice that takes effect when the form is saved. Put it inside a `Label`, so the text works too. */
+export const Default: Story = {
+  render: (args) => (
+    <Label>
+      <Checkbox {...args} />
+      Include drafts
+    </Label>
+  ),
   play: async ({ canvas, userEvent }) => {
     const drafts = canvas.getByRole("checkbox", { name: "Include drafts" });
     await userEvent.click(canvas.getByText("Include drafts"));
     await expect(drafts).toBeChecked();
     await userEvent.keyboard(" ");
     await expect(drafts).not.toBeChecked();
+  },
+};
+
+/** `indeterminate` means that some of what it stands for is chosen. */
+export const States: Story = {
+  render: () => (
+    <Rows spacing="1.5u">
+      <Label>
+        <Checkbox checked />
+        Send for review
+      </Label>
+      <Label>
+        <Checkbox checked="indeterminate" />
+        All locales
+      </Label>
+      <Label>
+        <Checkbox aria-invalid />
+        Accept the glossary terms
+      </Label>
+      <Label>
+        <Checkbox disabled />
+        Publish now
+      </Label>
+      <Label>
+        <Checkbox checked disabled />
+        Keep a backup
+      </Label>
+    </Rows>
+  ),
+  play: async ({ canvas }) => {
     await expect(canvas.getByRole("checkbox", { name: "All locales" })).toBePartiallyChecked();
     await expect(canvas.getByRole("checkbox", { name: "Accept the glossary terms" })).toBeInvalid();
     await expect(canvas.getByRole("checkbox", { name: "Publish now" })).toHaveAttribute(
@@ -74,14 +86,30 @@ export const Overview: Story = {
   },
 };
 
+/** `align="text"` keeps it on the first line when there is a description below. */
+export const BesideText: Story = {
+  render: () => (
+    <Field orientation="horizontal">
+      <Checkbox id="keep-approved" align="text" />
+      <FieldContent>
+        <FieldLabel htmlFor="keep-approved">Keep approved translations</FieldLabel>
+        <FieldDescription>
+          Strings whose source text changed stay approved, and nobody is asked to review them.
+        </FieldDescription>
+      </FieldContent>
+    </Field>
+  ),
+};
+
 const LOCALES = ["French", "German", "Japanese"];
 
+/** One box for the whole list. It shows a dash while only some of the items are chosen. */
 export const SelectAll: Story = {
   render: function SelectAllStory() {
     const [selected, setSelected] = useState<string[]>(["French"]);
     const all = selected.length === LOCALES.length;
     return (
-      <fieldset className="flex max-w-sm flex-col gap-3 p-6">
+      <fieldset className="flex max-w-sm flex-col gap-3">
         <legend className="mb-3 text-sm font-medium">Target locales</legend>
         <Label>
           <Checkbox
@@ -121,49 +149,17 @@ export const SelectAll: Story = {
   },
 };
 
-export const States: Story = {
-  render: () => (
-    <div className="flex items-center gap-4 p-6">
-      <Checkbox aria-label="Off" />
-      <Checkbox aria-label="On" defaultChecked />
-      <Checkbox aria-label="Some" checked="indeterminate" />
-      <Checkbox aria-label="Disabled" disabled />
-      <Checkbox aria-label="Invalid" aria-invalid />
-    </div>
-  ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("checkbox", { name: "Some" })).toBePartiallyChecked();
-  },
-};
-
-/** `align="text"` keeps it on the first line when there is a description below. */
-export const BesideText: Story = {
-  render: () => (
-    <div className="max-w-sm p-6">
-      <Field orientation="horizontal">
-        <Checkbox id="keep-approved" align="text" />
-        <FieldContent>
-          <FieldLabel htmlFor="keep-approved">Keep approved translations</FieldLabel>
-          <FieldDescription>
-            Strings whose source text changed stay approved, and nobody is asked to review them.
-          </FieldDescription>
-        </FieldContent>
-      </Field>
-    </div>
-  ),
-};
-
-/** The second row shows how it looks once something is selected. */
+/** For rows people rarely select. It shows on hover and focus, and stays once it is checked. */
 export const RevealOnHover: Story = {
   render: () => (
-    <div className="p-6">
+    <Rows spacing="0">
       {["Missing placeholder", "Trailing space"].map((name, index) => (
         <div key={name} className="group flex items-center gap-3 p-2 text-sm">
           <Checkbox aria-label={name} revealOnHover defaultChecked={index === 1} />
           {name}
         </div>
       ))}
-    </div>
+    </Rows>
   ),
   play: async ({ canvas }) => {
     const checked = canvas.getByRole("checkbox", { name: "Trailing space" });
