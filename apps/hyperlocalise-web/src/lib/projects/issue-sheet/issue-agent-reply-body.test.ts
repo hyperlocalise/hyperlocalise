@@ -55,4 +55,21 @@ describe("formatAgentReplyBody", () => {
     expect(body).toContain("docs");
     expect(body).toContain("@Ana");
   });
+
+  it("leaves no tag or link when one is hidden inside another", () => {
+    const summary = [
+      "a <scr<b>ipt src=x> b <script",
+      "src=x> c <img src=x",
+      "[[docs](https://evil.test)](https://evil.test) and [ref][1]",
+      "",
+      "[1]: https://evil.test",
+    ].join("\n");
+    const body = formatAgentReplyBody(summary, null);
+    expect(body).not.toMatch(/<|evil/);
+    expect(body).toContain("docs");
+  });
+
+  it("keeps a comparison", () => {
+    expect(formatAgentReplyBody("Shown when count < 3.", null)).toBe("Shown when count < 3.");
+  });
 });
