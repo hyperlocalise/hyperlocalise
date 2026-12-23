@@ -203,8 +203,8 @@ bench-database: ## run the editor, merge, import and progress benchmarks against
 	go test -p 1 -run '^$$' -bench '^BenchmarkDatabase' -benchtime=1x -count=3 -timeout=30m ./apps/memory-interchange-lambda ./apps/glossary-interchange-lambda
 
 
-.PHONY: bench-nightly
-bench-nightly: bench-database ## run the benchmarks that the nightly workflow compares
+.PHONY: bench-large
+bench-large: bench-database ## run bench-database and the benchmarks of large files and glossaries
 	go test -run '^$$' -bench '^BenchmarkFormats' -benchtime=5x -count=5 ./internal/i18n/translationfileparser
 	go test -run '^$$' -bench '^BenchmarkGlossaryFindingsByGlossarySize' -count=5 -benchtime=50ms ./internal/i18n/qavalidate
 

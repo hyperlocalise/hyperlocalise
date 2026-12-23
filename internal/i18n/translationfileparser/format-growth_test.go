@@ -156,7 +156,7 @@ func TestEveryFormatTakesTimeInProportionToItsSize(t *testing.T) {
 	}
 }
 
-// BenchmarkFormats runs nightly.
+// "make bench-large" runs BenchmarkFormats.
 func BenchmarkFormats(b *testing.B) {
 	for _, format := range growthFormats {
 		content := format.content(b, 10_000)
