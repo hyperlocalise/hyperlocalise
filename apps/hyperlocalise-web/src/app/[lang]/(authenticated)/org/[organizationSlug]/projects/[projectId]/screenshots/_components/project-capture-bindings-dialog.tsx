@@ -91,36 +91,44 @@ export function ProjectCaptureBindingsDialog(props: ProjectCaptureBindingsDialog
           </DialogDescription>
         </DialogHeader>
         {!canChange ? (
-          <div className="flex items-start gap-2 rounded-lg bg-info-muted px-3 py-2 text-sm text-info">
+          <Box
+            display="flex"
+            alignY="start"
+            spacing="1u"
+            borderRadius="medium"
+            background="info"
+            paddingX="1.5u"
+            paddingY="1u"
+            textSize="small"
+            textTone="info"
+          >
             <InfoIcon className="mt-0.5 size-4 shrink-0" />
             <FormattedMessage
               {...(inherited ? messages.bindingsInherited : messages.bindingsReadOnly)}
             />
-          </div>
-        ) : null}
-        <ScrollArea overscroll="contain" className="-mx-1 max-h-[60vh]">
-          <Box paddingX="0.5u">
-            {isError ? (
-              <Text size="small" tone="critical">
-                <FormattedMessage {...messages.bindingsLoadFailed} />
-              </Text>
-            ) : isLoading || !nodes ? (
-              <Rows spacing="1u">
-                <Skeleton height={16} />
-                <Skeleton height={16} />
-              </Rows>
-            ) : nodes.length === 0 ? (
-              <Text size="small" tone="subtle">
-                <FormattedMessage {...messages.bindingsEmpty} />
-              </Text>
-            ) : (
-              <List variant="divided" density="compact" frame="outline">
-                {nodes.map((node) => (
-                  <NodeRow key={node.nodeId} node={node} {...props} />
-                ))}
-              </List>
-            )}
           </Box>
+        ) : null}
+        <ScrollArea overscroll="contain" bleed="0.5u" maxHeight="screen">
+          {isError ? (
+            <Text size="small" tone="critical">
+              <FormattedMessage {...messages.bindingsLoadFailed} />
+            </Text>
+          ) : isLoading || !nodes ? (
+            <Rows spacing="1u">
+              <Skeleton height={16} />
+              <Skeleton height={16} />
+            </Rows>
+          ) : nodes.length === 0 ? (
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...messages.bindingsEmpty} />
+            </Text>
+          ) : (
+            <List variant="divided" density="compact" frame="outline">
+              {nodes.map((node) => (
+                <NodeRow key={node.nodeId} node={node} {...props} />
+              ))}
+            </List>
+          )}
         </ScrollArea>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -289,9 +297,9 @@ export function ProjectCaptureStringSearch({
       {results === null ? (
         <Skeleton height={8} />
       ) : results.length === 0 ? (
-        <p className="px-1 text-xs text-muted-foreground">
+        <Box tagName="p" paddingX="0.5u" textSize="xsmall" textTone="subtle">
           <FormattedMessage {...messages.noStringsFound} />
-        </p>
+        </Box>
       ) : (
         <List spacing="0.5u" maxHeight="medium">
           {results.map((option) => (

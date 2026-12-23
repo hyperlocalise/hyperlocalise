@@ -68,6 +68,9 @@ featureFlags:
   - slug: workspace-lara-translation
     name: Lara translation
     default_value: false
+  - slug: workspace-lara-think
+    name: Lara Think
+    default_value: false
   - slug: workspace-harmonia-reads
     name: Live editor reads (Harmonia)
     default_value: false

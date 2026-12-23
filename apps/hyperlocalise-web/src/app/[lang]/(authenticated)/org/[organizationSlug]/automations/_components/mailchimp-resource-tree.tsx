@@ -274,7 +274,7 @@ export function MailchimpResourceTree({
 
   return (
     <Rows spacing="1u">
-      <ScrollArea className="max-h-72 rounded-lg border bg-canvas">
+      <ScrollArea maxHeight="medium" frame="outline">
         <Box paddingY="0.5u">
           {GROUPS.map((group) => (
             <Box key={group.kind} paddingStart="2u">

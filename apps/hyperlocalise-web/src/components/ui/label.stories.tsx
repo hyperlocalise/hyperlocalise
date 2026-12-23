@@ -31,6 +31,7 @@ export const Overview: Story = {
       <Input id="locale-name" defaultValue="French" />
       <div className="group" data-disabled="true">
         <Label htmlFor="locked-locale">Locked locale</Label>
+        <Input id="locked-locale" disabled defaultValue="German" />
       </div>
     </div>
   ),

@@ -147,7 +147,7 @@ export const OnMenuTrigger: Story = {
     await userEvent.hover(trigger);
     await waitFor(() => expect(screen.getByRole("tooltip")).toBeVisible());
     await userEvent.click(trigger);
-    await expect(await screen.findByRole("menuitem", { name: "Rename" })).toBeVisible();
+    await waitFor(() => expect(screen.getByRole("menuitem", { name: "Rename" })).toBeVisible());
     await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
   },
 };

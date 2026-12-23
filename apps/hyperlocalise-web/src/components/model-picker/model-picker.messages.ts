@@ -366,6 +366,12 @@ export const modelMessages = defineMessages({
     description:
       "Shown beside the model picker when Lara, a machine translation engine, is chosen: how it is charged and what it ignores",
   },
+  laraThinkNote: {
+    defaultMessage: "Lara Think is slower than Lara and costs more per character.",
+    id: "IPG3O3LrRa",
+    description:
+      "Follows the note about Lara where Lara Think, Lara's reasoning mode, can be or is chosen. Lara and Lara Think are product names",
+  },
   estimating: {
     defaultMessage: "Estimating cost…",
     id: "R8N4IKcyfm",

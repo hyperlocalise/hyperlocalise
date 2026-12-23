@@ -247,7 +247,7 @@ export function DeleteSharedItem({
             </AlertDialogDescription>
           </AlertDialogHeader>
           {inUse ? (
-            <ScrollArea maxHeight="medium" className="rounded-lg border border-border">
+            <ScrollArea maxHeight="medium" frame="outline">
               <ul className="flex flex-col gap-2 p-3 text-sm">
                 {usage.experiments.map((experiment) => (
                   <li key={experiment.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">

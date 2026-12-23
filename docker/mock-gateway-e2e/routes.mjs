@@ -20,6 +20,8 @@ export const ROUTES = {
   "gitlab.com": "http://gitlab-mock:4151",
   // A customer's own S3-compatible storage: Floci, which checks the keys. Buckets go in the path.
   "storage.customer-bucket.test": "http://floci:4566",
+  // A customer's own server that receives webhooks.
+  "hooks.webhook-receiver.test": "http://webhook-receiver:4131",
   "api.contentful.com": null,
   "upload.contentful.com": null,
 };

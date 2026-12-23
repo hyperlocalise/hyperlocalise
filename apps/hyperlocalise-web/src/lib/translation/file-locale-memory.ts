@@ -229,6 +229,11 @@ type PrepareFileLocaleMemoryInput = {
   retryMatchFailures?: boolean;
   /** The parts the language's matching ran in, when it ran in parts before this step. */
   matchedChunks?: number;
+  /**
+   * Strings the project already has a translation of. Reports counted them when they were saved, so
+   * they are not recorded as work for this job.
+   */
+  savedKeys?: readonly string[];
 };
 
 async function prepareLocale(
@@ -292,6 +297,7 @@ async function prepareLocale(
       new Map([...matches].map(([text, match]) => [text, match.score])),
     );
   }
+  const savedKeys = new Set(input.savedKeys ?? []);
   await captureAnalysis(
     {
       organizationId: input.organizationId,
@@ -299,8 +305,14 @@ async function prepareLocale(
       jobId: input.jobId,
       sourceLocale: input.sourceLocale,
       targetLocale: input.targetLocale,
-      sourceEntries: input.sourceEntries,
+      // A blank string is never translated, so it is no work either.
+      sourceEntries: Object.fromEntries(
+        Object.entries(input.sourceEntries).filter(
+          ([key, sourceText]) => sourceText.trim() && !savedKeys.has(key),
+        ),
+      ),
       segmentContexts,
+      savedSegmentIds: input.savedKeys,
     },
     // Matching again would fail the same way.
     { memoryCache, withoutMemory: matchingUnavailable },

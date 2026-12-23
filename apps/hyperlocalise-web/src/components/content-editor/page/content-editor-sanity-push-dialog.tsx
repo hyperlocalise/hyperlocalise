@@ -236,7 +236,7 @@ export function ContentEditorSanityPushDialog({
             />
           </Row>
         </Rows>
-        <ScrollArea overscroll="contain" className="min-h-0 flex-1 rounded-lg border border-border">
+        <ScrollArea overscroll="contain" height="fill" frame="outline">
           {documentsQuery.isLoading ? (
             <Box
               display="flex"

@@ -1126,7 +1126,7 @@ export function ProjectContentSyncPanel({
                       <FormattedMessage {...messages.remove} />
                     </Button>
                   ) : (
-                    <span />
+                    <Text tagName="span" size="inherit" />
                   )}
                   <Button
                     type="submit"
@@ -1378,7 +1378,7 @@ function RunKeyList({
       <summary className="cursor-pointer">
         <FormattedMessage {...summary} values={{ count }} />
       </summary>
-      <div className="mt-1">
+      <Box paddingTop="0.5u">
         <List spacing="0.5u">
           {files.map((file) => (
             <ListItem key={file.path}>
@@ -1401,7 +1401,7 @@ function RunKeyList({
             </ListItem>
           ))}
         </List>
-      </div>
+      </Box>
     </details>
   );
 }

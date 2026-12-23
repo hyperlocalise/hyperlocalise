@@ -563,7 +563,7 @@ describe("translation job workflow billing", () => {
       ...completed,
       projectId: project.id,
       outputFiles: [],
-      laraCharacters: { "fr-FR": 10, "de-DE": 3 },
+      laraCharacters: { lara: { "fr-FR": 10, "de-DE": 3 } },
     };
     await completeFileTranslationJobStep(completion);
     await completeFileTranslationJobStep(completion);
@@ -578,7 +578,7 @@ describe("translation job workflow billing", () => {
       projectId: project.id,
       code: "file_translation_failed",
       message: "stopped",
-      laraCharacters: { "fr-FR": 4 },
+      laraCharacters: { lara: { "fr-FR": 4 } },
     });
     expect(await recorded(failed)).toHaveLength(1);
 
@@ -588,7 +588,7 @@ describe("translation job workflow billing", () => {
       sourceFilename: "welcome.html",
       outputFilename: "welcome.fr.html",
       targetLocale: "fr-FR",
-      laraCharacters: { "fr-FR": 7 },
+      laraCharacters: { lara: { "fr-FR": 7 } },
     });
     expect(await recorded(email)).toHaveLength(1);
   });

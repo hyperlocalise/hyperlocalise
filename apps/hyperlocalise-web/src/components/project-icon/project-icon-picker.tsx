@@ -243,7 +243,7 @@ export function ProjectIconPicker({
           />
         </Box>
 
-        <ScrollArea overscroll="contain" className="max-h-72">
+        <ScrollArea overscroll="contain" maxHeight="medium">
           <Box paddingX="1.5u" paddingY="1u">
             {groups.length === 0 ? (
               <p className="px-1 py-6 text-center text-sm text-muted-foreground">

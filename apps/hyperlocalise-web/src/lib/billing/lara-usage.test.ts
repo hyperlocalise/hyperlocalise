@@ -17,7 +17,8 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { db, schema } from "@/lib/database/client";
 
-import { addLaraCharacters, mergeLaraCharacters, recordLaraUsage } from "./lara-usage";
+import { addLaraCharacters, keepLaraLocales, mergeLaraCharacters } from "./lara-characters";
+import { recordLaraUsage } from "./lara-usage";
 
 const organizationId = randomUUID();
 const jobId = `job_${randomUUID()}`;
@@ -40,13 +41,26 @@ describe("Lara characters", () => {
     ["Thai without word breaks", "สวัสดี", 6],
     ["Chinese", "你好", 2],
   ])("counts %s", (_name, text, expected) => {
-    expect(addLaraCharacters({}, "fr", text)).toEqual({ fr: expected });
+    expect(addLaraCharacters({}, "lara", "fr", text)).toEqual({ lara: { fr: expected } });
   });
 
-  it("adds up strings for each language", () => {
-    const first = addLaraCharacters(addLaraCharacters({}, "fr", "One"), "de", "One");
-    expect(mergeLaraCharacters(first, { fr: 5, ja: 2 })).toEqual({ fr: 8, de: 3, ja: 2 });
-    expect(first).toEqual({ fr: 3, de: 3 });
+  it("adds up strings for each engine and language", () => {
+    const first = addLaraCharacters(
+      addLaraCharacters({}, "lara", "fr", "One"),
+      "lara",
+      "de",
+      "One",
+    );
+    expect(
+      mergeLaraCharacters(first, { lara: { fr: 5, ja: 2 }, "lara-think-low": { fr: 7 } }),
+    ).toEqual({ lara: { fr: 8, de: 3, ja: 2 }, "lara-think-low": { fr: 7 } });
+    expect(first).toEqual({ lara: { fr: 3, de: 3 } });
+  });
+
+  it("keeps only the languages that were saved", () => {
+    const characters = { lara: { fr: 1, de: 2 }, "lara-think-low": { de: 3 } };
+    expect(keepLaraLocales(characters, (locale) => locale === "fr")).toEqual({ lara: { fr: 1 } });
+    expect(keepLaraLocales(characters, () => false)).toBeUndefined();
   });
 });
 
@@ -59,7 +73,7 @@ describe("recordLaraUsage", () => {
 
   it("writes one record per target locale", async () => {
     const result = await db.transaction((tx) =>
-      recordLaraUsage(tx, { ...usage, characters: { fr: 1200, de: 900, ja: 0 } }),
+      recordLaraUsage(tx, { ...usage, characters: { lara: { fr: 1200, de: 900, ja: 0 } } }),
     );
     expect(result.ok).toBe(true);
     expect(await savedRows()).toMatchObject(
@@ -81,16 +95,45 @@ describe("recordLaraUsage", () => {
     );
   });
 
+  it("records Lara Think under its own line item, beside standard Lara", async () => {
+    await recordLaraUsage(db, {
+      ...usage,
+      characters: { lara: { fr: 100 }, "lara-think-low": { fr: 40 } },
+    });
+    expect(await savedRows()).toMatchObject([
+      {
+        operationKey: `${usage.workKey}:lara-think-low:fr`,
+        payload: {
+          lineItemId: "mt.lara_think.low.characters",
+          modelId: "lara/lara-think-low",
+          quantity: "40",
+        },
+      },
+      {
+        operationKey: `${usage.workKey}:lara:fr`,
+        payload: { lineItemId: "mt.lara.characters", modelId: "lara/lara", quantity: "100" },
+      },
+    ]);
+  });
+
   it("records a repeated attempt once, and a later run of the job on its own", async () => {
-    await recordLaraUsage(db, { ...usage, characters: { fr: 100 } });
-    await recordLaraUsage(db, { ...usage, characters: { fr: 100 } });
-    await recordLaraUsage(db, { ...usage, workKey: `job:${jobId}:run:2`, characters: { fr: 40 } });
+    await recordLaraUsage(db, { ...usage, characters: { lara: { fr: 100 } } });
+    await recordLaraUsage(db, { ...usage, characters: { lara: { fr: 100 } } });
+    await recordLaraUsage(db, {
+      ...usage,
+      workKey: `job:${jobId}:run:2`,
+      characters: { lara: { fr: 40 } },
+    });
     expect((await savedRows()).map((row) => row.payload.quantity)).toEqual(["100", "40"]);
   });
 
   it("writes nothing when a record is refused", async () => {
     const result = await db.transaction((tx) =>
-      recordLaraUsage(tx, { ...usage, organizationId: "acme", characters: { fr: 1, de: 1 } }),
+      recordLaraUsage(tx, {
+        ...usage,
+        organizationId: "acme",
+        characters: { lara: { fr: 1, de: 1 } },
+      }),
     );
     expect(result).toMatchObject({ ok: false, error: { code: "invalid_usage_record" } });
     expect(await savedRows()).toEqual([]);

@@ -407,14 +407,15 @@ type progressInput struct {
 }
 
 // writeLocaleProgress records a locale_progress event when the locale's settled count has moved
-// at least one progress step since the last one, or reached every string. The caller holds the
+// at least one progress step since the last one, or reached every string. Strings held for people
+// are settled, but the event does not count them as translated. The caller holds the
 // run's row lock, so counts never go backwards between events.
 func writeLocaleProgress(ctx context.Context, tx pgx.Tx, input progressInput) (int, error) {
-	var settled int
+	var settled, held int
 	if err := tx.QueryRow(ctx, `
-select count(*) from file_translation_segments
+select count(*), count(*) filter (where status = 'held') from file_translation_segments
 where job_id = $1 and locale = $2 and status in ('prefilled', 'accepted', 'review', 'held')`,
-		input.JobID, input.Locale).Scan(&settled); err != nil {
+		input.JobID, input.Locale).Scan(&settled, &held); err != nil {
 		return 0, fmt.Errorf("count locale progress: %w", err)
 	}
 	reported := map[string]int{}
@@ -424,7 +425,9 @@ where job_id = $1 and locale = $2 and status in ('prefilled', 'accepted', 'revie
 	if !shouldReportProgress(settled, reported[input.Locale], input.ProgressStep, input.StringCount) {
 		return 0, nil
 	}
-	payload, err := json.Marshal(map[string]int{"translatedCount": settled, "totalCount": input.StringCount})
+	payload, err := json.Marshal(joblifecycle.LocaleProgress{
+		TranslatedCount: settled - held, HeldCount: held, TotalCount: input.StringCount,
+	})
 	if err != nil {
 		return 0, err
 	}

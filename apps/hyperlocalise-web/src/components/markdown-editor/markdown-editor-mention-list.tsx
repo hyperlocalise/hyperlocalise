@@ -213,11 +213,7 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
     let runningIndex = 0;
 
     return (
-      <ScrollArea
-        overscroll="contain"
-        tabStop={false}
-        className="max-h-80 w-80 rounded-xl border border-border bg-popover text-popover-foreground shadow-floating"
-      >
+      <ScrollArea overscroll="contain" tabStop={false} frame="popover" maxHeight="large">
         <Box ref={listRef} padding="0.75u" role="listbox" data-markdown-mention-menu="">
           {loading ? (
             <MentionListSkeleton />

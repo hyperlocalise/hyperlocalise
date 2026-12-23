@@ -140,7 +140,7 @@ function LabelMultiSelect({
         </Text>
       </PopoverTrigger>
       <PopoverContent align="start" width="sm" padding="1u">
-        <ScrollArea overscroll="contain" className="max-h-56">
+        <ScrollArea overscroll="contain" maxHeight="medium">
           <Rows spacing="0.5u">
             {isLoading ? (
               <Rows spacing="0.5u" aria-busy="true">

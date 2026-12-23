@@ -220,4 +220,18 @@ describe("summarizeJobProgress", () => {
     ]);
     expect(summary).toMatchObject({ translated: 84, total: 120 });
   });
+
+  it("leaves out the strings left for people", () => {
+    const event = {
+      id: "event",
+      jobId: "job",
+      workflowRunId: "run",
+      actorUserId: null,
+      type: "locale_progress",
+      locale: "de",
+      payload: { translatedCount: 20, totalCount: 60, heldCount: 30 },
+      createdAt: "2026-01-01T00:00:00Z",
+    } satisfies JobEventRecord;
+    expect(summarizeJobProgress([[event]])).toMatchObject({ translated: 20, total: 30 });
+  });
 });

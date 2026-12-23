@@ -135,14 +135,14 @@ export function JobDetailTaskView({
         <TypographyH4 tagName="h2">
           <FormattedMessage {...messages.descriptionHeading} />
         </TypographyH4>
-        <div>
+        <Box>
           {renderDescriptionField({
             description,
             editable: canEditDescription,
             startEditing: !hasDescription,
             onCancel: () => setAddingDescription(false),
           })}
-        </div>
+        </Box>
       </Box>
     ) : canAddDescription ? (
       <Button

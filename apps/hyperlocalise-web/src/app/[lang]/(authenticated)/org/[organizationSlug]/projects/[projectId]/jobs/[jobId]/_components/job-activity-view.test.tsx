@@ -76,3 +76,28 @@ describe("JobActivityView finish line", () => {
     expect(finishes()).toHaveLength(0);
   });
 });
+
+describe("JobActivityView strings left for people", () => {
+  const progress = (heldCount?: number) =>
+    jobEventsFixture([
+      { type: "job_started", payload: { targetLocales: ["fr-FR"] } },
+      { type: "strings_extracted", payload: { stringCount: 10, localeCount: 1 } },
+      {
+        type: "locale_progress",
+        locale: "fr-FR",
+        payload: { translatedCount: 4, totalCount: 10, ...(heldCount ? { heldCount } : {}) },
+      },
+    ]);
+
+  it("shows them beside the translated count", () => {
+    render(view(progress(6)));
+    expect(screen.getByText("4 / 10")).toBeVisible();
+    expect(screen.getByText("6 left for people")).toBeVisible();
+  });
+
+  it("says nothing when there are none", () => {
+    render(view(progress()));
+    expect(screen.getByText("4 / 10")).toBeVisible();
+    expect(screen.queryByText(/left for people/)).toBeNull();
+  });
+});

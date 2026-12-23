@@ -303,9 +303,9 @@ export function JobProviderDetailSectionView({
           {sourceFilesExpanded ? (
             renderSourceFiles({ job, organizationSlug, projectId })
           ) : (
-            <p className="mt-3 text-sm text-muted-foreground">
+            <Box tagName="p" textSize="small" textTone="subtle" paddingTop="1.5u">
               <FormattedMessage {...messages.sourceFilesCollapsedHint} />
-            </p>
+            </Box>
           )}
         </Box>
       ) : null}
@@ -371,13 +371,13 @@ export function JobProviderDetailSectionView({
           </Box>
         ) : null}
         {agentRunsError ? (
-          <p className="mt-4 text-sm text-destructive">
+          <Box tagName="p" textSize="small" textTone="critical" paddingTop="2u">
             {agentRunsError instanceof Error ? (
               agentRunsError.message
             ) : (
               <FormattedMessage {...messages.unableToLoadAgentRuns} />
             )}
-          </p>
+          </Box>
         ) : null}
         {agentRuns && agentRuns.length > 0 ? (
           <ul className="mt-4 space-y-2">
@@ -400,9 +400,19 @@ export function JobProviderDetailSectionView({
               const glossaryMatchCount = countGlossaryMatchesInUsage(glossaryUsage);
 
               return (
-                <li
+                <Box
+                  tagName="li"
                   key={run.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted.5 px-3 py-2"
+                  display="flex"
+                  flexWrap="wrap"
+                  alignY="center"
+                  alignX="spaceBetween"
+                  spacing="1u"
+                  borderRadius="standard"
+                  border="standard"
+                  background="muted"
+                  paddingX="1.5u"
+                  paddingY="1u"
                 >
                   <Box minWidth="0">
                     <p className="text-sm font-medium capitalize text-foreground">
@@ -452,15 +462,15 @@ export function JobProviderDetailSectionView({
                       {run.status}
                     </Badge>
                   </Row>
-                </li>
+                </Box>
               );
             })}
           </ul>
         ) : null}
         {agentRuns && agentRuns.length === 0 ? (
-          <p className="mt-4 text-sm text-muted-foreground">
+          <Box tagName="p" textSize="small" textTone="subtle" paddingTop="2u">
             <FormattedMessage {...messages.noAgentRunsYet} />
-          </p>
+          </Box>
         ) : null}
       </Box>
     </>

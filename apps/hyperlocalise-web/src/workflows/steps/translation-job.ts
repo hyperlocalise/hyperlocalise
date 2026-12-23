@@ -19,7 +19,7 @@ import type {
   PretranslationPolicy,
 } from "@/lib/projects/pretranslation-policy";
 import type { AiFeaturesError } from "@/lib/billing/ai-features";
-import type { LaraCharacters } from "@/lib/billing/lara-usage";
+import type { LaraCharacters } from "@/lib/billing/lara-characters";
 import type { DatabaseClient } from "@/lib/database/client";
 import type {
   SandboxTranslationContext,
@@ -585,6 +585,8 @@ export async function prepareFileLocaleMemoryStep(input: {
   memoryThreshold?: number;
   /** The parts the language's matching ran in before this step, if it ran in parts. */
   matchedChunks?: number;
+  /** Strings the project already has translated, which are not work for this job. */
+  savedKeys?: string[];
 }): Promise<{ prefilled: Record<string, string>; scoresByKey: Record<string, number> }> {
   "use step";
   const { prepareFileLocaleMemory } = await import("@/lib/translation/file-locale-memory");
@@ -1132,6 +1134,29 @@ export async function localizeVideoVariantForJobStep(input: {
     locale: input.targetLocale,
     filename,
   };
+}
+
+/**
+ * Records strings as work for the job in Reports after it started: the project had a translation,
+ * which failed a check, so the model or a person has to do it again.
+ */
+export async function captureFileAnalysisStep(input: {
+  organizationId: string;
+  projectId: string;
+  jobId: string;
+  sourceLocale: string;
+  targetLocale: string;
+  sourceEntries: Record<string, string>;
+}) {
+  "use step";
+  const { captureAnalysis } = await import("@/lib/reporting/capture");
+  await captureAnalysis({
+    ...input,
+    // A file job's memory units are keyed by the string key they were translated under.
+    segmentContexts: Object.fromEntries(
+      Object.keys(input.sourceEntries).map((key) => [key, { segmentKey: key }]),
+    ),
+  });
 }
 
 export async function captureFileCompletionsStep(input: {

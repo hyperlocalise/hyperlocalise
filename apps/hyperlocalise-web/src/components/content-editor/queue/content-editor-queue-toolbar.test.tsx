@@ -22,7 +22,7 @@ import { ContentEditorQueueToolbar } from "./content-editor-queue-toolbar";
 
 /** Opens the filter menu and the named category's option list. */
 async function openFilterCategory(user: ReturnType<typeof userEvent.setup>, category: string) {
-  await user.click(screen.getByRole("button", { name: "Filter queue" }));
+  await user.click(screen.getByRole("button", { name: /^Filter queue/ }));
   await user.click(screen.getByRole("menuitem", { name: category }));
 }
 
@@ -162,7 +162,7 @@ describe("ContentEditorQueueToolbar", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Filter queue" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Filter queue/ })).toBeInTheDocument();
     expect(screen.queryByRole("toolbar", { name: "Bulk actions" })).not.toBeInTheDocument();
   });
 
@@ -353,7 +353,7 @@ describe("ContentEditorQueueToolbar", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Filter queue" }));
+    await user.click(screen.getByRole("button", { name: /^Filter queue/ }));
     await user.click(screen.getByRole("button", { name: "All, untranslated first" }));
 
     expect(onQueueFilterChange).toHaveBeenCalledWith("all");
@@ -397,7 +397,7 @@ describe("ContentEditorQueueToolbar", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Filter queue" }));
+    await user.click(screen.getByRole("button", { name: /^Filter queue/ }));
     await user.click(screen.getByRole("button", { name: "Advanced Filter…" }));
 
     expect(await screen.findByRole("dialog", { name: "Advanced Filter" })).toBeInTheDocument();
@@ -431,7 +431,7 @@ describe("ContentEditorQueueToolbar", () => {
       />,
     );
 
-    await user.click(screen.getByRole("button", { name: "Filter queue" }));
+    await user.click(screen.getByRole("button", { name: /^Filter queue/ }));
     expect(screen.queryByRole("button", { name: "Advanced Filter…" })).not.toBeInTheDocument();
   });
 });
@@ -504,7 +504,7 @@ describe("ContentEditorQueueToolbar new task hint", () => {
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Filter queue" })).toHaveTextContent(
+    expect(screen.getByRole("button", { name: /^Filter queue/ })).toHaveTextContent(
       "Advanced Filter (3 fields)",
     );
   });

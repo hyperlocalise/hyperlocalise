@@ -452,7 +452,7 @@ export function ProjectOverviewPageContentView({
             // Fades in over the skeleton swap; opacity only, since this page opens many times a day.
             <div className="fade-in-on-mount">
               <Rows spacing="4u">
-                <div className="hidden md:block">
+                <Box hideBelow="medium">
                   <Columns spacing="4u" collapseBelow="large" alignY="start">
                     <Column width="fluid">{focusPanel}</Column>
                     <Column width="content">
@@ -468,15 +468,15 @@ export function ProjectOverviewPageContentView({
                       />
                     </Column>
                   </Columns>
-                </div>
-                <div className="md:hidden">
+                </Box>
+                <Box hideAbove="medium">
                   <Rows spacing="3u">
                     {focusPanel}
                     {wordState === "ready" && totals.total > 0 ? (
                       <ProjectOverviewWordProgressBar totals={totals} reportHref={reportHref} />
                     ) : null}
                   </Rows>
-                </div>
+                </Box>
                 <ProjectOverviewLanguages
                   locales={locales}
                   jobs={openJobs}
@@ -502,7 +502,7 @@ export function ProjectOverviewPageContentView({
                       : null
                   }
                 />
-                <div className="hidden md:block">
+                <Box hideBelow="medium">
                   <ProjectOverviewActivity
                     organizationSlug={organizationSlug}
                     projectId={projectId}
@@ -514,8 +514,8 @@ export function ProjectOverviewPageContentView({
                     highlightedJobIds={highlightedJobIds}
                     onHighlightEnd={onJobHighlightEnd}
                   />
-                </div>
-                <div className="md:hidden">
+                </Box>
+                <Box hideAbove="medium">
                   <ProjectOverviewMobileActivity
                     organizationSlug={organizationSlug}
                     projectId={projectId}
@@ -525,7 +525,7 @@ export function ProjectOverviewPageContentView({
                     isError={isJobsError}
                     providerLabel={providerLabel}
                   />
-                </div>
+                </Box>
               </Rows>
             </div>
           )}

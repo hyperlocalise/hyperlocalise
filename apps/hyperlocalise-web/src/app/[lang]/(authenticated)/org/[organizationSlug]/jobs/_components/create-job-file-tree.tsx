@@ -404,7 +404,7 @@ export function CreateJobFileTree({
               <FormattedMessage {...createJobDialogMessages.filesSearchEmpty} />
             </p>
           ) : (
-            <ScrollArea className="max-h-52">
+            <ScrollArea maxHeight="medium">
               <Rows spacing="0" role="group" aria-label={filesLabel}>
                 {filteredTree.map((node) => (
                   <FileTreeNode

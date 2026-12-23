@@ -43,11 +43,11 @@ export function JobDetailSkeleton() {
         <Rows spacing="2u" minWidth="0">
           <Skeleton height={4} width={14} />
           <Skeleton height={8} width="full" maxWidth={112} />
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <Row spacing="3u" spacingY="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             <Skeleton height={5} width={32} />
             <Skeleton height={5} width={28} />
             <Skeleton height={5} width={36} />
-          </div>
+          </Row>
         </Rows>
         <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           <Skeleton height={8} width={32} />
@@ -95,11 +95,11 @@ export function JobDetailSkeleton() {
         <Rows tagName="aside" spacing="2.5u" minWidth="0">
           <section className="flex flex-col gap-5 rounded-lg border border-border bg-card p-5 xl:sticky xl:top-5">
             <Skeleton height={5} width={24} />
-            <div>
+            <Box>
               {Array.from({ length: 5 }).map((_, index) => (
                 <PropertyRowSkeleton key={index} />
               ))}
-            </div>
+            </Box>
           </section>
         </Rows>
       </div>

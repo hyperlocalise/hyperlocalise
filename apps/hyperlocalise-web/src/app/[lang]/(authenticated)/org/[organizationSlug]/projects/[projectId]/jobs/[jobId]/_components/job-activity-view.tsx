@@ -27,6 +27,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
+import { Rows } from "@/components/ui/layout/rows";
 import { AgentProgress, AgentProgressFinish } from "@/components/ui/agent-progress";
 import { Column } from "@/components/ui/layout/column";
 import { Box } from "@/components/ui/layout/box";
@@ -46,6 +47,7 @@ import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import {
   isRetryWaiting,
+  remainingStrings,
   type JobActivityAction,
   type JobActivityItem,
   type JobActivityLocale,
@@ -94,7 +96,10 @@ function TimelineRow({
       <span className="flex size-5 shrink-0 items-center justify-center bg-background">{icon}</span>
       <Box tagName="span" minWidth="0">
         {children}
-        <span aria-hidden> · </span>
+        <Text tagName="span" size="inherit" aria-hidden>
+          {" "}
+          ·{" "}
+        </Text>
         <RelativeTime value={date} now={now} />
       </Box>
     </Box>
@@ -203,9 +208,8 @@ function RunSummary({ run, explained }: { run: JobActivityRun; explained: boolea
     if (
       unfinished.length === 1 &&
       locale &&
-      locale.totalCount !== null &&
       locale.translatedCount !== null &&
-      locale.translatedCount < locale.totalCount
+      remainingStrings(locale) > 0
     ) {
       // An earlier failed attempt has no failure notice of its own, so keep its reason.
       const reason = run.stage === "failed" && !explained ? runFailureMessage(run) : null;
@@ -223,7 +227,7 @@ function RunSummary({ run, explained }: { run: JobActivityRun; explained: boolea
               total,
               locale: locale.locale,
               remaining: intl.formatMessage(messages.remaining, {
-                count: locale.totalCount - locale.translatedCount,
+                count: remainingStrings(locale),
               }),
             }}
           />
@@ -366,7 +370,7 @@ function LocaleRow({
     live && locale.status === "retrying" && isRetryWaiting(locale.retry, now) ? locale.retry : null;
   const hasCounts = locale.totalCount != null && locale.totalCount > 0;
   const percent = hasCounts
-    ? Math.min(100, Math.round(((locale.translatedCount ?? 0) / locale.totalCount!) * 100))
+    ? Math.round((1 - remainingStrings(locale) / locale.totalCount!) * 100)
     : locale.status === "completed"
       ? 100
       : 0;
@@ -383,10 +387,25 @@ function LocaleRow({
       <Text tagName="span" lineClamp={1} weight="medium" size="inherit" className="leading-7">
         {locale.locale}
       </Text>
-      <span className="ms-auto flex shrink-0 items-center gap-2 text-xs text-muted-foreground tabular-nums">
+      <Box
+        tagName="span"
+        pushToEnd
+        display="flex"
+        flexSize="fixed"
+        alignY="center"
+        spacing="1u"
+        textSize="xsmall"
+        textTone="subtle"
+        textNumeric="tabular"
+      >
         {locale.reusedCount ? (
           <Text tagName="span" size="inherit" tone="inherit" className="hidden sm:inline">
             <FormattedMessage {...messages.localeReused} values={{ count: locale.reusedCount }} />
+          </Text>
+        ) : null}
+        {locale.heldCount > 0 && locale.status !== "failed" ? (
+          <Text tagName="span" size="inherit" tone="inherit">
+            <FormattedMessage {...messages.localeHeld} values={{ count: locale.heldCount }} />
           </Text>
         ) : null}
         {locale.status === "retrying" && live ? (
@@ -430,7 +449,7 @@ function LocaleRow({
             className="w-20 sm:w-28"
           />
         )}
-      </span>
+      </Box>
       {waitingRetry ? <LocaleRetryNote retry={waitingRetry} now={now} /> : null}
     </li>
   );
@@ -568,7 +587,7 @@ export function JobActivityView({
   const fallbackName = intl.formatMessage(messages.someone);
 
   return (
-    <section className="space-y-4">
+    <Rows tagName="section" spacing="2u">
       <TypographyH4 tagName="h2">
         <FormattedMessage {...messages.heading} />
       </TypographyH4>
@@ -625,6 +644,6 @@ export function JobActivityView({
           <FormattedMessage {...messages.loadFailed} />
         </Text>
       ) : null}
-    </section>
+    </Rows>
   );
 }

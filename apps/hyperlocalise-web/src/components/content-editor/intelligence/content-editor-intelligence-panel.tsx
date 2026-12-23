@@ -204,7 +204,7 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
         ) : null}
       </div>
 
-      <ScrollArea className="min-h-0 flex-1">
+      <ScrollArea height="fill">
         <ContentEditorDetailsSectionsProvider resetKey={sectionResetKey}>
           <Box paddingX="2u" paddingTop="1.5u" paddingBottom="2u">
             <Rows spacing="1.5u">

@@ -810,7 +810,7 @@ function LocaleTester({ delivery }: { delivery: OtaDelivery }) {
           <FormattedMessage {...messages.testEmpty} />
         </FieldError>
       ) : null}
-      <div aria-live="polite">
+      <Box aria-live="polite">
         {requested ? (
           <DescriptionList layout="stacked" columns={3} frame="muted">
             <DescriptionItem label={<FormattedMessage {...messages.resultRequested} />} mono>
@@ -847,7 +847,7 @@ function LocaleTester({ delivery }: { delivery: OtaDelivery }) {
             </DescriptionItem>
           </DescriptionList>
         ) : null}
-      </div>
+      </Box>
     </Box>
   );
 }

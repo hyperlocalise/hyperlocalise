@@ -319,7 +319,7 @@ function ComparisonChanges({
 
   return (
     <Rows spacing="1.5u">
-      <div>
+      <Box>
         <ViewToolbar className="bg-transparent px-0">
           <ToggleGroup<ChangeFilter>
             size="sm"
@@ -380,7 +380,7 @@ function ComparisonChanges({
           onRemove={(field) => updateFilters({ [field]: null })}
           onClearAll={() => updateFilters({ locale: null, exportPath: null })}
         />
-      </div>
+      </Box>
 
       {diff.previousFormat !== null && diff.previousFormat !== diff.format ? (
         <TypographyP size="small" tone="subtle">
@@ -482,7 +482,9 @@ function PublishedValue({ value, side }: { value: string | null; side: "before" 
           : "bg-success-muted text-success",
       )}
     >
-      <span aria-hidden>{side === "before" ? "−" : "+"}</span>
+      <Text tagName="span" size="inherit" aria-hidden>
+        {side === "before" ? "−" : "+"}
+      </Text>
       <VisuallyHidden>
         <FormattedMessage {...(side === "before" ? messages.valueRemoved : messages.valueAdded)} />
       </VisuallyHidden>
@@ -492,9 +494,16 @@ function PublishedValue({ value, side }: { value: string | null; side: "before" 
         </span>
       ) : (
         // dir="auto" keeps right-to-left copy readable; pre-wrap shows the copy's own spaces.
-        <span dir="auto" className="min-w-0 break-words whitespace-pre-wrap">
+        <Text
+          tagName="span"
+          dir="auto"
+          minWidth="0"
+          breakBehavior="word"
+          preserveWhitespace
+          size="inherit"
+        >
           {value}
-        </span>
+        </Text>
       )}
     </span>
   );

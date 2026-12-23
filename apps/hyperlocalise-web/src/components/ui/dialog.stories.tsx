@@ -66,7 +66,8 @@ export const Overview: Story = {
     </Dialog>
   ),
   play: async () => {
-    await expect(await screen.findByText("Create localization job")).toBeInTheDocument();
+    const text = await screen.findByText("Create localization job");
+    await waitFor(() => expect(text).toBeVisible());
   },
 };
 

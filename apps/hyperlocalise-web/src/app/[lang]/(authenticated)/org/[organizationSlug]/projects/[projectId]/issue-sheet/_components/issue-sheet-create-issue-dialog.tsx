@@ -727,8 +727,14 @@ export function IssueSheetCreateIssueDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <ScrollArea overscroll="contain" className="min-h-0 flex-1">
-            <div className="space-y-3 px-5 pb-3">
+          <ScrollArea overscroll="contain" height="fill">
+            <Box
+              display="flex"
+              flexDirection="column"
+              spacing="1.5u"
+              paddingX="2.5u"
+              paddingBottom="1.5u"
+            >
               <Input
                 id="create-issue-title"
                 name="title"
@@ -1000,7 +1006,7 @@ export function IssueSheetCreateIssueDialog({
                           <FormattedMessage {...messages.addLink} />
                         </DropdownMenuSubTrigger>
                         <DropdownMenuSubContent width="md">
-                          <div className="space-y-2">
+                          <Rows spacing="1u">
                             <MenuTextField
                               htmlFor="create-issue-link-label"
                               label={<FormattedMessage {...messages.linkLabelLabel} />}
@@ -1029,7 +1035,7 @@ export function IssueSheetCreateIssueDialog({
                                 disabled={createIssue.isPending}
                               />
                             </MenuTextField>
-                          </div>
+                          </Rows>
                         </DropdownMenuSubContent>
                       </DropdownMenuSub>
                     </DropdownMenuGroup>
@@ -1124,9 +1130,14 @@ export function IssueSheetCreateIssueDialog({
                                           {member.displayName.trim() || member.email}
                                         </Text>
                                         {selectedUserId === member.userId ? (
-                                          <span className="ms-auto text-xs text-muted-foreground">
+                                          <Box
+                                            tagName="span"
+                                            pushToEnd
+                                            textSize="xsmall"
+                                            textTone="subtle"
+                                          >
                                             ✓
-                                          </span>
+                                          </Box>
                                         ) : null}
                                       </DropdownMenuItem>
                                     ))}
@@ -1170,7 +1181,7 @@ export function IssueSheetCreateIssueDialog({
                   </DropdownMenuContent>
                 </DropdownMenu>
               </Box>
-            </div>
+            </Box>
           </ScrollArea>
 
           <DialogFooter inset="compact" divider layout="row" align="spaceBetween">

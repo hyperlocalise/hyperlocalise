@@ -200,7 +200,7 @@ export function ContentEditorVisualEditorDetailPanel({
         </Box>
       </Box>
 
-      <ScrollArea className="min-h-0 flex-1">
+      <ScrollArea height="fill">
         <div className="space-y-5 px-4 py-4">
           <ContentEditorEditorSourceSection
             sourceText={segment.sourceText}

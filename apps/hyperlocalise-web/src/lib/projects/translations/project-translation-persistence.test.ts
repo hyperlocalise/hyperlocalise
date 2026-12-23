@@ -242,7 +242,7 @@ describe("persistFileJobTranslations", () => {
       targetEntries: { "Sheet1!A1": "titre de la promotion" },
     });
 
-    expect(result).toEqual({ matchedKeyCount: 0 });
+    expect(result).toEqual({ matchedKeyCount: 0, unsavedKeys: ["Sheet1!A1"] });
     expect(insertMock).not.toHaveBeenCalled();
   });
 

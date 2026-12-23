@@ -30,6 +30,8 @@ export type JobActivityLocale = {
   translatedCount: number | null;
   totalCount: number | null;
   reusedCount: number | null;
+  /** Strings the job left for people. They are not part of `translatedCount`. */
+  heldCount: number;
   /** The attempt the locale waits for, while its status is `retrying`. */
   retry: JobRetryPlan | null;
 };
@@ -90,6 +92,7 @@ function ensureLocale(run: JobActivityRun, locale: string): JobActivityLocale {
       translatedCount: null,
       totalCount: null,
       reusedCount: null,
+      heldCount: 0,
       retry: null,
     };
     run.locales.push(entry);
@@ -99,6 +102,21 @@ function ensureLocale(run: JobActivityRun, locale: string): JobActivityLocale {
 
 function isLocaleSettled(locale: JobActivityLocale) {
   return locale.status === "completed" || locale.status === "failed";
+}
+
+/** The strings a locale still has to translate, without the ones left for people. */
+export function remainingStrings(
+  locale: Pick<JobActivityLocale, "translatedCount" | "totalCount" | "heldCount">,
+) {
+  return Math.max(0, (locale.totalCount ?? 0) - (locale.translatedCount ?? 0) - locale.heldCount);
+}
+
+/** Progress is only recorded every so many strings, so a finished locale's count can be behind. */
+function completeLocale(locale: JobActivityLocale) {
+  locale.status = "completed";
+  if (locale.totalCount != null) {
+    locale.translatedCount = Math.max(0, locale.totalCount - locale.heldCount);
+  }
 }
 
 function applyRunEvent(run: JobActivityRun, event: JobEventRecord) {
@@ -126,16 +144,16 @@ function applyRunEvent(run: JobActivityRun, event: JobEventRecord) {
       run.stage = "translating";
       if (!event.locale) break;
       const locale = ensureLocale(run, event.locale);
+      locale.translatedCount = event.payload.translatedCount;
+      locale.totalCount = event.payload.totalCount;
+      locale.heldCount = event.payload.heldCount ?? 0;
       // Other strings of the locale can finish while some still wait for their next attempt.
       const waiting =
-        event.payload.translatedCount < event.payload.totalCount &&
-        isRetryWaiting(locale.retry, Date.parse(event.createdAt));
+        remainingStrings(locale) > 0 && isRetryWaiting(locale.retry, Date.parse(event.createdAt));
       if (!isLocaleSettled(locale) && !waiting) {
         locale.status = "translating";
         locale.retry = null;
       }
-      locale.translatedCount = event.payload.translatedCount;
-      locale.totalCount = event.payload.totalCount;
       break;
     }
     case "locale_retrying": {
@@ -151,8 +169,8 @@ function applyRunEvent(run: JobActivityRun, event: JobEventRecord) {
     case "locale_completed": {
       if (!event.locale) break;
       const locale = ensureLocale(run, event.locale);
-      locale.status = "completed";
-      if (locale.totalCount != null) locale.translatedCount = locale.totalCount;
+      locale.heldCount = event.payload.heldCount ?? locale.heldCount;
+      completeLocale(locale);
       break;
     }
     case "locale_failed": {
@@ -165,9 +183,7 @@ function applyRunEvent(run: JobActivityRun, event: JobEventRecord) {
       run.endedAt = event.createdAt;
       run.followUpJobId = event.payload.followUpJobId;
       for (const locale of event.payload.completedLocales) {
-        const entry = ensureLocale(run, locale);
-        entry.status = "completed";
-        if (entry.totalCount != null) entry.translatedCount = entry.totalCount;
+        completeLocale(ensureLocale(run, locale));
       }
       for (const locale of event.payload.failedLocales) {
         ensureLocale(run, locale).status = "failed";

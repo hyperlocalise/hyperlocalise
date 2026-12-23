@@ -622,7 +622,7 @@ function AccessResult({
             </ListItem>
           ))}
         </List>
-        <span>
+        <Text tagName="span" size="inherit">
           <FormattedMessage
             {...(hosted
               ? messages.recoverHosted
@@ -630,7 +630,7 @@ function AccessResult({
                 ? messages.recoverOutdated
                 : messages.recoverCustom)}
           />
-        </span>
+        </Text>
         {hosted ? null : (
           <Button size="sm" variant="outline" render={<Link href={storageHref} />}>
             <FormattedMessage {...messages.openStorage} />

@@ -172,7 +172,7 @@ export function WorkflowPastSyncPicker({
               <FormattedMessage {...messages.empty} />
             </Text>
           ) : (
-            <ScrollArea overscroll="contain" className="max-h-72">
+            <ScrollArea overscroll="contain" maxHeight="medium">
               <List spacing="0.5u">
                 {batches.data.map((batch) => {
                   const source = sourceLabel(intl, batch.source);

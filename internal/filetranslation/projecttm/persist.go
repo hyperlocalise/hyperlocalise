@@ -44,6 +44,10 @@ type PersistResult struct {
 	SavedCount int
 	// LockedCount is how many approved translations were locked.
 	LockedCount int
+	// UnsavedKeys are the strings whose text the project did not take from the job, in the order
+	// they were given: the key is missing or hidden, or the project keeps someone else's text. A
+	// string an earlier delivery of the job saved is not one of them. Empty when FileFound is false.
+	UnsavedKeys []string
 }
 
 type fileKey struct {
@@ -84,8 +88,7 @@ type segmentChange struct {
 // Each batch of WriteBatchSize runs in its own transaction that tags the
 // Harmonia change log, locks the keys and records revisions; after it commits, the agent's
 // activity is recorded per string. Approved keys in LockKeys are then locked.
-func PersistProjectTranslations(ctx context.Context, db TxDB, in PersistInput) (PersistResult, error) {
-	result := PersistResult{}
+func PersistProjectTranslations(ctx context.Context, db TxDB, in PersistInput) (result PersistResult, err error) {
 	fileID, found, err := ResolveJobSourceFileID(ctx, db, in.OrganizationID, in.ProjectID, in.JobID, in.SourcePath)
 	if err != nil || !found {
 		return result, err
@@ -101,6 +104,8 @@ func PersistProjectTranslations(ctx context.Context, db TxDB, in PersistInput) (
 	result.MatchedKeyCount = len(keys)
 
 	writes := plannedWrites(keys, in)
+	keptKeyIDs := map[string]struct{}{}
+	defer func() { result.UnsavedKeys = unsavedKeys(in.Targets, keys, keptKeyIDs) }()
 	if len(writes) == 0 {
 		return result, nil
 	}
@@ -113,7 +118,7 @@ func PersistProjectTranslations(ctx context.Context, db TxDB, in PersistInput) (
 		)
 		err := pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
 			var err error
-			changes, written, err = writeBatch(ctx, tx, in, operationID, batch, lockedKeyIDs)
+			changes, written, err = writeBatch(ctx, tx, in, operationID, batch, lockedKeyIDs, keptKeyIDs)
 			return err
 		})
 		if err != nil {
@@ -163,6 +168,23 @@ func PersistProjectTranslations(ctx context.Context, db TxDB, in PersistInput) (
 	}
 	result.LockedCount, err = lockApprovedTranslations(ctx, db, in, lockKeyIDs)
 	return result, err
+}
+
+// unsavedKeys are the targets the project did not take from the job.
+func unsavedKeys(targets []KeyText, keys []fileKey, keptKeyIDs map[string]struct{}) []string {
+	saved := make(map[string]struct{}, len(keptKeyIDs))
+	for _, key := range keys {
+		if _, ok := keptKeyIDs[key.id]; ok {
+			saved[key.key] = struct{}{}
+		}
+	}
+	unsaved := []string{}
+	for _, target := range targets {
+		if _, ok := saved[target.Key]; !ok {
+			unsaved = append(unsaved, target.Key)
+		}
+	}
+	return unsaved
 }
 
 // fileKeys reads the file's keys among the targets.
@@ -225,8 +247,9 @@ func plannedWrites(keys []fileKey, in PersistInput) []translationWrite {
 // writeBatch saves one batch inside tx (writeProjectTranslations): it tags the change log, locks
 // the keys in id order (as go-svc's editor does), snapshots the translations, skips locked
 // segments, upserts, and records revisions. It returns the strings added or changed and the
-// writes made; skipped locked keys are added to lockedKeyIDs.
-func writeBatch(ctx context.Context, tx pgx.Tx, in PersistInput, operationID string, batch []translationWrite, lockedKeyIDs map[string]struct{}) ([]segmentChange, []translationWrite, error) {
+// writes made; skipped locked keys are added to lockedKeyIDs, and keys that hold the job's text to
+// keptKeyIDs.
+func writeBatch(ctx context.Context, tx pgx.Tx, in PersistInput, operationID string, batch []translationWrite, lockedKeyIDs, keptKeyIDs map[string]struct{}) ([]segmentChange, []translationWrite, error) {
 	if err := synctag.Tag(ctx, tx, synctag.Tags{ActorKind: synctag.Agent, OperationID: operationID}); err != nil {
 		return nil, nil, err
 	}
@@ -258,6 +281,10 @@ func writeBatch(ctx context.Context, tx pgx.Tx, in PersistInput, operationID str
 	}
 	written := make([]translationWrite, 0, len(batch))
 	for _, write := range batch {
+		// Saved by an earlier delivery, and perhaps locked or reviewed since.
+		if row, ok := current[strings.ToLower(write.keyID)]; ok && holdsJobText(row, in.JobID, write.text) {
+			keptKeyIDs[write.keyID] = struct{}{}
+		}
 		if _, ok := locked[strings.ToLower(write.keyID)]; ok {
 			lockedKeyIDs[write.keyID] = struct{}{}
 			continue
@@ -278,7 +305,24 @@ func writeBatch(ctx context.Context, tx pgx.Tx, in PersistInput, operationID str
 	if err := recordRevisions(ctx, tx, in.OrganizationID, in.ProjectID, in.TargetLocale, before, saved); err != nil {
 		return nil, nil, err
 	}
+	texts := make(map[string]string, len(written))
+	for _, write := range written {
+		texts[strings.ToLower(write.keyID)] = write.text
+	}
+	for _, row := range saved {
+		// A translation approved before the job keeps its own text and job.
+		if holdsJobText(row, in.JobID, texts[strings.ToLower(row.keyID)]) {
+			keptKeyIDs[row.keyID] = struct{}{}
+		}
+	}
 	return agentTranslationChanges(before, saved), written, nil
+}
+
+// holdsJobText is whether a translation is the text the job gave it. A person's review keeps it so;
+// their edit does not.
+func holdsJobText(row translationSnapshot, jobID, text string) bool {
+	return row.provenance == "translation_job" && row.sourceJobID != nil &&
+		strings.EqualFold(*row.sourceJobID, jobID) && row.text == text
 }
 
 // jobStartedAt is when the job started: its row's created_at. It is the zero time when the job

@@ -42,6 +42,9 @@ type Prefill struct {
 	Text string
 	// Origin is OriginMemory, OriginProject, OriginCopy or OriginSource, or empty when pending.
 	Origin string
+	// InProject means Text is the translation the project already has, whether or not the memory
+	// holds the same text: the job has nothing to translate or save.
+	InProject bool
 	// TMScore is the key's memory match score when the memory filled it (even when the project's
 	// text won); nil otherwise.
 	TMScore *int
@@ -153,9 +156,10 @@ func localeResult(entries []SourceEntry, plan Plan, project ProjectPrefill, memo
 			continue
 		}
 		prefill := Prefill{Key: key, Text: text, Origin: OriginCopy}
+		_, prefill.InProject = projectKeys[key]
 		if _, ok := memoryKeys[key]; ok {
 			prefill.Origin = OriginMemory
-		} else if _, ok := projectKeys[key]; ok {
+		} else if prefill.InProject {
 			prefill.Origin = OriginProject
 		}
 		if score, ok := memoryScores[key]; ok {

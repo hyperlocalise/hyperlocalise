@@ -41,7 +41,7 @@ export type TypographyWeight = (typeof typographyWeights)[number];
 export const typographyWrapStyles = ["unset", "balance", "pretty"] as const;
 export type TypographyWrapStyle = (typeof typographyWrapStyles)[number];
 
-export const typographyCapitalizations = ["default", "uppercase"] as const;
+export const typographyCapitalizations = ["default", "uppercase", "label"] as const;
 export type TypographyCapitalization = (typeof typographyCapitalizations)[number];
 
 export const typographyFonts = ["sans", "mono"] as const;
@@ -83,6 +83,7 @@ type TypographyHtmlProps = Omit<React.HTMLAttributes<HTMLElement>, "color">;
 
 export type SharedTypographyProps = TypographyHtmlProps & {
   alignment?: TypographyAlignment;
+  /** `label` is for small group labels: uppercase, spaced out so it stays readable. */
   capitalization?: TypographyCapitalization;
   /** `tabular` keeps digits the same width, so numbers line up and do not shift as they change. */
   numeric?: TypographyNumeric;
@@ -101,6 +102,8 @@ export type SharedTypographyProps = TypographyHtmlProps & {
   minWidth?: "0";
   tone?: TypographyTone;
   wrapStyle?: TypographyWrapStyle;
+  /** Keeps the line breaks and spaces of text that people or files provide. */
+  preserveWhitespace?: boolean;
 };
 
 export type TextProps = Omit<SharedTypographyProps, "lineHeight"> & {
@@ -311,6 +314,7 @@ function typographyUtilityClasses({
   lineHeight,
   minWidth,
   numeric,
+  preserveWhitespace,
   tone,
   wrapStyle,
 }: Omit<SharedTypographyProps, keyof TypographyHtmlProps>) {
@@ -325,6 +329,8 @@ function typographyUtilityClasses({
     flexSize ? flexSizeClasses[flexSize] : undefined,
     minWidth === "0" ? "min-w-0" : undefined,
     capitalization === "uppercase" ? "uppercase" : undefined,
+    capitalization === "label" ? "tracking-wide uppercase" : undefined,
+    preserveWhitespace ? "whitespace-pre-wrap" : undefined,
   );
 }
 
@@ -364,6 +370,7 @@ function Text({
   lineHeight,
   minWidth,
   numeric,
+  preserveWhitespace,
   size = "medium",
   style,
   tagName = "p",
@@ -392,6 +399,7 @@ function Text({
           lineHeight: lineHeight === "loose" ? undefined : lineHeight,
           minWidth,
           numeric,
+          preserveWhitespace,
           tone,
           wrapStyle,
         }),
@@ -416,6 +424,7 @@ function Title({
   lineHeight,
   minWidth,
   numeric,
+  preserveWhitespace,
   size,
   style,
   tagName,
@@ -449,6 +458,7 @@ function Title({
           lineHeight,
           minWidth,
           numeric,
+          preserveWhitespace,
           tone,
           wrapStyle: resolvedWrapStyle,
         }),
@@ -515,6 +525,7 @@ function TypographyInlineCode({
   lineHeight,
   minWidth,
   numeric,
+  preserveWhitespace,
   style,
   tone,
   wrapStyle,
@@ -534,6 +545,7 @@ function TypographyInlineCode({
           lineHeight,
           minWidth,
           numeric,
+          preserveWhitespace,
           tone,
           wrapStyle,
         }),

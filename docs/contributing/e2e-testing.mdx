@@ -68,12 +68,12 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4150, 4566, 8080, 8081, 8082, 55432 and 56432 free.
+You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4130, 4150, 4566, 8080, 8081, 8082, 55432 and 56432 free.
 
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock gitlab-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock mock-gateway pgbouncer go-svc public-api harmonia workers
+   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock gitlab-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
@@ -122,6 +122,7 @@ Local Workspace has the project "Marketing site" with the file `locales/en.json`
 | `http://localhost:4100` | WorkOS emulator |
 | `http://localhost:4110` | Linear mock's test controls. `/connections/<token>/issues` lists the issues a connection created. |
 | `http://localhost:4120` | Slack mock. `/_e2e/workspaces/T0HYPERLOCALISE/channels` lists the Slack Connect channels and who was invited. |
+| `http://localhost:4130` | Webhook receiver's test controls. `/inboxes/<inbox>/requests` lists the webhooks an inbox received. |
 | `http://localhost:4150` | GitLab mock's test controls. `/projects/<path>` lists a project's branches and merge requests, and `/projects/<path>/files?ref=<branch>` its files. Write the path as one part, such as `acme%2Fweb`. |
 | `http://localhost:4566` | Floci, the local AWS |
 | `localhost:55432` | Postgres. The user, password and database are all `hyperlocalise`. |
@@ -176,6 +177,7 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 | Vercel Cron | None. A test starts a job itself with `runCron`. | Nothing runs on a schedule. See [Scheduled jobs](#scheduled-jobs). |
 | Vercel Blob | [Payload's emulator](https://github.com/payloadcms/vercel-blob-emulator) with signed links added in `docker/blob-mock-e2e/server.mjs` | New files go to S3. Only a request that asks for `vercel_blob` uses it. |
 | turbopuffer | Our mock, `docker/turbopuffer-mock-e2e/server.mjs` | Reached at `https://e2e.turbopuffer.com` through the [mock gateway](#mock-gateway). The guideline index is in memory. There are no vectors. As with real embeddings, the vector search returns every passage of the project's current guidelines, ranked by how many of the text's words each holds. The text search returns only passages that share a word with the text. Like the real service, it refuses a text or vector search on an attribute whose schema lacks `full_text_search` or `embed`. It knows only the write, delete, filter and query options the guideline index sends, and answers anything else with 400. A guideline whose text contains `MOCK_TURBOPUFFER_FAIL` fails to index. |
+| A customer's webhook receiver | Our server, `docker/webhook-receiver-e2e/server.mjs`, at `https://hooks.webhook-receiver.test/<inbox>` through the [mock gateway](#mock-gateway) | See [Webhooks](#webhooks). |
 
 Postgres, PgBouncer and Valkey are the real software. An AI provider key that you add to a workspace in the UI never leaves the stack: inside `web`, the providers' names lead to the AI mock, which accepts any key. `web` and `hl` trust the mock's certificate through the `ai-mock-ca` volume. Do not type a real key.
 
@@ -222,6 +224,7 @@ Most clients call a fixed HTTPS address, such as `https://api.contentful.com`. I
 | `slack.com` | Slack mock |
 | `gitlab.com` | GitLab mock, for its API and for Git |
 | `storage.customer-bucket.test` | Floci, as a customer's own S3 storage. The bucket name goes in the path. |
+| `hooks.webhook-receiver.test` | Webhook receiver |
 | `api.contentful.com`, `upload.contentful.com` | No mock yet. The call gets 400. |
 
 - **Unknown calls.** A call to a host without a mock never leaves the stack. The gateway answers 400 and logs `no mock for GET https://...`. Read it with `docker logs hyperlocalise-e2e-mock-gateway-1`, or in a test with `gatewayRequests` in `helpers/mock-gateway.ts`.
@@ -316,6 +319,22 @@ Limits:
 - A Slack Connect invitation is only recorded. No email is sent, and nobody can accept it.
 - There are no assistant threads (`assistant.threads.*`), slash commands or rate limits. A method the mock does not know gets `unknown_method` and a log line.
 
+### Webhooks
+
+The webhook receiver stands in for a customer's server. It records each request with its headers and raw body, so a test can check the signature as a customer would. A test opens its own inbox with `openWebhookInbox` in `helpers/webhook-fixture.ts`, and adds an endpoint for the inbox's address.
+
+- **Sending.** Nothing is sent until a test runs the `job-change-events` job. `sendDueWebhooks` does that until an endpoint has nothing left to send.
+- **Failing.** An inbox answers 204, unless the test gives it other answers. An answer is a status, with headers if needed, or `hang`, which never answers.
+- **Retries.** The first retry waits a minute and the last ten hours. `makeRetryDue` ends the wait.
+- **Private addresses.** The app refuses them here as in production. In `web`, `api.openai.com` leads to `127.0.0.1`, which a test uses as a public name with a private address.
+
+By hand, open an inbox, then add `https://hooks.webhook-receiver.test/my-inbox` under **Settings**, then **Webhooks**, and select **Send test**:
+
+```bash
+curl -X PUT http://localhost:4130/inboxes/my-inbox
+curl http://localhost:4130/inboxes/my-inbox/requests
+```
+
 ### File translation pipeline
 
 A file job runs in the sandbox unless its workspace has the `workspace-file-translation-pipeline` flag. With the flag, the `file-translation-prepare`, `file-translation-chunk` and `file-translation-finish` Lambdas run it, and the job's `workflow_run_id` starts with `ftp_`. To turn the flag on, take the workspace's `workos_organization_id` from the `organizations` table:
@@ -405,13 +424,13 @@ Limits:
 - `issue-notification-digest` emails only notifications older than five minutes. `ageNotices` in `helpers/inbox-fixture.ts` makes them old enough.
 - `reporting-capture` leaves out editor saves from the last two minutes, and records nothing the first time it sees a workspace. `helpers/reporting-fixture.ts` seeds work that is old enough.
 - `localisation-audit-schedule` does nothing except between midnight and 1 am in Sydney.
-- `job-change-events` sends webhooks to public addresses only, so it cannot deliver one to your machine.
+- `job-change-events` sends webhooks to public addresses only, so it cannot deliver one to your machine. Send them to the [webhook receiver](#webhooks) instead.
 
 ### Public API limits
 
 In public-api, these do not work:
 
-- Webhook deliveries to your machine. An endpoint must be a public HTTPS address.
+- Webhook deliveries to your machine. An endpoint must be a public HTTPS address. The [webhook receiver](#webhooks) has one.
 - The `manifestUrl` of an OTA distribution, which is always the production address. Links in the web app point to the local service.
 
 ### The `hl` CLI
@@ -550,6 +569,7 @@ Start from these helpers:
 | `helpers/mcp-client.ts` | Sign an MCP client in through the browser, refresh its tokens, call a tool, and list the projects it can open. |
 | `helpers/hl-cli.ts` | Build `hl` from this checkout or download a release, and run it in a folder with your files against a project on the stack. |
 | `helpers/workspace-flags.ts` | Turn a feature flag on for one workspace. |
+| `helpers/webhook-fixture.ts` | Open an inbox in the webhook receiver, add a webhook endpoint that sends there, make a job change, send what is due, check a signature, and read a delivery. |
 | `helpers/cron.ts` | Run a scheduled job now. |
 | `helpers/emails.ts` | Read the emails the app sent to a person. |
 | `helpers/inbox-fixture.ts` | Open the Inbox or an old link to a notification, find a row, check the unread badge, and read or age a person's notifications. |
@@ -576,6 +596,7 @@ Start from these helpers:
 - **A new Linear operation:** add it to `docker/linear-mock-e2e/server.mjs`, then rebuild `linear-mock`. Until then the mock answers 400 and logs the operation.
 - **A new Slack method:** the emulator already has most. Add one it lacks to `docker/slack-mock-e2e/server.mjs`, then rebuild `slack-mock`.
 - **A new turbopuffer option:** add it to `docker/turbopuffer-mock-e2e/server.mjs`, then rebuild `turbopuffer-mock`. Until then the mock answers 400 and logs the option.
+- **A new kind of answer from a webhook receiver:** add it to `docker/webhook-receiver-e2e/server.mjs`, then rebuild `webhook-receiver`.
 - **A sandbox command:** add a hook in `apps/hyperlocalise-web/src/e2e/sandbox/vercel-sandbox.ts`.
 
 <Warning>

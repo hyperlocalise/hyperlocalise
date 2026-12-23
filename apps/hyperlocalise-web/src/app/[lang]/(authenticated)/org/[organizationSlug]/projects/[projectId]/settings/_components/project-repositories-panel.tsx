@@ -226,7 +226,7 @@ export function ProjectRepositoriesPanel({
       : [];
 
   return (
-    <section className="space-y-5">
+    <Rows tagName="section" spacing="2.5u">
       <ProjectSettingsSectionHeading
         icon={GitBranchIcon}
         tone="spruce"
@@ -464,6 +464,6 @@ export function ProjectRepositoriesPanel({
           </Button>
         </Row>
       ) : null}
-    </section>
+    </Rows>
   );
 }

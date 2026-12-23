@@ -135,7 +135,7 @@ describe("resolveSandboxLlmProfile", () => {
 });
 
 describe("a sandbox that translates with Lara", () => {
-  const lara = { managed: true, provider: "lara" } as const;
+  const lara = { managed: true, provider: "lara", engineId: "lara" } as const;
   const env = {
     AI_GATEWAY_API_KEY: "vck_platform",
     LARA_ACCESS_KEY_ID: "lara-id",
@@ -161,8 +161,16 @@ describe("a sandbox that translates with Lara", () => {
     expect(config).toContain("provider: lara");
     expect(config).toContain("access_key_id_env: LARA_ACCESS_KEY_ID");
     expect(config).toContain("no_trace: true");
+    expect(config).not.toContain("reasoning_effort");
     expect(config).not.toMatch(
       /lara-id|lara-secret|vck_platform|the system prompt|the user prompt/,
     );
+  });
+
+  it("asks for Lara Think's effort when the job runs on it", () => {
+    const think = { ...lara, engineId: "lara-think-low" } as const;
+    const config = sandboxTranslationConfigLines(env, think, { system: "", user: "" });
+    expect(config).toContain("      no_trace: true");
+    expect(config).toContain("      reasoning_effort: low");
   });
 });

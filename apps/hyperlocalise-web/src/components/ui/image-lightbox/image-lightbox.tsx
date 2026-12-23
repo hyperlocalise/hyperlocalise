@@ -508,8 +508,8 @@ function ImageLightboxViewport({
           className={cn("min-w-16", controlClass)}
           onClick={resetView}
           disabled={scale === MIN_LIGHTBOX_SCALE && translate.x === 0 && translate.y === 0}
-          aria-label={intl.formatMessage(imageLightboxMessages.resetZoom)}
         >
+          <span className="sr-only">{intl.formatMessage(imageLightboxMessages.resetZoom)} </span>
           <FormattedMessage
             {...imageLightboxMessages.zoomLevel}
             values={{ percent: Math.round(scale * 100) }}

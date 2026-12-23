@@ -228,10 +228,7 @@ export function ContentEditorHubspotPushDialog({
               />
             </Row>
           </div>
-          <ScrollArea
-            overscroll="contain"
-            className="min-h-48 flex-1 rounded-lg border border-border"
-          >
+          <ScrollArea overscroll="contain" height="fill" frame="outline">
             {itemsQuery.isLoading ? (
               <Box
                 display="flex"

@@ -171,6 +171,12 @@ export const jobActivityViewMessages = defineMessages({
     description:
       "Per-locale count of strings reused from translation memory or existing translations",
   },
+  localeHeld: {
+    defaultMessage: "{count} left for people",
+    id: "2sCWhyeWDK",
+    description:
+      "Per-locale count of strings the job did not translate, so a person has to translate them",
+  },
   localeStatusPending: {
     defaultMessage: "Waiting",
     id: "HLsBym6CGz",
