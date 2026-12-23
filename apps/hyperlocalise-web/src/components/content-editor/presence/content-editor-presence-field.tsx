@@ -106,7 +106,7 @@ const LiveField = observer(function LiveField({
     >
       <Box position="relative">
         {children}
-        <ContentEditorPresenceMarker segmentIds={segmentIds} targetLocale={targetLocale} />
+        <ContentEditorPresenceMarker segmentIds={segmentIds} targetLocale={targetLocale} isInput />
       </Box>
       <ContentEditorConflictNotice segmentIds={segmentIds} targetLocale={targetLocale} />
       {/* Mounted with the focus, before it has anything to say, so that it is read out. */}

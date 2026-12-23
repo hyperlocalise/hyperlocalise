@@ -20,33 +20,38 @@ import { cn } from "@/lib/primitives/cn";
  * in the editor they mean an error and the person's own selection.
  *
  * - `fill`: a pale fill with dark text, and the reverse in dark mode, for initials.
- * - `mark`: a thin edge and a faint wash, for the string they are on.
+ * - `bar` and `wash`: a thin edge and a faint fill, for the string they are on.
  * - `flag`: a strong fill for their name in very small text, readable in both modes.
  */
 const AUTHOR_TINTS = [
   {
     fill: "bg-category-2-muted text-category-2",
-    mark: "border-category-2-solid bg-category-2-solid/8",
+    bar: "border-category-2-solid",
+    wash: "bg-category-2-solid/8",
     flag: "bg-category-2 text-background",
   },
   {
     fill: "bg-category-4-muted text-category-4",
-    mark: "border-category-4-solid bg-category-4-solid/8",
+    bar: "border-category-4-solid",
+    wash: "bg-category-4-solid/8",
     flag: "bg-category-4 text-background",
   },
   {
     fill: "bg-category-3-muted text-category-3",
-    mark: "border-category-3-solid bg-category-3-solid/8",
+    bar: "border-category-3-solid",
+    wash: "bg-category-3-solid/8",
     flag: "bg-category-3 text-background",
   },
   {
     fill: "bg-category-5-muted text-category-5",
-    mark: "border-category-5-solid bg-category-5-solid/8",
+    bar: "border-category-5-solid",
+    wash: "bg-category-5-solid/8",
     flag: "bg-category-5 text-background",
   },
   {
     fill: "bg-category-6-muted text-category-6",
-    mark: "border-category-6-solid bg-category-6-solid/8",
+    bar: "border-category-6-solid",
+    wash: "bg-category-6-solid/8",
     flag: "bg-category-6 text-background",
   },
 ] as const;
