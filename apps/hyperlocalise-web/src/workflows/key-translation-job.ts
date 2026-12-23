@@ -12,7 +12,12 @@
  */
 import { getWorkflowMetadata } from "workflow";
 
-import type { JobEventInput } from "@/lib/job-events/job-events-contract";
+import {
+  failureCauseDetails,
+  failureCauseMessage,
+  sumFailureCounts,
+} from "@/lib/job-events/failure-cause";
+import type { JobEventInput, JobFailureCause } from "@/lib/job-events/job-events-contract";
 import type { PretranslationPolicy } from "@/lib/projects/pretranslation-policy";
 import type {
   KeyMemoryFuzzyMatches,
@@ -163,7 +168,12 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
     return claim.job;
   }
   const job = claim.job;
-  const fail = (code: string, message: string, failedLocales?: string[]) =>
+  const fail = (
+    code: string,
+    message: string,
+    failedLocales?: string[],
+    details?: JobFailureCause & { stage?: string },
+  ) =>
     failTranslationJobStep({
       jobId: job.id,
       projectId: job.projectId,
@@ -171,6 +181,7 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
       code,
       message,
       failedLocales,
+      ...details,
     });
   const recordEvents = (events: JobEventInput[]) =>
     recordJobEventsStep({ jobId: job.id, workflowRunId: job.workflowRunId, events });
@@ -182,6 +193,8 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
   let plan: KeyTranslationJobPlan | null = null;
   let totals: KeyTranslationBatchResult = { translated: {}, failed: {}, tokenUsage: null };
   let nextStart = 0;
+  // Named on the job when something nobody expected stops the run.
+  let stage: "plan" | "translate" | "save" = "plan";
 
   // A run that fails or is cancelled after its model calls answered still pays for them, as the
   // translations it saved stay.
@@ -225,6 +238,18 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
         payload: { translatedCount: translated[locale] ?? 0, totalCount },
       })),
     );
+    await recordEvents(
+      current.targetLocales
+        .filter((locale) => (failed[locale] ?? 0) > 0)
+        .map((locale) => ({
+          type: "locale_failed" as const,
+          locale,
+          payload: failureCauseDetails(totals.failureCounts?.[locale] ?? {}),
+        })),
+    );
+    const failure = failureCauseDetails(
+      sumFailureCounts(Object.values(totals.failureCounts ?? {})),
+    );
 
     const translatedTotal = sumCounts(translated);
     // Strings filled from the memory alone made no model call, so they do not charge the job.
@@ -242,14 +267,18 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
         await chargeTokens(current);
         return fail(
           "key_translation_rejected",
-          "No string could be translated: the AI's answers were unusable or failed the checks (a copy of the source, a glossary term, a placeholder or the file's format).",
+          failureCauseMessage(failure.cause) ??
+            "No string could be translated: the AI's answers were unusable or failed the checks (a copy of the source, a glossary term, a placeholder or the file's format).",
           failedLocales,
+          failure,
         );
       }
       return fail(
         "key_translation_failed",
-        "No string could be translated. Check the workspace's model and try again.",
+        failureCauseMessage(failure.cause) ??
+          "No string could be translated. Check the workspace's model and try again.",
         failedLocales,
+        failure,
       );
     }
 
@@ -263,6 +292,7 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
         stringCount: current.stringCount,
         translated,
         failed,
+        ...(totals.failureCounts ? { failureCounts: totals.failureCounts } : {}),
         ...(sumCounts(stale) > 0 ? { stale } : {}),
       },
       tokenUsage,
@@ -339,6 +369,7 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
       }
     }
 
+    stage = "translate";
     for (let start = 0; start < plan.items.length; start += KEY_TRANSLATION_BATCH_SIZE) {
       const items = plan.items.slice(start, start + KEY_TRANSLATION_BATCH_SIZE);
       const batch = await translateKeyBatchStep({
@@ -364,8 +395,15 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
       }
     }
 
+    stage = "save";
     return await finish(plan);
   } catch (error) {
+    // Expected failures come back as data, so this is a crash.
+    console.error("[key-translation-job] run crashed", {
+      jobId: job.id,
+      stage,
+      errorName: error instanceof Error ? error.name : "unknown error",
+    });
     // Strings saved before the error stay saved, so the job succeeds with them and is charged.
     if (plan && sumCounts(totals.translated) > 0) {
       const unfinished: Record<string, number> = {};
@@ -376,14 +414,23 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
       }
       totals = mergeKeyTranslationBatchResults([
         totals,
-        { translated: {}, failed: unfinished, tokenUsage: null },
+        {
+          translated: {},
+          failed: unfinished,
+          failureCounts: Object.fromEntries(
+            Object.entries(unfinished).map(([locale, count]) => [locale, { no_answer: count }]),
+          ),
+          tokenUsage: null,
+        },
       ]);
       return finish(plan);
     }
     if (plan) await chargeTokens(plan);
     return fail(
       "translation_execution_failed",
-      error instanceof Error ? error.message : "translation job execution failed",
+      "the translation stopped because of an unexpected error. Try again.",
+      undefined,
+      { stage },
     );
   }
 }

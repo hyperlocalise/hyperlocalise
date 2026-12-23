@@ -28591,6 +28591,10 @@
     "defaultMessage": "Pro · 12k strings remaining",
     "description": "Footer plan summary in marketing app shell mock"
   },
+  "LGup/+t2P5": {
+    "defaultMessage": "This workspace's account with the AI provider reached its limit. Check the account's plan and billing, or pick another model, then run the job again.",
+    "description": "Job failure reason when the workspace's own account with the AI provider ran out of quota or credit"
+  },
   "LGxftbfqop": {
     "defaultMessage": "{provider} connected",
     "description": "AI engine and job model selection · connectedTitle"
@@ -35299,6 +35303,10 @@
     "defaultMessage": "Select",
     "description": "Issue Sheet column type option for a select list"
   },
+  "Qn2cHpxRwG": {
+    "defaultMessage": "Some translations couldn't be saved. Try again.",
+    "description": "Job failure reason when finished translations could not be stored"
+  },
   "Qn3K4+z1cy": {
     "defaultMessage": "95–99%",
     "description": "Match band: near-exact translation memory matches"
@@ -41690,6 +41698,10 @@
   "VzdHtrwQej": {
     "defaultMessage": "Send an invitation by email. They join after accepting through your identity provider.",
     "description": "Description of the invite member dialog"
+  },
+  "VzzuBSM4U5": {
+    "defaultMessage": "Some translations copied the source text, missed a glossary term or were too long, even after corrections. Translate those strings in the editor.",
+    "description": "Job failure reason when AI answers kept failing the checks on their content"
   },
   "W+B8lwWr04": {
     "defaultMessage": "Clear filters",
@@ -52158,6 +52170,10 @@
   "ePnFZKBU1V": {
     "defaultMessage": "Missing",
     "description": "Multilingual table highlight option for cells without a translation"
+  },
+  "ePtY/Waq3V": {
+    "defaultMessage": "The AI provider doesn't offer the chosen model to this workspace's API key. Pick another model in AI engine, then run the job again.",
+    "description": "Job failure reason when the workspace's own AI provider key can't use the chosen model"
   },
   "ePtxVxowWP": {
     "defaultMessage": "Unpublished locale copy in HubSpot",

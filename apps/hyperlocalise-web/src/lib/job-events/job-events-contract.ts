@@ -15,8 +15,8 @@
 export type JobDetailField = "title" | "description" | "due_date" | "assignee";
 
 /**
- * Why strings or a run failed. The Go file translation workers record it; runs from before that,
- * and Workflow jobs, leave it out.
+ * Why strings or a run failed; see `failure-cause.ts` for the codes. Runs from before it was
+ * recorded, and image and video jobs, leave it out.
  */
 export type JobFailureCause = {
   /** Why most of the failed strings failed, such as `model_rate_limited`. */
@@ -91,6 +91,8 @@ export type JobEventPayloads = {
     code: string;
     failedLocales: string[];
     followUpJobId: string | null;
+    /** The part of the run that crashed, for failures nobody expected. */
+    stage?: string;
   } & JobFailureCause;
   job_cancelled: Record<string, never>;
   job_retried: Record<string, never>;

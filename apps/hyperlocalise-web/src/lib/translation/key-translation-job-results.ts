@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { sumFailureCounts, type FailureCountsByLocale } from "@/lib/job-events/failure-cause";
 import type { StringTranslationJobResult } from "@/lib/translation/domain";
 
 /** Strings translated in one workflow step, so a long job resumes where it stopped. */
@@ -24,6 +25,8 @@ export type KeyTranslationBatchResult = {
   memory?: Record<string, number>;
   /** Translations a model call or save did not produce, per language. */
   failed: Record<string, number>;
+  /** Why the translations in `failed` failed. Missing in steps recorded before it was. */
+  failureCounts?: FailureCountsByLocale;
   /**
    * Translations not saved because the string's source changed while the job ran, per language.
    * They were made from the old source; a new job translates the current one.
@@ -39,6 +42,8 @@ export type KeyTranslationJobOutcome = {
   stringCount: number;
   translated: Record<string, number>;
   failed: Record<string, number>;
+  /** Why the translations in `failed` failed, per language. */
+  failureCounts?: FailureCountsByLocale;
   /** Translations dropped because the string's source changed mid-run, per language. */
   stale?: Record<string, number>;
 };
@@ -70,6 +75,12 @@ export function mergeKeyTranslationBatchResults(
     }
     for (const [locale, count] of Object.entries(result.failed)) {
       merged.failed[locale] = (merged.failed[locale] ?? 0) + count;
+    }
+    for (const [locale, counts] of Object.entries(result.failureCounts ?? {})) {
+      merged.failureCounts = {
+        ...merged.failureCounts,
+        [locale]: sumFailureCounts([merged.failureCounts?.[locale], counts]),
+      };
     }
     for (const [locale, count] of Object.entries(result.stale ?? {})) {
       merged.stale = { ...merged.stale, [locale]: (merged.stale?.[locale] ?? 0) + count };

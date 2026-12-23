@@ -1089,6 +1089,7 @@ describe("translateKeyBatch when things change mid-run", () => {
     expect(mocks.translateStringJob).toHaveBeenCalledTimes(2);
     expect(result.translated).toEqual({ "fr-FR": 1 });
     expect(result.failed).toEqual({ "de-DE": 1 });
+    expect(result.failureCounts).toEqual({ "de-DE": { answer_rejected: 1 } });
     expect(result.tokenUsage).toMatchObject({ totalTokens: 30 });
   });
 
@@ -1223,6 +1224,7 @@ describe("translateKeyBatch when things change mid-run", () => {
 
     expect(mocks.translateStringJob).toHaveBeenCalledTimes(2);
     expect(result.failed).toEqual({ "fr-FR": 1 });
+    expect(result.failureCounts).toEqual({ "fr-FR": { validation_failed: 1 } });
     await expect(readTranslation(job.ids.a!, "fr-FR")).resolves.toBeUndefined();
   });
 
@@ -1245,7 +1247,7 @@ describe("translateKeyBatch when things change mid-run", () => {
     const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
     mocks.translateStringJob
       .mockRejectedValueOnce(tooLong({ inputTokens: 10, outputTokens: 5, totalTokens: 15 }))
-      .mockRejectedValueOnce(new Error("rate limited"));
+      .mockRejectedValueOnce(Object.assign(new Error("SECRET"), { statusCode: 429 }));
 
     const result = await translateKeyBatch({
       ...batchInput(job, plan!.plannedAt, []),
@@ -1254,6 +1256,7 @@ describe("translateKeyBatch when things change mid-run", () => {
 
     expect(result.translated).toEqual({ "fr-FR": 1 });
     expect(result.failed).toEqual({ "de-DE": 1 });
+    expect(result.failureCounts).toEqual({ "de-DE": { model_rate_limited: 1 } });
     expect(result.tokenUsage).toMatchObject({ totalTokens: 15 });
     await expect(readTranslation(job.ids.a!, "fr-FR")).resolves.toMatchObject({ text: "Bonjour" });
   });

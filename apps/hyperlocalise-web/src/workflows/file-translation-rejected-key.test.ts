@@ -20,6 +20,10 @@ const sandbox = vi.hoisted(() => ({
   written: {} as Record<string, Record<string, string>>,
   files: {} as Record<string, string>,
   runs: [] as string[][],
+  /** `error.reason` of failed strings. Null for a CLI without it, which only prints why. */
+  reason: null as string | null,
+  extractError: null as string | null,
+  crash: null as Error | null,
 }));
 
 const steps = vi.hoisted(() => ({
@@ -108,9 +112,18 @@ function runHl(command: string) {
       const reused = sandbox.prefilled[locale]?.[key];
       if (reused === undefined && sandbox.refusedBy) {
         failures.push(
-          `failure target=/app-${locale}.json key=${key} reason=translation failed after 1 attempts: translate with provider "${sandbox.refusedBy}": ${sandbox.refusedBy} generate text: OpenAI API error: 401 Unauthorized: Incorrect API key provided.`,
+          sandbox.reason
+            ? "failure"
+            : `failure target=/app-${locale}.json key=${key} reason=translation failed after 1 attempts: translate with provider "${sandbox.refusedBy}": ${sandbox.refusedBy} generate text: OpenAI API error: 401 Unauthorized: Incorrect API key provided.`,
         );
-        return { key, status: "failed", error: { code: "translation_failed" } };
+        return {
+          key,
+          status: "failed",
+          error: {
+            code: "translation_failed",
+            ...(sandbox.reason ? { reason: sandbox.reason } : {}),
+          },
+        };
       }
       if (reused === undefined) translated += 1;
       written[key] = reused ?? `[${locale}] ${text}`;
@@ -154,16 +167,18 @@ vi.mock("@/lib/translation/sandbox", () => ({
       sandbox.prefilled = JSON.parse(content.toString("utf8"));
     }
   }),
-  runSandboxCommand: vi.fn(async (_id: string, _command: string, args: string[]) =>
-    runHl(args[1]!),
-  ),
+  runSandboxCommand: vi.fn(async (_id: string, _command: string, args: string[]) => {
+    if (sandbox.crash) throw sandbox.crash;
+    return runHl(args[1]!);
+  }),
   readTranslatedFile: vi.fn(async (_id: string, path: string) =>
     Buffer.from(sandbox.files[path] ?? JSON.stringify(sandbox.written[path])),
   ),
-  extractSandboxEntries: vi.fn(async (_id: string, path: string) => ({
-    ok: true,
-    entries: sandbox.written[path] ?? sandbox.source,
-  })),
+  extractSandboxEntries: vi.fn(async (_id: string, path: string) =>
+    sandbox.extractError
+      ? { ok: false, exitCode: 1, output: sandbox.extractError }
+      : { ok: true, entries: sandbox.written[path] ?? sandbox.source },
+  ),
 }));
 
 import { fileTranslationJobWorkflow } from "./file-translation-job";
@@ -195,6 +210,9 @@ describe("a file job whose AI provider refuses the workspace's key", () => {
       written: {},
       files: {},
       runs: [],
+      reason: null,
+      extractError: null,
+      crash: null,
     });
     fillFromMemory({});
     steps.claimTranslationJobStep.mockResolvedValue({
@@ -225,6 +243,7 @@ describe("a file job whose AI provider refuses the workspace's key", () => {
       message: KEY_REJECTED,
       failedLocales: ["fr-FR", "de-DE"],
       followUpJobId: null,
+      failureCounts: { provider_key_rejected: 4 },
     });
     expect(enqueueFollowUp).not.toHaveBeenCalled();
     expect(sandbox.runs).toEqual([["fr-FR", "de-DE"]]);
@@ -261,5 +280,71 @@ describe("a file job whose AI provider refuses the workspace's key", () => {
       }),
     );
     expect(enqueueFollowUp).toHaveBeenCalledOnce();
+  });
+
+  it("reads the refusal from the CLI's reason, without its output", async () => {
+    sandbox.reason = "model_auth_failed";
+
+    await expect(fileTranslationJobWorkflow(event)).rejects.toThrow(KEY_REJECTED);
+
+    expect(steps.failTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        code: "provider_key_rejected",
+        message: KEY_REJECTED,
+        failureCounts: { provider_key_rejected: 4 },
+      }),
+    );
+    expect(sandbox.runs).toHaveLength(1);
+  });
+
+  it("records why the strings of each language failed", async () => {
+    sandbox.reason = "model_rate_limited";
+    fillFromMemory({ "de-DE": { welcome: "Willkommen" } });
+
+    await expect(fileTranslationJobWorkflow(event)).rejects.toThrow();
+
+    const events = steps.recordJobEventsStep.mock.calls.flatMap(([call]) => call.events);
+    expect(events.filter((recorded) => recorded.type === "locale_failed")).toEqual([
+      {
+        type: "locale_failed",
+        locale: "fr-FR",
+        payload: { cause: "model_rate_limited", failureCounts: { model_rate_limited: 2 } },
+      },
+      {
+        type: "locale_failed",
+        locale: "de-DE",
+        payload: { cause: "model_rate_limited", failureCounts: { model_rate_limited: 1 } },
+      },
+    ]);
+    const [[failed]] = steps.failTranslationJobStep.mock.calls;
+    expect(failed).toMatchObject({
+      code: "file_translation_failed",
+      cause: "model_rate_limited",
+      failureCounts: { model_rate_limited: 3 },
+      message:
+        "the AI provider was too busy and kept refusing requests. Try again in a few minutes.",
+    });
+    expect(failed).not.toHaveProperty("stage");
+  });
+
+  it("says that the source file could not be parsed", async () => {
+    sandbox.extractError = "translation file parser: SECRET";
+
+    await expect(fileTranslationJobWorkflow(event)).rejects.toThrow();
+
+    const [[failed]] = steps.failTranslationJobStep.mock.calls;
+    expect(failed).toMatchObject({ code: "file_translation_failed", cause: "parse_failed" });
+    expect(failed).not.toHaveProperty("stage");
+    expect(JSON.stringify(failed)).not.toContain("SECRET");
+  });
+
+  it("names the stage of a crash", async () => {
+    sandbox.crash = new Error("boom");
+
+    await expect(fileTranslationJobWorkflow(event)).rejects.toThrow("boom");
+
+    expect(steps.failTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ code: "file_translation_failed", stage: "translate" }),
+    );
   });
 });

@@ -168,6 +168,31 @@ export const jobFailureCodeMessages = defineMessages({
     id: "T8lud38gVB",
     description: "Job failure reason when AI answers kept breaking placeholders or the file format",
   },
+  providerQuotaExhausted: {
+    defaultMessage:
+      "This workspace's account with the AI provider reached its limit. Check the account's plan and billing, or pick another model, then run the job again.",
+    id: "LGup/+t2P5",
+    description:
+      "Job failure reason when the workspace's own account with the AI provider ran out of quota or credit",
+  },
+  providerModelNotFound: {
+    defaultMessage:
+      "The AI provider doesn't offer the chosen model to this workspace's API key. Pick another model in AI engine, then run the job again.",
+    id: "ePtY/Waq3V",
+    description:
+      "Job failure reason when the workspace's own AI provider key can't use the chosen model",
+  },
+  answerRejected: {
+    defaultMessage:
+      "Some translations copied the source text, missed a glossary term or were too long, even after corrections. Translate those strings in the editor.",
+    id: "VzzuBSM4U5",
+    description: "Job failure reason when AI answers kept failing the checks on their content",
+  },
+  translationSaveFailed: {
+    defaultMessage: "Some translations couldn't be saved. Try again.",
+    id: "Qn2cHpxRwG",
+    description: "Job failure reason when finished translations could not be stored",
+  },
   noAnswer: {
     defaultMessage: "The translation stopped before every string was answered. Try again.",
     id: "e5z8RISefx",

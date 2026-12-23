@@ -12,6 +12,8 @@
  */
 import { getStepMetadata } from "workflow";
 
+import type { FailureCounts } from "@/lib/job-events/failure-cause";
+
 import type {
   PretranslationOverride,
   PretranslationPolicy,
@@ -26,6 +28,8 @@ import type { CliTokenUsage } from "@/lib/translation/cli-token-usage";
 import type { ClaimedTranslationJob } from "@/lib/translation/jobs";
 import type { RecordJobEventsInput } from "@/lib/job-events/job-events-writer";
 import type { TranslationJobEventData } from "@/lib/workflow/types";
+
+const EXECUTE_TRANSLATION_JOB_MAX_RETRIES = 3;
 
 export async function claimTranslationJobStep(input: {
   event: TranslationJobEventData;
@@ -57,9 +61,23 @@ export async function ensureAiFeaturesAllowedStep(input: {
 
 export async function executeClaimedTranslationJobStep(job: ClaimedTranslationJob) {
   "use step";
-  const { executeClaimedTranslationJob } = await import("@/lib/translation/jobs");
-  return executeClaimedTranslationJob(job);
+  const [{ executeClaimedTranslationJob }, { isPermanentModelFailure }] = await Promise.all([
+    import("@/lib/translation/jobs"),
+    import("@/lib/translation/model-failure"),
+  ]);
+  const execution = await executeClaimedTranslationJob(job);
+  // A failed call is tried again while the step has attempts left, unless asking cannot help.
+  if (
+    !execution.ok &&
+    execution.cause &&
+    !isPermanentModelFailure(execution.cause) &&
+    getStepMetadata().attempt <= EXECUTE_TRANSLATION_JOB_MAX_RETRIES
+  ) {
+    throw new Error(`string translation failed: ${execution.cause}`);
+  }
+  return execution;
 }
+executeClaimedTranslationJobStep.maxRetries = EXECUTE_TRANSLATION_JOB_MAX_RETRIES;
 
 export async function completeTranslationJobStep(input: {
   jobId: string;
@@ -80,6 +98,11 @@ export async function failTranslationJobStep(input: {
   message: string;
   failedLocales?: string[];
   followUpJobId?: string | null;
+  /** Why most strings failed, and how many failed for each reason. */
+  cause?: string;
+  failureCounts?: FailureCounts;
+  /** The part of the run that crashed. */
+  stage?: string;
 }) {
   "use step";
   const { failTranslationJob } = await import("@/lib/translation/jobs");
@@ -95,6 +118,9 @@ export async function failTranslationJobStep(input: {
           code: input.code,
           failedLocales: input.failedLocales ?? [],
           followUpJobId: input.followUpJobId ?? null,
+          ...(input.cause ? { cause: input.cause } : {}),
+          ...(input.failureCounts ? { failureCounts: input.failureCounts } : {}),
+          ...(input.stage ? { stage: input.stage } : {}),
         },
       },
     ],
@@ -669,6 +695,9 @@ export async function completeFileTranslationJobStep(input: {
   followUpJobId?: string | null;
   message?: string;
   code?: string;
+  /** Why most strings of the failed languages failed, and how many for each reason. */
+  cause?: string;
+  failureCounts?: FailureCounts;
 }) {
   "use step";
   const { and, eq } = await import("drizzle-orm");
@@ -687,6 +716,8 @@ export async function completeFileTranslationJobStep(input: {
           ...(input.followUpJobId ? { followUpJobId: input.followUpJobId } : {}),
           ...(input.message ? { message: input.message } : {}),
           ...(input.code ? { code: input.code } : {}),
+          ...(input.cause ? { cause: input.cause } : {}),
+          ...(input.failureCounts ? { failureCounts: input.failureCounts } : {}),
         },
         lastError: null,
         completedAt: new Date(),
