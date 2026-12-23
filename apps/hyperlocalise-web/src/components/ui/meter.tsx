@@ -78,7 +78,7 @@ export function Meter({
       key={index}
       data-tone={part.tone}
       className={cn(
-        "h-full transition-[width] duration-move ease-out-quint motion-reduce:transition-none",
+        "h-full transition-[width] duration-progress ease-out-quint motion-reduce:transition-none",
         TONES[part.tone],
       )}
       style={{ width: `${part.width}%` }}

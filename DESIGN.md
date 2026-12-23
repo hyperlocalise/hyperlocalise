@@ -90,7 +90,7 @@ Token values are in [`DESIGN-TOKENS.md`](apps/hyperlocalise-web/DESIGN-TOKENS.md
   Why: keyboard actions repeat all day, and a transition makes each one feel slower.
   Example: `data-[modality=keyboard]:transition-none` in [`dropdown-menu.tsx`](apps/hyperlocalise-web/src/components/ui/dropdown-menu.tsx).
   <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
-- **Product UI motion uses the duration tokens (`duration-enter`, `duration-exit`, `duration-feedback`, `duration-move`) with `ease-out-quint`, never `ease-in`.** DropdownMenu (100ms) and Tooltip (125ms) stay faster on purpose. Marketing pages may run longer.
+- **Product UI motion uses the duration tokens (`duration-enter`, `duration-exit`, `duration-feedback`, `duration-move`, `duration-progress`) with `ease-out-quint`, never `ease-in`.** DropdownMenu (100ms) and Tooltip (125ms) stay faster on purpose. Marketing pages may run longer.
   Why: shared timing makes the app feel like one product, and `ease-in` starts slowly just when the user is watching.
   <!-- 2026-12-23: proposed in the animation review, approved with "write all" -->
 - **Reduced motion removes movement and keeps a fade. Never remove all feedback.** Loading uses `Spinner`, which fades in place. Scripted scrolls use `preferredScrollBehavior()`.

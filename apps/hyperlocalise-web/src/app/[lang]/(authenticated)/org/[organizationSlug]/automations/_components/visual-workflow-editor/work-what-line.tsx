@@ -170,7 +170,7 @@ function PartPopover({
           <button
             type="button"
             aria-label={accessibleName}
-            className="rounded-md bg-primary-muted px-1.5 py-0.5 text-start font-medium text-primary underline decoration-primary/40 decoration-dotted underline-offset-4 outline-none hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-primary/20"
+            className="rounded-md bg-primary-muted px-1.5 py-0.5 text-start font-medium text-primary underline decoration-primary/40 decoration-dotted underline-offset-4 outline-none hover:bg-primary-muted-hover focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-primary-muted-hover"
           />
         }
       >

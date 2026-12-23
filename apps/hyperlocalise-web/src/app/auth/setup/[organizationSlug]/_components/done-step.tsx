@@ -50,13 +50,13 @@ function ActivityLine({ index, children }: { index: number; children: ReactNode 
     <Text
       tagName="li"
       size="small"
-      className="flex items-center gap-2.5 transition-[opacity,translate] duration-200 ease-out-quint starting:translate-y-1 starting:opacity-0 motion-reduce:transition-opacity"
+      className="flex items-center gap-2.5 transition-[opacity,translate] duration-enter ease-out-quint starting:translate-y-1 starting:opacity-0 motion-reduce:transition-opacity"
       style={{ transitionDelay: `${delayMs}ms` }}
     >
       <CheckCircleIcon
         aria-hidden
         weight="fill"
-        className="size-4 shrink-0 text-success transition-[opacity,scale] duration-200 ease-out-quint starting:scale-50 starting:opacity-0 motion-reduce:transition-opacity"
+        className="size-4 shrink-0 text-success transition-[opacity,scale] duration-enter ease-out-quint starting:scale-50 starting:opacity-0 motion-reduce:transition-opacity"
         style={{ transitionDelay: `${delayMs + ACTIVITY_CHECK_LAG_MS}ms` }}
       />
       {children}
@@ -79,7 +79,7 @@ function NextStepLink({
     <li>
       <Link
         href={href}
-        className="flex items-center gap-3 rounded-xl border border-border px-3.5 py-3 transition-colors hover:bg-gray-alpha-100"
+        className="flex items-center gap-3 rounded-xl border border-border px-3.5 py-3 transition-colors hover:bg-accent-muted"
       >
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
           {icon}

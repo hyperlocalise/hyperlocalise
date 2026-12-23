@@ -590,7 +590,7 @@ export function GlossaryConceptBulkBar({
         <button
           type="button"
           disabled={busy}
-          className="rounded px-1 text-sm text-neutral-foreground/70 hover:text-neutral-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+          className="rounded-sm px-1 text-sm text-neutral-foreground/70 hover:text-neutral-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
           onClick={onClear}
         >
           <FormattedMessage {...messages.clearSelection} />
@@ -601,7 +601,7 @@ export function GlossaryConceptBulkBar({
         <DropdownMenu>
           <DropdownMenuTrigger
             disabled={busy || languages.length === 0}
-            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-sm font-medium hover:bg-neutral-foreground/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-sm font-medium hover:bg-neutral-solid-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
           >
             <FormattedMessage {...messages.changeStatus} />
             <CaretRightIcon className="size-3" />
@@ -643,7 +643,7 @@ export function GlossaryConceptBulkBar({
             type="button"
             disabled={busy}
             onClick={onDelete}
-            className="inline-flex h-7 items-center rounded-md px-2 text-sm font-semibold text-destructive-border hover:bg-neutral-foreground/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+            className="inline-flex h-7 items-center rounded-md px-2 text-sm font-semibold text-destructive-border hover:bg-neutral-solid-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
           >
             <FormattedMessage {...messages.deleteSelected} />
           </button>

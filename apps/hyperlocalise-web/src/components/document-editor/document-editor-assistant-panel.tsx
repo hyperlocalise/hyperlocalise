@@ -129,7 +129,7 @@ function ConcordanceResults({
           <div className="mb-1 flex items-center justify-between gap-2">
             <span
               className={cn(
-                "rounded px-1.5 text-2xs font-medium tabular-nums",
+                "rounded-sm px-1.5 text-2xs font-medium tabular-nums",
                 match.matchPercent >= 100
                   ? "bg-success-muted text-success"
                   : "bg-muted text-muted-foreground",

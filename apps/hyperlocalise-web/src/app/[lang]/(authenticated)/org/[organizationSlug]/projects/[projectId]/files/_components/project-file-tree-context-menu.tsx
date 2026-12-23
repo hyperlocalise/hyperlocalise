@@ -177,7 +177,7 @@ function MenuItem({
         menuItemClassName,
         emphasized && "font-medium",
         destructive &&
-          "text-destructive hover:bg-destructive/10 hover:text-destructive focus-visible:bg-destructive/10 focus-visible:text-destructive",
+          "text-destructive hover:bg-destructive-muted hover:text-destructive focus-visible:bg-destructive-muted focus-visible:text-destructive",
       )}
       onClick={() => {
         if (!disabled) {

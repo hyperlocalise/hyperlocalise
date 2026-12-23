@@ -1346,7 +1346,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                           />
                         </ContentEditorPresenceField>
                         {showFloatingQaChecking ? (
-                          <ContentEditorSideBySideQaChecking className="pointer-events-none absolute end-1.5 top-1.5 rounded bg-background/90 px-1" />
+                          <ContentEditorSideBySideQaChecking className="pointer-events-none absolute end-1.5 top-1.5 rounded-sm bg-background/90 px-1" />
                         ) : null}
                       </Box>
                       {showInlineQa ? (

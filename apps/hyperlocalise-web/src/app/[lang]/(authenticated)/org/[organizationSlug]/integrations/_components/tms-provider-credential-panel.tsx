@@ -155,7 +155,7 @@ function CrowdinOAuthSetupFields({
               : PHRASE_OAUTH_SCOPE_GUIDE
             ).map((entry) => (
               <li key={entry.scope} className="flex flex-col gap-1 sm:flex-row sm:gap-3">
-                <code className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
+                <code className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
                   {entry.scope}
                 </code>
                 <Text tagName="span" lineHeight="loose" size="small" tone="subtle">

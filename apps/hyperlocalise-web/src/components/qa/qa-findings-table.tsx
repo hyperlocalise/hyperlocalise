@@ -1198,7 +1198,7 @@ export function QaText({
           chunk.highlight ? (
             <mark
               key={index}
-              className="rounded bg-accent text-accent-foreground underline decoration-dotted"
+              className="rounded-sm bg-accent text-accent-foreground underline decoration-dotted"
             >
               {renderQaChars(chunk.text, visibleWhitespace, nbspLabel)}
             </mark>

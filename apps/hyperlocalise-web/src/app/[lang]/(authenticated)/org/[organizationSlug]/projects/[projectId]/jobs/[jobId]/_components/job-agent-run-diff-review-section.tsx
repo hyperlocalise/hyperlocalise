@@ -125,7 +125,7 @@ function ProposalDiffRow({
           <label className="mt-0.5 flex cursor-pointer items-center gap-2">
             <input
               type="checkbox"
-              className="size-4 rounded border-input accent-foreground"
+              className="size-4 rounded-sm border-input accent-foreground"
               checked={selected}
               disabled={disabled}
               onChange={(event) => onToggle(item.itemId, event.currentTarget.checked)}
@@ -573,7 +573,7 @@ export function JobAgentRunDiffReviewSection({
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
-            className="size-4 rounded border-input accent-foreground"
+            className="size-4 rounded-sm border-input accent-foreground"
             checked={
               pagination.pageItems.length > 0 &&
               pagination.pageItems.every((item) => selectedItemIds.has(item.itemId))

@@ -94,7 +94,7 @@ export function PlanUsageSummaryContent({ summary }: { summary: ResolvedPlanUsag
         <Progress
           value={summary.usageProgressPercent}
           aria-label={summary.usageSummary}
-          className="[&_[data-slot=progress-track]]:h-2"
+          size="large"
         />
       ) : null}
       <TypographyP numeric="tabular" size="small" tone="subtlest">

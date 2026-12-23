@@ -173,7 +173,7 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
       {visible.map((localeId) => (
         <span
           key={localeId}
-          className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-2xs leading-none text-muted-foreground"
+          className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 font-mono text-2xs leading-none text-muted-foreground"
         >
           {localeId}
         </span>

@@ -265,7 +265,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
             </div>
             <div className="grid min-h-56 grid-cols-[7.5rem_minmax(0,1fr)] sm:grid-cols-[9rem_minmax(0,1fr)]">
               <aside className="space-y-2 border-e border-gray-200 bg-gray-50/90 p-3">
-                <div className="h-2 w-14 rounded bg-gray-200" />
+                <div className="h-2 w-14 rounded-sm bg-gray-200" />
                 <div className="mt-4 space-y-1.5">
                   <div className="h-7 rounded-md bg-success-muted ring-1 ring-success/15" />
                   <div className="h-7 rounded-md bg-gray-200/70" />
@@ -276,30 +276,30 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
               <div className="space-y-4 p-4 sm:p-5">
                 <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
                   <Rows spacing="0.75u">
-                    <div className="h-3 w-28 rounded bg-gray-1000/80" />
-                    <div className="h-2 w-40 rounded bg-gray-200" />
+                    <div className="h-3 w-28 rounded-sm bg-gray-1000/80" />
+                    <div className="h-2 w-40 rounded-sm bg-gray-200" />
                   </Rows>
                   <div className="h-7 w-20 rounded-md bg-success-solid" />
                 </Row>
                 <div className="overflow-hidden rounded-lg border border-gray-200">
                   <div className="grid grid-cols-[1.2fr_1fr_0.7fr] gap-3 border-b border-gray-200 bg-gray-50 px-3 py-2">
-                    <div className="h-2 rounded bg-gray-300" />
-                    <div className="h-2 rounded bg-gray-300" />
-                    <div className="h-2 rounded bg-gray-300" />
+                    <div className="h-2 rounded-sm bg-gray-300" />
+                    <div className="h-2 rounded-sm bg-gray-300" />
+                    <div className="h-2 rounded-sm bg-gray-300" />
                   </div>
                   {[78, 54, 91, 36].map((progress) => (
                     <div
                       key={progress}
                       className="grid grid-cols-[1.2fr_1fr_0.7fr] items-center gap-3 border-b border-gray-100 px-3 py-2.5 last:border-b-0"
                     >
-                      <div className="h-2 rounded bg-gray-200" />
+                      <div className="h-2 rounded-sm bg-gray-200" />
                       <div className="h-1.5 overflow-hidden rounded-full bg-gray-100">
                         <div
                           className="h-full rounded-full bg-success-solid/80"
                           style={{ width: `${progress}%` }}
                         />
                       </div>
-                      <div className="h-2 w-10 justify-self-end rounded bg-gray-200" />
+                      <div className="h-2 w-10 justify-self-end rounded-sm bg-gray-200" />
                     </div>
                   ))}
                 </div>

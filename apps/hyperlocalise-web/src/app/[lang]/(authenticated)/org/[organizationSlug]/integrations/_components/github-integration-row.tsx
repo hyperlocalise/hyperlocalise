@@ -532,7 +532,7 @@ export function GitHubIntegrationRow({
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleRepository(repository.githubRepositoryId)}
-                          className="size-4 rounded border-input accent-foreground"
+                          className="size-4 rounded-sm border-input accent-foreground"
                           aria-label={intl.formatMessage(
                             githubIntegrationRowMessages.enableRepositoryAriaLabel,
                             { repositoryFullName: repository.fullName },

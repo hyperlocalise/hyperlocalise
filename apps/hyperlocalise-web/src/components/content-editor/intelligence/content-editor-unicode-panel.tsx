@@ -37,7 +37,7 @@ import {
 function UnicodeGlyph({ character }: { character: ContentEditorUnicodeCharacter }) {
   if (character.invisible) {
     return (
-      <span className="rounded border border-dashed border-border px-1 font-mono text-2xs leading-none text-muted-foreground">
+      <span className="rounded-sm border border-dashed border-border px-1 font-mono text-2xs leading-none text-muted-foreground">
         {character.shortLabel}
       </span>
     );

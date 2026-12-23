@@ -213,7 +213,7 @@ export function VisualWorkflowIssueList({
           {onSelectNode ? (
             <button
               type="button"
-              className="-ms-2 flex min-w-0 flex-1 flex-col rounded-lg border border-transparent px-2 py-1 text-start hover:border-destructive/30 hover:bg-destructive/5"
+              className="-ms-2 flex min-w-0 flex-1 flex-col rounded-lg border border-transparent px-2 py-1 text-start hover:border-destructive-border hover:bg-destructive-muted"
               onClick={() => onSelectNode(node.id)}
             >
               <Text tagName="span" weight="medium" size="inherit">

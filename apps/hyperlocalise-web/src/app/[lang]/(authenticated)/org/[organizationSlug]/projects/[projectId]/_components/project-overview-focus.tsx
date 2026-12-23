@@ -43,6 +43,7 @@ import {
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
 import { List } from "@/components/ui/list";
+import { Progress } from "@/components/ui/progress";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -538,22 +539,11 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
                 </Text>
               ) : null}
             </Row>
-            <div
-              role="progressbar"
+            <Progress
+              size="medium"
+              value={percent}
               aria-label={intl.formatMessage(messages.agentRunningTitle)}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={percent ?? undefined}
-              className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-            >
-              <div
-                className={cn(
-                  "h-full rounded-full bg-primary-solid transition-[width] duration-500 ease-out-quint",
-                  percent === null && "w-1/4 animate-pulse",
-                )}
-                style={percent !== null ? { width: `${percent}%` } : undefined}
-              />
-            </div>
+            />
           </Rows>
           <ActionsRow>
             <Button render={<Link href={jobHref(focus.jobs[0]!)} />}>

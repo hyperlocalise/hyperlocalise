@@ -208,7 +208,7 @@ export function LocaleFlag({ locale }: { locale: string }) {
   return (
     <span
       aria-hidden
-      className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded bg-muted px-1 font-mono text-2xs font-medium text-muted-foreground uppercase"
+      className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-sm bg-muted px-1 font-mono text-2xs font-medium text-muted-foreground uppercase"
     >
       {localeBadgeCode(locale)}
     </span>

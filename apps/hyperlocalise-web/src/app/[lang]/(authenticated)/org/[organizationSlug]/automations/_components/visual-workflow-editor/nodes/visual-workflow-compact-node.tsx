@@ -100,7 +100,7 @@ const nodeStatusMessages = defineMessages({
 // thing to grab; its shape is a glyph inside it, drawn in the handle's text colour.
 const HANDLE_CLASS = cn(
   "group/handle size-2.5! border-0! bg-transparent!",
-  "transition-colors duration-100 motion-reduce:transition-none",
+  "transition-colors duration-feedback motion-reduce:transition-none",
   // A target larger than the glyph, so it can be grabbed without aiming.
   "after:absolute after:-inset-[7px] after:rounded-full after:content-['']",
   // Where a connection being dragged would land: green once it is one the canvas allows.
@@ -110,7 +110,7 @@ const HANDLE_CLASS = cn(
 const HANDLE_GLYPH_CLASS = cn(
   // The pointer has to reach the handle itself, which is what React Flow looks for under it.
   "pointer-events-none absolute top-1/2 left-1/2 size-(--handle-glyph) -translate-1/2 overflow-visible",
-  "transition-colors duration-100 motion-reduce:transition-none",
+  "transition-colors duration-feedback motion-reduce:transition-none",
   // Where a connection being dragged would land: dimmed until it is one the canvas allows.
   "group-[.connectingto]/handle:opacity-30 group-[.connectingto.valid]/handle:opacity-100",
 );

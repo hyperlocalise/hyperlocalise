@@ -62,7 +62,7 @@ export function WorkspaceEmptyState({
     <section
       aria-labelledby={titleId}
       className={cn(
-        "flex w-full flex-col gap-10 py-4 animate-in duration-300 ease-out-quint fade-in-0 slide-in-from-bottom-2 motion-reduce:animate-none",
+        "flex w-full flex-col gap-10 py-4 animate-in duration-enter ease-out-quint fade-in-0 motion-safe:slide-in-from-bottom-2",
         className,
       )}
     >

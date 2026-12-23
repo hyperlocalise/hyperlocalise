@@ -68,7 +68,7 @@ function ScopePill({
           aria-invalid={invalid ? true : undefined}
           className={cn(
             "h-8 max-w-full rounded-full ps-2.5 pe-2 font-normal",
-            active && "border-primary-border bg-primary-muted hover:bg-primary/10",
+            active && "border-primary-border bg-primary-muted hover:bg-primary-muted-hover",
           )}
         />
       }

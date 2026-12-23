@@ -254,7 +254,7 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
       {visible.map((localeId) => (
         <span
           key={localeId}
-          className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-2xs leading-none text-muted-foreground"
+          className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 font-mono text-2xs leading-none text-muted-foreground"
         >
           {localeId}
         </span>
@@ -283,7 +283,7 @@ export function DueChip({ job, now }: { job: JobRow; now?: number }) {
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-2xs leading-none font-medium",
+        "inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-0.5 text-2xs leading-none font-medium",
         isOverdue
           ? "bg-destructive-muted text-destructive"
           : isSoon
@@ -372,7 +372,7 @@ function JobBoardCard({
   return (
     <article
       className={cn(
-        "group/card relative rounded-lg border bg-background p-3 shadow-resting transition-[border-color,box-shadow] duration-150 hover:shadow-resting",
+        "group/card relative rounded-lg border bg-background p-3 shadow-resting transition-[border-color,box-shadow] duration-feedback hover:shadow-resting",
         job.status === "failed"
           ? "border-destructive-border hover:border-destructive-border"
           : "border-border hover:border-foreground/25",

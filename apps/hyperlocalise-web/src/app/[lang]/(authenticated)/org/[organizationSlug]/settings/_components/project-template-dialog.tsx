@@ -612,7 +612,7 @@ function ResourcePicker({
               const position = selected.indexOf(option.id);
               const checkboxId = `${baseId}-${option.id}`;
               return (
-                <div key={option.id} className="flex items-center gap-2 rounded px-1 py-1">
+                <div key={option.id} className="flex items-center gap-2 rounded-sm px-1 py-1">
                   <Checkbox
                     id={checkboxId}
                     checked={position >= 0}

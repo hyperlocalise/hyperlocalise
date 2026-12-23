@@ -1174,7 +1174,7 @@ export function IssueSheetCreateIssueDialog({
             <label className="flex cursor-pointer items-center gap-2 text-sm text-muted-foreground">
               <input
                 type="checkbox"
-                className="size-4 rounded border border-input accent-primary"
+                className="size-4 rounded-sm border border-input accent-primary"
                 checked={createMore}
                 disabled={createIssue.isPending}
                 onChange={(event) => setCreateMore(event.currentTarget.checked)}

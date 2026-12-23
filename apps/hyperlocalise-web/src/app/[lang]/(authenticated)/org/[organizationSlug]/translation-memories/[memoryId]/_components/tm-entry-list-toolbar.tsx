@@ -513,7 +513,7 @@ export function TmEntryListToolbar({
                   type="button"
                   variant="quiet"
                   size="icon-xs"
-                  className="size-5 rounded hover:bg-background/60"
+                  className="size-5 rounded-sm hover:bg-background/60"
                   aria-label={intl.formatMessage(messages.removeChipAriaLabel, { label })}
                   onClick={() => {
                     if (chip.key === "search") {
