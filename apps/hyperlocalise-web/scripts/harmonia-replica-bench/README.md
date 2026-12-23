@@ -2,7 +2,6 @@
 
 How large a file can be before the browser copy of it (the replica) is too slow or too big.
 
-- `production-sizes.sql`: how large real files are. Reads only, and returns IDs and numbers.
 - `run.ts`: measures the client's own codec, record code and `IndexedDbReplica` on made-up text. It
   needs no database. The usage is at the top of the file.
 - `run-in-browser.ts`: the same in an installed browser, such as Safari. No heap or size on disk.
