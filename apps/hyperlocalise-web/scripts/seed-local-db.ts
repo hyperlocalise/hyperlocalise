@@ -21,9 +21,15 @@
  *
  * Signing in links you to this workspace when the WorkOS ids match yours. Set them in `.env`:
  *   LOCAL_SEED_WORKOS_USER_ID, LOCAL_SEED_WORKOS_ORG_ID, LOCAL_SEED_EMAIL
+ *
+ * LOCAL_SEED_S3_ENDPOINT is the test stack's S3, where the file's contents go. Without it the file
+ * is still listed and its strings open, but it cannot be downloaded.
  */
 import "dotenv/config";
 
+import { createHash, randomUUID } from "node:crypto";
+
+import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { and, eq } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 
@@ -80,6 +86,13 @@ const MORE_PEOPLE = [
     },
   },
 ] as const;
+
+const PROJECT_ID = "project_local_seed";
+const SOURCE_PATH = "locales/en.json";
+
+/** go-svc's storage location and bucket in docker-compose.e2e.yml. */
+const STORAGE_LOCATION = "s3-files";
+const BUCKET = "hyperlocalise-e2e";
 
 const STRINGS: Array<{ key: string; source: string; fr?: [string, "approved" | "draft"] }> = [
   { key: "home.title", source: "Welcome back", fr: ["Bon retour", "approved"] },
@@ -185,7 +198,7 @@ async function seedWorkspace(db: NodePgDatabase<typeof schema>) {
     const [project] = await tx
       .insert(schema.projects)
       .values({
-        id: "project_local_seed",
+        id: PROJECT_ID,
         identifier: "LOC",
         organizationId: organization!.id,
         teamId: team!.id,
@@ -203,7 +216,7 @@ async function seedWorkspace(db: NodePgDatabase<typeof schema>) {
       .values({
         organizationId: organization!.id,
         projectId: project!.id,
-        sourcePath: "locales/en.json",
+        sourcePath: SOURCE_PATH,
       })
       .returning();
     const keys = await tx
@@ -246,15 +259,107 @@ async function seedWorkspace(db: NodePgDatabase<typeof schema>) {
   });
 }
 
+/** The file the seeded strings come from, and the row that says where its contents are. */
+export function seededFile(organizationId: string) {
+  const content = JSON.stringify(
+    Object.fromEntries(STRINGS.map(({ key, source }) => [key, source])),
+    null,
+    2,
+  );
+  const body = Buffer.from(`${content}\n`);
+  const id = `file_${randomUUID()}`;
+  const storageKey = `local-seed/${organizationId}/${id}/en.json`;
+  return {
+    body,
+    row: {
+      id,
+      organizationId,
+      projectId: PROJECT_ID,
+      role: "source",
+      sourceKind: "repository_file",
+      storageProvider: STORAGE_LOCATION,
+      storageKey,
+      storageUrl: `object://${STORAGE_LOCATION}/${storageKey}`,
+      filename: "en.json",
+      contentType: "application/json",
+      byteSize: body.length,
+      sha256: createHash("sha256").update(body).digest("hex"),
+    } satisfies typeof schema.storedFiles.$inferInsert,
+  };
+}
+
+async function uploadFile({ body, row }: ReturnType<typeof seededFile>) {
+  const endpoint = process.env.LOCAL_SEED_S3_ENDPOINT;
+  if (!endpoint) return;
+  const client = new S3Client({
+    region: "us-east-1",
+    endpoint,
+    forcePathStyle: true,
+    credentials: { accessKeyId: "test", secretAccessKey: "test" },
+  });
+  try {
+    await client.send(
+      new PutObjectCommand({
+        Bucket: BUCKET,
+        Key: row.storageKey,
+        Body: body,
+        ContentType: row.contentType,
+      }),
+    );
+  } finally {
+    client.destroy();
+  }
+}
+
+/** The file lists show only a file with an uploaded version. Adds it when there is none. */
+async function seedFileVersion(db: NodePgDatabase<typeof schema>) {
+  const { repositorySourceFiles: files, repositorySourceFileVersions: versions } = schema;
+  const [source] = await db
+    .select({ id: files.id, organizationId: files.organizationId, versionId: versions.id })
+    .from(files)
+    .leftJoin(versions, eq(versions.repositorySourceFileId, files.id))
+    .where(and(eq(files.projectId, PROJECT_ID), eq(files.sourcePath, SOURCE_PATH)))
+    .limit(1);
+  if (!source || source.versionId) return;
+
+  const file = seededFile(source.organizationId);
+  await uploadFile(file);
+  await db.transaction(async (tx) => {
+    await tagSyncChanges(tx, { actor: { actorKind: "system" } });
+    await tx.insert(schema.storedFiles).values(file.row);
+    const [version] = await tx
+      .insert(versions)
+      .values({
+        repositorySourceFileId: source.id,
+        organizationId: source.organizationId,
+        projectId: PROJECT_ID,
+        sourcePath: SOURCE_PATH,
+        storedFileId: file.row.id,
+        sourceHash: file.row.sha256,
+        // Its strings are already here, so nothing has to read the file.
+        ingestState: "ingested",
+        ingestedAt: new Date(),
+      })
+      .returning({ id: versions.id });
+    await tx
+      .update(files)
+      .set({ reconciledSourceFileVersionId: version!.id })
+      .where(eq(files.id, source.id));
+  });
+  console.log(`Seeded ${SOURCE_PATH}`);
+}
+
 async function main() {
   const db = drizzle(localDatabaseUrl(), { schema });
 
   try {
     await seedWorkspace(db);
+    await seedFileVersion(db);
     if (seed.workosOrganizationId === EMULATOR_ORGANIZATION_ID) await seedMorePeople(db);
   } finally {
     await db.$client.end();
   }
 }
 
-await main();
+// Not when a test imports this file.
+if (import.meta.main) await main();

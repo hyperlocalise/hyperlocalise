@@ -257,7 +257,7 @@ export default defineConfig({
       "**/vite.config.*/**",
       "**/src/test/**",
     ],
-    include: ["src/**/*.test.{ts,tsx}", "oxlint-plugin/**/*.test.ts"],
+    include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts", "oxlint-plugin/**/*.test.ts"],
     exclude: ["src/e2e/**"],
     deps: {
       optimizer: {
