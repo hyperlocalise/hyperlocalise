@@ -175,6 +175,26 @@ func TestLaraTranslateSendsNoTraceOnEveryRequestWhenAsked(t *testing.T) {
 	}
 }
 
+func TestLaraTranslateSendsTheCodeLaraListsForAScript(t *testing.T) {
+	for locale, want := range map[string]string{
+		"zh-Hant":    "zh-TW",
+		"zh_Hant_HK": "zh-HK",
+		"zh-Hans":    "zh-CN",
+		"sr-Latn":    "sr-Latn-RS",
+		"zh-TW":      "zh-TW",
+		"fr":         "fr",
+	} {
+		t.Run(locale, func(t *testing.T) {
+			server := &fakeLaraServer{}
+			client := newLaraTestClient(t, server)
+
+			_, err := client.Translate(context.Background(), Request{SourceLocale: "en", TargetLocale: locale, Sources: []string{"a"}})
+			require.NoError(t, err)
+			require.Equal(t, want, server.bodies[0].Target)
+		})
+	}
+}
+
 func TestLaraTranslateChunksAt128AndReusesToken(t *testing.T) {
 	server := &fakeLaraServer{}
 	client := newLaraTestClient(t, server)

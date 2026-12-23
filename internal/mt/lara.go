@@ -115,7 +115,7 @@ func (c *LaraClient) translateChunk(ctx context.Context, source, target string, 
 	go func() {
 		// The SDK call cannot be cancelled; when ctx wins below, the call
 		// finishes in the background and still returns its translator.
-		result, err := translator.Translate(sources, source, target, opts)
+		result, err := translator.Translate(sources, laraLocale(source), laraLocale(target), opts)
 		c.release(translator)
 		done <- laraCallResult{result: result, err: err}
 	}()
@@ -143,6 +143,32 @@ func (c *LaraClient) translateChunk(ctx context.Context, source, target string, 
 		}
 	}
 	return translations, nil
+}
+
+// laraLocales maps locales that name a script to the code Lara lists for it. Lara falls back to the
+// base language for a code it doesn't list, so zh-Hant would come back as Simplified Chinese.
+// See https://developers.laratranslate.com/docs/supported-languages.
+var laraLocales = map[string]string{
+	"zh-hans":    "zh-CN",
+	"zh-hans-cn": "zh-CN",
+	"zh-hans-sg": "zh-CN",
+	"zh-sg":      "zh-CN",
+	"zh-hant":    "zh-TW",
+	"zh-hant-tw": "zh-TW",
+	"zh-hant-hk": "zh-HK",
+	"zh-hant-mo": "zh-HK",
+	"zh-mo":      "zh-HK",
+	"sr-cyrl":    "sr-Cyrl-RS",
+	"sr-latn":    "sr-Latn-RS",
+}
+
+// laraLocale is locale as Lara lists it, or locale itself when it needs no mapping.
+func laraLocale(locale string) string {
+	key := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(locale), "_", "-"))
+	if code, ok := laraLocales[key]; ok {
+		return code
+	}
+	return locale
 }
 
 // callTimeout is the server-side timeout sent to Lara: the default timeout,
