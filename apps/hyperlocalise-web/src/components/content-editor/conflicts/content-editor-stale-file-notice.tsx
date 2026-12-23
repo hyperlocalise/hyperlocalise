@@ -17,6 +17,7 @@ import { useState } from "react";
 import { useIntl } from "react-intl";
 
 import type { ContentEditorStaleFile } from "@/components/content-editor/shared/content-editor-file-save";
+import { Text } from "@/components/ui/typography";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
@@ -54,39 +55,41 @@ export function ContentEditorStaleFileNotice({
       data-testid="content-editor-stale-file-notice"
       announce="urgent"
       intent="warning"
-      className="shrink-0 gap-2 rounded-none border-x-0 border-t-0"
+      placement="banner"
     >
-      <AlertDescription>
-        {staleFile.paragraphCount === undefined
-          ? intl.formatMessage(messages.fileChanged)
-          : intl.formatMessage(messages.paragraphsChanged, { count: staleFile.paragraphCount })}
-      </AlertDescription>
-      <Row spacing="0.5u" wrap="wrap" constrainChildren={false} width="auto">
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          pending={isSaving}
-          onClick={() => void keepMine()}
-        >
-          {intl.formatMessage(contentEditorConflictNoticeMessages.keepMine)}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="xs"
-          disabled={isSaving}
-          onClick={onTakeTheirs}
-        >
-          {intl.formatMessage(contentEditorConflictNoticeMessages.takeTheirs)}
-        </Button>
-        {staleFile.theirsSrc ? (
-          <Button variant="ghost" size="xs" render={<a href={staleFile.theirsSrc} download />}>
-            <DownloadSimpleIcon data-icon="inline-start" aria-hidden />
-            {intl.formatMessage(messages.downloadTheirs)}
+      <AlertDescription spacing="1u">
+        <Text tagName="span" size="inherit">
+          {staleFile.paragraphCount === undefined
+            ? intl.formatMessage(messages.fileChanged)
+            : intl.formatMessage(messages.paragraphsChanged, { count: staleFile.paragraphCount })}
+        </Text>
+        <Row spacing="0.5u" wrap="wrap" constrainChildren={false} width="auto">
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            pending={isSaving}
+            onClick={() => void keepMine()}
+          >
+            {intl.formatMessage(contentEditorConflictNoticeMessages.keepMine)}
           </Button>
-        ) : null}
-      </Row>
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            disabled={isSaving}
+            onClick={onTakeTheirs}
+          >
+            {intl.formatMessage(contentEditorConflictNoticeMessages.takeTheirs)}
+          </Button>
+          {staleFile.theirsSrc ? (
+            <Button variant="ghost" size="xs" render={<a href={staleFile.theirsSrc} download />}>
+              <DownloadSimpleIcon data-icon="inline-start" aria-hidden />
+              {intl.formatMessage(messages.downloadTheirs)}
+            </Button>
+          ) : null}
+        </Row>
+      </AlertDescription>
     </Alert>
   );
 }

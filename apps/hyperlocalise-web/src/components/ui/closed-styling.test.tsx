@@ -15,6 +15,7 @@ import { render, screen } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "./alert";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -171,6 +172,25 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to the parts of an alert", () => {
+    render(
+      // @ts-expect-error The alert takes no className.
+      <Alert announce="urgent" className="mt-9">
+        {/* @ts-expect-error The title takes no className. */}
+        <AlertTitle className="mt-9">Title</AlertTitle>
+        {/* @ts-expect-error The description takes no style. */}
+        <AlertDescription style={{ color: "red" }}>Description</AlertDescription>
+        {/* @ts-expect-error The action takes no className. */}
+        <AlertAction className="mt-9">Action</AlertAction>
+      </Alert>,
+    );
+
+    const alert = screen.getByRole("alert");
+    expect(alert).not.toHaveClass("mt-9");
+    expect(alert.querySelector(".mt-9")).toBeNull();
+    expect(screen.getByText("Description")).not.toHaveAttribute("style");
   });
 
   it("ignores styling passed to the parts of a popover", async () => {
