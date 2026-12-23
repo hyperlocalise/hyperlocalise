@@ -213,6 +213,23 @@ export function StatusPanelItem({
   );
 }
 
+// The value reads as plain text. What marks it as a control shows once it is pointed at, focused or
+// open, and always on a touch screen, where nothing can point at it.
+const CONTROL_CLASS_NAME =
+  "-mx-2 flex min-h-7 items-center [&_button]:h-7 [&_input]:h-7 [&_button]:border-transparent [&_button>svg:last-child]:size-3.5 [&_button>svg:last-child]:opacity-0 [&_button>svg:last-child]:transition-opacity [&_button:is(:hover,:focus-visible,[aria-expanded=true])>svg:last-child]:opacity-100 pointer-coarse:[&_button>svg:last-child]:opacity-100";
+
+/**
+ * A row or an item that is a control with 8px of padding at its sides, such as a status `Select`
+ * or a person picker. Its text and icon line up with the rows around it.
+ */
+export function StatusPanelControl({ children }: { children: ReactNode }) {
+  return (
+    <li data-slot="status-panel-control">
+      <div className={CONTROL_CLASS_NAME}>{children}</div>
+    </li>
+  );
+}
+
 /** Names and values under the status rows, with the same type and line height. */
 export function StatusPanelProperties({ children }: { children: ReactNode }) {
   return (
@@ -225,20 +242,25 @@ export function StatusPanelProperties({ children }: { children: ReactNode }) {
 export function StatusPanelProperty({
   icon: PropertyIcon,
   label,
+  inset = false,
   children,
 }: {
   /** Shows what kind of value it is, in the same grey as the label. */
   icon?: Icon;
   label: ReactNode;
+  /** The value has 8px of padding at its sides, as a control does. */
+  inset?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-2 py-1 text-sm/5">
-      <dt className="flex min-w-0 items-center gap-2 text-subtle-foreground">
+    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-2 text-sm/5">
+      <dt className="flex min-w-0 items-center gap-2 py-1 text-subtle-foreground">
         {PropertyIcon ? <PropertyIcon aria-hidden className="size-3.5 shrink-0" /> : null}
         <span className="truncate">{label}</span>
       </dt>
-      <dd className="min-w-0 wrap-break-word">{children}</dd>
+      <dd className={cn("min-w-0 wrap-break-word", inset ? CONTROL_CLASS_NAME : "py-1")}>
+        {children}
+      </dd>
     </div>
   );
 }

@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { http, HttpResponse } from "msw";
 import { expect, userEvent } from "storybook/test";
 
 import {
@@ -87,13 +88,47 @@ export const Default: Story = {
     await expect(
       unsubscribe.compareDocumentPosition(commentsEmptyState) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
-    const openInContentEditor = await canvas.findByRole("link", { name: "Open in Content Editor" });
+    const openInContentEditor = await canvas.findByRole("link", { name: "Open in editor" });
     await expect(openInContentEditor).toHaveAttribute("target", "_blank");
-    await expect(canvas.getAllByRole("link", { name: "Open in Content Editor" })).toHaveLength(1);
+    await expect(canvas.getAllByRole("link", { name: "Open in editor" })).toHaveLength(1);
     await expect(
       await canvas.findByRole("button", { name: "Collapse properties" }),
     ).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Query actions" })).toBeInTheDocument();
+  },
+};
+
+/** An open query that blocks this one is listed in the status panel. */
+export const Blocked: Story = {
+  parameters: {
+    msw: {
+      handlers: [
+        http.get(
+          "*/v1/orgs/:organizationSlug/projects/:projectId/issue-sheet/:issueId/relationships",
+          () =>
+            HttpResponse.json({
+              relationships: [
+                {
+                  id: "rel_1",
+                  presentedKind: "blocked_by",
+                  otherIssue: {
+                    issueId: "issue_blocking",
+                    projectId: issueSheetProjectId,
+                    title: "Is the save button used on every page?",
+                    status: "in_progress",
+                  },
+                  createdAt: "2026-06-07T12:00:00.000Z",
+                },
+              ],
+            }),
+        ),
+        ...issueSheetMswHandlers,
+      ],
+    },
+    viewport: desktopViewport,
+  },
+  play: async ({ canvas }) => {
+    await expect(await canvas.findByText("Blocked by 1")).toBeVisible();
   },
 };
 
@@ -117,9 +152,7 @@ export const WithExternalLink: Story = {
     await expect(
       await canvas.findByDisplayValue("Copy review tracked in Jira"),
     ).toBeInTheDocument();
-    await expect(
-      canvas.queryByRole("link", { name: "Open in Content Editor" }),
-    ).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("link", { name: "Open in editor" })).not.toBeInTheDocument();
     const jiraLink = await canvas.findByRole("link", { name: "View in Jira" });
     await expect(jiraLink).toHaveAttribute("href", "https://jira.example.com/browse/LOC-42");
     await expect(jiraLink).toHaveAttribute("target", "_blank");
@@ -143,13 +176,7 @@ export const MinimizedSidebar: Story = {
     await expect(
       await canvas.findByRole("button", { name: "Expand properties" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("link", { name: "Open in Content Editor" })).toHaveAttribute(
-      "target",
-      "_blank",
-    );
-    await expect(canvas.getByRole("combobox", { name: "Status" })).toBeInTheDocument();
-    await expect(canvas.getByRole("combobox", { name: "Type" })).toBeInTheDocument();
-    await expect(canvas.getByRole("combobox", { name: "Priority" })).toBeInTheDocument();
+    await expect(canvas.queryByRole("combobox", { name: "Status" })).not.toBeInTheDocument();
     await expect(canvas.queryByText("Reporter")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Created")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Updated")).not.toBeInTheDocument();
