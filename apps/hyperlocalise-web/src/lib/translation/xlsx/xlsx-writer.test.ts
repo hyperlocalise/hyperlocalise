@@ -145,6 +145,23 @@ describe("applyXlsxTranslations", () => {
     },
   );
 
+  it("does not append a locale column so far away that the workbook can't be read again", async () => {
+    const keys = Array.from({ length: 400 }, (_, index) => `key.${index}`);
+    const ws = XLSX.utils.aoa_to_sheet([["Key", "English"], ...keys.map((key) => [key, "Hello"])]);
+    ws["!merges"] = [XLSX.utils.decode_range("B1:XFC1")];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Strings");
+    const out = await apply({
+      template: new Uint8Array(XLSX.write(wb, { type: "array", bookType: "xlsx" })),
+      values: Object.fromEntries(keys.map((key) => [key, "Bonjour"])),
+      sourceLocale: "en",
+      targetLocale: "fr",
+    });
+    const sheet = XLSX.read(out, { type: "array" }).Sheets.Strings!;
+    expect(sheet.C1?.v).toBe("fr");
+    expect(sheet.C2?.v).toBe("Bonjour");
+  });
+
   it("produces identical bytes for identical input", async () => {
     const template = multilingualXlsxFixture();
     const input = {

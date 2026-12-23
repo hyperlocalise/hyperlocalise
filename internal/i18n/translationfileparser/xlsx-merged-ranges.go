@@ -81,7 +81,7 @@ func findXLSXMergedRanges(workbook *excelize.File) (xlsxMergedRanges, error) {
 			return false
 		}
 		field := worksheet.Elem().FieldByName("MergeCells")
-		if !field.IsValid() || field.Kind() != reflect.Pointer || !field.CanSet() {
+		if !field.IsValid() || !field.CanSet() || !isXLSXMergeList(field.Type()) {
 			err = errXLSXMergedRanges
 			return false
 		}
@@ -93,6 +93,24 @@ func findXLSXMergedRanges(workbook *excelize.File) (xlsxMergedRanges, error) {
 		return false
 	})
 	return found, err
+}
+
+// isXLSXMergeList reports whether t is a pointer to a struct whose Cells are pointers to structs
+// with a Ref, as the code here expects of excelize.
+func isXLSXMergeList(t reflect.Type) bool {
+	if t.Kind() != reflect.Pointer || t.Elem().Kind() != reflect.Struct {
+		return false
+	}
+	cells, ok := t.Elem().FieldByName("Cells")
+	if !ok || cells.Type.Kind() != reflect.Slice {
+		return false
+	}
+	cell := cells.Type.Elem()
+	if cell.Kind() != reflect.Pointer || cell.Elem().Kind() != reflect.Struct {
+		return false
+	}
+	ref, ok := cell.Elem().FieldByName("Ref")
+	return ok && ref.Type.Kind() == reflect.String
 }
 
 func (m xlsxMergedRanges) refs() []string {
@@ -184,13 +202,13 @@ func (m xlsxMergedRanges) hiddenRows(rows, column int) map[int]struct{} {
 }
 
 // freeColumn is the first column from column on that no range covers in the rows for which
-// written is true. Ranges up to the sheet's last column are left out, because nothing is free
-// after them.
-func (m xlsxMergedRanges) freeColumn(column, rows int, written func(row int) bool) int {
+// written is true. A range is passed only when the column after it fits, so one that spans the
+// whole sheet does not move the column.
+func (m xlsxMergedRanges) freeColumn(column, rows int, written func(row int) bool, fits func(column int) bool) int {
 	byColumn := slices.Clone(m.ranges)
 	slices.SortFunc(byColumn, func(a, b xlsxRange) int { return cmp.Compare(a.startColumn, b.startColumn) })
 	for _, r := range byColumn {
-		if r.startColumn > column || column > r.endColumn || r.endColumn >= excelize.MaxColumns-1 {
+		if r.startColumn > column || column > r.endColumn || !fits(r.endColumn+1) {
 			continue
 		}
 		for row := r.startRow; row <= min(r.endRow, rows-1); row++ {

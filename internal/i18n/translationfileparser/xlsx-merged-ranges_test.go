@@ -180,6 +180,46 @@ func TestXLSXNewColumnDoesNotReplaceMergedSourceText(t *testing.T) {
 	}
 }
 
+// A header merged over nearly the whole sheet would move the new column so far that the workbook
+// has too many blank cells to be read again.
+func TestXLSXNewColumnKeepsTheWorkbookReadable(t *testing.T) {
+	rows := [][]string{{"Key", "English"}}
+	values := map[string]string{}
+	for i := range 400 {
+		key := fmt.Sprintf("key.%d", i)
+		rows = append(rows, []string{key, "Hello"})
+		values[key] = "Bonjour"
+	}
+	out, err := MarshalXLSX(mergedXLSX(t, rows, "B1:XFC1"), values, "en", "fr")
+	require.NoError(t, err)
+	for locale, want := range map[string]string{"en": "Hello", "fr": "Bonjour"} {
+		got, err := ParseXLSXLocale(out, "en", locale)
+		require.NoError(t, err)
+		require.Len(t, got, 400)
+		require.Equal(t, want, got["key.0"])
+	}
+}
+
+// An excelize version that keeps merged ranges in another way gives an error, not a panic.
+func TestXLSXMergedRangesOfAnUnknownTypeAreRefused(t *testing.T) {
+	type cell struct{ Range string }
+	for name, sheet := range map[string]any{
+		"no pointer":     struct{}{},
+		"no list":        &struct{}{},
+		"list by value":  &struct{ MergeCells []string }{},
+		"no cells":       &struct{ MergeCells *struct{ Items []*cell } }{},
+		"cells by value": &struct{ MergeCells *struct{ Cells []cell } }{},
+		"no reference":   &struct{ MergeCells *struct{ Cells []*cell } }{},
+	} {
+		t.Run(name, func(t *testing.T) {
+			workbook := &excelize.File{}
+			workbook.Sheet.Store("xl/worksheets/sheet1.xml", sheet)
+			_, err := findXLSXMergedRanges(workbook)
+			require.ErrorIs(t, err, errXLSXMergedRanges)
+		})
+	}
+}
+
 // Nothing is written to a mapped column where a merged range shows the source text.
 func TestXLSXMappedColumnDoesNotReplaceMergedSourceText(t *testing.T) {
 	content := mergedXLSX(t, [][]string{{"Key", "English"}, {"a", "Hello"}, {"b", "Bye"}}, "B2:D2")

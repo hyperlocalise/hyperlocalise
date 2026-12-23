@@ -453,6 +453,8 @@ type xlsxSheet struct {
 	// hiddenAfterUsed holds the rows merged ranges hide in columns after the used ones, for the
 	// columns isCovered was asked about.
 	hiddenAfterUsed map[int]map[int]struct{}
+	// blankCells counts the blank cells before used ones in all sheets of the workbook.
+	blankCells *int
 }
 
 func openXLSX(content []byte) (*excelize.File, error) {
@@ -486,7 +488,7 @@ func loadXLSXSheets(workbook *excelize.File) ([]xlsxSheet, error) {
 		if err != nil {
 			return nil, fmt.Errorf("xlsx: sheet %q merged cells: %w", name, err)
 		}
-		sheet := xlsxSheet{name: name, rows: rows, rowKeys: map[int]string{}, merges: merges, hiddenAfterUsed: map[int]map[int]struct{}{}}
+		sheet := xlsxSheet{name: name, rows: rows, rowKeys: map[int]string{}, merges: merges, hiddenAfterUsed: map[int]map[int]struct{}{}, blankCells: &blankCells}
 		if len(rows) > 0 {
 			sheet.columns = resolveXLSXHeaderColumns(rows[0])
 		} else {
@@ -700,11 +702,28 @@ func (s xlsxSheet) mappedTargetColumn(columns xlsxReadColumns, targetLocale stri
 }
 
 // newTargetColumn is where a column for another language is added: after the used columns and
-// after the merged ranges that would hide its header or a translation.
+// after the merged ranges that would hide its header or a translation. It does not go so far to
+// the right that the blank cells before it make the workbook too sparse to read again.
 func (s xlsxSheet) newTargetColumn(sourceColumn int) int {
-	return s.merges.freeColumn(s.maxCols, len(s.rows), func(row int) bool {
+	if len(s.merges.ranges) == 0 {
+		return s.maxCols
+	}
+	written := func(row int) bool {
 		return row == 0 || xlsxRowValue(s.rows[row], sourceColumn) != ""
+	}
+	writtenRows, usedCells := 0, 0
+	for rowIndex, row := range s.rows {
+		if written(rowIndex) {
+			writtenRows++
+			usedCells += len(row)
+		}
+	}
+	blankCells := func(column int) int { return *s.blankCells + writtenRows*column - usedCells }
+	column := s.merges.freeColumn(s.maxCols, len(s.rows), written, func(column int) bool {
+		return column < excelize.MaxColumns && blankCells(column) <= xlsxMaxBlankCells
 	})
+	*s.blankCells = blankCells(column)
+	return column
 }
 
 // appendTargetColumn adds a header for targetLocale in a new column styled like the source.

@@ -22,6 +22,7 @@ import {
   MAX_COLUMN_INDEX,
   readXlsxEntries,
   XLSX_SHEET_SEPARATOR,
+  type XlsxCell,
   type XlsxEntry,
   type XlsxImportOptions,
   type XlsxSheet,
@@ -71,6 +72,8 @@ const XML_NAMED_ENTITIES: Record<string, string> = {
 const INVALID_XML_CHAR_PATTERN = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
 /** ST_Xstring decodes `_xHHHH_`; a literal match must escape its leading underscore. */
 const XSTRING_ESCAPE_PATTERN = /_(x[0-9A-Fa-f]{4}_)/g;
+/** Go refuses to read workbooks with more blank cells before used ones (xlsxMaxBlankCells). */
+const MAX_BLANK_CELLS = 5_000_000;
 const CELL_REFERENCE_PATTERN = /^([A-Z]{1,3})([1-9]\d*)$/;
 
 function attributeValue(attributes: string, name: string): string | null {
@@ -271,23 +274,73 @@ function settingsRowKeys(entries: readonly XlsxEntry[]): Map<string, Map<number,
   return bySheet;
 }
 
+/** Blank cells before used ones, counted as Go does for a whole workbook. */
+type BlankCells = { count: number };
+
+/** One past the last cell with a value in a row. */
+function usedRowLength(row: ReadonlyMap<number, XlsxCell> | undefined): number {
+  let length = 0;
+  for (const [column, cell] of row ?? []) {
+    if (cell.value !== "") {
+      length = Math.max(length, column + 1);
+    }
+  }
+  return length;
+}
+
+function countBlankCells(sheets: readonly XlsxSheet[]): BlankCells {
+  let count = 0;
+  for (const sheet of sheets) {
+    for (let index = 0; index < sheet.rowCount; index += 1) {
+      const row = sheet.rows.get(index);
+      const length = usedRowLength(row);
+      const used = [...(row?.values() ?? [])].filter((cell) => cell.value !== "").length;
+      count += length === 0 ? 1 : length - used;
+    }
+  }
+  return { count };
+}
+
+/**
+ * Where a column for another language is added: after the used columns and after the merged
+ * ranges that would hide its header or a translation. It does not go so far to the right that
+ * the blank cells before it make Go refuse to read the workbook again.
+ */
+function newTargetColumn(sheet: XlsxSheet, sourceColumn: number, blankCells: BlankCells): number {
+  const isWritten = (row: number) =>
+    row === 0 || Boolean(sheet.rows.get(row)?.get(sourceColumn)?.value);
+  let writtenRows = 0;
+  let usedCells = 0;
+  for (let row = 0; row < sheet.rowCount; row += 1) {
+    if (isWritten(row)) {
+      writtenRows += 1;
+      usedCells += usedRowLength(sheet.rows.get(row));
+    }
+  }
+  const blankCellsWith = (column: number) => blankCells.count + writtenRows * column - usedCells;
+  const column = sheet.mergedCells.freeColumn(
+    sheet.columnCount,
+    sheet.rowCount,
+    isWritten,
+    (candidate) => candidate <= MAX_COLUMN_INDEX && blankCellsWith(candidate) <= MAX_BLANK_CELLS,
+  );
+  blankCells.count = blankCellsWith(column);
+  return column;
+}
+
 function cellWritesForRows(
   sheet: XlsxSheet,
   values: Readonly<Record<string, string>>,
   sourceColumn: number,
   targetLocale: string,
+  blankCells: BlankCells,
   rowKeys: ReadonlyMap<number, string> = sheet.rowKeys,
 ): SheetPatch {
   let targetColumn = xlsxLocaleColumn(sheet.columns, targetLocale, [sourceColumn]);
   const writes: CellWrite[] = [];
   let appended: SheetPatch["appended"];
   if (targetColumn < 0) {
-    // A merged range over the new column would hide its header or a translation.
-    targetColumn = sheet.mergedCells.freeColumn(
-      sheet.columnCount,
-      sheet.rowCount,
-      (row) => row === 0 || Boolean(sheet.rows.get(row)?.get(sourceColumn)?.value),
-    );
+    targetColumn = newTargetColumn(sheet, sourceColumn, blankCells);
     if (targetColumn > MAX_COLUMN_INDEX) {
       return { writes };
     }
@@ -585,6 +638,7 @@ export async function applyXlsxTranslations(input: {
     return err({ code: "invalid_xlsx" });
   }
 
+  const blankCells = countBlankCells(workbook.value.sheets);
   for (const sheet of workbook.value.sheets) {
     const sourceColumn = xlsxLocaleColumn(sheet.columns, sourceLocale);
     const readSourceColumn = settingsSourceColumn ?? sourceColumn;
@@ -603,12 +657,19 @@ export async function applyXlsxTranslations(input: {
         input.importOptions?.firstLineContainsHeader !== false &&
         sourceColumn === settingsSourceColumn;
       patch = firstRowNamesLanguages
-        ? cellWritesForRows(sheet, input.values, sourceColumn, input.targetLocale, rowKeys)
+        ? cellWritesForRows(
+            sheet,
+            input.values,
+            sourceColumn,
+            input.targetLocale,
+            blankCells,
+            rowKeys,
+          )
         : { writes: cellWritesForSourceColumn(rowKeys, input.values, settingsSourceColumn) };
     } else if (sourceColumn < 0) {
       patch = { writes: cellWritesForCellLayout(sheet, input.values) };
     } else {
-      patch = cellWritesForRows(sheet, input.values, sourceColumn, input.targetLocale);
+      patch = cellWritesForRows(sheet, input.values, sourceColumn, input.targetLocale, blankCells);
     }
     const partPath = parts.get(sheet.name);
     const part = partPath ? zip.file(partPath) : null;

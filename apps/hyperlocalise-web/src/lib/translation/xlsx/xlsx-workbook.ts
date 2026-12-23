@@ -113,13 +113,19 @@ export class XlsxMergedCells {
 
   /**
    * The first column from `column` on that no range covers in the rows `isWritten` accepts.
-   * Ranges up to the sheet's last column are left out, because nothing is free after them.
+   * A range is passed only when the column after it `fits`, so one that spans the whole sheet
+   * does not move the column.
    */
-  freeColumn(column: number, rowCount: number, isWritten: (row: number) => boolean): number {
+  freeColumn(
+    column: number,
+    rowCount: number,
+    isWritten: (row: number) => boolean,
+    fits: (column: number) => boolean,
+  ): number {
     let free = column;
     const ranges = this.ranges.toSorted((left, right) => left.start.col - right.start.col);
     for (const { start, end } of ranges) {
-      if (start.col > free || free > end.col || end.col >= MAX_COLUMN_INDEX) {
+      if (start.col > free || free > end.col || !fits(end.col + 1)) {
         continue;
       }
       for (let row = start.row; row <= Math.min(end.row, rowCount - 1); row += 1) {
