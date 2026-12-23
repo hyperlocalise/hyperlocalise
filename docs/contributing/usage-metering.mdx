@@ -48,6 +48,15 @@ const recorded = await recordUsage(tx, {
 
 An invalid record writes nothing and leaves the transaction usable: Go returns `ErrInvalidRecord`, and TypeScript returns an `invalid_usage_record` error. A database error fails the transaction.
 
+### Lara translations
+
+Lara is billed per source character, for each target language, as `mt.lara.characters`. Lara Think has its own price, so each effort has its own line item, such as `mt.lara_think.low.characters`; [`lara-engines.ts`](https://github.com/hyperlocalise/hyperlocalise/blob/main/apps/hyperlocalise-web/src/lib/providers/lara/lara-engines.ts) lists them. Use `addLaraCharacters` (`lara-characters.ts`) and `recordLaraUsage` in [`src/lib/billing/lara-usage.ts`](https://github.com/hyperlocalise/hyperlocalise/blob/main/apps/hyperlocalise-web/src/lib/billing/lara-usage.ts).
+
+- Count the text exactly as it was sent to Lara, with spaces, tags and placeholders. Never count the translation.
+- Never count a string that Lara Think could not reason about. Lara then sends a standard translation with a warning, and we fail the string.
+- Count a string once for each language whose translation was kept. Translation memory matches, failed strings and repeated requests are free.
+- No older charge covers Lara, so its usage is always recorded.
+
 ## Ask before expensive work
 
 `Client.Authorize` in Go and `authorizeUsage` in TypeScript ask whether work may start, and hold its estimated amount. Send the `hold_id` back with the record. An error means there is no answer: cheap work may go ahead, and expensive work must not.
@@ -58,7 +67,7 @@ The billing service accepts connections only from inside our AWS network, so the
 
 The WorkOS feature flag `workspace-usage-billing` decides who charges a workspace's AI usage. It can be on for one workspace or for all of them, and needs no deploy.
 
-- **Off** (default): the usage is charged the old way, and nothing is recorded.
+- **Off** (default): the usage is charged the old way, and nothing is recorded. Only Lara usage is always recorded, because it has no old charge.
 - **On**: the usage is recorded, and only the billing service charges it.
 
 Each server reads the flag on its own, so a change reaches them at slightly different times. Turning the flag off affects new work only: the billing service still charges what was recorded.

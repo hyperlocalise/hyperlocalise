@@ -20,7 +20,6 @@ import {
   CheckCircleIcon,
   DownloadSimpleIcon,
   FileTextIcon,
-  FolderSimpleIcon,
   GitBranchIcon,
   InfoIcon,
   LightningIcon,
@@ -37,9 +36,9 @@ import {
   EmptyContent,
   EmptyDescription,
   EmptyHeader,
-  EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { EmptyScene } from "@/components/ui/empty-scene";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
 import { List } from "@/components/ui/list";
@@ -173,11 +172,10 @@ function StatusLine({
   tone,
   children,
 }: {
-  tone: "success" | "warning" | "destructive" | "muted";
+  tone: "success" | "warning" | "destructive";
   children: ReactNode;
 }) {
-  const Icon =
-    tone === "success" ? CheckCircleIcon : tone === "muted" ? InfoIcon : WarningCircleIcon;
+  const Icon = tone === "success" ? CheckCircleIcon : WarningCircleIcon;
   return (
     <Row spacing="1u" alignY="center">
       <Icon
@@ -186,7 +184,6 @@ function StatusLine({
           tone === "success" && "text-success",
           tone === "warning" && "text-warning",
           tone === "destructive" && "text-destructive",
-          tone === "muted" && "text-muted-foreground",
         )}
         aria-hidden
       />
@@ -307,7 +304,7 @@ export function AttentionList({
 }) {
   const intl = useIntl();
   return (
-    <ul className="flex flex-col">
+    <List spacing="0">
       {items.slice(0, PROJECT_OVERVIEW_ATTENTION_LIMIT).map((item) => {
         const copy = attentionCopy(item, viewOnly, intl);
         const { Icon, className } = ATTENTION_ICON[item.kind];
@@ -376,7 +373,7 @@ export function AttentionList({
           </li>
         );
       })}
-    </ul>
+    </List>
   );
 }
 
@@ -386,7 +383,7 @@ export type FileChip = { key: string; name: string; count?: number };
 function FileChips({ files }: { files: readonly FileChip[] }) {
   if (files.length === 0) return null;
   return (
-    <ul className="flex flex-wrap gap-2">
+    <List direction="row" spacing="1u">
       {files.map((file) => (
         <li
           key={file.key}
@@ -403,7 +400,7 @@ function FileChips({ files }: { files: readonly FileChip[] }) {
           ) : null}
         </li>
       ))}
-    </ul>
+    </List>
   );
 }
 
@@ -848,27 +845,34 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
     case "caught-up":
       return (
         <FocusSection>
-          <FocusHeading icon={<CheckCircleIcon className="size-5 text-success" aria-hidden />}>
-            <FormattedMessage {...messages.allCaughtUp} />
-          </FocusHeading>
-          <Description>
-            <FormattedMessage
-              {...messages.allCaughtUpDescription}
-              values={{ count: props.languageCount, branch: props.branch ?? "—" }}
-            />
-          </Description>
-          <StatusLine tone="muted">
-            <FormattedMessage {...messages.noOpenIssues} />
-          </StatusLine>
-          <ActionsRow>
-            <Button type="button" onClick={props.onDownloadTranslations}>
-              <DownloadSimpleIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.downloadTranslations} />
-            </Button>
-            <Button render={<Link href={qaHref} />} variant="outline">
-              <FormattedMessage {...messages.viewQaResults} />
-            </Button>
-          </ActionsRow>
+          <Empty frame="dashed">
+            <EmptyHeader>
+              <EmptyScene scene="rest" />
+              <EmptyTitle tagName="h2" id={FOCUS_HEADING_ID}>
+                <FormattedMessage {...messages.allCaughtUp} />
+              </EmptyTitle>
+              <EmptyDescription>
+                <FormattedMessage
+                  {...messages.allCaughtUpDescription}
+                  values={{ count: props.languageCount, branch: props.branch ?? "—" }}
+                />
+              </EmptyDescription>
+              <EmptyDescription>
+                <FormattedMessage {...messages.noOpenIssues} />
+              </EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Row spacing="1u" wrap="wrap" align="center">
+                <Button type="button" onClick={props.onDownloadTranslations}>
+                  <DownloadSimpleIcon data-icon="inline-start" />
+                  <FormattedMessage {...messages.downloadTranslations} />
+                </Button>
+                <Button render={<Link href={qaHref} />} variant="outline">
+                  <FormattedMessage {...messages.viewQaResults} />
+                </Button>
+              </Row>
+            </EmptyContent>
+          </Empty>
         </FocusSection>
       );
 
@@ -1003,6 +1007,7 @@ export function ProjectOverviewSetupViewOnly() {
   return (
     <Empty frame="dashed">
       <EmptyHeader>
+        <EmptyScene scene="files" />
         <EmptyTitle tagName="h2">
           <FormattedMessage {...messages.notSetUpTitle} />
         </EmptyTitle>
@@ -1037,9 +1042,7 @@ export function ProjectOverviewSetup({
     <Rows spacing="4u">
       <Empty frame="dashed">
         <EmptyHeader>
-          <EmptyMedia variant="icon" tone="primary">
-            <FolderSimpleIcon weight="fill" aria-hidden />
-          </EmptyMedia>
+          <EmptyScene scene="files" />
           <EmptyTitle tagName="h2">
             <FormattedMessage {...messages.addSourceFiles} />
           </EmptyTitle>

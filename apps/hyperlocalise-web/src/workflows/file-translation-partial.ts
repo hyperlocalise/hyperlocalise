@@ -81,6 +81,7 @@ export const FILE_TRANSLATION_WORKFLOW_ERROR_CODES = [
   "sandbox_timeout",
   "sandbox_disconnect",
   "translation_model_key_missing",
+  "machine_translation_not_supported",
 ] as const;
 
 export type FileTranslationWorkflowErrorCode =

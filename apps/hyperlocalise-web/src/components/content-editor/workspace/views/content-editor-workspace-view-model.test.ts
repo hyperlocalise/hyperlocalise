@@ -17,6 +17,7 @@ import type { ContentEditorWorkspaceOrchestrator } from "../content-editor-works
 import type { ContentEditorQueueSegment } from "@/components/content-editor/shared/types";
 import { ContentEditorQueueStore } from "../store/content-editor-queue-store";
 import {
+  selectContextLookupError,
   selectEditorNavigation,
   selectPreviewStringLookup,
 } from "./content-editor-workspace-view-model";
@@ -108,5 +109,17 @@ describe("selectEditorNavigation", () => {
 
   it("counts every string a filter the server applies matches", () => {
     expect(selectEditorNavigation(pagedWorkspace("untranslated")).totalSegments).toBe(5000);
+  });
+});
+
+describe("selectContextLookupError", () => {
+  it("gives the reason only for the string whose lookup failed", () => {
+    const check = { id: "context-lookup-failed-seg-cta", message: "Repository not selected." };
+    const workspace = {
+      intelligenceState: { segmentFormatChecks: { "seg-cta": [{ id: "other" }, check] } },
+    } as unknown as ContentEditorWorkspaceOrchestrator;
+
+    expect(selectContextLookupError(workspace, "seg-cta")).toBe("Repository not selected.");
+    expect(selectContextLookupError(workspace, "seg-hint")).toBeUndefined();
   });
 });

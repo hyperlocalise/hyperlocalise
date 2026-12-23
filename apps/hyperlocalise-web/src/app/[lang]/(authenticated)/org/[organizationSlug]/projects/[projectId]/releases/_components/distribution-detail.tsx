@@ -507,9 +507,9 @@ function TranslationReadiness({
   let body;
   if (reviewQuery.isPending) {
     body = (
-      <div aria-busy="true">
+      <Box aria-busy="true">
         <Skeleton height={24} width="full" />
-      </div>
+      </Box>
     );
   } else if (reviewQuery.isError) {
     body = (

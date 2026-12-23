@@ -63,8 +63,8 @@ export const projectFileSegmentationDialogMessages = defineMessages({
   },
   customXmlParseFailed: {
     defaultMessage:
-      "Could not read the saved SRX XML. Showing a starter ruleset — review before saving.",
-    id: "tx+ZfdCJg6",
+      "Could not read the saved SRX XML. Showing a starter ruleset to review before saving.",
+    id: "H7S+KBSvfV",
     description: "Banner when stored custom SRX XML fails to parse",
   },
   validationFailed: {

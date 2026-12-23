@@ -36,6 +36,9 @@ apps/hyperlocalise-web/src/workflows/adapters.ts
         +-- createVisualWorkflowExecutionQueue()
         |       `---------------> visualWorkflowExecutionWorkflow
         |
+        +-- createIssueAgentReplyQueue()
+        |       `---------------> issueAgentReplyWorkflow
+        |
         `-- provider/TMS queues
                 +-- providerAgentTranslationWorkflow
                 +-- providerAgentQaWorkflow

@@ -20,6 +20,7 @@ import {
   evaluateWorkspaceFeatureFlags,
   getWorkspaceFeatureFlagEnabled,
   workspaceHarmoniaReadsFlag,
+  workspaceQueryAgentRepliesFlag,
 } from "@/lib/flags/workspace-flags";
 import { HarmoniaProvider } from "@/lib/harmonia/harmonia-provider";
 import { getTmsProviderConnection } from "@/lib/providers/jobs/tms-provider-live";
@@ -116,13 +117,22 @@ export async function AppShell({
     }
     return null;
   })();
-  const [workspaceFeatureFlags, tmsUserConnectCta, initialTmsProviderConnection, harmoniaReads] =
-    await Promise.all([
-      workspaceFeatureFlagsPromise,
-      tmsUserConnectCtaPromise,
-      providerConnectionPromise,
-      harmoniaReadsPromise,
-    ]);
+  const queryAgentRepliesPromise = hasCapability(auth.membership.role, "ai_actions:run")
+    ? getWorkspaceFeatureFlagEnabled(workspaceQueryAgentRepliesFlag, auth)
+    : Promise.resolve(false);
+  const [
+    workspaceFeatureFlags,
+    tmsUserConnectCta,
+    initialTmsProviderConnection,
+    harmoniaReads,
+    queryAgentReplies,
+  ] = await Promise.all([
+    workspaceFeatureFlagsPromise,
+    tmsUserConnectCtaPromise,
+    providerConnectionPromise,
+    harmoniaReadsPromise,
+    queryAgentRepliesPromise,
+  ]);
 
   return withHarmonia(
     <AppShellClient
@@ -137,6 +147,7 @@ export async function AppShell({
       canWriteProjects={hasCapability(auth.membership.role, "projects:write")}
       canManageGuidelines={hasCapability(auth.membership.role, "workspace:update")}
       capabilities={auth.capabilities}
+      canAskAgentInQueries={queryAgentReplies && workspaceFeatureFlags.aiFeatures}
       canDeleteQueries={hasCapability(auth.membership.role, "write_back:translation")}
       canManageJobs={
         isWorkspaceOperatorRole(auth.membership.role) &&

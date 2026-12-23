@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
 import { IssueColumnIconPicker } from "@/components/issue-column-icon/issue-column-icon-picker";
+import { Rows } from "@/components/ui/layout/rows";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -29,7 +30,6 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import {
@@ -39,16 +39,19 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { IssueSheetImportFormat } from "@/lib/projects/issue-sheet/issue-sheet-import-format";
 
 import { buildIssueDetailHref } from "../../../../_components/issue-detail/issue-detail-utils";
 import { IssueBulkActionBar } from "../../../../_components/issue-bulk-action-bar";
+import { IssueListEmpty } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-list-empty";
 import { IssueGroupedList } from "../../../../_components/issue-grouped-list";
 import { IssueListToolbar } from "../../../../_components/issue-list-toolbar";
-import { issueListStateToApiQuery } from "../../../../_components/issue-list-url-state";
+import {
+  isIssueListFiltered,
+  issueListStateToApiQuery,
+} from "../../../../_components/issue-list-url-state";
 import { useIssueBulkActions } from "../../../../_components/use-issue-bulk-actions";
 import { useIssueListSelection } from "../../../../_components/use-issue-list-selection";
 import { useIssueListUrlState } from "../../../../_components/use-issue-list-url-state";
@@ -181,7 +184,7 @@ export function IssueSheetPageContent({
 
   return (
     <ProjectPageShell data-testid={issueSheetQuery.isSuccess ? "page-project-queries" : undefined}>
-      <div className="space-y-4">
+      <Rows spacing="2u">
         <PageHeaderTitle visibility="shell">
           {intl.formatMessage(messages.sectionTitle)}
         </PageHeaderTitle>
@@ -268,19 +271,10 @@ export function IssueSheetPageContent({
               }),
             );
           }}
-          empty={
-            <Rows spacing="0.5u">
-              <TypographyP size="small" weight="medium">
-                <FormattedMessage {...messages.emptyTitle} />
-              </TypographyP>
-              <TypographyP size="small" tone="subtle">
-                <FormattedMessage {...messages.emptyDescription} />
-              </TypographyP>
-            </Rows>
-          }
+          empty={<IssueListEmpty isFiltered={isIssueListFiltered(state)} />}
           error={<FormattedMessage {...messages.loadIssuesError} />}
         />
-      </div>
+      </Rows>
 
       <IssueSheetCreateIssueDialog
         open={createDialogOpen}

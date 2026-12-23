@@ -84,6 +84,7 @@ func (api *overviewAPI) scanWaitingQueries(ctx context.Context, actor overviewAc
           and not exists (
               select 1 from issue_sheet_comments c
               where c.issue_id = i.id and c.author_user_id is distinct from $3::uuid
+                and c.author_kind = 'user'
                 and c.created_at > coalesce((
                     select max(mine.created_at) from issue_sheet_comments mine
                     where mine.issue_id = i.id and mine.author_user_id = $3::uuid

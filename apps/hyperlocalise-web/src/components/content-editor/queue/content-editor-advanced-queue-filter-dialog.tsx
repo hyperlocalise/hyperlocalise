@@ -140,7 +140,7 @@ function LabelMultiSelect({
         </Text>
       </PopoverTrigger>
       <PopoverContent align="start" width="sm" padding="1u">
-        <ScrollArea overscroll="contain" className="max-h-56">
+        <ScrollArea overscroll="contain" maxHeight="medium">
           <Rows spacing="0.5u">
             {isLoading ? (
               <Rows spacing="0.5u" aria-busy="true">
@@ -161,7 +161,6 @@ function LabelMultiSelect({
                     className="flex min-w-0 cursor-pointer touch-manipulation items-center gap-2 rounded-md px-2 py-2 text-sm select-none active:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent [@media(pointer:fine)]:py-1.5"
                   >
                     <Checkbox
-                      className="shrink-0"
                       checked={checked}
                       disabled={!checked && atLimit}
                       onCheckedChange={(next) => {

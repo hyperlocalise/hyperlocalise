@@ -21,12 +21,23 @@ func TestFailureCountsMain(t *testing.T) {
 func TestLocaleFailedEventsSayWhy(t *testing.T) {
 	events := LocaleOutcomeEvents(nil, []string{"fr-FR", "de-DE"}, map[string]LocaleFailure{
 		"fr-FR": {Cause: "model_timeout", Counts: FailureCounts{"model_timeout": 2}},
-	})
+	}, nil)
 	fr := events[0].Payload.(map[string]any)
 	if fr["cause"] != "model_timeout" || fr["failureCounts"].(FailureCounts)["model_timeout"] != 2 {
 		t.Fatalf("fr-FR: %+v", fr)
 	}
 	if de := events[1].Payload.(map[string]any); len(de) != 0 {
 		t.Fatalf("a locale without a known cause keeps an empty payload: %+v", de)
+	}
+}
+
+func TestLocaleCompletedEventsCountStringsLeftForPeople(t *testing.T) {
+	events := LocaleOutcomeEvents([]OutputFile{{FileID: "file_fr", Locale: "fr-FR"}, {FileID: "file_de", Locale: "de-DE"}}, nil, nil,
+		map[string]int{"fr-FR": 3, "de-DE": 0})
+	if fr := events[0].Payload.(map[string]any); fr["heldCount"] != 3 || fr["fileId"] != "file_fr" {
+		t.Fatalf("fr-FR: %+v", fr)
+	}
+	if de := events[1].Payload.(map[string]any); len(de) != 1 || de["fileId"] != "file_de" {
+		t.Fatalf("a locale with nothing left over only names its file: %+v", de)
 	}
 }

@@ -22,13 +22,7 @@ import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton, type SkeletonLength } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
@@ -39,7 +33,6 @@ import { sidebarMessages } from "@/components/ui/sidebar.messages";
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 const SIDEBAR_WIDTH = "16rem";
-const SIDEBAR_WIDTH_MOBILE = "18rem";
 const SIDEBAR_WIDTH_ICON = "3rem";
 export const SIDEBAR_KEYBOARD_SHORTCUT = "mod+b";
 
@@ -222,21 +215,16 @@ function Sidebar({
           dir={dir}
           data-sidebar="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground [&>button]:hidden"
-          style={
-            {
-              "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
-            } as React.CSSProperties
-          }
+          size="xs"
+          tone="sidebar"
+          showCloseButton={false}
         >
-          <SheetHeader className="sr-only">
-            <SheetTitle>
-              <FormattedMessage {...sidebarMessages.mobileTitle} />
-            </SheetTitle>
-            <SheetDescription>
-              <FormattedMessage {...sidebarMessages.mobileDescription} />
-            </SheetDescription>
-          </SheetHeader>
+          <SheetTitle visuallyHidden>
+            <FormattedMessage {...sidebarMessages.mobileTitle} />
+          </SheetTitle>
+          <SheetDescription visuallyHidden>
+            <FormattedMessage {...sidebarMessages.mobileDescription} />
+          </SheetDescription>
           <div data-slot="sidebar" className="flex h-full w-full flex-col">
             {children}
           </div>

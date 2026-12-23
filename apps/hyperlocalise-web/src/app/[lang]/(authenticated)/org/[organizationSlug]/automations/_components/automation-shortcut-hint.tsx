@@ -17,6 +17,7 @@ import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Shortcut, ShortcutHint } from "@/components/ui/shortcuts/shortcut";
 import { formatKeyCaps } from "@/components/ui/shortcuts/shortcut-keys";
@@ -103,7 +104,9 @@ export const VisualWorkflowCanvasShortcutHints = observer(
               spacing="0.75u"
             >
               <Shortcut keys={AUTOMATION_SHORTCUT_KEYS[shortcut]} />
-              <span>{intl.formatMessage(label)}</span>
+              <Text tagName="span" size="inherit">
+                {intl.formatMessage(label)}
+              </Text>
             </Box>
           ))}
         </div>

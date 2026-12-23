@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Base images of the e2e stack, with the dependencies already downloaded:
 #   go   modules, Orchestrion and the Hunspell dictionaries (docker/e2e-base/go.Dockerfile)
-#   web  Node.js packages and the hl CLI (the deps stage of apps/hyperlocalise-web/Dockerfile.e2e)
+#   web  Node.js packages, the hl CLI and its dictionaries (the deps stage of apps/hyperlocalise-web/Dockerfile.e2e)
 #
 #   scripts/e2e-base-images.sh tag <go|web>                     # print the tag for this checkout
 #   scripts/e2e-base-images.sh pull <go|web>                    # get the image, print its name

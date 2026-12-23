@@ -37,9 +37,9 @@ export const customerIoPushUiMessages = defineMessages({
     description: "Title of the Content editor dialog for choosing Customer.io messages to push",
   },
   selectItemsDescription: {
-    id: "5xBWJwpAdM",
+    id: "KTXDebCn+0",
     defaultMessage:
-      "Choose which mapped messages to update with approved translations. This only writes content — it never sends.",
+      "Choose which mapped messages to update with approved translations. This only writes content and never sends.",
     description: "Description of the Customer.io message picker dialog",
   },
   pushPolicyLabel: {

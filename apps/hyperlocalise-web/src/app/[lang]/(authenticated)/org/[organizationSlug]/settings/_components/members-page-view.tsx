@@ -70,7 +70,7 @@ import { Text } from "@/components/ui/typography";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import type { MemberProjectAccessSummary } from "@/lib/go-svc/go-svc-member-api";
 import { cn } from "@/lib/primitives/cn";
-import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { identityInitials } from "@/lib/primitives/identity-visuals";
 
 import type { TeamSummaryRow } from "../teams/_components/teams-api";
 
@@ -97,13 +97,9 @@ function MemberAvatar({
   identity: string;
 }) {
   return (
-    <Avatar className="size-8 shrink-0 rounded-full border-0 bg-background/60">
+    <Avatar>
       {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
-      <AvatarFallback
-        className={cn("rounded-full text-xs font-semibold", identityTintClass(identity))}
-      >
-        {identityInitials(displayName)}
-      </AvatarFallback>
+      <AvatarFallback identity={identity}>{identityInitials(displayName)}</AvatarFallback>
     </Avatar>
   );
 }
@@ -196,7 +192,7 @@ function MemberProjects({
 }) {
   const intl = useIntl();
   if (projectAccess.status === "loading") {
-    return <Spinner className="size-3" />;
+    return <Spinner size="xs" />;
   }
   // "—" means no projects for this member, so a failed load must not look like it.
   if (projectAccess.status === "error") {
@@ -271,7 +267,7 @@ function LastActiveHeader({ lastActive }: { lastActive: MembersLastActive }) {
           )}
         </Button>
       ) : null}
-      {lastActive.status === "loading" ? <Spinner className="size-3" /> : null}
+      {lastActive.status === "loading" ? <Spinner size="xs" /> : null}
     </Row>
   );
 }
@@ -417,7 +413,7 @@ function MemberRowActions({
       >
         <DotsThreeIcon className="size-4" weight="bold" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-48">
+      <DropdownMenuContent align="end">
         {contributionsHref ? (
           <DropdownMenuGroup>
             <DropdownMenuItem render={<Link href={contributionsHref} />}>

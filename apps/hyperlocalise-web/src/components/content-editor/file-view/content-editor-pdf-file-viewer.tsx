@@ -174,7 +174,9 @@ function PdfLazyPage({
   return (
     <div ref={slotRef} className="mb-4 flex min-h-24 justify-center" style={{ aspectRatio }}>
       {!isNearViewport ? (
-        <Spinner className="size-5 self-center text-muted-foreground" aria-hidden />
+        <Box display="flex" alignY="center">
+          <Spinner size="lg" tone="subtle" aria-hidden />
+        </Box>
       ) : null}
     </div>
   );
@@ -255,7 +257,7 @@ function PdfCanvasPages({ bytes, className }: { bytes: Uint8Array; className?: s
     <div className={cn("min-h-56 w-full", className)}>
       {ready === null ? (
         <div className="flex min-h-56 items-center justify-center">
-          <Spinner className="size-5 text-muted-foreground" />
+          <Spinner size="lg" tone="subtle" />
         </div>
       ) : null}
       <Box ref={containerRef} width="full" paddingY="1u">
@@ -366,7 +368,7 @@ export function ContentEditorPdfFileViewerPane({
   if (isLoading || loadState.status === "loading") {
     return (
       <div className="flex min-h-56 items-center justify-center border border-dashed border-border">
-        <Spinner className="size-5 text-muted-foreground" />
+        <Spinner size="lg" tone="subtle" />
       </div>
     );
   }

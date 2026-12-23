@@ -56,6 +56,14 @@ export const env = createEnv({
     /** Optional Vercel AI Gateway base URL override for CLI sandbox translation. */
     AI_GATEWAY_BASE_URL: z.string().min(1).optional(),
 
+    /**
+     * Access key of Hyperlocalise's own Lara Translate account, used for managed Lara
+     * translations. Optional: without both values, managed Lara is unavailable. Use separate keys
+     * for production and staging.
+     */
+    LARA_ACCESS_KEY_ID: z.string().min(1).optional(),
+    LARA_ACCESS_KEY_SECRET: z.string().min(1).optional(),
+
     /** Master encryption key for provider credentials. Must be a high-entropy 32-byte base64 value. */
     PROVIDER_CREDENTIALS_MASTER_KEY: z.string().min(1),
 
@@ -184,6 +192,16 @@ export const env = createEnv({
 
     /** Version recorded with each managed AI price calculation. */
     AI_CREDIT_PRICING_VERSION: z.string().min(1).default("2026-09-01"),
+
+    /**
+     * What a customer pays in USD for 1,000,000 source characters translated by Lara, shown as the
+     * estimated cost before a job. It only informs: the billing service and Autumn set the charge,
+     * so change this by hand whenever the rate or the markup there changes. Never commit a value,
+     * because this repository is public. Without it, dialogs show the counts and no cost.
+     */
+    LARA_CUSTOMER_USD_PER_MILLION_CHARACTERS: z.coerce.number().positive().optional(),
+    /** The same for Lara Think at low effort, which has its own price. Never commit a value. */
+    LARA_THINK_LOW_CUSTOMER_USD_PER_MILLION_CHARACTERS: z.coerce.number().positive().optional(),
 
     /**
      * GA4 Measurement Protocol API secret. Optional — without it, server-side
@@ -406,6 +424,8 @@ export const env = createEnv({
     OPENAI_API_KEY: process.env.OPENAI_API_KEY ?? (isTestEnv ? "test-openai-api-key" : undefined),
     AI_GATEWAY_API_KEY: process.env.AI_GATEWAY_API_KEY,
     AI_GATEWAY_BASE_URL: process.env.AI_GATEWAY_BASE_URL,
+    LARA_ACCESS_KEY_ID: process.env.LARA_ACCESS_KEY_ID,
+    LARA_ACCESS_KEY_SECRET: process.env.LARA_ACCESS_KEY_SECRET,
     PROVIDER_CREDENTIALS_MASTER_KEY:
       process.env.PROVIDER_CREDENTIALS_MASTER_KEY ??
       (isTestEnv ? "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=" : undefined),
@@ -464,6 +484,10 @@ export const env = createEnv({
     AI_CREDIT_VIDEO_MODEL_ID:
       process.env.AI_CREDIT_VIDEO_MODEL_ID ?? "custom/hyperlocalise-seedance-2-5",
     AI_CREDIT_PRICING_VERSION: process.env.AI_CREDIT_PRICING_VERSION ?? "2026-09-01",
+    LARA_CUSTOMER_USD_PER_MILLION_CHARACTERS:
+      process.env.LARA_CUSTOMER_USD_PER_MILLION_CHARACTERS || undefined,
+    LARA_THINK_LOW_CUSTOMER_USD_PER_MILLION_CHARACTERS:
+      process.env.LARA_THINK_LOW_CUSTOMER_USD_PER_MILLION_CHARACTERS || undefined,
     GA_MEASUREMENT_PROTOCOL_API_SECRET: process.env.GA_MEASUREMENT_PROTOCOL_API_SECRET,
     MCP_AUTH_ENABLED: process.env.MCP_AUTH_ENABLED ?? "true",
     MCP_ALLOW_DYNAMIC_REGISTRATION:

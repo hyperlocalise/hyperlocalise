@@ -31,12 +31,22 @@ export type MarkdownMentionIssueSuggestion = {
   status: string;
 };
 
+/** The Hyperlocalise agent, listed with the people. */
+export type MarkdownMentionAgentSuggestion = {
+  kind: "agent";
+  id: string;
+  displayName: string;
+  /** What it does when someone mentions it here. */
+  description: string;
+};
+
 export type MarkdownMentionSuggestion =
   | MarkdownMentionUserSuggestion
+  | MarkdownMentionAgentSuggestion
   | MarkdownMentionIssueSuggestion;
 
 export type MarkdownMentionSearchResult = {
-  users: MarkdownMentionUserSuggestion[];
+  users: (MarkdownMentionUserSuggestion | MarkdownMentionAgentSuggestion)[];
   issues: MarkdownMentionIssueSuggestion[];
 };
 
@@ -51,11 +61,15 @@ export type MarkdownMentionConfig = {
 
 export type ParsedMarkdownMention =
   | { kind: "user"; id: string }
+  | { kind: "agent" }
   | { kind: "issue"; id: string; projectId: string };
 
 export function mentionHrefForUser(userId: string) {
   return `mention:user:${userId}`;
 }
+
+/** go-svc looks for this address in a new comment (`issue-comment-agent-reply.go`). */
+export const AGENT_MENTION_HREF = "mention:agent:hyperlocalise";
 
 export function mentionHrefForIssue(issueId: string, projectId: string) {
   return `mention:issue:${issueId}:${encodeURIComponent(projectId)}`;
@@ -73,6 +87,10 @@ export function parseMentionHref(href: string): ParsedMarkdownMention | null {
   const userMatch = /^mention:user:(.+)$/.exec(href);
   if (userMatch?.[1]) {
     return { kind: "user", id: userMatch[1] };
+  }
+
+  if (href === AGENT_MENTION_HREF) {
+    return { kind: "agent" };
   }
 
   const issueMatch = /^mention:issue:([^:]+):(.+)$/.exec(href);

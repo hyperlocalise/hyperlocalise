@@ -22,6 +22,7 @@ import { app, createApp } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
+import { WORKSPACE_LARA_TRANSLATION_FLAG } from "@/lib/flags/workos-flag-entities";
 import {
   GO_SVC_SERVICE_TOKEN_HEADER,
   mintGoSvcServiceToken,
@@ -106,6 +107,21 @@ vi.mock("@/lib/billing/ai-features", async (importOriginal) => {
   };
 });
 
+const laraFlag = vi.hoisted(() => ({ enabled: false }));
+
+vi.mock("@/api/middleware/workspace-feature-flag", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/middleware/workspace-feature-flag")>();
+  return {
+    ...actual,
+    isWorkspaceFeatureFlagEnabled: async (
+      ...args: Parameters<typeof actual.isWorkspaceFeatureFlagEnabled>
+    ) =>
+      args[0].key === WORKSPACE_LARA_TRANSLATION_FLAG
+        ? laraFlag.enabled
+        : actual.isWorkspaceFeatureFlagEnabled(...args),
+  };
+});
+
 vi.mock("@/lib/reporting/task-analysis-start", () => ({
   startTaskAnalysis: startTaskAnalysisMock,
 }));
@@ -131,6 +147,7 @@ beforeAll(async () => {
 
 afterEach(async () => {
   vi.clearAllMocks();
+  laraFlag.enabled = false;
   ensureAiFeaturesAllowedMock.mockResolvedValue(ok(undefined));
   await projectFixture.cleanup();
 });
@@ -985,6 +1002,65 @@ describe("project job create", () => {
       .from(schema.usageEvents)
       .where(eq(schema.usageEvents.operationKey, `job:${body.job.id}:translation_jobs`));
     expect(reserved).toHaveLength(1);
+  });
+
+  it("pins Lara on a job, and refuses the job when no AI credit is left", async () => {
+    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
+    const headers = await createFixture.authHeadersFor(identity);
+    const sourceFile = await insertStoredSourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      filename: "messages.json",
+      contentType: "application/json",
+    });
+    const create = () =>
+      createClient.api.orgs[":organizationSlug"].projects[":projectId"].jobs.$post(
+        {
+          param: {
+            organizationSlug: identity.organization.slug ?? "missing-slug",
+            projectId: project.id,
+          },
+          json: {
+            type: "file",
+            assignToAgent: true,
+            model: { source: "managed", provider: "lara", id: "lara" },
+            fileInput: {
+              sourceFileId: sourceFile.id,
+              fileFormat: "json",
+              sourceLocale: "en-US",
+              targetLocales: ["fr-FR"],
+            },
+          },
+        },
+        { headers },
+      );
+
+    const unavailable = await create();
+    expect(unavailable.status).toBe(403);
+    await expect(unavailable.json()).resolves.toMatchObject({
+      error: "machine_translation_unavailable",
+    });
+
+    laraFlag.enabled = true;
+    const response = await create();
+    expect(response.status).toBe(201);
+    const body = (await response.json()) as { job: { id: string } };
+    const [stored] = await db
+      .select({ inputPayload: schema.jobs.inputPayload })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, body.job.id));
+    expect(stored?.inputPayload).toMatchObject({
+      metadata: { modelSource: "managed", modelProvider: "lara", modelId: "lara" },
+    });
+
+    ensureAiFeaturesAllowedMock.mockResolvedValueOnce(
+      err({ code: "ai_credit_exhausted", message: "No AI credit left." }),
+    );
+    expect((await create()).status).toBe(402);
+    expect(ensureAiFeaturesAllowedMock).toHaveBeenLastCalledWith({
+      organizationId: organization.id,
+      modelSource: "managed",
+    });
   });
 
   it("defaults file job metadata.title from filename and UTC time", async () => {

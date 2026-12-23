@@ -44,6 +44,8 @@ const LEADERBOARD_GRID =
   "grid grid-cols-[1.75rem_minmax(0,11rem)_minmax(4.5rem,1fr)_2.75rem] items-center gap-x-3 sm:grid-cols-[2.25rem_minmax(12rem,18rem)_minmax(8rem,1fr)_3.5rem] sm:gap-x-5";
 
 const SCORE_TICKS = [0, 25, 50, 75, 100] as const;
+/** The score column is about 72px wide on phones, so only 0, 50 and 100 fit there. */
+const WIDE_ONLY_SCORE_TICKS: readonly number[] = [25, 75];
 
 function scoreBarClass(score: number) {
   const tone = leaderboardScoreTone(score);
@@ -186,7 +188,12 @@ export function LocalisationAuditLeaderboard({
         <div className={cn(LEADERBOARD_GRID, "pt-2")} aria-hidden>
           <div className="col-start-3 flex justify-between text-xs tabular-nums text-muted-foreground">
             {SCORE_TICKS.map((tick) => (
-              <span key={tick}>{tick}</span>
+              <span
+                key={tick}
+                className={WIDE_ONLY_SCORE_TICKS.includes(tick) ? "max-sm:hidden" : undefined}
+              >
+                {tick}
+              </span>
             ))}
           </div>
         </div>

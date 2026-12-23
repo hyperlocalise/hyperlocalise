@@ -17,7 +17,7 @@ import { FormattedMessage, type MessageDescriptor } from "react-intl";
 import { useEffect, useState } from "react";
 import { CaretRightIcon, FileIcon, FolderIcon } from "@phosphor-icons/react";
 
-import { List } from "@/components/ui/list";
+import { List, ListItem } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -141,9 +141,9 @@ function MailchimpTreeGroup({
       >
         <CaretRightIcon className={cn(TREE_ICON_CLASS, open ? "rotate-90" : "")} />
         <FolderIcon className={cn(TREE_ICON_CLASS, "text-muted-foreground")} />
-        <span>
+        <Text tagName="span" size="inherit">
           <FormattedMessage {...group.label} />
-        </span>
+        </Text>
         <Text tagName="span" tone="subtle" size="inherit">
           ({rowCount})
         </Text>
@@ -274,7 +274,7 @@ export function MailchimpResourceTree({
 
   return (
     <Rows spacing="1u">
-      <ScrollArea className="max-h-72 rounded-lg border bg-canvas">
+      <ScrollArea maxHeight="medium" frame="outline">
         <Box paddingY="0.5u">
           {GROUPS.map((group) => (
             <Box key={group.kind} paddingStart="2u">
@@ -296,7 +296,7 @@ export function MailchimpResourceTree({
       {library.warnings.length > 0 ? (
         <List size="xsmall" tone="subtle" spacing="0.5u">
           {library.warnings.map((warning) => (
-            <li key={warning}>{warning}</li>
+            <ListItem key={warning}>{warning}</ListItem>
           ))}
         </List>
       ) : null}

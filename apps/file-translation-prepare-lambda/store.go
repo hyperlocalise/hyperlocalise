@@ -235,11 +235,11 @@ from unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::int[], $8::bool[
 
 // localeSummary is what one prepared locale contributes to the job's events.
 type localeSummary struct {
-	Locale           string
-	ReusedCount      int
-	PendingCount     int
-	PlannedHeldCount int
-	SettledCount     int
+	Locale       string
+	ReusedCount  int
+	PendingCount int
+	HeldCount    int
+	SettledCount int
 }
 
 type commitInput struct {
@@ -377,7 +377,7 @@ where s.job_id = $1 and s.locale = $2 and s.key = u.key`, input.JobID, locale, k
 			if locale.ReusedCount > 0 {
 				events = append(events, joblifecycle.Event{Type: joblifecycle.EventTranslationsReused, Locale: locale.Locale, Payload: map[string]int{
 					"reusedCount": locale.ReusedCount,
-					"totalCount":  locale.ReusedCount + locale.PendingCount + locale.PlannedHeldCount,
+					"totalCount":  input.StringCount,
 				}})
 			}
 		}
@@ -385,9 +385,10 @@ where s.job_id = $1 and s.locale = $2 and s.key = u.key`, input.JobID, locale, k
 			// The chunk Lambda's locale_progress shape: the job page shows reuse at once.
 			if locale.SettledCount > 0 {
 				reported[locale.Locale] = locale.SettledCount
-				events = append(events, joblifecycle.Event{Type: joblifecycle.EventLocaleProgress, Locale: locale.Locale, Payload: map[string]int{
-					"translatedCount": locale.SettledCount,
-					"totalCount":      input.StringCount,
+				events = append(events, joblifecycle.Event{Type: joblifecycle.EventLocaleProgress, Locale: locale.Locale, Payload: joblifecycle.LocaleProgress{
+					TranslatedCount: locale.SettledCount - locale.HeldCount,
+					HeldCount:       locale.HeldCount,
+					TotalCount:      input.StringCount,
 				}})
 			}
 		}

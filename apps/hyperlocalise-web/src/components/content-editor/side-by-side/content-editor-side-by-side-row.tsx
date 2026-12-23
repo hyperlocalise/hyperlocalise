@@ -738,7 +738,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     isCompact && showAiSuggestion && onUseAiSuggestion && !upgradeHref ? (
       isAiSuggestionLoading ? (
         <DropdownMenuItem disabled>
-          <Spinner className="size-4" />
+          <Spinner />
           <FormattedMessage {...contentEditorEditorPanelMessages.generatingAiSuggestion} />
         </DropdownMenuItem>
       ) : aiSuggestionText ? (
@@ -839,7 +839,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
             }
           >
             {isApproving ? (
-              <Spinner className="size-3 text-primary-foreground" />
+              <Spinner size="xs" />
             ) : (
               <CheckIcon className="size-3" weight="bold" aria-hidden />
             )}

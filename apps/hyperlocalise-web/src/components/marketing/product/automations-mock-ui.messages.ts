@@ -171,8 +171,8 @@ export const automationsMockMessages = defineMessages({
   },
   stepKeyword3: {
     defaultMessage: "12 high-intent gaps found in DE",
-    id: "dpJb4JeW+k",
-    description: "Automations mock UI keyword research step 3 — highlight",
+    id: "vYn/Vqchv6",
+    description: "Automations mock UI keyword research step 3, highlight",
   },
   stepKeyword4: {
     defaultMessage: "Keyword brief exported to content team",

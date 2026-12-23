@@ -199,8 +199,12 @@ export async function expectEditorFlags(
 }
 
 /** Runs a QA scan on the project's QA page, and returns the words it flags, as `key locale word`. */
-export async function scanForMisspellings(page: Page, project: NativeProjectFixture) {
-  const run = await runScan(page, project);
+export async function scanForMisspellings(
+  page: Page,
+  project: NativeProjectFixture,
+  checker?: Parameters<typeof runScan>[2],
+) {
+  const run = await runScan(page, project, checker);
   const findings = await db
     .select({
       key: schema.translationQaFindings.key,

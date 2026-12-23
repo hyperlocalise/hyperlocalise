@@ -12,6 +12,7 @@
  */
 // @vitest-environment happy-dom
 import { render, screen } from "@testing-library/react";
+import { IntlProvider } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -20,6 +21,34 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "./alert-dialog";
+import {
+  Avatar,
+  AvatarBadge,
+  AvatarFallback,
+  AvatarGroup,
+  AvatarGroupCount,
+  AvatarImage,
+} from "./avatar";
+import { Checkbox } from "./checkbox";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuContextTrigger,
+  DropdownMenuGroup,
+  DropdownMenuHint,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuPanel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "./dropdown-menu";
 import {
   Dialog,
   DialogClose,
@@ -30,7 +59,20 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "./dialog";
+import { ScrollArea, ScrollBar } from "./scroll-area";
+import {
+  Sheet,
+  SheetBody,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "./sheet";
 import { Skeleton } from "./skeleton";
+import { Spinner } from "./spinner";
 
 /**
  * These components are styled by their props only. Each `@ts-expect-error` fails the type check if
@@ -48,6 +90,166 @@ describe("components without className", () => {
     );
     expect(screen.getByTestId("class")).not.toHaveClass("w-24");
     expect(screen.getByTestId("style").style.color).toBe("");
+  });
+
+  it("ignores styling passed to the avatar parts", () => {
+    render(
+      <>
+        {/* @ts-expect-error className is not a prop */}
+        <AvatarGroup data-testid="group" className="p-9">
+          {/* @ts-expect-error className is not a prop */}
+          <Avatar data-testid="avatar" className="size-9">
+            {/* @ts-expect-error className is not a prop */}
+            <AvatarImage src="/logo.png" alt="" className="p-9" />
+            {/* @ts-expect-error className is not a prop */}
+            <AvatarFallback className="text-9xl">MC</AvatarFallback>
+            {/* @ts-expect-error className is not a prop */}
+            <AvatarBadge data-testid="badge" className="p-9" />
+          </Avatar>
+          {/* @ts-expect-error className is not a prop */}
+          <AvatarGroupCount className="p-9">+3</AvatarGroupCount>
+        </AvatarGroup>
+      </>,
+    );
+    expect(screen.getByTestId("group")).not.toHaveClass("p-9");
+    expect(screen.getByTestId("avatar")).not.toHaveClass("size-9");
+    expect(screen.getByText("MC")).not.toHaveClass("text-9xl");
+    expect(screen.getByTestId("badge")).not.toHaveClass("p-9");
+    expect(screen.getByText("+3")).not.toHaveClass("p-9");
+  });
+
+  it("ignores styling passed to a checkbox", () => {
+    render(
+      <>
+        {/* @ts-expect-error className is not a prop */}
+        <Checkbox aria-label="Class" className="size-9" />
+        {/* @ts-expect-error style is not a prop */}
+        <Checkbox aria-label="Style" style={{ color: "red" }} />
+      </>,
+    );
+    expect(screen.getByRole("checkbox", { name: "Class" })).not.toHaveClass("size-9");
+    expect(screen.getByRole("checkbox", { name: "Style" }).style.color).toBe("");
+  });
+
+  it("ignores styling passed to the dropdown menu parts", () => {
+    render(
+      <DropdownMenu open>
+        {/* @ts-expect-error className is not a prop */}
+        <DropdownMenuTrigger data-testid="trigger" className="p-9">
+          Open
+        </DropdownMenuTrigger>
+        {/* @ts-expect-error className is not a prop */}
+        <DropdownMenuContent data-testid="content" className="max-w-none">
+          {/* @ts-expect-error className is not a prop */}
+          <DropdownMenuGroup data-testid="group" className="p-9">
+            {/* @ts-expect-error className is not a prop */}
+            <DropdownMenuLabel data-testid="label" className="p-9">
+              Label
+            </DropdownMenuLabel>
+            {/* @ts-expect-error className is not a prop */}
+            <DropdownMenuItem data-testid="item" className="p-9">
+              Item
+              {/* @ts-expect-error className is not a prop */}
+              <DropdownMenuShortcut data-testid="shortcut" className="p-9">
+                S
+              </DropdownMenuShortcut>
+              {/* @ts-expect-error className is not a prop */}
+              <DropdownMenuHint data-testid="hint" className="p-9">
+                Hint
+              </DropdownMenuHint>
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+          {/* @ts-expect-error className is not a prop */}
+          <DropdownMenuSeparator data-testid="separator" className="p-9" />
+          {/* @ts-expect-error className is not a prop */}
+          <DropdownMenuPanel data-testid="panel" className="p-9" />
+          {/* @ts-expect-error className is not a prop */}
+          <DropdownMenuCheckboxItem data-testid="checkbox" className="p-9">
+            Check
+          </DropdownMenuCheckboxItem>
+          {/* @ts-expect-error className is not a prop */}
+          <DropdownMenuRadioGroup data-testid="radio-group" className="p-9">
+            {/* @ts-expect-error className is not a prop */}
+            <DropdownMenuRadioItem data-testid="radio" value="a" className="p-9">
+              A
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSub open>
+            {/* @ts-expect-error className is not a prop */}
+            <DropdownMenuSubTrigger data-testid="sub-trigger" className="p-9">
+              More
+            </DropdownMenuSubTrigger>
+            {/* @ts-expect-error className is not a prop */}
+            <DropdownMenuSubContent data-testid="sub-content" className="max-w-none">
+              Sub
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    for (const part of [
+      "trigger",
+      "group",
+      "label",
+      "item",
+      "shortcut",
+      "hint",
+      "separator",
+      "panel",
+      "checkbox",
+      "radio-group",
+      "radio",
+      "sub-trigger",
+    ]) {
+      expect(screen.getByTestId(part)).not.toHaveClass("p-9");
+    }
+    expect(screen.getByTestId("content")).not.toHaveClass("max-w-none");
+    expect(screen.getByTestId("sub-content")).not.toHaveClass("max-w-none");
+  });
+
+  it("ignores styling passed to a right-click area", () => {
+    render(
+      <DropdownMenu>
+        {/* @ts-expect-error className is not a prop */}
+        <DropdownMenuContextTrigger data-testid="area" className="p-9">
+          Row
+        </DropdownMenuContextTrigger>
+      </DropdownMenu>,
+    );
+    expect(screen.getByTestId("area")).not.toHaveClass("p-9");
+  });
+
+  it("ignores styling passed to a scroll area", () => {
+    render(
+      <>
+        {/* @ts-expect-error className is not a prop */}
+        <ScrollArea data-testid="class" className="p-9">
+          {/* @ts-expect-error className is not a prop */}
+          <ScrollBar data-testid="bar" keepMounted orientation="horizontal" className="p-9" />
+        </ScrollArea>
+        {/* @ts-expect-error style is not a prop */}
+        <ScrollArea data-testid="style" style={{ color: "red" }} />
+      </>,
+    );
+    expect(screen.getByTestId("class")).not.toHaveClass("p-9");
+    expect(screen.queryByTestId("bar")?.className ?? "").not.toContain("p-9");
+    expect(screen.getByTestId("style").style.color).toBe("");
+  });
+
+  it("ignores styling passed to a spinner", () => {
+    render(
+      <IntlProvider locale="en" onError={() => undefined}>
+        {/* @ts-expect-error className is not a prop */}
+        <Spinner data-testid="class" className="size-9" />
+        {/* @ts-expect-error style is not a prop */}
+        <Spinner data-testid="style" style={{ color: "red" }} />
+        <Spinner data-testid="small" size="xs" tone="subtle" />
+      </IntlProvider>,
+    );
+    expect(screen.getByTestId("class")).toHaveClass("size-4");
+    expect(screen.getByTestId("class")).not.toHaveClass("size-9");
+    expect(screen.getByTestId("style").style.color).toBe("");
+    expect(screen.getByTestId("small")).toHaveClass("size-3", "text-muted-foreground");
   });
 
   it("ignores styling passed to the dialog parts", () => {
@@ -120,6 +322,53 @@ describe("components without className", () => {
     );
     expect(screen.getByText("Done")).not.toHaveClass("p-9");
   });
+
+  it("ignores styling passed to the sheet parts", () => {
+    render(
+      <Sheet open>
+        {/* @ts-expect-error className is not a prop */}
+        <SheetContent className="max-w-none" showCloseButton={false}>
+          {/* @ts-expect-error className is not a prop */}
+          <SheetHeader data-testid="header" className="p-9">
+            {/* @ts-expect-error className is not a prop */}
+            <SheetTitle className="text-9xl">Activity</SheetTitle>
+            {/* @ts-expect-error className is not a prop */}
+            <SheetDescription className="text-9xl">What changed.</SheetDescription>
+          </SheetHeader>
+          {/* @ts-expect-error className is not a prop */}
+          <SheetBody data-testid="body" className="p-9" />
+          {/* @ts-expect-error className is not a prop */}
+          <SheetFooter data-testid="footer" className="p-9">
+            {/* @ts-expect-error className is not a prop */}
+            <SheetClose className="p-9" render={<button type="button" className="p-1" />}>
+              Done
+            </SheetClose>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>,
+    );
+    expect(screen.getByRole("dialog")).not.toHaveClass("max-w-none");
+    expect(screen.getByTestId("header")).not.toHaveClass("p-9");
+    expect(screen.getByText("Activity")).not.toHaveClass("text-9xl");
+    expect(screen.getByText("What changed.")).not.toHaveClass("text-9xl");
+    expect(screen.getByTestId("body")).not.toHaveClass("p-9");
+    expect(screen.getByTestId("footer")).not.toHaveClass("p-9");
+    expect(screen.getByText("Done")).toHaveClass("p-1");
+    expect(screen.getByText("Done")).not.toHaveClass("p-9");
+  });
+
+  it("ignores styling passed to a sheet's trigger, but keeps its control's own", () => {
+    render(
+      <Sheet>
+        {/* @ts-expect-error className is not a prop */}
+        <SheetTrigger className="p-9" render={<button type="button" className="p-1" />}>
+          Open
+        </SheetTrigger>
+      </Sheet>,
+    );
+    expect(screen.getByText("Open")).toHaveClass("p-1");
+    expect(screen.getByText("Open")).not.toHaveClass("p-9");
+  });
 });
 
 describe("Skeleton", () => {
@@ -157,5 +406,57 @@ describe("Dialog", () => {
       </Dialog>,
     );
     expect(screen.getByRole("dialog", { name: "Import finished" })).toBeInTheDocument();
+  });
+});
+
+describe("Sheet", () => {
+  it("keeps hidden text available to screen readers", () => {
+    render(
+      <Sheet open>
+        <SheetContent showCloseButton={false}>
+          <SheetTitle visuallyHidden>Assistant</SheetTitle>
+          <SheetDescription visuallyHidden>Ask for a change.</SheetDescription>
+        </SheetContent>
+      </Sheet>,
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Assistant", description: "Ask for a change." }),
+    ).toBeInTheDocument();
+  });
+
+  it("uses its size only at the sides", () => {
+    const { rerender } = render(
+      <Sheet open>
+        <SheetContent size="lg" showCloseButton={false} />
+      </Sheet>,
+    );
+    expect(screen.getByRole("dialog")).toHaveClass("sm:max-w-lg");
+    rerender(
+      <Sheet key="bottom" side="bottom" open>
+        <SheetContent size="lg" showCloseButton={false} />
+      </Sheet>,
+    );
+    expect(screen.getByRole("dialog")).not.toHaveClass("sm:max-w-lg");
+  });
+});
+
+describe("Avatar", () => {
+  it("gives a person the same color at every size", () => {
+    render(
+      <>
+        <Avatar size="xs">
+          <AvatarFallback identity="user-linh">LT</AvatarFallback>
+        </Avatar>
+        <Avatar size="lg">
+          <AvatarFallback identity="user-linh">Linh</AvatarFallback>
+        </Avatar>
+        <Avatar>
+          <AvatarFallback>MC</AvatarFallback>
+        </Avatar>
+      </>,
+    );
+    expect(screen.getByText("LT").className).toBe(screen.getByText("Linh").className);
+    expect(screen.getByText("LT")).not.toHaveClass("text-muted-foreground");
+    expect(screen.getByText("MC")).toHaveClass("text-muted-foreground");
   });
 });

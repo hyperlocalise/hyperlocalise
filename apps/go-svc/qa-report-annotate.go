@@ -161,18 +161,18 @@ func (api *qaReportAPI) annotateFindingHandler(r *http.Request, actor qaReportAc
 		map[string]any{"mqmDimension": body.Dimension, "mqmSeverity": body.Severity}); err != nil {
 		return nil, 0, err
 	}
-	if err := commitQaAnnotation(ctx, tx, actor.organizationID, anchor.RunID); err != nil {
+	if err := api.commitQaAnnotation(ctx, tx, actor.organizationID, anchor.RunID); err != nil {
 		return nil, 0, err
 	}
 	return qaAnnotationResponse(id, anchor.RunID, body, relatedTokens), 201, nil
 }
 
-func commitQaAnnotation(ctx context.Context, tx pgx.Tx, organizationID string, runID uuid.UUID) error {
+func (api *qaReportAPI) commitQaAnnotation(ctx context.Context, tx pgx.Tx, organizationID string, runID uuid.UUID) error {
 	runIDs := []uuid.UUID{runID}
 	if err := refreshQaRunCounts(ctx, tx, runIDs); err != nil {
 		return err
 	}
-	if err := rescoreQaRuns(ctx, tx, organizationID, runIDs); err != nil {
+	if err := api.rescoreQaRuns(ctx, tx, organizationID, runIDs); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)
@@ -311,7 +311,7 @@ func (api *qaReportAPI) annotateTranslationHandler(r *http.Request, actor qaRepo
 	}}), map[string]any{"mqmDimension": body.Dimension, "mqmSeverity": body.Severity}); err != nil {
 		return nil, 0, err
 	}
-	if err := commitQaAnnotation(ctx, tx, actor.organizationID, runID); err != nil {
+	if err := api.commitQaAnnotation(ctx, tx, actor.organizationID, runID); err != nil {
 		return nil, 0, err
 	}
 	return qaAnnotationResponse(id, runID, body.qaAnnotationBody, relatedTokens), 201, nil
@@ -385,7 +385,7 @@ func (api *qaReportAPI) classifyFindingHandler(r *http.Request, actor qaReportAc
 			return nil, 0, err
 		}
 	}
-	if err := rescoreQaRuns(ctx, tx, actor.organizationID, runIDs); err != nil {
+	if err := api.rescoreQaRuns(ctx, tx, actor.organizationID, runIDs); err != nil {
 		return nil, 0, err
 	}
 	classification := map[string]any{"reset": true}
@@ -434,7 +434,7 @@ func (api *qaReportAPI) deleteAnnotationHandler(r *http.Request, actor qaReportA
 	if err := refreshQaRunCounts(ctx, tx, runIDs); err != nil {
 		return nil, 0, err
 	}
-	if err := rescoreQaRuns(ctx, tx, actor.organizationID, runIDs); err != nil {
+	if err := api.rescoreQaRuns(ctx, tx, actor.organizationID, runIDs); err != nil {
 		return nil, 0, err
 	}
 	if err := insertQaSegmentActivity(ctx, tx, actor, qaActivityErrorRemoved,

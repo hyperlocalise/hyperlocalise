@@ -77,7 +77,7 @@ export const TmEntryCleanupSubmenu = observer(function TmEntryCleanupSubmenu({
         <EraserIcon className="size-4" />
         <FormattedMessage {...messages.cleanupLabel} />
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className="min-w-64">
+      <DropdownMenuSubContent minWidth="sm">
         <DropdownMenuItem
           disabled={pending === 0}
           onClick={() => updateState({ reviewStatus: "pending", sameAsSource: undefined })}

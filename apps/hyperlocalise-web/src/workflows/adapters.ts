@@ -17,6 +17,7 @@ import { emailTranslationWorkflow } from "./email-translation";
 import { visualWorkflowExecutionWorkflow } from "./visual-workflow-execution";
 import { workspaceAutomationExecutionWorkflow } from "./workspace-automation-execution";
 import { githubRepositoryAutomationWorkflow } from "./github-repository-automation";
+import { issueAgentReplyWorkflow } from "./issue-agent-reply";
 import { providerAgentCommentWorkflow } from "./provider-agent-comment";
 import { providerAgentQaWorkflow } from "./provider-agent-qa";
 import { providerAgentTranslationWorkflow } from "./provider-agent-translation";
@@ -31,6 +32,7 @@ import type {
   LocalisationDeepAuditQueue,
   LocalisationAuditReportEmailQueue,
   TranslationQaScanQueue,
+  IssueAgentReplyQueue,
   ProviderAgentCommentQueue,
   ProviderAgentQaQueue,
   ProviderAgentTranslationQueue,
@@ -150,6 +152,15 @@ export function createProviderAgentCommentQueue(): ProviderAgentCommentQueue {
   return {
     async enqueue(event) {
       const run = await start(providerAgentCommentWorkflow, [event]);
+      return { ids: [run.runId] };
+    },
+  };
+}
+
+export function createIssueAgentReplyQueue(): IssueAgentReplyQueue {
+  return {
+    async enqueue(event) {
+      const run = await start(issueAgentReplyWorkflow, [event]);
       return { ids: [run.runId] };
     },
   };

@@ -71,7 +71,7 @@ export const ContentEditorRowSizeMenu = observer(function ContentEditorRowSizeMe
       >
         <RowsIcon className="size-3.5" aria-hidden />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
+      <DropdownMenuContent align="end" width="sm">
         <DropdownMenuGroup>
           <DropdownMenuLabel>
             <FormattedMessage {...messages.rowSizeGroup} />

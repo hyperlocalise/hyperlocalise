@@ -144,6 +144,13 @@ export const jobFailureCodeMessages = defineMessages({
     id: "3UqAoTvSQr",
     description: "Job failure reason when source strings exceed the AI model's input limit",
   },
+  modelLanguageUnsupported: {
+    defaultMessage:
+      "The chosen translation engine doesn't support some of the languages. Pick another model for them, then run the job again.",
+    id: "3gEXbVQjN3",
+    description:
+      "Job failure reason when the translation engine does not translate a source or target language",
+  },
   contentFiltered: {
     defaultMessage:
       "The AI provider's content filter blocked some strings. Translate them in the editor.",

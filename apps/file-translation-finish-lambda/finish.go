@@ -325,6 +325,7 @@ func (h *finishHandler) persistBatch(ctx context.Context, log *slog.Logger, run 
 		}
 	}
 	matched := 0
+	unsaved := map[string]bool{}
 	if plan.RepositorySourcePath != "" {
 		targets := make([]projecttm.KeyText, len(rows))
 		approved, locked := []string{}, []string{}
@@ -352,6 +353,9 @@ func (h *finishHandler) persistBatch(ctx context.Context, log *slog.Logger, run 
 			return 0, fmt.Errorf("save project translations: %w", err)
 		}
 		matched = persisted.MatchedKeyCount
+		for _, key := range persisted.UnsavedKeys {
+			unsaved[key] = true
+		}
 		// Answers saved for review still break a glossary term, so they stay out of the memory.
 		memory := []projecttm.MemoryString{}
 		for _, row := range rows {
@@ -374,11 +378,13 @@ func (h *finishHandler) persistBatch(ctx context.Context, log *slog.Logger, run 
 		}
 	}
 
-	// The project's saved translations were counted in Reports when they were saved.
+	// Reports counts only what the job did: not the project's own translations, which were counted
+	// when they were saved, and not an answer the project did not take because a person had locked,
+	// approved or changed the string.
 	sourceEntries, targetEntries := map[string]string{}, map[string]string{}
 	capturedMemoryKeys := []string{}
 	for _, row := range rows {
-		if row.Origin == projecttm.OriginProject || strings.TrimSpace(row.Text) == "" {
+		if row.Origin == projecttm.OriginProject || unsaved[row.Key] || strings.TrimSpace(row.Text) == "" {
 			continue
 		}
 		sourceEntries[row.Key] = row.SourceText
@@ -425,7 +431,11 @@ func mainCause(failedLocales []string, failures map[string]joblifecycle.LocaleFa
 func (h *finishHandler) recordOutcomeEvents(ctx context.Context, run runState, outputs []joblifecycle.OutputFile, failedLocales []string,
 	failures map[string]joblifecycle.LocaleFailure, progress map[string]localeProgress,
 ) error {
-	events := joblifecycle.LocaleOutcomeEvents(outputs, failedLocales, failures)
+	held := make(map[string]int, len(progress))
+	for locale, counts := range progress {
+		held[locale] = counts.Held
+	}
+	events := joblifecycle.LocaleOutcomeEvents(outputs, failedLocales, failures, held)
 	if len(events) == 0 {
 		return nil
 	}
@@ -443,9 +453,10 @@ func (h *finishHandler) recordOutcomeEvents(ctx context.Context, run runState, o
 			continue
 		}
 		if last := progress[event.Locale]; event.Type == joblifecycle.EventLocaleFailed && last.Settled > last.Reported {
-			fresh = append(fresh, joblifecycle.Event{Type: joblifecycle.EventLocaleProgress, Locale: event.Locale, Payload: map[string]int{
-				"translatedCount": last.Settled,
-				"totalCount":      last.Total,
+			fresh = append(fresh, joblifecycle.Event{Type: joblifecycle.EventLocaleProgress, Locale: event.Locale, Payload: joblifecycle.LocaleProgress{
+				TranslatedCount: last.Settled - last.Held,
+				HeldCount:       last.Held,
+				TotalCount:      last.Total,
 			}})
 		}
 		fresh = append(fresh, event)

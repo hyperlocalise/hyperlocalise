@@ -31,7 +31,7 @@ when both are supplied.
 ```
 
 Row, Rows, Grid, Column, Columns and Box take `textSize` (`small`, `xsmall`, `xxsmall`),
-`textTone` and `textAlign` for text styles that everything inside inherits, such as a status
+`textTone`, `textWeight`, `textAlign` and `textNumeric` for text styles that everything inside inherits, such as a status
 line with an icon. Style a single piece of text with `Text` instead. Box's
 `position="relative"` anchors an absolutely placed badge or overlay.
 
@@ -44,7 +44,7 @@ line with an icon. Style a single piece of text with `Text` instead. Box's
 
 Row defaults to full width and no wrapping. `width="content"` fits its contents,
 bounded by available width. `wrap="wrap"` moves children to additional lines,
-keeps the same token gap on both axes, and constrains each child's width and text
+keeps the same token gap on both axes (`spacingY` changes the gap between lines), and constrains each child's width and text
 wrapping. Children with fixed heights should allow height to grow for multiline
 labels, as the integration badges and filters do.
 
@@ -55,6 +55,12 @@ Use Rows for groups that are always vertical.
 Box's `borderRadius` is `none`, `standard` (6px), `medium` (8px), `panel` (`rounded-xl`),
 `large` (16px) or `full`. Its `border` is `standard` for all sides, or `top`, `bottom`, `start` or
 `end` for one. For quiet cards and dividers, use `background="faint"` and `borderTone="faint"`.
+`borderTone="critical"` marks a group with invalid input. `background` also takes the tints behind a
+status (`info`, `positive`, `warn`, `critical`) and `primary` for a selection.
+
+`hideBelow` leaves a box out on narrow screens and `hideAbove` on wide ones. `minHeight="section"`
+keeps room for a loading, empty or error state. In a flex row, `pushToEnd` on Box or Row moves the
+last group to the far side and keeps it there when the row wraps.
 
 Inside another flex group, give Row `width="auto"` so it takes only the space it needs.
 Set `minWidth="0"` on Row, Rows or Box when its content should truncate, and

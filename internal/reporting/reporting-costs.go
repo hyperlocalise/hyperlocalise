@@ -784,7 +784,7 @@ func queryReportingSpending(ctx context.Context, db DB, organizationID string, p
         from (%s) charges
         where %s
         group by 1, 2`,
-		reportingAttributedUsageSQL(org, "u.feature_id = 'ai_tokens' and u.credential_source = 'gateway' and u.status <> 'rejected'"+within),
+		reportingAttributedUsageSQL(org, "u.credential_source = 'gateway'"+within),
 		projects), args...)
 	if err != nil {
 		return nil, nil, fmt.Errorf("read AI spending: %w", err)

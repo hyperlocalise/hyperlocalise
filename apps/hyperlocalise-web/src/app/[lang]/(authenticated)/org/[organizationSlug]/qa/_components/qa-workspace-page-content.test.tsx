@@ -78,7 +78,6 @@ describe("QaWorkspacePageContent with no findings", () => {
   });
 
   it.each([
-    ["a scan completed", [scanned]],
     ["one scan completed and another project's first scan failed", [scanned, failedFirstScan]],
     ["the latest scan failed after one that completed", [failedBefore]],
   ])("says the completed checks found nothing when %s", async (_, reports) => {
@@ -86,5 +85,13 @@ describe("QaWorkspacePageContent with no findings", () => {
 
     expect(await screen.findByText(CLEAN)).toBeInTheDocument();
     expect(screen.queryByText(NO_COMPLETED_SCAN)).not.toBeInTheDocument();
+    expect(screen.queryByText("No issues found")).not.toBeInTheDocument();
+  });
+
+  it("gives the all clear only when every project's latest scan completed", async () => {
+    renderPage([scanned]);
+
+    expect(await screen.findByText("No issues found")).toBeInTheDocument();
+    expect(screen.queryByText(CLEAN)).not.toBeInTheDocument();
   });
 });

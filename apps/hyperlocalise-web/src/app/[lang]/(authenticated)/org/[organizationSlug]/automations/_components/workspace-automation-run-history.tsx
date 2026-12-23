@@ -25,6 +25,7 @@ import type {
   WorkspaceAutomationRunStatus,
 } from "@/lib/agents/workspace-automation-types";
 import { cn } from "@/lib/primitives/cn";
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
@@ -154,13 +155,20 @@ function RunSummaryValue({
       );
     }
     return (
-      <ol className="flex flex-col gap-2">
+      <List ordered spacing="1u">
         {value.map((entry, index) => (
-          <li key={index} className="rounded-lg border border-border px-3 py-2">
+          <Box
+            tagName="li"
+            key={index}
+            borderRadius="medium"
+            border="standard"
+            paddingX="1.5u"
+            paddingY="1u"
+          >
             <RunSummaryValue value={entry} plainText={plainText} />
-          </li>
+          </Box>
         ))}
-      </ol>
+      </List>
     );
   }
 
@@ -319,7 +327,9 @@ function RunRow({ run }: { run: WorkspaceAutomationRunRecord }) {
       >
         {formatRunStatus(intl, run.status)}
       </Badge>
-      <span>{formatTriggerSource(intl, run.triggerSource)}</span>
+      <Text tagName="span" size="inherit">
+        {formatTriggerSource(intl, run.triggerSource)}
+      </Text>
       <Text tagName="span" lineClamp={1} tone="subtle" size="inherit" title={headline ?? undefined}>
         {headline ??
           (expandable
@@ -377,19 +387,19 @@ export function RunHistoryTable({ runs }: { runs: WorkspaceAutomationRunRecord[]
             "border-b border-border px-4 py-3 text-xs font-medium text-muted-foreground",
           )}
         >
-          <span />
-          <span>
+          <Text tagName="span" size="inherit" />
+          <Text tagName="span" size="inherit">
             <FormattedMessage {...workspaceAutomationFormMessages.historyStatus} />
-          </span>
-          <span>
+          </Text>
+          <Text tagName="span" size="inherit">
             <FormattedMessage {...workspaceAutomationFormMessages.historyTrigger} />
-          </span>
-          <span>
+          </Text>
+          <Text tagName="span" size="inherit">
             <FormattedMessage {...workspaceAutomationFormMessages.historySummary} />
-          </span>
-          <span>
+          </Text>
+          <Text tagName="span" size="inherit">
             <FormattedMessage {...workspaceAutomationFormMessages.historyCompleted} />
-          </span>
+          </Text>
         </div>
         {runs.map((run) => (
           <RunRow key={run.id} run={run} />

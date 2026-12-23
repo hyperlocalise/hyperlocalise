@@ -1514,7 +1514,7 @@ html {
 
 .upl-say span {
   font-size: 12px;
-  color: color-mix(in srgb, var(--fill-on, #17181a) 52%, var(--fill-slab, #ffffff));
+  color: var(--muted-foreground);
   letter-spacing: 0em;
 }
 
@@ -1802,6 +1802,32 @@ html {
   --agent-trot-tilt: -1;
 }
 
+/* One hop when the work is finished. */
+.agent-hop {
+  animation: agent-hop 0.45s var(--ease-out-quint) both;
+}
+
+@keyframes agent-hop {
+  45% {
+    transform: translateY(-8px) rotate(calc(-8deg * var(--agent-trot-tilt, 1)));
+  }
+}
+
+[dir="rtl"] .agent-hop {
+  --agent-trot-tilt: -1;
+}
+
+.agent-say {
+  animation: agent-say var(--duration-enter) var(--ease-out-quint) 120ms both;
+}
+
+@keyframes agent-say {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
 @keyframes agent-trot {
   from {
     transform: translateY(1px) rotate(calc(-4deg * var(--agent-trot-tilt, 1)));
@@ -1813,7 +1839,9 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   .agent-rainbow::before,
-  .agent-trot {
+  .agent-trot,
+  .agent-hop,
+  .agent-say {
     animation: none;
   }
 

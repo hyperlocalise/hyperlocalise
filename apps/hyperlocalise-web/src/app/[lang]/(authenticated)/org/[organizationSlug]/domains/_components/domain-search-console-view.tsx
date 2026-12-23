@@ -163,6 +163,7 @@ export const DomainSearchConsoleView = observer(function DomainSearchConsoleView
   if (snapshot.status === "disconnected") {
     return (
       <DomainResearchEmpty
+        firstUse
         title={<FormattedMessage {...messages.connectTitle} />}
         description={<FormattedMessage {...messages.connectDescription} />}
         action={connectAction}

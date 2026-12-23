@@ -19,6 +19,7 @@ import Link from "next/link";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -330,7 +331,7 @@ function InboxListFiltersToolbar({
               <FunnelIcon className="size-3" />
               <span className="max-w-24 truncate">{inboxTypeFilterLabel(filters.type, intl)}</span>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuContent align="end" width="xs">
               <DropdownMenuRadioGroup
                 value={filters.type}
                 onValueChange={(value) =>
@@ -381,7 +382,7 @@ function InboxListFiltersToolbar({
                 {inboxPriorityFilterLabel(filters.priority, intl)}
               </span>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-40">
+            <DropdownMenuContent align="end" width="2xs">
               <DropdownMenuRadioGroup
                 value={filters.priority}
                 onValueChange={(value) =>
@@ -590,7 +591,7 @@ export const InboxList = memo(function InboxList({
         onFiltersChange={setFilters}
         onMarkAllRead={showMarkAllRead ? onMarkAllRead : undefined}
       />
-      <ScrollArea className="min-h-0 flex-1">
+      <ScrollArea height="fill">
         <Box padding="1u">
           {isLoading ? (
             <ConversationListSkeleton />
@@ -847,7 +848,7 @@ function InboxListItemAvatar({
 }) {
   return (
     <Box position="relative" flexSize="fixed">
-      <Avatar className="bg-muted">{children}</Avatar>
+      <Avatar>{children}</Avatar>
       <span
         className={cn(
           "absolute -end-0.5 -bottom-0.5 z-10 flex size-[18px] items-center justify-center rounded-full ring-2 ring-background",
@@ -945,7 +946,7 @@ const NewRequestListItem = memo(function NewRequestListItem() {
   return (
     <div aria-current="page" className={listItemClassName(true)}>
       <InboxListItemAvatar visual={visual}>
-        <AvatarFallback className="bg-muted text-xs font-medium text-foreground">
+        <AvatarFallback>
           <ChatCircleIcon className="size-4" />
         </AvatarFallback>
       </InboxListItemAvatar>
@@ -1012,9 +1013,7 @@ const ConversationListItem = memo(function ConversationListItem({
         {participantAvatar.imageUrl ? (
           <AvatarImage src={participantAvatar.imageUrl} alt={participantAvatar.alt} />
         ) : null}
-        <AvatarFallback className="bg-muted text-xs font-medium text-foreground">
-          {participantAvatar.label}
-        </AvatarFallback>
+        <AvatarFallback>{participantAvatar.label}</AvatarFallback>
       </InboxListItemAvatar>
       <InboxListItemContent
         title={conversation.title}
@@ -1084,14 +1083,16 @@ const NotificationListItem = memo(function NotificationListItem({
 
   const content = (
     <>
-      {notification.actor ? (
+      {notification.actor?.kind === "agent" ? (
+        <InboxListItemAvatar visual={visual}>
+          <AgentAvatar size="default" />
+        </InboxListItemAvatar>
+      ) : notification.actor ? (
         <InboxListItemAvatar visual={visual}>
           {notification.actor.avatarUrl ? (
             <AvatarImage src={notification.actor.avatarUrl} alt={actorName} />
           ) : null}
-          <AvatarFallback className="bg-muted text-xs font-medium text-foreground">
-            {avatarLabel}
-          </AvatarFallback>
+          <AvatarFallback>{avatarLabel}</AvatarFallback>
         </InboxListItemAvatar>
       ) : (
         <InboxListItemToneAvatar visual={visual} />

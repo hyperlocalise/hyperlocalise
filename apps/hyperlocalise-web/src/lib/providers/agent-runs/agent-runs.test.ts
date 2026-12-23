@@ -390,6 +390,28 @@ describe("agent runs", () => {
     ]);
   });
 
+  it("records what Lara translated in a completed run", async () => {
+    const { project } = await createTestProject();
+    const run = await createAgentRun({
+      organizationId: project.organizationId,
+      providerKind: "smartling",
+      externalJobId: "smartling-job-lara",
+      kind: "translate",
+    });
+    await startAgentRun({ runId: run.id, organizationId: project.organizationId });
+    await completeAgentRun({
+      runId: run.id,
+      organizationId: project.organizationId,
+      outputSummary: { laraCharacters: { lara: { "fr-FR": 12 } } },
+    });
+
+    const records = await db
+      .select({ key: schema.usageOutbox.operationKey })
+      .from(schema.usageOutbox)
+      .where(eq(schema.usageOutbox.organizationId, project.organizationId));
+    expect(records.map(({ key }) => key)).toContain(`agent-run:${run.id}:lara:fr-FR`);
+  });
+
   it("does not update a terminal run", async () => {
     const { project } = await createTestProject();
 

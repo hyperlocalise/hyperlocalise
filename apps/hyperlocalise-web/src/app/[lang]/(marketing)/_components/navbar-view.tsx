@@ -307,8 +307,12 @@ function MobileNavSection({
       <div className="px-4 pt-3 pb-1 text-[11px] font-medium tracking-[0.16em] text-muted-foreground uppercase">
         {headingKey === "navUseCasesHeading" ? (
           <SheetClose
-            render={<a href={rewriteAppLocalePath("/use-cases", locale)} />}
-            className="inline-flex items-center gap-2 hover:underline"
+            render={
+              <a
+                href={rewriteAppLocalePath("/use-cases", locale)}
+                className="inline-flex items-center gap-2 hover:underline"
+              />
+            }
           >
             <FormattedMessage {...navbarMessages[headingKey]} /> <span aria-hidden>→</span>
           </SheetClose>
@@ -335,8 +339,14 @@ function MobileNavSection({
           return (
             <SheetClose
               key={`${link.kind}-${link.href}`}
-              render={<a href={link.href} target="_blank" rel="noopener noreferrer" />}
-              className={cn(mobileNavLinkClassName, "justify-between gap-3")}
+              render={
+                <a
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn(mobileNavLinkClassName, "justify-between gap-3")}
+                />
+              }
             >
               {content}
             </SheetClose>
@@ -346,8 +356,7 @@ function MobileNavSection({
         return (
           <SheetClose
             key={`${link.kind}-${link.href}`}
-            render={<a href={getNavLinkHref(link, locale)} />}
-            className={mobileNavLinkClassName}
+            render={<a href={getNavLinkHref(link, locale)} className={mobileNavLinkClassName} />}
           >
             {content}
           </SheetClose>
@@ -393,17 +402,15 @@ function MobileNavigation({ auth, locale }: { auth: NavbarAuthState; locale: App
           <path d="M4 17H20" />
         </svg>
       </SheetTrigger>
-      <SheetContent className="w-[min(90vw,22rem)] border-s border-border bg-background/98 px-0">
-        <SheetHeader className="gap-4 border-b border-border px-5 pb-5 pt-6 text-start">
-          <SheetTitle className="sr-only">
+      <SheetContent>
+        <SheetHeader divider>
+          <SheetTitle visuallyHidden>
             <FormattedMessage {...navbarMessages.navigationMenuTitle} />
           </SheetTitle>
           <div className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
             <FormattedMessage {...navbarMessages.navigationHeading} />
           </div>
-          <div className="pe-10">
-            <Logo locale={locale} />
-          </div>
+          <Logo locale={locale} />
         </SheetHeader>
         <Box
           display="flex"
@@ -439,21 +446,29 @@ function MobileNavigation({ auth, locale }: { auth: NavbarAuthState; locale: App
             <MobileNavSection headingKey="navLegalHeading" links={legalLinks} locale={locale} />
             <div className="space-y-1.5">
               <SheetClose
-                render={<a href={rewriteAppLocalePath(pricingLink.href, locale)} />}
-                className={mobileNavLinkClassName}
+                render={
+                  <a
+                    href={rewriteAppLocalePath(pricingLink.href, locale)}
+                    className={mobileNavLinkClassName}
+                  />
+                }
               >
                 <NavLinkLabel link={pricingLink} />
               </SheetClose>
               <SheetClose
-                render={<a href={rewriteAppLocalePath(companyPageLink.href, locale)} />}
-                className={mobileNavLinkClassName}
+                render={
+                  <a
+                    href={rewriteAppLocalePath(companyPageLink.href, locale)}
+                    className={mobileNavLinkClassName}
+                  />
+                }
               >
                 <NavLinkLabel link={companyPageLink} />
               </SheetClose>
             </div>
           </Box>
         </Box>
-        <SheetFooter className="gap-3 border-t border-border px-5 py-5">
+        <SheetFooter divider>
           <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
             <Text tagName="span" size="small" tone="subtle">
               <FormattedMessage {...themeToggleMessages.changeTheme} />

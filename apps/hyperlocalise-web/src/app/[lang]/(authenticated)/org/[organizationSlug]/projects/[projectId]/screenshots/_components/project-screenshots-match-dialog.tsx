@@ -248,7 +248,7 @@ export function ProjectScreenshotsMatchDialog({
                   />
                 ) : null}
               </Row>
-              <ScrollArea maxHeight="medium" overscroll="contain" className="rounded-lg border">
+              <ScrollArea maxHeight="medium" overscroll="contain" frame="outline">
                 <ul className="divide-y">
                   {[...picked, ...results.filter((key) => !pickedIds.has(key.id))].map((key) => (
                     <li key={key.id} className={cn(pickedIds.has(key.id) && "bg-primary-muted")}>
@@ -280,11 +280,11 @@ export function ProjectScreenshotsMatchDialog({
                       <Spinner />
                     </Box>
                   ) : results.length === 0 && picked.length === 0 ? (
-                    <li className="px-3 py-3">
+                    <Box tagName="li" paddingX="1.5u" paddingY="1.5u">
                       <TypographyP size="small" tone="subtle">
                         <FormattedMessage {...messages.scopeKeysNoResults} />
                       </TypographyP>
-                    </li>
+                    </Box>
                   ) : null}
                 </ul>
               </ScrollArea>

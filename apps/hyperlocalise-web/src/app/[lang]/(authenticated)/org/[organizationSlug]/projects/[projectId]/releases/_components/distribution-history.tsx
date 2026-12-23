@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CaretRightIcon, ClockCounterClockwiseIcon } from "@phosphor-icons/react";
+import { CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
@@ -50,7 +50,7 @@ import { personName, ReleasePerson } from "./release-person";
 import { RELEASES_PAGE_SIZE } from "./releases-overview-model";
 import {
   ReleasesAccessDenied,
-  ReleasesEmpty,
+  ReleasesFirstUse,
   ReleasesLoadError,
   ReleasesLoadingRows,
   ReleasesNoMatches,
@@ -148,8 +148,7 @@ export function DistributionHistory({
 
   if (total === 0 && activeFilters.length === 0) {
     return (
-      <ReleasesEmpty
-        icon={ClockCounterClockwiseIcon}
+      <ReleasesFirstUse
         title={<FormattedMessage {...messages.historyEmptyTitle} />}
         description={<FormattedMessage {...messages.historyEmptyDescription} />}
       />
@@ -165,7 +164,7 @@ export function DistributionHistory({
       aria-label={intl.formatMessage(messages.historyTitle)}
       aria-busy={query.isPlaceholderData}
     >
-      <div>
+      <Box>
         <ViewToolbar className="bg-transparent px-0">
           <Row spacing="1u" alignY="baseline" wrap="wrap" constrainChildren={false} width="auto">
             <Title tagName="h3" size="xxsmall" weight="medium">
@@ -203,7 +202,7 @@ export function DistributionHistory({
           onRemove={(field) => updateFilters({ [field]: EMPTY_HISTORY_FILTERS[field] })}
           onClearAll={() => updateFilters(EMPTY_HISTORY_FILTERS)}
         />
-      </div>
+      </Box>
 
       {total === 0 ? (
         <ReleasesNoMatches onClear={() => updateFilters(EMPTY_HISTORY_FILTERS)} />

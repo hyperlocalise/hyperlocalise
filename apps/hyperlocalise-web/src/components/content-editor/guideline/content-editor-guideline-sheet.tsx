@@ -376,7 +376,7 @@ function GuidelineDocumentList({
 
   return (
     <GuidelinePanel>
-      <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+      <ScrollArea overscroll="contain" height="fill">
         <ul className="divide-y divide-border">
           {documents.map((document) => (
             <GuidelineDocumentRow
@@ -454,11 +454,8 @@ export function ContentEditorGuidelineSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        className="w-full gap-0 overflow-hidden bg-background p-0 sm:max-w-4xl"
-        aria-busy={guidance.isFetching}
-      >
-        <SheetHeader className="border-b border-border pe-14">
+      <SheetContent size="4xl" aria-busy={guidance.isFetching}>
+        <SheetHeader divider>
           <SheetTitle>
             <FormattedMessage {...messages.title} />
           </SheetTitle>
@@ -505,7 +502,7 @@ export function ContentEditorGuidelineSheet({
               />
             ) : styleGuide.content.trim() ? (
               <GuidelinePanel>
-                <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+                <ScrollArea overscroll="contain" height="fill">
                   <Box paddingX="2.5u" paddingY="2.5u">
                     <MarkdownPreview
                       value={styleGuide.content}

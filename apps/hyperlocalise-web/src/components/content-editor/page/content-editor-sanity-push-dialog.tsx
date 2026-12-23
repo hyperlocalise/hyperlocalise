@@ -236,7 +236,7 @@ export function ContentEditorSanityPushDialog({
             />
           </Row>
         </Rows>
-        <ScrollArea overscroll="contain" className="min-h-0 flex-1 rounded-lg border border-border">
+        <ScrollArea overscroll="contain" height="fill" frame="outline">
           {documentsQuery.isLoading ? (
             <Box
               display="flex"
@@ -323,7 +323,7 @@ function SanityPushDocumentRow({
   return (
     <label className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-accent-muted">
       <Checkbox
-        className="mt-0.5"
+        align="text"
         checked={checked}
         disabled={disabled}
         onCheckedChange={(nextChecked) => onCheckedChange(nextChecked === true)}

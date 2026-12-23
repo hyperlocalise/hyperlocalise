@@ -425,7 +425,7 @@ export function StoryblokConnectionPanel({
             <FieldDescription>
               <FormattedMessage {...messages.foldersDescription} />
             </FieldDescription>
-            <ScrollArea overscroll="contain" className="max-h-48 rounded-md border">
+            <ScrollArea overscroll="contain" maxHeight="small" frame="outline">
               <Box display="flex" flexDirection="column" spacing="1u" padding="1.5u">
                 {folders.map((folder) => {
                   const checked = folderSlugs.includes(folder.fullSlug);

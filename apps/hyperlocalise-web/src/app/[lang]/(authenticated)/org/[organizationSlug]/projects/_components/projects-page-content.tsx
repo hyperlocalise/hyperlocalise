@@ -24,6 +24,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 import { projectsTableMessages } from "./projects-table.messages";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -51,6 +52,7 @@ import {
 } from "./project-form";
 import { mapProjectToListRow, type ProjectListRow } from "./project-list";
 import { ProjectsTable, ProjectsTableHeader } from "./projects-table";
+import { ProjectsEmptyState, ProjectsEmptyStateReadOnly } from "./projects-empty-state";
 import { projectsPageContentMessages } from "./projects-page-content.messages";
 import { ProjectsPageStore, type ProjectSourceFilter } from "./projects-page-store";
 
@@ -61,14 +63,14 @@ const EMPTY_PROJECTS: ProjectListRow[] = [];
 
 function ProjectsSectionHeader({ title, description }: { title: string; description: string }) {
   return (
-    <div className="space-y-1">
+    <Rows spacing="0.5u">
       <TypographyP size="small" weight="medium" tone="content">
         {title}
       </TypographyP>
-      <TypographyP className="leading-6" size="small" tone="subtle">
+      <TypographyP lineHeight="loose" size="small" tone="subtle">
         {description}
       </TypographyP>
-    </div>
+    </Rows>
   );
 }
 
@@ -88,7 +90,7 @@ function RecentProjectsStrip({
   }
 
   return (
-    <section className="space-y-2.5">
+    <Rows tagName="section" spacing="1.25u">
       <TypographyP
         className="tracking-[0.08em]"
         size="xsmall"
@@ -131,7 +133,7 @@ function RecentProjectsStrip({
           </Button>
         ))}
       </Row>
-    </section>
+    </Rows>
   );
 }
 
@@ -425,85 +427,98 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
     />
   ) : null;
 
+  const connectProviderAction = (size?: "sm") => (
+    <Button
+      render={<OrgNavLink href={`/org/${organizationSlug}/integrations`} />}
+      variant="outline"
+      size={size}
+    >
+      <FormattedMessage {...projectsPageContentMessages.connectProvider} />
+    </Button>
+  );
+  // With a TMS connected, the page keeps its table so both sources stay visible.
+  const isFirstVisit =
+    nativeProjectsQuery.isSuccess &&
+    activeTmsProviderQuery.isSuccess &&
+    !hasTmsConnection &&
+    !hasAnyProjects;
+
   const connectTmsSection =
     !hasTmsConnection && !isTmsProjectsLoading && activeTmsProviderQuery.isSuccess ? (
-      <section className="space-y-4">
+      <Rows tagName="section" spacing="2u">
         <ProjectsSectionHeader
           title={intl.formatMessage(projectsPageContentMessages.connectTmsTitle)}
           description={intl.formatMessage(projectsPageContentMessages.connectTmsDescription)}
         />
         <Box maxWidth="form" paddingY="2u">
-          <Button
-            render={<OrgNavLink href={`/org/${organizationSlug}/integrations`} />}
-            variant="outline"
-            size="sm"
-          >
-            <FormattedMessage {...projectsPageContentMessages.connectProvider} />
-          </Button>
+          {connectProviderAction("sm")}
         </Box>
-      </section>
+      </Rows>
     ) : null;
 
   return (
     <WorkspacePageShell className="min-w-0" data-testid="page-projects">
       <PageHeader
         title={intl.formatMessage(projectsPageContentMessages.pageTitle)}
-        actions={canEditProjects ? createProjectAction : null}
+        actions={canEditProjects && !isFirstVisit ? createProjectAction : null}
       />
 
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          {
-            label: projectsPageContentMessages.pageTitle,
-            value: allProjects.length,
-            ready:
-              nativeProjectsQuery.isSuccess &&
-              activeTmsProviderQuery.isSuccess &&
-              (!hasTmsConnection || tmsProjectsQuery.isSuccess),
-          },
-          {
-            label: projectsTableMessages.openJobsLabel,
-            value: allProjects.reduce((total, project) => total + project.openJobCount, 0),
-            ready:
-              nativeProjectsQuery.isSuccess &&
-              activeTmsProviderQuery.isSuccess &&
-              (!hasTmsConnection || tmsProjectsQuery.isSuccess),
-            accent: true,
-          },
-          {
-            label: projectsTableMessages.nativeSource,
-            value: nativeProjects.length,
-            ready: nativeProjectsQuery.isSuccess,
-          },
-          {
-            label: projectsPageContentMessages.tmsFallbackName,
-            value: tmsProjects.length,
-            ready:
-              activeTmsProviderQuery.isSuccess && (!hasTmsConnection || tmsProjectsQuery.isSuccess),
-          },
-        ].map((metric) => (
-          <Box
-            key={metric.label.id}
-            borderRadius="medium"
-            border="standard"
-            background="canvas"
-            paddingX="2u"
-            paddingY="1.5u"
-          >
-            <dt className="text-2xs leading-3 font-medium tracking-[0.08em] text-muted-foreground uppercase">
-              <FormattedMessage {...metric.label} />
-            </dt>
-            <dd
-              className={cn(
-                "mt-0.5 text-xl leading-6 font-medium tabular-nums",
-                metric.accent && "text-primary",
-              )}
+      {isFirstVisit ? null : (
+        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            {
+              label: projectsPageContentMessages.pageTitle,
+              value: allProjects.length,
+              ready:
+                nativeProjectsQuery.isSuccess &&
+                activeTmsProviderQuery.isSuccess &&
+                (!hasTmsConnection || tmsProjectsQuery.isSuccess),
+            },
+            {
+              label: projectsTableMessages.openJobsLabel,
+              value: allProjects.reduce((total, project) => total + project.openJobCount, 0),
+              ready:
+                nativeProjectsQuery.isSuccess &&
+                activeTmsProviderQuery.isSuccess &&
+                (!hasTmsConnection || tmsProjectsQuery.isSuccess),
+              accent: true,
+            },
+            {
+              label: projectsTableMessages.nativeSource,
+              value: nativeProjects.length,
+              ready: nativeProjectsQuery.isSuccess,
+            },
+            {
+              label: projectsPageContentMessages.tmsFallbackName,
+              value: tmsProjects.length,
+              ready:
+                activeTmsProviderQuery.isSuccess &&
+                (!hasTmsConnection || tmsProjectsQuery.isSuccess),
+            },
+          ].map((metric) => (
+            <Box
+              key={metric.label.id}
+              borderRadius="medium"
+              border="standard"
+              background="canvas"
+              paddingX="2u"
+              paddingY="1.5u"
             >
-              {metric.ready ? intl.formatNumber(metric.value) : "—"}
-            </dd>
-          </Box>
-        ))}
-      </dl>
+              <dt className="text-2xs leading-3 font-medium tracking-[0.08em] text-muted-foreground uppercase">
+                <FormattedMessage {...metric.label} />
+              </dt>
+              <dd
+                className={cn(
+                  "mt-0.5 text-xl leading-6 font-medium tabular-nums",
+                  metric.accent && "text-primary",
+                )}
+              >
+                {metric.ready ? intl.formatNumber(metric.value) : "—"}
+              </dd>
+            </Box>
+          ))}
+        </dl>
+      )}
 
       {hasAnyProjects ? (
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -550,7 +565,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
       !hasFilteredResults &&
       !nativeProjectsQuery.isLoading &&
       !isTmsProjectsLoading ? (
-        <div className="border-t border-border px-1 py-8 text-sm text-muted-foreground">
+        <Box border="top" paddingX="0.5u" paddingY="4u" textSize="small" textTone="subtle">
           <FormattedMessage
             {...projectsPageContentMessages.noSearchResults}
             values={{
@@ -566,21 +581,34 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
               ),
             }}
           />
-        </div>
+        </Box>
       ) : null}
 
-      <Table
-        layout="fixed"
-        minWidth="xlarge"
-        frame="outline"
-        rowHover
-        aria-label={intl.formatMessage(projectsPageContentMessages.pageTitle)}
-      >
-        <ProjectsTableHeader />
-        {nativeSection}
-        {tmsSection}
-      </Table>
-      {connectTmsSection}
+      {isFirstVisit ? (
+        canEditProjects ? (
+          <ProjectsEmptyState
+            action={createProjectAction}
+            connectAction={connectProviderAction()}
+          />
+        ) : (
+          <ProjectsEmptyStateReadOnly />
+        )
+      ) : (
+        <>
+          <Table
+            layout="fixed"
+            minWidth="xlarge"
+            frame="outline"
+            rowHover
+            aria-label={intl.formatMessage(projectsPageContentMessages.pageTitle)}
+          >
+            <ProjectsTableHeader />
+            {nativeSection}
+            {tmsSection}
+          </Table>
+          {connectTmsSection}
+        </>
+      )}
 
       <ProjectDialog
         open={pageStore.isProjectDialogOpen}

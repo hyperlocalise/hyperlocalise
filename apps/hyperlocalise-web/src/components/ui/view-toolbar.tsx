@@ -554,8 +554,8 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
             className="min-w-0 flex-1 bg-transparent text-xs text-foreground placeholder:text-subtle-foreground outline-none"
           />
         </div>
-        <ScrollArea maxHeight="medium" overscroll="contain" className="mt-1">
-          <div className="flex flex-col gap-0.5">
+        <ScrollArea maxHeight="medium" overscroll="contain">
+          <div className="flex flex-col gap-0.5 pt-1">
             {filteredOptions.map((opt) => {
               const checked = selectedForField.includes(opt.value);
               return (
@@ -620,7 +620,8 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
                   type="button"
                   variant={activeCount > 0 ? "pill" : "quiet"}
                   size={activeCount > 0 ? "sm" : "icon-sm"}
-                  aria-label={filterLabel}
+                  // With filters on, the button shows their name or count, so its own text names it.
+                  aria-label={activeCount > 0 ? undefined : filterLabel}
                   data-active={activeCount > 0 ? "" : undefined}
                   onClick={() => ui.markOpenedByPointer()}
                   className={cn(VIEW_TOOLBAR_TRIGGER_CLASS, activeCount > 0 && "gap-1.5 px-2.5")}
@@ -630,6 +631,7 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
           }
         >
           <FunnelSimpleIcon weight={activeCount > 0 ? "duotone" : "regular"} aria-hidden />
+          {activeCount > 0 ? <span className="sr-only">{filterLabel} </span> : null}
           {activeCount > 0 ? (
             <span
               className={cn(
@@ -1133,9 +1135,7 @@ export function ViewToolbarActiveFilters<TField extends string = string>({
             title={`${filter.fieldLabel}: ${filter.valueLabel}`}
             className="inline-flex max-w-72 items-center gap-1 rounded-full bg-primary-muted ps-2.5 pe-1 py-0.5 text-xs text-primary"
           >
-            <span className="max-w-28 shrink-0 truncate leading-5 opacity-75">
-              {filter.fieldLabel}
-            </span>
+            <span className="max-w-28 shrink-0 truncate leading-5">{filter.fieldLabel}</span>
             <span className="min-w-0 truncate leading-5 font-medium">{filter.valueLabel}</span>
             <button
               type="button"

@@ -183,6 +183,12 @@ export const AlignmentAndClamp: Story = {
       <Text capitalization="uppercase" size="small" weight="medium">
         Uppercase label
       </Text>
+      <Text capitalization="label" size="xsmall" weight="medium" tone="subtle">
+        Group label
+      </Text>
+      <Text size="small" preserveWhitespace>
+        {"First line of a source string\nSecond line of the same string"}
+      </Text>
     </Rows>
   ),
 };

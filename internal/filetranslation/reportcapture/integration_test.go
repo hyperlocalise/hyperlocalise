@@ -3,6 +3,7 @@ package reportcapture
 import (
 	"context"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -282,5 +283,73 @@ func TestCaptureFileCompletionsSkipsChangedSourceText(t *testing.T) {
 	})
 	if err != nil || len(marks) != 0 {
 		t.Fatalf("marks = %v, err = %v", marks, err)
+	}
+}
+
+func TestCaptureAnalysisLeavesOutSavedStrings(t *testing.T) {
+	pool := integrationPool(t)
+	ctx := context.Background()
+	f := seed(t, pool)
+	in := AnalysisInput{
+		OrganizationID: f.orgID, ProjectID: f.projectID, JobID: f.jobID, SourceLocale: "en-US", TargetLocale: "fr-FR",
+		Entries: []Entry{{"done", "Hello"}, {"left", "Goodbye"}, {"new", "Welcome"}},
+	}
+	german := in
+	german.TargetLocale = "de-DE"
+	for _, attempt := range []AnalysisInput{in, german} {
+		if _, err := CaptureAnalysis(ctx, pool, attempt); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := CaptureFileCompletions(ctx, pool, FileCompletionsInput{
+		OrganizationID: f.orgID, JobID: f.jobID, TargetLocale: "fr-FR",
+		SourceEntries: map[string]string{"done": "Hello"}, TargetEntries: map[string]string{"done": "Bonjour"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// The job runs again. It saved "done" itself, and a person translated "left" meanwhile.
+	retry := in
+	retry.Entries, retry.SavedKeys = []Entry{{"new", "Welcome"}}, []string{"done", "left", "never.recorded"}
+	current := func(locale string) string {
+		t.Helper()
+		var keys string
+		if err := pool.QueryRow(ctx, `select coalesce(string_agg(segment_id, ' ' order by segment_id), '') from reporting_analyses
+			where job_id = $1 and target_locale = $2 and is_current`, f.jobID, locale).Scan(&keys); err != nil {
+			t.Fatal(err)
+		}
+		return keys
+	}
+	for run, want := range [][]SummaryMark{
+		{{f.projectID, "new"}, {f.projectID, "left"}},
+		{{f.projectID, "new"}},
+	} {
+		marks, err := CaptureAnalysis(ctx, pool, retry)
+		if err != nil || !slices.Equal(marks, want) {
+			t.Fatalf("run %d marked %v, %v; want %v", run, marks, err, want)
+		}
+		if got := current("fr-FR"); got != "done new" {
+			t.Fatalf("run %d: fr-FR has %q", run, got)
+		}
+	}
+	if got := current("de-DE"); got != "done left new" {
+		t.Fatalf("another language changed: %q", got)
+	}
+
+	// The translation was rejected and the job ran once more: the string is work again.
+	if _, err := CaptureAnalysis(ctx, pool, in); err != nil {
+		t.Fatal(err)
+	}
+	if got := current("fr-FR"); got != "done left new" {
+		t.Fatalf("fr-FR has %q", got)
+	}
+
+	// Nothing left for the job is recorded as nothing.
+	german.Entries, german.SavedKeys = nil, []string{"done", "left", "new"}
+	if _, err := CaptureAnalysis(ctx, pool, german); err != nil {
+		t.Fatal(err)
+	}
+	if got := current("de-DE"); got != "" {
+		t.Fatalf("de-DE has %q", got)
 	}
 }

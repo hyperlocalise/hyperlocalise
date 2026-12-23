@@ -14,10 +14,18 @@ import { storedPreferences } from "./model-preferences";
 import {
   gatewayId,
   defaultChoice,
+  isMachineTranslationChoice,
+  type MachineTranslationChoice,
+  type LlmCapability,
+  type LlmModelChoice,
   type ModelCapability,
   type ModelChoice,
 } from "./shared/model-preferences";
 import { and, desc, eq } from "drizzle-orm";
+import {
+  MACHINE_TRANSLATION_NOT_SUPPORTED,
+  MACHINE_TRANSLATION_NOT_SUPPORTED_MESSAGE,
+} from "@/lib/translation/translation-model-choice";
 
 import { db, schema } from "@/lib/database/client";
 import type { LlmProvider } from "@/lib/database/types";
@@ -36,7 +44,7 @@ import {
 export type LoadedOrganizationProviderCredential =
   | {
       ok: true;
-      managed?: ModelChoice;
+      managed?: LlmModelChoice;
       credential: {
         provider: LlmProvider;
         apiKey: string;
@@ -47,6 +55,14 @@ export type LoadedOrganizationProviderCredential =
       ok: false;
       code: "provider_credential_invalid";
       message: string;
+    }
+  | {
+      /** Translation runs on a machine translation engine, so there is no LLM to load. */
+      ok: false;
+      code: typeof MACHINE_TRANSLATION_NOT_SUPPORTED;
+      message: string;
+      /** The engine translation is set to, for callers that can run it. */
+      engineId: MachineTranslationChoice["id"];
     };
 
 /** Whether this capability uses a workspace key, without decrypting it. */
@@ -68,7 +84,8 @@ export async function organizationHasOwnModelKey(
 
 /**
  * The workspace's most recently saved model key, or, with `provider`, its key for that provider.
- * Null when there is none.
+ * Null when there is none. Refused when translation is set to a machine translation engine: callers
+ * that can run one check the choice before asking for an LLM.
  */
 export async function loadLatestOrganizationProviderCredential(
   organizationId: string,
@@ -78,6 +95,13 @@ export async function loadLatestOrganizationProviderCredential(
   const model =
     options?.choice ??
     (options?.provider ? undefined : (await storedPreferences(organizationId))?.[capability]);
+  if (model && isMachineTranslationChoice(model))
+    return {
+      ok: false,
+      code: MACHINE_TRANSLATION_NOT_SUPPORTED,
+      message: MACHINE_TRANSLATION_NOT_SUPPORTED_MESSAGE,
+      engineId: model.id,
+    };
   if (model?.source === "managed") return { ok: true, credential: null, managed: model };
   if (!model && !options?.provider && capability === "proofreading")
     return { ok: true, credential: null, managed: defaultChoice };
@@ -149,7 +173,7 @@ export async function loadLatestOrganizationProviderCredential(
 
 export async function resolveHyperlocaliseAgentLanguageModel(input?: {
   organizationId?: string;
-  capability?: ModelCapability;
+  capability?: LlmCapability;
 }): Promise<ResolvedAgentLanguageModel> {
   if (input?.organizationId) {
     const loaded = await loadLatestOrganizationProviderCredential(input.organizationId, {

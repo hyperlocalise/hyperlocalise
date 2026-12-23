@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+import { revealClassName } from "@/components/content-editor/shared/reveal-class-name";
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
@@ -157,16 +158,20 @@ export function ContentEditorSegmentMaxLengthEditor({
 
   if (!showEditor) {
     return (
-      <div className={compact ? "flex items-center gap-2" : "flex items-center gap-3"}>
+      <div className={compact ? "group flex h-5 items-center gap-1" : "flex items-center gap-3"}>
         {characterCount != null ? (
           <ContentEditorCharacterMeter
             count={characterCount}
             maxLength={maxLength}
+            variant={compact ? "inline" : "panel"}
+            unit={!compact}
             className="flex-1"
           />
         ) : (
           <p
-            className={compact ? "text-xs text-muted-foreground" : "flex-1 text-sm text-foreground"}
+            className={
+              compact ? "flex-1 text-sm text-subtle-foreground" : "flex-1 text-sm text-foreground"
+            }
           >
             {maxLength != null && maxLength > 0 ? (
               <FormattedMessage
@@ -181,13 +186,13 @@ export function ContentEditorSegmentMaxLengthEditor({
         {canEdit ? (
           <Button
             type="button"
-            variant="outline"
-            size="icon-sm"
-            className={compact ? "size-6" : "size-7"}
+            variant={compact ? "ghost" : "outline"}
+            size={compact ? "icon-xs" : "icon-sm"}
+            className={compact ? revealClassName : "size-7"}
             aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.maxLengthEdit)}
             onClick={() => setIsEditing(true)}
           >
-            <PencilSimpleIcon className="size-3.5 text-warning" />
+            <PencilSimpleIcon className={compact ? "size-3" : "size-3.5 text-warning"} />
           </Button>
         ) : null}
       </div>

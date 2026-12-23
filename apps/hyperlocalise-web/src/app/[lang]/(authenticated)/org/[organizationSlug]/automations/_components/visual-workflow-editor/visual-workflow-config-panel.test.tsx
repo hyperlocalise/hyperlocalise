@@ -14,11 +14,12 @@
 
 import { useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 import type { Editor } from "@tiptap/core";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
   createDefaultConfig,
@@ -42,6 +43,8 @@ const resourceOptionsMock = vi.hoisted(() => ({
     provider: string;
     defaultModel: string;
   }[],
+  machineTranslationEngines: [] as { provider: "lara"; id: "lara" | "lara-think-low" }[],
+  defaultTranslationChoice: null as ModelChoice | null,
   repositories: [{ id: "repo-1", fullName: "acme/web", enabled: true, archived: false }],
   gitlabProjects: [{ id: 42, pathWithNamespace: "acme/platform" }],
   bitbucketRepositories: [{ uuid: "{r1}", fullName: "acme/site" }],
@@ -103,6 +106,8 @@ vi.mock("./visual-workflow-resource-options", () => ({
     bitbucketRepositories: resourceOptionsMock.bitbucketRepositories,
     modelKeys: resourceOptionsMock.modelKeys,
     defaultModelKey: resourceOptionsMock.modelKeys[0] ?? null,
+    machineTranslationEngines: resourceOptionsMock.machineTranslationEngines,
+    defaultTranslationChoice: resourceOptionsMock.defaultTranslationChoice,
     modelKeysLoading: false,
     modelKeysKnown: true,
   }),
@@ -2588,5 +2593,80 @@ describe("AI translate model", () => {
     renderStepPanel(aiTranslate({ provider: "openai", id: "gpt-5" }));
 
     expect(screen.getByText(/The OpenAI key was removed/)).toBeInTheDocument();
+  });
+
+  it("shows Lara, which needs no key", () => {
+    renderStepPanel(aiTranslate({ source: "managed", provider: "lara", id: "lara" }));
+
+    expect(document.getElementById("vw-machine-translate-model")).toHaveTextContent("Lara");
+    expect(screen.queryByText(/key was removed/)).not.toBeInTheDocument();
+  });
+
+  describe("with Lara", () => {
+    const lara = { source: "managed", provider: "lara", id: "lara" } as const;
+    const picker = () => document.getElementById("vw-machine-translate-model")!;
+
+    beforeEach(() => {
+      resourceOptionsMock.machineTranslationEngines = [
+        { provider: "lara", id: "lara" },
+        { provider: "lara", id: "lara-think-low" },
+      ];
+    });
+    afterEach(() => {
+      resourceOptionsMock.machineTranslationEngines = [];
+      resourceOptionsMock.defaultTranslationChoice = null;
+    });
+
+    it("saves Lara for the step", async () => {
+      const user = userEvent.setup();
+      const onChangeConfig = renderStepPanel(aiTranslate());
+
+      expect(screen.queryByText(/billed per source character/)).not.toBeInTheDocument();
+      await user.click(picker());
+      await user.click(await screen.findByRole("option", { name: "Lara · Machine translation" }));
+
+      expect(onChangeConfig).toHaveBeenLastCalledWith(expect.objectContaining({ model: lara }));
+    });
+
+    it("tells Lara Think apart from Lara, and says it costs more", async () => {
+      const user = userEvent.setup();
+      renderStepPanel(aiTranslate({ ...lara, id: "lara-think-low" }));
+
+      expect(picker()).toHaveTextContent("Lara Think");
+      expect(screen.getByText(/costs more per character/)).toBeInTheDocument();
+      await user.click(picker());
+      expect(
+        await screen.findByRole("option", { name: "Lara Think · Machine translation" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("option", { name: "Lara · Machine translation" }),
+      ).toBeInTheDocument();
+    });
+
+    it("says how a step with Lara is billed", () => {
+      renderStepPanel(aiTranslate(lara));
+
+      expect(picker()).toHaveTextContent("Lara");
+      expect(screen.getByText(/billed per source character/)).toBeInTheDocument();
+      expect(screen.queryByText(/key was removed/)).not.toBeInTheDocument();
+    });
+
+    it("names Lara when it is the workspace default", () => {
+      resourceOptionsMock.defaultTranslationChoice = lara;
+      renderStepPanel(aiTranslate());
+
+      expect(picker()).toHaveTextContent("Workspace default (Lara)");
+      expect(screen.getByText(/billed per source character/)).toBeInTheDocument();
+    });
+
+    it("isn't offered when the workspace can't choose it", async () => {
+      resourceOptionsMock.machineTranslationEngines = [];
+      const user = userEvent.setup();
+      renderStepPanel(aiTranslate());
+
+      await user.click(picker());
+      expect(await screen.findByRole("option", { name: /Workspace default/ })).toBeInTheDocument();
+      expect(screen.queryByRole("option", { name: /Lara/ })).not.toBeInTheDocument();
+    });
   });
 });

@@ -835,10 +835,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 <div className="flex w-4 shrink-0 justify-center">
                   {rowEligibleIds.length ? (
                     <Checkbox
-                      className={cn(
-                        "opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100",
-                        rowSelectedCount > 0 && "opacity-100",
-                      )}
+                      revealOnHover
                       checked={
                         rowSelectedCount === 0
                           ? false
@@ -1101,7 +1098,7 @@ function QaMqmActionsMenu({
       >
         <DotsThreeIcon />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-auto">
+      <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={onReclassify}>
           {intl.formatMessage(mqmMessages.reclassify)}
         </DropdownMenuItem>
@@ -1145,7 +1142,7 @@ function QaIgnoreMenu({
         {label}
         <CaretDownIcon data-icon="inline-end" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-auto">
+      <DropdownMenuContent align="end">
         <DropdownMenuGroup>
           <DropdownMenuLabel>{intl.formatMessage(m.ignoreBecause)}</DropdownMenuLabel>
           {IGNORE_REASONS.map((descriptor) => (

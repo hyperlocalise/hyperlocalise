@@ -3043,8 +3043,11 @@ paths:
       description: >-
         Requires `projects:read`. Native projects only. Lists the strings a merge would write onto
         `targetName`, or onto the branch's parent when `targetName` is omitted. `kind` is `added`
-        (only on this branch), `changed` (translations differ) or `conflicted` (source text
-        differs, settled by the merge's `strategy`).
+        (only on this branch), `changed` (only this branch changed its source text or a
+        translation), `conflicted` (both branches changed its source text or the same translation
+        in different ways, or the target removed a string this branch changed; settled by the
+        merge's `strategy`) or `removed` (this branch removed a string the target still has;
+        hidden there only with the merge's `propagateRemovals`).
       parameters:
         - name: targetName
           in: query
@@ -3096,6 +3099,10 @@ paths:
                 strategy: { type: string, enum: [use_branch, use_base] }
                 targetName: { type: [string, "null"], maxLength: 128 }
                 deleteAfter: { type: boolean, default: true }
+                propagateRemovals:
+                  type: boolean
+                  default: false
+                  description: Hides on the target the strings this branch removed.
       responses:
         "200":
           description: The branch merged into.
@@ -5655,22 +5662,30 @@ components:
         keyCount: { type: integer }
     BranchMergeChange:
       type: object
-      required: [kind, sourcePath, key, sourceText, targetSourceText, translations]
+      required: [kind, sourcePath, key, sourceText, targetSourceText, sourceChanged, sourceConflicted, translations, conflictedTranslations]
       properties:
-        kind: { type: string, enum: [added, changed, conflicted] }
+        kind: { type: string, enum: [added, changed, conflicted, removed] }
         sourcePath: { type: [string, "null"] }
         key: { type: string }
         sourceText: { type: string }
         targetSourceText: { type: [string, "null"] }
+        sourceChanged: { type: boolean, description: The merge writes this branch's source text. }
+        sourceConflicted: { type: boolean, description: Both branches changed the source text. The merge writes it only with `use_branch`. }
         translations:
           type: array
-          items:
-            type: object
-            required: [locale, text, status]
-            properties:
-              locale: { type: string }
-              text: { type: string }
-              status: { type: string }
+          description: The translations the merge writes with either strategy.
+          items: { $ref: "#/components/schemas/BranchMergeTranslation" }
+        conflictedTranslations:
+          type: array
+          description: The translations the merge writes only with `use_branch`.
+          items: { $ref: "#/components/schemas/BranchMergeTranslation" }
+    BranchMergeTranslation:
+      type: object
+      required: [locale, text, status]
+      properties:
+        locale: { type: string }
+        text: { type: string }
+        status: { type: string }
     ContentSync:
       type: object
       required: [sync, runs]

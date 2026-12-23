@@ -195,7 +195,7 @@ export function ContentEditorSideBySideQaChecking({ className }: { className?: s
       aria-label={intl.formatMessage(contentEditorSideBySidePanelMessages.formatCheckLoading)}
       className={cn("flex items-center gap-1", className)}
     >
-      <Spinner className="size-3" />
+      <Spinner size="xs" />
       <Text size="xsmall" tone="subtle">
         <FormattedMessage {...contentEditorSideBySidePanelMessages.formatCheckLoading} />
       </Text>

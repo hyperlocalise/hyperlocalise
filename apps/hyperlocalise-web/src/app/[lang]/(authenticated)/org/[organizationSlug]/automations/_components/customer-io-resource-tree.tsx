@@ -248,7 +248,7 @@ function CustomerIoTreeActions({
         textSize="small"
         textTone="subtle"
       >
-        <Spinner className="size-4" />
+        <Spinner />
         <FormattedMessage {...connectorSettingsMessages.loadingActions} />
       </Box>
     );
@@ -370,7 +370,7 @@ function CustomerIoTreeGroup({
   const selectedCount = resources.filter((item) => selectedIds.includes(item.id)).length;
 
   return (
-    <div>
+    <Box>
       <Box display="flex" alignY="center" spacing="1u" paddingY="0.5u">
         <Button
           variant="ghost"
@@ -421,7 +421,7 @@ function CustomerIoTreeGroup({
               const checked = selectedIds.includes(resource.id);
               const expanded = expandedResources.has(resource.id);
               return (
-                <div key={resource.id}>
+                <Box key={resource.id}>
                   <Box display="flex" alignY="center" spacing="1u" paddingY="0.5u">
                     <Button
                       variant="ghost"
@@ -475,13 +475,13 @@ function CustomerIoTreeGroup({
                       }
                     />
                   ) : null}
-                </div>
+                </Box>
               );
             })
           )}
         </Box>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -510,7 +510,7 @@ export function CustomerIoResourceTree({
   ) => void;
 }) {
   return (
-    <ScrollArea className="max-h-72 rounded-lg border bg-canvas">
+    <ScrollArea maxHeight="medium" frame="outline">
       <Box paddingY="0.5u">
         {GROUPS.map((group) => (
           <Box key={group.kind} paddingStart="2u">

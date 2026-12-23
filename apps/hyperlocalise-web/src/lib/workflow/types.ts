@@ -124,6 +124,15 @@ export type ProviderAgentCommentEventData = {
 
 export type ProviderAgentCommentQueue = JobQueue<ProviderAgentCommentEventData>;
 
+export type IssueAgentReplyEventData = {
+  replyId: string;
+  organizationId: string;
+  /** Which try this is. A later retry makes the earlier one stop. */
+  attempt: number;
+};
+
+export type IssueAgentReplyQueue = JobQueue<IssueAgentReplyEventData>;
+
 export type ProviderAgentWritebackEventData = {
   agentRunId: string;
   organizationId: string;

@@ -363,8 +363,8 @@ export function ReleaseReviewDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea overscroll="contain" className="-mx-6 min-h-0 flex-1">
-          <Box display="flex" flexDirection="column" spacing="2u" paddingX="3u">
+        <ScrollArea overscroll="contain" bleed="3u" height="fill">
+          <Box display="flex" flexDirection="column" spacing="2u">
             {phase.kind === "published" ? (
               <ReleaseReceiptView
                 receipt={phase.receipt}
@@ -506,9 +506,9 @@ function PublishStatus({ phase, destination }: { phase: PublishPhase; destinatio
             <FormattedMessage {...messages.failedTitle} />
           </AlertTitle>
           <AlertDescription className="flex flex-col gap-1">
-            <p>{phase.message}</p>
+            <Text size="inherit">{phase.message}</Text>
             {phase.liveRelease ? (
-              <p>
+              <Text size="inherit">
                 <FormattedMessage
                   {...messages.stillLive}
                   values={{
@@ -519,11 +519,11 @@ function PublishStatus({ phase, destination }: { phase: PublishPhase; destinatio
                     }),
                   }}
                 />
-              </p>
+              </Text>
             ) : phase.liveRelease === null ? (
-              <p>
+              <Text size="inherit">
                 <FormattedMessage {...messages.stillUnpublished} />
-              </p>
+              </Text>
             ) : null}
           </AlertDescription>
         </Alert>
@@ -728,46 +728,46 @@ function ReviewBody({
             }}
           />
         </Text>
-        <li>
+        <Box tagName="li">
           <Badge intent="success" appearance="muted">
             <FormattedMessage {...messages.summaryAdded} values={{ count: review.totals.added }} />
           </Badge>
-        </li>
-        <li>
+        </Box>
+        <Box tagName="li">
           <Badge intent="info" appearance="muted">
             <FormattedMessage
               {...messages.summaryUpdated}
               values={{ count: review.totals.updated }}
             />
           </Badge>
-        </li>
-        <li>
+        </Box>
+        <Box tagName="li">
           <Badge intent="destructive" appearance="muted">
             <FormattedMessage
               {...messages.summaryRemoved}
               values={{ count: review.totals.removed }}
             />
           </Badge>
-        </li>
+        </Box>
         {review.totals.lostApproval > 0 ? (
-          <li>
+          <Box tagName="li">
             <Badge intent="warning" appearance="muted">
               <FormattedMessage
                 {...messages.summaryLostApproval}
                 values={{ count: review.totals.lostApproval }}
               />
             </Badge>
-          </li>
+          </Box>
         ) : null}
         {review.totals.excludedNeverPublished > 0 ? (
-          <li>
+          <Box tagName="li">
             <Badge variant="outline">
               <FormattedMessage
                 {...messages.summaryExcluded}
                 values={{ count: review.totals.excludedNeverPublished }}
               />
             </Badge>
-          </li>
+          </Box>
         ) : null}
       </ul>
 
@@ -778,9 +778,9 @@ function ReviewBody({
           </AlertTitle>
           <AlertDescription>
             {review.blockers.map((blocker) => (
-              <p key={blocker}>
+              <Text size="inherit" key={blocker}>
                 <FormattedMessage {...BLOCKER_MESSAGES[blocker]} />
-              </p>
+              </Text>
             ))}
           </AlertDescription>
         </Alert>
@@ -838,17 +838,17 @@ function ReviewBody({
               }}
             />
             {lostLocales.length > 0 ? (
-              <span>
+              <Text tagName="span" size="inherit">
                 <FormattedMessage
                   {...messages.experimentsLosingLocales}
                   values={{ locales: listFormat(lostLocales) }}
                 />
-              </span>
+              </Text>
             ) : null}
             {review.baseline && review.baseline.format !== review.format ? (
-              <span>
+              <Text tagName="span" size="inherit">
                 <FormattedMessage {...messages.experimentsFormatChange} />
-              </span>
+              </Text>
             ) : null}
           </AlertDescription>
         </Alert>

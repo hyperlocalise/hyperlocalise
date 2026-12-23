@@ -13,6 +13,7 @@
 import { NoObjectGeneratedError, NoOutputGeneratedError, RetryError } from "ai";
 
 import type { FailureCause } from "@/lib/job-events/failure-cause";
+import { LaraError, type LaraErrorCode } from "@/lib/providers/lara/lara-error";
 
 /** The problem of a language the model left out of its answer. */
 export const NO_TRANSLATION_PROBLEM = "No translation came back.";
@@ -35,6 +36,13 @@ const PROVIDER_CODE_CAUSES: Record<string, FailureCause> = {
   context_length_exceeded: "model_input_too_long",
   insufficient_quota: "model_quota_exhausted",
   model_not_found: "model_not_found",
+};
+const LARA_CAUSES: Record<LaraErrorCode, FailureCause> = {
+  mt_auth_failed: "model_auth_failed",
+  mt_rate_limited: "model_rate_limited",
+  mt_timeout: "model_timeout",
+  mt_upstream_unavailable: "model_unavailable",
+  mt_upstream_error: "model_error",
 };
 const CONNECTION_CODES = new Set(["ECONNREFUSED", "ECONNRESET", "ENOTFOUND", "EPIPE"]);
 
@@ -81,6 +89,11 @@ export function classifyModelFailure(error: unknown): FailureCause {
       current = current.lastError;
       continue;
     }
+    if (current instanceof LaraError) {
+      return current.statusCode === undefined || current.code !== "mt_upstream_error"
+        ? LARA_CAUSES[current.code]
+        : httpCause(current.statusCode, {});
+    }
     if (current instanceof ModelNoOutputError) {
       return finishReasonCause(current.finishReason, "empty_answer");
     }
@@ -112,6 +125,7 @@ const PERMANENT_CAUSES: ReadonlySet<FailureCause> = new Set([
   "model_quota_exhausted",
   "model_not_found",
   "model_input_too_long",
+  "model_language_unsupported",
   "content_filtered",
   "provider_key_rejected",
   "provider_quota_exhausted",

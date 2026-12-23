@@ -37,7 +37,8 @@ export const Overview: Story = {
     </HoverCard>
   ),
   play: async () => {
-    await expect(await screen.findByText("Localization team")).toBeInTheDocument();
+    const text = await screen.findByText("Localization team");
+    await waitFor(() => expect(text).toBeVisible());
   },
 };
 

@@ -100,7 +100,26 @@ export const Single: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Clear" }));
     await expect(input).toHaveValue("");
     await userEvent.type(input, "zz");
-    await expect(await page.findByText("No locales found")).toBeVisible();
+    await waitFor(() => expect(page.getByText("No locales found")).toBeVisible());
+  },
+};
+
+export const InvalidAndDisabled: Story = {
+  render: () => (
+    <div className="flex w-96 flex-col gap-4 p-6">
+      <Combobox {...ITEM_PROPS} defaultValue={LOCALES[0]}>
+        <ComboboxInput aria-invalid aria-label="Invalid locale" className="w-full" />
+        <LocaleOptions />
+      </Combobox>
+      <Combobox {...ITEM_PROPS} defaultValue={LOCALES[0]} disabled>
+        <ComboboxInput aria-label="Disabled locale" disabled className="w-full" />
+        <LocaleOptions />
+      </Combobox>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("combobox", { name: "Invalid locale" })).toBeInvalid();
+    await expect(canvas.getByRole("combobox", { name: "Disabled locale" })).toBeDisabled();
   },
 };
 

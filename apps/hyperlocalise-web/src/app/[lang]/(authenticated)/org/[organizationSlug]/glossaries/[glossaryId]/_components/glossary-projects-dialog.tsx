@@ -126,8 +126,8 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
 
   return (
     <>
-      <ScrollArea overscroll="contain" className="-mx-1 min-h-0 flex-1">
-        <div className="grid content-start gap-5 px-1 py-0.5">
+      <ScrollArea overscroll="contain" bleed="0.5u" height="fill">
+        <div className="grid content-start gap-5 py-0.5">
           <Box display="grid" spacing="1u">
             <Field className="gap-1.5">
               <FieldLabel htmlFor={searchId}>

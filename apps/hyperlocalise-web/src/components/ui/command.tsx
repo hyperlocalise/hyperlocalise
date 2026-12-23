@@ -163,13 +163,9 @@ function CommandInput({ className, placeholder, ...props }: SlotProps<typeof SDK
 }
 
 /** Holds groups and rows only. Messages, spinners and buttons go next to it, not in it. */
-function CommandList({ className, ...props }: SlotProps<typeof SDK.CommandList>) {
+function CommandList(props: Omit<SlotProps<typeof SDK.CommandList>, "className">) {
   return (
-    <ScrollArea
-      overscroll="contain"
-      className={cn("max-h-72", className)}
-      list={<SDK.CommandList {...props} />}
-    />
+    <ScrollArea overscroll="contain" maxHeight="medium" list={<SDK.CommandList {...props} />} />
   );
 }
 

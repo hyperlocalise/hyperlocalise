@@ -19,7 +19,6 @@ import {
   ArrowsLeftRightIcon,
   BroadcastIcon,
   CaretRightIcon,
-  ClockCounterClockwiseIcon,
   FlaskIcon,
   GearSixIcon,
   KeyIcon,
@@ -69,7 +68,7 @@ import {
 } from "./releases-overview-model";
 import {
   ReleasesAccessDenied,
-  ReleasesEmpty,
+  ReleasesFirstUse,
   ReleasesLoadError,
   ReleasesLoadingRows,
   ReleasesNoMatches,
@@ -203,8 +202,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
 
   if (entries.length === 0 && !isFiltered) {
     return (
-      <ReleasesEmpty
-        icon={ClockCounterClockwiseIcon}
+      <ReleasesFirstUse
         title={<FormattedMessage {...overviewMessages.activityEmptyTitle} />}
         description={<FormattedMessage {...overviewMessages.activityEmptyDescription} />}
       />
@@ -213,7 +211,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
 
   return (
     <Rows spacing="2u">
-      <div>
+      <Box>
         <ViewToolbar className="bg-transparent px-0">
           <ToggleGroup<ReleaseActivityFilters["category"]>
             size="sm"
@@ -271,7 +269,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
           onRemove={(field) => updateFilters({ [field]: EMPTY_FILTERS[field] })}
           onClearAll={() => updateFilters({ ...EMPTY_FILTERS, category: filters.category })}
         />
-      </div>
+      </Box>
 
       {entries.length === 0 ? (
         <ReleasesNoMatches onClear={() => setFilters(EMPTY_FILTERS)} />
@@ -469,7 +467,7 @@ function ActivityRow({
   const intl = useIntl();
   const { icon: IconComponent, title, detail, href } = describeEntry(intl, entry, scope);
   return (
-    <li>
+    <Box tagName="li">
       <Link
         href={href}
         className="flex items-center gap-3 px-4 py-3 text-sm outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
@@ -478,7 +476,7 @@ function ActivityRow({
           <IconComponent aria-hidden className="size-4" />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-1 sm:flex-row sm:items-center">
-          <span className="grid min-w-0 flex-1">
+          <Box tagName="span" display="grid" minWidth="0" flexSize="grow">
             <Text tagName="span" breakBehavior="word" size="inherit">
               {title}
             </Text>
@@ -487,7 +485,7 @@ function ActivityRow({
                 {detail}
               </Text>
             ) : null}
-          </span>
+          </Box>
           <Text tagName="span" size="xsmall">
             <ReleasePerson person={entry.actor} />
           </Text>
@@ -497,6 +495,6 @@ function ActivityRow({
         </span>
         <CaretRightIcon aria-hidden className="size-4 shrink-0 rtl:rotate-180" />
       </Link>
-    </li>
+    </Box>
   );
 }

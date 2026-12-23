@@ -59,7 +59,7 @@ export function ContentEditorStyleGuideSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full sm:max-w-xl" aria-busy={guidance.isFetching}>
+      <SheetContent size="xl" aria-busy={guidance.isFetching}>
         <SheetHeader>
           <SheetTitle>
             <FormattedMessage {...messages.title} />

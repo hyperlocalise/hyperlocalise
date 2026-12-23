@@ -33,7 +33,8 @@ import {
   ComboboxValue,
 } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
-import { List } from "@/components/ui/list";
+import { Box } from "@/components/ui/layout/box";
+import { List, ListItem } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -603,7 +604,14 @@ export function WorkspaceAutomationSanitySettings({
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-border p-4">
+    <Box
+      display="flex"
+      flexDirection="column"
+      spacing="2u"
+      borderRadius="medium"
+      border="standard"
+      padding="2u"
+    >
       <Rows spacing="1u">
         <Label htmlFor="sanity-project">
           <FormattedMessage {...connectorSettingsMessages.sanityProject} />
@@ -708,7 +716,7 @@ export function WorkspaceAutomationSanitySettings({
         ) : null}
       </Rows>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="sanity-document-types">
           <FormattedMessage {...connectorSettingsMessages.documentTypes} />
         </Label>
@@ -792,7 +800,7 @@ export function WorkspaceAutomationSanitySettings({
             <FormattedMessage {...connectorSettingsMessages.documentTypesHint} />
           </Text>
         ) : null}
-      </div>
+      </Rows>
 
       <Collapsible
         open={localeCatalogOpen}
@@ -817,20 +825,36 @@ export function WorkspaceAutomationSanitySettings({
             </span>
           </Row>
           {!isDefaultLocaleCatalog(form) ? (
-            <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+            <Box
+              tagName="span"
+              flexSize="fixed"
+              borderRadius="standard"
+              background="muted"
+              paddingX="1u"
+              paddingY="0.25u"
+              textSize="xsmall"
+              textTone="subtle"
+            >
               <FormattedMessage {...connectorSettingsMessages.customLocalesCollection} />
-            </span>
+            </Box>
           ) : null}
         </CollapsibleTrigger>
         <CollapsibleContent className="space-y-4 pt-4">
-          <div className="space-y-2 rounded-md border border-border-faint bg-muted-faint p-3">
+          <Box
+            borderRadius="standard"
+            border="standard"
+            borderTone="faint"
+            background="faint"
+            padding="1.5u"
+            display="flex"
+            flexDirection="column"
+            spacing="1u"
+          >
             <Row spacing="1u" alignX="spaceBetween" alignY="center">
               <Text size="small" weight="medium">
                 <FormattedMessage {...connectorSettingsMessages.preview} />
               </Text>
-              {(sanityLocalesQuery.isFetching || datasetTypeNamesQuery.isFetching) && (
-                <Spinner className="size-4" />
-              )}
+              {(sanityLocalesQuery.isFetching || datasetTypeNamesQuery.isFetching) && <Spinner />}
             </Row>
             {!form.sanityDataset ? (
               <Text size="xsmall" tone="subtle">
@@ -852,24 +876,36 @@ export function WorkspaceAutomationSanitySettings({
                     }}
                   />
                 </Text>
-                <ul className="flex flex-wrap gap-1.5">
+                <List direction="row" spacing="0.75u">
                   {localeCatalogPreviewLocales.slice(0, 12).map((entry) => (
-                    <li
+                    <Box
+                      tagName="li"
                       key={entry.tag}
-                      className="rounded-md border border-border bg-background px-2 py-0.5 text-xs"
+                      borderRadius="standard"
+                      border="standard"
+                      background="canvas"
+                      paddingX="1u"
+                      paddingY="0.25u"
+                      textSize="xsmall"
                     >
                       {formatSanityLocaleLabel(intl, entry.tag, localeTitleByTag)}
-                    </li>
+                    </Box>
                   ))}
                   {localeCatalogPreviewLocales.length > 12 ? (
-                    <li className="px-1 py-0.5 text-xs text-muted-foreground">
+                    <Box
+                      tagName="li"
+                      paddingX="0.5u"
+                      paddingY="0.25u"
+                      textSize="xsmall"
+                      textTone="subtle"
+                    >
                       <FormattedMessage
                         {...connectorSettingsMessages.moreLocales}
                         values={{ count: localeCatalogPreviewLocales.length - 12 }}
                       />
-                    </li>
+                    </Box>
                   ) : null}
-                </ul>
+                </List>
               </>
             ) : (
               <Text size="xsmall" tone="subtle">
@@ -888,7 +924,7 @@ export function WorkspaceAutomationSanitySettings({
                 />
               </Text>
             )}
-          </div>
+          </Box>
 
           <Row
             spacing="1u"
@@ -920,7 +956,7 @@ export function WorkspaceAutomationSanitySettings({
             ) : null}
           </Row>
 
-          <div className="grid gap-4 sm:grid-cols-1">
+          <Rows spacing="2u">
             <Rows spacing="1u">
               <Label htmlFor="sanity-locale-document-type">
                 <FormattedMessage {...connectorSettingsMessages.documentType} />
@@ -977,7 +1013,7 @@ export function WorkspaceAutomationSanitySettings({
               </Text>
             </Rows>
 
-            <div className="space-y-2">
+            <Rows spacing="1u">
               <Label htmlFor="sanity-locale-tag-field">
                 <FormattedMessage {...connectorSettingsMessages.languageTagField} />
               </Label>
@@ -1006,9 +1042,9 @@ export function WorkspaceAutomationSanitySettings({
                   values={{ code: (chunks) => <code className="text-xs">{chunks}</code> }}
                 />
               </Text>
-            </div>
+            </Rows>
 
-            <div className="space-y-2">
+            <Rows spacing="1u">
               <Label htmlFor="sanity-locale-title-field">
                 <FormattedMessage {...connectorSettingsMessages.displayNameField} />
               </Label>
@@ -1036,8 +1072,8 @@ export function WorkspaceAutomationSanitySettings({
               <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...connectorSettingsMessages.displayNameFieldHint} />
               </Text>
-            </div>
-          </div>
+            </Rows>
+          </Rows>
         </CollapsibleContent>
       </Collapsible>
 
@@ -1086,9 +1122,9 @@ export function WorkspaceAutomationSanitySettings({
           </SelectContent>
         </Select>
         {errors.sanitySourceLocale ? (
-          <p data-slot="field-error" className="text-sm text-destructive">
+          <Text data-slot="field-error" size="small" tone="critical">
             {errors.sanitySourceLocale}
-          </p>
+          </Text>
         ) : (
           <Text size="xsmall" tone="subtle">
             {localeSourceDescription(intl, resolvedLocaleSource, languageOptions.length)}
@@ -1104,7 +1140,7 @@ export function WorkspaceAutomationSanitySettings({
             {localeMappingRows.map((row) => {
               const unsupportedTypes = unsupportedTypesForSanityLocale(row.sanityLocale);
               return (
-                <li key={`${row.role}-${row.projectLocale}`}>
+                <ListItem key={`${row.role}-${row.projectLocale}`}>
                   {row.role === "source"
                     ? intl.formatMessage(connectorSettingsMessages.sourceLanguage, {
                         language: formatLocaleOptionLabel(intl, row.projectLocale),
@@ -1128,7 +1164,7 @@ export function WorkspaceAutomationSanitySettings({
                       />
                     </>
                   ) : null}
-                </li>
+                </ListItem>
               );
             })}
           </List>
@@ -1189,6 +1225,6 @@ export function WorkspaceAutomationSanitySettings({
           </SelectContent>
         </Select>
       </Rows>
-    </div>
+    </Box>
   );
 }

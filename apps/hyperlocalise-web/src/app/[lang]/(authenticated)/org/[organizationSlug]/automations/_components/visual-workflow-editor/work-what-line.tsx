@@ -16,6 +16,7 @@ import { PlusIcon, XIcon } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
+import { List } from "@/components/ui/list";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -241,12 +242,12 @@ function PatternList({
 
   return (
     <Box display="grid" spacing="1u" border="top" paddingTop="1.5u">
-      <ul className="grid gap-2">
+      <List spacing="1u">
         {patterns.map((pattern, index) => {
           const error = pattern.trim() ? sourcePathPatternError(pattern, syntax) : null;
           const errorId = `vw-what-pattern-${index}-error`;
           return (
-            <li key={index} className="grid gap-1">
+            <Box key={index} tagName="li" display="grid" spacing="0.5u">
               <Row spacing="1u" alignY="center" width="auto">
                 <Input
                   value={pattern}
@@ -281,10 +282,10 @@ function PatternList({
                   <FormattedMessage {...messages.patternInvalid} />
                 </Text>
               ) : null}
-            </li>
+            </Box>
           );
         })}
-      </ul>
+      </List>
       <Button
         type="button"
         variant="outline"
@@ -323,9 +324,9 @@ function FileChecklist({
   const filesQuery = useWorkFileOptions(organizationSlug, projectId, sources);
   if (!organizationSlug || !projectId) {
     return (
-      <p className="border-t border-border pt-3 text-xs text-muted-foreground">
+      <Box tagName="p" border="top" paddingTop="1.5u" textSize="xsmall" textTone="subtle">
         <FormattedMessage {...messages.filesPickedNeedsProject} />
-      </p>
+      </Box>
     );
   }
   const files = filesQuery.data?.files ?? [];
@@ -364,7 +365,7 @@ function FileChecklist({
           textTone="subtle"
           width="auto"
         >
-          <Spinner className="size-3" />
+          <Spinner size="xs" />
           <FormattedMessage {...messages.filesPickedLoading} />
         </Row>
       ) : matching.length === 0 ? (
@@ -372,8 +373,8 @@ function FileChecklist({
           <FormattedMessage {...messages.filesPickedNone} />
         </Text>
       ) : (
-        <ScrollArea className="max-h-48">
-          <ul className="grid gap-1">
+        <ScrollArea maxHeight="small">
+          <List spacing="0.5u">
             {matching.slice(0, LISTED_FILES).map((file) => {
               const id = `vw-what-file-${file.sourceFileId}`;
               const checked = picked.includes(file.sourceFileId);
@@ -397,7 +398,7 @@ function FileChecklist({
                 </Row>
               );
             })}
-          </ul>
+          </List>
         </ScrollArea>
       )}
       <Text size="xsmall" tone="subtle" aria-live="polite">
@@ -411,8 +412,8 @@ function FileChecklist({
               values={{ count: pickedBeyondList.length }}
             />
           </Text>
-          <ScrollArea className="max-h-24">
-            <ul className="grid gap-1">
+          <ScrollArea maxHeight="xsmall">
+            <List spacing="0.5u">
               {pickedBeyondList.map((sourceFileId) => {
                 const id = `vw-what-file-${sourceFileId}`;
                 return (
@@ -432,7 +433,7 @@ function FileChecklist({
                   </Row>
                 );
               })}
-            </ul>
+            </List>
           </ScrollArea>
         </Box>
       ) : null}
@@ -501,12 +502,12 @@ function LocaleChecklist({
           textTone="subtle"
           width="auto"
         >
-          <Spinner className="size-3" />
+          <Spinner size="xs" />
           <FormattedMessage {...messages.languagesLoading} />
         </Row>
       ) : listed.length > 0 ? (
-        <ScrollArea className="max-h-48">
-          <ul aria-label={intl.formatMessage(messages.languagesPick)} className="grid gap-1">
+        <ScrollArea maxHeight="small">
+          <List aria-label={intl.formatMessage(messages.languagesPick)} spacing="0.5u">
             {listed.map((code) => {
               const id = `vw-what-locale-${code}`;
               return (
@@ -533,7 +534,7 @@ function LocaleChecklist({
                 </Row>
               );
             })}
-          </ul>
+          </List>
         </ScrollArea>
       ) : (
         <Text size="xsmall" tone="subtle">
@@ -823,7 +824,7 @@ function LanguagesChoices({
               onChange={(groupId) => onChange({ mode: languages.mode, groupId })}
             />
           ) : groupsLoading ? (
-            <Spinner className="size-3" />
+            <Spinner size="xs" />
           ) : (
             <Text size="xsmall" tone="subtle">
               <FormattedMessage {...messages.groupNone} />
@@ -905,7 +906,7 @@ function StringsChoices({
         <Row spacing="1u" alignY="start" width="auto">
           <Checkbox
             id="vw-what-strings-changed"
-            className="mt-0.5"
+            align="text"
             checked={strings.changedInBatch === true}
             onCheckedChange={(value) => set({ changedInBatch: value === true })}
           />
@@ -985,7 +986,7 @@ function WorkWhatCount({
         width="auto"
         aria-live="polite"
       >
-        <Spinner className="size-3" />
+        <Spinner size="xs" />
         <FormattedMessage {...messages.countLoading} />
       </Row>
     );

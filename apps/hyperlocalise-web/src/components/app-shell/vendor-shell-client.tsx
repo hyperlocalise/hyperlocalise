@@ -234,11 +234,9 @@ export function VendorShellClient({
                           shape="pill"
                           className="p-0 data-open:bg-accent"
                         >
-                          <Avatar className="size-7 rounded-full">
+                          <Avatar size="md">
                             <AvatarImage src={user.avatarUrl ?? ""} alt={user.name} />
-                            <AvatarFallback className="rounded-full text-xs">
-                              {initials}
-                            </AvatarFallback>
+                            <AvatarFallback>{initials}</AvatarFallback>
                           </Avatar>
                           <VisuallyHidden>
                             <FormattedMessage
@@ -249,15 +247,10 @@ export function VendorShellClient({
                         </Button>
                       }
                     />
-                    <DropdownMenuContent
-                      className="min-w-64 rounded-lg"
-                      side="bottom"
-                      align="end"
-                      sideOffset={4}
-                    >
+                    <DropdownMenuContent minWidth="sm" side="bottom" align="end" sideOffset={4}>
                       <DropdownMenuGroup>
-                        <DropdownMenuLabel className="p-0 font-normal">
-                          <div className="grid min-w-0 px-2 py-1.5 text-start text-sm leading-tight">
+                        <DropdownMenuLabel>
+                          <div className="grid min-w-0 text-start text-sm leading-tight">
                             <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
                               {user.name}
                             </Text>

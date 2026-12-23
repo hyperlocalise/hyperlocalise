@@ -47,6 +47,8 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { EmptyScene } from "@/components/ui/empty-scene";
 import { Text } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
@@ -149,7 +151,7 @@ function TeamRowActions({
       >
         <DotsThreeIcon className="size-4" weight="bold" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-48">
+      <DropdownMenuContent align="end">
         <DropdownMenuGroup>
           <DropdownMenuItem render={<OrgNavLink href={teamHref} />}>
             <FormattedMessage {...teamsPageViewMessages.openTeam} />
@@ -266,26 +268,29 @@ export function TeamsPageView({
             </Text>
           </Box>
         ) : pageState.teams.length === 0 ? (
-          <div className="flex flex-col gap-2 py-10">
-            <Text size="small" weight="medium" tone="content">
-              <FormattedMessage {...teamsPageViewMessages.emptyTitle} />
-            </Text>
-            <Text lineHeight="loose" className="max-w-xl" size="small" tone="subtle">
-              <FormattedMessage
-                {...teamsPageViewMessages.emptyDescription}
-                values={{
-                  members: (chunks) => (
-                    <OrgNavLink
-                      href={`/org/${organizationSlug}/settings/members`}
-                      className="font-medium text-subtle-foreground underline-offset-4 hover:text-foreground hover:underline"
-                    >
-                      {chunks}
-                    </OrgNavLink>
-                  ),
-                }}
-              />
-            </Text>
-          </div>
+          <Empty frame="dashed">
+            <EmptyHeader>
+              <EmptyScene scene="languages" />
+              <EmptyTitle>
+                <FormattedMessage {...teamsPageViewMessages.emptyTitle} />
+              </EmptyTitle>
+              <EmptyDescription>
+                <FormattedMessage
+                  {...teamsPageViewMessages.emptyDescription}
+                  values={{
+                    members: (chunks) => (
+                      <OrgNavLink
+                        href={`/org/${organizationSlug}/settings/members`}
+                        className="font-medium text-subtle-foreground underline-offset-4 hover:text-foreground hover:underline"
+                      >
+                        {chunks}
+                      </OrgNavLink>
+                    ),
+                  }}
+                />
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
         ) : (
           <Table layout="fixed" rowHover stackBelow="medium">
             <TeamsTableHeader />

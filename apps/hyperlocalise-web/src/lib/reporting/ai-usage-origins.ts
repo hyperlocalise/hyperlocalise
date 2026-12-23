@@ -67,8 +67,11 @@ export const AI_USAGE_DIMENSIONS = [
 ] as const;
 export type AiUsageDimension = (typeof AI_USAGE_DIMENSIONS)[number];
 
-/** What AI usage's chart shows and its groups are ranked by: tokens, runs or AI credit used. */
-export const AI_USAGE_MEASURES = ["tokens", "calls", "charge"] as const;
+/**
+ * What AI usage's chart shows and its groups are ranked by: tokens, source characters translated by
+ * Lara (which has no tokens), runs or AI credit used.
+ */
+export const AI_USAGE_MEASURES = ["tokens", "characters", "calls", "charge"] as const;
 
 /** Sources of billing rows that each stand for one image or one video made. */
 const AI_IMAGE_SOURCES = [
@@ -94,6 +97,8 @@ const ORIGIN_BY_SOURCE: Record<string, AiOrigin> = {
   contentful_field_translation: "translation",
   content_editor_ai_suggestion: "translation",
   content_editor_document_regenerate: "translation",
+  // Lara translations whose own source go-svc cannot tell from their usage record.
+  lara_translation: "translation",
   chat_agent_turn: "assistants_and_chat",
   chat_translate_string: "assistants_and_chat",
   web_chat_agent_turn: "assistants_and_chat",

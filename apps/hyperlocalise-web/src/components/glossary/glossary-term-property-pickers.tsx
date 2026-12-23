@@ -397,10 +397,7 @@ export function PartOfSpeechPicker({
       <PopoverContent align="start" sideOffset={4} padding="0">
         <Command query={search} onQueryChange={setSearch}>
           <CommandInput placeholder={intl.formatMessage(messages.partOfSpeechSearchPlaceholder)} />
-          <CommandList
-            className="max-h-64"
-            aria-label={intl.formatMessage(messages.partOfSpeechLabel)}
-          >
+          <CommandList aria-label={intl.formatMessage(messages.partOfSpeechLabel)}>
             <CommandGroup>
               <CommandItems
                 items={options}

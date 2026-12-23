@@ -36,7 +36,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { Text, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 
 import type { GithubAutoReviewSettingsDto, GithubAutoReviewSettingsWrite } from "./automations-api";
 import { AutomationIconTile } from "./automation-icon-tile";
@@ -122,7 +122,7 @@ function GithubAutoReviewSettingsForm({
   }
 
   return (
-    <div className="space-y-5">
+    <Rows spacing="2.5u">
       <Row spacing="2u" alignX="spaceBetween" alignY="center">
         <Label htmlFor="github-auto-review-enabled" className="text-sm font-medium">
           <FormattedMessage {...messages.enabledLabel} />
@@ -211,7 +211,7 @@ function GithubAutoReviewSettingsForm({
           <FormattedMessage {...messages.save} />
         </Button>
       ) : null}
-    </div>
+    </Rows>
   );
 }
 
@@ -275,9 +275,9 @@ export function GithubAutoReviewRow({
         </AutomationIconTile>
         <Box minWidth="0">
           <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-            <h2 id="github-auto-review-title" className="font-sans text-sm font-medium">
+            <Title tagName="h2" id="github-auto-review-title" size="xxsmall" weight="medium">
               <FormattedMessage {...messages.rowTitle} />
-            </h2>
+            </Title>
             <Badge variant="secondary">
               <FormattedMessage {...messages.builtIn} />
             </Badge>
@@ -294,7 +294,7 @@ export function GithubAutoReviewRow({
         </Button>
       </div>
       <Sheet open={configOpen} onOpenChange={setConfigOpen}>
-        <SheetContent className="w-full sm:max-w-xl md:max-w-2xl" scroll="content">
+        <SheetContent size="2xl" scroll="content">
           <SheetHeader>
             <SheetTitle>
               <FormattedMessage {...messages.title} />

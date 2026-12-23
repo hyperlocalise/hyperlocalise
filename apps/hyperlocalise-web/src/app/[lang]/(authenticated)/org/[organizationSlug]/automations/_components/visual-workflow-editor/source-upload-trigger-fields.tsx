@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -213,12 +214,12 @@ export function SourceUploadTriggerFields({
         </Row>
 
         {patterns.length > 0 ? (
-          <ul className="grid gap-2">
+          <List spacing="1u">
             {patterns.map((pattern, index) => {
               const error = sourcePathPatternError(pattern, syntax);
               const errorId = `vw-source-pattern-${index}-error`;
               return (
-                <li key={index} className="grid gap-1">
+                <Box key={index} tagName="li" display="grid" spacing="0.5u">
                   <Row spacing="1u" alignY="center" width="auto">
                     <Input
                       value={pattern}
@@ -254,10 +255,10 @@ export function SourceUploadTriggerFields({
                       <FormattedMessage {...PATTERN_ERROR_MESSAGES[error]} />
                     </Text>
                   ) : null}
-                </li>
+                </Box>
               );
             })}
-          </ul>
+          </List>
         ) : (
           <Text size="xsmall" tone="subtle">
             <FormattedMessage {...messages.filterEmptyHint} />
@@ -415,7 +416,7 @@ function ProjectMatchSummary({
         textTone="subtle"
         width="auto"
       >
-        <Spinner className="size-3" />
+        <Spinner size="xs" />
         <FormattedMessage {...messages.matchLoading} />
       </Row>
     );
@@ -435,19 +436,14 @@ function ProjectMatchSummary({
       paddingX="1.5u"
       paddingY="1u"
     >
-      <p
-        className={cn(
-          "text-xs font-medium",
-          matched.length > 0 ? "text-foreground" : "text-muted-foreground",
-        )}
-      >
+      <Text size="xsmall" weight="medium" tone={matched.length > 0 ? "content" : "subtle"}>
         <FormattedMessage
           {...(truncated ? messages.matchCountTruncated : messages.matchCount)}
           values={{ matched: matched.length, total: paths.length, project: projectName ?? "" }}
         />
-      </p>
+      </Text>
       {examples.length > 0 ? (
-        <ul className="grid gap-0.5">
+        <List spacing="0.25u">
           {examples.map((path) => (
             <Text tagName="li" key={path} lineClamp={1} font="mono" size="xsmall" tone="subtle">
               {path}
@@ -461,7 +457,7 @@ function ProjectMatchSummary({
               />
             </Text>
           ) : null}
-        </ul>
+        </List>
       ) : (
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.matchNone} />

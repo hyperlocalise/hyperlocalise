@@ -14,9 +14,12 @@ import * as React from "react";
 
 import { cn } from "@/lib/primitives/cn";
 import {
+  type LayoutBreakpoint,
   type LayoutProps,
   type LayoutSpace,
   gapClassNames,
+  hideAboveClassNames,
+  hideBelowClassNames,
   paddingBottomClassNames,
   paddingClassNames,
   paddingEndClassNames,
@@ -70,6 +73,7 @@ const maxWidthClassNames = {
 
 const minHeightClassNames = {
   "0": "min-h-0",
+  section: "min-h-48",
   screen: "min-h-screen",
 } as const;
 
@@ -90,6 +94,11 @@ const backgroundClassNames = {
   surface: "bg-card",
   muted: "bg-muted",
   faint: "bg-muted-faint",
+  primary: "bg-primary-muted",
+  info: "bg-info-muted",
+  positive: "bg-success-muted",
+  warn: "bg-warning-muted",
+  critical: "bg-destructive-muted",
   transparent: "bg-transparent",
 } as const;
 
@@ -105,6 +114,7 @@ const borderClassNames = {
 const borderToneClassNames = {
   standard: "border-border",
   faint: "border-border-faint",
+  critical: "border-destructive",
 } as const;
 
 const borderRadiusClassNames = {
@@ -157,7 +167,10 @@ export type BoxProps = LayoutProps & {
   /** Keeps room for the scrollbar on both sides, so centred content does not shift when it appears. */
   scrollbarGutter?: "both";
   centered?: boolean;
-  /** `0` lets a flex or grid child shrink, so its own content can scroll or truncate. */
+  /**
+   * `0` lets a flex or grid child shrink, so its own content can scroll or truncate. `section`
+   * keeps room for a loading, empty or error state.
+   */
   minHeight?: keyof typeof minHeightClassNames;
   minWidth?: "0";
   /** @deprecated Use textTone="content". */
@@ -166,12 +179,19 @@ export type BoxProps = LayoutProps & {
   position?: "relative";
   width?: BoxSize;
   height?: BoxSize;
+  /** `info`, `positive`, `warn` and `critical` are the tints behind a status, `primary` a selection. */
   background?: BoxBackground;
   border?: BoxBorder;
-  /** `faint` is for dividers and cards inside another bordered area. */
+  /** `faint` is for dividers and cards inside another bordered area, `critical` for invalid input. */
   borderTone?: BoxBorderTone;
   borderRadius?: BoxBorderRadius;
   shadow?: "resting";
+  /** Leaves the box out below this breakpoint. */
+  hideBelow?: LayoutBreakpoint;
+  /** Leaves the box out from this breakpoint up. */
+  hideAbove?: LayoutBreakpoint;
+  /** Moves the box to the end of its flex row, and keeps it there when the row wraps. */
+  pushToEnd?: boolean;
 };
 
 function Box({
@@ -207,6 +227,9 @@ function Box({
   borderTone = "standard",
   borderRadius,
   shadow,
+  hideBelow,
+  hideAbove,
+  pushToEnd,
   tagName = "div",
   ...props
 }: BoxProps) {
@@ -247,6 +270,9 @@ function Box({
       border && border !== "none" ? borderToneClassNames[borderTone] : undefined,
       borderRadius ? borderRadiusClassNames[borderRadius] : undefined,
       shadow === "resting" && "shadow-resting",
+      hideBelow && hideBelowClassNames[hideBelow],
+      hideAbove && hideAboveClassNames[hideAbove],
+      pushToEnd && "ms-auto",
       layoutTextClassNames(props),
     ),
   });

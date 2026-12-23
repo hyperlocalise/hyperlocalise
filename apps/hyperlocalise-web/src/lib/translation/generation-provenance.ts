@@ -81,6 +81,20 @@ export type GenerationProvenance = z.infer<typeof generationProvenanceSchema>;
 
 export const NO_GUIDELINES_USED: GuidelinesUsed = { documents: [] };
 
+/**
+ * What a Lara job used, with its engine's `laraModelId`. Lara is sent the string alone: no
+ * guidelines, terms, matches or instructions.
+ */
+export function laraGenerationProvenance(modelId: string): GenerationProvenance {
+  return {
+    model: generationModelFromGatewayId(modelId, "gateway"),
+    guidelines: NO_GUIDELINES_USED,
+    glossaries: [],
+    translationMemories: [],
+    customInstructions: false,
+  };
+}
+
 export function parseGenerationProvenance(value: unknown): GenerationProvenance | null {
   const parsed = generationProvenanceSchema.safeParse(value);
   return parsed.success ? parsed.data : null;

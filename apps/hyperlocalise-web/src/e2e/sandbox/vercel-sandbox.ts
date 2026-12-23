@@ -17,7 +17,7 @@
  */
 import { command, setupSandbox } from "@vercel/sandbox-mock";
 
-import { runHyperlocaliseCli, shellQuote } from "./hyperlocalise-cli";
+import { runHyperlocaliseCli, runInContainer, shellQuote } from "./hyperlocalise-cli";
 
 export * from "@vercel/sandbox-mock";
 
@@ -25,11 +25,19 @@ setupSandbox(
   command("hl", runHyperlocaliseCli),
   command("hyperlocalise", runHyperlocaliseCli),
   // The mock's own `bash` takes `-lc` for a file name.
-  command("bash", ([flag = "", ...rest], { exec }) =>
-    flag === "-lc" || flag === "-c"
-      ? exec!(rest[0] ?? "")
-      : exec!("source", [flag, ...rest].map(shellQuote)),
-  ),
+  command("bash", ([flag = "", ...rest], { exec }) => {
+    if (flag !== "-lc" && flag !== "-c") {
+      return exec!("source", [flag, ...rest].map(shellQuote));
+    }
+    const script = rest[0] ?? "";
+    // `hl` runs in this container, so QA's check for Hunspell and its dictionaries does too.
+    return script.includes("hunspell_baked_dictionaries_ready")
+      ? runInContainer("bash", ["-c", script])
+      : exec!(script);
+  }),
+  // The app resolves a path with `realpath -m` before it writes a file there. The mock has no
+  // `realpath`, and its `readlink -f` accepts a missing path too.
+  command("realpath", (args, { exec }) => exec!("readlink", ["-f", "--", args.at(-1) ?? ""])),
   // Sandbox creation runs an installer that downloads tools. The mock has no network, and `hl` is
   // hooked above.
   command("sh", ([flag = "", ...rest], { exec }) => {

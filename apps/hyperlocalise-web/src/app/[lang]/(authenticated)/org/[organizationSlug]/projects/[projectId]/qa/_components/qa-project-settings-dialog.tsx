@@ -357,111 +357,109 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
             <TabsTrigger value="score">{intl.formatMessage(d.tabScore)}</TabsTrigger>
             <TabsTrigger value="schedule">{intl.formatMessage(d.tabSchedule)}</TabsTrigger>
           </TabsList>
-          <ScrollArea overscroll="contain" className="-mx-6 max-h-[60vh]">
-            <Box paddingX="3u">
-              <TabsContent value="checks" className="flex flex-col gap-5">
-                <Rows spacing="1.5u">
-                  <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                    {summary.mustFix > 0 ? (
-                      <Badge variant="destructive">
-                        {intl.formatMessage(d.summaryMustFix, { count: summary.mustFix })}
-                      </Badge>
-                    ) : null}
-                    <Badge variant="destructive" className="bg-destructive-muted">
-                      {intl.formatMessage(d.summaryBlocking, { count: summary.blocking })}
+          <ScrollArea overscroll="contain" bleed="3u" maxHeight="screen">
+            <TabsContent value="checks" className="flex flex-col gap-5">
+              <Rows spacing="1.5u">
+                <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                  {summary.mustFix > 0 ? (
+                    <Badge variant="destructive">
+                      {intl.formatMessage(d.summaryMustFix, { count: summary.mustFix })}
                     </Badge>
-                    <Badge variant="warning">
-                      {intl.formatMessage(d.summaryWarnings, { count: summary.warning })}
-                    </Badge>
-                    <Badge variant="outline">
-                      {intl.formatMessage(d.summaryOff, { count: summary.off })}
-                    </Badge>
-                    {canManage ? (
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="quiet"
-                        className="ms-auto"
-                        disabled={isSaving}
-                        onClick={() => store.resetChecksToDefaults()}
-                      >
-                        {intl.formatMessage(d.resetDefaults)}
-                      </Button>
-                    ) : null}
-                  </Row>
-                  <List spacing="0.5u" size="xsmall" tone="subtle">
-                    <ListItem>
-                      <Row spacing="1u">
-                        <span
-                          aria-hidden
-                          className="mt-1.5 size-2 shrink-0 rounded-full bg-warning-solid"
+                  ) : null}
+                  <Badge variant="destructive" className="bg-destructive-muted">
+                    {intl.formatMessage(d.summaryBlocking, { count: summary.blocking })}
+                  </Badge>
+                  <Badge variant="warning">
+                    {intl.formatMessage(d.summaryWarnings, { count: summary.warning })}
+                  </Badge>
+                  <Badge variant="outline">
+                    {intl.formatMessage(d.summaryOff, { count: summary.off })}
+                  </Badge>
+                  {canManage ? (
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="quiet"
+                      className="ms-auto"
+                      disabled={isSaving}
+                      onClick={() => store.resetChecksToDefaults()}
+                    >
+                      {intl.formatMessage(d.resetDefaults)}
+                    </Button>
+                  ) : null}
+                </Row>
+                <List spacing="0.5u" size="xsmall" tone="subtle">
+                  <ListItem>
+                    <Row spacing="1u">
+                      <span
+                        aria-hidden
+                        className="mt-1.5 size-2 shrink-0 rounded-full bg-warning-solid"
+                      />
+                      {intl.formatMessage(d.legendWarning)}
+                    </Row>
+                  </ListItem>
+                  <ListItem>
+                    <Row spacing="1u">
+                      <span
+                        aria-hidden
+                        className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive-solid/60"
+                      />
+                      {intl.formatMessage(d.legendBlocking)}
+                    </Row>
+                  </ListItem>
+                  <ListItem>
+                    <Row spacing="1u">
+                      <span
+                        aria-hidden
+                        className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive-solid"
+                      />
+                      {intl.formatMessage(d.legendMustFix)}
+                    </Row>
+                  </ListItem>
+                </List>
+              </Rows>
+              {groups.map((group) =>
+                group.checks.length === 0 ? null : (
+                  <Rows tagName="section" key={group.id} spacing="0">
+                    <h3 className="pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                      {intl.formatMessage(GROUP_TITLES[group.id])}
+                    </h3>
+                    <div className="flex flex-col divide-y divide-border border-y border-border">
+                      {group.checks.map((check) => (
+                        <QaCheckRow
+                          key={check}
+                          check={check}
+                          policy={policy}
+                          scoring={scoring}
+                          targetLocales={targetLocales}
+                          disabled={disabled}
+                          store={store}
                         />
-                        {intl.formatMessage(d.legendWarning)}
-                      </Row>
-                    </ListItem>
-                    <ListItem>
-                      <Row spacing="1u">
-                        <span
-                          aria-hidden
-                          className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive-solid/60"
-                        />
-                        {intl.formatMessage(d.legendBlocking)}
-                      </Row>
-                    </ListItem>
-                    <ListItem>
-                      <Row spacing="1u">
-                        <span
-                          aria-hidden
-                          className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive-solid"
-                        />
-                        {intl.formatMessage(d.legendMustFix)}
-                      </Row>
-                    </ListItem>
-                  </List>
-                </Rows>
-                {groups.map((group) =>
-                  group.checks.length === 0 ? null : (
-                    <Rows tagName="section" key={group.id} spacing="0">
-                      <h3 className="pb-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                        {intl.formatMessage(GROUP_TITLES[group.id])}
-                      </h3>
-                      <div className="flex flex-col divide-y divide-border border-y border-border">
-                        {group.checks.map((check) => (
-                          <QaCheckRow
-                            key={check}
-                            check={check}
-                            policy={policy}
-                            scoring={scoring}
-                            targetLocales={targetLocales}
-                            disabled={disabled}
-                            store={store}
-                          />
-                        ))}
-                      </div>
-                    </Rows>
-                  ),
-                )}
-              </TabsContent>
-              <TabsContent value="score" className="flex flex-col gap-5">
-                <QaScoreTab scoring={scoring} disabled={disabled} store={store} />
-              </TabsContent>
-              <TabsContent value="schedule" className="flex flex-col gap-5">
-                <Field orientation="horizontal">
-                  <FieldContent>
-                    <FieldLabel htmlFor="qa-daily">
-                      {intl.formatMessage(messages.schedule)}
-                    </FieldLabel>
-                    <FieldDescription>{intl.formatMessage(messages.scheduleHelp)}</FieldDescription>
-                  </FieldContent>
-                  <Switch
-                    id="qa-daily"
-                    checked={cadence === "daily"}
-                    disabled={disabled}
-                    onCheckedChange={(checked) => store.setDraftCadence(checked ? "daily" : "off")}
-                  />
-                </Field>
-              </TabsContent>
-            </Box>
+                      ))}
+                    </div>
+                  </Rows>
+                ),
+              )}
+            </TabsContent>
+            <TabsContent value="score" className="flex flex-col gap-5">
+              <QaScoreTab scoring={scoring} disabled={disabled} store={store} />
+            </TabsContent>
+            <TabsContent value="schedule" className="flex flex-col gap-5">
+              <Field orientation="horizontal">
+                <FieldContent>
+                  <FieldLabel htmlFor="qa-daily">
+                    {intl.formatMessage(messages.schedule)}
+                  </FieldLabel>
+                  <FieldDescription>{intl.formatMessage(messages.scheduleHelp)}</FieldDescription>
+                </FieldContent>
+                <Switch
+                  id="qa-daily"
+                  checked={cadence === "daily"}
+                  disabled={disabled}
+                  onCheckedChange={(checked) => store.setDraftCadence(checked ? "daily" : "off")}
+                />
+              </Field>
+            </TabsContent>
           </ScrollArea>
         </Tabs>
         {isError ? <QaNotice message={intl.formatMessage(m.policyError)} /> : null}
@@ -469,7 +467,9 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
           <Row spacing="1u" alignY="center" textSize="xsmall" textTone="subtle" width="auto">
             {changes > 0 ? (
               <>
-                <span>{intl.formatMessage(d.unsavedChanges, { count: changes })}</span>
+                <Text tagName="span" size="inherit">
+                  {intl.formatMessage(d.unsavedChanges, { count: changes })}
+                </Text>
                 <Button
                   type="button"
                   size="xs"
@@ -571,7 +571,14 @@ const QaCheckRow = observer(function QaCheckRow({
           onChange={(next) => store.setCheckLevel(policy, check, next)}
         />
       </Row>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+      <Row
+        spacing="2u"
+        spacingY="1u"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+        textSize="xsmall"
+      >
         {blocksSomewhere ? (
           <label htmlFor={`${id}-dismiss`} className="flex items-center gap-2">
             <Checkbox
@@ -639,7 +646,7 @@ const QaCheckRow = observer(function QaCheckRow({
           disabled={disabled}
           store={store}
         />
-      </div>
+      </Row>
       {check === "quality_estimate" && enabledSomewhere ? (
         <QaEstimationThreshold scoring={scoring} disabled={disabled} store={store} />
       ) : null}
@@ -694,7 +701,7 @@ const QaLocaleLevels = observer(function QaLocaleLevels({
           {intl.formatMessage(targetLocales.length > 0 ? d.languagesHelp : d.languagesEmpty)}
         </PopoverDescription>
         {targetLocales.length > 0 ? (
-          <ScrollArea overscroll="contain" className="max-h-72">
+          <ScrollArea overscroll="contain" maxHeight="medium">
             <Rows spacing="1u">
               {targetLocales.map((locale) => {
                 const override = overrides[normalizeQaLocale(locale)];

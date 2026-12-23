@@ -48,6 +48,7 @@ const MESSAGE_BY_CODE: Record<string, MessageDescriptor> = {
   model_not_found: messages.modelNotFound,
   model_request_rejected: messages.modelRequestRejected,
   model_input_too_long: messages.modelInputTooLong,
+  model_language_unsupported: messages.modelLanguageUnsupported,
   content_filtered: messages.contentFiltered,
   output_truncated: messages.outputTruncated,
   empty_answer: messages.emptyAnswer,

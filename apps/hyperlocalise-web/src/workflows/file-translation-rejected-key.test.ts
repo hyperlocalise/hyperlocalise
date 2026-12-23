@@ -24,6 +24,14 @@ const sandbox = vi.hoisted(() => ({
   reason: null as string | null,
   extractError: null as string | null,
   crash: null as Error | null,
+  credential: null as object | null,
+  /** Languages Lara does not list. */
+  unsupported: [] as string[],
+  /** Strings the CLI refuses the answer of, and answers other than the usual one. */
+  invalid: [] as string[],
+  answers: {} as Record<string, string>,
+  /** Every string sent to the model or engine, as `locale:key`. */
+  sent: [] as string[],
 }));
 
 const steps = vi.hoisted(() => ({
@@ -40,7 +48,13 @@ const steps = vi.hoisted(() => ({
     sha256: "hash",
   })),
   getStoredFileContentStep: vi.fn(async () => Buffer.from(JSON.stringify(sandbox.source))),
-  getRepositorySourcePathForStoredFileStep: vi.fn(async () => null),
+  getRepositorySourcePathForStoredFileStep: vi.fn(async (): Promise<string | null> => null),
+  loadProjectTranslationsAsPrefilledEntriesStep: vi.fn(),
+  persistFileProjectTranslationsStep: vi.fn(),
+  applyProjectSourceTextStep: vi.fn(async ({ content }: { content: Buffer }) => content),
+  getPlaceholderPatternsForStoredFileStep: vi.fn(async () => []),
+  persistFileTranslationMemoryEntriesStep: vi.fn(),
+  captureFileAnalysisStep: vi.fn(),
   resolveFilePretranslationPolicyStep: vi.fn(async () => ({
     memoryThreshold: 100,
     confirmExactMatches: false,
@@ -93,11 +107,10 @@ vi.mock("@/lib/translation/generation-provenance-store", () => ({
 }));
 vi.mock("@/lib/translation/diagnostics", () => ({ logTranslatedFileDiagnostics: vi.fn() }));
 vi.mock("@/lib/translation/sandbox-byok", () => ({
-  loadSandboxByokCredential: vi.fn(async () => ({
-    provider: "openai",
-    apiKey: "sk-test",
-    model: "gpt-6.2-astra",
-  })),
+  loadSandboxByokCredential: vi.fn(async () => sandbox.credential),
+}));
+vi.mock("@/lib/translation/lara-file-translation", () => ({
+  unsupportedLaraLocales: vi.fn(async () => sandbox.unsupported),
 }));
 
 /** Answers `hl run` as the CLI does: it reuses prefills, and the rest needs the model. */
@@ -125,8 +138,14 @@ function runHl(command: string) {
           },
         };
       }
+      if (reused === undefined) sandbox.sent.push(`${locale}:${key}`);
+      if (reused === undefined && sandbox.invalid.includes(key)) {
+        failures.push("failure");
+        written[key] = text;
+        return { key, status: "failed", error: { code: "validation_failed" } };
+      }
       if (reused === undefined) translated += 1;
-      written[key] = reused ?? `[${locale}] ${text}`;
+      written[key] = reused ?? sandbox.answers[key] ?? `[${locale}] ${text}`;
       return { key, status: reused === undefined ? "translated" : "reused", value: written[key] };
     });
     sandbox.written[`app-${locale}.json`] = written;
@@ -181,6 +200,9 @@ vi.mock("@/lib/translation/sandbox", () => ({
   ),
 }));
 
+import { listGlossaryTermsForProject } from "@/lib/glossary/query-glossary-terms";
+import { recordJobGenerationProvenance } from "@/lib/translation/generation-provenance-store";
+
 import { fileTranslationJobWorkflow } from "./file-translation-job";
 
 const event = { kind: "translation", jobId: "job_1", projectId: "proj_1", type: "file" } as const;
@@ -201,37 +223,42 @@ function fillFromMemory(prefilledByLocale: Record<string, Record<string, string>
   );
 }
 
-describe("a file job whose AI provider refuses the workspace's key", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    Object.assign(sandbox, {
-      refusedBy: "openai",
-      prefilled: {},
-      written: {},
-      files: {},
-      runs: [],
-      reason: null,
-      extractError: null,
-      crash: null,
-    });
-    fillFromMemory({});
-    steps.claimTranslationJobStep.mockResolvedValue({
-      kind: "claimed",
-      job: {
-        id: "job_1",
-        projectId: "proj_1",
-        type: "file",
-        workflowRunId: "run_1",
-        inputPayload: {
-          sourceFileId: "file_1",
-          fileFormat: "json",
-          sourceLocale: "en-US",
-          targetLocales: ["fr-FR", "de-DE"],
-        },
-      },
-    });
+beforeEach(() => {
+  vi.clearAllMocks();
+  Object.assign(sandbox, {
+    refusedBy: "openai",
+    prefilled: {},
+    written: {},
+    files: {},
+    runs: [],
+    reason: null,
+    extractError: null,
+    crash: null,
+    credential: { provider: "openai", apiKey: "sk-test", model: "gpt-6.2-astra" },
+    unsupported: [],
+    invalid: [],
+    answers: {},
+    sent: [],
   });
+  fillFromMemory({});
+  steps.claimTranslationJobStep.mockResolvedValue({
+    kind: "claimed",
+    job: {
+      id: "job_1",
+      projectId: "proj_1",
+      type: "file",
+      workflowRunId: "run_1",
+      inputPayload: {
+        sourceFileId: "file_1",
+        fileFormat: "json",
+        sourceLocale: "en-US",
+        targetLocales: ["fr-FR", "de-DE"],
+      },
+    },
+  });
+});
 
+describe("a file job whose AI provider refuses the workspace's key", () => {
   it("runs only the languages a retry names", async () => {
     sandbox.refusedBy = null;
     await fileTranslationJobWorkflow({ ...event, targetLocales: ["de-DE"] });
@@ -293,7 +320,7 @@ describe("a file job whose AI provider refuses the workspace's key", () => {
     expect(steps.failTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         code: "file_translation_failed",
-        message: "translating the json file failed. This is usually temporary — try again.",
+        message: "translating the json file failed. This is usually temporary. Try again.",
         followUpJobId: "job_2",
       }),
     );
@@ -364,5 +391,298 @@ describe("a file job whose AI provider refuses the workspace's key", () => {
     expect(steps.failTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ code: "file_translation_failed", stage: "translate" }),
     );
+  });
+});
+
+describe("a file job on Lara", () => {
+  beforeEach(() => {
+    sandbox.credential = { managed: true, provider: "lara", engineId: "lara" };
+    sandbox.refusedBy = null;
+  });
+
+  const storedFile = (locale: string) => sandbox.written[`app-${locale}.json`];
+
+  it("reports the source characters of each language and records what Lara was given", async () => {
+    fillFromMemory({ "de-DE": { welcome: "Willkommen" } });
+
+    await fileTranslationJobWorkflow(event);
+
+    // "Welcome" is 7 characters and "Bye" is 3. German has "Welcome" from the memory.
+    expect(steps.completeFileTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        laraCharacters: { lara: { "fr-FR": 10, "de-DE": 3 } },
+        tokenUsage: null,
+        failedLocales: [],
+      }),
+    );
+    expect(sandbox.runs).toHaveLength(1);
+    expect(recordJobGenerationProvenance).toHaveBeenCalledWith(
+      "job_1",
+      expect.objectContaining({
+        model: { provider: "lara", model: "lara", credentialSource: "gateway" },
+        glossaries: [],
+        customInstructions: false,
+      }),
+    );
+  });
+
+  it("delivers the file with the source text of a rejected string, and never sends it again", async () => {
+    sandbox.invalid = ["bye"];
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(sandbox.sent.toSorted()).toEqual([
+      "de-DE:bye",
+      "de-DE:welcome",
+      "fr-FR:bye",
+      "fr-FR:welcome",
+    ]);
+    expect(storedFile("fr-FR")).toEqual({ welcome: "[fr-FR] Welcome", bye: "Bye" });
+    expect(steps.completeFileTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        outputFiles: [
+          expect.objectContaining({ locale: "fr-FR" }),
+          expect.objectContaining({ locale: "de-DE" }),
+        ],
+        laraCharacters: { lara: { "fr-FR": 7, "de-DE": 7 } },
+        failedLocales: ["fr-FR", "de-DE"],
+        followUpJobId: null,
+        cause: "validation_failed",
+        failureCounts: { validation_failed: 2 },
+      }),
+    );
+    expect(enqueueFollowUp).not.toHaveBeenCalled();
+  });
+
+  it("fails without another request when every string is rejected", async () => {
+    sandbox.invalid = ["welcome", "bye"];
+
+    await expect(fileTranslationJobWorkflow(event)).rejects.toThrow();
+
+    expect(sandbox.sent).toHaveLength(4);
+    expect(enqueueFollowUp).not.toHaveBeenCalled();
+    const [[failed]] = steps.failTranslationJobStep.mock.calls;
+    expect(failed).toMatchObject({
+      cause: "validation_failed",
+      failureCounts: { validation_failed: 4 },
+    });
+    expect(failed.laraCharacters).toBeUndefined();
+  });
+
+  it("keeps an answer that misses a glossary term instead of asking again", async () => {
+    vi.mocked(listGlossaryTermsForProject).mockResolvedValueOnce([
+      { sourceTerm: "Bye", targetTerm: "Salut", targetLocale: "fr-FR", forbidden: false },
+    ] as never);
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(sandbox.sent).toHaveLength(4);
+    expect(storedFile("fr-FR")).toEqual({ welcome: "[fr-FR] Welcome", bye: "[fr-FR] Bye" });
+    expect(steps.completeFileTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        laraCharacters: { lara: { "fr-FR": 10, "de-DE": 10 } },
+        failedLocales: [],
+      }),
+    );
+  });
+
+  it("writes the file again when a strict project holds a string back", async () => {
+    steps.resolveFilePretranslationPolicyStep.mockResolvedValueOnce({
+      memoryThreshold: 100,
+      confirmExactMatches: false,
+      lockExactMatches: false,
+      aiFill: true,
+      strictTerminology: true,
+    });
+    vi.mocked(listGlossaryTermsForProject).mockResolvedValueOnce([
+      { sourceTerm: "Bye", targetTerm: "Salut", targetLocale: "fr-FR", forbidden: false },
+    ] as never);
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(sandbox.sent).toHaveLength(4);
+    expect(storedFile("fr-FR")).toEqual({ welcome: "[fr-FR] Welcome", bye: "Bye" });
+    expect(steps.completeFileTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ laraCharacters: { lara: { "fr-FR": 7, "de-DE": 10 } } }),
+    );
+  });
+
+  it("stops at once when Lara refuses our key", async () => {
+    const alert = vi.spyOn(console, "error");
+    sandbox.refusedBy = "lara";
+    sandbox.reason = "model_auth_failed";
+
+    await expect(fileTranslationJobWorkflow(event)).rejects.toThrow();
+
+    expect(sandbox.runs).toHaveLength(1);
+    expect(enqueueFollowUp).not.toHaveBeenCalled();
+    expect(alert).toHaveBeenCalledWith("file_translation.lara_key_rejected", expect.anything());
+    const [[failed]] = steps.failTranslationJobStep.mock.calls;
+    expect(failed).toMatchObject({ code: "file_translation_failed", cause: "model_auth_failed" });
+    expect(failed.message).toContain("This is a problem on our side.");
+  });
+
+  it("still starts a follow-up when Lara is over its limit", async () => {
+    sandbox.refusedBy = "lara";
+    sandbox.reason = "model_rate_limited";
+
+    await expect(fileTranslationJobWorkflow(event)).rejects.toThrow();
+
+    expect(steps.failTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ cause: "model_rate_limited", followUpJobId: "job_2" }),
+    );
+  });
+
+  it("does not send a language Lara does not support", async () => {
+    sandbox.unsupported = ["de-DE"];
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(sandbox.runs).toEqual([["fr-FR"]]);
+    expect(enqueueFollowUp).not.toHaveBeenCalled();
+    expect(steps.completeFileTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        outputFiles: [expect.objectContaining({ locale: "fr-FR" })],
+        failedLocales: ["de-DE"],
+        cause: "model_language_unsupported",
+        laraCharacters: { lara: { "fr-FR": 10 } },
+      }),
+    );
+  });
+});
+
+describe("what a file job tells Reports and its page", () => {
+  const REPOSITORY_PATH = "locales/app.json";
+
+  /** The project has the file, with these translations of it. */
+  function projectHas(prefilledByLocale: Record<string, Record<string, string>>) {
+    steps.getRepositorySourcePathForStoredFileStep.mockResolvedValueOnce(REPOSITORY_PATH);
+    steps.loadProjectTranslationsAsPrefilledEntriesStep.mockImplementation(
+      async ({ targetLocale }: { targetLocale: string }) => {
+        const prefilled = prefilledByLocale[targetLocale] ?? {};
+        return {
+          prefilled,
+          retryKeys: [],
+          approvedKeys: [],
+          truncated: false,
+          loadedKeyCount: Object.keys(prefilled).length,
+          maxKeyCount: 1_000,
+        };
+      },
+    );
+  }
+
+  /** The strings Reports counts as the job's finished work, as `locale:key`. */
+  const captured = () =>
+    steps.captureFileCompletionsStep.mock.calls
+      .flatMap(([input]) =>
+        Object.keys(input.targetEntries).map((key) => `${input.targetLocale}:${key}`),
+      )
+      .sort();
+  const events = (type: string) =>
+    steps.recordJobEventsStep.mock.calls
+      .flatMap(([input]) => input.events)
+      .filter((event) => event.type === type);
+
+  beforeEach(() => {
+    sandbox.refusedBy = null;
+    steps.persistFileProjectTranslationsStep.mockImplementation(
+      async ({ targetEntries }: { targetEntries: Record<string, string> }) => ({
+        matchedKeyCount: Object.keys(targetEntries).length,
+        unsavedKeys: [],
+      }),
+    );
+  });
+
+  it("counts neither the project's own translations nor strings the project kept", async () => {
+    projectHas({ "fr-FR": { welcome: "Bienvenue" } });
+    steps.persistFileProjectTranslationsStep.mockImplementation(
+      async ({ targetLocale }: { targetLocale: string }) => ({
+        matchedKeyCount: 2,
+        unsavedKeys: targetLocale === "de-DE" ? ["bye"] : [],
+      }),
+    );
+
+    await fileTranslationJobWorkflow(event);
+
+    const saved = steps.prepareFileLocaleMemoryStep.mock.calls.map(
+      ([{ targetLocale, savedKeys }]) => [targetLocale, savedKeys],
+    );
+    expect(Object.fromEntries(saved)).toEqual({ "fr-FR": ["welcome"], "de-DE": [] });
+    expect(captured()).toEqual(["de-DE:welcome", "fr-FR:bye"]);
+    expect(steps.captureFileAnalysisStep).not.toHaveBeenCalled();
+  });
+
+  it("counts every string of a file the project does not have", async () => {
+    await fileTranslationJobWorkflow(event);
+
+    expect(captured()).toEqual(["de-DE:bye", "de-DE:welcome", "fr-FR:bye", "fr-FR:welcome"]);
+  });
+
+  it("counts a project translation that broke the glossary as the job's work", async () => {
+    projectHas({ "fr-FR": { welcome: "Bienvenue", bye: "Adieu" } });
+    sandbox.answers = { bye: "Salut" };
+    steps.resolveFilePretranslationPolicyStep.mockResolvedValueOnce({
+      memoryThreshold: 100,
+      confirmExactMatches: false,
+      lockExactMatches: false,
+      aiFill: true,
+      strictTerminology: true,
+    });
+    vi.mocked(listGlossaryTermsForProject).mockResolvedValueOnce([
+      { sourceTerm: "Bye", targetTerm: "Salut", targetLocale: "fr-FR", forbidden: false },
+    ] as never);
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(steps.captureFileAnalysisStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ targetLocale: "fr-FR", sourceEntries: { bye: "Bye" } }),
+    );
+    expect(captured()).toEqual(["de-DE:bye", "de-DE:welcome", "fr-FR:bye"]);
+  });
+
+  it("says how many strings are left for people with AI fill off", async () => {
+    fillFromMemory({ "fr-FR": { welcome: "Bienvenue" } });
+    steps.resolveFilePretranslationPolicyStep.mockResolvedValueOnce({
+      memoryThreshold: 100,
+      confirmExactMatches: false,
+      lockExactMatches: false,
+      aiFill: false,
+      strictTerminology: false,
+    });
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(sandbox.sent).toEqual([]);
+    expect(events("locale_completed")).toEqual([
+      expect.objectContaining({
+        locale: "fr-FR",
+        payload: expect.objectContaining({ heldCount: 1 }),
+      }),
+      expect.objectContaining({
+        locale: "de-DE",
+        payload: expect.objectContaining({ heldCount: 2 }),
+      }),
+    ]);
+    // French had its one translation when the job started, but the string left for people is news.
+    expect(events("locale_progress")).toEqual([
+      expect.objectContaining({
+        locale: "fr-FR",
+        payload: { translatedCount: 1, totalCount: 2, heldCount: 1 },
+      }),
+      expect.objectContaining({
+        locale: "de-DE",
+        payload: { translatedCount: 0, totalCount: 2, heldCount: 2 },
+      }),
+    ]);
+    expect(captured()).toEqual(["fr-FR:welcome"]);
+  });
+
+  it("leaves the count out when nothing is left for people", async () => {
+    await fileTranslationJobWorkflow(event);
+
+    const outcomes = [...events("locale_completed"), ...events("locale_progress")];
+    expect(outcomes.length).toBeGreaterThan(0);
+    for (const { payload } of outcomes) expect(payload).not.toHaveProperty("heldCount");
   });
 });

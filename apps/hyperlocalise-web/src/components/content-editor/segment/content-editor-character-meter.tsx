@@ -135,12 +135,15 @@ export function ContentEditorCharacterMeter({
   count,
   maxLength,
   variant = "panel",
+  unit = true,
   className,
 }: {
   count: number;
   maxLength?: number | null;
   /** `inline` fits one line of a grid cell: the bar and the count, without the status. */
   variant?: "panel" | "compact" | "inline";
+  /** Turn off where the label beside it already says these are characters. */
+  unit?: boolean;
   className?: string;
 }) {
   const intl = useIntl();
@@ -154,7 +157,9 @@ export function ContentEditorCharacterMeter({
     : intl.formatMessage(contentEditorTargetEditorMessages.characterCountOnlyAria, { count });
   const countLabel = hasLimit ? (
     <FormattedMessage
-      {...contentEditorTargetEditorMessages.characterCount}
+      {...(unit
+        ? contentEditorTargetEditorMessages.characterCount
+        : contentEditorTargetEditorMessages.characterCountShort)}
       values={{ count, maxLength }}
     />
   ) : (

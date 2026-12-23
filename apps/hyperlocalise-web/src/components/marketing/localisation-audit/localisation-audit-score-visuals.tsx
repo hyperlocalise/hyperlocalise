@@ -190,13 +190,18 @@ export function ScoreBandScale({
           />
         )}
       </Box>
-      <div className="relative mt-1.5 h-4 text-xs text-muted-foreground tabular-nums" aria-hidden>
+      <div
+        className="@container relative mt-1.5 h-4 text-xs text-muted-foreground tabular-nums"
+        aria-hidden
+      >
         {[0, 25, 50, 75, 90, 100].map((tick) => (
           <span
             key={tick}
             className={cn(
               "absolute",
               tick === 0 ? "start-0" : tick === 100 ? "end-0" : "-translate-x-1/2",
+              // 90 touches 100 when the bar is narrow: on phones, and in the side-by-side card.
+              tick === 90 && "@max-sm:hidden",
             )}
             style={tick === 0 || tick === 100 ? undefined : { left: `${tick}%` }}
           >

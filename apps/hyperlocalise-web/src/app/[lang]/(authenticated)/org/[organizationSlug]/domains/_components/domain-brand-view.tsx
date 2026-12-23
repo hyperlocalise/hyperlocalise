@@ -98,6 +98,7 @@ export const DomainBrandView = observer(function DomainBrandView({
 
       {catalog.competitors.length === 0 ? (
         <DomainResearchEmpty
+          firstUse
           title={<FormattedMessage {...messages.emptyTitle} />}
           description={<FormattedMessage {...messages.emptyDescription} />}
           action={

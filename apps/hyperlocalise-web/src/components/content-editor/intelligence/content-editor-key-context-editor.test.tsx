@@ -42,7 +42,7 @@ function renderEditor(context: string | undefined, value: ContentEditorKeyDetail
   return render(
     <ContentEditorTestProviders>
       <ContentEditorKeyDetailsEditingContext.Provider value={value}>
-        <ContentEditorKeyContextEditor segmentId="key-1" context={context}>
+        <ContentEditorKeyContextEditor segmentId="key-1" context={context} title="Context">
           <p>{context ?? "No note"}</p>
         </ContentEditorKeyContextEditor>
       </ContentEditorKeyDetailsEditingContext.Provider>

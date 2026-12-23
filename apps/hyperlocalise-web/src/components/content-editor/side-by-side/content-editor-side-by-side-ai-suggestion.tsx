@@ -60,11 +60,7 @@ export function GenerateAiSuggestionButton({
           />
         }
       >
-        {isLoading ? (
-          <Spinner className="size-4" />
-        ) : (
-          <UnicornIcon className="size-4 text-success" aria-hidden />
-        )}
+        {isLoading ? <Spinner /> : <UnicornIcon className="size-4 text-success" aria-hidden />}
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
@@ -163,7 +159,7 @@ export function ContentEditorSideBySideAiSuggestion({
       null,
       <Box borderRadius="medium" background="faint" paddingX="1.25u" paddingY="1u">
         <Row spacing="0.5u" alignY="center" aria-busy>
-          <Spinner className="size-3" />
+          <Spinner size="xs" />
           <Text size="xsmall" tone="subtle">
             <FormattedMessage {...contentEditorEditorPanelMessages.generatingAiSuggestion} />
           </Text>

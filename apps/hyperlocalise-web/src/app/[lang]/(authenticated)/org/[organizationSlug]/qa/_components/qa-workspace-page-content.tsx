@@ -28,6 +28,9 @@ import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { EmptyScene } from "@/components/ui/empty-scene";
+import { QaCleanScan } from "@/components/qa/qa-clean-scan";
 import { Text, Title } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -40,6 +43,7 @@ import {
   buildWorkspaceQaXlsx,
   QA_EXPORT_CSV_CONTENT_TYPE,
   QA_EXPORT_XLSX_CONTENT_TYPE,
+  QA_EXPORT_PAGE_SIZE,
   QA_SCORECARD_MAX_FINDINGS,
   workspaceQaFilename,
   type QaExportFormat,
@@ -55,8 +59,6 @@ import {
 import { qaWorkspaceMessages as messages } from "../qa-workspace.messages";
 import { QaWorkspaceOverview } from "./qa-workspace-overview";
 import { summarizeWorkspaceQa } from "./qa-workspace-summary";
-
-const EXPORT_PAGE_SIZE = 100;
 
 export function QaWorkspacePageContent({
   organizationSlug,
@@ -157,7 +159,7 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
       do {
         const page = await api.listFindings({
           param: { organizationSlug },
-          query: { status: "all", limit: String(EXPORT_PAGE_SIZE), offset: String(all.length) },
+          query: { status: "all", limit: String(QA_EXPORT_PAGE_SIZE), offset: String(all.length) },
         });
         total = page.total;
         all.push(...page.findings);
@@ -183,6 +185,9 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
   });
   // Without one, an empty findings list means nothing was checked, not that nothing is wrong.
   const hasCompletedScan = reports.some((row) => Boolean(row.lastSuccessfulAt));
+  // "All clear" needs every project checked: one that failed or was never scanned may hide issues.
+  const isClean =
+    !filtered && reports.length > 0 && reports.every((row) => row.report?.status === "succeeded");
   const locales = [
     ...new Set(reports.flatMap((row) => Object.keys(row.report?.summary.byLocale ?? {}))),
   ].sort();
@@ -281,7 +286,9 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
               }}
             />
           ) : null}
-          {findingsQuery.isSuccess && !findings.length && !selectedFailedWithoutResults ? (
+          {findingsQuery.isSuccess && !findings.length && isClean ? (
+            <QaCleanScan />
+          ) : findingsQuery.isSuccess && !findings.length && !selectedFailedWithoutResults ? (
             <Text size="small" tone="subtle">
               {intl.formatMessage(
                 !hasCompletedScan ? messages.noCompletedScan : filtered ? m.noMatches : m.clean,
@@ -309,7 +316,13 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
         </TabsContent>
         <TabsContent value="projects" className="flex flex-col gap-4">
           {reportsQuery.isSuccess && !reports.length ? (
-            <Text size="small">{intl.formatMessage(messages.empty)}</Text>
+            <Empty frame="dashed">
+              <EmptyHeader>
+                <EmptyScene scene="languages" />
+                <EmptyTitle>{intl.formatMessage(messages.empty)}</EmptyTitle>
+                <EmptyDescription>{intl.formatMessage(messages.emptyDescription)}</EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : null}
           {summary.projects.length ? (
             <div role="list" className="flex flex-col divide-y divide-border">

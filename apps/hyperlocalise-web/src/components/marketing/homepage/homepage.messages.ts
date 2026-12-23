@@ -53,8 +53,8 @@ export const homepageMessages = defineMessages({
   },
   mcpBody: {
     defaultMessage:
-      "Connect Hyperlocalise through MCP in the AI assistants your team already uses—translation, content ops, and guidelines without switching tools.",
-    id: "iRcEEhi/N4",
+      "Connect Hyperlocalise through MCP in the AI assistants your team already uses: translation, content ops, and guidelines without switching tools.",
+    id: "CP2WXzT381",
     description: "Marketing homepage mcpBody",
   },
   agentExample: {
@@ -100,8 +100,8 @@ export const homepageMessages = defineMessages({
     description: "Marketing homepage explorerTitle",
   },
   explorerBody: {
-    defaultMessage: "Get to know each product—and how it contributes to your content operations.",
-    id: "aVyIT73gXH",
+    defaultMessage: "Get to know each product and how it contributes to your content operations.",
+    id: "DTIelfjPfl",
     description: "Marketing homepage explorerBody",
   },
   preview: {

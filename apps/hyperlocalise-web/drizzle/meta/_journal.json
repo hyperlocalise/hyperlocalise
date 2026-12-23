@@ -2101,6 +2101,27 @@
       "when": 1798000743459,
       "tag": "0299_adorable_doctor_spectrum",
       "breakpoints": true
+    },
+    {
+      "idx": 300,
+      "version": "7",
+      "when": 1798018789618,
+      "tag": "0300_silly_namora",
+      "breakpoints": true
+    },
+    {
+      "idx": 301,
+      "version": "7",
+      "when": 1798026301287,
+      "tag": "0301_workable_swarm",
+      "breakpoints": true
+    },
+    {
+      "idx": 302,
+      "version": "7",
+      "when": 1798029557141,
+      "tag": "0302_bumpy_gunslinger",
+      "breakpoints": true
     }
   ]
 }

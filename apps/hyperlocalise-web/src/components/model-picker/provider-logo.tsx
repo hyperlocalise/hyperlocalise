@@ -13,6 +13,7 @@
 import Image from "next/image";
 import type { LlmProvider } from "@/lib/database/types";
 import { cn } from "@/lib/primitives/cn";
+import type { MachineTranslationProvider } from "@/lib/providers/shared/model-preferences";
 
 const LOGOS = {
   openai: "openai-old-logo.webp",
@@ -20,12 +21,13 @@ const LOGOS = {
   gemini: "gemini.webp",
   groq: "groq.webp",
   mistral: "mistral.jpg",
-} satisfies Record<LlmProvider, string>;
+  lara: "lara-logo.svg",
+} satisfies Record<LlmProvider | MachineTranslationProvider, string>;
 export function ProviderLogo({
   provider,
   large = false,
 }: {
-  provider: LlmProvider;
+  provider: LlmProvider | MachineTranslationProvider;
   large?: boolean;
 }) {
   return (
@@ -48,6 +50,8 @@ export function ProviderLogo({
           provider === "openai" && "scale-[1.85]",
           provider === "anthropic" && "scale-[1.3]",
           provider === "gemini" && "scale-[1.4]",
+          // One dark color, so it needs the opposite on a dark background.
+          provider === "lara" && "dark:invert",
         )}
       />
     </span>

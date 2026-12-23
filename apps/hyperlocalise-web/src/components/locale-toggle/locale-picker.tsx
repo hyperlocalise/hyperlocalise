@@ -67,8 +67,8 @@ export function LocalePicker({
         placeholder={intl.formatMessage(localeDialogMessages.searchPlaceholder)}
       />
 
-      <ScrollArea overscroll="contain" className="-mx-2 min-h-40">
-        <Box paddingX="1u" paddingBottom="0.5u">
+      <ScrollArea overscroll="contain" bleed="1u">
+        <Box paddingBottom="0.5u">
           {groups.length === 0 ? (
             <p className="py-10 text-center text-sm text-muted-foreground" role="status">
               <FormattedMessage {...localeDialogMessages.noResults} values={{ query }} />

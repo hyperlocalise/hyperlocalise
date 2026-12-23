@@ -25,8 +25,8 @@ import {
   type MarkdownMentionConfig,
   type ParsedMarkdownMention,
 } from "@/components/markdown-editor/markdown-editor";
-import { markdownEditorMessages } from "@/components/markdown-editor/markdown-editor.messages";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
@@ -34,11 +34,11 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import { RelativeTime } from "@/components/ui/relative-time";
 
+import { IssueAgentReplyStatus } from "./issue-agent-reply-status";
 import { IssueCommentComposer } from "./issue-comment-composer";
 import { issueCommentMessages as messages } from "./issue-comment.messages";
 import { useIssueDetailGuardedNavigate } from "./issue-detail-navigation-guard";
@@ -53,6 +53,7 @@ import { IssueRelationshipKindIcon } from "./issue-relationship-kind";
 import { IssueStatusIcon } from "./issue-status-icon";
 import { useIssueCommentMutations, type IssueComment } from "./use-issue-comments";
 import { useIssueFeedQuery } from "./use-issue-feed";
+import { useIssueMentionConfig } from "./use-issue-mention-config";
 import type { IssueRelationshipPresentedKind } from "./use-issue-relationships-query";
 
 type IssueFeedActivity = Extract<
@@ -79,20 +80,39 @@ function initials(name: string) {
     .join("");
 }
 
+/** A picture and what stands beside it, set in under the comment it answers. */
+function IssueCommentRow({
+  testId,
+  depth,
+  children,
+}: {
+  testId: string;
+  depth: number;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className="flex items-start gap-2"
+      data-testid={testId}
+      style={{ marginInlineStart: Math.min(depth, 4) * 12 }}
+    >
+      {children}
+    </div>
+  );
+}
+
 function IssueCommentBody({
   comment,
   mentionConfig,
   organizationSlug,
   projectId,
   issueId,
-  indent = 0,
 }: {
   comment: IssueComment;
   mentionConfig: MarkdownMentionConfig;
   organizationSlug: string;
   projectId: string;
   issueId: string;
-  indent?: number;
 }) {
   const intl = useIntl();
   const navigateGuarded = useIssueDetailGuardedNavigate();
@@ -141,19 +161,22 @@ function IssueCommentBody({
       );
       return;
     }
+    if (mention.kind === "agent") {
+      return;
+    }
     navigateGuarded(`/org/${encodeURIComponent(organizationSlug)}/settings/members`);
   };
 
   return (
-    <div
-      className="flex items-start gap-2"
-      data-testid="issue-comment"
-      style={{ marginInlineStart: indent * 12 }}
-    >
-      <Avatar size="sm" className="mt-0.5 size-6">
-        {comment.author?.avatarUrl ? <AvatarImage src={comment.author.avatarUrl} alt="" /> : null}
-        <AvatarFallback className="text-2xs">{initials(authorName)}</AvatarFallback>
-      </Avatar>
+    <IssueCommentRow testId="issue-comment" depth={comment.depth}>
+      {comment.author?.kind === "agent" ? (
+        <AgentAvatar />
+      ) : (
+        <Avatar size="sm">
+          {comment.author?.avatarUrl ? <AvatarImage src={comment.author.avatarUrl} alt="" /> : null}
+          <AvatarFallback>{initials(authorName)}</AvatarFallback>
+        </Avatar>
+      )}
       <Column alignY="start">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <Text tagName="span" size="small" weight="medium" tone="content">
@@ -255,8 +278,32 @@ function IssueCommentBody({
         pending={deleteComment.isPending}
         onConfirm={() => void confirmDelete()}
       />
-    </div>
+    </IssueCommentRow>
   );
+}
+
+/**
+ * The thread in reading order, with the state of each unfinished agent reply where the reply will
+ * be: after everything already said under the comment that asked.
+ */
+function threadRows(root: IssueComment, replies: readonly IssueComment[]) {
+  const comments = [root, ...replies];
+  const rows: { comment: IssueComment; part: "comment" | "agentReply" }[] = [];
+  comments.forEach((comment, index) => {
+    rows.push({ comment, part: "comment" });
+    const next = comments[index + 1];
+    // Innermost first, so a reply to a reply closes before the comment around it.
+    for (const asking of comments.slice(0, index + 1).toReversed()) {
+      const ends =
+        isWithin(comment, asking) && !(next && isWithin(next, asking)) && asking.agentReply;
+      if (ends && ends.status !== "done") rows.push({ comment: asking, part: "agentReply" });
+    }
+  });
+  return rows;
+}
+
+function isWithin(comment: IssueComment, ancestor: IssueComment) {
+  return comment.id === ancestor.id || comment.path.startsWith(`${ancestor.path}.`);
 }
 
 function IssueCommentThreadCard({
@@ -291,24 +338,31 @@ function IssueCommentThreadCard({
       shadow="resting"
     >
       <Box display="grid" spacing="1.25u" padding="1.5u">
-        <IssueCommentBody
-          comment={root}
-          mentionConfig={mentionConfig}
-          organizationSlug={organizationSlug}
-          projectId={projectId}
-          issueId={issueId}
-        />
-        {replies.map((reply) => (
-          <IssueCommentBody
-            key={reply.id}
-            comment={reply}
-            mentionConfig={mentionConfig}
-            organizationSlug={organizationSlug}
-            projectId={projectId}
-            issueId={issueId}
-            indent={Math.min(reply.depth, 4)}
-          />
-        ))}
+        {threadRows(root, replies).map(({ comment, part }) =>
+          part === "agentReply" ? (
+            <IssueCommentRow
+              key={`agent:${comment.id}`}
+              testId="issue-agent-reply-status"
+              depth={comment.depth + 1}
+            >
+              <IssueAgentReplyStatus
+                comment={comment}
+                organizationSlug={organizationSlug}
+                projectId={projectId}
+                issueId={issueId}
+              />
+            </IssueCommentRow>
+          ) : (
+            <IssueCommentBody
+              key={comment.id}
+              comment={comment}
+              mentionConfig={mentionConfig}
+              organizationSlug={organizationSlug}
+              projectId={projectId}
+              issueId={issueId}
+            />
+          ),
+        )}
       </Box>
       <Box border="top" paddingX="1.5u" paddingY="1u">
         <IssueCommentComposer
@@ -360,19 +414,17 @@ function IssueFeedActivityRow({
           connectBelow ? "bottom-0" : "bottom-1",
         )}
       />
-      {icon ? (
-        <span
-          aria-hidden
-          className="relative z-10 flex size-4 shrink-0 items-center justify-center rounded-full bg-background ring-2 ring-background"
-        >
-          {icon}
-        </span>
-      ) : (
-        <Avatar className="relative z-10 size-4 ring-2 ring-background after:hidden">
-          {actorAvatar ? <AvatarImage src={actorAvatar} alt="" /> : null}
-          <AvatarFallback className="text-2xs leading-none">{initials(actorName)}</AvatarFallback>
-        </Avatar>
-      )}
+      <span
+        aria-hidden
+        className="relative z-10 flex size-4 shrink-0 items-center justify-center rounded-full bg-background ring-2 ring-background"
+      >
+        {icon ?? (
+          <Avatar size="2xs">
+            {actorAvatar ? <AvatarImage src={actorAvatar} alt="" /> : null}
+            <AvatarFallback>{initials(actorName)}</AvatarFallback>
+          </Avatar>
+        )}
+      </span>
       <Text minWidth="0" flexSize="grow" lineClamp={1} size="xsmall" tone="subtle">
         {children}
         {" · "}
@@ -600,7 +652,6 @@ export function IssueCommentThread({
   issueId: string;
 }) {
   const intl = useIntl();
-  const { client: goSvcClient } = useGoSvcClient();
   const feedQuery = useIssueFeedQuery({ organizationSlug, projectId, issueId });
   const { createComment } = useIssueCommentMutations({
     organizationSlug,
@@ -608,45 +659,7 @@ export function IssueCommentThread({
     issueId,
   });
 
-  const mentionConfig: MarkdownMentionConfig = {
-    emptyLabel: intl.formatMessage(markdownEditorMessages.mentionEmpty),
-    agentLabel: intl.formatMessage(markdownEditorMessages.mentionAgent),
-    usersSectionLabel: intl.formatMessage(markdownEditorMessages.mentionUsersSection),
-    issuesSectionLabel: intl.formatMessage(markdownEditorMessages.mentionIssuesSection),
-    search: async (query) => {
-      const body = await goSvcClient.inbox
-        .mentions(organizationSlug, {
-          q: query,
-          projectId,
-          issueId,
-          limit: 5,
-        })
-        .catch(() => null);
-      if (!body) {
-        return { users: [], issues: [] };
-      }
-      return {
-        users: body.mentionSuggestions.users.map((user) => ({
-          kind: "user" as const,
-          id: `user:${user.userId}`,
-          userId: user.userId,
-          displayName: user.displayName,
-          email: user.email,
-          avatarUrl: user.avatarUrl,
-          isAgent: false,
-        })),
-        issues: body.mentionSuggestions.issues.map((issue) => ({
-          kind: "issue" as const,
-          id: `issue:${issue.issueId}`,
-          issueId: issue.issueId,
-          projectId: issue.projectId,
-          displayKey: issue.displayKey,
-          title: issue.title,
-          status: issue.status,
-        })),
-      };
-    },
-  };
+  const mentionConfig = useIssueMentionConfig({ organizationSlug, projectId, issueId });
 
   const feedItems = feedQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const hasMore = Boolean(feedQuery.hasNextPage);

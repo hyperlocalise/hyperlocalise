@@ -420,7 +420,7 @@ export function ContentEditorQueueToolbar({
                 />
               )}
               {isSearching && tagSearch.active ? (
-                <Spinner className="absolute top-1/2 end-2.5 size-3.5 -translate-y-1/2" />
+                <Spinner size="sm" placement="fieldEnd" />
               ) : (
                 <ContentEditorShortcutHint
                   shortcut="searchStrings"
@@ -652,7 +652,7 @@ function ContentEditorBulkBar({
             <FormattedMessage {...contentEditorBulkBarMessages.more} />
             <ButtonChevron />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-48">
+          <DropdownMenuContent align="start" width="2xs">
             {moreActions.length > 0 ? (
               <DropdownMenuGroup>
                 {moreActions.map((action) => (

@@ -100,6 +100,8 @@ export const usageOutbox = pgTable(
   (table) => [
     uniqueIndex("usage_outbox_operation_key_key").on(table.operationKey),
     index("idx_usage_outbox_status_created_at").on(table.status, table.createdAt),
+    // Reports read one workspace's Lara characters by date.
+    index("idx_usage_outbox_org_created_at").on(table.organizationId, table.createdAt),
     check(
       "usage_outbox_status_check",
       sql`${table.status} IN ('pending', 'sent', 'unknown', 'failed')`,

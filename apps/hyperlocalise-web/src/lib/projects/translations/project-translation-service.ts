@@ -42,6 +42,7 @@ import { translationOriginOnConflict } from "@/lib/projects/translations/transla
 import {
   changedSinceJobStarted,
   findTranslationSnapshot,
+  holdsJobText,
 } from "@/lib/projects/translations/project-translation-job-guard";
 import {
   listLockedSegments,
@@ -67,6 +68,8 @@ import {
   serverMustFixCheckTypes,
 } from "@/lib/qa/qa-must-fix-check";
 import { foldTranslationSourceText } from "@/lib/translation/normalizeTranslationMemorySourceText";
+import { isMachineTranslationProvider } from "@/lib/providers/shared/model-preferences";
+import { parseGenerationProvenance } from "@/lib/translation/generation-provenance";
 import { writeApprovedTranslationsToProjectMemoriesSafely } from "@/lib/memory/write-approved-project-translations";
 
 type ProjectKeysScopeInput = {
@@ -1556,6 +1559,24 @@ export class ProjectTranslationService extends ProjectServiceBase {
     return sourceFile?.id ?? null;
   }
 
+  /**
+   * The machine translation engine a file job ran on, for the strings' activity, or null when it
+   * ran on an LLM.
+   */
+  private async loadFileJobEngineModelId(input: { organizationId: string; jobId: string }) {
+    const [job] = await this.database
+      .select({ provenance: schema.jobs.generationProvenance })
+      .from(schema.jobs)
+      .where(
+        and(eq(schema.jobs.id, input.jobId), eq(schema.jobs.organizationId, input.organizationId)),
+      )
+      .limit(1);
+    const model = parseGenerationProvenance(job?.provenance)?.model;
+    return model && isMachineTranslationProvider(model.provider)
+      ? `${model.provider}/${model.model}`
+      : null;
+  }
+
   async persistFileJobTranslations(input: {
     organizationId: string;
     projectId: string;
@@ -1571,7 +1592,14 @@ export class ProjectTranslationService extends ProjectServiceBase {
     lockKeys?: readonly string[];
     /** Keys holding the translation memory's text, saved with the `memory` origin. */
     memoryKeys?: readonly string[];
-  }): Promise<{ matchedKeyCount: number } | null> {
+  }): Promise<{
+    matchedKeyCount: number;
+    /**
+     * Keys whose text the project did not take from the job: missing or hidden, or the project
+     * keeps someone else's text. A string an earlier attempt of the job saved is not one of them.
+     */
+    unsavedKeys: string[];
+  } | null> {
     const sourceFileId = await this.resolveFileJobSourceFileId(input);
     if (!sourceFileId) {
       return null;
@@ -1579,7 +1607,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
 
     const targetKeys = Object.keys(input.targetEntries);
     if (targetKeys.length === 0) {
-      return { matchedKeyCount: 0 };
+      return { matchedKeyCount: 0, unsavedKeys: [] };
     }
 
     const keys: Array<{
@@ -1608,6 +1636,16 @@ export class ProjectTranslationService extends ProjectServiceBase {
     // A segment someone locked in the content editor keeps its text, as key jobs leave it. Each
     // batch reads the locks inside its transaction, after locking its keys.
     const lockedKeyIds = new Set<string>();
+    const savedKeyIds = new Set<string>();
+    const result = () => {
+      const savedKeys = new Set(
+        keys.filter((key) => savedKeyIds.has(key.id)).map((key) => key.key),
+      );
+      return {
+        matchedKeyCount: keys.length,
+        unsavedKeys: targetKeys.filter((key) => !savedKeys.has(key)),
+      };
+    };
     const approvedKeys = new Set(input.approvedKeys ?? []);
     const memoryKeys = new Set(input.memoryKeys ?? []);
     const reviewedAt = new Date();
@@ -1639,8 +1677,15 @@ export class ProjectTranslationService extends ProjectServiceBase {
     });
 
     if (translationValues.length === 0) {
-      return { matchedKeyCount: keys.length };
+      return result();
     }
+
+    const engineModelId = await this.loadFileJobEngineModelId(input);
+    const memoryKeyIds = new Set(
+      translationValues.flatMap((translation) =>
+        translation.origin === "memory" ? [translation.translationKeyId] : [],
+      ),
+    );
 
     for (const translationBatch of chunkItems(
       translationValues,
@@ -1664,15 +1709,21 @@ export class ProjectTranslationService extends ProjectServiceBase {
           });
           const startedAt = await loadJobStartedAt(tx, input);
           const written = translationBatch.filter((translation) => {
+            const existing = findTranslationSnapshot(
+              before,
+              translation.translationKeyId,
+              input.targetLocale,
+            );
+            // Saved by an earlier attempt, and perhaps locked or reviewed since.
+            if (holdsJobText(existing, { jobId: input.jobId, text: translation.text })) {
+              savedKeyIds.add(translation.translationKeyId);
+            }
             if (locked.has(lockedSegmentId(translation.translationKeyId, input.targetLocale))) {
               lockedKeyIds.add(translation.translationKeyId);
               return false;
             }
             // A translation someone changed after the job started keeps their text.
-            return !changedSinceJobStarted(
-              findTranslationSnapshot(before, translation.translationKeyId, input.targetLocale),
-              { jobId: input.jobId, startedAt },
-            );
+            return !changedSinceJobStarted(existing, { jobId: input.jobId, startedAt });
           });
           if (written.length === 0) {
             return { changes: [], written };
@@ -1698,6 +1749,16 @@ export class ProjectTranslationService extends ProjectServiceBase {
             })
             .returning(projectTranslationRevisionColumns);
           await recordProjectTranslationRevisions(tx, { before, saved });
+          const texts = new Map(
+            written.map(({ translationKeyId, text }) => [translationKeyId, text]),
+          );
+          for (const row of saved) {
+            // A translation approved before the job keeps its own text and job.
+            const text = texts.get(row.translationKeyId);
+            if (text !== undefined && holdsJobText(row, { jobId: input.jobId, text })) {
+              savedKeyIds.add(row.translationKeyId);
+            }
+          }
           return { changes: agentTranslationChanges(before, saved), written };
         },
       );
@@ -1711,16 +1772,26 @@ export class ProjectTranslationService extends ProjectServiceBase {
           (change) => approvedKeyIds.has(change.segmentId) === (nextStatus === "approved"),
         );
         if (segments.length > 0) {
-          await enqueueFileJobAgentTranslationActivities({
-            jobId: input.jobId,
-            modelId: null,
-            nextStatus,
-            organizationId: input.organizationId,
-            projectId: input.projectId,
-            sourcePath: input.sourcePath,
-            targetLocale: input.targetLocale,
-            segments,
-          });
+          // Text from the translation memory was not generated, so no engine is named for it.
+          for (const [modelId, fromMemory] of [
+            [engineModelId, false],
+            [null, true],
+          ] as const) {
+            const ofSource = segments.filter(
+              (segment) => memoryKeyIds.has(segment.segmentId) === fromMemory,
+            );
+            if (ofSource.length === 0) continue;
+            await enqueueFileJobAgentTranslationActivities({
+              jobId: input.jobId,
+              modelId,
+              nextStatus,
+              organizationId: input.organizationId,
+              projectId: input.projectId,
+              sourcePath: input.sourcePath,
+              targetLocale: input.targetLocale,
+              segments: ofSource,
+            });
+          }
         }
       }
     }
@@ -1736,7 +1807,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       targetLocale: input.targetLocale,
       translationKeyIds: lockKeyIds,
     });
-    return { matchedKeyCount: keys.length };
+    return result();
   }
 
   /**

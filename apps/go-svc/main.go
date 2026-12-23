@@ -152,6 +152,9 @@ func main() {
 	h.conversations = &conversationAPI{}
 	h.automations = &automationAPI{activityLog: activityLogPublisher}
 	h.overview = &overviewAPI{}
+	h.issueSheets.checkAIAllowed = func(ctx context.Context, organizationID string) error {
+		return h.projects.ensureJobAIAllowed(ctx, organizationID, "")
+	}
 	publicAuth := newPublicAPIAuthFromEnv(nil, nil)
 	h.publicJobs = &publicJobsAPI{auth: publicAuth}
 	h.publicJobWrites = &publicJobWritesAPI{auth: publicAuth, projects: h.projects}
@@ -199,6 +202,7 @@ func main() {
 	h.workspaceIntegrations = &workspaceIntegrationsAPI{}
 	if workosClient != nil {
 		h.workspace.flags = workosWorkspaceFlags{client: workosClient}
+		h.issueSheets.flags = h.workspace.flags
 		h.workspace.pipes = workosPipeTokens{client: workosClient}
 		h.pipes.accounts = livePipesAccounts{client: workosClient}
 	}

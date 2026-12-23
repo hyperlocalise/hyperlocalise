@@ -17,6 +17,12 @@ For bulk actions and anything that can take longer than a second, follow its
 [Progress and waiting](../../DESIGN.md#progress-and-waiting) rules: `OperationProgress`, `useBulkRun` and
 `toastBulkResult`, never a bare spinner or an invented percentage.
 
+Every component in `src/components/ui` has a story that covers its variants, sizes, disabled and
+invalid states. After changing one, run its story in Chromium in light, dark and right-to-left, with
+accessibility checks: `vp test run --config vite.ui-stories.config.ts src/components/ui/<name>`.
+`vp run test:ui-stories` runs them all. It doesn't run in CI, so run it before you open a pull request.
+Install the browser once with `vp run e2e:install`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+
 # Client state
 
 Follow [`MOBX.md`](./MOBX.md) when adding or changing MobX stores, controllers, or
@@ -128,7 +134,7 @@ See [`docs/adr/2026-08-04-workos-emulator-e2e-auth-design.md`](../../docs/adr/20
 From the repository root:
 
 ```bash
-docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock mock-gateway pgbouncer go-svc public-api workers
+docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api workers
 docker compose -f docker-compose.e2e.yml build web
 docker compose -f docker-compose.e2e.yml up --detach --wait
 ```

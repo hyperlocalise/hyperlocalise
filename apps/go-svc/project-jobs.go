@@ -194,7 +194,8 @@ const jobRecordColumnsSQL = `j.id, j.organization_id::text, j.project_id, j.crea
             case when t.type = 'keys' then (select count(*)::int from translation_job_keys jk
                 join project_translation_keys jkk on jkk.id = jk.translation_key_id and not jkk.is_hidden
                 where jk.job_id = j.id) end, j.after_job_id, ` + taskaudience.VendorTeamSQL + `::text,
-            j.assignment_mode::text, j.auto_strategy::text, j.claim_within_hours, ` + taskAudienceJSONSQL
+            j.assignment_mode::text, j.auto_strategy::text, j.claim_within_hours, ` + taskAudienceJSONSQL + `,
+            j.generation_provenance->'model'`
 
 const jobRecordFromSQL = `from jobs j
         left join translation_job_details t on t.job_id = j.id
@@ -268,6 +269,9 @@ type jobRecord struct {
 	LaterOpenJobCount *int `json:"laterOpenJobCount,omitempty"`
 	// Set on a job's own page: the file the job is on, as the editor names it.
 	TaskFile *jobTaskFile `json:"taskFile,omitempty"`
+	// What generated the job's translations: provider, model and credentialSource (byok or gateway).
+	// Null until the job has run. A job that pinned its model also names it in its input metadata.
+	GenerationModel json.RawMessage `json:"generationModel"`
 	jobSourceFileDisplay
 }
 
@@ -472,7 +476,7 @@ func scanJobRecord(row pgx.Row) (jobWithProjectRecord, error) {
 		&job.AssetType, &job.AssetOperation, &job.AssetConfig, &job.ExternalProviderKind, &job.ExternalJobID, &job.ExternalTaskID,
 		&job.ExternalStatus, &job.ExternalTitle, &dueDate, &job.ExternalTargetLocales, &job.ExternalAssignedUsers, &job.ExternalURL,
 		&job.ExternalSyncState, &job.ExternalProviderPayload, &job.LinkedJobID, &createdAt, &updatedAt, &completedAt, &dueAt, &job.ProjectName, &job.KeyCount,
-		&job.AfterJobID, &job.OwnerTeamID, &job.AssignmentMode, &job.AutoStrategy, &job.ClaimWithinHours, &job.Audience,
+		&job.AfterJobID, &job.OwnerTeamID, &job.AssignmentMode, &job.AutoStrategy, &job.ClaimWithinHours, &job.Audience, &job.GenerationModel,
 	)
 	if err != nil {
 		return jobWithProjectRecord{}, err

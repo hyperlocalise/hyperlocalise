@@ -21,6 +21,7 @@ import {
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -52,11 +53,9 @@ const EDGE_SLOTS = [
 export const ContentEditorLayoutPanelMenu = observer(function ContentEditorLayoutPanelMenu({
   view,
   tabsetId,
-  triggerClassName,
 }: {
   view: ContentEditorViewDefinition;
   tabsetId: string;
-  triggerClassName?: string;
 }) {
   const intl = useIntl();
   const layout = useContentEditorWorkspace().layout;
@@ -71,17 +70,27 @@ export const ContentEditorLayoutPanelMenu = observer(function ContentEditorLayou
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger aria-label={label} title={label} className={triggerClassName}>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="quiet"
+            size="icon-compact"
+            aria-label={label}
+            title={label}
+          />
+        }
+      >
         <DotsThreeIcon className="size-4" aria-hidden />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-52">
+      <DropdownMenuContent align="end" width="xs">
         {isTool ? (
           <DropdownMenuSub>
             <DropdownMenuSubTrigger disabled={!inMainWindow}>
               <ArrowsOutCardinalIcon aria-hidden />
               <FormattedMessage {...messages.moveTo} />
             </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent className="w-44">
+            <DropdownMenuSubContent width="2xs">
               {EDGE_SLOTS.map((edge) => (
                 <DropdownMenuItem
                   key={edge}

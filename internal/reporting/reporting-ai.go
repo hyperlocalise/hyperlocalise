@@ -9,8 +9,8 @@ import (
 	"strings"
 )
 
-// AI usage for the Reports page, from billing's records (usage_events): calls, tokens, images
-// and videos, and billing's charge for calls through our AI gateway, grouped by one detail and
+// AI usage for the Reports page, from billing's records (reportingAttributedUsageSQL): calls,
+// tokens, images and videos, the source characters Lara translated (it has no tokens), and billing's charge for calls through our AI gateway, grouped by one detail and
 // optionally a second, with the period before for the headline numbers and a chart over time.
 // The charge is billing's actual charge, never an estimate; calls on the workspace's own
 // provider key use no plan credit and are counted apart.
@@ -29,7 +29,7 @@ var (
 	reportingAiChannels   = []string{"app", "api", "iris", "slack", "email", "web_chat", "github", "gitlab", "contentful", "connected_tms", "automation"}
 	reportingAiKeyTypes   = []string{"our_ai", "own_key", "not_recorded"}
 	reportingAiDimensions = []string{"area", "feature", "model", "provider", "channel", "key", "project", "task", "automation", "member", "thread"}
-	reportingAiMeasures   = []string{"tokens", "calls", "charge"}
+	reportingAiMeasures   = []string{"tokens", "characters", "calls", "charge"}
 	// Sources of billing rows that each stand for one image or one video made.
 	reportingAiImageSources = []string{"project_image_variant", "project_image_url_translation", "slack_image_localization", "email_image_localization", "contentful_image_localization", "iris_image_generation"}
 	reportingAiVideoSources = []string{"project_video_variant", "project_video_url_translation", "iris_video_generation"}
@@ -56,6 +56,7 @@ var reportingAiOriginRules = []reportingSourceRule{
 	{exact: "contentful_agent", result: "translation"},
 	{exact: "contentful_field_translation", result: "translation"},
 	{exact: "content_editor_ai_suggestion", result: "translation"},
+	{exact: reportingLaraSource, result: "translation"},
 	{exact: "content_editor_document_regenerate", result: "translation"},
 	{exact: "chat_agent_turn", result: "assistants_and_chat"},
 	{exact: "chat_translate_string", result: "assistants_and_chat"},
@@ -197,14 +198,15 @@ func reportingAiUsageRowsSQL(args *reportingArgs, q reportingAiQuery, from strin
                 u.source, u.source in (%s) as media, u.credential_source, u.amount_usd, u.created_at,
                 %s as input_tokens,
                 %s as output_tokens,
-                greatest(u.quantity - %s - %s, 0) as extra_tokens
+                greatest(u.quantity - %s - %s, 0) as extra_tokens,
+                u.characters
             from (%s) u
             where %s
         ),
         filtered as (select * from calls %s)`,
 		reportingAiAreaSQL("u.source", "u.agent_run_kind"), reportingAiChannelSQL("u.source", "u.via_api_key"), media,
 		reportingAiTokens("input_tokens"), reportingAiTokens("output_tokens"), reportingAiTokens("input_tokens"), reportingAiTokens("output_tokens"),
-		reportingAttributedUsageSQL(org, fmt.Sprintf("u.created_at >= %s and u.created_at < %s and u.status <> 'rejected' and u.feature_id = 'ai_tokens'",
+		reportingAttributedUsageSQL(org, fmt.Sprintf("u.created_at >= %s and u.created_at < %s",
 			reportingDayStart(args.add(from)), reportingDayEnd(args.add(q.period.To)))),
 		projects, where)
 }
@@ -220,6 +222,7 @@ func reportingAiMeasuresSQL() string {
         coalesce(sum(input_tokens), 0)::float8 as input_tokens,
         coalesce(sum(output_tokens), 0)::float8 as output_tokens,
         coalesce(sum(extra_tokens), 0)::float8 as cache_and_reasoning_tokens,
+        coalesce(sum(characters), 0)::float8 as characters,
         count(*) filter (where media and source in (%s))::integer as images,
         count(*) filter (where media and source not in (%s))::integer as videos,
         round(coalesce(sum(amount_usd) filter (where credential_source = 'gateway'), 0), 8)::text as charge_usd,
@@ -228,9 +231,10 @@ func reportingAiMeasuresSQL() string {
         count(*) filter (where credential_source = 'byok')::integer as own_key_calls`, images, images)
 }
 
-// Largest first: by tokens, then images and videos, then calls.
+// Largest first: by tokens, then images and videos, then characters, then calls.
 const reportingAiSortColumnsSQL = `
     coalesce(sum(input_tokens + output_tokens + extra_tokens), 0) as sort_tokens,
+    coalesce(sum(characters), 0) as sort_characters,
     count(*) filter (where media) as sort_media,
     count(*) filter (where not media) as sort_calls,
     coalesce(sum(amount_usd) filter (where credential_source = 'gateway'), 0) as sort_charge`
@@ -239,9 +243,10 @@ const reportingAiSortColumnsSQL = `
 // one order.
 func reportingAiLargestFirst(rankBy string) string {
 	order := map[string][]string{
-		"tokens": {"sort_tokens", "sort_media", "sort_calls", "sort_charge"},
-		"calls":  {"sort_calls", "sort_tokens", "sort_media", "sort_charge"},
-		"charge": {"sort_charge", "sort_tokens", "sort_media", "sort_calls"},
+		"tokens":     {"sort_tokens", "sort_media", "sort_characters", "sort_calls", "sort_charge"},
+		"characters": {"sort_characters", "sort_tokens", "sort_media", "sort_calls", "sort_charge"},
+		"calls":      {"sort_calls", "sort_tokens", "sort_media", "sort_characters", "sort_charge"},
+		"charge":     {"sort_charge", "sort_tokens", "sort_media", "sort_characters", "sort_calls"},
 	}[rankBy]
 	return strings.Join(order, " desc, ") + " desc"
 }
@@ -278,8 +283,10 @@ type reportingAiTotals struct {
 	// Tokens billing counts beyond input and output: cached input read or written, and
 	// reasoning. Billing keeps only their sum (the row's quantity less input and output).
 	CacheAndReasoningTokens float64 `json:"cacheAndReasoningTokens"`
-	Images                  int     `json:"images"`
-	Videos                  int     `json:"videos"`
+	// Source characters translated by Lara, once per target language, as billing counts them.
+	Characters float64 `json:"characters"`
+	Images     int     `json:"images"`
+	Videos     int     `json:"videos"`
 	// Billing's charge for calls through our AI gateway, as fixed-point USD.
 	ChargeUSD string `json:"chargeUsd"`
 	// Calls, images and videos whose charge billing has no record of: not received, failed, or
@@ -294,7 +301,7 @@ func reportingNoAiTotals() reportingAiTotals {
 }
 
 func (t *reportingAiTotals) scanTargets() []any {
-	return []any{&t.Calls, &t.InputTokens, &t.OutputTokens, &t.CacheAndReasoningTokens, &t.Images, &t.Videos, &t.ChargeUSD, &t.UnrecordedCharges, &t.OwnKeyCalls}
+	return []any{&t.Calls, &t.InputTokens, &t.OutputTokens, &t.CacheAndReasoningTokens, &t.Characters, &t.Images, &t.Videos, &t.ChargeUSD, &t.UnrecordedCharges, &t.OwnKeyCalls}
 }
 
 type reportingAiGroup struct {
@@ -319,10 +326,11 @@ type reportingAiSeriesGroup struct {
 }
 
 type reportingAiPoint struct {
-	Start     string    `json:"start"`
-	Calls     []float64 `json:"calls"`
-	Tokens    []float64 `json:"tokens"`
-	ChargeUSD []float64 `json:"chargeUsd"`
+	Start      string    `json:"start"`
+	Calls      []float64 `json:"calls"`
+	Tokens     []float64 `json:"tokens"`
+	Characters []float64 `json:"characters"`
+	ChargeUSD  []float64 `json:"chargeUsd"`
 }
 
 type reportingAiSeries struct {
@@ -387,6 +395,7 @@ func reportingAiRemainder(group reportingAiTotals, shown []reportingAiGroup, cha
 		rest.InputTokens -= row.InputTokens
 		rest.OutputTokens -= row.OutputTokens
 		rest.CacheAndReasoningTokens -= row.CacheAndReasoningTokens
+		rest.Characters -= row.Characters
 		rest.Images -= row.Images
 		rest.Videos -= row.Videos
 		rest.UnrecordedCharges -= row.UnrecordedCharges
@@ -440,7 +449,7 @@ func queryReportingAiTable(ctx context.Context, db DB, q reportingAiQuery) (rows
         counted as (select count(*)::integer as total from grouped where not child)
         select c.total, p.g1, p.g2, p.child, p.children::integer,
             %s as label1, %s as label2,
-            p.calls, p.input_tokens, p.output_tokens, p.cache_and_reasoning_tokens, p.images, p.videos, p.charge_usd,
+            p.calls, p.input_tokens, p.output_tokens, p.cache_and_reasoning_tokens, p.characters, p.images, p.videos, p.charge_usd,
             p.unrecorded_charges, p.own_key_calls, p.rest_charge_usd
         from counted c left join placed p on %s
         order by p.place, p.child, p.child_place`,
@@ -463,10 +472,10 @@ func queryReportingAiTable(ctx context.Context, db DB, q reportingAiQuery) (rows
 		var restChargeUSD *string
 		var totals reportingAiTotals
 		var calls, images, videos, unrecorded, ownKey *int
-		var inputTokens, outputTokens, extraTokens *float64
+		var inputTokens, outputTokens, extraTokens, characters *float64
 		var chargeUSD *string
 		if err := result.Scan(&totalGroups, &key1, &key2, &child, &children, &label1, &label2,
-			&calls, &inputTokens, &outputTokens, &extraTokens, &images, &videos, &chargeUSD, &unrecorded, &ownKey, &restChargeUSD); err != nil {
+			&calls, &inputTokens, &outputTokens, &extraTokens, &characters, &images, &videos, &chargeUSD, &unrecorded, &ownKey, &restChargeUSD); err != nil {
 			return nil, 0, fmt.Errorf("scan AI table: %w", err)
 		}
 		// The one row of a page past the end carries only the total.
@@ -474,7 +483,7 @@ func queryReportingAiTable(ctx context.Context, db DB, q reportingAiQuery) (rows
 			continue
 		}
 		totals = reportingAiTotals{
-			Calls: *calls, InputTokens: *inputTokens, OutputTokens: *outputTokens, CacheAndReasoningTokens: *extraTokens,
+			Calls: *calls, InputTokens: *inputTokens, OutputTokens: *outputTokens, CacheAndReasoningTokens: *extraTokens, Characters: *characters,
 			Images: *images, Videos: *videos, ChargeUSD: *chargeUSD, UnrecordedCharges: *unrecorded, OwnKeyCalls: *ownKey,
 		}
 		if !*child {
@@ -513,7 +522,7 @@ func reportingAiChartStarts(period reportingPeriod) []string {
 	return starts
 }
 
-// queryReportingAiSeries reads calls, tokens and charge per day or week, for the largest groups
+// queryReportingAiSeries reads calls, tokens, characters and charge per day or week, for the largest groups
 // by the first detail.
 func queryReportingAiSeries(ctx context.Context, db DB, q reportingAiQuery) (reportingAiSeries, error) {
 	series := reportingAiSeries{Groups: []reportingAiSeriesGroup{}, Points: []reportingAiPoint{}}
@@ -526,13 +535,14 @@ func queryReportingAiSeries(ctx context.Context, db DB, q reportingAiQuery) (rep
 		bucket = reportingWeekSQL(day, q.period.WeekStart)
 	}
 	type seriesRow struct {
-		start     string
-		slot      int
-		key       *string
-		label     *string
-		calls     int
-		tokens    float64
-		chargeUSD float64
+		start      string
+		slot       int
+		key        *string
+		label      *string
+		calls      int
+		tokens     float64
+		characters float64
+		chargeUSD  float64
 	}
 	result, err := db.Query(ctx, fmt.Sprintf(`
         with %s,
@@ -544,6 +554,7 @@ func queryReportingAiSeries(ctx context.Context, db DB, q reportingAiQuery) (rep
         select %s::text as start, coalesce(t.slot, 0) as slot, t.g1 as key, %s as label,
             count(*) filter (where not f.media)::integer as calls,
             coalesce(sum(f.input_tokens + f.output_tokens + f.extra_tokens), 0)::float8 as tokens,
+            coalesce(sum(f.characters), 0)::float8 as characters,
             coalesce(sum(f.amount_usd) filter (where f.credential_source = 'gateway'), 0)::float8 as charge_usd
         from filtered f left join top t on t.g1 is not distinct from f.%s
         group by 1, 2, 3`,
@@ -556,7 +567,7 @@ func queryReportingAiSeries(ctx context.Context, db DB, q reportingAiQuery) (rep
 	var found []seriesRow
 	for result.Next() {
 		var row seriesRow
-		if err := result.Scan(&row.start, &row.slot, &row.key, &row.label, &row.calls, &row.tokens, &row.chargeUSD); err != nil {
+		if err := result.Scan(&row.start, &row.slot, &row.key, &row.label, &row.calls, &row.tokens, &row.characters, &row.chargeUSD); err != nil {
 			return series, fmt.Errorf("scan AI series: %w", err)
 		}
 		found = append(found, row)
@@ -590,7 +601,7 @@ func queryReportingAiSeries(ctx context.Context, db DB, q reportingAiQuery) (rep
 	index := map[string]int{}
 	for _, start := range reportingAiChartStarts(q.period) {
 		index[start] = len(series.Points)
-		series.Points = append(series.Points, reportingAiPoint{Start: start, Calls: make([]float64, len(slots)), Tokens: make([]float64, len(slots)), ChargeUSD: make([]float64, len(slots))})
+		series.Points = append(series.Points, reportingAiPoint{Start: start, Calls: make([]float64, len(slots)), Tokens: make([]float64, len(slots)), Characters: make([]float64, len(slots)), ChargeUSD: make([]float64, len(slots))})
 	}
 	for _, row := range found {
 		at, ok := index[row.start]
@@ -600,6 +611,7 @@ func queryReportingAiSeries(ctx context.Context, db DB, q reportingAiQuery) (rep
 		point := &series.Points[at]
 		point.Calls[position[row.slot]] = float64(row.calls)
 		point.Tokens[position[row.slot]] = row.tokens
+		point.Characters[position[row.slot]] = row.characters
 		point.ChargeUSD[position[row.slot]] = row.chargeUSD
 	}
 	return series, nil
@@ -697,7 +709,7 @@ func parseReportingAiQuery(r *http.Request) (reportingAiRouteQuery, error) {
 	return query, q.err()
 }
 
-// aiUsage is the AI usage tab: calls, tokens, images, videos and billing's charge, grouped by
+// aiUsage is the AI usage tab: calls, tokens, characters, images, videos and billing's charge, grouped by
 // one detail and optionally a second. AI used outside any project counts for the roles that see
 // billing.
 func (api *API) AIUsage(r *http.Request, actor Actor) (any, int, error) {
@@ -738,7 +750,7 @@ var reportingAiDimensionColumns = map[string][]string{
 // reportingAiUsageCSV writes a line per group, or per group of the second detail when there is one.
 func reportingAiUsageCSV(usage reportingAiUsage) reportingCSV {
 	return reportingCSV{filename: "ai-usage.csv", write: func(w *reportingCSVWriter) error {
-		measures := []string{"calls", "inputTokens", "outputTokens", "cacheAndReasoningTokens", "images", "videos", "chargeUsd", "unrecordedCharges", "ownKeyCalls"}
+		measures := []string{"calls", "inputTokens", "outputTokens", "cacheAndReasoningTokens", "images", "videos", "chargeUsd", "unrecordedCharges", "ownKeyCalls", "characters"}
 		header := append([]string{}, reportingAiDimensionColumns[usage.GroupBy]...)
 		if usage.ThenBy != nil {
 			header = append(header, reportingAiDimensionColumns[*usage.ThenBy]...)
@@ -756,6 +768,7 @@ func reportingAiUsageCSV(usage reportingAiUsage) reportingCSV {
 			return []string{
 				strconv.Itoa(t.Calls), reportingNumber(t.InputTokens), reportingNumber(t.OutputTokens), reportingNumber(t.CacheAndReasoningTokens),
 				strconv.Itoa(t.Images), strconv.Itoa(t.Videos), t.ChargeUSD, strconv.Itoa(t.UnrecordedCharges), strconv.Itoa(t.OwnKeyCalls),
+				reportingNumber(t.Characters),
 			}
 		}
 		for _, row := range usage.Rows {

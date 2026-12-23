@@ -36,11 +36,14 @@ import {
   updateProviderCredentialBodySchema,
 } from "./provider-credential.schema";
 import {
+  availableMachineTranslationEngines,
   forbiddenResponse,
   invalidProviderCredentialPayloadResponse,
   invalidProviderModelResponse,
   isProviderCredentialMutationAllowed,
   isProviderCredentialReadAllowed,
+  isUnavailableEngine,
+  machineTranslationUnavailableResponse,
   providerCredentialNotFoundResponse,
   providerValidationFailedResponse,
 } from "./provider-credential.shared";
@@ -88,6 +91,8 @@ export function createProviderCredentialRoutes() {
           models: {
             canManage,
             preferences,
+            // Empty when the workspace cannot choose one, so no picker lists it.
+            machineTranslationEngines: await availableMachineTranslationEngines(c.var.auth),
             connections: connections.map(({ provider, maskedApiKeySuffix, lastValidatedAt }) => ({
               provider,
               ...(canManage ? { maskedApiKeySuffix, lastValidatedAt } : {}),
@@ -107,11 +112,12 @@ export function createProviderCredentialRoutes() {
       async (c) => {
         if (!isProviderCredentialMutationAllowed(c.var.auth.membership.role))
           return forbiddenResponse(c);
-        const { capability, choice } = c.req.valid("json");
+        const update = c.req.valid("json");
+        if (await isUnavailableEngine(update.choice, c.var.auth))
+          return machineTranslationUnavailableResponse(c);
         const preferences = await setModelPreference(
           c.var.auth.organization.localOrganizationId,
-          capability,
-          choice,
+          update,
         );
         if (!preferences) return providerCredentialNotFoundResponse(c);
         return c.json({ preferences }, 200);

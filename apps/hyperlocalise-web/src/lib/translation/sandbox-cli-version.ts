@@ -33,6 +33,13 @@ export const hyperlocaliseCliHtmlSentenceReleaseVersion = "1.16.0";
  */
 export const hyperlocaliseCliHtmlHeadMetaReleaseVersion = "1.17.0";
 
+/**
+ * First CLI release that can run file jobs on the managed Lara account: it can ask Lara not to
+ * keep the text (`no_trace`), sends the language codes Lara lists and runs Lara Think
+ * (`reasoning_effort`). Earlier releases refuse the config.
+ */
+export const hyperlocaliseCliLaraReleaseVersion = "1.21.0";
+
 function parseReleaseVersion(version: string): number[] {
   return version
     .trim()
@@ -84,4 +91,9 @@ export function sandboxCliReadsHtmlHeadMeta(
   version: string = sandboxHyperlocaliseReleaseVersion,
 ): boolean {
   return isReleaseVersionAtLeast(version, hyperlocaliseCliHtmlHeadMetaReleaseVersion);
+}
+
+/** Whether the sandbox CLI can translate with managed Lara. */
+export function sandboxCliRunsLara(version: string = sandboxHyperlocaliseReleaseVersion): boolean {
+  return isReleaseVersionAtLeast(version, hyperlocaliseCliLaraReleaseVersion);
 }

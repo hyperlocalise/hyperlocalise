@@ -116,24 +116,50 @@ export async function readRuns(projectId: string) {
     .orderBy(desc(schema.translationQaRuns.createdAt));
 }
 
-/** Waits until the project has one more scan than `before`, and it succeeded. Returns that scan. */
-export async function waitForNextRun(projectId: string, before: number) {
-  await vi.waitFor(async () => {
+/**
+ * Which checker a scan must have used. `cli` is production's: `hl validate` in the sandbox, a page
+ * at a time. When that fails, a scan still succeeds through go-svc, one string at a time, so
+ * nothing but this check would show it.
+ */
+type ScanChecker = "cli" | "fallback";
+
+type ScannedProject = Pick<NativeProjectFixture, "projectId" | "organizationSlug">;
+
+/**
+ * Waits until the project has one more scan than `before`, and it succeeded. Returns that scan.
+ * Fails at once, with the scan's error, when the scan fails, and when it did not use `checker`.
+ */
+export async function waitForNextRun(
+  projectId: string,
+  before: number,
+  checker: ScanChecker = "cli",
+) {
+  const run = await vi.waitFor(async () => {
     const runs = await readRuns(projectId);
     expect(runs).toHaveLength(before + 1);
-    expect(runs[0]!.status).toBe("succeeded");
+    expect(["succeeded", "failed"]).toContain(runs[0]!.status);
+    return runs[0]!;
   }, BACKGROUND_WORK);
-  return (await readRuns(projectId))[0]!;
+  if (run.status === "failed") {
+    throw new Error(`Scan ${run.id} failed with ${run.errorCode}: ${run.errorMessage}`);
+  }
+  const usedFallback = run.summary.fallbackSegmentCount !== undefined;
+  expect(
+    usedFallback ? "fallback" : "cli",
+    `Scan ${run.id} checked ${run.summary.fallbackSegmentCount ?? 0} strings one at a time in go-svc. ` +
+      'Look for "sandbox validate failed" in the web container\'s log.',
+  ).toBe(checker);
+  return run;
 }
 
 /** Runs a scan from the project's QA page, waits for it, and shows its results. */
-export async function runScan(page: Page, project: NativeProjectFixture) {
+export async function runScan(page: Page, project: ScannedProject, checker?: ScanChecker) {
   const { length: before } = await readRuns(project.projectId);
   await openProjectQa(page, project);
   await page
     .getByRole("button", { name: uiText(qaProjectMessages.run), exact: true })
     .click({ timeout: UI_TIMEOUT_MS });
-  const run = await waitForNextRun(project.projectId, before);
+  const run = await waitForNextRun(project.projectId, before, checker);
   await openProjectQa(page, project);
   return run;
 }
@@ -308,7 +334,7 @@ export async function seedScannedFindings(project: NativeProjectFixture, keys: r
 // The QA page
 // ---------------------------------------------------------------------------------------------
 
-export function openProjectQa(page: Page, project: NativeProjectFixture) {
+export function openProjectQa(page: Page, project: ScannedProject) {
   return openPage(
     page,
     organizationPath(project.organizationSlug, `/projects/${project.projectId}/qa`),
@@ -320,7 +346,7 @@ export function openProjectQa(page: Page, project: NativeProjectFixture) {
 export async function changeQaSettings(
   page: Page,
   project: NativeProjectFixture,
-  tab: "tabScore" | "tabSchedule",
+  tab: "tabChecks" | "tabScore" | "tabSchedule",
   change: (dialog: Awaited<ReturnType<typeof openDialog>>) => Promise<void>,
 ) {
   await openProjectQa(page, project);

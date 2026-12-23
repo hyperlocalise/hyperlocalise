@@ -59,7 +59,7 @@ const SETTINGS_PAGES: WorkspacePage[] = [
   {
     path: "/settings/webhooks",
     testId: "page-webhooks",
-    action: webhooksPageContentMessages.addButton,
+    action: webhooksPageContentMessages.emptyAddEndpoint,
   },
   { path: "/settings/activity-logs", testId: "page-activity-logs" },
   {

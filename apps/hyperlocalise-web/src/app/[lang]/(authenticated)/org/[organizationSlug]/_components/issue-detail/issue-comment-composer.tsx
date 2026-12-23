@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { useAuth } from "@workos-inc/authkit-nextjs/components";
 import { PaperPlaneTiltIcon } from "@phosphor-icons/react";
@@ -20,13 +20,10 @@ import { PaperPlaneTiltIcon } from "@phosphor-icons/react";
 import {
   extractMentionIdsFromMarkdown,
   MarkdownEditor,
-  type MarkdownMentionConfig,
   type ParsedMarkdownMention,
 } from "@/components/markdown-editor/markdown-editor";
-import { markdownEditorMessages } from "@/components/markdown-editor/markdown-editor.messages";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 
@@ -34,6 +31,7 @@ import { issueCommentMessages as messages } from "./issue-comment.messages";
 import { useIssueDetailGuardedNavigate } from "./issue-detail-navigation-guard";
 import { useIssueDetailLinkScope } from "./issue-detail-link-scope";
 import { buildIssueDetailHref } from "./issue-detail-utils";
+import { useIssueMentionConfig } from "./use-issue-mention-config";
 
 type IssueCommentComposerProps = {
   organizationSlug: string;
@@ -74,7 +72,6 @@ export function IssueCommentComposer({
   onSubmit,
 }: IssueCommentComposerProps) {
   const intl = useIntl();
-  const { client: goSvcClient } = useGoSvcClient();
   const { user } = useAuth();
   const navigateGuarded = useIssueDetailGuardedNavigate();
   const detailScope = useIssueDetailLinkScope();
@@ -100,53 +97,15 @@ export function IssueCommentComposer({
         );
         return;
       }
+      if (mention.kind === "agent") {
+        return;
+      }
       navigateGuarded(`/org/${encodeURIComponent(organizationSlug)}/settings/members`);
     },
     [detailScope, navigateGuarded, organizationSlug],
   );
 
-  const mentionConfig = useMemo<MarkdownMentionConfig>(
-    () => ({
-      emptyLabel: intl.formatMessage(markdownEditorMessages.mentionEmpty),
-      agentLabel: intl.formatMessage(markdownEditorMessages.mentionAgent),
-      usersSectionLabel: intl.formatMessage(markdownEditorMessages.mentionUsersSection),
-      issuesSectionLabel: intl.formatMessage(markdownEditorMessages.mentionIssuesSection),
-      search: async (query) => {
-        const body = await goSvcClient.inbox
-          .mentions(organizationSlug, {
-            q: query,
-            projectId,
-            issueId,
-            limit: 5,
-          })
-          .catch(() => null);
-        if (!body) {
-          return { users: [], issues: [] };
-        }
-        return {
-          users: body.mentionSuggestions.users.map((entry) => ({
-            kind: "user" as const,
-            id: `user:${entry.userId}`,
-            userId: entry.userId,
-            displayName: entry.displayName,
-            email: entry.email,
-            avatarUrl: entry.avatarUrl,
-            isAgent: false,
-          })),
-          issues: body.mentionSuggestions.issues.map((issue) => ({
-            kind: "issue" as const,
-            id: `issue:${issue.issueId}`,
-            issueId: issue.issueId,
-            projectId: issue.projectId,
-            displayKey: issue.displayKey,
-            title: issue.title,
-            status: issue.status,
-          })),
-        };
-      },
-    }),
-    [goSvcClient, intl, issueId, organizationSlug, projectId],
-  );
+  const mentionConfig = useIssueMentionConfig({ organizationSlug, projectId, issueId });
 
   const handleSubmit = useCallback(async () => {
     const trimmed = value.trim();
@@ -180,9 +139,9 @@ export function IssueCommentComposer({
   if (variant === "inline") {
     return (
       <div className={cn("flex items-start gap-2", disabled && "opacity-60")}>
-        <Avatar size="sm" className="mt-0.5 size-6">
+        <Avatar size="sm">
           {user?.profilePictureUrl ? <AvatarImage src={user.profilePictureUrl} alt="" /> : null}
-          <AvatarFallback className="text-2xs">{initials(displayName)}</AvatarFallback>
+          <AvatarFallback>{initials(displayName)}</AvatarFallback>
         </Avatar>
         <Box minWidth="0" flexSize="grow">
           <MarkdownEditor

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { keepLaraLocales } from "@/lib/billing/lara-characters";
 import { createHash } from "node:crypto";
 
 import { and, desc, eq, inArray } from "drizzle-orm";
@@ -20,7 +21,12 @@ import { db, schema } from "@/lib/database/client";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { assembleStringTranslationContextSnapshot } from "@/lib/translation/context";
+import { failureCauseMessage } from "@/lib/job-events/failure-cause";
 import { loadOrganizationTranslationGenerator } from "@/lib/translation/generation";
+import {
+  billLaraUsage,
+  reportingEveryLaraFailure,
+} from "@/lib/translation/lara-string-translation";
 import type { StringTranslationGenerator } from "@/lib/translation/domain";
 
 import { createLogger, serializeErrorForLog } from "@/lib/log";
@@ -363,15 +369,17 @@ export async function translateTextUnit(input: {
     };
   }
 
-  const result = await input.translateStringJob({
-    projectName: input.projectName,
-    projectTranslationContext: input.projectTranslationContext,
-    jobInput,
-    contextSnapshot: {
-      glossaryTerms: contextSnapshot.snapshot.glossaryTerms,
-      translationMemoryMatches: contextSnapshot.snapshot.translationMemoryMatches,
-    },
-  });
+  const result = await reportingEveryLaraFailure(
+    input.translateStringJob({
+      projectName: input.projectName,
+      projectTranslationContext: input.projectTranslationContext,
+      jobInput,
+      contextSnapshot: {
+        glossaryTerms: contextSnapshot.snapshot.glossaryTerms,
+        translationMemoryMatches: contextSnapshot.snapshot.translationMemoryMatches,
+      },
+    }),
+  );
   await trackStringTranslationTokenUsage({
     organizationId: input.organizationId,
     source: "contentful_field_translation",
@@ -382,8 +390,18 @@ export async function translateTextUnit(input: {
   const qaFindings: Array<Record<string, unknown>> = [];
   const translations: ContentfulDraftTranslation[] = [];
   const staleLocales = new Set(input.unit.staleLocales ?? []);
-  let failed = 0;
+  const failures = result.failures ?? [];
+  let failed = failures.length;
   let refreshed = 0;
+  for (const { locale, cause } of failures) {
+    await createTextRunItem({
+      runId: input.runId,
+      unit: input.unit,
+      locale,
+      status: "failed",
+      error: { code: cause, message: failureCauseMessage(cause) ?? "translation failed" },
+    });
+  }
   for (const translation of result.translations) {
     const findings = input.runQa
       ? collectBasicQaFindings({
@@ -501,6 +519,14 @@ export async function translateTextUnit(input: {
       qaFindings: findings,
     });
   }
+
+  const kept = new Set(translations.map((translation) => translation.locale));
+  await billLaraUsage(db, {
+    organizationId: input.organizationId,
+    workKey: `contentful-run:${input.runId}:${input.unit.externalStringId}`,
+    characters: keepLaraLocales(result.laraCharacters, (locale) => kept.has(locale)),
+    projectId: input.projectId,
+  });
 
   return {
     translations,

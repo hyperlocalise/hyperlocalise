@@ -17,6 +17,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -120,8 +121,8 @@ export function WorkflowPastSyncPicker({
   });
 
   return (
-    <div className="grid gap-2" data-slot="past-sync-picker">
-      <div>
+    <Box display="grid" spacing="1u" data-slot="past-sync-picker">
+      <Box>
         <Button
           type="button"
           variant="outline"
@@ -136,7 +137,7 @@ export function WorkflowPastSyncPicker({
           <ClockCounterClockwiseIcon data-icon="inline-start" aria-hidden />
           <FormattedMessage {...messages.open} />
         </Button>
-      </div>
+      </Box>
       {loadedCount !== null && !open ? (
         <Text size="xsmall" tone="subtle" role="status">
           {loadedCount > 0 ? (
@@ -171,8 +172,8 @@ export function WorkflowPastSyncPicker({
               <FormattedMessage {...messages.empty} />
             </Text>
           ) : (
-            <ScrollArea overscroll="contain" className="max-h-72">
-              <ul className="grid gap-1">
+            <ScrollArea overscroll="contain" maxHeight="medium">
+              <List spacing="0.5u">
                 {batches.data.map((batch) => {
                   const source = sourceLabel(intl, batch.source);
                   const files = intl.formatMessage(messages.fileCount, { count: batch.fileCount });
@@ -181,7 +182,7 @@ export function WorkflowPastSyncPicker({
                     timeStyle: "short",
                   });
                   return (
-                    <li key={batch.id}>
+                    <Box tagName="li" key={batch.id}>
                       <button
                         type="button"
                         disabled={use.isPending}
@@ -223,10 +224,10 @@ export function WorkflowPastSyncPicker({
                           {files} · {when}
                         </Text>
                       </button>
-                    </li>
+                    </Box>
                   );
                 })}
-              </ul>
+              </List>
             </ScrollArea>
           )}
           {use.isError ? (
@@ -236,6 +237,6 @@ export function WorkflowPastSyncPicker({
           ) : null}
         </Box>
       ) : null}
-    </div>
+    </Box>
   );
 }

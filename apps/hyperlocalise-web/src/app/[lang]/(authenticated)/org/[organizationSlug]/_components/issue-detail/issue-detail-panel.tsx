@@ -88,6 +88,7 @@ import { IssueLocalePicker } from "./issue-locale-picker";
 import { IssueSourcePathPicker } from "./issue-source-path-picker";
 import { IssuePriorityIcon } from "./issue-priority-icon";
 import { IssueRelationshipSection } from "./issue-relationship-section";
+import { currentAgentReply, feedComments, useIssueFeedQuery } from "./use-issue-feed";
 import { IssueStatusPanel } from "./issue-status-panel";
 import {
   customColumnValueFromIssue,
@@ -245,6 +246,13 @@ const IssueDetailPanelView = observer(
       issueId,
     });
     const relationships = relationshipsQuery.data ?? [];
+    // The same feed as the comments, for the agent's row in the side panel.
+    const feedQuery = useIssueFeedQuery({
+      organizationSlug,
+      projectId,
+      issueId: issueQuery.data?.id ?? "",
+    });
+    const agentReply = currentAgentReply(feedComments(feedQuery.data?.pages ?? []));
     const actorUserId = assignableMembersQuery.data?.members.find(
       (member) => member.isCurrentUser,
     )?.userId;
@@ -532,7 +540,7 @@ const IssueDetailPanelView = observer(
                     >
                       <DotsThreeCircleIcon className="size-4" />
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="min-w-40">
+                    <DropdownMenuContent align="end" minWidth="3xs">
                       <DropdownMenuItem
                         variant="destructive"
                         disabled={isSaving}
@@ -760,6 +768,7 @@ const IssueDetailPanelView = observer(
                     : null
                 }
                 relationships={relationships}
+                agentReply={agentReply}
                 members={assignableMembersQuery.data?.members ?? []}
                 membersLoading={assignableMembersQuery.isLoading}
                 canEdit={canEdit}

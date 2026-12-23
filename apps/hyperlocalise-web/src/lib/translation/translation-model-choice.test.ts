@@ -27,6 +27,12 @@ describe("translation model choice", () => {
     expect(readTranslationModelChoice(translationModelMetadata(choice))).toEqual(choice);
   });
 
+  it("preserves a pinned Lara choice, which Hyperlocalise pays for", () => {
+    const choice = { source: "managed", provider: "lara", id: "lara" } as const;
+    expect(readTranslationModelChoice(translationModelMetadata(choice))).toEqual(choice);
+    expect(translationModelSource(choice)).toBe("managed");
+  });
+
   it("rejects invalid pinned choices instead of changing billing source", () => {
     expect(() =>
       readTranslationModelChoice({

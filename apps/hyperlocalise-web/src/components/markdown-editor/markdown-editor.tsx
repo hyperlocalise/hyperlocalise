@@ -625,7 +625,7 @@ export function MarkdownEditor({
             textTone="subtlest"
             shadow="resting"
           >
-            <Spinner className="size-4" />
+            <Spinner />
             <span>{intl.formatMessage(markdownEditorMessages.imageUploading)}</span>
           </Box>
         </div>

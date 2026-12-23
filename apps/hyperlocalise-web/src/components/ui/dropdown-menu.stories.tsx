@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ArchiveIcon, CheckCircleIcon, MoonIcon, SunIcon } from "@phosphor-icons/react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -34,6 +35,8 @@ import {
   DropdownMenuTrigger,
 } from "./dropdown-menu";
 import { Input } from "./input";
+import { Box } from "./layout/box";
+import { Text } from "./typography";
 
 const meta = {
   title: "UI/Dropdown Menu",
@@ -140,12 +143,67 @@ export const Sheet: Story = {
   ),
 };
 
+/** A set width lets descriptions wrap. `align="start"` keeps the icon beside the first line. */
+export const WithDescriptions: Story = {
+  render: () => (
+    <DropdownMenu defaultOpen>
+      <DropdownMenuTrigger render={<Button variant="outline" />}>Status</DropdownMenuTrigger>
+      <DropdownMenuContent width="lg">
+        <DropdownMenuItem align="start">
+          <CheckCircleIcon aria-hidden />
+          <Box tagName="span" display="flex" flexDirection="column" minWidth="0" spacing="0.25u">
+            <span>Active</span>
+            <Text tagName="span" size="xsmall" tone="subtle">
+              Agents and editors use these entries when they translate and review strings.
+            </Text>
+          </Box>
+        </DropdownMenuItem>
+        <DropdownMenuItem align="start">
+          <ArchiveIcon aria-hidden />
+          <Box tagName="span" display="flex" flexDirection="column" minWidth="0" spacing="0.25u">
+            <span>Archived</span>
+            <Text tagName="span" size="xsmall" tone="subtle">
+              Kept for reference. Nothing uses these entries until you turn them on again.
+            </Text>
+          </Box>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ),
+};
+
+/** A few short choices side by side, such as the color theme in the account menu. */
+export const SegmentedChoice: Story = {
+  render: () => (
+    <DropdownMenu defaultOpen>
+      <DropdownMenuTrigger render={<Button variant="outline" />}>Account</DropdownMenuTrigger>
+      <DropdownMenuContent minWidth="sm">
+        <DropdownMenuRadioGroup layout="segmented" aria-label="Color theme" defaultValue="light">
+          <DropdownMenuRadioItem value="light" aria-label="Light">
+            <SunIcon aria-hidden />
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="dark" aria-label="Dark">
+            <MoonIcon aria-hidden />
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+        <DropdownMenuItem>Language</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ),
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body);
+    const dark = await page.findByRole("menuitemradio", { name: "Dark" });
+    await userEvent.click(dark);
+    await waitFor(() => expect(dark).toHaveAttribute("aria-checked", "true"));
+  },
+};
+
 /** A menu taller than the screen scrolls, and the highlighted item stays clear of the blur. */
 export const LongList: Story = {
   render: () => (
     <DropdownMenu>
       <DropdownMenuTrigger render={<Button variant="outline" />}>Languages</DropdownMenuTrigger>
-      <DropdownMenuContent className="max-h-72">
+      <DropdownMenuContent maxHeight="medium">
         {Array.from({ length: 40 }, (_, index) => (
           <DropdownMenuItem key={index}>Language {index + 1}</DropdownMenuItem>
         ))}

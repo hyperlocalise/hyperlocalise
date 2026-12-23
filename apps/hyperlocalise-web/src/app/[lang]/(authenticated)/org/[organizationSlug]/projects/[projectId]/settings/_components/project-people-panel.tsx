@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { Grid } from "@/components/ui/layout/grid";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
@@ -56,8 +57,7 @@ import type {
 } from "@/lib/go-svc/go-svc-project-grant-api";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
-import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { identityInitials } from "@/lib/primitives/identity-visuals";
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 
@@ -333,10 +333,17 @@ export function ProjectPeoplePanel({
                     <UsersThreeIcon className="size-4" />
                     {data.owningTeam.name}
                   </Link>
-                  <div
+                  <Row
                     role="group"
                     aria-label={intl.formatMessage(messages.owningTeamLanguagesLabel)}
-                    className="ms-auto flex flex-wrap items-center gap-1 text-xs text-muted-foreground"
+                    spacing="0.5u"
+                    pushToEnd
+                    alignY="center"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    textSize="xsmall"
+                    textTone="subtle"
+                    width="auto"
                   >
                     <GrantLocales locales={data.owningTeamLocales} intl={intl} />
                     <Button
@@ -348,7 +355,7 @@ export function ProjectPeoplePanel({
                       <PencilSimpleIcon />
                       <FormattedMessage {...messages.changeLanguages} />
                     </Button>
-                  </div>
+                  </Row>
                 </Row>
                 <Text tagName="span" size="xsmall" tone="subtle">
                   <FormattedMessage {...messages.owningTeamHint} />
@@ -391,8 +398,12 @@ export function ProjectPeoplePanel({
                             textTone="subtle"
                             width="auto"
                           >
-                            <span>{intl.formatMessage(ROLE_LABELS[grant.role])}</span>
-                            <span aria-hidden>·</span>
+                            <Text tagName="span" size="inherit">
+                              {intl.formatMessage(ROLE_LABELS[grant.role])}
+                            </Text>
+                            <Text tagName="span" size="inherit" aria-hidden>
+                              ·
+                            </Text>
                             <GrantLocales locales={grant.locales} intl={intl} />
                           </Row>
                         </Box>
@@ -544,15 +555,15 @@ export function ProjectAccessPeopleSection({
             role="row"
             className="hidden gap-3 bg-muted px-3.5 py-2.5 text-xs text-muted-foreground md:grid md:grid-cols-[minmax(0,1fr)_200px_140px]"
           >
-            <div role="columnheader">
+            <Box role="columnheader">
               <FormattedMessage {...messages.columnPerson} />
-            </div>
-            <div role="columnheader">
+            </Box>
+            <Box role="columnheader">
               <FormattedMessage {...messages.columnAccessThrough} />
-            </div>
-            <div role="columnheader">
+            </Box>
+            <Box role="columnheader">
               <FormattedMessage {...messages.columnLanguages} />
-            </div>
+            </Box>
           </div>
           {people.map((person) => (
             <div
@@ -561,16 +572,11 @@ export function ProjectAccessPeopleSection({
               className="grid gap-1 border-t border-border px-3.5 py-3 max-md:nth-2:border-t-0 md:grid-cols-[minmax(0,1fr)_200px_140px] md:items-center md:gap-3"
             >
               <Row role="cell" spacing="1.25u" alignY="center" width="auto" minWidth="0">
-                <Avatar className="size-7 shrink-0 rounded-full border-0">
+                <Avatar size="md">
                   {person.avatarUrl ? (
                     <AvatarImage src={person.avatarUrl} alt={accessPersonName(person)} />
                   ) : null}
-                  <AvatarFallback
-                    className={cn(
-                      "rounded-full text-2xs font-semibold",
-                      identityTintClass(person.workosUserId),
-                    )}
-                  >
+                  <AvatarFallback identity={person.workosUserId}>
                     {identityInitials(accessPersonName(person))}
                   </AvatarFallback>
                 </Avatar>
@@ -656,8 +662,8 @@ function OwningTeamLanguagesDialog({
             <FieldLegend variant="label" className="mb-3">
               <FormattedMessage {...messages.languagesLabel} />
             </FieldLegend>
-            <ScrollArea overscroll="contain" className="max-h-48">
-              <div className="grid grid-cols-2 gap-2">
+            <ScrollArea overscroll="contain" maxHeight="small">
+              <Grid columns={2} spacing="1u">
                 {localeChoices.map((locale) => (
                   <label key={locale} className="flex items-center gap-2 text-sm">
                     <Checkbox
@@ -676,7 +682,7 @@ function OwningTeamLanguagesDialog({
                     </Text>
                   </label>
                 ))}
-              </div>
+              </Grid>
             </ScrollArea>
             <FieldDescription>
               {locales.length === 0 ? intl.formatMessage(messages.allLanguages) : null}{" "}
@@ -704,7 +710,11 @@ function OwningTeamLanguagesDialog({
 
 function GrantLocales({ locales, intl }: { locales: string[]; intl: IntlShape }) {
   if (locales.length === 0) {
-    return <span>{intl.formatMessage(messages.allLanguages)}</span>;
+    return (
+      <Text tagName="span" size="inherit">
+        {intl.formatMessage(messages.allLanguages)}
+      </Text>
+    );
   }
   return (
     <>
@@ -880,8 +890,8 @@ function ProjectGrantDialog({
             <FieldLegend variant="label" className="mb-3">
               <FormattedMessage {...messages.languagesLabel} />
             </FieldLegend>
-            <ScrollArea overscroll="contain" className="max-h-48">
-              <div className="grid grid-cols-2 gap-2">
+            <ScrollArea overscroll="contain" maxHeight="small">
+              <Grid columns={2} spacing="1u">
                 {localeChoices.map((locale) => (
                   <label key={locale} className="flex items-center gap-2 text-sm">
                     <Checkbox
@@ -894,7 +904,7 @@ function ProjectGrantDialog({
                     </Text>
                   </label>
                 ))}
-              </div>
+              </Grid>
             </ScrollArea>
             <FieldDescription>
               {locales.length === 0 ? intl.formatMessage(messages.allLanguages) : null}{" "}

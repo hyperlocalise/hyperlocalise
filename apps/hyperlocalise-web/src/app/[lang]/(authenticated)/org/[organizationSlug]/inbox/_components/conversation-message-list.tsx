@@ -45,6 +45,7 @@ import {
 } from "@/components/ai-elements/tool";
 import { groupToolActivityBlocks } from "@/components/ai-elements/tool-activity";
 import { fetchFullToolOutput } from "@/components/app-shell/chat-dock/chat-run-api";
+import { EmptyScene } from "@/components/ui/empty-scene";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -140,6 +141,7 @@ export function ConversationMessageList({
               <MessageScrollerItem messageId="empty">
                 <ConversationEmptyState
                   className="min-h-96"
+                  icon={<EmptyScene scene="hello" />}
                   title={intl.formatMessage(conversationMessageListMessages.emptyTitle)}
                   description={intl.formatMessage(conversationMessageListMessages.emptyDescription)}
                 />
@@ -477,13 +479,11 @@ function MessageFrame({
   return (
     <Message align="end" className="max-w-[85%]">
       <MessageAvatar className="size-8 self-start">
-        <Avatar className="size-8 shrink-0 bg-muted">
+        <Avatar>
           {avatarImageUrl ? (
             <AvatarImage src={avatarImageUrl} alt={avatarAlt ?? avatarLabel} />
           ) : null}
-          <AvatarFallback className="bg-muted text-2xs font-medium text-foreground">
-            {avatarLabel}
-          </AvatarFallback>
+          <AvatarFallback>{avatarLabel}</AvatarFallback>
         </Avatar>
       </MessageAvatar>
       <MessageContent className="leading-6">

@@ -98,7 +98,7 @@ export function OperationProgress({
         minWidth="0"
       >
         <Row spacing="1u" alignY="center" width="auto" minWidth="0">
-          <Spinner role="presentation" aria-label={undefined} aria-hidden className="shrink-0" />
+          <Spinner role="presentation" aria-label={undefined} aria-hidden />
           <Text id={labelId} role="status" tagName="span" size="small" breakBehavior="anywhere">
             {label}
           </Text>

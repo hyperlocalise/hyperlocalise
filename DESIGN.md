@@ -38,6 +38,10 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`my-jobs-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/my-jobs-view.tsx).
   <!-- 2026-12-23: "let's review all the empty screen design pattern, I would love to incorporate our unicorn mascot in someway", then chose "All five moments in the mock-up" -->
 
+- **Outside empty screens the unicorn turns up in two places, and there it speaks the language of the work. On Overview it stands on the edge of the numbers with a greeting for the time of day ([`OverviewGreeting`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/dashboard/_components/overview-greeting.tsx)); it stays away while work is late or failed. When an agent finishes a language while someone watches, it hops once and says "done" ([`AgentProgressFinish`](apps/hyperlocalise-web/src/components/ui/agent-progress.tsx)). Its words live in [`unicorn-words.ts`](apps/hyperlocalise-web/src/lib/i18n/unicorn-words.ts) and are never translated.**
+  Why: a mascot that greets people in the language they are working on belongs to a translation product, and one short word stays out of the way.
+  <!-- 2026-12-23: "maybe in the overview and finish line is great, but add language flavor", then "probably just say good morning/afternoon/evening in different locale" -->
+
 ## Interaction
 
 - **List and editor screens with views, filters, and display controls always compose `ViewToolbar` (`apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx`) instead of building per-screen header bars.**
@@ -81,7 +85,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
 
 - **A page about one piece of work shows where it stands in a [`StatusPanel`](apps/hyperlocalise-web/src/components/ui/status-panel.tsx) beside the main content. The row's icon carries the only colour, and its text stays neutral. A row opens to its items only while someone needs to see them, such as a locale that failed. Each property under it has a small grey icon before its name, so people can find one without reading them all; the same field has the same icon on every page. An agent that finished gets a grey check; green is for a result that is saved, passed a check or was approved.**
   Why: people come back to see what needs them, and a settled row that stays one line lets the open one stand out.
-  Example: [`job-agent-status-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-agent-status-panel.tsx).
+  Example: [`job-agent-status-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-agent-status-panel.tsx), and [`content-editor-agent-context.tsx`](apps/hyperlocalise-web/src/components/content-editor/intelligence/content-editor-agent-context.tsx) for one agent action inside a slim tool panel.
   <!-- 2026-12-23: "we want to have a design pattern for multiplayer and agents collaboration", then "the design accent, color cue and spacing" and "i like the mock" -->
 
 - **A bulk action that the browser sends in parts runs through [`useBulkRun`](apps/hyperlocalise-web/src/hooks/use-bulk-run.ts) and ends with one [`toastBulkResult`](apps/hyperlocalise-web/src/components/ui/bulk-result-toast.ts). One failed item does not stop the rest. Items that worked leave the selection; items that failed stay selected, and the toast says "48 of 50" and offers "Try again" for just those.**

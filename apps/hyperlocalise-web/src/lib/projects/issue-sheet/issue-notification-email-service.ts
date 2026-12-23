@@ -35,6 +35,7 @@ import {
 } from "@/emails/issue-inbox-notifications-email";
 import { createIssueNotificationEmailQueue } from "@/workflows/adapters";
 
+import { AGENT_DISPLAY_NAME } from "./issue-comment-agent";
 import { userHasIssueProjectAccess } from "./issue-sheet-assignee";
 
 const logger = createLogger("issue-notification-email-service");
@@ -66,6 +67,7 @@ type NotificationEmailRow = {
     projectId?: string;
     glossaryId?: string;
     commentExcerpt?: string;
+    actorKind?: "agent";
     errorsChange?: number;
     threadCommentId?: string;
   };
@@ -160,7 +162,7 @@ function subjectGroupKey(row: NotificationEmailRow, kind: EmailNotificationSubje
 }
 
 function toEmailItem(row: NotificationEmailRow, organizationSlug: string): EmailNotificationItem {
-  const actorName = formatActorName(row);
+  const actorName = row.payload.actorKind === "agent" ? AGENT_DISPLAY_NAME : formatActorName(row);
   const kind = subjectKind(row);
   return {
     id: row.id,

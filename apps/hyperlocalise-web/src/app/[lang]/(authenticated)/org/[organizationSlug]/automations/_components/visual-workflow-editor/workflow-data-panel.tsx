@@ -16,6 +16,8 @@ import { useState } from "react";
 import { useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { List } from "@/components/ui/list";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
@@ -182,11 +184,13 @@ export function WorkflowDataPanel({
             </FieldDescription>
 
             {forEachBodyNodeIds.length > 0 ? (
-              <ul className="space-y-1 text-sm">
+              <List size="small" spacing="0.5u">
                 {forEachBodyNodeIds.map((bodyNodeId) => (
-                  <li key={bodyNodeId}>{bodyNodeId}</li>
+                  <Box tagName="li" key={bodyNodeId}>
+                    {bodyNodeId}
+                  </Box>
                 ))}
-              </ul>
+              </List>
             ) : (
               <Text tone="subtle" size="small">
                 {intl.formatMessage({
@@ -219,11 +223,13 @@ export function WorkflowDataPanel({
             </FieldDescription>
 
             {retryBodyNodeIds.length > 0 ? (
-              <ul className="space-y-1 text-sm">
+              <List size="small" spacing="0.5u">
                 {retryBodyNodeIds.map((bodyNodeId) => (
-                  <li key={bodyNodeId}>{bodyNodeId}</li>
+                  <Box tagName="li" key={bodyNodeId}>
+                    {bodyNodeId}
+                  </Box>
                 ))}
-              </ul>
+              </List>
             ) : (
               <Text tone="subtle" size="small">
                 {intl.formatMessage({

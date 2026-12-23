@@ -164,7 +164,7 @@ export function DocumentEditorBubbleToolbar({
             {intl.formatMessage(activeType.label)}
             <CaretDownIcon className="size-3" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-52">
+          <DropdownMenuContent align="start" width="xs">
             {DOCUMENT_BLOCK_TYPES.map((type) => (
               <DropdownMenuItem key={type.id} onClick={() => type.apply(editor)}>
                 {createElement(type.icon, { className: "size-4" })}

@@ -167,7 +167,7 @@ function SelectContent({
       {/* The list scrolls, not the popup, so the popup's blur layer stays behind the items. */}
       <ScrollArea
         overscroll="contain"
-        className={cn(searchable && "max-h-90")}
+        maxHeight={searchable ? "large" : "none"}
         list={<SDK.SelectList className="p-1">{children}</SDK.SelectList>}
       />
       {footer && (

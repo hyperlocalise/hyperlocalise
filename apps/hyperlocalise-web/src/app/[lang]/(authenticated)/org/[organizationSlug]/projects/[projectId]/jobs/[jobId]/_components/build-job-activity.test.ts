@@ -19,6 +19,7 @@ import {
   latestWorkflowRunId,
   latestWorkItem,
   shouldPollJobEvents,
+  remainingStrings,
   type JobActivityRun,
 } from "./build-job-activity";
 import {
@@ -83,6 +84,7 @@ describe("buildJobActivity", () => {
         translatedCount: 220,
         totalCount: 340,
         reusedCount: 80,
+        heldCount: 0,
         retry: null,
       },
       {
@@ -91,6 +93,7 @@ describe("buildJobActivity", () => {
         translatedCount: 120,
         totalCount: 340,
         reusedCount: null,
+        heldCount: 0,
         retry: null,
       },
       {
@@ -99,6 +102,7 @@ describe("buildJobActivity", () => {
         translatedCount: 40,
         totalCount: 340,
         reusedCount: null,
+        heldCount: 0,
         retry: null,
       },
     ]);
@@ -246,9 +250,96 @@ describe("buildJobActivity", () => {
         translatedCount: 10,
         totalCount: 10,
         reusedCount: null,
+        heldCount: 0,
         retry: null,
       },
     ]);
+  });
+});
+
+describe("strings left for people", () => {
+  const progress = (translatedCount: number, heldCount?: number) =>
+    ({
+      type: "locale_progress",
+      locale: "fr-FR",
+      payload: {
+        translatedCount,
+        totalCount: 10,
+        ...(heldCount === undefined ? {} : { heldCount }),
+      },
+    }) as const;
+  const french = (
+    events: Parameters<typeof jobEventsFixture>[0],
+    jobStatus: "running" | "succeeded" = "running",
+  ) => onlyRun(buildJobActivity(jobEventsFixture(events), { jobStatus })).locales[0]!;
+
+  it("does not count them as translated once the language is done", () => {
+    expect(
+      french([
+        progress(5, 3),
+        { type: "locale_completed", locale: "fr-FR", payload: { fileId: "f", heldCount: 4 } },
+      ]),
+    ).toMatchObject({ status: "completed", translatedCount: 6, heldCount: 4, totalCount: 10 });
+  });
+
+  it("keeps the last known count when the outcome is missing or says nothing", () => {
+    const succeeded: Parameters<typeof jobEventsFixture>[0][number] = {
+      type: "job_succeeded",
+      payload: { completedLocales: ["fr-FR"], failedLocales: [], followUpJobId: null },
+    };
+    expect(french([progress(5, 3), succeeded], "succeeded")).toMatchObject({
+      status: "completed",
+      translatedCount: 7,
+      heldCount: 3,
+    });
+    expect(
+      french([
+        progress(5, 3),
+        { type: "locale_completed", locale: "fr-FR", payload: { fileId: "f" } },
+      ]),
+    ).toMatchObject({ translatedCount: 7, heldCount: 3 });
+  });
+
+  it("shows nothing translated when every string is left for people", () => {
+    expect(
+      french([
+        progress(0, 10),
+        { type: "locale_completed", locale: "fr-FR", payload: { fileId: "f", heldCount: 10 } },
+      ]),
+    ).toMatchObject({ status: "completed", translatedCount: 0, heldCount: 10 });
+  });
+
+  it("does not wait for a retry once only those strings are left", () => {
+    const retrying = {
+      type: "locale_retrying",
+      locale: "fr-FR",
+      payload: {
+        cause: "model_rate_limited",
+        attempt: 2,
+        maxAttempts: 3,
+        nextAttemptAt: "2099-01-01T00:00:00.000Z",
+      },
+    } as const;
+    expect(french([progress(5, 3), retrying, progress(6, 3)]).status).toBe("retrying");
+    expect(french([progress(5, 3), retrying, progress(7, 3)])).toMatchObject({
+      status: "translating",
+      retry: null,
+    });
+  });
+
+  it("reads events recorded before the count existed", () => {
+    expect(
+      french([
+        progress(5),
+        { type: "locale_completed", locale: "fr-FR", payload: { fileId: "f" } },
+      ]),
+    ).toMatchObject({ translatedCount: 10, heldCount: 0 });
+  });
+
+  it("subtracts them from what is left to translate", () => {
+    expect(remainingStrings({ translatedCount: 5, totalCount: 10, heldCount: 3 })).toBe(2);
+    expect(remainingStrings({ translatedCount: 0, totalCount: 10, heldCount: 10 })).toBe(0);
+    expect(remainingStrings({ translatedCount: null, totalCount: null, heldCount: 0 })).toBe(0);
   });
 });
 

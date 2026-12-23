@@ -11,7 +11,10 @@
  * Version 2.0 or later.
  */
 import { and, desc, eq, inArray, type SQL } from "drizzle-orm";
+import { z } from "zod";
 
+import { recordLaraUsage } from "@/lib/billing/lara-usage";
+import { laraEngineIds } from "@/lib/providers/lara/lara-engines";
 import {
   completeAndTrackBillableUsage,
   formatUsageControlError,
@@ -261,6 +264,23 @@ async function trackCompletedAgentRunUsage(input: {
     aiCreditSource: "agent_run_complete",
   });
 
+  const laraCharacters = extractAgentRunLaraCharacters(input.outputSummary);
+  if (laraCharacters) {
+    const recorded = await recordLaraUsage(db, {
+      organizationId: input.organizationId,
+      workKey: `agent-run:${input.runId}`,
+      characters: laraCharacters,
+      interactionId: input.runId,
+    });
+    if (isErr(recorded)) {
+      console.error("[agent-run] Lara usage was not recorded", {
+        runId: input.runId,
+        organizationId: input.organizationId,
+        error: recorded.error,
+      });
+    }
+  }
+
   if (isErr(trackUsageResult)) {
     console.error("[agent-run] Autumn usage tracking failed after run succeeded", {
       runId: input.runId,
@@ -269,6 +289,16 @@ async function trackCompletedAgentRunUsage(input: {
       error: formatUsageControlError(trackUsageResult.error),
     });
   }
+}
+
+const laraCharactersSchema = z.partialRecord(
+  z.enum(laraEngineIds),
+  z.record(z.string(), z.number().int().positive()),
+);
+
+function extractAgentRunLaraCharacters(outputSummary: AgentRunOutputSummary | undefined) {
+  const parsed = laraCharactersSchema.safeParse(outputSummary?.laraCharacters);
+  return parsed.success ? parsed.data : null;
 }
 
 function extractAgentRunTokenUsage(outputSummary: AgentRunOutputSummary | undefined) {

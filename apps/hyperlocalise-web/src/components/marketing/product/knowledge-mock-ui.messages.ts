@@ -44,23 +44,23 @@ export const knowledgeMockMessages = defineMessages({
 
   memoryItem0Title: {
     defaultMessage: "Onboarding CTA idioms vary by market",
-    id: "7D/INu8qEd",
-    description: "Knowledge mock UI memory feed item — glossary decision",
+    id: "HH6o2Xt4Pi",
+    description: "Knowledge mock UI memory feed item: glossary decision",
   },
   memoryItem1Title: {
     defaultMessage: "DE: avoid compound nouns longer than 3 parts",
-    id: "bQQlZmLyEE",
-    description: "Knowledge mock UI memory feed item — DE market rule",
+    id: "hRtiDpWYtD",
+    description: "Knowledge mock UI memory feed item: DE market rule",
   },
   memoryItem2Title: {
     defaultMessage: "FR error messages must use formal register",
-    id: "8A31EeIxry",
-    description: "Knowledge mock UI memory feed item — FR reviewer correction",
+    id: "B3N1G5kUXD",
+    description: "Knowledge mock UI memory feed item: FR reviewer correction",
   },
   memoryItem3Title: {
     defaultMessage: 'JP: "Launch" → 「リリース」, not 「起動」',
-    id: "0GwQ1TSnQ9",
-    description: "Knowledge mock UI memory feed item — JP translation correction",
+    id: "lsTIkqLZ6Z",
+    description: "Knowledge mock UI memory feed item: JP translation correction",
   },
 
   tagGlossary: {

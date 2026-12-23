@@ -100,7 +100,7 @@ function HubspotTreeGroup({
   const selectedCount = resources.filter((item) => selectedIds.includes(item.id)).length;
 
   return (
-    <div>
+    <Box>
       <Box display="flex" alignY="center" spacing="1u" paddingY="0.5u">
         <Button
           type="button"
@@ -163,7 +163,7 @@ function HubspotTreeGroup({
           )}
         </Box>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -215,7 +215,7 @@ export function HubspotResourceTree({
   const library = libraryQuery.data;
 
   return (
-    <ScrollArea className="max-h-72 rounded-lg border bg-canvas">
+    <ScrollArea maxHeight="medium" frame="outline">
       <Box paddingY="0.5u">
         {GROUPS.map((group) => (
           <Box key={group.kind} paddingStart="2u">

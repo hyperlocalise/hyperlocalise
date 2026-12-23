@@ -476,6 +476,7 @@ type SegmentCheckResult = Awaited<ReturnType<typeof validateQaPageInSandbox>>[nu
  * page at once. If the sandbox fails, or this is a retried step, the page is checked one segment
  * at a time through go-svc, so a segment that breaks the checker costs only that segment. Those
  * come back as null: the page publishes without them, up to `MAX_UNCHECKED_SEGMENT_SHARE`.
+ * `fallback` says that go-svc did the checks.
  */
 async function checkPageSegments(input: {
   segments: Parameters<typeof validateQaPageInSandbox>[0]["segments"];
@@ -485,11 +486,11 @@ async function checkPageSegments(input: {
   acceptedWordsByLocale: Map<string, AcceptedSpellcheckWords>;
   attempt: number;
   logContext: { runId: string; projectId: string; page?: number };
-}): Promise<Array<SegmentCheckResult | null>> {
+}): Promise<{ results: Array<SegmentCheckResult | null>; fallback: boolean }> {
   const log = logger.child(input.logContext);
   if (input.attempt <= 1) {
     try {
-      return await validateQaPageInSandbox({
+      const results = await validateQaPageInSandbox({
         policy: input.policy,
         glossaryTerms: input.glossaryTerms,
         acceptedWordsByLocale: Object.fromEntries(input.acceptedWordsByLocale),
@@ -497,6 +498,7 @@ async function checkPageSegments(input: {
         sandboxName: qaScanSandboxName(input.logContext.runId),
         logContext: input.logContext,
       });
+      return { results, fallback: false };
     } catch (error) {
       if (error instanceof QaCliUnavailableError) {
         log.warn("QA CLI is not available in sandbox");
@@ -544,7 +546,7 @@ async function checkPageSegments(input: {
   if (unchecked > allowance) {
     throw new Error("qa_segment_checks_unavailable");
   }
-  return results;
+  return { results, fallback: true };
 }
 
 /**
@@ -749,7 +751,7 @@ async function scanTranslationQaPageOnce(input: {
           : {}),
       };
     });
-    const results = await checkPageSegments({
+    const { results, fallback } = await checkPageSegments({
       segments,
       inProcessSegments: segments.map((segment, index) => ({
         ...segment,
@@ -851,6 +853,9 @@ async function scanTranslationQaPageOnce(input: {
             ? {
                 uncheckedSegmentCount: (summary.uncheckedSegmentCount ?? 0) + uncheckedSegmentCount,
               }
+            : {}),
+          ...(fallback && segments.length > 0
+            ? { fallbackSegmentCount: (summary.fallbackSegmentCount ?? 0) + segments.length }
             : {}),
         };
       },

@@ -133,6 +133,67 @@ export function stringNeedsWorkIn(locales: string[], needing: KeyJobNeeding) {
   )`;
 }
 
+export type KeyJobSelection = Pick<
+  KeysTranslationJobInput,
+  | "stringIds"
+  | "keys"
+  | "tags"
+  | "sourceFileIds"
+  | "sourceVersionIds"
+  | "needing"
+  | "branch"
+  | "targetLocales"
+>;
+
+/** The visible strings of the project's files that a key job's selection names. */
+export function keyJobStringsWhere(input: {
+  organizationId: string;
+  projectId: string;
+  selection: KeyJobSelection;
+}) {
+  const keys = schema.projectTranslationKeys;
+  const {
+    stringIds,
+    keys: keyNames,
+    tags,
+    sourceFileIds,
+    sourceVersionIds,
+    needing,
+  } = input.selection;
+  // Picked string ids already name their branch. Picked files share a blob across version
+  // branches, so match the asked branch (default: main), same as keys and tags.
+  const branchFilter = input.selection.branch
+    ? resolvedProjectBranchName(input.selection.branch)
+    : stringIds
+      ? null
+      : DEFAULT_PROJECT_BRANCH_NAME;
+  return and(
+    eq(keys.organizationId, input.organizationId),
+    eq(keys.projectId, input.projectId),
+    eq(keys.isHidden, false),
+    // The content editor only shows strings that belong to a file.
+    isNotNull(keys.repositorySourceFileId),
+    branchFilter ? eq(keys.branchName, branchFilter) : undefined,
+    stringIds ? inArray(keys.id, stringIds) : undefined,
+    keyNames ? inArray(keys.key, keyNames) : undefined,
+    tags ? arrayContains(keys.tags, tags) : undefined,
+    sourceFileIds
+      ? inArray(
+          keys.repositorySourceFileId,
+          projectFilesOfStoredFiles(
+            input,
+            sourceFileIds,
+            branchFilter ?? DEFAULT_PROJECT_BRANCH_NAME,
+          ),
+        )
+      : undefined,
+    sourceVersionIds ? inArray(keys.sourceChangedVersionId, sourceVersionIds) : undefined,
+    sourceFileIds && needing
+      ? stringNeedsWorkIn(input.selection.targetLocales, needing)
+      : undefined,
+  );
+}
+
 /**
  * Links the selected visible strings of the project's files to a new key job. Hidden strings
  * are left out, as translation jobs skip them, and so are strings in no file.
@@ -149,17 +210,7 @@ export async function insertKeyJobKeys(
     organizationId: string;
     projectId: string;
     jobId: string;
-    selection: Pick<
-      KeysTranslationJobInput,
-      | "stringIds"
-      | "keys"
-      | "tags"
-      | "sourceFileIds"
-      | "sourceVersionIds"
-      | "needing"
-      | "branch"
-      | "targetLocales"
-    >;
+    selection: KeyJobSelection;
     /**
      * Refuse the selection when a named key matches no string, instead of linking the keys that
      * do. The public jobs API asks for this, so a typo in a script is not silently dropped.
@@ -168,50 +219,14 @@ export async function insertKeyJobKeys(
   },
 ): Promise<Result<number, KeyJobSelectionError>> {
   const keys = schema.projectTranslationKeys;
-  const {
-    stringIds,
-    keys: keyNames,
-    tags,
-    sourceFileIds,
-    sourceVersionIds,
-    needing,
-  } = input.selection;
+  const keyNames = input.selection.keys;
   const askedBranch = input.selection.branch
     ? resolvedProjectBranchName(input.selection.branch)
     : null;
-  // Picked string ids already name their branch. Picked files share a blob across version
-  // branches, so match the asked branch (default: main), same as keys and tags.
-  const branchFilter = askedBranch ?? (stringIds ? null : DEFAULT_PROJECT_BRANCH_NAME);
   const rows = await tx
     .select({ id: keys.id, key: keys.key, branchName: keys.branchName })
     .from(keys)
-    .where(
-      and(
-        eq(keys.organizationId, input.organizationId),
-        eq(keys.projectId, input.projectId),
-        eq(keys.isHidden, false),
-        // The content editor only shows strings that belong to a file.
-        isNotNull(keys.repositorySourceFileId),
-        branchFilter ? eq(keys.branchName, branchFilter) : undefined,
-        stringIds ? inArray(keys.id, stringIds) : undefined,
-        keyNames ? inArray(keys.key, keyNames) : undefined,
-        tags ? arrayContains(keys.tags, tags) : undefined,
-        sourceFileIds
-          ? inArray(
-              keys.repositorySourceFileId,
-              projectFilesOfStoredFiles(
-                input,
-                sourceFileIds,
-                branchFilter ?? DEFAULT_PROJECT_BRANCH_NAME,
-              ),
-            )
-          : undefined,
-        sourceVersionIds ? inArray(keys.sourceChangedVersionId, sourceVersionIds) : undefined,
-        sourceFileIds && needing
-          ? stringNeedsWorkIn(input.selection.targetLocales, needing)
-          : undefined,
-      ),
-    )
+    .where(keyJobStringsWhere(input))
     .limit(maxKeyJobStrings + 1);
 
   if (input.refuseUnknownKeys && keyNames && rows.length <= maxKeyJobStrings) {

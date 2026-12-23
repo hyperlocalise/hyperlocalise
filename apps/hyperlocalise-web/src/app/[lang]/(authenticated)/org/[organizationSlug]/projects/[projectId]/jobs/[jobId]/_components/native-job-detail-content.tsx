@@ -16,8 +16,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
 import { ProviderLogo } from "@/components/model-picker/provider-logo";
 import { formatModelName } from "@/lib/models/format-model-name";
-import { modelChoiceSchema } from "@/lib/providers/shared/model-preferences";
-import { llmProviderContentEditoralog as catalog } from "@/lib/providers/shared/catalog";
+import { choiceProviderLabel } from "@/lib/providers/shared/model-preferences";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -104,12 +103,14 @@ import {
 import { reportsQueryKey } from "@/components/reports/reports-queries";
 import { isWaitingTask, taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import { readJobTargetLocales } from "@/lib/projects/jobs/job-target-locales";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { JOB_ACTIVITY_POLL_INTERVAL_MS, useJobActivity } from "./use-job-activity";
 import { JobOpenQueriesNotice } from "./job-open-queries-notice";
 import { TaskAudienceDialog } from "./task-audience-dialog";
 import { nativeJobDetailContentMessages as messages } from "./native-job-detail-content.messages";
+import { readJobModel } from "./job-model";
 import {
   canCancelJob,
   canMarkJobFailed,
@@ -692,7 +693,9 @@ export function NativeJobDetailContent({
                 constrainChildren={false}
                 width="auto"
               >
-                <span>{audienceText ?? intl.formatMessage(messages.taskAudienceOnePerson)}</span>
+                <Text tagName="span" size="inherit">
+                  {audienceText ?? intl.formatMessage(messages.taskAudienceOnePerson)}
+                </Text>
                 {canEditAudience ? (
                   <Button
                     size="xs"
@@ -708,13 +711,8 @@ export function NativeJobDetailContent({
           },
         ]
       : editableProperties;
-  const metadata = (job?.inputPayload as { metadata?: Record<string, unknown> } | null)?.metadata;
-  const chosen = modelChoiceSchema.safeParse({
-    source: metadata?.modelSource,
-    provider: metadata?.modelProvider,
-    id: metadata?.modelId,
-  });
-  const modelProperties = chosen.success
+  const model = job ? readJobModel(job) : null;
+  const modelProperties = model
     ? [
         {
           id: "model",
@@ -722,8 +720,8 @@ export function NativeJobDetailContent({
           label: intl.formatMessage(modelMessages.model),
           value: (
             <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
-              <ProviderLogo provider={chosen.data.provider} />
-              {formatModelName(chosen.data.id)}
+              <ProviderLogo provider={model.provider} />
+              {formatModelName(model.id)}
             </Box>
           ),
         },
@@ -732,10 +730,10 @@ export function NativeJobDetailContent({
           icon: PlugsIcon,
           label: intl.formatMessage(modelMessages.connection),
           value:
-            chosen.data.source === "managed"
+            model.source === "managed"
               ? intl.formatMessage(modelMessages.managed)
               : intl.formatMessage(modelMessages.ownHeading, {
-                  provider: catalog[chosen.data.provider].label,
+                  provider: choiceProviderLabel(model.provider),
                 }),
         },
       ]
@@ -916,7 +914,7 @@ export function NativeJobDetailContent({
           >
             <DotsThreeIcon />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-auto">
+          <DropdownMenuContent align="end">
             {showCancel ? (
               <DropdownMenuItem onClick={() => setCancelDialogOpen(true)}>
                 <ProhibitIcon />

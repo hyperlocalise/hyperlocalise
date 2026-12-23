@@ -380,11 +380,7 @@ export function ContentEditorGlossaryGuidance({
             )}
           </Title>
           {addingConceptTeamId ? null : isLoading ? (
-            <Spinner
-              className="size-3.5 text-muted-foreground"
-              aria-hidden="true"
-              role="presentation"
-            />
+            <Spinner size="sm" tone="subtle" aria-hidden="true" role="presentation" />
           ) : matchCount > 0 ? (
             <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-warning-muted px-1.5 text-xs font-semibold tabular-nums text-warning">
               {matchCount}
@@ -406,7 +402,7 @@ export function ContentEditorGlossaryGuidance({
         )}
       </header>
 
-      <ScrollArea className="min-h-0 flex-1">
+      <ScrollArea height="fill">
         <div className="space-y-3 p-4">
           {addingConceptTeamId &&
           canOpenAddConcept &&

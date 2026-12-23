@@ -170,9 +170,9 @@ function ChangeProblem({
           <FormattedMessage {...messages.failedTitle} />
         </AlertTitle>
         <AlertDescription className="grid gap-1">
-          <p>{state.message}</p>
+          <Text size="inherit">{state.message}</Text>
           {liveManifestUrl ? (
-            <p>
+            <Text size="inherit">
               <FormattedMessage
                 {...messages.stillLiveAt}
                 values={{
@@ -183,7 +183,7 @@ function ChangeProblem({
                   ),
                 }}
               />
-            </p>
+            </Text>
           ) : null}
         </AlertDescription>
       </Alert>
@@ -220,9 +220,9 @@ export function AffectedExperiments({
   const intl = useIntl();
   if (query.isPending) {
     return (
-      <div aria-busy="true">
+      <Box aria-busy="true">
         <Skeleton height={10} width="full" />
-      </div>
+      </Box>
     );
   }
   if (query.isError) {

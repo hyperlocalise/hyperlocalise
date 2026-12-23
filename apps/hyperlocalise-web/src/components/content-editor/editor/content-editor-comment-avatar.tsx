@@ -13,43 +13,42 @@
  * Version 2.0 or later.
  */
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { cn } from "@/lib/primitives/cn";
 
 /**
  * One tint per person, from hues far enough apart to tell at a glance. Red and blue are left out:
  * in the editor they mean an error and the person's own selection.
  *
- * - `fill`: a pale fill with dark text, and the reverse in dark mode, for initials.
+ * - `tone`: for the initials in their avatar.
  * - `bar` and `wash`: a thin edge and a faint fill, for the string they are on.
  * - `flag`: a strong fill for their name in very small text, readable in both modes.
  */
 const AUTHOR_TINTS = [
   {
-    fill: "bg-category-2-muted text-category-2",
+    tone: "category2",
     bar: "border-category-2-solid",
     wash: "bg-category-2-solid/8",
     flag: "bg-category-2 text-background",
   },
   {
-    fill: "bg-category-4-muted text-category-4",
+    tone: "category4",
     bar: "border-category-4-solid",
     wash: "bg-category-4-solid/8",
     flag: "bg-category-4 text-background",
   },
   {
-    fill: "bg-category-3-muted text-category-3",
+    tone: "category3",
     bar: "border-category-3-solid",
     wash: "bg-category-3-solid/8",
     flag: "bg-category-3 text-background",
   },
   {
-    fill: "bg-category-5-muted text-category-5",
+    tone: "category5",
     bar: "border-category-5-solid",
     wash: "bg-category-5-solid/8",
     flag: "bg-category-5 text-background",
   },
   {
-    fill: "bg-category-6-muted text-category-6",
+    tone: "category6",
     bar: "border-category-6-solid",
     wash: "bg-category-6-solid/8",
     flag: "bg-category-6 text-background",
@@ -66,7 +65,7 @@ export function contentEditorPersonTint(identity: string) {
 }
 
 export function contentEditorCommentAuthorTint(identity: string) {
-  return contentEditorPersonTint(identity).fill;
+  return contentEditorPersonTint(identity).tone;
 }
 
 /** Up to two initials: "Linh Tran" → "LT", "sam" → "S". */
@@ -84,22 +83,15 @@ export function contentEditorCommentAuthorInitials(name: string) {
 export function ContentEditorCommentAvatar({
   author,
   authorUserId,
-  className,
 }: {
   author?: string | null;
   authorUserId?: string | null;
-  className?: string;
 }) {
   const name = author?.trim() ?? "";
   const identity = authorUserId || name;
   return (
-    <Avatar size="sm" aria-hidden className={cn("mt-0.5", className)}>
-      <AvatarFallback
-        className={cn(
-          "text-2xs font-semibold",
-          identity ? contentEditorCommentAuthorTint(identity) : null,
-        )}
-      >
+    <Avatar size="sm" aria-hidden>
+      <AvatarFallback tone={identity ? contentEditorCommentAuthorTint(identity) : "muted"}>
         {name ? contentEditorCommentAuthorInitials(name) : "?"}
       </AvatarFallback>
     </Avatar>

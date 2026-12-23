@@ -100,9 +100,9 @@ export function NavUser({
                     shape="pill"
                     className="p-0 data-open:bg-accent"
                   >
-                    <Avatar className="size-7 rounded-full">
+                    <Avatar size="md">
                       <AvatarImage src={user.avatar} alt={user.name} />
-                      <AvatarFallback className="rounded-full text-xs">{initials}</AvatarFallback>
+                      <AvatarFallback>{initials}</AvatarFallback>
                     </Avatar>
                     <VisuallyHidden>
                       <FormattedMessage
@@ -119,26 +119,13 @@ export function NavUser({
             <FormattedMessage {...navUserMessages.accountTooltip} />
           </TooltipContent>
         </Tooltip>
-        <DropdownMenuContent
-          className="min-w-64 rounded-lg"
-          side="bottom"
-          align="end"
-          sideOffset={4}
-        >
+        <DropdownMenuContent minWidth="sm" side="bottom" align="end" sideOffset={4}>
           <DropdownMenuGroup>
-            <DropdownMenuLabel className="p-0 font-normal">
-              <Box
-                display="flex"
-                alignY="center"
-                spacing="1u"
-                paddingX="0.5u"
-                paddingY="0.75u"
-                textAlign="start"
-                textSize="small"
-              >
-                <Avatar className="size-8 rounded-full">
+            <DropdownMenuLabel>
+              <Box display="flex" alignY="center" spacing="1u" textAlign="start" textSize="small">
+                <Avatar>
                   <AvatarImage src={user.avatar} alt={user.name} />
-                  <AvatarFallback className="rounded-full">{initials}</AvatarFallback>
+                  <AvatarFallback>{initials}</AvatarFallback>
                 </Avatar>
                 <div className="grid min-w-0 flex-1 text-start text-sm leading-tight">
                   <Text tagName="span" lineClamp={1} weight="medium" size="inherit">

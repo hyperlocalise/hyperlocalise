@@ -71,6 +71,12 @@ import {
 } from "@/components/ui/combobox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Grid } from "@/components/ui/layout/grid";
+import { List } from "@/components/ui/list";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import {
   Select,
   SelectContent,
@@ -82,7 +88,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { translationQaCheckTypes } from "@/lib/qa/types";
 import {
   catalogItemByType,
@@ -153,8 +159,16 @@ import {
 } from "@/lib/visual-workflows/catalog/ai-agent-tools";
 import { WORKFLOW_LIMITS } from "@/lib/visual-workflows/runtime/limits";
 import { cn } from "@/lib/primitives/cn";
+import { engineNote } from "@/components/model-picker/engine-note";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { llmProviderContentEditoralog } from "@/lib/providers/shared/catalog";
+import {
+  choiceProviderLabel,
+  isMachineTranslationChoice,
+  type MachineTranslationChoice,
+  type MachineTranslationProvider,
+  type ModelChoice,
+} from "@/lib/providers/shared/model-preferences";
 import {
   visualWorkflowNodeHintMessage,
   visualWorkflowNodeTitleMessage,
@@ -447,7 +461,14 @@ export function VisualWorkflowConfigPanel({
       className="h-full min-h-0 gap-0"
     >
       {/* Back and Delete step are icons, so the tabs fit beside them in the panel's one header row. */}
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+      <Box
+        display="flex"
+        alignY="center"
+        spacing="1u"
+        border="bottom"
+        paddingX="1.5u"
+        paddingY="1u"
+      >
         <Tooltip>
           <TooltipTrigger
             render={
@@ -475,9 +496,9 @@ export function VisualWorkflowConfigPanel({
               (entry) => (
                 // A tab is as wide as its name and gives way only when the row runs out of room.
                 <TabsTrigger key={entry.value} value={entry.value} className="min-w-0 flex-auto">
-                  <span className="truncate">
+                  <Text tagName="span" lineClamp={1} size="inherit">
                     <FormattedMessage {...entry.message} />
-                  </span>
+                  </Text>
                 </TabsTrigger>
               ),
             )}
@@ -502,24 +523,31 @@ export function VisualWorkflowConfigPanel({
             <FormattedMessage {...messages.deleteStep} />
           </TooltipContent>
         </Tooltip>
-      </div>
+      </Box>
       {/* Names the step being edited, which the canvas marks only with its selection band. */}
-      <div className="flex items-start gap-3 border-b border-border px-4 py-3">
+      <Box
+        display="flex"
+        alignY="start"
+        spacing="1.5u"
+        border="bottom"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted">
           {createElement(catalogItemByType(node.data.catalogType).icon, {
             className: "size-4 text-foreground",
             "aria-hidden": true,
           })}
         </span>
-        <div className="flex min-w-0 flex-col">
-          <h2 className="truncate text-sm font-medium text-foreground">
+        <Rows spacing="0" minWidth="0">
+          <Title tagName="h2" lineClamp={1} size="xxsmall" weight="medium" tone="content">
             <FormattedMessage {...visualWorkflowNodeTitleMessage(node.data.catalogType)} />
-          </h2>
-          <p className="text-xs text-pretty text-muted-foreground">
+          </Title>
+          <Text size="xsmall" wrapStyle="pretty" tone="subtle">
             <FormattedMessage {...visualWorkflowNodeHintMessage(node.data.catalogType)} />
-          </p>
-        </div>
-      </div>
+          </Text>
+        </Rows>
+      </Box>
       {onChangeContract ? (
         <>
           {hasTestTab && onChangeTestData ? (
@@ -554,9 +582,9 @@ export function VisualWorkflowConfigPanel({
       >
         {/* Without the tabs nothing else names this part. */}
         {onChangeContract ? null : (
-          <h2 className="text-sm font-medium">
+          <Title tagName="h2" size="xxsmall" weight="medium">
             <FormattedMessage {...messages.configTitle} />
-          </h2>
+          </Title>
         )}
         {isTrigger ? (
           <SelectField
@@ -730,12 +758,12 @@ export function VisualWorkflowConfigPanel({
               onChange={(value) => onChangeConfig({ ...config, expression: value })}
               placeholder="{{nodes.http.json.status}}"
             />
-            <div className="grid gap-2">
+            <Box display="grid" spacing="1u">
               <Label>
                 <FormattedMessage {...messages.switchCases} />
               </Label>
               {config.cases.map((caseEntry, index) => (
-                <div key={caseEntry.id} className="flex items-center gap-2">
+                <Row key={caseEntry.id} spacing="1u" alignY="center" width="auto">
                   <Input
                     value={caseEntry.value}
                     onChange={(event) => {
@@ -765,7 +793,7 @@ export function VisualWorkflowConfigPanel({
                   >
                     <TrashIcon className="size-4" />
                   </Button>
-                </div>
+                </Row>
               ))}
               <Button
                 type="button"
@@ -782,7 +810,7 @@ export function VisualWorkflowConfigPanel({
                 <PlusIcon className="size-4" />
                 <FormattedMessage {...messages.addSwitchCase} />
               </Button>
-            </div>
+            </Box>
           </>
         ) : null}
         {config.kind === "logic.merge" ? (
@@ -815,13 +843,13 @@ export function VisualWorkflowConfigPanel({
               }}
             />
 
-            <div className="grid gap-2">
+            <Box display="grid" spacing="1u">
               <Label>
                 <FormattedMessage {...messages.mergeInputs} />
               </Label>
 
               {config.inputs.map((input, index) => (
-                <div key={input.id} className="flex items-center gap-2">
+                <Row key={input.id} spacing="1u" alignY="center" width="auto">
                   <Input
                     aria-label={intl.formatMessage(messages.mergeInputName, {
                       index: index + 1,
@@ -906,7 +934,7 @@ export function VisualWorkflowConfigPanel({
                   >
                     <TrashIcon className="size-4" />
                   </Button>
-                </div>
+                </Row>
               ))}
 
               <Button
@@ -930,7 +958,7 @@ export function VisualWorkflowConfigPanel({
                 <PlusIcon className="size-4" />
                 <FormattedMessage {...messages.addMergeInput} />
               </Button>
-            </div>
+            </Box>
 
             <TextField
               id="vw-merge-timeout"
@@ -947,7 +975,7 @@ export function VisualWorkflowConfigPanel({
           </>
         ) : null}
         {config.kind === "logic.sequence" ? (
-          <div className="grid gap-2">
+          <Box display="grid" spacing="1u">
             <Label>
               <FormattedMessage {...messages.sequenceOutputs} />
             </Label>
@@ -959,7 +987,7 @@ export function VisualWorkflowConfigPanel({
             ) : null}
 
             {config.outputs.map((output, index) => (
-              <div key={output.id} className="flex items-center gap-2">
+              <Row key={output.id} spacing="1u" alignY="center" width="auto">
                 <Input
                   aria-label={intl.formatMessage(messages.sequenceOutputLabel, {
                     index: index + 1,
@@ -1045,7 +1073,7 @@ export function VisualWorkflowConfigPanel({
                 >
                   <TrashIcon className="size-4" />
                 </Button>
-              </div>
+              </Row>
             ))}
 
             <Button
@@ -1069,7 +1097,7 @@ export function VisualWorkflowConfigPanel({
               <PlusIcon className="size-4" />
               <FormattedMessage {...messages.addSequenceOutput} />
             </Button>
-          </div>
+          </Box>
         ) : null}
         {config.kind === "flow.stop" ? (
           <>
@@ -1096,7 +1124,7 @@ export function VisualWorkflowConfigPanel({
           </>
         ) : null}
         {config.kind === "flow.call_workflow" ? (
-          <div className="grid gap-4">
+          <Box display="grid" spacing="2u">
             <SelectField
               id="vw-call-workflow"
               label={intl.formatMessage({
@@ -1144,7 +1172,7 @@ export function VisualWorkflowConfigPanel({
                 });
               }}
             />
-            <div className="grid gap-1.5">
+            <Box display="grid" spacing="0.75u">
               <Label htmlFor="vw-call-version">
                 {intl.formatMessage({
                   defaultMessage: "Immutable version",
@@ -1164,7 +1192,7 @@ export function VisualWorkflowConfigPanel({
                   })
                 }
               />
-            </div>
+            </Box>
             <ContractFieldList
               label={intl.formatMessage({
                 defaultMessage: "Outputs",
@@ -1173,10 +1201,10 @@ export function VisualWorkflowConfigPanel({
               })}
               fields={config.outputFields}
             />
-          </div>
+          </Box>
         ) : null}
         {config.kind === "flow.return" ? (
-          <div className="grid gap-2">
+          <Box display="grid" spacing="1u">
             <Label>
               <FormattedMessage {...messages.returnOutputs} />
             </Label>
@@ -1271,7 +1299,7 @@ export function VisualWorkflowConfigPanel({
               <PlusIcon className="size-4" />
               <FormattedMessage {...messages.addReturnOutput} />
             </Button>
-          </div>
+          </Box>
         ) : null}
         {config.kind === "flow.fail" ? (
           <>
@@ -1299,7 +1327,7 @@ export function VisualWorkflowConfigPanel({
           />
         ) : null}
         {config.kind === "logic.create_object" ? (
-          <div className="grid gap-3">
+          <Box display="grid" spacing="1.5u">
             <Label>
               <FormattedMessage {...messages.createObjectFields} />
             </Label>
@@ -1314,7 +1342,14 @@ export function VisualWorkflowConfigPanel({
               const wired = connected.port.source !== undefined;
               const hasDefault = Object.hasOwn(field, "defaultValue");
               return (
-                <div key={field.id} className="grid gap-2 rounded-md border border-border p-2">
+                <Box
+                  key={field.id}
+                  display="grid"
+                  spacing="1u"
+                  borderRadius="standard"
+                  border="standard"
+                  padding="1u"
+                >
                   <div className="grid grid-cols-[1fr_7rem] gap-2">
                     <Input
                       aria-label={intl.formatMessage(messages.createObjectFieldName, {
@@ -1367,7 +1402,7 @@ export function VisualWorkflowConfigPanel({
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <Row spacing="1u" alignY="center" width="auto">
                     <Checkbox
                       id={`vw-object-default-${field.id}`}
                       checked={hasDefault}
@@ -1388,7 +1423,7 @@ export function VisualWorkflowConfigPanel({
                     <Label htmlFor={`vw-object-default-${field.id}`}>
                       <FormattedMessage {...messages.createObjectUseDefault} />
                     </Label>
-                  </div>
+                  </Row>
                   {wired || !hasDefault ? (
                     <WorkflowBoundField
                       id={`vw-object-value-${field.id}`}
@@ -1418,7 +1453,7 @@ export function VisualWorkflowConfigPanel({
                       }
                     />
                   )}
-                  <div className="flex justify-end gap-1">
+                  <Row spacing="0.5u" alignX="end" width="auto">
                     <Button
                       type="button"
                       variant="ghost"
@@ -1467,8 +1502,8 @@ export function VisualWorkflowConfigPanel({
                     >
                       <TrashIcon className="size-4" />
                     </Button>
-                  </div>
-                </div>
+                  </Row>
+                </Box>
               );
             })}
             <Button
@@ -1493,10 +1528,10 @@ export function VisualWorkflowConfigPanel({
               <PlusIcon className="size-4" />
               <FormattedMessage {...messages.addCreateObjectField} />
             </Button>
-          </div>
+          </Box>
         ) : null}
         {config.kind === "logic.merge_objects" ? (
-          <div className="grid gap-3">
+          <Box display="grid" spacing="1.5u">
             <SelectField
               id="vw-object-conflict-policy"
               label={intl.formatMessage(messages.mergeObjectsConflictPolicy)}
@@ -1528,8 +1563,8 @@ export function VisualWorkflowConfigPanel({
               <FormattedMessage {...messages.mergeObjectsInputs} />
             </Label>
             {config.inputs.map((objectInput, index) => (
-              <div key={objectInput.id} className="grid gap-2">
-                <div className="flex items-center gap-2">
+              <Box key={objectInput.id} display="grid" spacing="1u">
+                <Row spacing="1u" alignY="center" width="auto">
                   <Input
                     aria-label={intl.formatMessage(messages.mergeObjectsInputName, {
                       index: index + 1,
@@ -1594,7 +1629,7 @@ export function VisualWorkflowConfigPanel({
                   >
                     <TrashIcon className="size-4" />
                   </Button>
-                </div>
+                </Row>
                 <WorkflowBoundField
                   id={`vw-merge-object-${objectInput.id}`}
                   label={objectInput.name}
@@ -1604,7 +1639,7 @@ export function VisualWorkflowConfigPanel({
                   invalid={invalidFields.has(`value.${objectInput.id}`)}
                   port={portFor(`value.${objectInput.id}`)}
                 />
-              </div>
+              </Box>
             ))}
             <Button
               type="button"
@@ -1627,10 +1662,10 @@ export function VisualWorkflowConfigPanel({
               <PlusIcon className="size-4" />
               <FormattedMessage {...messages.addMergeObjectsInput} />
             </Button>
-          </div>
+          </Box>
         ) : null}
         {config.kind === "logic.select_path" ? (
-          <div className="grid gap-3">
+          <Box display="grid" spacing="1.5u">
             <SelectPathField
               key={node.id}
               label={intl.formatMessage(messages.selectPathPath)}
@@ -1684,7 +1719,7 @@ export function VisualWorkflowConfigPanel({
               }}
             />
             {config.missingBehavior === "default" ? (
-              <div className="grid gap-1.5">
+              <Box display="grid" spacing="0.75u">
                 <Label htmlFor="vw-select-path-default">
                   <FormattedMessage {...messages.selectPathDefaultValue} />
                 </Label>
@@ -1696,12 +1731,12 @@ export function VisualWorkflowConfigPanel({
                   invalid={invalidFields.has("defaultValue")}
                   onChange={(defaultValue) => onChangeConfig({ ...config, defaultValue })}
                 />
-              </div>
+              </Box>
             ) : null}
-          </div>
+          </Box>
         ) : null}
         {config.kind === "logic.coalesce" ? (
-          <div className="grid gap-3">
+          <Box display="grid" spacing="1.5u">
             <Label>
               <FormattedMessage {...messages.coalesceInputs} />
             </Label>
@@ -1711,7 +1746,14 @@ export function VisualWorkflowConfigPanel({
               const wired = connected.port.source !== undefined;
               const hasDefault = Object.hasOwn(input, "defaultValue");
               return (
-                <div key={input.id} className="grid gap-2 rounded-md border border-border p-2">
+                <Box
+                  key={input.id}
+                  display="grid"
+                  spacing="1u"
+                  borderRadius="standard"
+                  border="standard"
+                  padding="1u"
+                >
                   <div className="grid grid-cols-[1fr_7rem] gap-2">
                     <Input
                       aria-label={intl.formatMessage(messages.coalesceInputName, {
@@ -1764,7 +1806,7 @@ export function VisualWorkflowConfigPanel({
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <Row spacing="1u" alignY="center" width="auto">
                     <Checkbox
                       id={`vw-coalesce-default-${input.id}`}
                       checked={hasDefault}
@@ -1785,7 +1827,7 @@ export function VisualWorkflowConfigPanel({
                     <Label htmlFor={`vw-coalesce-default-${input.id}`}>
                       <FormattedMessage {...messages.coalesceUseDefault} />
                     </Label>
-                  </div>
+                  </Row>
                   {wired || !hasDefault ? (
                     <WorkflowBoundField
                       id={`vw-coalesce-value-${input.id}`}
@@ -1815,7 +1857,7 @@ export function VisualWorkflowConfigPanel({
                       }
                     />
                   )}
-                  <div className="flex justify-end gap-1">
+                  <Row spacing="0.5u" alignX="end" width="auto">
                     <Button
                       type="button"
                       variant="ghost"
@@ -1865,8 +1907,8 @@ export function VisualWorkflowConfigPanel({
                     >
                       <TrashIcon className="size-4" />
                     </Button>
-                  </div>
-                </div>
+                  </Row>
+                </Box>
               );
             })}
             <Button
@@ -1891,7 +1933,7 @@ export function VisualWorkflowConfigPanel({
               <PlusIcon className="size-4" />
               <FormattedMessage {...messages.addCoalesceInput} />
             </Button>
-            <div className="grid gap-2 border-t border-border pt-3">
+            <Box display="grid" spacing="1u" border="top" paddingTop="1.5u">
               <Label>
                 <FormattedMessage {...messages.coalesceMissingValues} />
               </Label>
@@ -1927,11 +1969,11 @@ export function VisualWorkflowConfigPanel({
                   onChangeConfig({ ...config, treatEmptyObjectAsMissing })
                 }
               />
-            </div>
-          </div>
+            </Box>
+          </Box>
         ) : null}
         {config.kind === "logic.compare" ? (
-          <div className="grid gap-3">
+          <Box display="grid" spacing="1.5u">
             <SelectField
               id="vw-compare-operator"
               label={intl.formatMessage(messages.compareOperator)}
@@ -1960,7 +2002,14 @@ export function VisualWorkflowConfigPanel({
               const connected = connectedInputProps(portId);
               const booleanOperator = ["and", "or", "not"].includes(config.operator);
               return (
-                <div key={operand.id} className="grid gap-2 rounded-md border border-border p-2">
+                <Box
+                  key={operand.id}
+                  display="grid"
+                  spacing="1u"
+                  borderRadius="standard"
+                  border="standard"
+                  padding="1u"
+                >
                   <div className="grid grid-cols-[1fr_7rem] gap-2">
                     <Input
                       aria-label={intl.formatMessage(messages.compareOperandName, {
@@ -2019,7 +2068,7 @@ export function VisualWorkflowConfigPanel({
                     port={connected.port}
                   />
                   {["and", "or"].includes(config.operator) ? (
-                    <div className="flex justify-end gap-1">
+                    <Row spacing="0.5u" alignX="end" width="auto">
                       <Button
                         type="button"
                         variant="ghost"
@@ -2039,9 +2088,9 @@ export function VisualWorkflowConfigPanel({
                       >
                         <TrashIcon className="size-4" />
                       </Button>
-                    </div>
+                    </Row>
                   ) : null}
-                </div>
+                </Box>
               );
             })}
             {["and", "or"].includes(config.operator) ? (
@@ -2069,7 +2118,7 @@ export function VisualWorkflowConfigPanel({
               </Button>
             ) : null}
             {!(["and", "or", "not"] as string[]).includes(config.operator) ? (
-              <div className="grid gap-2 border-t border-border pt-3">
+              <Box display="grid" spacing="1u" border="top" paddingTop="1.5u">
                 <CheckboxField
                   id="vw-compare-locale-enabled"
                   label={intl.formatMessage(messages.compareLocaleEnabled)}
@@ -2106,9 +2155,9 @@ export function VisualWorkflowConfigPanel({
                     />
                   </>
                 ) : null}
-              </div>
+              </Box>
             ) : null}
-          </div>
+          </Box>
         ) : null}
         {config.kind === "logic.json_parse" ? (
           <TextAreaField
@@ -2145,7 +2194,7 @@ export function VisualWorkflowConfigPanel({
           />
         ) : null}
         {config.kind === "logic.schema_validate" ? (
-          <div className="grid gap-3">
+          <Box display="grid" spacing="1.5u">
             <JsonBoundField
               id="vw-schema-validate-value"
               label={intl.formatMessage(messages.schemaValidateValue)}
@@ -2166,10 +2215,10 @@ export function VisualWorkflowConfigPanel({
                 }
               }}
             />
-          </div>
+          </Box>
         ) : null}
         {config.kind === "action.file_read" ? (
-          <div className="grid gap-3">
+          <Box display="grid" spacing="1.5u">
             <TextField
               id="vw-file-read-id"
               label={intl.formatMessage(messages.localizationSourceFileId)}
@@ -2193,10 +2242,10 @@ export function VisualWorkflowConfigPanel({
                 }
               }}
             />
-          </div>
+          </Box>
         ) : null}
         {config.kind === "action.file_write" ? (
-          <div className="grid gap-3">
+          <Box display="grid" spacing="1.5u">
             <TextAreaField
               id="vw-file-write-content"
               label={intl.formatMessage(messages.fileContent)}
@@ -2257,10 +2306,10 @@ export function VisualWorkflowConfigPanel({
               }
               placeholder="file_…"
             />
-          </div>
+          </Box>
         ) : null}
         {config.kind === "action.file_convert" ? (
-          <div className="grid gap-3">
+          <Box display="grid" spacing="1.5u">
             <TextField
               id="vw-file-convert-id"
               label={intl.formatMessage(messages.localizationSourceFileId)}
@@ -2304,7 +2353,7 @@ export function VisualWorkflowConfigPanel({
               onChange={(locale) => onChangeConfig({ ...config, locale: locale || undefined })}
               placeholder={intl.formatMessage(messages.fileConvertLocalePlaceholder)}
             />
-          </div>
+          </Box>
         ) : null}
         {config.kind === "logic.for_each" ? (
           <TextAreaField
@@ -2317,7 +2366,7 @@ export function VisualWorkflowConfigPanel({
           />
         ) : null}
         {config.kind === "logic.array_transform" ? (
-          <div className="space-y-4">
+          <Rows spacing="2u">
             <SelectField
               id="vw-array-transform-operation"
               label={intl.formatMessage(messages.arrayTransformOperation)}
@@ -2387,7 +2436,7 @@ export function VisualWorkflowConfigPanel({
                 }}
               />
             ) : null}
-          </div>
+          </Rows>
         ) : null}
         {config.kind === "logic.retry" ? (
           <>
@@ -2427,7 +2476,7 @@ export function VisualWorkflowConfigPanel({
                 })
               }
             />
-            <div className="flex items-center gap-2">
+            <Row spacing="1u" alignY="center" width="auto">
               <Checkbox
                 id="vw-retry-ack-dup"
                 checked={config.acknowledgeDuplicateRisk ?? false}
@@ -2441,7 +2490,7 @@ export function VisualWorkflowConfigPanel({
               <Label htmlFor="vw-retry-ack-dup" className="text-sm font-normal">
                 {intl.formatMessage(messages.retryAcknowledgeDuplicateRisk)}
               </Label>
-            </div>
+            </Row>
           </>
         ) : null}
         {config.kind === "flow.human_approval" ? (
@@ -2680,7 +2729,7 @@ export function VisualWorkflowConfigPanel({
         ) : null}
         {config.kind === "action.notify_email" ? (
           <>
-            <div className="grid gap-1.5">
+            <Box display="grid" spacing="0.75u">
               <Label className="text-xs text-muted-foreground">
                 <FormattedMessage {...messages.emailProvider} />
               </Label>
@@ -2709,7 +2758,7 @@ export function VisualWorkflowConfigPanel({
                   </SelectItem>
                 </SelectContent>
               </Select>
-            </div>
+            </Box>
             <TextField
               id="vw-email-from"
               label={intl.formatMessage(messages.emailFrom)}
@@ -2784,7 +2833,7 @@ export function VisualWorkflowConfigPanel({
               }
               placeholder="main, release/*"
             />
-            <div className="grid gap-2">
+            <Box display="grid" spacing="1u">
               <Label>
                 <FormattedMessage {...messages.githubEvents} />
               </Label>
@@ -2811,7 +2860,7 @@ export function VisualWorkflowConfigPanel({
                   />
                 );
               })}
-            </div>
+            </Box>
           </>
         ) : null}
         {config.kind === "trigger.scheduled" ? (
@@ -3272,12 +3321,12 @@ export function VisualWorkflowConfigPanel({
                   onChange={(targetLocale) => onChangeConfig({ ...config, targetLocale })}
                   placeholder="fr-FR"
                 />
-                <div className="grid gap-2">
+                <Box display="grid" spacing="1u">
                   <Label>{intl.formatMessage(messages.runQaSelectedChecks)}</Label>
                   <TypographyP size="xsmall" tone="subtle">
                     <FormattedMessage {...messages.runQaSelectedChecksHint} />
                   </TypographyP>
-                  <div className="grid grid-cols-2 gap-2">
+                  <Grid columns={2} spacing="1u">
                     {translationQaCheckTypes.map((check) => (
                       <CheckboxField
                         key={check}
@@ -3294,8 +3343,8 @@ export function VisualWorkflowConfigPanel({
                         }
                       />
                     ))}
-                  </div>
-                </div>
+                  </Grid>
+                </Box>
                 <JsonBoundField
                   id="vw-run-qa-project-policies"
                   label={intl.formatMessage(messages.runQaProjectPolicies)}
@@ -3385,7 +3434,7 @@ export function VisualWorkflowConfigPanel({
                 }
               }}
             />
-            <div className="flex items-center gap-2">
+            <Row spacing="1u" alignY="center" width="auto">
               <Checkbox
                 id="vw-translation-as-source-any-project"
                 checked={config.allowAnyProject ?? false}
@@ -3396,7 +3445,7 @@ export function VisualWorkflowConfigPanel({
               <Label htmlFor="vw-translation-as-source-any-project" className="text-sm font-normal">
                 {intl.formatMessage(messages.translationAsSourceAnyProject)}
               </Label>
-            </div>
+            </Row>
           </>
         ) : null}
         {config.kind === "action.find_string_context" ? (
@@ -3466,7 +3515,7 @@ export function VisualWorkflowConfigPanel({
               // The panel stays mounted from step to step; the field's draft must not.
               key={node.id}
             />
-            <div className="flex items-center gap-2">
+            <Row spacing="1u" alignY="center" width="auto">
               <Checkbox
                 id="vw-find-string-context-refresh"
                 checked={config.refresh}
@@ -3477,7 +3526,7 @@ export function VisualWorkflowConfigPanel({
               <Label htmlFor="vw-find-string-context-refresh" className="text-sm font-normal">
                 {intl.formatMessage(messages.findStringContextRefresh)}
               </Label>
-            </div>
+            </Row>
           </>
         ) : null}
         {config.kind === "action.list_source_files" ? (
@@ -3628,6 +3677,8 @@ export function VisualWorkflowConfigPanel({
             value={config.model}
             modelKeys={resources.modelKeys}
             defaultModelKey={resources.defaultModelKey}
+            engines={resources.machineTranslationEngines}
+            defaultChoice={resources.defaultTranslationChoice}
             known={resources.modelKeysKnown}
             onChange={(model) => {
               const { model: _previous, ...rest } = config;
@@ -4150,13 +4201,13 @@ export function VisualWorkflowConfigPanel({
                 />
               }
             >
-              <span className="flex items-center gap-1.5">
+              <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
                 <CaretRightIcon className={cn("size-3.5", failOpen && "rotate-90")} />
                 <FormattedMessage {...messages.ifStepFails} />
-              </span>
-              <span className="text-xs font-normal text-muted-foreground">
+              </Row>
+              <Text tagName="span" size="xsmall" weight="regular" tone="subtle">
                 {intl.formatMessage(errorBehaviorMessage(config.onError ?? "stop"))}
-              </span>
+              </Text>
             </CollapsibleTrigger>
             <CollapsibleContent className="grid gap-4 pt-3">
               <ErrorBehaviorField
@@ -4177,14 +4228,14 @@ export function VisualWorkflowConfigPanel({
           </Collapsible>
         ) : null}
         {node.data.lastOutput || node.data.lastError ? (
-          <div className="grid gap-1.5 border-t border-border pt-4">
+          <Box display="grid" spacing="0.75u" border="top" paddingTop="2u">
             <Label>
               <FormattedMessage {...messages.nodeOutputTitle} />
             </Label>
             <pre className="max-h-48 overflow-auto rounded-md bg-muted p-2 text-xs">
               {JSON.stringify(node.data.lastOutput ?? node.data.lastError, null, 2)}
             </pre>
-          </div>
+          </Box>
         ) : null}
       </TabsContent>
       <VisualWorkflowIssueList
@@ -4288,81 +4339,83 @@ function AiAgentSkillsAndTools({
 
   return (
     <>
-      <div className="grid gap-2">
-        <div className="grid gap-0.5">
+      <Box display="grid" spacing="1u">
+        <Box display="grid" spacing="0.25u">
           <Label>
             <FormattedMessage {...messages.aiSkills} />
           </Label>
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...messages.aiSkillsHint} />
-          </p>
-        </div>
+          </Text>
+        </Box>
         {VISUAL_AI_AGENT_SKILLS.map((skill) => (
-          <div key={skill.id} className="flex items-start gap-2">
+          <Row key={skill.id} spacing="1u" alignY="start" width="auto">
             <Checkbox
               id={`vw-ai-skill-${skill.id}`}
-              className="mt-0.5"
+              align="text"
               checked={skillIds.includes(skill.id)}
               onCheckedChange={(value) => setSkill(skill.id, value === true)}
             />
-            <div className="grid gap-0.5">
+            <Box display="grid" spacing="0.25u">
               <Label htmlFor={`vw-ai-skill-${skill.id}`}>{skill.name}</Label>
-              <p className="text-xs text-muted-foreground">{skill.description}</p>
-            </div>
-          </div>
+              <Text size="xsmall" tone="subtle">
+                {skill.description}
+              </Text>
+            </Box>
+          </Row>
         ))}
-      </div>
-      <div className="grid gap-2">
-        <div className="grid gap-0.5">
+      </Box>
+      <Box display="grid" spacing="1u">
+        <Box display="grid" spacing="0.25u">
           <Label>
             <FormattedMessage {...messages.aiTools} />
           </Label>
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...messages.aiToolsHint} />
-          </p>
-        </div>
+          </Text>
+        </Box>
         {VISUAL_AI_AGENT_TOOL_IDS.map((tool) => {
           const checked = tools.includes(tool);
           const neededBy = checked ? skillsNeeding(tool) : [];
           const conflict = visualAiAgentToolConflict(tool);
           return (
-            <div key={tool} className="flex items-start gap-2">
+            <Row key={tool} spacing="1u" alignY="start" width="auto">
               <Checkbox
                 id={`vw-ai-tool-${tool}`}
-                className="mt-0.5"
+                align="text"
                 checked={checked}
                 onCheckedChange={(value) => setTool(tool, value === true)}
               />
-              <div className="grid gap-0.5">
+              <Box display="grid" spacing="0.25u">
                 <Label htmlFor={`vw-ai-tool-${tool}`}>
                   <FormattedMessage {...AI_AGENT_TOOL_LABELS[tool].label} />
                 </Label>
-                <p className="text-xs text-muted-foreground">
+                <Text size="xsmall" tone="subtle">
                   <FormattedMessage {...AI_AGENT_TOOL_LABELS[tool].hint} />
-                </p>
+                </Text>
                 {conflict ? (
-                  <p className="text-xs text-muted-foreground">
+                  <Text size="xsmall" tone="subtle">
                     <FormattedMessage
                       {...messages.aiToolConflict}
                       values={{
                         tool: intl.formatMessage(AI_AGENT_TOOL_LABELS[conflict].label),
                       }}
                     />
-                  </p>
+                  </Text>
                 ) : null}
                 {neededBy.length > 0 ? (
-                  <p className="text-xs text-muted-foreground">
+                  <Text size="xsmall" tone="subtle">
                     <FormattedMessage
                       {...messages.aiSkillNeedsTool}
                       values={{ skills: intl.formatList(neededBy, { type: "conjunction" }) }}
                     />
-                  </p>
+                  </Text>
                 ) : null}
-              </div>
-            </div>
+              </Box>
+            </Row>
           );
         })}
-      </div>
+      </Box>
       {tools.includes("github_repository") ? (
         githubConnected ? (
           <>
@@ -4419,10 +4472,10 @@ function KeyValueEditor({
   const resolvedValueLabel = valueLabel ?? intl.formatMessage(messages.keyValueValue);
 
   return (
-    <div className="grid gap-2">
+    <Box display="grid" spacing="1u">
       <Label>{label}</Label>
       {pairs.map((pair, index) => (
-        <div key={`kv-${index}`} className="grid gap-1.5">
+        <Box key={`kv-${index}`} display="grid" spacing="0.75u">
           <Input
             value={pair.key}
             placeholder={resolvedKeyLabel}
@@ -4434,7 +4487,7 @@ function KeyValueEditor({
               );
             }}
           />
-          <div className="flex items-center gap-2">
+          <Row spacing="1u" alignY="center" width="auto">
             <Input
               value={pair.value}
               placeholder={resolvedValueLabel}
@@ -4455,8 +4508,8 @@ function KeyValueEditor({
             >
               <TrashIcon className="size-4" />
             </Button>
-          </div>
-        </div>
+          </Row>
+        </Box>
       ))}
       <Button
         type="button"
@@ -4467,7 +4520,7 @@ function KeyValueEditor({
         <PlusIcon className="size-4" />
         <FormattedMessage {...messages.addKeyValuePair} />
       </Button>
-    </div>
+    </Box>
   );
 }
 
@@ -4697,8 +4750,15 @@ function PickAssigneeFields({
 
   return (
     <>
-      <div className="grid gap-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <Box display="grid" spacing="1u">
+        <Row
+          spacing="1u"
+          alignX="spaceBetween"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
           <Label id="vw-pick-assignee-rules-label">
             <FormattedMessage {...messages.pickAssigneeWhoGetsWork} />
           </Label>
@@ -4717,10 +4777,10 @@ function PickAssigneeFields({
               </TabsTrigger>
             </TabsList>
           </Tabs>
-        </div>
-        <p className="text-xs text-muted-foreground">
+        </Row>
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.pickAssigneeFirstMatchHint} />
-        </p>
+        </Text>
         {peopleSource === "crowdin" ? (
           <TextField
             id="vw-pick-assignee-crowdin-project"
@@ -4731,9 +4791,9 @@ function PickAssigneeFields({
             placeholder="123456"
           />
         ) : null}
-        <ol aria-labelledby="vw-pick-assignee-rules-label" className="grid gap-2">
+        <List aria-labelledby="vw-pick-assignee-rules-label" ordered spacing="1u">
           {config.rules.map((rule, index) => (
-            <li key={rule.id}>
+            <Box tagName="li" key={rule.id}>
               <AssignmentRuleRow
                 rule={rule}
                 number={index + 1}
@@ -4750,9 +4810,17 @@ function PickAssigneeFields({
                   setRules(config.rules.map((entry) => (entry.id === rule.id ? next : entry)))
                 }
               />
-            </li>
+            </Box>
           ))}
-          <li className="grid gap-2 rounded-lg border border-border bg-muted-faint p-3">
+          <Box
+            tagName="li"
+            display="grid"
+            spacing="1u"
+            borderRadius="medium"
+            border="standard"
+            background="faint"
+            padding="1.5u"
+          >
             <AssigneePeopleField
               id="vw-pick-assignee-fallback"
               label={intl.formatMessage(messages.pickAssigneeEveryoneElse)}
@@ -4766,8 +4834,8 @@ function PickAssigneeFields({
               value={config.fallbackAssigneeIds}
               onChange={(ids) => onChangeConfig({ ...config, fallbackAssigneeIds: ids })}
             />
-          </li>
-        </ol>
+          </Box>
+        </List>
         <Button
           type="button"
           variant="outline"
@@ -4782,9 +4850,9 @@ function PickAssigneeFields({
           <PlusIcon className="size-4" />
           <FormattedMessage {...messages.pickAssigneeAddRule} />
         </Button>
-      </div>
+      </Box>
 
-      <div className="grid gap-1.5">
+      <Box display="grid" spacing="0.75u">
         <Label id="vw-pick-assignee-strategy-label">
           <FormattedMessage {...messages.pickAssigneeSeveralPeople} />
         </Label>
@@ -4804,11 +4872,11 @@ function PickAssigneeFields({
           </TabsList>
         </Tabs>
         {strategy ? (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...strategy.description} />
-          </p>
+          </Text>
         ) : null}
-      </div>
+      </Box>
 
       <Collapsible defaultOpen={workDetailsInvalid}>
         <CollapsibleTrigger
@@ -4817,25 +4885,25 @@ function PickAssigneeFields({
             workDetailsInvalid ? "border-destructive/60" : null,
           )}
         >
-          <span className="flex min-w-0 flex-col">
-            <span className="text-sm font-medium">
+          <Rows tagName="span" spacing="0" minWidth="0">
+            <Text tagName="span" size="small" weight="medium">
               <FormattedMessage {...messages.pickAssigneeWorkDetails} />
-            </span>
-            <span className="truncate text-xs text-muted-foreground">
+            </Text>
+            <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
               {workDetails.length > 0
                 ? workDetails.join(" · ")
                 : intl.formatMessage(messages.pickAssigneeWorkDetailsEmpty)}
-            </span>
-          </span>
+            </Text>
+          </Rows>
           <CaretRightIcon
             aria-hidden
             className="size-4 shrink-0 text-muted-foreground transition-transform group-data-[panel-open]:rotate-90"
           />
         </CollapsibleTrigger>
         <CollapsibleContent className="grid gap-4 pt-3">
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...messages.pickAssigneeWorkDetailsHint} />
-          </p>
+          </Text>
           <TextField
             id="vw-pick-assignee-locale"
             label={intl.formatMessage(messages.pickAssigneeLocale)}
@@ -4959,19 +5027,19 @@ function CreateTaskRulesFields({
   };
 
   return (
-    <div className="grid gap-2">
+    <Box display="grid" spacing="1u">
       <Label id="vw-create-task-rules-label">
         <FormattedMessage {...workWhatMessages.rulesLabel} />
       </Label>
-      <p className="text-xs text-muted-foreground">
+      <Text size="xsmall" tone="subtle">
         <FormattedMessage {...workWhatMessages.rulesHint} />
-      </p>
+      </Text>
       <ol
         aria-labelledby="vw-create-task-rules-label"
         className={cn("grid gap-2", invalid && "rounded-lg ring-1 ring-destructive")}
       >
         {rules.map((rule, index) => (
-          <li key={rule.id}>
+          <Box tagName="li" key={rule.id}>
             <AssignmentRuleRow
               rule={rule}
               number={index + 1}
@@ -4988,9 +5056,17 @@ function CreateTaskRulesFields({
                 setRules(rules.map((entry) => (entry.id === rule.id ? next : entry)))
               }
             />
-          </li>
+          </Box>
         ))}
-        <li className="grid gap-2 rounded-lg border border-border bg-muted-faint p-3">
+        <Box
+          tagName="li"
+          display="grid"
+          spacing="1u"
+          borderRadius="medium"
+          border="standard"
+          background="faint"
+          padding="1.5u"
+        >
           <AssigneePeopleField
             id="vw-create-task-rules-fallback"
             label={intl.formatMessage(workWhatMessages.rulesFallback)}
@@ -5000,12 +5076,12 @@ function CreateTaskRulesFields({
             value={fallbackAssigneeIds}
             onChange={(ids) => onChangeConfig({ ...config, fallbackAssigneeIds: ids })}
           />
-        </li>
+        </Box>
       </ol>
       {invalid ? (
-        <p role="alert" className="text-xs text-destructive">
+        <Text role="alert" size="xsmall" tone="critical">
           <FormattedMessage {...workWhatMessages.rulesNobody} />
-        </p>
+        </Text>
       ) : null}
       <Button
         type="button"
@@ -5038,7 +5114,7 @@ function CreateTaskRulesFields({
           if (choice) onChangeConfig({ ...config, rulesStrategy: choice.value });
         }}
       />
-    </div>
+    </Box>
   );
 }
 
@@ -5120,13 +5196,16 @@ function AssignmentRuleRow({
         );
 
   return (
-    <div
-      className={cn(
-        "grid gap-3 rounded-lg border bg-card p-3",
-        nobody ? "border-destructive/60" : "border-border",
-      )}
+    <Box
+      display="grid"
+      spacing="1.5u"
+      borderRadius="medium"
+      border="standard"
+      borderTone={nobody ? "critical" : "standard"}
+      background="surface"
+      padding="1.5u"
     >
-      <div className="flex items-start gap-2">
+      <Row spacing="1u" alignY="start" width="auto">
         <button
           type="button"
           className="flex min-w-0 flex-1 flex-col gap-1.5 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -5135,28 +5214,34 @@ function AssignmentRuleRow({
           onClick={() => onOpenChange(!open)}
         >
           {rule.name.trim() ? (
-            <span className="text-xs font-medium text-muted-foreground">{rule.name}</span>
+            <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
+              {rule.name}
+            </Text>
           ) : null}
           <span className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
-            <span className="text-xs text-muted-foreground">
+            <Text tagName="span" size="xsmall" tone="subtle">
               <FormattedMessage {...messages.pickAssigneeWhen} />
-            </span>
-            <span>{describeRuleConditions(intl, rule)}</span>
+            </Text>
+            <Text tagName="span" size="inherit">
+              {describeRuleConditions(intl, rule)}
+            </Text>
           </span>
           <span className="flex flex-wrap items-baseline gap-x-1.5 text-sm">
-            <span className="text-xs text-muted-foreground">
+            <Text tagName="span" size="xsmall" tone="subtle">
               <FormattedMessage {...messages.pickAssigneeGiveTo} />
-            </span>
+            </Text>
             {nobody ? (
-              <span className="text-destructive">
+              <Text tagName="span" tone="critical" size="inherit">
                 <FormattedMessage {...messages.pickAssigneeNobodyYet} />
-              </span>
+              </Text>
             ) : (
-              <span>{intl.formatList(peopleNames)}</span>
+              <Text tagName="span" size="inherit">
+                {intl.formatList(peopleNames)}
+              </Text>
             )}
           </span>
         </button>
-        <div className="flex shrink-0 items-center">
+        <Box display="flex" flexSize="fixed" alignY="center">
           <Button
             type="button"
             variant="ghost"
@@ -5186,17 +5271,17 @@ function AssignmentRuleRow({
           >
             <TrashIcon className="size-4" />
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Row>
 
       {open ? (
-        <div className="grid gap-3 border-t border-border pt-3">
+        <Box display="grid" spacing="1.5u" border="top" paddingTop="1.5u">
           {shownConditions.map((condition) => (
-            <div key={condition.value} className="grid gap-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-medium">
+            <Box key={condition.value} display="grid" spacing="0.75u">
+              <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
+                <Text tagName="span" size="small" weight="medium">
                   <FormattedMessage {...condition.label} />
-                </span>
+                </Text>
                 <Button
                   type="button"
                   variant="ghost"
@@ -5208,7 +5293,7 @@ function AssignmentRuleRow({
                 >
                   <XIcon aria-hidden className="size-3.5" />
                 </Button>
-              </div>
+              </Row>
               {condition.value === "locales" ? (
                 <RuleLocalesField
                   id={`${idPrefix}-locales`}
@@ -5216,7 +5301,7 @@ function AssignmentRuleRow({
                   onChange={(locales) => onChange({ ...rule, locales })}
                 />
               ) : condition.value === "jobTypes" ? (
-                <div className="flex flex-wrap gap-1.5">
+                <Row spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
                   {TASK_STEPS.map((step) => {
                     const pressed = rule.jobTypes.includes(step.value);
                     return (
@@ -5242,9 +5327,9 @@ function AssignmentRuleRow({
                       </Button>
                     );
                   })}
-                </div>
+                </Row>
               ) : condition.value === "size" ? (
-                <div className="grid grid-cols-2 gap-2">
+                <Grid columns={2} spacing="1u">
                   <NumberField
                     id={`${idPrefix}-min-size`}
                     label={intl.formatMessage(messages.pickAssigneeRuleMinSize)}
@@ -5257,7 +5342,7 @@ function AssignmentRuleRow({
                     value={rule.maxSize}
                     onChange={(value) => onChange({ ...rule, maxSize: readCount(value) })}
                   />
-                </div>
+                </Grid>
               ) : (
                 <NumberField
                   id={`${idPrefix}-due-within`}
@@ -5267,13 +5352,13 @@ function AssignmentRuleRow({
                   onChange={(value) => onChange({ ...rule, dueWithinHours: readCount(value) })}
                 />
               )}
-            </div>
+            </Box>
           ))}
           {hiddenConditions.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs text-muted-foreground">
+            <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+              <Text tagName="span" size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.pickAssigneeAddCondition} />
-              </span>
+              </Text>
               {hiddenConditions.map((condition) => (
                 <Button
                   key={condition.value}
@@ -5289,7 +5374,7 @@ function AssignmentRuleRow({
                   <FormattedMessage {...condition.label} />
                 </Button>
               ))}
-            </div>
+            </Row>
           ) : null}
           <AssigneePeopleField
             id={`${idPrefix}-people`}
@@ -5318,9 +5403,9 @@ function AssignmentRuleRow({
           >
             <FormattedMessage {...messages.pickAssigneeDoneEditing} />
           </Button>
-        </div>
+        </Box>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -5359,19 +5444,33 @@ function RuleLocalesField({
   const errorId = `${id}-error`;
 
   return (
-    <div className="grid gap-1.5">
+    <Box display="grid" spacing="0.75u">
       {locales.length > 0 ? (
-        <ul
-          className="flex flex-wrap gap-1.5"
+        <List
+          direction="row"
+          spacing="0.75u"
           aria-label={intl.formatMessage(messages.pickAssigneeConditionLanguage)}
         >
           {locales.map((code) => (
-            <li
+            <Box
+              tagName="li"
               key={code}
-              className="inline-flex items-center gap-1 rounded-full border border-border bg-muted px-2 py-0.5 text-xs"
+              display="inline-flex"
+              alignY="center"
+              spacing="0.5u"
+              borderRadius="full"
+              border="standard"
+              background="muted"
+              paddingX="1u"
+              paddingY="0.25u"
+              textSize="xsmall"
             >
-              <span>{localeName(intl, code)}</span>
-              <span className="font-mono text-2xs text-muted-foreground">{code}</span>
+              <Text tagName="span" size="inherit">
+                {localeName(intl, code)}
+              </Text>
+              <Text tagName="span" font="mono" size="xxsmall" tone="subtle">
+                {code}
+              </Text>
               <Button
                 type="button"
                 variant="quiet"
@@ -5385,9 +5484,9 @@ function RuleLocalesField({
               >
                 <XIcon aria-hidden className="size-3" />
               </Button>
-            </li>
+            </Box>
           ))}
-        </ul>
+        </List>
       ) : null}
       <Input
         id={id}
@@ -5411,15 +5510,15 @@ function RuleLocalesField({
         onBlur={commit}
       />
       {invalid ? (
-        <p id={errorId} className="text-xs text-destructive">
+        <Text id={errorId} size="xsmall" tone="critical">
           <FormattedMessage {...messages.pickAssigneeLocaleInvalid} values={{ value: invalid }} />
-        </p>
+        </Text>
       ) : (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.pickAssigneeLocalesRegionHint} />
-        </p>
+        </Text>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -5448,7 +5547,7 @@ function BoundedCountField({
   const [draft, setDraft] = useState<string | null>(null);
   const clamp = (next: number) => Math.min(Math.max(next, min), max);
   return (
-    <div className="grid gap-1.5">
+    <Box display="grid" spacing="0.75u">
       <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
@@ -5472,8 +5571,12 @@ function BoundedCountField({
           setDraft(null);
         }}
       />
-      {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
-    </div>
+      {description ? (
+        <Text size="xsmall" tone="subtle">
+          {description}
+        </Text>
+      ) : null}
+    </Box>
   );
 }
 
@@ -5491,7 +5594,7 @@ function NumberField({
   description?: string;
 }) {
   return (
-    <div className="grid gap-1.5">
+    <Box display="grid" spacing="0.75u">
       <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
@@ -5501,8 +5604,12 @@ function NumberField({
         value={value ?? ""}
         onChange={(event) => onChange(event.target.value)}
       />
-      {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
-    </div>
+      {description ? (
+        <Text size="xsmall" tone="subtle">
+          {description}
+        </Text>
+      ) : null}
+    </Box>
   );
 }
 
@@ -5626,13 +5733,13 @@ function TaskAudienceRowsField({
     onChange(rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)));
 
   return (
-    <div className="grid gap-2">
+    <Box display="grid" spacing="1u">
       <Label>
         <FormattedMessage {...messages.createTaskAssignTo} />
       </Label>
-      <p className="text-xs text-muted-foreground">
+      <Text size="xsmall" tone="subtle">
         <FormattedMessage {...messages.createTaskAssignToHint} />
-      </p>
+      </Text>
       {rows.map((row, index) => {
         const options =
           row.kind === "user"
@@ -5640,8 +5747,15 @@ function TaskAudienceRowsField({
             : teams.map((team) => ({ value: team.id, label: team.label }));
         const asTemplate = templateRowIds.has(row.id);
         return (
-          <div key={row.id} className="grid gap-2 rounded-md border p-2">
-            <div className="flex items-end gap-2">
+          <Box
+            key={row.id}
+            display="grid"
+            spacing="1u"
+            borderRadius="standard"
+            border="standard"
+            padding="1u"
+          >
+            <Row spacing="1u" alignY="end" width="auto">
               <div className="w-28 shrink-0">
                 <SelectField
                   id={`vw-create-task-row-kind-${row.id}`}
@@ -5656,7 +5770,7 @@ function TaskAudienceRowsField({
                   }}
                 />
               </div>
-              <div className="min-w-0 flex-1">
+              <Column alignY="end">
                 {asTemplate ? (
                   <TextField
                     id={`vw-create-task-row-value-${row.id}`}
@@ -5696,7 +5810,7 @@ function TaskAudienceRowsField({
                     }}
                   />
                 )}
-              </div>
+              </Column>
               <Button
                 type="button"
                 variant="ghost"
@@ -5708,7 +5822,7 @@ function TaskAudienceRowsField({
               >
                 <TrashIcon className="size-4" />
               </Button>
-            </div>
+            </Row>
             <MemberPickerField
               id={`vw-create-task-row-roles-${row.id}`}
               label={intl.formatMessage(messages.createTaskClaimRoles)}
@@ -5721,7 +5835,7 @@ function TaskAudienceRowsField({
               value={row.roles ?? []}
               onChange={(roles) => update(index, { roles: roles.length > 0 ? roles : undefined })}
             />
-          </div>
+          </Box>
         );
       })}
       <Button
@@ -5734,7 +5848,7 @@ function TaskAudienceRowsField({
         <PlusIcon className="size-4" />
         <FormattedMessage {...messages.createTaskAddRow} />
       </Button>
-    </div>
+    </Box>
   );
 }
 
@@ -5769,7 +5883,7 @@ function MemberPickerField({
   );
 
   return (
-    <div className="grid gap-1.5">
+    <Box display="grid" spacing="0.75u">
       <Label htmlFor={id}>{label}</Label>
       <Combobox
         items={members}
@@ -5810,8 +5924,12 @@ function MemberPickerField({
           </ComboboxList>
         </ComboboxContent>
       </Combobox>
-      {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
-    </div>
+      {description ? (
+        <Text size="xsmall" tone="subtle">
+          {description}
+        </Text>
+      ) : null}
+    </Box>
   );
 }
 
@@ -6051,19 +6169,19 @@ function WebhookTriggerFields({
   const url = urlQuery.data;
 
   return (
-    <div className="grid gap-1.5">
+    <Box display="grid" spacing="0.75u">
       <Label htmlFor="vw-webhook-url">{intl.formatMessage(messages.webhookUrl)}</Label>
       {!organizationSlug || !visualWorkflowId ? (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.webhookUrlUnsaved} />
-        </p>
+        </Text>
       ) : urlQuery.isError ? (
-        <p className="text-xs text-destructive">
+        <Text size="xsmall" tone="critical">
           <FormattedMessage {...messages.webhookUrlLoadFailed} />
-        </p>
+        </Text>
       ) : (
         <>
-          <div className="flex items-center gap-1.5">
+          <Row spacing="0.75u" alignY="center" width="auto">
             <Input
               id="vw-webhook-url"
               readOnly
@@ -6077,14 +6195,14 @@ function WebhookTriggerFields({
               variant="outline"
               disabled={!url}
             />
-          </div>
-          <p className="text-xs text-muted-foreground">
+          </Row>
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...messages.webhookUrlHint} />
-          </p>
-          <p className="text-xs text-muted-foreground">
+          </Text>
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...messages.webhookIdempotencyHint} />
-          </p>
-          <div className="flex items-center gap-2">
+          </Text>
+          <Row spacing="1u" alignY="center" width="auto">
             <Button
               type="button"
               variant="outline"
@@ -6094,13 +6212,13 @@ function WebhookTriggerFields({
               <ArrowsClockwiseIcon />
               <FormattedMessage {...messages.webhookRotate} />
             </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">
+          </Row>
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...messages.webhookRotateHint} />
-          </p>
+          </Text>
         </>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -6152,13 +6270,17 @@ function ProjectIdField({
 
   if (listed && !asText && !port?.source) {
     return (
-      <div className="grid gap-1.5" data-slot="project-field">
-        <div className="flex items-center gap-1.5">
+      <Box display="grid" spacing="0.75u" data-slot="project-field">
+        <Row spacing="0.75u" alignY="center" width="auto">
           {port ? <PortMark type={port.type} filled={false} /> : null}
           <Label htmlFor={PROJECT_FIELD_ID}>{label}</Label>
-          {port ? <span className="text-xs text-muted-foreground">{port.type}</span> : null}
-        </div>
-        <div className="flex items-center gap-1">
+          {port ? (
+            <Text tagName="span" size="xsmall" tone="subtle">
+              {port.type}
+            </Text>
+          ) : null}
+        </Row>
+        <Row spacing="0.5u" alignY="center" width="auto">
           <Select
             value={project?.id ?? null}
             items={projects.map((entry) => ({ value: entry.id, label: entry.name }))}
@@ -6186,13 +6308,13 @@ function ProjectIdField({
           <Button type="button" variant="ghost" size="xs" onClick={() => setAsText(true)}>
             <FormattedMessage {...messages.editBindingAsText} />
           </Button>
-        </div>
-      </div>
+        </Row>
+      </Box>
     );
   }
 
   return (
-    <div className="grid gap-1.5">
+    <Box display="grid" spacing="0.75u">
       <TextField
         id={PROJECT_FIELD_ID}
         label={label}
@@ -6242,7 +6364,7 @@ function ProjectIdField({
           </SelectContent>
         </Select>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -6254,60 +6376,85 @@ function translationModelValue(model: VisualTranslationModel) {
 
 /**
  * Which model AI translate runs with: the workspace default, or a model of a provider the workspace
- * has a key for. A chosen model whose key was removed stays shown, with what to do about it.
+ * has a key for. A chosen model whose key was removed stays shown, with what to do about it, and so
+ * does a machine translation engine, which needs no key.
  */
 function TranslationModelField({
   value,
   modelKeys,
   defaultModelKey,
+  engines,
+  defaultChoice,
   known,
   onChange,
 }: {
   value: VisualTranslationModel | undefined;
   modelKeys: readonly VisualWorkflowModelKeyOption[];
   defaultModelKey: VisualWorkflowModelKeyOption | null;
+  /** The machine translation engines the workspace can choose. */
+  engines: readonly { provider: MachineTranslationProvider; id: MachineTranslationChoice["id"] }[];
+  /** The workspace's translation default; null when unknown. */
+  defaultChoice: ModelChoice | null;
   /** False while loading, or when this person cannot see the workspace's keys. */
   known: boolean;
   onChange: (model: VisualTranslationModel | undefined) => void;
 }) {
   const intl = useIntl();
   const modelLabel = (model: VisualTranslationModel) =>
-    intl.formatMessage(messages.translationModelOption, {
-      model: formatModelName(model.id),
-      provider: llmProviderContentEditoralog[model.provider].label,
-    });
-  const keyedModels = modelKeys.flatMap((key) =>
-    (llmProviderContentEditoralog[key.provider]?.models ?? []).map((id) => ({
-      provider: key.provider,
-      id,
-    })),
-  );
+    isMachineTranslationChoice(model)
+      ? intl.formatMessage(messages.translationModelEngine, {
+          engine: formatModelName(model.id),
+        })
+      : intl.formatMessage(messages.translationModelOption, {
+          model: formatModelName(model.id),
+          provider: choiceProviderLabel(model.provider),
+        });
+  const choosableModels: VisualTranslationModel[] = [
+    ...engines.map((engine) => ({ ...engine, source: "managed" as const })),
+    ...modelKeys.flatMap((key) =>
+      (llmProviderContentEditoralog[key.provider]?.models ?? []).map((id) => ({
+        provider: key.provider,
+        id,
+      })),
+    ),
+  ];
+  const defaultEngine =
+    defaultChoice && isMachineTranslationChoice(defaultChoice) ? defaultChoice : null;
+  const current = value ?? defaultEngine;
+  const engine = current && isMachineTranslationChoice(current) ? current : null;
   const keyMissing =
-    value !== undefined && known && !modelKeys.some((key) => key.provider === value.provider);
+    value !== undefined &&
+    !isMachineTranslationChoice(value) &&
+    known &&
+    !modelKeys.some((key) => key.provider === value.provider);
   const items = [
     {
       value: WORKSPACE_DEFAULT_MODEL_VALUE,
-      label: !known
-        ? intl.formatMessage(messages.translationModelWorkspaceDefaultUnknown)
-        : intl.formatMessage(messages.translationModelWorkspaceDefault, {
-            model: defaultModelKey
-              ? formatModelName(defaultModelKey.defaultModel)
-              : intl.formatMessage(messages.translationModelHyperlocalise),
-          }),
+      label: defaultEngine
+        ? intl.formatMessage(messages.translationModelWorkspaceDefault, {
+            model: formatModelName(defaultEngine.id),
+          })
+        : !known
+          ? intl.formatMessage(messages.translationModelWorkspaceDefaultUnknown)
+          : intl.formatMessage(messages.translationModelWorkspaceDefault, {
+              model: defaultModelKey
+                ? formatModelName(defaultModelKey.defaultModel)
+                : intl.formatMessage(messages.translationModelHyperlocalise),
+            }),
     },
-    ...keyedModels.map((model) => ({
+    ...choosableModels.map((model) => ({
       value: translationModelValue(model),
       label: modelLabel(model),
     })),
     // A chosen model stays listed when its key is gone or unknown here, so the box still names it.
     ...(value &&
-    !keyedModels.some((model) => translationModelValue(model) === translationModelValue(value))
+    !choosableModels.some((model) => translationModelValue(model) === translationModelValue(value))
       ? [{ value: translationModelValue(value), label: modelLabel(value) }]
       : []),
   ];
 
   return (
-    <div className="grid gap-1.5">
+    <Box display="grid" spacing="0.75u">
       <SelectField
         id="vw-machine-translate-model"
         label={intl.formatMessage(messages.translationModel)}
@@ -6317,30 +6464,32 @@ function TranslationModelField({
         description={
           keyMissing
             ? undefined
-            : intl.formatMessage(
-                !known || modelKeys.length > 0
-                  ? messages.translationModelHint
-                  : messages.translationModelNoKeysHint,
-              )
+            : engine
+              ? engineNote(intl.formatMessage, [engine.id])
+              : intl.formatMessage(
+                  !known || modelKeys.length > 0
+                    ? messages.translationModelHint
+                    : messages.translationModelNoKeysHint,
+                )
         }
         onValueChange={(next) => {
           if (!next || next === WORKSPACE_DEFAULT_MODEL_VALUE) {
             onChange(undefined);
             return;
           }
-          const model = keyedModels.find((entry) => translationModelValue(entry) === next);
+          const model = choosableModels.find((entry) => translationModelValue(entry) === next);
           if (model) onChange(model);
         }}
       />
       {keyMissing ? (
-        <p className="text-xs text-destructive">
+        <Text size="xsmall" tone="critical">
           <FormattedMessage
             {...messages.translationModelKeyMissing}
-            values={{ provider: llmProviderContentEditoralog[value.provider].label }}
+            values={{ provider: choiceProviderLabel(value.provider) }}
           />
-        </p>
+        </Text>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -6397,7 +6546,7 @@ function SelectField({
 }) {
   const selected = items.find((item) => item.value === value);
   return (
-    <div className="grid gap-1.5">
+    <Box display="grid" spacing="0.75u">
       <Label htmlFor={id}>{label}</Label>
       <Select value={value || null} items={items} onValueChange={onValueChange}>
         <SelectTrigger id={id} width="full" aria-invalid={invalid || undefined}>
@@ -6414,8 +6563,12 @@ function SelectField({
           ))}
         </SelectContent>
       </Select>
-      {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
-    </div>
+      {description ? (
+        <Text size="xsmall" tone="subtle">
+          {description}
+        </Text>
+      ) : null}
+    </Box>
   );
 }
 
@@ -6427,30 +6580,41 @@ function ContractFieldList({
   fields: readonly VisualSubworkflowField[];
 }) {
   return (
-    <div className="grid gap-1.5">
+    <Box display="grid" spacing="0.75u">
       <Label>{label}</Label>
       {fields.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.contractNoFields} />
-        </p>
+        </Text>
       ) : (
-        <ul className="grid gap-1 rounded-md border border-border p-2 text-xs">
-          {fields.map((field) => (
-            <li key={field.id ?? field.name} className="flex items-center justify-between gap-2">
-              <span className="truncate font-mono">{field.name}</span>
-              <span className="text-muted-foreground">
-                <FormattedMessage
-                  {...(field.required === false
-                    ? messages.contractFieldOptional
-                    : messages.contractFieldRequired)}
-                  values={{ type: field.type }}
-                />
-              </span>
-            </li>
-          ))}
-        </ul>
+        <Box borderRadius="standard" border="standard" padding="1u">
+          <List spacing="0.5u" size="xsmall">
+            {fields.map((field) => (
+              <Row
+                tagName="li"
+                key={field.id ?? field.name}
+                spacing="1u"
+                alignX="spaceBetween"
+                alignY="center"
+                width="auto"
+              >
+                <Text tagName="span" lineClamp={1} font="mono" size="inherit">
+                  {field.name}
+                </Text>
+                <Text tagName="span" tone="subtle" size="inherit">
+                  <FormattedMessage
+                    {...(field.required === false
+                      ? messages.contractFieldOptional
+                      : messages.contractFieldRequired)}
+                    values={{ type: field.type }}
+                  />
+                </Text>
+              </Row>
+            ))}
+          </List>
+        </Box>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -6495,7 +6659,7 @@ function TextField({
     );
   }
   return (
-    <div className="grid gap-1.5">
+    <Box display="grid" spacing="0.75u">
       <Label htmlFor={id}>{label}</Label>
       <Input
         id={id}
@@ -6506,8 +6670,12 @@ function TextField({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
       />
-      {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
-    </div>
+      {description ? (
+        <Text size="xsmall" tone="subtle">
+          {description}
+        </Text>
+      ) : null}
+    </Box>
   );
 }
 
@@ -6549,7 +6717,7 @@ function TextAreaField({
     );
   }
   return (
-    <div className="grid gap-1.5">
+    <Box display="grid" spacing="0.75u">
       <Label htmlFor={id}>{label}</Label>
       <Textarea
         id={id}
@@ -6559,8 +6727,12 @@ function TextAreaField({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
       />
-      {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
-    </div>
+      {description ? (
+        <Text size="xsmall" tone="subtle">
+          {description}
+        </Text>
+      ) : null}
+    </Box>
   );
 }
 
@@ -6607,7 +6779,7 @@ function JobChangedFilterGroup<T extends string>(props: {
 }) {
   const intl = useIntl();
   return (
-    <div className="grid gap-2">
+    <Box display="grid" spacing="1u">
       <Label>
         <FormattedMessage {...props.label} />
       </Label>
@@ -6622,7 +6794,7 @@ function JobChangedFilterGroup<T extends string>(props: {
           }
         />
       ))}
-    </div>
+    </Box>
   );
 }
 
@@ -6702,14 +6874,14 @@ function CheckboxField({
   onCheckedChange: (checked: boolean) => void;
 }) {
   return (
-    <div className="flex items-center gap-2">
+    <Row spacing="1u" alignY="center" width="auto">
       <Checkbox
         id={id}
         checked={checked}
         onCheckedChange={(value) => onCheckedChange(value === true)}
       />
       <Label htmlFor={id}>{label}</Label>
-    </div>
+    </Row>
   );
 }
 
@@ -7182,23 +7354,23 @@ function ApplyJobTemplateFields({
         }}
       />
       {templatesQuery.isSuccess && templates.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...jobTemplateMessages.templateNone} />
-        </p>
+        </Text>
       ) : null}
       {template?.archivedAt ? (
-        <p role="alert" className="text-xs text-destructive">
+        <Text role="alert" size="xsmall" tone="critical">
           <FormattedMessage {...jobTemplateMessages.templateArchived} />
-        </p>
+        </Text>
       ) : null}
       {template && pinned !== undefined && pinned !== template.revision ? (
-        <div className="grid gap-1.5 rounded-md border border-border p-2">
-          <p className="text-xs">
+        <Box display="grid" spacing="0.75u" borderRadius="standard" border="standard" padding="1u">
+          <Text size="xsmall">
             <FormattedMessage
               {...jobTemplateMessages.templateChanged}
               values={{ pinned, current: template.revision }}
             />
-          </p>
+          </Text>
           <Button
             type="button"
             variant="outline"
@@ -7211,24 +7383,33 @@ function ApplyJobTemplateFields({
               values={{ revision: template.revision }}
             />
           </Button>
-        </div>
+        </Box>
       ) : null}
       {template ? (
-        <section className="grid gap-1.5" aria-labelledby="vw-apply-job-template-steps">
-          <h3 id="vw-apply-job-template-steps" className="text-sm font-medium">
+        <Box
+          tagName="section"
+          display="grid"
+          spacing="0.75u"
+          aria-labelledby="vw-apply-job-template-steps"
+        >
+          <Title tagName="h3" id="vw-apply-job-template-steps" size="xxsmall" weight="medium">
             <FormattedMessage {...jobTemplateMessages.stepsLabel} />
-          </h3>
-          <ol className="grid gap-1 rounded-md border border-border p-2 text-xs">
-            {template.steps.map((step, index) => (
-              <li key={step.id} className="flex flex-wrap gap-x-2">
-                <span className="font-medium">
-                  {index + 1}. {jobTemplateStepName(intl, step)}
-                </span>
-                <span className="text-muted-foreground">{jobTemplateStepSummary(intl, step)}</span>
-              </li>
-            ))}
-          </ol>
-        </section>
+          </Title>
+          <Box borderRadius="standard" border="standard" padding="1u">
+            <List ordered spacing="0.5u" size="xsmall">
+              {template.steps.map((step, index) => (
+                <li key={step.id} className="flex flex-wrap gap-x-2">
+                  <Text tagName="span" weight="medium" size="inherit">
+                    {index + 1}. {jobTemplateStepName(intl, step)}
+                  </Text>
+                  <Text tagName="span" tone="subtle" size="inherit">
+                    {jobTemplateStepSummary(intl, step)}
+                  </Text>
+                </li>
+              ))}
+            </List>
+          </Box>
+        </Box>
       ) : null}
       {template?.steps
         .filter((step) => step.assignment.mode === "at_apply")
@@ -7238,19 +7419,22 @@ function ApplyJobTemplateFields({
             assigneeWorkosUserId: "",
           };
           return (
-            <section
+            <Box
               key={step.id}
-              className={cn(
-                "grid gap-2 rounded-md border p-2",
-                invalidFields.has("stepAssignments") && "border-destructive",
-              )}
+              tagName="section"
+              display="grid"
+              spacing="1u"
+              borderRadius="standard"
+              border="standard"
+              borderTone={invalidFields.has("stepAssignments") ? "critical" : "standard"}
+              padding="1u"
             >
-              <h3 className="text-sm font-medium">
+              <Title tagName="h3" size="xxsmall" weight="medium">
                 <FormattedMessage
                   {...jobTemplateMessages.assignStepLabel}
                   values={{ step: jobTemplateStepName(intl, step) }}
                 />
-              </h3>
+              </Title>
               <SelectField
                 id={`vw-apply-job-template-mode-${step.id}`}
                 label={intl.formatMessage(messages.createTaskMode)}
@@ -7313,7 +7497,7 @@ function ApplyJobTemplateFields({
                   ) : null}
                 </>
               )}
-            </section>
+            </Box>
           );
         })}
       <TextField
@@ -7335,7 +7519,7 @@ function ApplyJobTemplateFields({
         placeholder="+5d"
       />
       {template && onReplaceGraph && nextNodeId ? (
-        <div className="grid gap-1.5">
+        <Box display="grid" spacing="0.75u">
           <Button
             type="button"
             variant="outline"
@@ -7355,10 +7539,10 @@ function ApplyJobTemplateFields({
           >
             <FormattedMessage {...jobTemplateMessages.expandButton} />
           </Button>
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...jobTemplateMessages.expandHint} />
-          </p>
-        </div>
+          </Text>
+        </Box>
       ) : null}
     </>
   );
@@ -7423,13 +7607,13 @@ function SaveTaskChainAsTemplate({
 
   if (saved) {
     return (
-      <div className="grid gap-1.5 rounded-md border border-border p-2">
-        <p className="text-xs">
+      <Box display="grid" spacing="0.75u" borderRadius="standard" border="standard" padding="1u">
+        <Text size="xsmall">
           <FormattedMessage
             {...jobTemplateMessages.savedTemplate}
             values={{ name: saved.template.name }}
           />
-        </p>
+        </Text>
         <Button
           type="button"
           variant="outline"
@@ -7448,12 +7632,12 @@ function SaveTaskChainAsTemplate({
         >
           <FormattedMessage {...jobTemplateMessages.replaceWithTemplate} />
         </Button>
-      </div>
+      </Box>
     );
   }
 
   return (
-    <div className="grid gap-1.5">
+    <Box display="grid" spacing="0.75u">
       {open ? (
         <form
           className="grid gap-2 rounded-md border border-border p-2"
@@ -7485,18 +7669,18 @@ function SaveTaskChainAsTemplate({
             onChange={setName}
           />
           {failure ? (
-            <p role="alert" className="text-xs text-destructive">
+            <Text role="alert" size="xsmall" tone="critical">
               <FormattedMessage {...jobTemplateMessages.saveFailed} values={{ reason: failure }} />
-            </p>
+            </Text>
           ) : null}
-          <div className="flex gap-2">
+          <Row spacing="1u" width="auto">
             <Button type="submit" size="sm" disabled={saving || !name.trim()}>
               <FormattedMessage {...jobTemplateMessages.saveTemplate} />
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>
               <FormattedMessage {...jobTemplateMessages.cancel} />
             </Button>
-          </div>
+          </Row>
         </form>
       ) : (
         <Button
@@ -7510,7 +7694,7 @@ function SaveTaskChainAsTemplate({
           <FormattedMessage {...jobTemplateMessages.saveAsTemplateButton} />
         </Button>
       )}
-      <p className="text-xs text-muted-foreground">
+      <Text size="xsmall" tone="subtle">
         {isErr(chain) ? (
           <FormattedMessage
             {...jobTemplateMessages.chainBlocked}
@@ -7522,7 +7706,7 @@ function SaveTaskChainAsTemplate({
             values={{ count: chain.value.nodeIds.length }}
           />
         )}
-      </p>
-    </div>
+      </Text>
+    </Box>
   );
 }

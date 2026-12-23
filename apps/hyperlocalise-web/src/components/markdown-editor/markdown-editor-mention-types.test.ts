@@ -13,6 +13,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  AGENT_MENTION_HREF,
   extractMentionIdsFromMarkdown,
   mentionHrefForIssue,
   mentionHrefForUser,
@@ -38,6 +39,13 @@ describe("markdown mention helpers", () => {
       id: "22222222-2222-4222-8222-222222222222",
       projectId: "project_website",
     });
+  });
+
+  it("reads the agent's mention, and never as a person's", () => {
+    expect(parseMentionHref(AGENT_MENTION_HREF)).toEqual({ kind: "agent" });
+    expect(
+      extractMentionIdsFromMarkdown(`[@Hyperlocalise](${AGENT_MENTION_HREF}) where is this?`),
+    ).toEqual({ mentionedUserIds: [], mentionedIssueIds: [] });
   });
 
   it("rejects issue mention hrefs without project id", () => {

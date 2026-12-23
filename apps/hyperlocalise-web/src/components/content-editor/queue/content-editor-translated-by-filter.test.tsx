@@ -70,7 +70,7 @@ async function openTranslatedBy(props: { queueFilterQualifier?: string } = {}) {
       projectId="project_1"
     />,
   );
-  await user.click(screen.getByRole("button", { name: "Filter queue" }));
+  await user.click(screen.getByRole("button", { name: /^Filter queue/ }));
   await user.click(screen.getByRole("menuitem", { name: "Translated by" }));
   const choose = async (item: HTMLElement) => {
     await user.click(item);
@@ -154,7 +154,7 @@ describe("Translated by queue filter", () => {
         projectId="project_1"
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Filter queue" }));
+    await user.click(screen.getByRole("button", { name: /^Filter queue/ }));
 
     expect(screen.getByRole("menuitem", { name: "Translated by" })).toBeInTheDocument();
     expect(mocks.listMembers).not.toHaveBeenCalled();

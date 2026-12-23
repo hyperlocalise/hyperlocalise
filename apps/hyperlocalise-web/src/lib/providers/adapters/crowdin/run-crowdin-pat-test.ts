@@ -83,7 +83,7 @@ async function runCheck(check: EndpointCheck, client: CrowdinApiClient) {
 
   try {
     const result = await check.run(client);
-    console.log(`OK — ${summarizeResult(result)}`);
+    console.log(`OK: ${summarizeResult(result)}`);
     return true;
   } catch (error) {
     console.log("FAIL");

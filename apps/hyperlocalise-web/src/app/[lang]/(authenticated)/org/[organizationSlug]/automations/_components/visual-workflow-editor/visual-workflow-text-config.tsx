@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Grid } from "@/components/ui/layout/grid";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -494,7 +495,7 @@ export function ConcatenateConfig({
           </Box>
         );
       })}
-      <div className="grid grid-cols-2 gap-2">
+      <Grid columns={2} spacing="1u">
         <Button
           type="button"
           variant="outline"
@@ -537,7 +538,7 @@ export function ConcatenateConfig({
           <PlusIcon className="size-4" />
           <FormattedMessage {...messages.addConcatenateInput} />
         </Button>
-      </div>
+      </Grid>
     </Box>
   );
 }

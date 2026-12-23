@@ -20,6 +20,8 @@ import { isUsageBillingEnabled } from "@/lib/billing/usage-billing-flag";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
 import { resolveWorkspaceFileTranslationPipelineFlag } from "@/lib/flags/workspace-flags";
+import { storedPreferences } from "@/lib/providers/model-preferences";
+import { isMachineTranslationChoice } from "@/lib/providers/shared/model-preferences";
 import { loadSandboxByokCredential } from "@/lib/translation/sandbox-byok";
 import { resolveSandboxLlmProfile } from "@/lib/translation/sandbox-llm";
 import { readTranslationModelChoice } from "@/lib/translation/translation-model-choice";
@@ -86,10 +88,12 @@ async function runsOnPipeline(jobId: string): Promise<{ organizationId: string }
   ) {
     return null;
   }
-  const byok = await loadSandboxByokCredential(
-    job.organizationId,
-    readTranslationModelChoice(input.metadata),
-  );
+  // The pipeline only runs the managed LLM. Lara jobs, pinned or by default, go to the workflow.
+  const model =
+    readTranslationModelChoice(input.metadata) ??
+    (await storedPreferences(job.organizationId))?.translation;
+  if (model && isMachineTranslationChoice(model)) return null;
+  const byok = await loadSandboxByokCredential(job.organizationId, model);
   if (byok) return null;
   if (resolveSandboxLlmProfile(env, null).provider !== "ai_gateway") return null;
   return { organizationId: job.organizationId };

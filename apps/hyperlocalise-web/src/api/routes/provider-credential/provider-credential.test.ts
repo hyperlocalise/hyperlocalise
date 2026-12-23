@@ -21,6 +21,10 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { app } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { db, schema } from "@/lib/database/client";
+import {
+  WORKSPACE_LARA_THINK_FLAG,
+  WORKSPACE_LARA_TRANSLATION_FLAG,
+} from "@/lib/flags/workos-flag-entities";
 
 import { createProviderCredentialTestFixture } from "./provider-credential.fixture";
 
@@ -50,6 +54,23 @@ vi.mock("@/api/auth/workos-session", async (importOriginal) => {
   };
 });
 
+const laraFlag = vi.hoisted(() => ({ enabled: false, think: false }));
+
+vi.mock("@/api/middleware/workspace-feature-flag", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/middleware/workspace-feature-flag")>();
+  return {
+    ...actual,
+    isWorkspaceFeatureFlagEnabled: async (
+      ...args: Parameters<typeof actual.isWorkspaceFeatureFlagEnabled>
+    ) =>
+      args[0].key === WORKSPACE_LARA_TRANSLATION_FLAG
+        ? laraFlag.enabled
+        : args[0].key === WORKSPACE_LARA_THINK_FLAG
+          ? laraFlag.think
+          : actual.isWorkspaceFeatureFlagEnabled(...args),
+  };
+});
+
 const client = testClient<AppType>(app);
 const fixture = createProviderCredentialTestFixture(client);
 
@@ -61,6 +82,8 @@ describe("providerCredentialRoutes", () => {
   afterEach(async () => {
     vi.clearAllMocks();
     vi.unstubAllGlobals();
+    laraFlag.enabled = false;
+    laraFlag.think = false;
     await fixture.cleanup();
   });
 
@@ -116,6 +139,81 @@ describe("providerCredentialRoutes", () => {
       loadSandboxByokCredential(id, { source: "byok", provider: "openai", id: "gpt-5.4-mini" }),
     ).rejects.toThrow("translation_model_key_missing");
   });
+  it("saves Lara as the translation default and refuses it for other capabilities", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const headers = await fixture.authHeadersFor(identity);
+    const param = { organizationSlug: identity.organization.slug ?? "missing-slug" };
+    const models = client.api.orgs[":organizationSlug"]["provider-credential"].models;
+    const lara = { source: "managed", provider: "lara", id: "lara" } as const;
+
+    const save = () =>
+      models.$put({ param, json: { capability: "translation", choice: lara } }, { headers });
+
+    const unavailable = await save();
+    expect(unavailable.status).toBe(403);
+    await expect(unavailable.json()).resolves.toMatchObject({
+      error: "machine_translation_unavailable",
+    });
+    await expect((await models.$get({ param }, { headers })).json()).resolves.toMatchObject({
+      models: {
+        machineTranslationEngines: [],
+        preferences: { translation: { provider: "openai" } },
+      },
+    });
+
+    laraFlag.enabled = true;
+    const saved = await save();
+    expect(saved.status).toBe(200);
+    for (const capability of ["ask", "coding", "proofreading"] as const) {
+      const refused = await models.$put(
+        { param, json: { capability, choice: lara as never } },
+        { headers },
+      );
+      expect(refused.status).toBe(400);
+    }
+    await expect((await models.$get({ param }, { headers })).json()).resolves.toMatchObject({
+      models: {
+        machineTranslationEngines: [{ provider: "lara", id: "lara" }],
+        preferences: { translation: lara, ask: { provider: "openai" } },
+      },
+    });
+
+    const id = globalThis.__testApiAuthContext!.organization.localOrganizationId;
+    await expect(loadSandboxByokCredential(id)).rejects.toThrow(
+      "machine_translation_not_supported",
+    );
+    expect(await resolveHyperlocaliseAgentLanguageModel({ organizationId: id })).toMatchObject({
+      modelId: "openai/gpt-6-luna",
+    });
+  });
+
+  it("offers Lara Think only where both Lara and Lara Think are on", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const headers = await fixture.authHeadersFor(identity);
+    const param = { organizationSlug: identity.organization.slug ?? "missing-slug" };
+    const models = client.api.orgs[":organizationSlug"]["provider-credential"].models;
+    const think = { source: "managed", provider: "lara", id: "lara-think-low" } as const;
+    const offered = async () => {
+      const body = await (await models.$get({ param }, { headers })).json();
+      return "models" in body ? body.models.machineTranslationEngines.map(({ id }) => id) : null;
+    };
+    const save = async () =>
+      (
+        await models.$put(
+          { param, json: { capability: "translation", choice: think } },
+          { headers },
+        )
+      ).status;
+
+    laraFlag.think = true;
+    expect([await offered(), await save()]).toEqual([[], 403]);
+    laraFlag.enabled = true;
+    laraFlag.think = false;
+    expect([await offered(), await save()]).toEqual([["lara"], 403]);
+    laraFlag.think = true;
+    expect([await offered(), await save()]).toEqual([["lara", "lara-think-low"], 200]);
+  });
+
   it("stores an encrypted provider credential for org admins", async () => {
     vi.stubGlobal(
       "fetch",

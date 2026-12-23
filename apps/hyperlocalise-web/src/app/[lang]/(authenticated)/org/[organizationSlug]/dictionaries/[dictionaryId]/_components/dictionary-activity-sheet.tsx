@@ -264,8 +264,8 @@ export function DictionaryActivitySheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full gap-0 sm:max-w-md">
-        <SheetHeader className="border-b border-border">
+      <SheetContent size="md">
+        <SheetHeader divider>
           <SheetTitle>
             <FormattedMessage {...messages.title} />
           </SheetTitle>
@@ -296,7 +296,7 @@ export function DictionaryActivitySheet({
             </Button>
           ))}
         </Box>
-        <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+        <ScrollArea overscroll="contain" height="fill">
           <Box paddingX="2u" paddingBottom="3u">
             {activity.isLoading ? (
               <Box display="grid" spacing="2u" paddingTop="1u">

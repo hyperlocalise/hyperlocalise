@@ -30,6 +30,7 @@ import {
   CaretRightIcon,
   CheckIcon,
   MagnifyingGlassIcon,
+  WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import {
@@ -256,13 +257,11 @@ const CommandMenuBody = observer(function CommandMenuBody({
           onKeyDown={openInNewTab}
           className="h-full min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-subtle-foreground"
         />
-        {store.isSearching ? (
-          <Spinner aria-hidden className="size-4 text-muted-foreground" />
-        ) : null}
+        {store.isSearching ? <Spinner aria-hidden tone="subtle" /> : null}
       </div>
       <ScrollArea
         overscroll="contain"
-        className="min-h-0 flex-1 has-[>[data-slot=command-list]:empty]:hidden"
+        height="fill"
         list={
           <CommandList className="p-1.5">
             <CommandPage value={store.currentPageId ?? undefined}>
@@ -351,9 +350,10 @@ function CommandMenuRow({
           {detail ? <span className="min-w-0 truncate text-muted-foreground">{detail}</span> : null}
           <span className="ms-auto flex shrink-0 items-center gap-2 ps-2 text-muted-foreground">
             {state.pending ? (
-              <Spinner aria-hidden className="size-4" />
+              <Spinner aria-hidden />
             ) : state.error !== undefined ? (
-              <span className="text-destructive">
+              <span className="flex items-center gap-1.5 text-foreground">
+                <WarningCircleIcon aria-hidden className="size-4 text-destructive" />
                 <FormattedMessage {...messages.failed} />
               </span>
             ) : null}

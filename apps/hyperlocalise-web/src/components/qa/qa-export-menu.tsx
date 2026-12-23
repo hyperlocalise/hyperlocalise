@@ -73,7 +73,7 @@ export function QaExportMenu({
           {label}
           <CaretDownIcon className="size-3" aria-hidden />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-28">
+        <DropdownMenuContent align="end" minWidth="3xs">
           <DropdownMenuItem onClick={() => onExport("csv")}>
             {intl.formatMessage(qaMessages.exportCsv)}
           </DropdownMenuItem>

@@ -1,8 +1,8 @@
 package webhookendpoint
 
 import (
+	"net/netip"
 	"net/url"
-	"strconv"
 	"strings"
 )
 
@@ -35,13 +35,15 @@ func isBlockedHost(hostname string) bool {
 	if normalized == "" || normalized == "localhost" || strings.HasSuffix(normalized, ".localhost") {
 		return true
 	}
-	if octets := parseIPv4Octets(normalized); octets != nil {
-		return isBlockedIPv4(octets)
+	address, err := netip.ParseAddr(normalized)
+	if err != nil {
+		// The delivery worker reads 2130706433, 127.1 and 0x7f.0.0.1 as 127.0.0.1.
+		return strings.Contains(normalized, ":") || endsInNumber(normalized)
 	}
-	if strings.Contains(normalized, ":") {
-		return isBlockedIPv6(normalized)
+	if address.Is4() {
+		return isBlockedIPv4(address.As4())
 	}
-	return false
+	return address.Zone() != "" || isBlockedIPv6(address.String())
 }
 
 func normalizeHostname(hostname string) string {
@@ -52,26 +54,17 @@ func normalizeHostname(hostname string) string {
 	return strings.TrimSuffix(lower, ".")
 }
 
-func parseIPv4Octets(hostname string) []int {
-	parts := strings.Split(hostname, ".")
-	if len(parts) != 4 {
-		return nil
+// endsInNumber reports whether the last label is a decimal or 0x number. The URL standard reads such
+// a host as an IPv4 address, never as a name: https://url.spec.whatwg.org/#ends-in-a-number-checker.
+func endsInNumber(hostname string) bool {
+	last := hostname[strings.LastIndex(hostname, ".")+1:]
+	if hex, ok := strings.CutPrefix(last, "0x"); ok {
+		return strings.Trim(hex, "0123456789abcdef") == ""
 	}
-	octets := make([]int, 4)
-	for i, part := range parts {
-		if part == "" {
-			return nil
-		}
-		value, err := strconv.Atoi(part)
-		if err != nil || value < 0 || value > 255 {
-			return nil
-		}
-		octets[i] = value
-	}
-	return octets
+	return last != "" && strings.Trim(last, "0123456789") == ""
 }
 
-func isBlockedIPv4(octets []int) bool {
+func isBlockedIPv4(octets [4]byte) bool {
 	first, second, third := octets[0], octets[1], octets[2]
 	return first == 0 || first == 10 || first == 127 || first >= 224 ||
 		(first == 100 && second >= 64 && second <= 127) ||
@@ -83,8 +76,9 @@ func isBlockedIPv4(octets []int) bool {
 		(first == 203 && second == 0 && third == 113)
 }
 
+// isBlockedIPv6 takes the address in its short form.
 func isBlockedIPv6(hostname string) bool {
-	if hostname == "::" || hostname == "::1" ||
+	return hostname == "::" || hostname == "::1" ||
 		strings.HasPrefix(hostname, "::ffff:") ||
 		strings.HasPrefix(hostname, "64:ff9b:") ||
 		strings.HasPrefix(hostname, "100:") ||
@@ -92,35 +86,8 @@ func isBlockedIPv6(hostname string) bool {
 		strings.HasPrefix(hostname, "2001:db8:") ||
 		strings.HasPrefix(hostname, "fc") ||
 		strings.HasPrefix(hostname, "fd") ||
-		strings.HasPrefix(hostname, "fe80:") ||
 		strings.HasPrefix(hostname, "fe8") ||
 		strings.HasPrefix(hostname, "fe9") ||
 		strings.HasPrefix(hostname, "fea") ||
-		strings.HasPrefix(hostname, "feb") {
-		return true
-	}
-	if mapped := ipv4FromIPv4MappedIPv6(hostname); mapped != nil {
-		return isBlockedIPv4(mapped)
-	}
-	return false
-}
-
-func ipv4FromIPv4MappedIPv6(hostname string) []int {
-	if !strings.HasPrefix(strings.ToLower(hostname), "::ffff:") {
-		return nil
-	}
-	rest := hostname[7:]
-	if strings.Contains(rest, ".") {
-		return parseIPv4Octets(rest)
-	}
-	parts := strings.Split(rest, ":")
-	if len(parts) != 2 {
-		return nil
-	}
-	high, errHigh := strconv.ParseInt(parts[0], 16, 32)
-	low, errLow := strconv.ParseInt(parts[1], 16, 32)
-	if errHigh != nil || errLow != nil {
-		return nil
-	}
-	return []int{int(high>>8) & 0xff, int(high) & 0xff, int(low>>8) & 0xff, int(low) & 0xff}
+		strings.HasPrefix(hostname, "feb")
 }

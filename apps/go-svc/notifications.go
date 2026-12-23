@@ -290,6 +290,13 @@ func scanNotificationRow(rows pgx.Rows) (map[string]any, error) {
 	); err != nil {
 		return nil, err
 	}
+	actor := formatNotificationActor(actorUserID, actorFirst, actorLast, actorEmail, actorAvatar)
+	if actor == nil && notificationFromAgent(payloadRaw) {
+		// userId is empty, not null: installed copies of Iris read it as text.
+		actor = map[string]any{
+			"kind": commentAuthorAgent, "userId": "", "displayName": agentDisplayName, "email": "", "avatarUrl": nil,
+		}
+	}
 	return map[string]any{
 		"id":             id,
 		"organizationId": organizationID,
@@ -303,10 +310,18 @@ func scanNotificationRow(rows pgx.Rows) (map[string]any, error) {
 		"priority":             normalizedNotificationPriority(priority),
 		"type":                 notifType,
 		"payload":              json.RawMessage(payloadRaw),
-		"actor":                formatNotificationActor(actorUserID, actorFirst, actorLast, actorEmail, actorAvatar),
+		"actor":                actor,
 		"readAt":               readAt,
 		"createdAt":            createdAt,
 	}, nil
+}
+
+// notificationFromAgent reports whether the Hyperlocalise agent did what the notification is about.
+func notificationFromAgent(payload []byte) bool {
+	var fields struct {
+		ActorKind string `json:"actorKind"`
+	}
+	return json.Unmarshal(payload, &fields) == nil && fields.ActorKind == commentAuthorAgent
 }
 
 func normalizedNotificationPriority(value *string) *string {

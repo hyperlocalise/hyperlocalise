@@ -18,6 +18,7 @@ import { ArrowRightIcon, CheckCircleIcon, WarningCircleIcon } from "@phosphor-ic
 import { FormattedMessage, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
@@ -117,30 +118,50 @@ function failureMessage(state: Extract<TranslationFileImportState, { status: "fa
 
 function RowStatus({ row }: { row: TranslationImportRow }) {
   if (row.started.startError) {
-    return <p className="mt-1 text-xs text-destructive">{row.started.startError}</p>;
+    return (
+      <Box tagName="p" textSize="xsmall" textTone="critical" paddingTop="0.5u">
+        {row.started.startError}
+      </Box>
+    );
   }
   const state = row.record?.state;
   if (!state || state.status === "queued" || state.status === "importing") {
     return (
-      <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Spinner className="size-3" />
+      <Box
+        tagName="p"
+        display="flex"
+        alignY="center"
+        spacing="0.75u"
+        textSize="xsmall"
+        textTone="subtle"
+        paddingTop="0.5u"
+      >
+        <Spinner size="xs" />
         <FormattedMessage {...messages.importing} />
-      </p>
+      </Box>
     );
   }
   if (state.status === "waiting_for_source") {
     return (
-      <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-        <Spinner className="size-3" />
+      <Box
+        tagName="p"
+        display="flex"
+        alignY="center"
+        spacing="0.75u"
+        textSize="xsmall"
+        textTone="subtle"
+        paddingTop="0.5u"
+      >
+        <Spinner size="xs" />
         <FormattedMessage {...messages.waitingForSource} />
-      </p>
+      </Box>
     );
   }
   if (state.status === "failed") {
     return (
-      <p className="mt-1 text-xs text-destructive">
+      <Box tagName="p" textSize="xsmall" textTone="critical" paddingTop="0.5u">
         <FormattedMessage {...failureMessage(state)} />
-      </p>
+      </Box>
     );
   }
   const protectedCount =
@@ -150,9 +171,9 @@ function RowStatus({ row }: { row: TranslationImportRow }) {
     (state.keptApproved ?? 0);
   return (
     <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-      <span>
+      <Text tagName="span" size="inherit">
         <FormattedMessage {...messages.importedCount} values={{ count: state.imported }} />
-      </span>
+      </Text>
       {state.unchanged ? (
         <Text tagName="span" tone="subtle" size="inherit">
           <FormattedMessage {...messages.unchangedCount} values={{ count: state.unchanged }} />
@@ -239,7 +260,7 @@ export function TranslationImportResults({
 }
 
 export function TranslationImportsTitleIcon({ phase }: { phase: TranslationImportsPhase }) {
-  if (phase === "working") return <Spinner className="size-4" />;
+  if (phase === "working") return <Spinner />;
   if (phase === "failed") {
     return <WarningCircleIcon className="size-5 text-destructive" aria-hidden="true" />;
   }
