@@ -521,6 +521,7 @@ go_integration_test(
         "editor-cat-targets_test.go",
         "editor-cat-task-writes_test.go",
         "editor-cat-text-layers_test.go",
+        "editor-cat-tm-best-matches_benchmark_test.go",
         "editor-cat-tm-best-matches_test.go",
         "editor-cat-tm-segment_test.go",
         "editor-cat-translated-by_test.go",
