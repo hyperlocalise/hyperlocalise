@@ -1275,7 +1275,7 @@ export function ProjectFilesPageContentView({
             </Box>
           ) : null}
           {offerKeepApprovedTranslations ? (
-            <div className="mt-3 flex items-start gap-2">
+            <Box display="flex" alignY="start" spacing="1u" paddingTop="1.5u">
               <Checkbox
                 id="keep-approved-translations"
                 aria-describedby="keep-approved-translations-help"
@@ -1292,10 +1292,10 @@ export function ProjectFilesPageContentView({
                   <FormattedMessage {...messages.keepApprovedTranslationsHelp} />
                 </TypographyP>
               </Box>
-            </div>
+            </Box>
           ) : null}
           {offerDeleteMissingKeys ? (
-            <div className="mt-3 flex items-start gap-2">
+            <Box display="flex" alignY="start" spacing="1u" paddingTop="1.5u">
               <Checkbox
                 id="delete-missing-keys"
                 aria-describedby="delete-missing-keys-help"
@@ -1312,9 +1312,9 @@ export function ProjectFilesPageContentView({
                   <FormattedMessage {...messages.deleteMissingKeysHelp} />
                 </TypographyP>
               </Box>
-            </div>
+            </Box>
           ) : null}
-          <div className="mt-3">
+          <Box paddingTop="1.5u">
             <List variant="divided" density="compact" frame="card">
               {selectedFiles.map((file) => {
                 const bilingual = bilingualUploads?.get(fileKey(file));
@@ -1367,7 +1367,15 @@ export function ProjectFilesPageContentView({
                       </Button>
                     </Row>
                     {wrongSourceLocale ? (
-                      <p className="mt-2 flex items-start gap-1.5 text-xs text-destructive">
+                      <Box
+                        tagName="p"
+                        display="flex"
+                        alignY="start"
+                        spacing="0.75u"
+                        textSize="xsmall"
+                        textTone="critical"
+                        paddingTop="1u"
+                      >
                         <WarningIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
                         <FormattedMessage
                           {...messages.bilingualWrongSource}
@@ -1376,7 +1384,7 @@ export function ProjectFilesPageContentView({
                             projectLocale: projectSourceLocale,
                           }}
                         />
-                      </p>
+                      </Box>
                     ) : bilingual ? (
                       <BilingualUploadControl
                         file={file}
@@ -1389,7 +1397,7 @@ export function ProjectFilesPageContentView({
                 );
               })}
             </List>
-          </div>
+          </Box>
           {bilingualUploads && [...bilingualUploads.values()].some((option) => option.include) ? (
             <>
               <TranslationImportStatusToggle
@@ -1496,7 +1504,15 @@ function BilingualUploadControl({
 
   if (option.locales.length === 0) {
     return (
-      <p className="mt-2 flex items-start gap-1.5 text-xs text-warning">
+      <Box
+        tagName="p"
+        display="flex"
+        alignY="start"
+        spacing="0.75u"
+        textSize="xsmall"
+        textTone="warn"
+        paddingTop="1u"
+      >
         <WarningIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
         {skipped ? (
           <FormattedMessage
@@ -1506,14 +1522,14 @@ function BilingualUploadControl({
         ) : (
           <FormattedMessage {...messages.bilingualLocaleUnknown} />
         )}
-      </p>
+      </Box>
     );
   }
 
   const [firstLocale] = option.locales;
   const isCatalog = option.summary.format === "xcstrings";
   return (
-    <div className="mt-2 flex items-start gap-2">
+    <Box display="flex" alignY="start" spacing="1u" paddingTop="1u">
       <Checkbox
         id={checkboxId}
         aria-describedby={helpId}
@@ -1579,6 +1595,6 @@ function BilingualUploadControl({
           ) : null}
         </TypographyP>
       </Box>
-    </div>
+    </Box>
   );
 }

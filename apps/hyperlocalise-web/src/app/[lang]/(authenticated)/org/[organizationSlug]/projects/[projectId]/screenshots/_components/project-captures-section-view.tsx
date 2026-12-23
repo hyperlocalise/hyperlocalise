@@ -434,7 +434,7 @@ function CaptureGroupCard({
 
         {latest ? (
           <dl className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <div>
+            <Box>
               {latest.capturedAt ? (
                 <FormattedMessage
                   {...messages.capturedAt}
@@ -446,18 +446,18 @@ function CaptureGroupCard({
                   values={{ date: <FormattedDate value={latest.uploadedAt} dateStyle="medium" /> }}
                 />
               )}
-            </div>
-            <div>{captureViewportLabel(capture)}</div>
-            {latest.durationMs ? <div>{formatVideoTime(latest.durationMs)}</div> : null}
-            <div>
+            </Box>
+            <Box>{captureViewportLabel(capture)}</Box>
+            {latest.durationMs ? <Box>{formatVideoTime(latest.durationMs)}</Box> : null}
+            <Box>
               <FormattedMessage
                 {...messages.mappedKeys}
                 values={{ count: latest.mappedKeyCount }}
               />
-            </div>
-            <div>
+            </Box>
+            <Box>
               <FormattedMessage {...messages.revision} values={{ revision: latest.revision }} />
-            </div>
+            </Box>
           </dl>
         ) : (
           <Text size="xsmall" tone="subtle">
@@ -529,21 +529,28 @@ function FailureNotice({
   problems: ProjectCaptureProblem[];
 }) {
   return (
-    <div className="rounded-lg bg-destructive-muted px-3 py-2 text-xs text-destructive">
-      <p className="flex items-center gap-1.5 font-medium">
+    <Box
+      borderRadius="medium"
+      background="critical"
+      paddingX="1.5u"
+      paddingY="1u"
+      textSize="xsmall"
+      textTone="critical"
+    >
+      <Row tagName="p" spacing="0.75u" alignY="center" textWeight="medium">
         <WarningCircleIcon className="size-4 shrink-0" />
         <FormattedMessage {...messages.failureTitle} />
-      </p>
+      </Row>
       {capture.latest ? (
-        <p className="mt-0.5">
+        <Box tagName="p" paddingTop="0.25u">
           <FormattedMessage
             {...messages.failureKeepsPrevious}
             values={{ revision: capture.latest.revision }}
           />
-        </p>
+        </Box>
       ) : null}
       <ProblemList problems={problems} />
-    </div>
+    </Box>
   );
 }
 
@@ -551,7 +558,7 @@ function ProblemList({ problems }: { problems: ProjectCaptureProblem[] }) {
   if (problems.length === 0) return null;
   const hidden = problems.length - VISIBLE_PROBLEMS;
   return (
-    <div className="mt-1.5">
+    <Box paddingTop="0.75u">
       <List spacing="0.5u">
         {problems.slice(0, VISIBLE_PROBLEMS).map((problem, index) => (
           <ListItem key={index}>
@@ -571,7 +578,7 @@ function ProblemList({ problems }: { problems: ProjectCaptureProblem[] }) {
           </ListItem>
         ) : null}
       </List>
-    </div>
+    </Box>
   );
 }
 
@@ -592,14 +599,23 @@ function UploadQueue({
   const settled = uploads.every((row) => row.status === "done" || row.status === "failed");
   return (
     <Box borderRadius="panel" border="standard" background="surface">
-      <div className="flex items-center justify-between border-b px-3 py-2 text-sm font-medium">
+      <Box
+        display="flex"
+        alignY="center"
+        alignX="spaceBetween"
+        border="bottom"
+        paddingX="1.5u"
+        paddingY="1u"
+        textSize="small"
+        textWeight="medium"
+      >
         <FormattedMessage {...messages.uploadQueueTitle} />
         {settled ? (
           <Button size="sm" variant="ghost" onClick={onClear}>
             <FormattedMessage {...messages.uploadClear} />
           </Button>
         ) : null}
-      </div>
+      </Box>
       <List variant="divided" density="compact" size="small">
         {uploads.map((row) => (
           <ListItem key={row.id}>

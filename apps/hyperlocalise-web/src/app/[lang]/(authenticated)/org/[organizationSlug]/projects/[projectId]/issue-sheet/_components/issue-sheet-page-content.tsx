@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
 import { IssueColumnIconPicker } from "@/components/issue-column-icon/issue-column-icon-picker";
+import { Rows } from "@/components/ui/layout/rows";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -183,7 +184,7 @@ export function IssueSheetPageContent({
 
   return (
     <ProjectPageShell data-testid={issueSheetQuery.isSuccess ? "page-project-queries" : undefined}>
-      <div className="space-y-4">
+      <Rows spacing="2u">
         <PageHeaderTitle visibility="shell">
           {intl.formatMessage(messages.sectionTitle)}
         </PageHeaderTitle>
@@ -273,7 +274,7 @@ export function IssueSheetPageContent({
           empty={<IssueListEmpty isFiltered={isIssueListFiltered(state)} />}
           error={<FormattedMessage {...messages.loadIssuesError} />}
         />
-      </div>
+      </Rows>
 
       <IssueSheetCreateIssueDialog
         open={createDialogOpen}

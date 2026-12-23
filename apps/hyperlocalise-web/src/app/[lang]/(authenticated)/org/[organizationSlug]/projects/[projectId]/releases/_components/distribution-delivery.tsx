@@ -77,9 +77,9 @@ type AvailabilityChange = { locale: string; enabled: boolean };
 export function DeliveryLoadState({ query }: { query: ReturnType<typeof useDeliveryQuery> }) {
   if (query.isPending) {
     return (
-      <div aria-busy="true">
+      <Box aria-busy="true">
         <Skeleton height={48} width="full" />
-      </div>
+      </Box>
     );
   }
   return (
@@ -353,11 +353,11 @@ export function DistributionDelivery({
                           : setTurningOff(locale.locale)
                       }
                     />
-                    <span aria-live="polite">
+                    <Text tagName="span" size="inherit" aria-live="polite">
                       <FormattedMessage
                         {...(isChanging ? messages.updating : isOn ? messages.on : messages.off)}
                       />
-                    </span>
+                    </Text>
                     {isLast ? (
                       <Badge intent="warning">
                         <FormattedMessage {...messages.required} />

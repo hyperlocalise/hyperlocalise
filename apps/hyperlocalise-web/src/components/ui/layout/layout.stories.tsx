@@ -14,6 +14,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { CheckIcon } from "@phosphor-icons/react";
 import { expect } from "storybook/test";
 
+import { Button } from "../button";
 import { Box } from "./box";
 import { Column } from "./column";
 import { Columns } from "./columns";
@@ -369,6 +370,33 @@ export const SingleSideBordersAndPanels: Story = {
       borderBottomWidth: "1px",
     });
   },
+};
+
+export const StatusTints: Story = {
+  render: () => (
+    <Rows spacing="1u">
+      {(["primary", "info", "positive", "warn", "critical"] as const).map((tone) => (
+        <Box key={tone} background={tone} borderRadius="medium" padding="1.5u" textSize="small">
+          {tone}
+        </Box>
+      ))}
+    </Rows>
+  ),
+};
+
+export const GroupAtTheEnd: Story = {
+  render: () => (
+    <Row spacing="1.5u" spacingY="1u" wrap="wrap" alignY="center" constrainChildren={false}>
+      <Text size="small">12 languages</Text>
+      <Text size="small">3 need review</Text>
+      <Row spacing="1u" width="auto" pushToEnd>
+        <Button size="sm" variant="outline">
+          Export
+        </Button>
+        <Button size="sm">Add language</Button>
+      </Row>
+    </Row>
+  ),
 };
 
 export const FaintLinesAndFills: Story = {

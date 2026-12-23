@@ -264,21 +264,21 @@ function HeaderRow({
           />
         </Row>
       ) : null}
-      <span role="columnheader">
+      <Text tagName="span" size="inherit" role="columnheader">
         <FormattedMessage {...messages.columnLanguage} />
-      </span>
-      <span role="columnheader">
+      </Text>
+      <Text tagName="span" size="inherit" role="columnheader">
         <FormattedMessage {...messages.columnProgress} />
-      </span>
+      </Text>
       <Text tagName="span" role="columnheader" alignment="end" size="inherit">
         <FormattedMessage {...messages.columnTranslated} />
       </Text>
       <Text tagName="span" role="columnheader" alignment="end" size="inherit">
         <FormattedMessage {...messages.columnApproved} />
       </Text>
-      <span role="columnheader">
+      <Text tagName="span" size="inherit" role="columnheader">
         <FormattedMessage {...messages.columnStatus} />
-      </span>
+      </Text>
       <VisuallyHidden role="columnheader">
         <FormattedMessage {...messages.columnAction} />
       </VisuallyHidden>
@@ -297,7 +297,7 @@ function SkeletonRows({ count, selecting }: { count: number; selecting: boolean 
             "h-12 border-b border-border-faint last:border-b-0",
           )}
         >
-          {selecting ? <span /> : null}
+          {selecting ? <Text tagName="span" size="inherit" /> : null}
           <Skeleton height={2.5} width={28} />
           <Skeleton height={2.5} width="full" />
           <Skeleton height={2.5} width={10} align="end" />
@@ -398,12 +398,12 @@ function LanguageRow({
             </Text>
           )}
         </Row>
-        <span role="cell">
+        <Text tagName="span" size="inherit" role="cell">
           <LanguageProgressBar
             row={row}
             label={intl.formatMessage(messages.progressLabel, { language: model.label })}
           />
-        </span>
+        </Text>
         <Text tagName="span" role="cell" alignment="end" font="mono" size="small" numeric="tabular">
           <FormattedMessage {...messages.percent} values={{ percent: row.translationProgress }} />
         </Text>
@@ -702,7 +702,7 @@ export function ProjectOverviewLanguages({
 
   return (
     <Rows spacing="1.5u" tagName="section" aria-labelledby="project-overview-languages">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <Row spacing="1.5u" spacingY="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Title tagName="h2" typographyRole="section-title" id="project-overview-languages">
           <FormattedMessage {...messages.title} />
         </Title>
@@ -738,7 +738,14 @@ export function ProjectOverviewLanguages({
           </Text>
         ) : null}
 
-        <div className="ms-auto flex flex-wrap items-center gap-2">
+        <Row
+          spacing="1u"
+          pushToEnd
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
           {selection ? (
             <>
               <Button type="button" variant="ghost" size="sm" onClick={selection.onCancel}>
@@ -757,7 +764,7 @@ export function ProjectOverviewLanguages({
           ) : showTools ? (
             <>
               {showSearch ? (
-                <div className="hidden sm:block">
+                <Box hideBelow="small">
                   <SearchField
                     size="sm"
                     width="small"
@@ -769,7 +776,7 @@ export function ProjectOverviewLanguages({
                     placeholder={intl.formatMessage(messages.searchPlaceholder)}
                     label={intl.formatMessage(messages.searchPlaceholder)}
                   />
-                </div>
+                </Box>
               ) : null}
               <Row spacing="0" alignY="center" width="auto">
                 <StatusFilterMenu
@@ -795,7 +802,7 @@ export function ProjectOverviewLanguages({
                   </Button>
                 ) : null}
               </Row>
-              <div className="hidden sm:block">
+              <Box hideBelow="small">
                 <SortMenu
                   sort={sort}
                   onChange={(next) => {
@@ -803,11 +810,11 @@ export function ProjectOverviewLanguages({
                     resetPage();
                   }}
                 />
-              </div>
+              </Box>
             </>
           ) : null}
-        </div>
-      </div>
+        </Row>
+      </Row>
 
       {isError && !isRetrying ? (
         <LoadError
@@ -869,11 +876,15 @@ export function ProjectOverviewLanguages({
       ) : (
         <>
           {/* Desktop table */}
-          <div
+          <Box
             role="table"
             aria-label={intl.formatMessage(messages.title)}
             aria-busy={busy || undefined}
-            className="hidden overflow-x-auto rounded-xl border border-border bg-card sm:block"
+            overflow="scrollX"
+            borderRadius="panel"
+            border="standard"
+            background="surface"
+            hideBelow="small"
           >
             <div className="min-w-[44rem]">
               <HeaderRow selecting={selecting} allChecked={allChecked} />
@@ -907,10 +918,10 @@ export function ProjectOverviewLanguages({
                 </div>
               )}
             </div>
-          </div>
+          </Box>
 
           {/* Mobile list */}
-          <div className="sm:hidden">
+          <Box hideAbove="small">
             {busy ? (
               <Rows spacing="1.5u">
                 {Array.from({ length: Math.min(Math.max(expectedLocaleCount, 1), 4) }, (_, i) => (
@@ -918,7 +929,7 @@ export function ProjectOverviewLanguages({
                 ))}
               </Rows>
             ) : (
-              <div>
+              <Box>
                 {paged.items.map((model) => (
                   <MobileLanguageRow
                     key={model.row.locale}
@@ -928,9 +939,9 @@ export function ProjectOverviewLanguages({
                     selecting={selecting}
                   />
                 ))}
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
 
           {!busy && paged.pageCount > 1 ? (
             <Box

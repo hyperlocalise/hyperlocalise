@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text } from "@/components/ui/typography";
@@ -319,13 +320,13 @@ export function DownloadTranslationsDialog({
             <FormattedMessage {...messages.noTargetLocales} />
           </Text>
         ) : (
-          <div className="space-y-4">
+          <Rows spacing="2u">
             <Rows spacing="1u">
               <Text size="small" weight="medium" tone="content">
                 <FormattedMessage {...messages.sourceFilesLabel} />
               </Text>
               <ScrollArea overscroll="contain" className="max-h-48">
-                <div className="space-y-2 pe-1">
+                <Box display="flex" flexDirection="column" spacing="1u" paddingEnd="0.5u">
                   {sourcePaths.map((sourcePath) => {
                     const checked = selectedSourcePaths.includes(sourcePath);
                     return (
@@ -354,7 +355,7 @@ export function DownloadTranslationsDialog({
                       </label>
                     );
                   })}
-                </div>
+                </Box>
               </ScrollArea>
             </Rows>
 
@@ -376,7 +377,7 @@ export function DownloadTranslationsDialog({
               ) : null}
             </RadioGroup>
 
-            <div className="space-y-2">
+            <Rows spacing="1u">
               <Text size="small" weight="medium" tone="content">
                 <FormattedMessage {...messages.optionsLabel} />
               </Text>
@@ -398,16 +399,16 @@ export function DownloadTranslationsDialog({
                     checked={checked}
                     onChange={(event) => setChecked(event.target.checked)}
                   />
-                  <span>
+                  <Text tagName="span" size="inherit">
                     <FormattedMessage {...message} />
-                  </span>
+                  </Text>
                 </label>
               ))}
               <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.zipHint} />
               </Text>
-            </div>
-          </div>
+            </Rows>
+          </Rows>
         )}
 
         <DialogFooter>

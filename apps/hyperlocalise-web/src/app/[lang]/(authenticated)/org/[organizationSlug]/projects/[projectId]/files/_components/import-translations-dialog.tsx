@@ -426,7 +426,7 @@ export function ImportTranslationsDialog({
                 <FormattedMessage {...messages.noSourceFiles} />
               </Text>
             ) : (
-              <div className="min-w-0 space-y-3">
+              <Rows spacing="1.5u" minWidth="0">
                 <FileDropArea
                   accept={FILE_ACCEPT}
                   multiple
@@ -481,7 +481,7 @@ export function ImportTranslationsDialog({
                     {formError}
                   </Text>
                 ) : null}
-              </div>
+              </Rows>
             )}
 
             <DialogFooter>

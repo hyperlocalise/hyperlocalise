@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { InfoIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { Grid } from "@/components/ui/layout/grid";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
@@ -100,10 +101,20 @@ export function ProjectCaptureVideoDialog(props: ProjectCaptureVideoDialogProps)
             ) : (
               <>
                 {!canChange ? (
-                  <div className="flex items-start gap-2 rounded-lg bg-info-muted px-3 py-2 text-sm text-info">
+                  <Box
+                    display="flex"
+                    alignY="start"
+                    spacing="1u"
+                    borderRadius="medium"
+                    background="info"
+                    paddingX="1.5u"
+                    paddingY="1u"
+                    textSize="small"
+                    textTone="info"
+                  >
                     <InfoIcon className="mt-0.5 size-4 shrink-0" />
                     <FormattedMessage {...(inherited ? messages.inherited : messages.readOnly)} />
-                  </div>
+                  </Box>
                 ) : null}
                 <VideoStrings {...props} key={video.revisionId} video={video} />
                 <VideoCaptions {...props} video={video} />
@@ -204,7 +215,7 @@ function VideoStrings(props: LoadedProps) {
             <Title tagName="h4" size="xxsmall" weight="medium">
               <FormattedMessage {...messages.addTitle} />
             </Title>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <Grid columns={{ base: 1, small: 2 }} spacing="1.5u">
               <TimeField
                 label={messages.start}
                 useCurrentLabel={messages.useCurrentStart}
@@ -219,7 +230,7 @@ function VideoStrings(props: LoadedProps) {
                 onChange={setEnd}
                 onUseCurrent={() => setEnd(currentTime())}
               />
-            </div>
+            </Grid>
             {!range && end !== "" ? (
               <Text size="xsmall" tone="critical" role="status">
                 <FormattedMessage
@@ -249,14 +260,14 @@ function roundUpToTenth(ms: number) {
 
 function SectionHeading({ title, help }: { title: MessageDescriptor; help: MessageDescriptor }) {
   return (
-    <div>
+    <Box>
       <Title tagName="h3" size="xxsmall" weight="medium">
         <FormattedMessage {...title} />
       </Title>
       <Text size="xsmall" tone="subtle">
         <FormattedMessage {...help} />
       </Text>
-    </div>
+    </Box>
   );
 }
 

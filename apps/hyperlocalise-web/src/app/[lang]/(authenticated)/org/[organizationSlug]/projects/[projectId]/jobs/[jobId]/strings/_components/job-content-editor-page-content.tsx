@@ -608,12 +608,22 @@ export function JobContentEditorPageContent({
     if (defaultFileQuery.isLoading) {
       return (
         <ProjectPageShell>
-          <div className="flex min-h-48 items-center justify-center gap-2 rounded-lg border border-border bg-card p-5">
+          <Box
+            display="flex"
+            minHeight="section"
+            alignY="center"
+            alignX="center"
+            spacing="1u"
+            borderRadius="medium"
+            border="standard"
+            background="surface"
+            padding="2.5u"
+          >
             <Spinner />
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
             </TypographyP>
-          </div>
+          </Box>
         </ProjectPageShell>
       );
     }
@@ -652,12 +662,22 @@ export function JobContentEditorPageContent({
 
     return (
       <ProjectPageShell>
-        <div className="flex min-h-48 items-center justify-center gap-2 rounded-lg border border-border bg-card p-5">
+        <Box
+          display="flex"
+          minHeight="section"
+          alignY="center"
+          alignX="center"
+          spacing="1u"
+          borderRadius="medium"
+          border="standard"
+          background="surface"
+          padding="2.5u"
+        >
           <Spinner />
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.openingWorkspace} />
           </TypographyP>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -686,12 +706,22 @@ export function JobContentEditorPageContent({
     ) {
       return (
         <ProjectPageShell>
-          <div className="flex min-h-48 items-center justify-center gap-2 rounded-lg border border-border bg-card p-5">
+          <Box
+            display="flex"
+            minHeight="section"
+            alignY="center"
+            alignX="center"
+            spacing="1u"
+            borderRadius="medium"
+            border="standard"
+            background="surface"
+            padding="2.5u"
+          >
             <Spinner />
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
             </TypographyP>
-          </div>
+          </Box>
         </ProjectPageShell>
       );
     }
@@ -828,12 +858,22 @@ export function JobContentEditorPageContent({
   if (targetFileQuery.isLoading || projectQuery.isLoading) {
     return (
       <ProjectPageShell>
-        <div className="flex min-h-48 items-center justify-center gap-2 rounded-lg border border-border bg-card p-5">
+        <Box
+          display="flex"
+          minHeight="section"
+          alignY="center"
+          alignX="center"
+          spacing="1u"
+          borderRadius="medium"
+          border="standard"
+          background="surface"
+          padding="2.5u"
+        >
           <Spinner />
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
           </TypographyP>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -909,12 +949,22 @@ export function JobContentEditorPageContent({
   if (!sourceLocale) {
     return (
       <ProjectPageShell>
-        <div className="flex min-h-48 items-center justify-center gap-2 rounded-lg border border-border bg-card p-5">
+        <Box
+          display="flex"
+          minHeight="section"
+          alignY="center"
+          alignX="center"
+          spacing="1u"
+          borderRadius="medium"
+          border="standard"
+          background="surface"
+          padding="2.5u"
+        >
           <Spinner />
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
           </TypographyP>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }

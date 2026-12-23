@@ -138,7 +138,7 @@ function ActivityRow({
   onHighlightEnd?: () => void;
 }) {
   return (
-    <li>
+    <Box tagName="li">
       <Link
         href={href}
         className={cn(
@@ -173,7 +173,7 @@ function ActivityRow({
           </Text>
         ) : null}
       </Link>
-    </li>
+    </Box>
   );
 }
 
