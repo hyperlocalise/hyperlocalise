@@ -42,7 +42,8 @@ export function DomainsPageQueryBridge() {
         store.setLoadStatus("loading");
         return;
       }
-      if (linkedDomainsQuery.isError) {
+      // A failed refresh keeps the loaded domains on screen; only a failed first load has none.
+      if (linkedDomainsQuery.isError && !linkedDomainsQuery.data) {
         store.setLoadStatus("error");
         return;
       }
