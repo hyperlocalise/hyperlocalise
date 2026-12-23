@@ -20,7 +20,7 @@ import {
   serializeMarkdownRange,
   serializeMarkdownSelectionContext,
   unwrapFencedMarkdown,
-} from "./markdown-selection-ai-markdown";
+} from "./selection-markdown";
 
 let editor: Editor;
 afterEach(() => editor?.destroy());

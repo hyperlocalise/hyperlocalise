@@ -76,7 +76,7 @@ import {
   useDocumentTranslation,
 } from "@/components/document-editor/document-editor-translation";
 import { documentEditorMessages as messages } from "@/components/document-editor/document-editor.messages";
-import type { MarkdownSelectionAiConfig } from "@/components/markdown-editor/markdown-selection-ai.types";
+import type { MarkdownSelectionAiConfig } from "@/packages/editing-markdown/markdown-editor.types";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";

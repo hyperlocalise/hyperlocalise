@@ -34,7 +34,7 @@ import {
 import { toast } from "sonner";
 
 import { IssueColumnIcon } from "@/components/issue-column-icon/issue-column-icon";
-import { MarkdownEditor } from "@/components/markdown-editor/markdown-editor";
+import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
 import {
   findIssueSheetTemplate,
   issueSheetTemplateLabel,

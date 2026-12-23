@@ -24,7 +24,7 @@ import {
   insertMarkdownEditorImageViaSourceDialog,
   promptMarkdownEditorImageSource,
   type MarkdownEditorImageSourceLabels,
-} from "./markdown-editor-image-source-dialog";
+} from "./image-source-dialog";
 
 const labels: MarkdownEditorImageSourceLabels = {
   title: "Insert image",

@@ -18,7 +18,7 @@ import {
   mentionHrefForIssue,
   mentionHrefForUser,
   parseMentionHref,
-} from "./markdown-editor-mention-types";
+} from "./mention-links";
 
 describe("markdown mention helpers", () => {
   it("builds and parses mention hrefs", () => {

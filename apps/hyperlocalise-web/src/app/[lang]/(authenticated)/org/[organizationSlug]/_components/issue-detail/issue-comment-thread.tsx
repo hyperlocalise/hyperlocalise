@@ -24,7 +24,7 @@ import {
   MarkdownPreview,
   type MarkdownMentionConfig,
   type ParsedMarkdownMention,
-} from "@/components/markdown-editor/markdown-editor";
+} from "@/packages/editing-markdown/markdown-editor";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { Button } from "@/components/ui/button";

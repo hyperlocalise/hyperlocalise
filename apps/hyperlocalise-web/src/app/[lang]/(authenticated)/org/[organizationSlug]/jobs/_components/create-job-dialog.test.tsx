@@ -105,7 +105,7 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
   }),
 }));
 
-vi.mock("@/components/markdown-editor/markdown-editor", () => ({
+vi.mock("@/packages/editing-markdown/markdown-editor", () => ({
   MarkdownEditor: ({
     value,
     onChange,

@@ -26,7 +26,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Rows } from "@/components/ui/layout/rows";
 
-import { markdownEditorMessages } from "./markdown-editor.messages";
+import { markdownEditorMessages } from "../markdown-editor.messages";
 
 export type MarkdownEditorLinkLabels = {
   title: string;
@@ -44,7 +44,7 @@ export function getMarkdownEditorLinkLabels(intl: IntlShape): MarkdownEditorLink
   };
 }
 
-function MarkdownEditorLinkDialog({
+function LinkDialog({
   open,
   initialUrl,
   labels,
@@ -124,12 +124,7 @@ export function promptMarkdownEditorLink(
 
     const render = (open: boolean) =>
       root.render(
-        <MarkdownEditorLinkDialog
-          open={open}
-          initialUrl={initialUrl}
-          labels={labels}
-          onResolve={finish}
-        />,
+        <LinkDialog open={open} initialUrl={initialUrl} labels={labels} onResolve={finish} />,
       );
     const finish = (url: string | null) => {
       if (settled) return;

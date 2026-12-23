@@ -29,12 +29,12 @@ import { BubbleMenu } from "@tiptap/react/menus";
 import { createElement, useState } from "react";
 import { useIntl } from "react-intl";
 
-import { MarkdownSelectionAi } from "@/components/markdown-editor/markdown-selection-ai";
-import type { MarkdownSelectionAiConfig } from "@/components/markdown-editor/markdown-selection-ai.types";
+import { RewritePopover } from "@/packages/editing-markdown/rewriting-with-ai/rewrite-popover";
+import type { MarkdownSelectionAiConfig } from "@/packages/editing-markdown/markdown-editor.types";
 import {
   getMarkdownEditorLinkLabels,
   promptMarkdownEditorLink,
-} from "@/components/markdown-editor/markdown-editor-link-dialog";
+} from "@/packages/editing-markdown/linking/link-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -225,7 +225,7 @@ export function DocumentEditorBubbleToolbar({
         {selectionAi ? (
           <>
             <ToolbarDivider />
-            <MarkdownSelectionAi
+            <RewritePopover
               editor={editor}
               config={selectionAi}
               open={askOpen}

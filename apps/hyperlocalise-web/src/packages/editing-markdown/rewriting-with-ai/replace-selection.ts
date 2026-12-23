@@ -17,7 +17,7 @@ import {
   applySharedMarks,
   contentForBlock,
   suggestionBlocksFromMarkdown,
-} from "./markdown-selection-ai-markdown";
+} from "./selection-markdown";
 
 function marksToJson(marks: readonly Mark[]): JSONContent["marks"] {
   if (marks.length === 0) {

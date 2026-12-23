@@ -16,7 +16,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vite-plus/test";
 
-import { promptMarkdownEditorLink } from "./markdown-editor-link-dialog";
+import { promptMarkdownEditorLink } from "./link-dialog";
 
 const labels = {
   title: "Add link",

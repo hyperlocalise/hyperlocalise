@@ -18,7 +18,7 @@ import { useEffect, useRef, useState } from "react";
  * The highlighted option of the slash and mention lists. The editor keeps focus while a list is
  * open, so the browser does not scroll the list to the highlighted option for us.
  */
-export function useMarkdownSuggestionHighlight(items: readonly unknown[]) {
+export function useSuggestionHighlight(items: readonly unknown[]) {
   const listRef = useRef<HTMLDivElement>(null);
   const [selectedIndex, setSelectedIndex] = useState(0);
 

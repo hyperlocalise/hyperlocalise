@@ -14,8 +14,8 @@ import { useMemo } from "react";
 import { useIntl } from "react-intl";
 
 import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
-import type { MarkdownMentionConfig } from "@/components/markdown-editor/markdown-editor";
-import { markdownEditorMessages } from "@/components/markdown-editor/markdown-editor.messages";
+import type { MarkdownMentionConfig } from "@/packages/editing-markdown/markdown-editor";
+import { markdownEditorMessages } from "@/packages/editing-markdown/markdown-editor.messages";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { AGENT_DISPLAY_NAME } from "@/lib/projects/issue-sheet/issue-comment-agent";
 

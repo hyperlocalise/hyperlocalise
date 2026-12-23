@@ -32,12 +32,12 @@ import { cn } from "@/lib/primitives/cn";
 import type {
   MarkdownEditorImageUploadConfig,
   MarkdownEditorUploadImageFiles,
-} from "./markdown-editor-image";
+} from "../adding-images/image-upload";
 import {
   getMarkdownEditorImageSourceLabels,
   insertMarkdownEditorImageViaSourceDialog,
-} from "./markdown-editor-image-source-dialog";
-import { markdownEditorMessages } from "./markdown-editor.messages";
+} from "../adding-images/image-source-dialog";
+import { markdownEditorMessages } from "../markdown-editor.messages";
 
 type MarkdownCommandChain = ReturnType<Editor["chain"]> & {
   toggleBold: () => MarkdownCommandChain;
@@ -99,7 +99,7 @@ async function insertImageViaToolbar(
   });
 }
 
-export function MarkdownEditorToolbar({
+export function EditorToolbar({
   editor,
   disabled,
   document = false,

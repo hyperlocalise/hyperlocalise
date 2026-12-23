@@ -35,8 +35,8 @@ import {
   isValidMarkdownEditorImageSrc,
   pickMarkdownEditorImageFile,
   type MarkdownEditorUploadImageFiles,
-} from "./markdown-editor-image";
-import { markdownEditorMessages } from "./markdown-editor.messages";
+} from "./image-upload";
+import { markdownEditorMessages } from "../markdown-editor.messages";
 import { PlusIcon } from "@phosphor-icons/react";
 
 export type MarkdownEditorImageSourceResult = { kind: "upload" } | { kind: "url"; src: string };
@@ -67,7 +67,7 @@ export function getMarkdownEditorImageSourceLabels(
   };
 }
 
-function MarkdownEditorImageSourceDialog({
+function ImageSourceDialog({
   open,
   allowUpload,
   labels,
@@ -187,7 +187,7 @@ export function promptMarkdownEditorImageSource(
       }
       settled = true;
       root.render(
-        <MarkdownEditorImageSourceDialog
+        <ImageSourceDialog
           open={false}
           allowUpload={options.allowUpload}
           labels={labels}
@@ -202,7 +202,7 @@ export function promptMarkdownEditorImageSource(
     };
 
     root.render(
-      <MarkdownEditorImageSourceDialog
+      <ImageSourceDialog
         open
         allowUpload={options.allowUpload}
         labels={labels}

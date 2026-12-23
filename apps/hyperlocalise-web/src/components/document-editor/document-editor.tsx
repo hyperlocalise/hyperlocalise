@@ -18,9 +18,9 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useIntl } from "react-intl";
 
-import { createMarkdownSlashCommandExtension } from "@/components/markdown-editor/markdown-editor-slash-extension";
-import { filterMarkdownSlashCommandItems } from "@/components/markdown-editor/markdown-editor-slash-items";
-import type { MarkdownSelectionAiConfig } from "@/components/markdown-editor/markdown-selection-ai.types";
+import { createMarkdownSlashCommandExtension } from "@/packages/editing-markdown/inserting-blocks/slash-menu-extension";
+import { filterMarkdownSlashCommandItems } from "@/packages/editing-markdown/inserting-blocks/slash-menu-items";
+import type { MarkdownSelectionAiConfig } from "@/packages/editing-markdown/markdown-editor.types";
 import { cn } from "@/lib/primitives/cn";
 
 import { DocumentEditorBlockHandle } from "./document-editor-block-handle";

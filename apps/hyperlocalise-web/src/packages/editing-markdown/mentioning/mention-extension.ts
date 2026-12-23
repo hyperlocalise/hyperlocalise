@@ -16,14 +16,14 @@ import { Extension } from "@tiptap/core";
 import Suggestion from "@tiptap/suggestion";
 import { PluginKey } from "@tiptap/pm/state";
 
-import { createMarkdownMentionSuggestionRender } from "./markdown-editor-mention-list";
+import { createMarkdownMentionSuggestionRender } from "./mention-list";
 import {
   AGENT_MENTION_HREF,
   mentionHrefForIssue,
   mentionHrefForUser,
   type MarkdownMentionConfig,
   type MarkdownMentionSuggestion,
-} from "./markdown-editor-mention-types";
+} from "../mention-links";
 
 const markdownMentionPluginKey = new PluginKey("markdownMention");
 

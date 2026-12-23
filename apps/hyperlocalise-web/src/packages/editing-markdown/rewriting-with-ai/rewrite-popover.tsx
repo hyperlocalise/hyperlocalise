@@ -28,16 +28,13 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
-import {
-  serializeMarkdownRange,
-  serializeMarkdownSelectionContext,
-} from "./markdown-selection-ai-markdown";
-import { replaceMarkdownSelection } from "./markdown-selection-ai-replace";
-import { markdownSelectionAiMessages as messages } from "./markdown-selection-ai.messages";
+import { serializeMarkdownRange, serializeMarkdownSelectionContext } from "./selection-markdown";
+import { replaceMarkdownSelection } from "./replace-selection";
+import { markdownSelectionAiMessages as messages } from "./rewriting-with-ai.messages";
 import type {
   MarkdownSelectionAiConfig,
   MarkdownSelectionAiResult,
-} from "./markdown-selection-ai.types";
+} from "../markdown-editor.types";
 
 const ACTIONS = [
   {
@@ -76,7 +73,7 @@ const MAX_SELECTION_LENGTH = 12_000;
 const MAX_CONTEXT_LENGTH = 16_384;
 type SelectionSnapshot = { from: number; to: number; text: string; doc: Editor["state"]["doc"] };
 
-export function MarkdownSelectionAi({
+export function RewritePopover({
   editor,
   config,
   open,

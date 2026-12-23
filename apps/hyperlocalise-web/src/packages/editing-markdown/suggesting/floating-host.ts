@@ -16,7 +16,7 @@ import type { Editor } from "@tiptap/core";
  * Where the slash and mention lists render: the popup around the editor, or the page. An open dialog
  * covers the page and makes it inert, so a list in the page could not be seen or clicked.
  */
-export function markdownEditorFloatingHost(editor: Editor): HTMLElement {
+export function floatingHost(editor: Editor): HTMLElement {
   const element = editor.view.dom;
   return (
     element.closest<HTMLElement>('[role="dialog"], [role="alertdialog"]') ??
