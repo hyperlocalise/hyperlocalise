@@ -15,6 +15,16 @@
 import { defineMessages } from "react-intl";
 
 export const inboxListMessages = defineMessages({
+  nextRow: {
+    defaultMessage: "Next conversation or notification",
+    id: "/VYu/M4WXY",
+    description: "Keyboard shortcut that opens the next row of the inbox",
+  },
+  previousRow: {
+    defaultMessage: "Previous conversation or notification",
+    id: "DwrPxng82i",
+    description: "Keyboard shortcut that opens the previous row of the inbox",
+  },
   loadError: {
     defaultMessage: "Unable to load conversations.",
     id: "O3w0wyu0VQ",

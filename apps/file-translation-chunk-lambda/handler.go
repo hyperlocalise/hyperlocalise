@@ -6,15 +6,23 @@ import (
 	"time"
 
 	"github.com/aws/aws-lambda-go/events"
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translator"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog"
 	"github.com/hyperlocalise/hyperlocalise/internal/servicelog/lambdalog"
 )
 
 const (
-	// chunkTimeout leaves the Lambda's 2-minute timeout room to write what was answered. The
-	// queue's visibility timeout (12 minutes) follows from that timeout.
-	chunkTimeout       = 90 * time.Second
+	// chunkTimeout leaves the Lambda's 2-minute timeout room to write what was answered.
+	chunkTimeout = 90 * time.Second
+	// queueRetryWait is the queue's visibility timeout, which follows from the Lambda's timeout:
+	// a message that fails comes back this long after it was received.
+	queueRetryWait = 12 * time.Minute
+	// shortRetryWait is the wait before the second attempt when the model's errors usually pass
+	// quickly. The third attempt keeps the queue's wait, to outlast a longer outage.
+	shortRetryWait     = 2 * time.Minute
+	retrySoonTimeout   = 3 * time.Second
 	settleTimeout      = 20 * time.Second
 	defaultConcurrency = 8
 	// defaultMaxReceives matches the queue's maxReceiveCount: the last delivery settles the
@@ -38,7 +46,10 @@ type chunkHandler struct {
 	translate   translateFunc
 	concurrency int
 	maxReceives int
-	now         func() time.Time
+	// retrySoon makes a message come back after wait instead of the queue's own wait. It is nil
+	// when the worker is not set up to change it.
+	retrySoon func(ctx context.Context, receiptHandle string, wait time.Duration) error
+	now       func() time.Time
 }
 
 func (h *chunkHandler) Handle(ctx context.Context, event events.SQSEvent) (batchResponse, error) {
@@ -56,6 +67,7 @@ func (h *chunkHandler) Handle(ctx context.Context, event events.SQSEvent) (batch
 
 // handleRecord translates one chunk. The result says whether the message should be delivered again.
 func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessage) lambdalog.Result {
+	received := h.now()
 	message, err := pipeline.DecodeChunk(record.Body)
 	if err != nil {
 		// A message this worker cannot read will never be readable: drop it.
@@ -124,6 +136,10 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 
 	// The chunk settles once every string has a final answer, or on the last delivery.
 	settles := final || answers.Unanswered == 0
+	var retry *chunkRetry
+	if !settles {
+		retry = h.planRetry(ctx, record, received, answers.UnansweredCodes)
+	}
 	settleCtx, cancelSettle := context.WithTimeout(context.WithoutCancel(ctx), settleTimeout)
 	defer cancelSettle()
 	result, err := h.store.Settle(settleCtx, chunkOutcome{
@@ -135,6 +151,7 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 		Unanswered:    answers.UnansweredCodes,
 		RetryFeedback: answers.Feedback,
 		Final:         settles,
+		Retry:         retry,
 		InputTokens:   answers.InputTokens,
 		OutputTokens:  answers.OutputTokens,
 	})
@@ -149,6 +166,7 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 		"chunks_settled", result.ChunksSettled,
 		"chunks_total", result.ChunksTotal,
 		"progress_events", result.ProgressEvents,
+		"retry_events", result.RetryEvents,
 		"finish_requested", result.FinishRequested,
 	)
 	if !settles {
@@ -162,6 +180,39 @@ func (h *chunkHandler) handleRecord(ctx context.Context, record events.SQSMessag
 		return chunkFailed("translate", "no_answers", nil)
 	}
 	return lambdalog.Completed("file_translation.chunk.completed")
+}
+
+// planRetry says why the chunk is tried again and when. The first retry comes sooner when every
+// unanswered string hit an error that usually passes quickly.
+func (h *chunkHandler) planRetry(ctx context.Context, record events.SQSMessage, received time.Time, unanswered map[string]string) *chunkRetry {
+	attempt := lambdalog.ReceiveCount(record)
+	counts := joblifecycle.FailureCounts{}
+	transient := len(unanswered) > 0
+	for _, code := range unanswered {
+		counts[code]++
+		transient = transient && translator.Failure{Code: translator.FailureCode(code)}.Transient()
+	}
+	retry := &chunkRetry{
+		Cause:         counts.Main(),
+		Attempt:       attempt + 1,
+		MaxAttempts:   h.maxReceives,
+		NextAttemptAt: received.Add(queueRetryWait),
+	}
+	if retry.Cause == "" {
+		retry.Cause = joblifecycle.CauseNoAnswer
+	}
+	if h.retrySoon == nil || !transient || attempt > 1 {
+		return retry
+	}
+	soonCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), retrySoonTimeout)
+	defer cancel()
+	if err := h.retrySoon(soonCtx, record.ReceiptHandle, shortRetryWait); err != nil {
+		// The message still comes back, after the queue's own wait.
+		h.logger.WarnContext(ctx, "file_translation.chunk.retry_soon_failed", "error_code", "sqs")
+		return retry
+	}
+	retry.NextAttemptAt = h.now().Add(shortRetryWait)
+	return retry
 }
 
 // noteModelFailure adds why strings failed to the chunk's log line: codes and counts, with the

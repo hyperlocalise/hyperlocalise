@@ -11,22 +11,19 @@
  * Version 2.0 or later.
  */
 // @vitest-environment happy-dom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { shortcutStore } from "@/components/ui/shortcuts/shortcut-store";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
-import { AutomationShortcutRevealProvider } from "../automation-shortcut-hint";
 import { VisualWorkflowChrome } from "./visual-workflow-chrome";
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 
-function renderChrome(
-  props: Partial<ComponentProps<typeof VisualWorkflowChrome>> = {},
-  options: { reveal?: boolean } = {},
-) {
+function renderChrome(props: Partial<ComponentProps<typeof VisualWorkflowChrome>> = {}) {
   const chrome = (
     <VisualWorkflowChrome
       name="Weekly digest"
@@ -39,13 +36,7 @@ function renderChrome(
   );
   return render(
     <IntlProvider locale="en" messages={{}}>
-      <TooltipProvider>
-        {options.reveal ? (
-          <AutomationShortcutRevealProvider>{chrome}</AutomationShortcutRevealProvider>
-        ) : (
-          chrome
-        )}
-      </TooltipProvider>
+      <TooltipProvider>{chrome}</TooltipProvider>
     </IntlProvider>,
   );
 }
@@ -111,16 +102,16 @@ describe("VisualWorkflowChrome", () => {
     expect(screen.getByRole("switch", { name: "Inactive" })).not.toBeChecked();
   });
 
-  it("reveals the save shortcut while Alt is held", () => {
-    renderChrome({ onSave: vi.fn(), onOpenShortcuts: vi.fn() }, { reveal: true });
+  it("shows the save shortcut while hints are revealed", () => {
+    renderChrome({ onSave: vi.fn() });
 
-    expect(screen.getByRole("button", { name: "Hold Alt" })).toBeInTheDocument();
-    expect(screen.queryByRole("note", { name: "Keyboard shortcut" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Hold Ctrl" })).toBeInTheDocument();
+    expect(screen.queryByText("Ctrl+S")).not.toBeInTheDocument();
 
-    fireEvent.keyDown(window, { key: "Alt" });
-    expect(screen.getByRole("note", { name: "Keyboard shortcut" })).toHaveTextContent("S");
-    fireEvent.keyUp(window, { key: "Alt" });
-    expect(screen.queryByRole("note", { name: "Keyboard shortcut" })).not.toBeInTheDocument();
+    act(() => shortcutStore.setRevealed(true));
+    expect(screen.getByText("Ctrl+S")).toBeInTheDocument();
+    act(() => shortcutStore.setRevealed(false));
+    expect(screen.queryByText("Ctrl+S")).not.toBeInTheDocument();
   });
 
   it("marks Delete as destructive", async () => {

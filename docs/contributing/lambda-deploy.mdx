@@ -106,4 +106,8 @@ The infra repository sets `DD_ENV` to `production` on each function, the name th
 
 ## Operations
 
+### Shorter waits between file translation attempts
+
+`FILE_TRANSLATION_CHUNK_QUEUE_URL` on `file-translation-chunk-lambda` is optional. With it, a chunk that met a busy or unavailable model is tried again after 2 minutes the first time, instead of the queue's 12. Allow the function's role `sqs:ChangeMessageVisibility` on the chunk queue before you set it. Without the variable or the permission, the queue's own wait applies.
+
 Open the completed deploy job on `prod`. The **Summarize** step writes function name, S3 URI, version id, and commit SHA to the job summary.

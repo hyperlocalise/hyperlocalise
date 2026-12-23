@@ -19,6 +19,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { renderWithContentEditorProviders } from "@/components/content-editor/shared/content-editor-test-utils";
 import { createContentEditorWorkspaceState } from "@/components/content-editor/shared/content-editor.fixture";
 import { ContentEditorWorkspaceProvider } from "@/components/content-editor/workspace/content-editor-workspace-context";
+import { shortcutStore } from "@/components/ui/shortcuts/shortcut-store";
 
 import { ContentEditorOverflowMenu } from "./content-editor-overflow-menu";
 
@@ -80,12 +81,15 @@ describe("ContentEditorOverflowMenu", () => {
     expect(screen.queryByRole("menuitem", { name: /^Find and replace…/ })).not.toBeInTheDocument();
   });
 
-  it("opens the shortcuts list with Shift and the question mark key", async () => {
+  it("opens the app's shortcut list", async () => {
     const user = userEvent.setup();
     renderOverflowMenu();
+    expect(shortcutStore.helpOpen).toBe(false);
 
-    await user.keyboard("{Shift>}?{/Shift}");
+    await user.click(screen.getByRole("button", { name: "More actions" }));
+    await user.click(screen.getByRole("menuitem", { name: /^Keyboard shortcuts/ }));
 
-    expect(screen.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeInTheDocument();
+    expect(shortcutStore.helpOpen).toBe(true);
+    shortcutStore.setHelpOpen(false);
   });
 });

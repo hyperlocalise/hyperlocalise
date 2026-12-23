@@ -18,21 +18,19 @@ import { useIntl } from "react-intl";
 
 import { Toolbar } from "@/components/ai-elements/toolbar";
 import { Button } from "@/components/ui/button";
+import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
 
-import { getAutomationShortcutKeys } from "../automation-shortcut-keys";
-import { ShortcutKeys } from "../automation-undo-controls";
+import { AUTOMATION_SHORTCUT_KEYS } from "../automation-shortcut-keys";
 import { useVisualWorkflowCanvasActions } from "./visual-workflow-canvas-actions";
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 
 const TOOLBAR_CLASS =
   "nodrag nopan flex items-center gap-0.5 rounded-lg border bg-background p-0.5 shadow-resting";
 
-function deleteKeys(isMac: boolean): string[] {
-  return [isMac ? "⌫" : "Delete"];
-}
+/** The canvas's own keys for removing what is selected. */
+const DELETE_KEYS = "delete";
 
 function CanvasToolbarButton({
   label,
@@ -43,7 +41,7 @@ function CanvasToolbarButton({
 }: {
   label: string;
   icon: Icon;
-  keys: string[];
+  keys: string;
   destructive?: boolean;
   onClick: () => void;
 }) {
@@ -69,7 +67,7 @@ function CanvasToolbarButton({
       />
       <TooltipContent side="top">
         {label}
-        <ShortcutKeys keys={keys} />
+        <Shortcut keys={keys} aria-hidden />
       </TooltipContent>
     </Tooltip>
   );
@@ -81,7 +79,6 @@ function CanvasToolbarButton({
  */
 export function VisualWorkflowStepToolbar({ nodeId }: { nodeId: string }) {
   const intl = useIntl();
-  const isMac = useIsMac();
   const { deleteElements } = useReactFlow();
   const { onDuplicateNode } = useVisualWorkflowCanvasActions();
   if (!onDuplicateNode) {
@@ -99,13 +96,13 @@ export function VisualWorkflowStepToolbar({ nodeId }: { nodeId: string }) {
       <CanvasToolbarButton
         label={intl.formatMessage(messages.duplicateStep)}
         icon={CopyIcon}
-        keys={getAutomationShortcutKeys(isMac, "duplicate")}
+        keys={AUTOMATION_SHORTCUT_KEYS.duplicate}
         onClick={() => onDuplicateNode(nodeId)}
       />
       <CanvasToolbarButton
         label={intl.formatMessage(messages.deleteStep)}
         icon={TrashIcon}
-        keys={deleteKeys(isMac)}
+        keys={DELETE_KEYS}
         destructive
         // Goes through the canvas's delete, so it is one undo step with the step's wires.
         onClick={() => void deleteElements({ nodes: [{ id: nodeId }] })}
@@ -130,7 +127,6 @@ export function VisualWorkflowWireToolbar({
   y: number;
 }) {
   const intl = useIntl();
-  const isMac = useIsMac();
   const { deleteElements } = useReactFlow();
   const anyStepSelected = useNodesStore((state) => state.nodes.some((node) => node.selected));
   const selectedWireCount = useEdgesStore(
@@ -157,7 +153,7 @@ export function VisualWorkflowWireToolbar({
         <CanvasToolbarButton
           label={intl.formatMessage(messages.removeWire)}
           icon={LinkBreakIcon}
-          keys={deleteKeys(isMac)}
+          keys={DELETE_KEYS}
           destructive
           onClick={() => void deleteElements({ edges: [{ id: edgeId }] })}
         />

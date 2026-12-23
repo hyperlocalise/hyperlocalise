@@ -59,7 +59,6 @@ export function VisualWorkflowChrome({
   statusDisabled = false,
   onDelete,
   isDeleting = false,
-  onOpenShortcuts,
 }: {
   name: string;
   onNameChange: (name: string) => void;
@@ -80,7 +79,6 @@ export function VisualWorkflowChrome({
   statusDisabled?: boolean;
   onDelete?: () => void;
   isDeleting?: boolean;
-  onOpenShortcuts?: () => void;
 }) {
   const intl = useIntl();
   const previewOnly = intl.formatMessage(messages.previewOnly);
@@ -184,7 +182,7 @@ export function VisualWorkflowChrome({
       </Tabs>
 
       <Box display="flex" flexSize="grow" alignY="center" alignX="end" spacing="1u">
-        {onOpenShortcuts ? <AutomationShortcutAffordance onOpen={onOpenShortcuts} /> : null}
+        <AutomationShortcutAffordance />
         {/* Renders nothing where the assistant is not offered. */}
         <AutomationAssistantOpenButton />
         {undoRedo}

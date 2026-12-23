@@ -537,20 +537,22 @@ describe("a translator's everyday loop in the content editor", () => {
           name: uiText(contentEditorShortcutsDialogMessages.title),
         });
         await dialog.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
-        const listed = await dialog.locator("dl > div").evaluateAll((rows) =>
-          rows.map((row) => {
-            const groups = Array.from(row.querySelectorAll('dd [data-slot="kbd-group"]'));
-            const keysOf = (group: Element | undefined) =>
-              Array.from(group?.querySelectorAll('[data-slot="kbd"]') ?? []).map(
-                (key) => key.textContent ?? "",
-              );
-            return {
-              label: row.querySelector("dt")?.textContent ?? "",
-              keys: keysOf(groups[0]),
-              alternateKeys: keysOf(groups[1]),
-            };
-          }),
-        );
+        const listed = await dialog
+          .locator('[data-shortcut-group^="content-editor-"] dl > div')
+          .evaluateAll((rows) =>
+            rows.map((row) => {
+              const groups = Array.from(row.querySelectorAll('dd [data-slot="kbd-group"]'));
+              const keysOf = (group: Element | undefined) =>
+                Array.from(group?.querySelectorAll('[data-slot="kbd"]') ?? []).map(
+                  (key) => key.textContent ?? "",
+                );
+              return {
+                label: row.querySelector("dt")?.textContent ?? "",
+                keys: keysOf(groups[0]),
+                alternateKeys: keysOf(groups[1]),
+              };
+            }),
+          );
         // The editor on a wide screen docks its panels, so the docking shortcuts are listed too.
         const expected = CONTENT_EDITOR_SHORTCUT_GROUPS.flatMap((group) =>
           getCatShortcutDialogRows(isMac, group, { isDocked: true }).map((row) => ({

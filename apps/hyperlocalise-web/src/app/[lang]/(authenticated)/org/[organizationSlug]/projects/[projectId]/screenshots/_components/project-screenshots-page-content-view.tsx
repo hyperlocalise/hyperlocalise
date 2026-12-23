@@ -1011,6 +1011,7 @@ function Toolbar({
   return (
     <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
       <SearchField
+        pageSearch
         width="large"
         value={query.search}
         onValueChange={(search) => onQueryChange({ search })}

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"strings"
 	"sync"
@@ -281,6 +282,54 @@ func TestHandleRetriesUnansweredStringsBeforeTheLastDelivery(t *testing.T) {
 	}
 }
 
+func TestHandlePlansTheNextAttempt(t *testing.T) {
+	now := time.Date(2026, 12, 23, 10, 0, 0, 0, time.UTC)
+	cases := []struct {
+		name       string
+		receives   string
+		code       translator.FailureCode
+		noQueue    bool
+		queueErr   error
+		wantCalled bool
+		want       chunkRetry
+	}{
+		{name: "a busy provider is tried again soon", receives: "1", code: translator.FailureRateLimited, wantCalled: true, want: chunkRetry{"model_rate_limited", 2, 3, now.Add(shortRetryWait)}},
+		{name: "the last attempt keeps the queue's wait", receives: "2", code: translator.FailureRateLimited, want: chunkRetry{"model_rate_limited", 3, 3, now.Add(queueRetryWait)}},
+		{name: "another error keeps the queue's wait", receives: "1", code: translator.FailureRequestRejected, want: chunkRetry{"model_request_rejected", 2, 3, now.Add(queueRetryWait)}},
+		{name: "not set up to change the wait", receives: "1", code: translator.FailureRateLimited, noQueue: true, want: chunkRetry{"model_rate_limited", 2, 3, now.Add(queueRetryWait)}},
+		{name: "the queue refuses the change", receives: "1", code: translator.FailureRateLimited, queueErr: errors.New("denied"), wantCalled: true, want: chunkRetry{"model_rate_limited", 2, 3, now.Add(queueRetryWait)}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			store := &fakeStore{work: testWork(), found: true, items: []pendingString{{Key: "a", SourceText: "Hello"}}, result: settleResult{Lease: true}}
+			var logs bytes.Buffer
+			handler := testHandler(store, &fakeQueue{}, func(context.Context, translator.Request) (string, error) {
+				return "", &translator.ResponseError{Code: tc.code}
+			}, &logs)
+			handler.now = func() time.Time { return now }
+			called := false
+			if !tc.noQueue {
+				handler.retrySoon = func(_ context.Context, receiptHandle string, wait time.Duration) error {
+					called = true
+					if receiptHandle != "receipt-1" || wait != shortRetryWait {
+						t.Errorf("got %q %v", receiptHandle, wait)
+					}
+					return tc.queueErr
+				}
+			}
+			message := record(validBody, tc.receives)
+			message.ReceiptHandle = "receipt-1"
+			response, _ := handler.Handle(context.Background(), events.SQSEvent{Records: []events.SQSMessage{message}})
+			if len(response.BatchItemFailures) != 1 || called != tc.wantCalled {
+				t.Fatalf("retries %v, changed the wait: %v", response.BatchItemFailures, called)
+			}
+			if got := store.outcomes[0].Retry; got == nil || *got != tc.want {
+				t.Fatalf("got %+v, want %+v", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestHandleSettlesOnTheLastDeliveryWhateverHappens(t *testing.T) {
 	store := &fakeStore{
 		work:   testWork(),
@@ -297,7 +346,7 @@ func TestHandleSettlesOnTheLastDeliveryWhateverHappens(t *testing.T) {
 	if len(response.BatchItemFailures) != 0 {
 		t.Fatalf("the last delivery must not be retried, got %v", response.BatchItemFailures)
 	}
-	if !store.outcomes[0].Final {
+	if !store.outcomes[0].Final || store.outcomes[0].Retry != nil {
 		t.Fatalf("expected the chunk to settle, got %+v", store.outcomes[0])
 	}
 	if !strings.Contains(logs.String(), `"error_code":"no_answers"`) || !strings.Contains(logs.String(), `"level":"ERROR"`) {

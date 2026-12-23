@@ -33,22 +33,24 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatusIcon, type StatusPanelStatus } from "@/components/ui/status-panel";
 import { Text, TypographyH4 } from "@/components/ui/typography";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
+import { cn } from "@/lib/primitives/cn";
 
-import type { JobDetailField } from "@/lib/job-events/job-events-contract";
+import type { JobDetailField, JobRetryPlan } from "@/lib/job-events/job-events-contract";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
-import type {
-  JobActivityAction,
-  JobActivityItem,
-  JobActivityLocale,
-  JobActivityLocaleStatus,
-  JobActivityRun,
-  JobActivityRunStage,
+import {
+  isRetryWaiting,
+  type JobActivityAction,
+  type JobActivityItem,
+  type JobActivityLocale,
+  type JobActivityLocaleStatus,
+  type JobActivityRun,
+  type JobActivityRunStage,
 } from "./build-job-activity";
 import { jobActivityViewMessages as messages } from "./job-activity-view.messages";
-import { jobFailureCodeMessage } from "./job-failure-code";
+import { jobFailureCodeMessage, jobRetryCauseMessage } from "./job-failure-code";
 import { JobRunTimeline } from "./job-run-timeline";
 
 export type JobActivityViewProps = {
@@ -293,15 +295,49 @@ function isLocaleWorking(locale: JobActivityLocale) {
   return locale.status === "translating" || locale.status === "retrying";
 }
 
+/** Why a waiting locale has no progress, and when it goes on. */
+function LocaleRetryNote({ retry, now }: { retry: JobRetryPlan; now: number }) {
+  const intl = useIntl();
+  const cause = jobRetryCauseMessage(retry.cause);
+  if (!retry.nextAttemptAt || retry.attempt == null || retry.maxAttempts == null) return null;
+  return (
+    <Text
+      tagName="span"
+      className="basis-full ps-6 pb-1"
+      size="xsmall"
+      tone="subtle"
+      numeric="tabular"
+    >
+      {cause && (
+        <>
+          <FormattedMessage {...cause} />{" "}
+        </>
+      )}
+      <FormattedMessage
+        {...messages.nextAttempt}
+        values={{
+          attempt: retry.attempt,
+          max: retry.maxAttempts,
+          time: formatRelativeTimestamp(retry.nextAttemptAt, intl, now),
+        }}
+      />
+    </Text>
+  );
+}
+
 function LocaleRow({
   locale,
   live,
   unicorn,
+  now,
 }: {
   locale: JobActivityLocale;
   live: boolean;
   unicorn: boolean;
+  now: number;
 }) {
+  const waitingRetry =
+    live && locale.status === "retrying" && isRetryWaiting(locale.retry, now) ? locale.retry : null;
   const hasCounts = locale.totalCount != null && locale.totalCount > 0;
   const percent = hasCounts
     ? Math.min(100, Math.round(((locale.translatedCount ?? 0) / locale.totalCount!) * 100))
@@ -310,9 +346,15 @@ function LocaleRow({
       : 0;
 
   return (
-    <li className="relative flex min-h-7 items-center gap-2 text-sm before:absolute before:-start-5.5 before:top-0 before:h-1/2 before:w-4 before:rounded-es-md before:border-s before:border-b before:border-border">
+    <li
+      className={cn(
+        "relative flex min-h-7 items-center gap-x-2 text-sm before:absolute before:-start-5.5 before:top-0 before:h-3.5 before:w-4 before:rounded-es-md before:border-s before:border-b before:border-border",
+        // The note takes a line of its own, and the first line keeps its height.
+        waitingRetry && "flex-wrap",
+      )}
+    >
       <LocaleStatusIcon locale={locale} live={live} />
-      <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
+      <Text tagName="span" lineClamp={1} weight="medium" size="inherit" className="leading-7">
         {locale.locale}
       </Text>
       <span className="ms-auto flex shrink-0 items-center gap-2 text-xs text-muted-foreground tabular-nums">
@@ -322,7 +364,9 @@ function LocaleRow({
           </Text>
         ) : null}
         {locale.status === "retrying" && live ? (
-          <FormattedMessage {...messages.localeStatusRetrying} />
+          <Text tagName="span" size="inherit" tone="inherit">
+            <FormattedMessage {...messages.localeStatusRetrying} />
+          </Text>
         ) : null}
         {hasCounts ? (
           <FormattedMessage
@@ -353,6 +397,7 @@ function LocaleRow({
           />
         )}
       </span>
+      {waitingRetry ? <LocaleRetryNote retry={waitingRetry} now={now} /> : null}
     </li>
   );
 }
@@ -443,6 +488,7 @@ function RunCard({
                 locale={locale}
                 live={live}
                 unicorn={withUnicorn.has(locale.locale)}
+                now={now}
               />
             ))}
           </ul>

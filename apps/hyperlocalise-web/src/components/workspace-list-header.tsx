@@ -83,6 +83,7 @@ export function WorkspaceListHeader({
     placeholder: search?.placeholder,
     value: search?.value ?? "",
     onValueChange: (value: string) => search?.onChange(value),
+    pageSearch: true,
   };
 
   return (

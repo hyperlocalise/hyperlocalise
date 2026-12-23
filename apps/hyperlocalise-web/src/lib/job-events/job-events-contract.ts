@@ -26,6 +26,20 @@ export type JobFailureCause = {
 };
 
 /**
+ * The attempt a language waits for. The Go file translation workers record it once per language
+ * and attempt; Workflow jobs retry at once and leave it out.
+ */
+export type JobRetryPlan = {
+  /** Why strings have no translation yet, such as `model_rate_limited`. */
+  cause?: string;
+  /** The attempt that comes next: the first retry is attempt 2. */
+  attempt?: number;
+  maxAttempts?: number;
+  /** When the next attempt is due, as an ISO 8601 time. */
+  nextAttemptAt?: string;
+};
+
+/**
  * Payloads hold counts, locale codes, error codes, IDs, and guideline titles.
  * Never store source text, translations, passage text, or filenames here.
  */
@@ -61,7 +75,7 @@ export type JobEventPayloads = {
   strings_extracted: { stringCount: number; localeCount: number };
   translations_reused: { reusedCount: number; totalCount: number };
   locale_progress: { translatedCount: number; totalCount: number };
-  locale_retrying: Record<string, never>;
+  locale_retrying: JobRetryPlan;
   locale_completed: {
     fileId: string;
     /** Image jobs: glossary rules the localized image still broke after QA. */

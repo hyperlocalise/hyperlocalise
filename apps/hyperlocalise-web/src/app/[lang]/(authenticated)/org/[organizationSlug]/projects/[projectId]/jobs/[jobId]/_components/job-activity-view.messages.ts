@@ -223,6 +223,43 @@ export const jobActivityViewMessages = defineMessages({
     id: "1iLZoyqURE",
     description: "Run step when a locale is retried separately after a batch problem",
   },
+  stepLocaleWaiting: {
+    defaultMessage: "Waiting to retry {locale}",
+    id: "Z/8aRUKBIj",
+    description: "Run step while a locale waits for its next automatic attempt",
+  },
+  stepLocaleNextAttempt: {
+    defaultMessage: "Retrying {locale}",
+    id: "otFixPb9jU",
+    description: "Run step when a locale's next automatic attempt is due or running",
+  },
+  stepLocaleRetried: {
+    defaultMessage: "Retried {locale}",
+    id: "C485khtp8z",
+    description: "Run step for an automatic attempt of a locale that is over",
+  },
+  stepLocaleRetrySkipped: {
+    defaultMessage: "Stopped before retrying {locale}",
+    id: "HRZHigf3di",
+    description:
+      "Run step for an automatic attempt that never began, as the job was cancelled first",
+  },
+  retryAttempt: {
+    defaultMessage: "Attempt {attempt, number} of {max, number}",
+    id: "3F6HigajIB",
+    description: "Which automatic attempt of a locale a run step is about",
+  },
+  nextAttempt: {
+    defaultMessage: "Attempt {attempt, number} of {max, number} starts {time}.",
+    id: "XQ4/XjsQ3e",
+    description:
+      "When a waiting locale is tried again. {time} is a relative time such as 'in 10 minutes' or 'now'",
+  },
+  nextAttemptDue: {
+    defaultMessage: "Next attempt",
+    id: "olNMwJ1YiX",
+    description: "Label for the time of a locale's next automatic attempt, in the event details",
+  },
   stepLocaleCompleted: {
     defaultMessage: "Saved the {locale} file",
     id: "37Ob7/VqyI",

@@ -307,6 +307,7 @@ export function ReleaseDistributionsTab({
         <Rows spacing="0">
           <ViewToolbar className="bg-transparent px-0">
             <SearchField
+              pageSearch
               size="compact"
               width="medium"
               value={filters.query}

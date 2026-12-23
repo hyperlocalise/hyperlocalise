@@ -17,6 +17,7 @@ import { useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import type { UndoStep } from "@/lib/undo-stack/undo-stack";
@@ -27,7 +28,8 @@ import type {
 
 import { ShortcutHintAnchor } from "../automation-shortcut-hint";
 import { automationUndoMessages } from "../automation-undo.messages";
-import { ShortcutKeys, useShortcutLabels } from "../automation-undo-controls";
+import { AUTOMATION_SHORTCUT_KEYS } from "../automation-shortcut-keys";
+import { useShortcutLabels } from "../automation-undo-controls";
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 
 export type VisualWorkflowUndoStep = UndoStep<VisualWorkflowGraph, VisualWorkflowGraphChange>;
@@ -116,7 +118,6 @@ export function VisualWorkflowUndoRedoButtons({
   onRedo: () => void;
 }) {
   const intl = useIntl();
-  const { undoKeys, redoKeys } = useShortcutLabels();
 
   return (
     <>
@@ -140,7 +141,7 @@ export function VisualWorkflowUndoRedoButtons({
             {undoStep
               ? intl.formatMessage(messages.undoTooltip, { action: describeStep(intl, undoStep) })
               : intl.formatMessage(messages.undoNothing)}
-            <ShortcutKeys keys={undoKeys} />
+            <Shortcut keys={AUTOMATION_SHORTCUT_KEYS.undo} aria-hidden />
           </TooltipContent>
         </Tooltip>
       </ShortcutHintAnchor>
@@ -164,7 +165,7 @@ export function VisualWorkflowUndoRedoButtons({
             {redoStep
               ? intl.formatMessage(messages.redoTooltip, { action: describeStep(intl, redoStep) })
               : intl.formatMessage(messages.redoNothing)}
-            <ShortcutKeys keys={redoKeys} />
+            <Shortcut keys={AUTOMATION_SHORTCUT_KEYS.redo} aria-hidden />
           </TooltipContent>
         </Tooltip>
       </ShortcutHintAnchor>

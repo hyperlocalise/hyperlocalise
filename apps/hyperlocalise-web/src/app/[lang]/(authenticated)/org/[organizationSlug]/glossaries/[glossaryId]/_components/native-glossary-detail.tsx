@@ -1012,6 +1012,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             ) : null}
             <div className="ms-auto flex items-center gap-1.5">
               <ExpandingSearchField
+                pageSearch
                 value={store.conceptSearch}
                 onValueChange={(value) => store.setConceptSearch(value)}
                 placeholder={intl.formatMessage(messages.searchConceptsPlaceholder)}

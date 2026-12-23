@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { matchesShortcut, formatShortcut } from "@ui-sdk/core/shortcuts";
+import { matchesShortcut } from "@ui-sdk/core/shortcuts";
 import {
   Command,
   CommandEmpty,
@@ -37,9 +37,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Kbd } from "@/components/ui/kbd";
+import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
-import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
 
 import { useCommandMenu } from "./command-menu-context";
@@ -309,7 +309,6 @@ function CommandMenuRow({
   onSelect: (command: CommandMenuCommand, event: Event) => void | Promise<void>;
 }) {
   const { icon: Icon } = command;
-  const isMac = useIsMac();
   const detail = command.detail ?? origin;
 
   return (
@@ -345,11 +344,7 @@ function CommandMenuRow({
                 </span>
               </>
             ) : null}
-            {command.shortcut ? (
-              <Kbd aria-hidden dir="ltr">
-                {formatShortcut(command.shortcut, isMac)}
-              </Kbd>
-            ) : null}
+            {command.shortcut ? <Shortcut keys={command.shortcut} aria-hidden /> : null}
             {"opens" in command ? (
               <CaretRightIcon aria-hidden className="size-3.5 rtl:rotate-180" />
             ) : null}
@@ -408,7 +403,6 @@ export const CommandMenuTrigger = observer(function CommandMenuTrigger({
   shortcut?: string | null;
 }) {
   const store = useCommandMenu();
-  const isMac = useIsMac();
 
   return (
     <Button
@@ -426,11 +420,7 @@ export const CommandMenuTrigger = observer(function CommandMenuTrigger({
       <span className="max-sm:sr-only">
         <FormattedMessage {...messages.trigger} />
       </span>
-      {shortcut ? (
-        <Kbd aria-hidden dir="ltr" className="max-sm:hidden">
-          {formatShortcut(shortcut, isMac)}
-        </Kbd>
-      ) : null}
+      {shortcut ? <Shortcut keys={shortcut} aria-hidden className="max-sm:hidden" /> : null}
     </Button>
   );
 });

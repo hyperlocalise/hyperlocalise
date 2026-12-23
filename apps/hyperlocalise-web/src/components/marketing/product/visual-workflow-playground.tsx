@@ -42,6 +42,12 @@ const VisualWorkflowEditor = dynamic(
   },
 );
 
+/** The app shells mount this for signed-in pages. Here the editor stands alone. */
+const ShortcutHost = dynamic(
+  () => import("@/components/ui/shortcuts/shortcut-host").then((module) => module.ShortcutHost),
+  { ssr: false },
+);
+
 export function VisualWorkflowPlayground() {
   return (
     <div className="space-y-10">
@@ -60,6 +66,7 @@ export function VisualWorkflowPlayground() {
       </Box>
 
       <div className="flex h-[min(36rem,70svh)] min-h-[28rem] min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-floating">
+        <ShortcutHost />
         <VisualWorkflowEditor
           initialName={visualWorkflowCampaignPagesDraft.name}
           initialNodes={visualWorkflowCampaignPagesDraft.nodes}
