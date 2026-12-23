@@ -38,6 +38,14 @@ const CLI_TIMEOUT_MS = 60_000;
 export const CHECKOUT = "checkout";
 export type HlVersion = typeof CHECKOUT | `${number}.${number}.${number}`;
 
+/** The last release that uploads to the web app's older `/api/v1` routes, not to public-api. */
+export const OLDER_API_RELEASE = "1.15.1";
+/** The first release that writes a pulled file as the API sends it, in the source file's format. */
+export const SOURCE_FORMAT_RELEASE = "1.18.0";
+
+/** Where a source file is in the workspace, and where its translation goes. */
+export type SyncedFile = { from: string; to: string };
+
 /** Time for the first build or download of a CLI on a machine. Later ones use a cache. */
 export const CLI_INSTALL_TIMEOUT_MS = 5 * 60_000;
 
@@ -106,24 +114,27 @@ export type HlWorkspace = {
   remove: () => Promise<void>;
 };
 
+const DEFAULT_SYNCED_FILES: SyncedFile[] = [
+  { from: "locales/en-US.json", to: "locales/{{target}}.json" },
+];
+
 /**
- * Makes a temporary folder with these files and an `i18n.yml` that syncs `locales/en-US.json` with
- * the project on the e2e stack, for this version of `hl`. Call `installHl` first, and `remove` when
- * done.
+ * Makes a temporary folder with these files and an `i18n.yml` that syncs `locales/en-US.json`, or
+ * the files in `syncedFiles`, with the project on the e2e stack, for this version of `hl`. Call
+ * `installHl` first, and `remove` when done.
  */
 export async function createHlWorkspace(
   version: HlVersion,
   project: NativeProjectFixture,
   files: Record<string, string>,
+  syncedFiles: SyncedFile[] = DEFAULT_SYNCED_FILES,
 ): Promise<HlWorkspace> {
   const root = await mkdtemp(join(tmpdir(), "hl-cli-e2e-"));
   const hasPublicApiBaseUrl =
     version === CHECKOUT || isReleaseVersionAtLeast(version, PUBLIC_API_BASE_URL_RELEASE);
   const config = {
     locales: { source: "en-US", targets: ["fr-FR"] },
-    buckets: {
-      app: { files: [{ from: "locales/en-US.json", to: "locales/{{target}}.json" }] },
-    },
+    buckets: { app: { files: syncedFiles } },
     // The CLI requires a profile. Sync commands do not call it.
     llm: { profiles: { default: { provider: "openai", model: "unused", prompt: "unused" } } },
     hyperlocalise: {
