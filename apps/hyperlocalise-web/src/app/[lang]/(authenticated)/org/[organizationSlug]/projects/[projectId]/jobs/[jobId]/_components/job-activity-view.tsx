@@ -25,6 +25,8 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+
 import { AgentProgress } from "@/components/ui/agent-progress";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -113,6 +115,7 @@ function ActionRow({
   name: string;
   now: number;
 }) {
+  const intl = useIntl();
   const strong = (
     <Text tagName="span" weight="medium" tone="content" size="inherit">
       {name}
@@ -127,7 +130,19 @@ function ActionRow({
       break;
     case "job_retried":
       icon = <ArrowClockwiseIcon className="size-4" />;
-      message = <FormattedMessage {...messages.jobRetried} values={{ name: strong }} />;
+      message = action.locales ? (
+        <FormattedMessage
+          {...messages.jobRetriedLanguages}
+          values={{
+            name: strong,
+            languages: intl.formatList(
+              action.locales.map((locale) => formatLocaleDisplayName(intl, locale)),
+            ),
+          }}
+        />
+      ) : (
+        <FormattedMessage {...messages.jobRetried} values={{ name: strong }} />
+      );
       break;
     case "job_marked_failed":
       icon = <WarningCircleIcon className="size-4" />;

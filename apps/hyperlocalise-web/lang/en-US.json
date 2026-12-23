@@ -6611,6 +6611,10 @@
     "defaultMessage": "Loading more files…",
     "description": "Loading label while the next page of source files is fetched"
   },
+  "3MwN6csGTJ": {
+    "defaultMessage": "Retry {count, plural, one {# language} other {# languages}}",
+    "description": "Project overview sheet: button that retries only the languages of a failed job that did not finish"
+  },
   "3MzWPxEFTr": {
     "defaultMessage": "Open style guide",
     "description": "Accessible label for the style guide button in the app shell footer"
@@ -24315,6 +24319,10 @@
     "defaultMessage": "Context attached in the file",
     "description": "Section heading for developer context attached in the source file"
   },
+  "HZxoNT22xP": {
+    "defaultMessage": "Languages left",
+    "description": "Project overview sheet: label for the job's languages that did not finish"
+  },
   "Ha0TLn977I": {
     "defaultMessage": "Object field {index} name",
     "description": "Create Object field name input"
@@ -24558,10 +24566,6 @@
   "Ho5CjjaEBq": {
     "defaultMessage": "Add target locales in project settings before creating jobs.",
     "description": "Hint when the project has no target locales configured"
-  },
-  "Ho7v6L7KVt": {
-    "defaultMessage": "Retry {count, plural, one {# string} other {# strings}}",
-    "description": "Project overview sheet: button that retries a failed job, with the strings left"
   },
   "HoA+8TKVfD": {
     "defaultMessage": "Backoff multiplier",
@@ -37490,10 +37494,6 @@
   "Sdt1zO7EDS": {
     "defaultMessage": "Show or hide details panel",
     "description": "Keyboard shortcuts dialog row for toggling the string details panel"
-  },
-  "SeMzvw99+G": {
-    "defaultMessage": "Retry job",
-    "description": "Project overview sheet: button that retries a failed job when counts are unknown"
   },
   "SeT4t9aRFg": {
     "defaultMessage": "Could not load a live SERP for this keyword.",
@@ -54911,6 +54911,10 @@
     "defaultMessage": "Project",
     "description": "Label of the project field"
   },
+  "gYJm4UUcqh": {
+    "defaultMessage": "Retry job",
+    "description": "Project overview sheet: button that runs all of a failed job again"
+  },
   "gYS9TtUcvk": {
     "defaultMessage": "Couldn’t load this project.",
     "description": "Shown when project details fail to load"
@@ -58374,6 +58378,10 @@
   "jPddLz1mvi": {
     "defaultMessage": "No source files linked to this job.",
     "description": "Empty state when a synced provider job has no source files"
+  },
+  "jQ32hPiuGP": {
+    "defaultMessage": "{name} retried {languages}",
+    "description": "Job activity row when a user retries only the languages of the job that did not finish"
   },
   "jQ5TgyeZII": {
     "defaultMessage": "Check locale coverage, terminology, and compliance gates.",

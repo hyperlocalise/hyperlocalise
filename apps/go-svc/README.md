@@ -580,7 +580,7 @@ Session-authenticated job reads under `/v1/orgs/{organizationSlug}/...` (also `/
 | GET | `/jobs/{jobId}/files` | Live Crowdin or Smartling job files |
 | GET | `/jobs/{jobId}/comments` | Live Crowdin task comments |
 | GET | `/jobs/{jobId}/events` | List a native job's progress events, oldest first (newest 500) |
-| POST | `/jobs/{jobId}/retry` | Re-queue a queued or failed native translation job and have the web app start its workflow |
+| POST | `/jobs/{jobId}/retry` | Re-queue a queued or failed native translation job and have the web app start its workflow. `scope=remaining` runs only the languages that did not finish, and is refused with `job_languages_finished` when all did; without it the whole job runs again. `retriedLocales` names the languages |
 | POST | `/jobs/{jobId}/cancel` | Cancel an open native job; `cascade=true` also cancels the unfinished jobs after it |
 | POST | `/jobs/{jobId}/mark-failed` | Mark an agent job failed |
 | POST | `/jobs/{jobId}/reopen` | Put a task that was marked done back to open, for a manager or the job's creator. An opened step after it waits again (`requeuedLaterJobIds`); a finished or cancelled one refuses it with `later_step_finished` |

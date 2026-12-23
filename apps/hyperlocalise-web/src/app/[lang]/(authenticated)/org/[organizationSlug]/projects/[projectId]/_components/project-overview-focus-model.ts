@@ -253,6 +253,25 @@ export function summarizeJobProgress(
   return { translated, total, byLocale };
 }
 
+/**
+ * The languages of a job that did not finish: those whose latest outcome, in any of its runs, is
+ * not `locale_completed`. go-svc works out the same list when it retries them.
+ */
+export function remainingJobLocales(
+  targetLocales: readonly string[],
+  events: readonly JobEventRecord[],
+): string[] {
+  const finished = new Map<string, boolean>();
+  for (const event of events.toSorted((left, right) =>
+    left.createdAt.localeCompare(right.createdAt),
+  )) {
+    if (!event.locale) continue;
+    if (event.type === "locale_completed") finished.set(event.locale, true);
+    if (event.type === "locale_failed") finished.set(event.locale, false);
+  }
+  return targetLocales.filter((locale) => !finished.get(locale));
+}
+
 /** A file's name without its folders. */
 export function sourceFileName(sourcePath: string) {
   return sourcePath.split("/").at(-1) || sourcePath;

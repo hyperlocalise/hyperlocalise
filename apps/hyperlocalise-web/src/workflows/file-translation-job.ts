@@ -1064,7 +1064,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     throw new Error(`fileTranslationJobWorkflow received non-file job: ${claim.job.type}`);
   }
 
-  const parsedInput =
+  const jobInput =
     event.type === "file"
       ? (claim.job.inputPayload as {
           sourceFileId: string;
@@ -1078,7 +1078,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         })
       : null;
 
-  if (!parsedInput) {
+  if (!jobInput) {
     await failTranslationJobStep({
       jobId: claim.job.id,
       projectId: claim.job.projectId,
@@ -1088,6 +1088,10 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     });
     throw new Error("invalid file job input");
   }
+  // A retry of the languages left runs only those; the job keeps its full list.
+  const parsedInput = event.targetLocales?.length
+    ? { ...jobInput, targetLocales: event.targetLocales }
+    : jobInput;
 
   const recordEvents = async (events: JobEventInput[]) => {
     if (events.length === 0) return;
