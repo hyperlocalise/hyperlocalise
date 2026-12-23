@@ -159,6 +159,7 @@ function RevisionChange({ before, after }: { before: string; after: string }) {
   }
   return (
     <p
+      role="group"
       className="mt-1.5 line-clamp-4 rounded-md bg-muted-faint px-2 py-1.5 text-xs leading-relaxed text-foreground"
       aria-label={intl.formatMessage(messages.changeLabel)}
     >

@@ -76,7 +76,7 @@ export function OverviewDeveloperResources({ className }: { className?: string }
 
       <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         {DEVELOPER_RESOURCE_ITEMS.map((item) => (
-          <li key={item.href}>
+          <Box tagName="li" key={item.href}>
             <a
               className="group flex flex-col gap-2"
               href={item.href}
@@ -93,7 +93,7 @@ export function OverviewDeveloperResources({ className }: { className?: string }
                 {intl.formatMessage(item.description)}
               </Text>
             </a>
-          </li>
+          </Box>
         ))}
       </ul>
     </section>

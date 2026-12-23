@@ -21,7 +21,22 @@ export type DocumentAutosaveStatus =
   | { kind: "saved"; at: number }
   | { kind: "error" };
 
-type DocumentAutosaveDraft = { value: string; failed: boolean };
+/** The version of the document a draft was typed into. */
+export type DocumentDraftBase = {
+  /** The document before the edit, as the editor writes it. */
+  content: string;
+  /** The document as it was loaded. */
+  opened: string;
+  /** Address of the stored file, or `null` when there was none. */
+  src: string | null;
+};
+
+type DocumentAutosaveDraft = {
+  value: string;
+  failed: boolean;
+  /** Kept with the draft: restored over a newer version, it must not look based on that one. */
+  base?: DocumentDraftBase;
+};
 
 const documentAutosaveDrafts = new Map<string, DocumentAutosaveDraft>();
 
@@ -37,6 +52,27 @@ export function forgetDocumentAutosaveDraft(id: string | undefined) {
 function rememberDocumentAutosaveDraft(id: string | undefined, draft: DocumentAutosaveDraft) {
   if (!id) return;
   documentAutosaveDrafts.set(id, draft);
+}
+
+const runningSaves = new Map<string, Set<Promise<void>>>();
+
+function trackDocumentSave(id: string | undefined, saving: Promise<void>) {
+  if (!id) return saving;
+  const saves = runningSaves.get(id) ?? new Set();
+  runningSaves.set(id, saves.add(saving));
+  return saving.finally(() => {
+    saves.delete(saving);
+    if (saves.size === 0 && runningSaves.get(id) === saves) runningSaves.delete(id);
+  });
+}
+
+/**
+ * Waits for the saves an editor left running, for example when it started again halfway through
+ * one. Load the document and read its draft afterwards.
+ */
+export async function settleDocumentAutosave(id: string) {
+  const saves = runningSaves.get(id);
+  if (saves) await Promise.allSettled(saves);
 }
 
 /** Drop a draft only when this save stored that same snapshot. */
@@ -60,18 +96,22 @@ export function useDocumentAutosave({
   delayMs = DOCUMENT_AUTOSAVE_DELAY_MS,
   restoreError = false,
   onAbandonedSaveError,
+  draftBase,
 }: {
   /** Survives in-app navigation so a failed background save can be retried. */
   id?: string;
   value: string;
   /** Last value known to be stored. `null` while the document is loading. */
   baseline: string | null;
-  save: (value: string) => Promise<void>;
+  /** `saved` is the last value known to be stored. */
+  save: (value: string, saved: string) => Promise<void>;
   enabled?: boolean;
   delayMs?: number;
   /** Show Retry when remounting a document whose last save failed. */
   restoreError?: boolean;
   onAbandonedSaveError?: () => void;
+  /** What an unsaved draft started from, given the last value known to be stored. */
+  draftBase?: (saved: string) => DocumentDraftBase;
 }) {
   const [status, setStatus] = useState<DocumentAutosaveStatus>(() =>
     restoreError ? { kind: "error" } : { kind: "idle" },
@@ -80,6 +120,7 @@ export function useDocumentAutosave({
   const latestValueRef = useRef(value);
   const saveRef = useRef(save);
   const idRef = useRef(id);
+  const draftBaseRef = useRef(draftBase);
   const inFlightRef = useRef(false);
   const pendingRef = useRef(false);
   const failedRef = useRef(restoreError);
@@ -89,6 +130,7 @@ export function useDocumentAutosave({
   latestValueRef.current = value;
   saveRef.current = save;
   idRef.current = id;
+  draftBaseRef.current = draftBase;
   onAbandonedSaveErrorRef.current = onAbandonedSaveError;
 
   useEffect(() => {
@@ -116,7 +158,9 @@ export function useDocumentAutosave({
     }
   };
 
-  const flush = useCallback(async () => {
+  const isUnmountedRef = useRef(false);
+
+  const runSave = useCallback(async () => {
     clearTimer();
     if (savedValueRef.current === null) {
       return;
@@ -126,14 +170,15 @@ export function useDocumentAutosave({
       return;
     }
     const next = latestValueRef.current;
-    if (next === savedValueRef.current) {
+    const saved = savedValueRef.current;
+    if (next === saved) {
       return;
     }
     inFlightRef.current = true;
     failedRef.current = false;
     setStatus({ kind: "saving" });
     try {
-      await saveRef.current(next);
+      await saveRef.current(next, saved);
       savedValueRef.current = next;
       forgetSavedDocumentAutosaveDraft(idRef.current, next);
       setStatus(
@@ -142,23 +187,39 @@ export function useDocumentAutosave({
     } catch {
       failedRef.current = true;
       pendingRef.current = false;
-      rememberDocumentAutosaveDraft(idRef.current, { value: next, failed: true });
+      rememberDocumentAutosaveDraft(idRef.current, {
+        value: latestValueRef.current,
+        failed: true,
+        base: draftBaseRef.current?.(saved),
+      });
       setStatus({ kind: "error" });
+      if (isUnmountedRef.current) {
+        onAbandonedSaveErrorRef.current?.();
+      }
     } finally {
       inFlightRef.current = false;
     }
     if (pendingRef.current) {
       pendingRef.current = false;
-      await flush();
+      await runSave();
     }
   }, []);
+  const flush = useCallback(() => trackDocumentSave(idRef.current, runSave()), [runSave]);
 
   useEffect(() => {
-    if (savedValueRef.current === null || value === savedValueRef.current) {
+    if (savedValueRef.current === null) {
+      // Still loading. The draft, if any, is what the editor is about to show.
+      return;
+    }
+    if (value === savedValueRef.current) {
       forgetDocumentAutosaveDraft(id);
       return;
     }
-    rememberDocumentAutosaveDraft(id, { value, failed: failedRef.current });
+    rememberDocumentAutosaveDraft(id, {
+      value,
+      failed: failedRef.current,
+      base: draftBaseRef.current?.(savedValueRef.current),
+    });
     if (!inFlightRef.current && !failedRef.current) {
       setStatus({ kind: "dirty" });
     }
@@ -185,8 +246,10 @@ export function useDocumentAutosave({
 
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    isUnmountedRef.current = false;
+    return () => {
+      isUnmountedRef.current = true;
       const next = latestValueRef.current;
       const saved = savedValueRef.current;
       if (!enabledRef.current || saved === null || next === saved) {
@@ -195,22 +258,15 @@ export function useDocumentAutosave({
       rememberDocumentAutosaveDraft(idRef.current, {
         value: next,
         failed: failedRef.current,
+        base: draftBaseRef.current?.(saved),
       });
       if (failedRef.current) {
         return;
       }
-      void saveRef
-        .current(next)
-        .then(() => {
-          forgetSavedDocumentAutosaveDraft(idRef.current, next);
-        })
-        .catch(() => {
-          rememberDocumentAutosaveDraft(idRef.current, { value: next, failed: true });
-          onAbandonedSaveErrorRef.current?.();
-        });
-    },
-    [],
-  );
+      // A save already running is followed by one more, which does nothing if it stored this text.
+      void flush();
+    };
+  }, [flush]);
 
   const hasUnsavedChanges = savedValueRef.current !== null && value !== savedValueRef.current;
 

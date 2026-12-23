@@ -13,13 +13,58 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vite-plus/test";
 
-import { findPreviewSegment, readPreviewBlockClick } from "./content-editor-preview-segment-link";
+import {
+  findPreviewSegment,
+  findSegmentBlocks,
+  previewTextBlocks,
+  readPreviewBlockClick,
+} from "./content-editor-preview-segment-link";
 
 const rows = [
   { id: "title", texts: ["Bienvenue", "Welcome"] },
   { id: "first", texts: ["Première phrase.", "First sentence."] },
   { id: "second", texts: ["Second sentence."] },
 ];
+
+describe("findSegmentBlocks", () => {
+  const find = (ids: string[], blocks: string[], candidates = rows) =>
+    Object.fromEntries(findSegmentBlocks(ids, candidates, blocks));
+
+  it("finds the block of a row, by its translation or its source", () => {
+    expect(find(["title", "second"], ["Bienvenue", "Second sentence."])).toEqual({
+      title: 0,
+      second: 1,
+    });
+    expect(find(["title"], ["Welcome"])).toEqual({ title: 0 });
+  });
+
+  it("finds the only paragraph that holds a sentence", () => {
+    const paragraph = "Première phrase. Second sentence.";
+    expect(find(["first"], ["Bienvenue", paragraph])).toEqual({ first: 1 });
+    expect(find(["first"], [paragraph, paragraph])).toEqual({});
+  });
+
+  it("tells rows with the same text apart by their order", () => {
+    const copies = [
+      { id: "one", texts: ["Save"] },
+      { id: "two", texts: ["Save"] },
+    ];
+    expect(find(["two"], ["Save", "Other", "Save"], copies)).toEqual({ two: 2 });
+    expect(find(["two"], ["Save"], copies)).toEqual({});
+  });
+
+  it("marks nothing for text that was edited, or a row it does not know", () => {
+    expect(
+      find(["title", "gone"], ["Bienvenue à tous", "Autre"], [{ id: "title", texts: ["Bonjour"] }]),
+    ).toEqual({});
+  });
+
+  it("reads only the innermost blocks that hold text", () => {
+    const root = document.createElement("div");
+    root.innerHTML = "<ul><li><p>One</p></li><li>Two</li></ul><p> </p>";
+    expect(previewTextBlocks(root).map((block) => block.textContent)).toEqual(["One", "Two"]);
+  });
+});
 
 describe("findPreviewSegment", () => {
   it("finds the row a paragraph shows, by its translation or its source", () => {

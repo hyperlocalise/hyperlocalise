@@ -30,6 +30,7 @@ import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { diffRevisionText } from "./content-editor-revision-diff";
 import { contentEditorSegmentRevisionsMessages as messages } from "./content-editor-segment-revisions.messages";
@@ -237,9 +238,12 @@ export function SegmentRevisions({
                   <Text tagName="span" tone="subtle" size="inherit">
                     {revision.status}
                   </Text>
-                  <Badge variant="outline" title={intl.formatMessage(messages.originHint)}>
-                    <FormattedMessage {...translationOriginMessages[revision.origin]} />
-                  </Badge>
+                  <Tooltip>
+                    <TooltipTrigger render={<Badge variant="outline" />}>
+                      <FormattedMessage {...translationOriginMessages[revision.origin]} />
+                    </TooltipTrigger>
+                    <TooltipContent>{intl.formatMessage(messages.originHint)}</TooltipContent>
+                  </Tooltip>
                   {revision.isCurrent ? (
                     <Badge variant="success">
                       <FormattedMessage {...messages.current} />

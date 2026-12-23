@@ -170,14 +170,20 @@ function GlossaryProjectsCell({
 }) {
   if (glossary.projectLinkId) {
     return (
-      <OrgNavLink
-        href={`/org/${organizationSlug}/projects/${glossary.projectLinkId}`}
-        prefetch
-        className="underline-offset-2 hover:text-foreground hover:underline"
-        title={projects}
-      >
-        {projects}
-      </OrgNavLink>
+      <Tooltip whenTruncated>
+        <TooltipTrigger
+          render={
+            <OrgNavLink
+              href={`/org/${organizationSlug}/projects/${glossary.projectLinkId}`}
+              prefetch
+              className="underline-offset-2 hover:text-foreground hover:underline"
+            />
+          }
+        >
+          {projects}
+        </TooltipTrigger>
+        <TooltipContent>{projects}</TooltipContent>
+      </Tooltip>
     );
   }
 

@@ -16,9 +16,10 @@ import { useEffect, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import type { ProjectFileRecord, ProjectFilesQuery } from "@/api/routes/project/project.schema";
+import { Row } from "@/components/ui/layout/row";
 import { Badge } from "@/components/ui/badge";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
+import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -190,7 +191,7 @@ export function SyncStateBadge({ syncState }: { syncState: string }) {
   const label = message ? intl.formatMessage(message) : syncState;
 
   return (
-    <Badge intent={syncTone(syncState)} appearance="muted" className="text-2xs">
+    <Badge intent={syncTone(syncState)} appearance="muted" size="sm">
       {label}
     </Badge>
   );
@@ -251,11 +252,13 @@ function FilesFilterField({
   children: ReactNode;
 }) {
   return (
-    <div className={cn("grid min-w-0 gap-1.5", className)}>
-      <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
-        {label}
-      </Text>
-      {children}
+    <div className={cn("min-w-0", className)}>
+      <Field density="compact">
+        <FieldLabel size="xsmall" tone="subtle">
+          {label}
+        </FieldLabel>
+        {children}
+      </Field>
     </div>
   );
 }
@@ -337,7 +340,7 @@ export function WorkspaceFilesFilterBar({
         />
       </FilesFilterField>
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end">
+      <Row spacing="1.5u" alignY="end" wrap="wrap" constrainChildren={false} collapseBelow="large">
         {showProjectFilter ? (
           <FilesFilterField
             label={intl.formatMessage(messages.projectLabel)}
@@ -479,7 +482,7 @@ export function WorkspaceFilesFilterBar({
             </SelectContent>
           </Select>
         </FilesFilterField>
-      </div>
+      </Row>
     </Rows>
   );
 }

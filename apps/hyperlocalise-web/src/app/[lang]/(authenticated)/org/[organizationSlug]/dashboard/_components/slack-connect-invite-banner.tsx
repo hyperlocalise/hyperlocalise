@@ -174,6 +174,7 @@ export function SlackConnectInviteBanner({ organizationSlug }: { organizationSlu
   if (inviteQuery.isLoading) {
     return (
       <div
+        role="status"
         className="flex h-full w-full flex-col gap-3 rounded-xl border border-border bg-card p-4 lg:w-[380px] lg:shrink-0"
         aria-busy="true"
         aria-label={intl.formatMessage(slackConnectInviteBannerMessages.loadingLabel)}

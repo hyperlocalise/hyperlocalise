@@ -121,7 +121,12 @@ export function IssuesProjectImportDialog({
               items={projectItems}
               onValueChange={(value) => setSelectedProjectId(value ?? "")}
             >
-              <SelectTrigger width="full">
+              <SelectTrigger
+                aria-label={intl.formatMessage(
+                  issuesProjectImportDialogMessages.projectPlaceholder,
+                )}
+                width="full"
+              >
                 <SelectValue
                   placeholder={intl.formatMessage(
                     issuesProjectImportDialogMessages.projectPlaceholder,

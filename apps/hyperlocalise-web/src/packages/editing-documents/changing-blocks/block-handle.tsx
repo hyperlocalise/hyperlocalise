@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { DOCUMENT_BLOCK_TYPES } from "./block-types";
 import { documentEditorMessages as messages } from "../document-editor.messages";
@@ -193,33 +194,45 @@ export function DocumentEditorBlockHandle({
       className="absolute top-0 left-0 z-10 flex items-center gap-0.5 transition-[translate] duration-75"
       style={{ translate: `0 ${hovered.top}px` }}
     >
-      <Button
-        variant="quiet"
-        size="icon-xs"
-        className={buttonClass}
-        aria-label={intl.formatMessage(messages.addBlock)}
-        title={intl.formatMessage(messages.addBlock)}
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={addBelow}
-      >
-        <PlusIcon className="size-3.5" />
-      </Button>
-      <Box position="relative">
-        <Button
-          variant="quiet"
-          size="icon-xs"
-          draggable
-          className={`${buttonClass} cursor-grab active:cursor-grabbing`}
-          aria-label={intl.formatMessage(messages.blockMenu)}
-          title={intl.formatMessage(messages.blockMenu)}
-          aria-haspopup="menu"
-          aria-expanded={menuOpen}
-          onMouseDown={(event) => event.preventDefault()}
-          onDragStart={startDrag}
-          onClick={() => setMenuOpen(true)}
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              variant="quiet"
+              size="icon-xs"
+              className={buttonClass}
+              aria-label={intl.formatMessage(messages.addBlock)}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={addBelow}
+            />
+          }
         >
-          <DotsSixVerticalIcon className="size-4" weight="bold" />
-        </Button>
+          <PlusIcon className="size-3.5" />
+        </TooltipTrigger>
+        <TooltipContent>{intl.formatMessage(messages.addBlock)}</TooltipContent>
+      </Tooltip>
+      <Box position="relative">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="quiet"
+                size="icon-xs"
+                draggable
+                className={`${buttonClass} cursor-grab active:cursor-grabbing`}
+                aria-label={intl.formatMessage(messages.blockMenu)}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                onMouseDown={(event) => event.preventDefault()}
+                onDragStart={startDrag}
+                onClick={() => setMenuOpen(true)}
+              />
+            }
+          >
+            <DotsSixVerticalIcon className="size-4" weight="bold" />
+          </TooltipTrigger>
+          <TooltipContent>{intl.formatMessage(messages.blockMenu)}</TooltipContent>
+        </Tooltip>
         <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
           <DropdownMenuTrigger
             render={<span aria-hidden className="pointer-events-none absolute inset-0" />}

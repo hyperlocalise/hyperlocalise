@@ -341,6 +341,8 @@ export function WebChatPage({
               accept={[...WEB_CHAT_IMAGE_CONTENT_TYPES].join(",")}
               multiple
               className="sr-only"
+              tabIndex={-1}
+              aria-hidden
               onChange={(event) => {
                 const next = [...(event.target.files ?? [])].filter(isAllowedImage);
                 event.target.value = "";

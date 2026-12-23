@@ -64,11 +64,7 @@ function StatusDot({ status }: { status: DictionaryStatus }) {
 export function DictionaryStatusBadge({ status }: { status: DictionaryStatus }) {
   const intl = useIntl();
   const badge = (
-    <Badge
-      intent={status === "active" ? "success" : "neutral"}
-      appearance="muted"
-      className="gap-1.5"
-    >
+    <Badge intent={status === "active" ? "success" : "neutral"} appearance="muted">
       <StatusDot status={status} />
       {dictionaryStatusLabel(status, intl)}
       {status === "active" ? null : <InfoIcon aria-hidden className="size-3" />}
@@ -84,13 +80,13 @@ export function DictionaryStatusBadge({ status }: { status: DictionaryStatus }) 
         <Text weight="semibold" size="inherit">
           {dictionaryStatusLabel(status, intl)}
         </Text>
-        <p>
+        <Text size="inherit">
           {intl.formatMessage(
             status === "draft"
               ? dictionaryStatusMessages.draftTooltip
               : dictionaryStatusMessages.archivedTooltip,
           )}
-        </p>
+        </Text>
       </TooltipContent>
     </Tooltip>
   );
@@ -153,17 +149,17 @@ export function DictionaryStatusMenu({
             }}
             align="start"
           >
-            <span className="mt-1.5">
+            <Box tagName="span" paddingTop="0.75u">
               <StatusDot status={option} />
-            </span>
-            <span className="grid min-w-0 flex-1 gap-0.5">
+            </Box>
+            <Box tagName="span" display="grid" minWidth="0" flexSize="grow" spacing="0.25u">
               <Text tagName="span" weight="semibold" size="inherit">
                 {dictionaryStatusLabel(option, intl)}
               </Text>
               <Text tagName="span" size="xsmall" tone="subtle">
                 {statusDescription(option, intl)}
               </Text>
-            </span>
+            </Box>
             {option === status ? (
               <CheckCircleIcon
                 aria-label={intl.formatMessage(dictionaryStatusMessages.current)}

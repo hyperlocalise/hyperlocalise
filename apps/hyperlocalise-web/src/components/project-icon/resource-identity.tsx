@@ -23,6 +23,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { TypographyP } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import { defaultProjectIcon } from "@/lib/projects/project-icon";
 
@@ -68,9 +69,12 @@ export function ResourceIdentity({
             {name}
           </div>
           {description ? (
-            <TypographyP size="xsmall" tone="subtle" title={description} lineClamp={1}>
-              {description}
-            </TypographyP>
+            <Tooltip whenTruncated>
+              <TooltipTrigger render={<TypographyP size="xsmall" tone="subtle" lineClamp={1} />}>
+                {description}
+              </TooltipTrigger>
+              <TooltipContent>{description}</TooltipContent>
+            </Tooltip>
           ) : null}
           {children}
         </Rows>

@@ -30,6 +30,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { workspaceAutomationFormMessages } from "./workspace-automation-form.messages";
 import {
@@ -145,7 +146,7 @@ function RunSummaryValue({
       return (
         <Row tagName="span" spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
           {value.map((entry, index) => (
-            <Badge key={index} variant="outline" className="font-normal">
+            <Badge key={index} variant="outline" weight="regular">
               <RunSummaryScalar value={entry} />
             </Badge>
           ))}
@@ -234,7 +235,12 @@ function RawJsonBlock({ value }: { value: unknown }) {
 
   return (
     <Box position="relative">
-      <pre className="max-h-96 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5 text-foreground">
+      <pre
+        tabIndex={0}
+        role="region"
+        aria-label={intl.formatMessage(workspaceAutomationFormMessages.runSummaryJson)}
+        className="max-h-96 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5 text-foreground"
+      >
         {json}
       </pre>
       <div className="absolute end-2 top-2">
@@ -329,12 +335,15 @@ function RunRow({ run }: { run: WorkspaceAutomationRunRecord }) {
       <Text tagName="span" size="inherit">
         {formatTriggerSource(intl, run.triggerSource)}
       </Text>
-      <Text tagName="span" lineClamp={1} tone="subtle" size="inherit" title={headline ?? undefined}>
-        {headline ??
-          (expandable
-            ? intl.formatMessage(workspaceAutomationFormMessages.runSummaryNoHeadline)
-            : EMPTY_CELL)}
-      </Text>
+      <Tooltip whenTruncated disabled={!headline}>
+        <TooltipTrigger render={<Text tagName="span" lineClamp={1} tone="subtle" size="inherit" />}>
+          {headline ??
+            (expandable
+              ? intl.formatMessage(workspaceAutomationFormMessages.runSummaryNoHeadline)
+              : EMPTY_CELL)}
+        </TooltipTrigger>
+        <TooltipContent>{headline}</TooltipContent>
+      </Tooltip>
       <Text tagName="span" tone="subtle" size="inherit">
         {run.completedAt
           ? intl.formatDate(run.completedAt, { dateStyle: "medium", timeStyle: "short" })

@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -203,10 +204,10 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
         backHref={`/org/${organizationSlug}/hyperlab/experiments`}
       >
         <Rows spacing="3u">
-          <nav aria-label={intl.formatMessage(messages.stepsLabel)}>
-            <ol className="flex flex-wrap gap-1">
+          <Box tagName="nav" aria-label={intl.formatMessage(messages.stepsLabel)}>
+            <List ordered direction="row" spacing="0.5u">
               {CREATE_EXPERIMENT_STEPS.map((step, index) => (
-                <li key={step}>
+                <Box tagName="li" key={step}>
                   <button
                     type="button"
                     aria-current={step === store.step ? "step" : undefined}
@@ -223,10 +224,10 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
                     </Text>
                     <FormattedMessage {...STEP_MESSAGES[step]} />
                   </button>
-                </li>
+                </Box>
               ))}
-            </ol>
-          </nav>
+            </List>
+          </Box>
 
           {loadError ? (
             <HyperlabLoadError
@@ -266,7 +267,7 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
                 <FormattedMessage {...messages.back} />
               </Button>
             ) : (
-              <span />
+              <Text tagName="span" size="inherit" />
             )}
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
               <Button
@@ -785,7 +786,7 @@ const ReviewStep = observer(function ReviewStep({
               rolloutPercentage={store.rolloutPercentage}
               variants={store.activeVariants}
             />
-            <ul className="flex flex-col divide-y divide-border">
+            <List variant="divided">
               {store.activeVariants.map((variant) => {
                 const pack = distributions.find((item) => item.id === variant.distributionId);
                 return (
@@ -824,7 +825,7 @@ const ReviewStep = observer(function ReviewStep({
                   </Box>
                 );
               })}
-            </ul>
+            </List>
           </Rows>
         </CardContent>
       </Card>

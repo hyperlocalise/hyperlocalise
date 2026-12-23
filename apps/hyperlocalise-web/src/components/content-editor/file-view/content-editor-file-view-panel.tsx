@@ -31,6 +31,7 @@ import {
   EyeSlashIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { toast } from "sonner";
 
 import { ContentEditorHiddenStringBadge } from "@/components/content-editor/segment/content-editor-hidden-string-badge";
 import { ContentEditorLockedStringBadge } from "@/components/content-editor/segment/content-editor-locked-string-badge";
@@ -38,6 +39,13 @@ import {
   SegmentStatusBadge,
   shouldShowSegmentStatusBadge,
 } from "@/components/content-editor/segment/content-editor-segment-status";
+import {
+  ContentEditorStaleFileError,
+  type ContentEditorFileSaveOptions,
+  type ContentEditorSaveFile,
+  type ContentEditorStaleFile,
+} from "@/components/content-editor/shared/content-editor-file-save";
+import { contentEditorStaleFileNoticeMessages } from "@/components/content-editor/conflicts/content-editor-stale-file-notice.messages";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import type { ContentEditorFileViewerId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
 import type { ContentEditorImageEditInput } from "@/components/content-editor/shared/dependencies";
@@ -55,10 +63,14 @@ import { Columns } from "@/components/ui/layout/columns";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { Title } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import { useAiCreditRefusalToast } from "@/components/billing/use-ai-credit-refusal-toast";
 
-import { ContentEditorPresenceRowAvatars } from "@/components/content-editor/presence/content-editor-presence-avatars";
+import {
+  ContentEditorPresenceDocumentAvatars,
+  ContentEditorPresenceRowAvatars,
+} from "@/components/content-editor/presence/content-editor-presence-avatars";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { ContentEditorWorkspaceUiStore } from "@/components/content-editor/workspace/store/content-editor-workspace-ui-store";
@@ -96,7 +108,10 @@ import {
   type ContentEditorOfficeSegmentFieldsConfig,
 } from "./content-editor-office-segment-fields-pane";
 import type { ContentEditorOfficeKind } from "./content-editor-office-convert";
-import type { PreviewBlockClick } from "./content-editor-preview-segment-link";
+import type {
+  PreviewBlockClick,
+  PreviewSegmentCandidate,
+} from "./content-editor-preview-segment-link";
 
 const ContentEditorOfficeFileViewerPane = dynamic(
   () =>
@@ -174,6 +189,8 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   officeSegments,
   savedTranslationsRevision = "",
   onDocumentBlockClick,
+  isWholeDocument = false,
+  documentSegments,
 }: {
   segment: ContentEditorSegment;
   /** The selected string, when `segment` stands for the whole document. */
@@ -192,7 +209,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   onPrevious?: () => void;
   onNext?: () => void;
   onApprove?: () => void;
-  onUpload?: (file: File) => void | Promise<void>;
+  onUpload?: ContentEditorSaveFile;
   selectionAi?: MarkdownSelectionAiConfig;
   documentAssistant?: DocumentAssistantServices;
   onRegenerate?: (input: { instructions?: string }) => void | Promise<void>;
@@ -208,6 +225,10 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   savedTranslationsRevision?: string;
   /** Called with the block of a translated HTML or Markdown document the reader clicked. */
   onDocumentBlockClick?: (click: PreviewBlockClick) => void;
+  /** `segment` is a document edited as a whole, so the header names everyone in its file. */
+  isWholeDocument?: boolean;
+  /** The strings an HTML or Markdown document is written from, to mark where other people are. */
+  documentSegments?: readonly PreviewSegmentCandidate[];
 }) {
   const intl = useIntl();
   const notifyAiCreditRefusal = useAiCreditRefusalToast();
@@ -265,7 +286,43 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
       ? (segment.targetAssetUrl ??
         (/^https?:\/\//i.test(segment.targetText) ? segment.targetText : null))
       : null;
+  const documentPresence =
+    isWholeDocument && documentSegments
+      ? { fileId: segment.id, targetLocale: segment.targetLocale, segments: documentSegments }
+      : undefined;
   const generateMode = hasTarget ? "regenerate" : "generate";
+
+  // Kept here: a pane starts again when a string of its document is saved.
+  const documentKey = `${segment.id}:${segment.targetLocale}`;
+  const [refusedSave, setRefusedSave] = useState<
+    (ContentEditorStaleFile & { documentKey: string }) | null
+  >(null);
+  const staleFile = refusedSave?.documentKey === documentKey ? refusedSave : null;
+  const clearStaleFile = () => setRefusedSave(null);
+  const saveFile = useCallback(
+    async (file: File, options?: ContentEditorFileSaveOptions) => {
+      try {
+        const result = await onUpload?.(file, options);
+        setRefusedSave((current) => (current?.documentKey === documentKey ? null : current));
+        return result;
+      } catch (error) {
+        if (error instanceof ContentEditorStaleFileError) {
+          setRefusedSave({ ...error.staleFile, documentKey });
+        }
+        throw error;
+      }
+    },
+    [documentKey, onUpload],
+  );
+
+  async function uploadPickedFile(file: File) {
+    try {
+      await onUpload?.(file, { shownSrc: targetSrc });
+    } catch (error) {
+      if (!(error instanceof ContentEditorStaleFileError)) throw error;
+      toast.warning(intl.formatMessage(contentEditorStaleFileNoticeMessages.uploadRefused));
+    }
+  }
 
   async function handleGenerateSubmit(instructions: string) {
     if (!onRegenerate) {
@@ -308,11 +365,13 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             type="file"
             accept={uploadAccept}
             className="sr-only"
+            tabIndex={-1}
+            aria-hidden
             disabled={!canEdit || isImageBusy}
             onChange={(event) => {
               const file = event.target.files?.[0];
               if (file) {
-                void onUpload(file);
+                void uploadPickedFile(file);
               }
               event.currentTarget.value = "";
             }}
@@ -393,11 +452,17 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             </Column>
           ) : null}
 
-          <Column width="fluid">
+          {/* Wide enough for the badges and avatars, so that the buttons wrap instead of covering them. */}
+          <div className="min-w-[min(100%,17rem)] flex-1">
             <Row spacing="1u" alignY="center">
-              <Title tagName="h1" size="xxsmall" weight="medium" lineClamp={1} title={displayName}>
-                {displayName}
-              </Title>
+              <Tooltip whenTruncated>
+                <TooltipTrigger
+                  render={<Title tagName="h1" size="xxsmall" weight="medium" lineClamp={1} />}
+                >
+                  {displayName}
+                </TooltipTrigger>
+                <TooltipContent>{displayName}</TooltipContent>
+              </Tooltip>
               <FileViewLocalePill>
                 {segment.sourceLocale} → {segment.targetLocale}
               </FileViewLocalePill>
@@ -407,14 +472,21 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
               {segment.isHidden ? <ContentEditorHiddenStringBadge /> : null}
               {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
               {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
-              <ContentEditorPresenceRowAvatars
-                segmentId={selectedSegmentId}
-                targetLocale={segment.targetLocale}
-              />
+              {isWholeDocument ? (
+                <ContentEditorPresenceDocumentAvatars
+                  fileId={segment.id}
+                  targetLocale={segment.targetLocale}
+                />
+              ) : (
+                <ContentEditorPresenceRowAvatars
+                  segmentId={selectedSegmentId}
+                  targetLocale={segment.targetLocale}
+                />
+              )}
             </Row>
-          </Column>
+          </div>
 
-          <div className="max-w-full">
+          <Column width="containedContent">
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <Button
                 type="button"
@@ -497,7 +569,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                 </Button>
               ) : null}
             </Row>
-          </div>
+          </Column>
         </Box>
       </FileViewHeader>
 
@@ -544,7 +616,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
           <ContentEditorHtmlEditorPane
             // A saved string changes the generated file: load it again.
             key={`${segment.id}:${savedTranslationsRevision}`}
-            documentKey={`${segment.id}:${segment.targetLocale}`}
+            documentKey={documentKey}
             sourceSrc={sourceSrc}
             targetSrc={targetSrc}
             filename={displayName}
@@ -553,15 +625,18 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             isLoading={isSegmentTargetLoading}
             canEdit={canEdit}
             splitView={sourcePaneVisible}
-            onSave={onUpload}
+            onSave={onUpload ? saveFile : undefined}
+            staleFile={staleFile}
+            onStaleFileResolved={clearStaleFile}
             saveActionsContainer={saveActionsContainer}
             onReviewBlockedChange={setDocumentReviewBlocked}
             onBlockClick={onDocumentBlockClick}
+            presence={documentPresence}
           />
         ) : isDocumentViewer ? (
           <ContentEditorDocumentEditorPane
             key={`${segment.id}:${savedTranslationsRevision}`}
-            documentKey={`${segment.id}:${segment.targetLocale}`}
+            documentKey={documentKey}
             sourceSrc={sourceSrc}
             targetSrc={targetSrc}
             filename={displayName}
@@ -570,12 +645,15 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             isLoading={isSegmentTargetLoading}
             canEdit={canEdit}
             splitView={sourcePaneVisible}
-            onSave={onUpload}
+            onSave={onUpload ? saveFile : undefined}
+            staleFile={staleFile}
+            onStaleFileResolved={clearStaleFile}
             saveActionsContainer={saveActionsContainer}
             onReviewBlockedChange={setDocumentReviewBlocked}
             selectionAi={selectionAi}
             assistant={documentAssistant}
             onBlockClick={onDocumentBlockClick}
+            presence={documentPresence}
           />
         ) : isPdfViewer && officeSegments ? (
           <FileViewWorkspace>
@@ -712,6 +790,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                       >
                         {officeKind ? (
                           <ContentEditorOfficeFileViewerPane
+                            key={documentKey}
                             kind={officeKind}
                             role="target"
                             src={targetSrc}
@@ -720,7 +799,9 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                             isLoading={isSegmentTargetLoading}
                             canEdit={canEdit}
                             isBusy={isImageBusy}
-                            onSave={onUpload}
+                            onSave={onUpload ? saveFile : undefined}
+                            staleFile={staleFile}
+                            onStaleFileResolved={clearStaleFile}
                             saveActionsContainer={saveActionsContainer}
                           />
                         ) : (
@@ -745,7 +826,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
           disabled={!canEdit || isImageBusy}
           onChange={(event) => {
             const file = event.target.files?.[0];
-            if (file) void onUpload(file);
+            if (file) void uploadPickedFile(file);
             event.currentTarget.value = "";
           }}
         />

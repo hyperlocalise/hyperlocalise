@@ -61,6 +61,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SearchField } from "@/components/ui/search-field";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { PageShell } from "@/components/ui/page-shell";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { AutomationAssistantPrompt } from "./automation-assistant-prompt";
 import { AutomationIconTile } from "./automation-icon-tile";
 import {
@@ -146,6 +147,7 @@ function AutomationListSkeleton({ showProject }: { showProject: boolean }) {
 
   return (
     <Box
+      role="status"
       aria-busy="true"
       aria-label={intl.formatMessage(automationsPageViewMessages.loadingAutomations)}
     >
@@ -247,16 +249,16 @@ function AutomationProjectCell({
   switch (label.kind) {
     case "project":
       return (
-        <Text
-          tagName="span"
-          display="block"
-          lineClamp={1}
-          size="small"
-          tone="content"
-          title={label.name}
-        >
-          {label.name}
-        </Text>
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={
+              <Text tagName="span" display="block" lineClamp={1} size="small" tone="content" />
+            }
+          >
+            {label.name}
+          </TooltipTrigger>
+          <TooltipContent>{label.name}</TooltipContent>
+        </Tooltip>
       );
     case "workspace":
       return (
@@ -267,6 +269,7 @@ function AutomationProjectCell({
     case "unknown":
       return (
         <Text
+          role="img"
           tagName="span"
           size="small"
           tone="subtle"
@@ -330,6 +333,7 @@ function AutomationLastRun({ item, now }: { item: AutomationListItem; now?: numb
   // The workflow list does not carry runs yet; they are on the workflow's canvas.
   return (
     <Text
+      role="img"
       tagName="span"
       size="inherit"
       aria-label={intl.formatMessage(automationsPageViewMessages.lastRunUnavailable)}

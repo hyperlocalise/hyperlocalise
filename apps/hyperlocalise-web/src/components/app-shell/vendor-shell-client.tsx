@@ -185,9 +185,9 @@ export function VendorShellClient({
                     render={<Link href={homePath} />}
                   >
                     <ListChecksIcon className="size-4" />
-                    <span>
+                    <Text tagName="span" size="inherit">
                       <FormattedMessage {...vendorShellMessages.myJobs} />
-                    </span>
+                    </Text>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
                 {isVendorManager ? (
@@ -198,9 +198,9 @@ export function VendorShellClient({
                       render={<Link href={teamPath} />}
                     >
                       <UsersThreeIcon className="size-4" />
-                      <span>
+                      <Text tagName="span" size="inherit">
                         <FormattedMessage {...vendorShellMessages.myTeam} />
-                      </span>
+                      </Text>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 ) : null}

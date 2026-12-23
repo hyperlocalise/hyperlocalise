@@ -32,7 +32,18 @@ import {
   type ContentEditorDocumentFrontmatterField,
 } from "@/components/content-editor/file-view/content-editor-document-frontmatter";
 import { FileViewPaneState } from "@/components/content-editor/file-view/content-editor-file-view-layout";
+import { ContentEditorStaleFileNotice } from "@/components/content-editor/conflicts/content-editor-stale-file-notice";
+import type {
+  ContentEditorSaveFile,
+  ContentEditorStaleFile,
+} from "@/components/content-editor/shared/content-editor-file-save";
+import { useContentEditorDocumentSave } from "@/components/content-editor/file-view/use-content-editor-document-save";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
+import {
+  ContentEditorPresenceBlocks,
+  type PresenceBlocksDocument,
+} from "@/components/content-editor/presence/content-editor-presence-blocks";
+import { useReportPresenceEdited } from "@/components/content-editor/presence/content-editor-presence-edited";
 import { ContentEditorAddToGlossary } from "@/components/content-editor/intelligence/content-editor-add-to-glossary";
 import { DocumentEditor } from "@/packages/editing-documents/document-editor";
 import {
@@ -46,7 +57,9 @@ import {
 import type { DocumentAssistantServices } from "@/packages/editing-documents/document-assistant.types";
 import { glossaryEntryFromTargetSelection } from "@/packages/editing-documents/document-glossary";
 import {
+  forgetDocumentAutosaveDraft,
   peekDocumentAutosaveDraft,
+  settleDocumentAutosave,
   useDocumentAutosave,
 } from "@/packages/editing-documents/document-autosave";
 import {
@@ -86,6 +99,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
 
@@ -134,11 +148,14 @@ export function ContentEditorDocumentEditorPane({
   canEdit = true,
   splitView = false,
   onSave,
+  staleFile = null,
+  onStaleFileResolved,
   saveActionsContainer,
   onReviewBlockedChange,
   selectionAi,
   assistant,
   onBlockClick,
+  presence,
 }: {
   /** Changes when a different document opens; the pane loads once per key. */
   documentKey: string;
@@ -150,13 +167,19 @@ export function ContentEditorDocumentEditorPane({
   isLoading?: boolean;
   canEdit?: boolean;
   splitView?: boolean;
-  onSave?: (file: File) => void | Promise<void>;
+  onSave?: ContentEditorSaveFile;
+  /** Someone else saved the file first, so the last save was refused. */
+  staleFile?: ContentEditorStaleFile | null;
+  /** The person took the other version, so there is nothing left to choose. */
+  onStaleFileResolved?: () => void;
   saveActionsContainer?: HTMLElement | null;
   onReviewBlockedChange?: (blocked: boolean) => void;
   selectionAi?: MarkdownSelectionAiConfig;
   assistant?: DocumentAssistantServices;
   /** Called with the block of the translated document the reader clicked. */
   onBlockClick?: (click: PreviewBlockClick) => void;
+  /** Marks where other people are. Only for a document written from its strings. */
+  presence?: PresenceBlocksDocument;
 }) {
   const intl = useIntl();
   const isMac = useIsMac();
@@ -192,6 +215,11 @@ export function ContentEditorDocumentEditorPane({
   const onBlockClickRef = useRef(onBlockClick);
   onBlockClickRef.current = onBlockClick;
   const targetSrcRef = useRef(targetSrc);
+  /** Bumped to load the document again, from `theirsSrcRef`. */
+  const [reloads, setReloads] = useState(0);
+  const theirsSrcRef = useRef<string | null>(null);
+  const documentSave = useContentEditorDocumentSave({ onSave, staleFile });
+  const { save: saveDocument, setOpened } = documentSave;
   const saveNowRef = useRef(async () => {});
   const openedKeyRef = useRef<string | null>(null);
   targetSrcRef.current = targetSrc;
@@ -213,9 +241,13 @@ export function ContentEditorDocumentEditorPane({
       setCodeMode(rawDocument);
       setParseLossy(false);
       setPendingSuggestionCount(0);
+      await settleDocumentAutosave(documentKey);
+      if (cancelled) return;
+      const shownSrc = theirsSrcRef.current ?? targetSrcRef.current;
+      theirsSrcRef.current = null;
       const [source, target] = await Promise.all([
         loadDocumentText(sourceSrc),
-        loadDocumentText(targetSrcRef.current),
+        loadDocumentText(shownSrc),
       ]);
       if (cancelled) return;
       if (source.status !== "ok" || !source.text) {
@@ -245,6 +277,10 @@ export function ContentEditorDocumentEditorPane({
         : splitContentEditorDocument(target.status === "ok" ? target.text : source.text);
       const serverText = joinContentEditorDocument(targetSplit);
       const draft = peekDocumentAutosaveDraft(documentKey);
+      setOpened(
+        { text: target.status === "ok" ? target.text : source.text, src: shownSrc },
+        draft?.base,
+      );
       if (draft) {
         const split = rawDocument
           ? { fields: [], body: draft.value, hasFrontmatter: false, rawFrontmatter: "" }
@@ -272,7 +308,7 @@ export function ContentEditorDocumentEditorPane({
     };
     // Reload only when another document opens, not when our own save bumps the URL.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [documentKey, isLoading, sourceSrc]);
+  }, [documentKey, isLoading, reloads, sourceSrc]);
 
   const target = load.status === "ready" ? load.target : null;
   const fullText = target
@@ -285,14 +321,15 @@ export function ContentEditorDocumentEditorPane({
     : "";
 
   const save = useCallback(
-    async (text: string) => {
-      await onSave?.(
+    async (text: string, saved: string) => {
+      await saveDocument(
         new File([text], filename, {
           type: isPlainText ? "text/plain" : isAsciidoc ? "text/asciidoc" : "text/markdown",
         }),
+        saved,
       );
     },
-    [filename, isAsciidoc, isPlainText, onSave],
+    [filename, isAsciidoc, isPlainText, saveDocument],
   );
   const autosave = useDocumentAutosave({
     id: documentKey,
@@ -301,11 +338,21 @@ export function ContentEditorDocumentEditorPane({
     save,
     enabled: editable,
     restoreError: restoreSaveError,
+    draftBase: documentSave.draftBase,
     onAbandonedSaveError: () => {
       toast.error(intl.formatMessage(messages.saveAbandoned));
     },
   });
   saveNowRef.current = autosave.saveNow;
+  // With no unsaved edits left there is nothing to choose between.
+  const asksWhichVersion = staleFile !== null && autosave.hasUnsavedChanges;
+  const takeTheirs = () => {
+    forgetDocumentAutosaveDraft(documentKey);
+    theirsSrcRef.current = staleFile?.theirsSrc ?? null;
+    setReloads((count) => count + 1);
+    onStaleFileResolved?.();
+  };
+  useReportPresenceEdited(editable && baseline !== null && fullText !== baseline);
 
   const handleInitialValue = useCallback(
     (normalized: string) => {
@@ -510,7 +557,7 @@ export function ContentEditorDocumentEditorPane({
   }, [autosave.status]);
 
   const saveStatus =
-    editable && load.status === "ready" && baseline !== null ? (
+    !asksWhichVersion && editable && load.status === "ready" && baseline !== null ? (
       <DocumentSaveStatus status={autosave.status} onRetry={() => void autosave.retry()} />
     ) : null;
 
@@ -539,6 +586,13 @@ export function ContentEditorDocumentEditorPane({
     <Box ref={rootRef} display="flex" minHeight="0" flexSize="grow">
       {saveActionsContainer && saveStatus ? createPortal(saveStatus, saveActionsContainer) : null}
       <div className="@container relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-background scrollbar-gutter-stable">
+        {asksWhichVersion ? (
+          <ContentEditorStaleFileNotice
+            staleFile={staleFile}
+            onKeepMine={() => documentSave.keepMine(autosave.saveNow)}
+            onTakeTheirs={takeTheirs}
+          />
+        ) : null}
         <div className="sticky top-0 z-20 flex items-center gap-1 border-b border-border-faint bg-background/90 px-4 py-1.5 backdrop-blur">
           {!saveActionsContainer ? saveStatus : null}
           <Row spacing="0.5u" pushToEnd alignY="center" width="auto">
@@ -554,17 +608,25 @@ export function ContentEditorDocumentEditorPane({
               </Button>
             ) : null}
             {assistant ? (
-              <Button
-                size="xs"
-                variant="ghost"
-                aria-pressed={assistantOpen}
-                className={cn(assistantOpen && "bg-muted")}
-                title={intl.formatMessage(messages.shortcutHint, { shortcut: `${modShortcut}J` })}
-                onClick={() => setAssistantOpen((open) => !open)}
-              >
-                <UnicornIcon data-icon="inline-start" className="text-category-2" />
-                {intl.formatMessage(messages.assistant)}
-              </Button>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      size="xs"
+                      variant="ghost"
+                      aria-pressed={assistantOpen}
+                      className={cn(assistantOpen && "bg-muted")}
+                      onClick={() => setAssistantOpen((open) => !open)}
+                    />
+                  }
+                >
+                  <UnicornIcon data-icon="inline-start" className="text-category-2" />
+                  {intl.formatMessage(messages.assistant)}
+                </TooltipTrigger>
+                <TooltipContent>
+                  {intl.formatMessage(messages.shortcutHint, { shortcut: `${modShortcut}J` })}
+                </TooltipContent>
+              </Tooltip>
             ) : null}
             {editable && !isRawDocument ? (
               <Button
@@ -769,7 +831,7 @@ export function ContentEditorDocumentEditorPane({
               ref={targetDocumentRef}
               hidden={codeMode}
               inert={codeMode || undefined}
-              className={splitView ? "py-6" : undefined}
+              className={cn("relative", splitView && "py-6")}
             >
               {splitView ? (
                 <p className="mb-4 ps-14 text-xs font-medium tracking-wide text-muted-foreground">
@@ -800,6 +862,9 @@ export function ContentEditorDocumentEditorPane({
                 selectionAi={selectionAi}
                 flaggedBlocks={flaggedBlocks}
               />
+              {presence && editor && !editor.isDestroyed && !codeMode ? (
+                <ContentEditorPresenceBlocks document={presence} root={editor.view.dom} />
+              ) : null}
             </div>
           </Box>
         </div>

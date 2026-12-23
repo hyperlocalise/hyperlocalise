@@ -21,6 +21,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
@@ -72,7 +73,7 @@ export function ActivityTab({
 }) {
   const activity = useActivityReport(input);
   return (
-    <div className="flex flex-col gap-10">
+    <Rows spacing="5u">
       {activity.isPending && !activity.data ? (
         <StatGroupSkeleton count={5} />
       ) : (
@@ -89,7 +90,7 @@ export function ActivityTab({
         </ReportSectionState>
       </div>
       <StepTimesSection input={input} />
-    </div>
+    </Rows>
   );
 }
 
@@ -308,7 +309,7 @@ function FinishedByLanguage({ data }: { data: ActivityData }) {
           {intl.formatMessage(pageMessages.noData)}
         </Text>
       ) : (
-        <ul className="flex flex-col gap-2.5">
+        <List spacing="1.25u">
           {data.byLanguage.map((row) => (
             <li
               key={row.targetLocale}
@@ -328,7 +329,7 @@ function FinishedByLanguage({ data }: { data: ActivityData }) {
               </Text>
             </li>
           ))}
-        </ul>
+        </List>
       )}
     </ReportSection>
   );

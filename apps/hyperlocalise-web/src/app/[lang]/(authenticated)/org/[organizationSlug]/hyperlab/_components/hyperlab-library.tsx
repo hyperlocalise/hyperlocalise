@@ -389,7 +389,9 @@ export function HyperlabAudienceLibrary({ organizationSlug, projectId, canWrite 
         <FormattedMessage key="rules" {...messages.columnRules} />,
         <FormattedMessage key="usage" {...messages.columnUsedBy} />,
         <FormattedMessage key="updated" {...messages.columnUpdated} />,
-        null,
+        <Text key="actions" tagName="span" className="sr-only">
+          <FormattedMessage {...hyperlabMessages.actionsColumn} />
+        </Text>,
       ]}
       renderRow={(audience) => (
         <HyperlabTableRow key={audience.id}>
@@ -471,7 +473,9 @@ export function HyperlabFlagLibrary({ organizationSlug, projectId, canWrite }: L
         <FormattedMessage key="kind" {...messages.filterKind} />,
         <FormattedMessage key="use" {...messages.columnUse} />,
         <FormattedMessage key="updated" {...messages.columnUpdated} />,
-        null,
+        <Text key="actions" tagName="span" className="sr-only">
+          <FormattedMessage {...hyperlabMessages.actionsColumn} />
+        </Text>,
       ]}
       renderRow={(flag) => (
         <HyperlabTableRow key={flag.id}>

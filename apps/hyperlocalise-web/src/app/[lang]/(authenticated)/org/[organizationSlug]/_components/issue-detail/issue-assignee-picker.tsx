@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/command";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 import { issueAssigneePickerMessages as messages } from "./issue-assignee-picker.messages";
@@ -155,44 +156,50 @@ export function IssueAssigneePicker({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        render={
-          <Button
-            type="button"
-            variant={size === "ghost" ? "ghost" : isCompact ? "ghost" : "outline"}
-            size={isCompact ? "icon-sm" : size === "ghost" ? "default" : "default"}
-            disabled={disabled || isLoading}
-            aria-label={
-              isCompact
-                ? `${intl.formatMessage(messages.triggerAria)}: ${triggerLabel}`
-                : intl.formatMessage(messages.triggerAria)
-            }
-            title={isCompact ? triggerLabel : undefined}
-            className={cn(
-              "justify-between gap-2 font-normal",
-              // Negative margins line the label up with plain text in property lists.
-              size === "ghost" && "-ms-2 -my-1.5 h-auto px-2 py-1.5 hover:bg-accent-muted",
-              isCompact &&
-                "size-8 shrink-0 justify-center rounded-md border-0 bg-transparent p-0 shadow-none hover:bg-accent-muted",
-              triggerClassName,
-            )}
-          />
-        }
-      >
-        {isCompact ? (
-          triggerAvatar
-        ) : (
-          <>
-            <span className={cn("flex min-w-0 flex-1 items-center gap-2 text-start", className)}>
-              {triggerAvatar}
-              <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
-                {triggerLabel}
-              </Text>
-            </span>
-            <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
-          </>
-        )}
-      </PopoverTrigger>
+      <Tooltip disabled={!isCompact}>
+        <TooltipTrigger
+          render={
+            <PopoverTrigger
+              render={
+                <Button
+                  type="button"
+                  variant={size === "ghost" ? "ghost" : isCompact ? "ghost" : "outline"}
+                  size={isCompact ? "icon-sm" : size === "ghost" ? "default" : "default"}
+                  disabled={disabled || isLoading}
+                  aria-label={
+                    isCompact
+                      ? `${intl.formatMessage(messages.triggerAria)}: ${triggerLabel}`
+                      : intl.formatMessage(messages.triggerAria)
+                  }
+                  className={cn(
+                    "justify-between gap-2 font-normal",
+                    // Negative margins line the label up with plain text in property lists.
+                    size === "ghost" && "-ms-2 -my-1.5 h-auto px-2 py-1.5 hover:bg-accent-muted",
+                    isCompact &&
+                      "size-8 shrink-0 justify-center rounded-md border-0 bg-transparent p-0 shadow-none hover:bg-accent-muted",
+                    triggerClassName,
+                  )}
+                />
+              }
+            />
+          }
+        >
+          {isCompact ? (
+            triggerAvatar
+          ) : (
+            <>
+              <span className={cn("flex min-w-0 flex-1 items-center gap-2 text-start", className)}>
+                {triggerAvatar}
+                <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+                  {triggerLabel}
+                </Text>
+              </span>
+              <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
+            </>
+          )}
+        </TooltipTrigger>
+        <TooltipContent>{isCompact ? triggerLabel : undefined}</TooltipContent>
+      </Tooltip>
       <PopoverContent align={align} width="lg" padding="0" sideOffset={4}>
         <Command>
           <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />

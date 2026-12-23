@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { isContentEditorAllFilesSourcePath } from "@/lib/projects/content-editor-all-files";
 
@@ -72,17 +73,23 @@ export function ContentEditorActivityLogButton({
 
   return (
     <>
-      <Button
-        type="button"
-        variant="outline"
-        size="icon-sm"
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
 
-        aria-label={intl.formatMessage(messages.openAria)}
-        title={intl.formatMessage(messages.openAria)}
-        onClick={() => setOpen(true)}
-      >
-        <ClockCounterClockwiseIcon className="size-4" />
-      </Button>
+              aria-label={intl.formatMessage(messages.openAria)}
+              onClick={() => setOpen(true)}
+            />
+          }
+        >
+          <ClockCounterClockwiseIcon className="size-4" />
+        </TooltipTrigger>
+        <TooltipContent>{intl.formatMessage(messages.openAria)}</TooltipContent>
+      </Tooltip>
 
       <ContentEditorActivityLogDialog
         open={open}

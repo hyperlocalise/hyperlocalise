@@ -98,7 +98,7 @@ export function IssueTypePicker({
             </Text>
           </Row>
         ) : (
-          <Badge variant="outline" className="gap-1.5">
+          <Badge variant="outline">
             <IssueTypeDot type={value} className="size-1.5" />
             {issueTypeLabel(intl, value)}
           </Badge>

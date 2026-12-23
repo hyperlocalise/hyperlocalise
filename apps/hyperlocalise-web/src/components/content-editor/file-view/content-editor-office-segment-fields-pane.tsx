@@ -195,7 +195,7 @@ export function ContentEditorOfficeSegmentFieldsPane({
                           />
                         ) : null}
                         {canEdit && segment.outsideTask && !segment.isLocked ? (
-                          <ContentEditorOutsideTaskBadge className="h-5 px-1.5 text-2xs" />
+                          <ContentEditorOutsideTaskBadge size="sm" />
                         ) : null}
                       </Row>
                       <Text size="xsmall" preserveWhitespace tone="subtle">

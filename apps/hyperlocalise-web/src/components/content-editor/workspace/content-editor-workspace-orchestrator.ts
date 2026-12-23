@@ -57,6 +57,7 @@ import {
 } from "./content-editor-queue-hydrator";
 import { ContentEditorBulkActionStore } from "./store/content-editor-bulk-action-store";
 import { ContentEditorIntelligenceStore } from "./store/content-editor-intelligence-store";
+import { ContentEditorPanelLocaleController } from "./controllers/content-editor-panel-locale-controller";
 import { ContentEditorSegmentQueryController } from "./controllers/content-editor-segment-query-controller";
 import {
   ContentEditorQueueStore,
@@ -88,7 +89,7 @@ import {
 } from "./views/content-editor-workspace-layout-model";
 
 import { strictestMaxLength } from "../groups/content-editor-group-copies";
-import { ContentEditorGroupVariantsRegistry } from "../groups/content-editor-group-variants-store";
+import { ContentEditorGroupVariantsRegistry } from "../groups/store/content-editor-group-variants-registry";
 import { ContentEditorImageGenerationStore } from "../multilingual/content-editor-image-generation-store";
 import { MultilingualDrafts } from "../multilingual/content-editor-multilingual-drafts";
 import { ContentEditorPanelLocaleStore } from "./store/content-editor-panel-locale-store";
@@ -159,6 +160,7 @@ export class ContentEditorWorkspaceOrchestrator {
   readonly multilingualDrafts = new MultilingualDrafts();
   /** The Multilingual cell the tool panels follow, when its language is not the file's. */
   readonly panelLocale = new ContentEditorPanelLocaleStore(this.multilingualDrafts);
+  readonly panelLocaleController = new ContentEditorPanelLocaleController(this);
   readonly imageGenerations = new ContentEditorImageGenerationStore();
   readonly groupVariants = new ContentEditorGroupVariantsRegistry();
   readonly queue = new ContentEditorQueueStore();
@@ -247,6 +249,7 @@ export class ContentEditorWorkspaceOrchestrator {
       {
         hydrator: false,
         segmentQueries: false,
+        panelLocaleController: false,
         fileScopedStores: false,
         controllers: false,
         queueViewCache: false,
@@ -761,6 +764,7 @@ export class ContentEditorWorkspaceOrchestrator {
       controller.invalidateFileScope?.();
     }
     this.segmentQueries.invalidateFileScope();
+    this.panelLocaleController.invalidateFileScope();
   }
 
   isFileScopeCurrent(generation: number) {

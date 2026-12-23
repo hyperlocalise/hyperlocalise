@@ -186,7 +186,7 @@ export function JobProviderDetailSectionView({
             <TypographyH2 className="font-heading md:text-lg" weight="medium" tone="content">
               <FormattedMessage {...messages.providerDetailsHeading} />
             </TypographyH2>
-            <Badge variant="outline" className="capitalize">
+            <Badge variant="outline" capitalization="capitalize">
               {job.externalProviderKind}
             </Badge>
           </Row>
@@ -455,7 +455,7 @@ export function JobProviderDetailSectionView({
                     <Badge
                       intent={agentRunTone(run.status)}
                       appearance="muted"
-                      className="capitalize"
+                      capitalization="capitalize"
                     >
                       {run.status}
                     </Badge>

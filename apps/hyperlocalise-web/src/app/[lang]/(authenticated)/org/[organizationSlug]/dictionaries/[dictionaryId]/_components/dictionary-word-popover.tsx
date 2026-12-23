@@ -93,11 +93,12 @@ export function DictionaryWordPopover({
             <FormattedMessage {...dictionaryWordsPanelMessages.phrase} />
           </Text>
         ) : null}
+        {word.matchCase ? " " : null}
         {word.matchCase ? (
-          <Badge variant="outline" className="ms-1.5 align-middle">
-            <span aria-hidden>
+          <Badge variant="outline">
+            <Text tagName="span" size="inherit" aria-hidden>
               <FormattedMessage {...messages.matchCaseBadge} />
-            </span>
+            </Text>
             <VisuallyHidden>
               <FormattedMessage {...messages.matchCaseBadgeLabel} />
             </VisuallyHidden>

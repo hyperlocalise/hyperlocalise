@@ -175,7 +175,7 @@ export function JobsListToolbar({
           {chips.map((chip) => {
             const label = formatJobsFilterChipLabel(intl, chip);
             return (
-              <Badge key={chip.key} variant="secondary" className="pe-1">
+              <Badge key={chip.key} variant="secondary">
                 <Text tagName="span" size="inherit">
                   {label}
                 </Text>

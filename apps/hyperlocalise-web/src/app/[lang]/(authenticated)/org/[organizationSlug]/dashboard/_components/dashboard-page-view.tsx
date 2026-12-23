@@ -215,7 +215,7 @@ function StatusPill({ status }: { status: string }) {
     <Badge
       intent={STATUS_INTENTS[status] ?? "neutral"}
       appearance="muted"
-      className="border-transparent capitalize"
+      capitalization="capitalize"
     >
       {formatStatusLabel(status, intl)}
     </Badge>
@@ -276,7 +276,7 @@ function OverviewFeed({
 
   if (isLoading) {
     return (
-      <Rows spacing="1.5u" aria-busy="true" aria-label={loadingLabel}>
+      <Rows role="status" spacing="1.5u" aria-busy="true" aria-label={loadingLabel}>
         <Skeleton height={14} width="full" />
         <Skeleton height={14} width="full" />
         <Skeleton height={14} width="full" />
@@ -987,9 +987,12 @@ function OverviewListRow({
     <Item className="flex-nowrap gap-2 rounded-none border-0 px-3 py-3">
       {avatar ? <ItemMedia>{avatar}</ItemMedia> : null}
       <ItemContent className="min-w-0">
-        <ItemTitle className="line-clamp-2 w-full wrap-anywhere" title={title}>
-          {title}
-        </ItemTitle>
+        <Tooltip whenTruncated>
+          <TooltipTrigger render={<ItemTitle className="line-clamp-2 w-full wrap-anywhere" />}>
+            {title}
+          </TooltipTrigger>
+          <TooltipContent>{title}</TooltipContent>
+        </Tooltip>
         {description ? (
           <ItemDescription className="wrap-anywhere text-xs">{description}</ItemDescription>
         ) : null}
@@ -1140,7 +1143,7 @@ function OverviewProjectRow({
         />
       }
       badge={
-        <Badge intent={badge.intent} appearance="muted" className="border-transparent">
+        <Badge intent={badge.intent} appearance="muted">
           {badge.label}
         </Badge>
       }

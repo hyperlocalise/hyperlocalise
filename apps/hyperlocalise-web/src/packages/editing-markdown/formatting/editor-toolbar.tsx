@@ -29,6 +29,7 @@ import { useEditorState } from "@tiptap/react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import type { MarkdownEditorUploadImageFiles } from "../adding-images/image-upload";
 import {
@@ -63,23 +64,29 @@ function MarkdownToolbarButton({
   onClick: () => void;
 }) {
   return (
-    <Button
-      type="button"
-      variant="quiet"
-      size="compact"
-      title={title}
-      aria-label={title}
-      aria-pressed={pressed}
-      disabled={disabled}
-      onMouseDown={(event) => {
-        // Keep the editor selection while clicking the toolbar control.
-        event.preventDefault();
-      }}
-      onClick={onClick}
-      className="min-w-7 px-2"
-    >
-      {icon}
-    </Button>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant="quiet"
+            size="compact"
+            aria-label={title}
+            aria-pressed={pressed}
+            disabled={disabled}
+            onMouseDown={(event) => {
+              // Keep the editor selection while clicking the toolbar control.
+              event.preventDefault();
+            }}
+            onClick={onClick}
+            className="min-w-7 px-2"
+          />
+        }
+      >
+        {icon}
+      </TooltipTrigger>
+      <TooltipContent>{title}</TooltipContent>
+    </Tooltip>
   );
 }
 

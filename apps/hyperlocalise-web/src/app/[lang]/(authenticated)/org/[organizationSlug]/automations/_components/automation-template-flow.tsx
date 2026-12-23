@@ -289,6 +289,7 @@ export function AutomationTemplateFlow({
       <TooltipTrigger
         render={
           <div
+            role="img"
             className={cn("flex flex-wrap items-center gap-1.5 text-muted-foreground", className)}
             aria-label={summary}
           />

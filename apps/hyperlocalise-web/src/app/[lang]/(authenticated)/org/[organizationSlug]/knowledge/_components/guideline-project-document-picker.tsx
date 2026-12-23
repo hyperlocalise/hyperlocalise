@@ -165,7 +165,7 @@ export function GuidelineProjectDocumentPicker({
         paddingY="1.5u"
       >
         <Select value={selected} onValueChange={(value) => setSelected(value ?? "")}>
-          <SelectTrigger width="lg">
+          <SelectTrigger aria-label={intl.formatMessage(messages.selectGuideline)} width="lg">
             {selectedTitle ? (
               <Text tagName="span" lineClamp={1} size="inherit">
                 {selectedTitle}

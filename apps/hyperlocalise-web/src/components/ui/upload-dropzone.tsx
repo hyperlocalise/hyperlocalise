@@ -91,6 +91,7 @@ function Roll({ value }: { value: number }) {
   const s = String(Math.round(value));
   return (
     <span
+      role="img"
       className="upl-roll"
       aria-label={intl.formatNumber(value / 100, { style: "percent", maximumFractionDigits: 0 })}
     >

@@ -136,13 +136,13 @@ function ProposalDiffRow({
               <Text font="mono" size="small" weight="medium" tone="content">
                 {item.key}
               </Text>
-              <Badge variant="outline" className="uppercase">
+              <Badge variant="outline" capitalization="uppercase">
                 {item.locale}
               </Badge>
               <Badge
                 intent={reviewStateTone(item.reviewState)}
                 appearance="muted"
-                className="capitalize"
+                capitalization="capitalize"
               >
                 {item.reviewState}
               </Badge>
@@ -436,7 +436,7 @@ export function JobAgentRunDiffReviewSection({
             value={selectedRun?.id || null}
             onValueChange={(value) => setSelectedRunId(value)}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label={intl.formatMessage(messages.selectAgentRunPlaceholder)}>
               <SelectValue placeholder={intl.formatMessage(messages.selectAgentRunPlaceholder)} />
             </SelectTrigger>
             <SelectContent>
@@ -466,7 +466,7 @@ export function JobAgentRunDiffReviewSection({
           />
         </div>
         <Select value={localeFilter} onValueChange={(value) => setLocaleFilter(value ?? "all")}>
-          <SelectTrigger width="xs">
+          <SelectTrigger aria-label={intl.formatMessage(messages.localePlaceholder)} width="xs">
             <SelectValue placeholder={intl.formatMessage(messages.localePlaceholder)} />
           </SelectTrigger>
           <SelectContent>
@@ -484,7 +484,10 @@ export function JobAgentRunDiffReviewSection({
           value={reviewFilter}
           onValueChange={(value) => value && setReviewFilter(value as ProposalReviewFilter)}
         >
-          <SelectTrigger width="xs">
+          <SelectTrigger
+            aria-label={intl.formatMessage(messages.reviewStatePlaceholder)}
+            width="xs"
+          >
             <SelectValue placeholder={intl.formatMessage(messages.reviewStatePlaceholder)} />
           </SelectTrigger>
           <SelectContent>
@@ -511,7 +514,10 @@ export function JobAgentRunDiffReviewSection({
             value && setWarningFilter(value as AgentRunProposalWarningKind | "all")
           }
         >
-          <SelectTrigger width="xs">
+          <SelectTrigger
+            aria-label={intl.formatMessage(messages.warningTypePlaceholder)}
+            width="xs"
+          >
             <SelectValue placeholder={intl.formatMessage(messages.warningTypePlaceholder)} />
           </SelectTrigger>
           <SelectContent>

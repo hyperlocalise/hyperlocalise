@@ -24,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
-import { List } from "@/components/ui/list";
+import { List, ListItem } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -331,30 +331,48 @@ export function SanityConnectionPanel({
           }}
         >
           {isOAuthConnected ? (
-            <div className="space-y-2 rounded-lg border border-border bg-muted-faint p-4 text-sm">
+            <Box
+              borderRadius="medium"
+              border="standard"
+              background="faint"
+              padding="2u"
+              textSize="small"
+              display="flex"
+              flexDirection="column"
+              spacing="1u"
+            >
               <Text weight="medium" tone="content" size="inherit">
                 <FormattedMessage {...sanityConnectionPanelMessages.oauthConnectedTitle} />
               </Text>
-              <p className="leading-6 text-muted-foreground">
+              <Text size="small" tone="subtle" lineHeight="loose">
                 <FormattedMessage {...sanityConnectionPanelMessages.oauthConnectedDescription} />
-              </p>
-            </div>
+              </Text>
+            </Box>
           ) : null}
 
           {isApiTokenConnected ? (
-            <div className="space-y-2 rounded-lg border border-border bg-muted-faint p-4 text-sm">
+            <Box
+              borderRadius="medium"
+              border="standard"
+              background="faint"
+              padding="2u"
+              textSize="small"
+              display="flex"
+              flexDirection="column"
+              spacing="1u"
+            >
               <Text weight="medium" tone="content" size="inherit">
                 <FormattedMessage {...sanityConnectionPanelMessages.apiTokenConnectedTitle} />
               </Text>
-              <p className="leading-6 text-muted-foreground">
+              <Text size="small" tone="subtle" lineHeight="loose">
                 {intl.formatMessage(sanityConnectionPanelMessages.tokenSuffix, {
                   suffix: apiKeyLast4 ?? "",
                 })}
-              </p>
-              <p className="leading-6 text-muted-foreground">
+              </Text>
+              <Text size="small" tone="subtle" lineHeight="loose">
                 <FormattedMessage {...sanityConnectionPanelMessages.apiTokenConnectedDescription} />
-              </p>
-            </div>
+              </Text>
+            </Box>
           ) : null}
 
           {showConnectedDetails ? (
@@ -370,7 +388,7 @@ export function SanityConnectionPanel({
                   </Text>
                   <List size="small" tone="content" spacing="0.25u">
                     {projects.map((project) => (
-                      <li key={project.id}>{project.displayName}</li>
+                      <ListItem key={project.id}>{project.displayName}</ListItem>
                     ))}
                   </List>
                 </Rows>
@@ -523,7 +541,7 @@ export function SanityConnectionPanel({
                 <FormattedMessage {...sanityConnectionPanelMessages.disconnect} />
               </Button>
             ) : (
-              <div />
+              <Box />
             )}
             <div className="flex flex-wrap gap-2 sm:ms-auto">
               {showConnectedDetails ? (

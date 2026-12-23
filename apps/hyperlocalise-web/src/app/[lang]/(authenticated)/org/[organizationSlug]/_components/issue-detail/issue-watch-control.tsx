@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { issueWatchControlMessages as messages } from "./issue-watch-control.messages";
 import { useIssueSubscriptionMutations } from "./use-issue-subscription";
@@ -41,12 +42,19 @@ function initials(name: string) {
 
 function SubscriberAvatar({ subscriber }: { subscriber: IssueSubscriber }) {
   return (
-    <Avatar size="sm" title={subscriber.displayName}>
-      {subscriber.avatarUrl ? <AvatarImage src={subscriber.avatarUrl} alt="" /> : null}
-      <AvatarFallback identity={subscriber.userId}>
-        {initials(subscriber.displayName)}
-      </AvatarFallback>
-    </Avatar>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Avatar data-slot="avatar" size="sm" role="img" aria-label={subscriber.displayName} />
+        }
+      >
+        {subscriber.avatarUrl ? <AvatarImage src={subscriber.avatarUrl} alt="" /> : null}
+        <AvatarFallback identity={subscriber.userId}>
+          {initials(subscriber.displayName)}
+        </AvatarFallback>
+      </TooltipTrigger>
+      <TooltipContent>{subscriber.displayName}</TooltipContent>
+    </Tooltip>
   );
 }
 

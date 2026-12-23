@@ -36,6 +36,7 @@ import {
   type ViewToolbarFilterCategory,
 } from "@/components/ui/view-toolbar";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
   HyperlabTable,
@@ -371,16 +372,24 @@ export function ReleaseDistributionsTab({
                       </button>
                     </HyperlabTableCell>
                     <HyperlabTableCell>
-                      <CopyButton
-                        value={distribution.publicHash}
-                        label={intl.formatMessage(messages.copyHash, { name: distribution.name })}
-                        title={distribution.publicHash}
-                        variant="ghost"
-                      >
-                        <Text font="mono" size="xsmall">
-                          {truncateHash(distribution.publicHash)}
-                        </Text>
-                      </CopyButton>
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <CopyButton
+                              value={distribution.publicHash}
+                              label={intl.formatMessage(messages.copyHash, {
+                                name: distribution.name,
+                              })}
+                              variant="ghost"
+                            />
+                          }
+                        >
+                          <Text font="mono" size="xsmall">
+                            {truncateHash(distribution.publicHash)}
+                          </Text>
+                        </TooltipTrigger>
+                        <TooltipContent>{distribution.publicHash}</TooltipContent>
+                      </Tooltip>
                     </HyperlabTableCell>
                     <HyperlabTableCell>
                       <FormattedMessage {...DISTRIBUTION_FORMAT_MESSAGES[distribution.format]} />

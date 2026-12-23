@@ -83,7 +83,7 @@ export function BudgetsTab({
             {intl.formatMessage(messages.setBudget)}
           </Button>
         ) : (
-          <span />
+          <Text tagName="span" size="inherit" />
         )}
         <DownloadCsvButton download={() => csv.section("budgets", budgetsQuery(projectId))} />
       </Row>
@@ -128,7 +128,12 @@ export function BudgetsTab({
                             <Tooltip>
                               <TooltipTrigger
                                 render={
-                                  <span aria-label={intl.formatMessage(messages.incomplete)} />
+                                  <Text
+                                    tagName="span"
+                                    size="inherit"
+                                    role="img"
+                                    aria-label={intl.formatMessage(messages.incomplete)}
+                                  />
                                 }
                               >
                                 {" "}

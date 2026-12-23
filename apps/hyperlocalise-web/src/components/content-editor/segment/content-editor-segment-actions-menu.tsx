@@ -41,6 +41,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 
@@ -91,20 +92,26 @@ export const ContentEditorSegmentActionsMenu = observer(function ContentEditorSe
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            className={cn("shrink-0", className)}
-            aria-label={intl.formatMessage(messages.triggerAria)}
-            title={intl.formatMessage(messages.triggerAria)}
-          />
-        }
-      >
-        <DotsThreeIcon className="size-4" aria-hidden />
-      </DropdownMenuTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className={cn("shrink-0", className)}
+                  aria-label={intl.formatMessage(messages.triggerAria)}
+                />
+              }
+            />
+          }
+        >
+          <DotsThreeIcon className="size-4" aria-hidden />
+        </TooltipTrigger>
+        <TooltipContent>{intl.formatMessage(messages.triggerAria)}</TooltipContent>
+      </Tooltip>
       <DropdownMenuContent align="end" width="xs">
         {leadingItems ? <DropdownMenuGroup>{leadingItems}</DropdownMenuGroup> : null}
         {leadingItems && (canEditSegment || canSendBack || hasShareOrIssue || canOpenActivity) ? (

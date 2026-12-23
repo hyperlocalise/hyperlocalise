@@ -42,6 +42,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   AI_CHANNELS,
   AI_KEY_TYPES,
@@ -308,7 +309,14 @@ export function ReportsFilterBar({
     <Rows spacing="1u">
       <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
         {leading}
-        <div className="ms-auto flex flex-wrap items-center gap-1.5">
+        <Row
+          spacing="0.75u"
+          pushToEnd
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
           {more.length ? (
             <Popover>
               <PopoverTrigger
@@ -341,7 +349,7 @@ export function ReportsFilterBar({
               {intl.formatMessage(settings.canManage ? messages.manageRates : messages.viewRates)}
             </Button>
           ) : null}
-        </div>
+        </Row>
       </Row>
       {filters.task === "many" ? (
         <TasksPicker
@@ -672,14 +680,20 @@ function TasksPicker({
         <ComboboxChips className="max-h-28 w-full overflow-y-auto">
           <ComboboxValue>
             {selected.map((task) => (
-              <ComboboxChip
-                key={task.id}
-                value={task}
-                title={task.title}
-                removeLabel={intl.formatMessage(messages.removeTask, { task: task.title })}
-              >
-                <span className="max-w-40 truncate">{task.title}</span>
-              </ComboboxChip>
+              <Tooltip whenTruncated key={task.id}>
+                <TooltipTrigger
+                  render={
+                    <ComboboxChip
+                      data-slot="combobox-chip"
+                      value={task}
+                      removeLabel={intl.formatMessage(messages.removeTask, { task: task.title })}
+                    />
+                  }
+                >
+                  <span className="max-w-40 truncate">{task.title}</span>
+                </TooltipTrigger>
+                <TooltipContent>{task.title}</TooltipContent>
+              </Tooltip>
             ))}
           </ComboboxValue>
           <ComboboxChipsInput id={id} placeholder={intl.formatMessage(messages.searchTasks)} />

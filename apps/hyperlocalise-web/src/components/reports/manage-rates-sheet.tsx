@@ -21,6 +21,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -372,7 +373,13 @@ export function ManageRatesSheet({
                         <TableHead>{intl.formatMessage(messages.basisColumn)}</TableHead>
                         <TableHead>{intl.formatMessage(messages.pricingColumn)}</TableHead>
                         <TableHead numeric>{intl.formatMessage(messages.rateColumn)}</TableHead>
-                        {canManage ? <TableHead /> : null}
+                        {canManage ? (
+                          <TableHead>
+                            <Text tagName="span" className="sr-only">
+                              {intl.formatMessage(messages.actionsColumn)}
+                            </Text>
+                          </TableHead>
+                        ) : null}
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -406,7 +413,7 @@ export function ManageRatesSheet({
                   </Table>
                 )}
                 {canManage ? (
-                  <div>
+                  <Box>
                     <Button
                       variant="outline"
                       size="sm"
@@ -427,7 +434,7 @@ export function ManageRatesSheet({
                     >
                       {intl.formatMessage(messages.addLine)}
                     </Button>
-                  </div>
+                  </Box>
                 ) : null}
               </Rows>
               {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}

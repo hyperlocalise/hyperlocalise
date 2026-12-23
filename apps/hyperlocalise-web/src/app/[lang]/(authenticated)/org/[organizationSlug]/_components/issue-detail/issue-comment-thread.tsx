@@ -179,17 +179,17 @@ function IssueCommentBody({
         </Avatar>
       )}
       <Column alignY="start">
-        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+        <Row spacing="1u" spacingY="0.25u" alignY="baseline" wrap="wrap" constrainChildren={false}>
           <Text tagName="span" size="small" weight="medium" tone="content">
             {authorName}
           </Text>
           <Text tagName="span" size="xsmall" tone="subtle">
             <RelativeTime value={comment.createdAt} />
           </Text>
-        </div>
+        </Row>
 
         {isEditing ? (
-          <div className="mt-1.5 grid gap-1.5">
+          <Box display="grid" spacing="0.75u" paddingTop="0.75u">
             <MarkdownEditor
               value={draft}
               onChange={setDraft}
@@ -221,7 +221,7 @@ function IssueCommentBody({
                 <FormattedMessage {...messages.cancel} />
               </Button>
             </Row>
-          </div>
+          </Box>
         ) : (
           <MarkdownPreview
             value={comment.body}
@@ -232,7 +232,7 @@ function IssueCommentBody({
         )}
 
         {!isEditing && (comment.canEdit || comment.canDelete) ? (
-          <div className="mt-1 flex items-center gap-0.5">
+          <Box display="flex" alignY="center" spacing="0.25u" paddingTop="0.5u">
             {comment.canEdit ? (
               <Button
                 type="button"
@@ -261,7 +261,7 @@ function IssueCommentBody({
                 <TrashIcon className="size-3.5" />
               </Button>
             ) : null}
-          </div>
+          </Box>
         ) : null}
       </Column>
 
@@ -677,87 +677,89 @@ export function IssueCommentThread({
   };
 
   return (
-    <section className="mt-2 grid gap-3 border-t border-border pt-4">
-      <TypographyP size="small" weight="medium" tone="content">
-        <FormattedMessage {...messages.sectionTitle} />
-      </TypographyP>
-
-      {isLoading ? (
-        <Box display="grid" spacing="1u">
-          <Skeleton shape="control" height={24} width="full" />
-          <Skeleton shape="control" height={24} width="full" />
-        </Box>
-      ) : null}
-
-      {isError ? (
-        <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...messages.loadError} />
+    <Box paddingTop="1u">
+      <Box tagName="section" display="grid" spacing="1.5u" border="top" paddingTop="2u">
+        <TypographyP size="small" weight="medium" tone="content">
+          <FormattedMessage {...messages.sectionTitle} />
         </TypographyP>
-      ) : null}
 
-      {isEmpty ? (
-        <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...messages.empty} />
-        </TypographyP>
-      ) : null}
+        {isLoading ? (
+          <Box display="grid" spacing="1u">
+            <Skeleton shape="control" height={24} width="full" />
+            <Skeleton shape="control" height={24} width="full" />
+          </Box>
+        ) : null}
 
-      {feedItems.length > 0 ? (
-        <Rows spacing="1u">
-          {feedItems.map((item, index) => {
-            if (item.kind === "activity") {
-              const connectAbove = feedItems[index - 1]?.kind === "activity";
-              const connectBelow = feedItems[index + 1]?.kind === "activity";
+        {isError ? (
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.loadError} />
+          </TypographyP>
+        ) : null}
+
+        {isEmpty ? (
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.empty} />
+          </TypographyP>
+        ) : null}
+
+        {feedItems.length > 0 ? (
+          <Rows spacing="1u">
+            {feedItems.map((item, index) => {
+              if (item.kind === "activity") {
+                const connectAbove = feedItems[index - 1]?.kind === "activity";
+                const connectBelow = feedItems[index + 1]?.kind === "activity";
+                return (
+                  <div key={`activity:${item.activity.id}`} className={cn(connectBelow && "-mb-2")}>
+                    <IssueActivityRow
+                      activity={item.activity}
+                      connectAbove={connectAbove}
+                      connectBelow={connectBelow}
+                    />
+                  </div>
+                );
+              }
+
               return (
-                <div key={`activity:${item.activity.id}`} className={cn(connectBelow && "-mb-2")}>
-                  <IssueActivityRow
-                    activity={item.activity}
-                    connectAbove={connectAbove}
-                    connectBelow={connectBelow}
-                  />
-                </div>
+                <IssueCommentThreadCard
+                  key={`comment:${item.root.id}`}
+                  root={item.root}
+                  replies={item.replies}
+                  organizationSlug={organizationSlug}
+                  projectId={projectId}
+                  issueId={issueId}
+                  searchMentions={searchMentions}
+                  onReply={handleCreate}
+                />
               );
-            }
+            })}
+          </Rows>
+        ) : null}
 
-            return (
-              <IssueCommentThreadCard
-                key={`comment:${item.root.id}`}
-                root={item.root}
-                replies={item.replies}
-                organizationSlug={organizationSlug}
-                projectId={projectId}
-                issueId={issueId}
-                searchMentions={searchMentions}
-                onReply={handleCreate}
-              />
-            );
-          })}
-        </Rows>
-      ) : null}
+        {hasMore ? (
+          <Row spacing="0" alignX="center" width="auto">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              pending={feedQuery.isFetchingNextPage}
+              pendingLabel={<FormattedMessage {...messages.loadingMore} />}
+              onClick={() => {
+                void feedQuery.fetchNextPage();
+              }}
+            >
+              <FormattedMessage {...messages.loadMore} />
+            </Button>
+          </Row>
+        ) : null}
 
-      {hasMore ? (
-        <Row spacing="0" alignX="center" width="auto">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            pending={feedQuery.isFetchingNextPage}
-            pendingLabel={<FormattedMessage {...messages.loadingMore} />}
-            onClick={() => {
-              void feedQuery.fetchNextPage();
-            }}
-          >
-            <FormattedMessage {...messages.loadMore} />
-          </Button>
-        </Row>
-      ) : null}
-
-      <IssueCommentComposer
-        organizationSlug={organizationSlug}
-        projectId={projectId}
-        issueId={issueId}
-        disabled={createComment.isPending}
-        onSubmit={handleCreate}
-      />
-    </section>
+        <IssueCommentComposer
+          organizationSlug={organizationSlug}
+          projectId={projectId}
+          issueId={issueId}
+          disabled={createComment.isPending}
+          onSubmit={handleCreate}
+        />
+      </Box>
+    </Box>
   );
 }

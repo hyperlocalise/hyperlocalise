@@ -288,7 +288,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
                 constrainChildren={false}
                 width="auto"
               >
-                <Title tagName="h3" size="xxsmall" weight="medium">
+                <Title tagName="h2" size="xxsmall" weight="medium">
                   <DayHeading day={group.day} timeZone={timeZone} />
                 </Title>
                 {index === 0 ? (

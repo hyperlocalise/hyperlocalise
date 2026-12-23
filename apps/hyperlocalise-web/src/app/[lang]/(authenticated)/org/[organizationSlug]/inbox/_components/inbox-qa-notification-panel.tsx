@@ -81,14 +81,14 @@ export function InboxQaNotificationPanel({
         </Row>
         <div className="flex flex-col gap-1 text-sm leading-6 text-pretty text-foreground">
           {failed ? (
-            <p>{intl.formatMessage(messages.qaPanelScanFailed)}</p>
+            <Text size="inherit">{intl.formatMessage(messages.qaPanelScanFailed)}</Text>
           ) : (
             <>
-              <p>
+              <Text size="inherit">
                 {intl.formatMessage(messages.qaPanelErrorsIncreased, {
                   count: notification.payload.errorsChange ?? 0,
                 })}
-              </p>
+              </Text>
               {errorCount > 0 ? (
                 <Text tone="subtle" size="inherit">
                   {intl.formatMessage(messages.qaPanelErrorTotal, { count: errorCount })}

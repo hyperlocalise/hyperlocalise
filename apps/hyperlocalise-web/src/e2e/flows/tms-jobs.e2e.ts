@@ -184,7 +184,11 @@ describe("TMS jobs", () => {
       await openTab(page, "tms");
       const running = jobRow(page, translate.title, uiText(jobsPageViewMessages.statusRunning));
       await shows(running);
-      expect(await running.getByTitle(workspace.members.ana.username).count()).toBe(1);
+      expect(
+        await running
+          .getByRole("img", { name: workspace.members.ana.username, exact: true })
+          .count(),
+      ).toBe(1);
       expect(await running.locator('[data-slot="due-chip"]').count(), "due date").toBe(1);
 
       const reviewing = jobRow(
@@ -193,7 +197,11 @@ describe("TMS jobs", () => {
         uiText(jobsPageViewMessages.statusWaitingForReview),
       );
       await shows(reviewing);
-      expect(await reviewing.getByTitle(workspace.members.ben.username).count()).toBe(1);
+      expect(
+        await reviewing
+          .getByRole("img", { name: workspace.members.ben.username, exact: true })
+          .count(),
+      ).toBe(1);
       expect(await reviewing.locator('[data-slot="due-chip"]').count(), "no due date").toBe(0);
       expect(await page.getByText(workspace.nativeJobTitle, { exact: true }).count()).toBe(0);
 

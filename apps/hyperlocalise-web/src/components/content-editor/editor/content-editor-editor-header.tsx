@@ -32,6 +32,7 @@ import { contentEditorEditorPanelMessages } from "@/components/content-editor/sh
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { getCatShortcutLabel } from "./content-editor-keyboard-shortcuts";
 import { ContentEditorShortcutHint } from "./content-editor-shortcut-hints";
@@ -88,10 +89,7 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
         {segment.isLocked ? <ContentEditorLockedStringBadge /> : null}
         {segment.outsideTask && !segment.isLocked ? <ContentEditorOutsideTaskBadge /> : null}
         {isTargetDirty ? (
-          <Badge
-            variant="outline"
-            className="border-category-3-border bg-category-3-muted text-category-3"
-          >
+          <Badge variant="unsaved">
             <FormattedMessage {...contentEditorEditorPanelMessages.unsavedChanges} />
           </Badge>
         ) : null}
@@ -116,34 +114,52 @@ export const ContentEditorEditorHeader = observer(function ContentEditorEditorHe
             label: segment.key,
           }}
         />
-        <Button
-          variant="ghost"
-          size="icon-sm"
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
 
-          onClick={onPrevious}
-          disabled={isNavigationBlocked || !hasPreviousSegment}
-          aria-label={intl.formatMessage(contentEditorEditorPanelMessages.previousSegmentAria)}
-          title={intl.formatMessage(contentEditorEditorPanelMessages.previousSegmentTitle, {
-            shortcut: getCatShortcutLabel(isMac, "previous"),
-          })}
-        >
-          <ArrowLeftIcon className="size-4" />
-          <ContentEditorShortcutHint shortcut="previous" placement="below" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon-sm"
+                onClick={onPrevious}
+                disabled={isNavigationBlocked || !hasPreviousSegment}
+                aria-label={intl.formatMessage(
+                  contentEditorEditorPanelMessages.previousSegmentAria,
+                )}
+              />
+            }
+          >
+            <ArrowLeftIcon className="size-4" />
+            <ContentEditorShortcutHint shortcut="previous" placement="below" />
+          </TooltipTrigger>
+          <TooltipContent>
+            {intl.formatMessage(contentEditorEditorPanelMessages.previousSegmentTitle, {
+              shortcut: getCatShortcutLabel(isMac, "previous"),
+            })}
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
 
-          onClick={onNext}
-          disabled={isNavigationBlocked || !hasNextSegment}
-          aria-label={intl.formatMessage(contentEditorEditorPanelMessages.nextSegmentAria)}
-          title={intl.formatMessage(contentEditorEditorPanelMessages.nextSegmentTitle, {
-            shortcut: getCatShortcutLabel(isMac, "next"),
-          })}
-        >
-          <ArrowRightIcon className="size-4" />
-          <ContentEditorShortcutHint shortcut="next" placement="below" />
-        </Button>
+                onClick={onNext}
+                disabled={isNavigationBlocked || !hasNextSegment}
+                aria-label={intl.formatMessage(contentEditorEditorPanelMessages.nextSegmentAria)}
+              />
+            }
+          >
+            <ArrowRightIcon className="size-4" />
+            <ContentEditorShortcutHint shortcut="next" placement="below" />
+          </TooltipTrigger>
+          <TooltipContent>
+            {intl.formatMessage(contentEditorEditorPanelMessages.nextSegmentTitle, {
+              shortcut: getCatShortcutLabel(isMac, "next"),
+            })}
+          </TooltipContent>
+        </Tooltip>
       </Row>
     </div>
   );

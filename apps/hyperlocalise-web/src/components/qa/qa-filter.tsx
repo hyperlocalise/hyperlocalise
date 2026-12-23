@@ -39,6 +39,7 @@ import {
   SelectGroup,
   SelectItem,
 } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import { translationQaFindingCheckTypes } from "@/lib/qa/types";
 import { qaCheckLabel } from "./qa-findings-table";
@@ -240,32 +241,38 @@ export function QaFindingFilterBar({
             </SegmentedControlItem>
           ))}
         </SegmentedControl>
-        <div className="ms-auto flex items-center gap-3">
+        <Row spacing="1.5u" pushToEnd alignY="center" width="auto">
           {total !== undefined ? (
             <Text size="xsmall" tone="subtle" numeric="tabular" role="status">
               {intl.formatMessage(m.resultCount, { count: total })}
             </Text>
           ) : null}
           <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="pill"
-                  size="icon-compact"
-                  aria-label={filterLabel}
-                  title={filterLabel}
-                  className={cn(chips.length > 0 && "text-foreground")}
-                />
-              }
-            >
-              <FunnelSimpleIcon aria-hidden className="size-3.5" />
-              {chips.length ? (
-                <span
-                  aria-hidden
-                  className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-primary-solid"
-                />
-              ) : null}
-            </DropdownMenuTrigger>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        variant="pill"
+                        size="icon-compact"
+                        aria-label={filterLabel}
+                        className={cn(chips.length > 0 && "text-foreground")}
+                      />
+                    }
+                  />
+                }
+              >
+                <FunnelSimpleIcon aria-hidden className="size-3.5" />
+                {chips.length ? (
+                  <span
+                    aria-hidden
+                    className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-primary-solid"
+                  />
+                ) : null}
+              </TooltipTrigger>
+              <TooltipContent>{filterLabel}</TooltipContent>
+            </Tooltip>
             <DropdownMenuContent align="end" width="xs">
               {fields.map((field) => (
                 <DropdownMenuSub key={field.key}>
@@ -286,7 +293,7 @@ export function QaFindingFilterBar({
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
+        </Row>
       </Row>
       {chips.length || isFiltered ? (
         <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>

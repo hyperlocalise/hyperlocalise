@@ -25,6 +25,7 @@ import {
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -76,7 +77,7 @@ function NextStepLink({
   description: ReactNode;
 }) {
   return (
-    <li>
+    <Box tagName="li">
       <Link
         href={href}
         className="flex items-center gap-3 rounded-xl border border-border px-3.5 py-3 transition-colors hover:bg-accent-muted"
@@ -84,17 +85,17 @@ function NextStepLink({
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
           {icon}
         </span>
-        <span className="flex min-w-0 grow flex-col gap-0.5">
+        <Box tagName="span" display="flex" flexDirection="column" spacing="0.25u" flexSize="fill">
           <Text tagName="span" size="small" weight="medium">
             {title}
           </Text>
           <Text tagName="span" size="small" tone="subtle">
             {description}
           </Text>
-        </span>
+        </Box>
         <CaretRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
       </Link>
-    </li>
+    </Box>
   );
 }
 

@@ -24,6 +24,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 import { cn } from "@/lib/primitives/cn";
@@ -327,15 +328,23 @@ export function DocumentEditorAssistantPanel({
               title={intl.formatMessage(messages.assistantAi)}
               action={
                 ai.status === "ok" || (ai.status === "error" && !ai.aiCreditExhausted) ? (
-                  <Button
-                    size="icon-xs"
-                    variant="ghost"
-                    aria-label={intl.formatMessage(messages.assistantRegenerate)}
-                    title={intl.formatMessage(messages.assistantRegenerate)}
-                    onClick={suggest}
-                  >
-                    <ArrowClockwiseIcon />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          size="icon-xs"
+                          variant="ghost"
+                          aria-label={intl.formatMessage(messages.assistantRegenerate)}
+                          onClick={suggest}
+                        />
+                      }
+                    >
+                      <ArrowClockwiseIcon />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      {intl.formatMessage(messages.assistantRegenerate)}
+                    </TooltipContent>
+                  </Tooltip>
                 ) : null
               }
             >

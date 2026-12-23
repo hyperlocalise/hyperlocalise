@@ -82,8 +82,8 @@ export const Default: Story = {
     await expect(canvas.getAllByRole("link", { name: "Open in editor" })).toHaveLength(1);
     const unsubscribe = await canvas.findByRole("button", { name: "Unsubscribe" });
     await expect(unsubscribe).toBeInTheDocument();
-    await expect(canvas.getByTitle("Mina Chen")).toBeInTheDocument();
-    await expect(canvas.getByTitle("Otto Klein")).toBeInTheDocument();
+    await expect(canvas.getByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
+    await expect(canvas.getByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Notifications" })).not.toBeInTheDocument();
   },
 };
@@ -119,8 +119,8 @@ export const NotSubscribed: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Source string needs context")).toBeInTheDocument();
     await expect(await canvas.findByRole("button", { name: "Subscribe" })).toBeInTheDocument();
-    await expect(canvas.getByTitle("Mina Chen")).toBeInTheDocument();
-    await expect(canvas.getByTitle("Otto Klein")).toBeInTheDocument();
+    await expect(canvas.getByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
+    await expect(canvas.getByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
   },
 };
 
@@ -132,7 +132,7 @@ export const ManySubscribers: Story = {
   },
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("button", { name: "Unsubscribe" })).toBeInTheDocument();
-    await expect(canvas.getByTitle("Aiko Tanaka")).toBeInTheDocument();
+    await expect(canvas.getByRole("img", { name: "Aiko Tanaka" })).toBeInTheDocument();
     await expect(canvas.getByText("+2")).toBeInTheDocument();
   },
 };

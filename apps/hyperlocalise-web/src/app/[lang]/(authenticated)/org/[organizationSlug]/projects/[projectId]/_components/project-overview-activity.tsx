@@ -40,6 +40,7 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 import type { ProjectListRow } from "../../_components/project-list";
@@ -151,9 +152,14 @@ function ActivityRow({
       >
         <ActivityIcon tone={tone} />
         <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
-          <Text tagName="span" size="small" weight="medium" lineClamp={1} title={title}>
-            {title}
-          </Text>
+          <Tooltip whenTruncated>
+            <TooltipTrigger
+              render={<Text tagName="span" size="small" weight="medium" lineClamp={1} />}
+            >
+              {title}
+            </TooltipTrigger>
+            <TooltipContent>{title}</TooltipContent>
+          </Tooltip>
           {subtitle ? (
             <Text tagName="span" size="xsmall" tone="subtle" lineClamp={1}>
               {subtitle}

@@ -30,6 +30,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPanelTitle } from "@/components/ui/status-panel";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ContentEditorMergedRowContext } from "@/components/content-editor/groups/content-editor-group-copy-notes";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 import { countRunes } from "@/lib/qa/count-runes";
@@ -207,15 +208,21 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
           badge={
             hasTmMatches ? (
               // Just the number, so the section title keeps the room in a narrow panel.
-              <Badge
-                variant="success"
-                size="sm"
-                className="min-w-5 justify-center tabular-nums"
-                aria-label={tmMatchCountLabel}
-                title={tmMatchCountLabel}
-              >
-                {tmMatchList.length}
-              </Badge>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Badge
+                      variant="success"
+                      size="sm"
+                      numeric="tabular"
+                      aria-label={tmMatchCountLabel}
+                    />
+                  }
+                >
+                  {tmMatchList.length}
+                </TooltipTrigger>
+                <TooltipContent>{tmMatchCountLabel}</TooltipContent>
+              </Tooltip>
             ) : null
           }
         >

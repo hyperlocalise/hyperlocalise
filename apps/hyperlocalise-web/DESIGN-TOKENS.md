@@ -144,7 +144,8 @@ Choosing between tokens:
 
 `Badge` and `Alert` share the typed `SemanticIntent` vocabulary in
 `src/components/ui/semantic-intent.ts`: `primary`, `info`, `destructive`, `success`,
-`warning`, and `neutral`. Both support `appearance="solid" | "muted"`.
+`warning`, and `neutral`. Both support `appearance="solid" | "muted"`. Badge also has
+`appearance="outline"`: colored border and text without a fill.
 
 ```tsx
 <Badge intent="success">Approved</Badge>
@@ -163,7 +164,8 @@ Choosing between tokens:
   legacy variant is also supplied.
 - Solid uses `bg-X-solid text-X-foreground` with a matching solid border. Muted uses
   `bg-X-muted text-X border-X-border`. Alert titles, descriptions, icons, and links
-  inherit the intent's text color. Layout overrides still go in `className`.
+  inherit the intent's text color. Alert's layout overrides still go in `className`. Badge
+  takes no `className` or `style`: use its props, and put margins on the parent.
 - With neither new prop, existing `variant` calls and defaults retain their appearance.
   This includes Badge's solid `success` and muted `warning`/`destructive`, and Alert's
   card surface for both `default` and `destructive`. Nonsemantic Badge variants such as

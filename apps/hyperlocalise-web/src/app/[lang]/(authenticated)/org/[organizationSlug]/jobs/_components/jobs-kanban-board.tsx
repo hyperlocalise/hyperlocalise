@@ -243,29 +243,35 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
   const hiddenCount = localeIds.length - visible.length;
 
   return (
-    <Box
-      tagName="span"
-      display="flex"
-      minWidth="0"
-      alignY="center"
-      spacing="0.5u"
-      overflow="hidden"
-      title={formatLocaleList(localeIds)}
-    >
-      {visible.map((localeId) => (
-        <span
-          key={localeId}
-          className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 font-mono text-2xs leading-none text-muted-foreground"
-        >
-          {localeId}
-        </span>
-      ))}
-      {hiddenCount > 0 ? (
-        <Text tagName="span" flexSize="fixed" size="xxsmall" lineHeight="none" tone="subtle">
-          {intl.formatMessage(jobsKanbanBoardMessages.moreLocales, { count: hiddenCount })}
-        </Text>
-      ) : null}
-    </Box>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Box
+            tagName="span"
+            display="flex"
+            minWidth="0"
+            alignY="center"
+            spacing="0.5u"
+            overflow="hidden"
+          />
+        }
+      >
+        {visible.map((localeId) => (
+          <span
+            key={localeId}
+            className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 font-mono text-2xs leading-none text-muted-foreground"
+          >
+            {localeId}
+          </span>
+        ))}
+        {hiddenCount > 0 ? (
+          <Text tagName="span" flexSize="fixed" size="xxsmall" lineHeight="none" tone="subtle">
+            {intl.formatMessage(jobsKanbanBoardMessages.moreLocales, { count: hiddenCount })}
+          </Text>
+        ) : null}
+      </TooltipTrigger>
+      <TooltipContent>{formatLocaleList(localeIds)}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -318,11 +324,23 @@ export function JobAssignees({ job }: { job: JobRow }) {
   if (users.length === 0) {
     if (job.assigneeType !== "agent") return null;
     return (
-      <Avatar size="xs" title={intl.formatMessage(jobsPageViewMessages.assigneeAgent)}>
-        <AvatarFallback tone="category2">
-          <RobotIcon className="size-3" weight="bold" />
-        </AvatarFallback>
-      </Avatar>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Avatar
+              data-slot="avatar"
+              size="xs"
+              role="img"
+              aria-label={intl.formatMessage(jobsPageViewMessages.assigneeAgent)}
+            />
+          }
+        >
+          <AvatarFallback tone="category2">
+            <RobotIcon className="size-3" weight="bold" />
+          </AvatarFallback>
+        </TooltipTrigger>
+        <TooltipContent>{intl.formatMessage(jobsPageViewMessages.assigneeAgent)}</TooltipContent>
+      </Tooltip>
     );
   }
 
@@ -330,18 +348,21 @@ export function JobAssignees({ job }: { job: JobRow }) {
   const hiddenCount = users.length - visible.length;
 
   return (
-    <AvatarGroup title={users.join(", ")}>
-      {visible.map((user) => (
-        <Avatar key={user} size="xs">
-          <AvatarFallback>{getInitials(user)}</AvatarFallback>
-        </Avatar>
-      ))}
-      {hiddenCount > 0 ? (
-        <AvatarGroupCount>
-          {intl.formatMessage(jobsKanbanBoardMessages.moreAssignees, { count: hiddenCount })}
-        </AvatarGroupCount>
-      ) : null}
-    </AvatarGroup>
+    <Tooltip>
+      <TooltipTrigger render={<AvatarGroup role="img" aria-label={users.join(", ")} />}>
+        {visible.map((user) => (
+          <Avatar key={user} size="xs">
+            <AvatarFallback>{getInitials(user)}</AvatarFallback>
+          </Avatar>
+        ))}
+        {hiddenCount > 0 ? (
+          <AvatarGroupCount>
+            {intl.formatMessage(jobsKanbanBoardMessages.moreAssignees, { count: hiddenCount })}
+          </AvatarGroupCount>
+        ) : null}
+      </TooltipTrigger>
+      <TooltipContent>{users.join(", ")}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -396,13 +417,16 @@ function JobBoardCard({
         : null}
 
       <Row spacing="0.75u" alignY="center" width="auto">
-        <Box tagName="span" title={providerName} flexSize="fixed">
-          <TmsProviderBrandMark
-            providerKind={job.externalProviderKind}
-            compact
-            className="size-5 rounded-md p-0.5"
-          />
-        </Box>
+        <Tooltip>
+          <TooltipTrigger render={<Box tagName="span" flexSize="fixed" />}>
+            <TmsProviderBrandMark
+              providerKind={job.externalProviderKind}
+              compact
+              className="size-5 rounded-md p-0.5"
+            />
+          </TooltipTrigger>
+          <TooltipContent>{providerName}</TooltipContent>
+        </Tooltip>
         <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="xsmall" tone="subtle">
           <FormattedMessage
             {...jobsKanbanBoardMessages.kindWithTaskId}
@@ -566,7 +590,7 @@ function BoardColumn({
         paddingBottom="1u"
       >
         <Icon className={cn("size-4 shrink-0", style.iconClassName)} weight={style.iconWeight} />
-        <Title tagName="h3" lineClamp={1} size="xxsmall" weight="medium" tone="content">
+        <Title tagName="h2" lineClamp={1} size="xxsmall" weight="medium" tone="content">
           {label}
         </Title>
         <span
@@ -701,6 +725,7 @@ function JobsKanbanBoardSkeleton() {
 
   return (
     <div
+      role="status"
       className={cn("overflow-x-auto pb-2", BOARD_HEIGHT_CLASS_NAME)}
       aria-busy="true"
       aria-label={intl.formatMessage(jobsKanbanBoardMessages.loadingBoardAriaLabel)}

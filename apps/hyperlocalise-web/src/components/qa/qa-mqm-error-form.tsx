@@ -16,6 +16,7 @@ import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useIntl, type IntlShape } from "react-intl";
 import { XIcon } from "@phosphor-icons/react";
 
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -30,6 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   MQM_SEVERITY_WEIGHTS,
   mqmDimensions,
@@ -361,9 +363,15 @@ export function QaMqmErrorForm({
                 </Button>
               </span>
             ) : (
-              <span className="rounded-md bg-muted px-1.5 py-0.5">
+              <Box
+                tagName="span"
+                borderRadius="standard"
+                background="muted"
+                paddingX="0.75u"
+                paddingY="0.25u"
+              >
                 {intl.formatMessage(m.wholeSegment)}
-              </span>
+              </Box>
             )}
             {span ? null : (
               <Text tagName="span" id={`${id}-hint`} tone="subtle" size="inherit">
@@ -442,15 +450,24 @@ export function QaMqmErrorForm({
           const label = mqmSeverityLabel(value, intl);
           const valuePoints = MQM_SEVERITY_WEIGHTS[value];
           return (
-            <SegmentedControlItem
-              key={value}
-              value={value}
-              aria-label={`${label}, ${intl.formatMessage(m.severityPoints, { points: valuePoints })}`}
-              title={intl.formatMessage(severityMessages[`${value}Help`])}
-            >
-              <span className={cn(value === severity && mqmSeverityTextClass(value))}>{label}</span>
-              <span className="tabular-nums opacity-70">{valuePoints}</span>
-            </SegmentedControlItem>
+            <Tooltip key={value}>
+              <TooltipTrigger
+                render={
+                  <SegmentedControlItem
+                    value={value}
+                    aria-label={`${label}, ${intl.formatMessage(m.severityPoints, { points: valuePoints })}`}
+                  />
+                }
+              >
+                <span className={cn(value === severity && mqmSeverityTextClass(value))}>
+                  {label}
+                </span>
+                <span className="tabular-nums opacity-70">{valuePoints}</span>
+              </TooltipTrigger>
+              <TooltipContent>
+                {intl.formatMessage(severityMessages[`${value}Help`])}
+              </TooltipContent>
+            </Tooltip>
           );
         })}
       </SegmentedControl>
@@ -473,7 +490,7 @@ export function QaMqmErrorForm({
             {intl.formatMessage(m.resetClassification)}
           </Button>
         ) : null}
-        <div className="ms-auto flex items-center gap-2">
+        <Row spacing="1u" pushToEnd alignY="center" width="auto">
           <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
             {intl.formatMessage(m.cancel)}
           </Button>
@@ -482,7 +499,7 @@ export function QaMqmErrorForm({
               points,
             })}
           </Button>
-        </div>
+        </Row>
       </Row>
     </form>
   );

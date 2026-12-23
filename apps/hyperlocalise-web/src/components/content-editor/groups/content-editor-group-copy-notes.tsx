@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { MarkdownContent } from "@/packages/editing-markdown/markdown-content";
 import { Badge } from "@/components/ui/badge";
+import { Box } from "@/components/ui/layout/box";
 import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -139,9 +140,11 @@ export function ContentEditorGroupCopyNotes({
                     {copy.sourcePath}
                   </Text>
                   {limit !== undefined ? (
-                    <Badge variant="outline" size="sm" className="ms-auto h-4 px-1 font-normal">
-                      <FormattedMessage {...m.copyLimit} values={{ count: limit }} />
-                    </Badge>
+                    <Box tagName="span" pushToEnd display="flex" flexSize="fixed">
+                      <Badge variant="outline" size="sm" weight="regular">
+                        <FormattedMessage {...m.copyLimit} values={{ count: limit }} />
+                      </Badge>
+                    </Box>
                   ) : null}
                 </Row>
               );

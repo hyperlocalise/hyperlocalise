@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { ContentEditorFormatCheckStatusIcon } from "@/components/content-editor/editor/content-editor-format-check-status-icon";
 import { formatCheckStatusClass } from "@/components/content-editor/segment/content-editor-tone";
@@ -69,29 +70,35 @@ export function ContentEditorSideBySideQaStatus({
     : intl.formatMessage(contentEditorSideBySidePanelMessages.qaStatusClear);
 
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size={status ? "xs" : "icon-xs"}
-      className={status ? "min-w-6 px-1.5" : undefined}
-      aria-label={label}
-      title={label}
-      data-status={status ?? "pass"}
-      onClick={onActivate}
-    >
-      <Box display="inline-flex" alignItems="center" gap="0.5u">
-        <ContentEditorFormatCheckStatusIcon status={status ?? "pass"} className="size-3" />
-        {status ? (
-          <Text
-            size="xsmall"
-            weight="medium"
-            tagName="span"
-            className={formatCheckStatusClass(status)}
-          >
-            {issues.length}
-          </Text>
-        ) : null}
-      </Box>
-    </Button>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size={status ? "xs" : "icon-xs"}
+            className={status ? "min-w-6 px-1.5" : undefined}
+            aria-label={label}
+            data-status={status ?? "pass"}
+            onClick={onActivate}
+          />
+        }
+      >
+        <Box display="inline-flex" alignItems="center" gap="0.5u">
+          <ContentEditorFormatCheckStatusIcon status={status ?? "pass"} className="size-3" />
+          {status ? (
+            <Text
+              size="xsmall"
+              weight="medium"
+              tagName="span"
+              className={formatCheckStatusClass(status)}
+            >
+              {issues.length}
+            </Text>
+          ) : null}
+        </Box>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }

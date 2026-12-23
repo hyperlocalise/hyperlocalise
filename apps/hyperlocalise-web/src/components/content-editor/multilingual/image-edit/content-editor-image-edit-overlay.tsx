@@ -24,6 +24,7 @@ import { IMAGE_EDIT_MARK_COLOR } from "@/lib/projects/files/image-edit";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
   drawImageEditStrokes,
@@ -114,18 +115,24 @@ const PinEditor = observer(function PinEditor({
           aria-label={intl.formatMessage(messages.note, { number: index + 1 })}
           className="h-7 min-w-0 flex-1 rounded-md bg-muted px-2 text-xs text-foreground outline-none placeholder:text-muted-foreground"
         />
-        <Button
-          type="button"
-          variant="quiet"
-          size="icon-compact"
-          disabled={store.referencesLeft === 0}
-          aria-label={intl.formatMessage(messages.addReference)}
-          title={intl.formatMessage(messages.addReference)}
-          onClick={() => picker.current?.click()}
-          className="rounded-md"
-        >
-          <ImageSquareIcon aria-hidden />
-        </Button>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="quiet"
+                size="icon-compact"
+                disabled={store.referencesLeft === 0}
+                aria-label={intl.formatMessage(messages.addReference)}
+                onClick={() => picker.current?.click()}
+                className="rounded-md"
+              />
+            }
+          >
+            <ImageSquareIcon aria-hidden />
+          </TooltipTrigger>
+          <TooltipContent>{intl.formatMessage(messages.addReference)}</TooltipContent>
+        </Tooltip>
         <input
           ref={picker}
           type="file"

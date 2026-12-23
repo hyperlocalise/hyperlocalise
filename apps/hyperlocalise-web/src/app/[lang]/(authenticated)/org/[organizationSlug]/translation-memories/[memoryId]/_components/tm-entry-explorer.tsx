@@ -47,7 +47,7 @@ import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Text, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP, Title } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { translationMemoryQueryKey } from "@/lib/memory/translation-memory-query";
@@ -538,9 +538,9 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         width="auto"
       >
         <Box display="grid" spacing="0.25u">
-          <h2 id="tm-entries-heading" className="text-lg font-semibold tracking-tight">
+          <Title id="tm-entries-heading" tagName="h2" typographyRole="section-title">
             <FormattedMessage {...messages.sectionTitle} />
-          </h2>
+          </Title>
           <TypographyP size="small" tone="subtle">
             {entriesQuery.isSuccess ? (
               hasFilters && entryCount != null ? (
@@ -637,7 +637,14 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               isStopping={bulkStopping}
             />
           ) : null}
-          <div className="ms-auto flex flex-wrap items-center gap-2">
+          <Row
+            spacing="1u"
+            pushToEnd
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+          >
             {canReview ? (
               <>
                 <Button
@@ -676,7 +683,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                 />
               </Button>
             ) : null}
-          </div>
+          </Row>
         </div>
       ) : null}
 
@@ -691,6 +698,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
 
       {entriesQuery.isLoading ? (
         <Box
+          role="group"
           overflow="hidden"
           borderRadius="medium"
           border="standard"
@@ -769,7 +777,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                 aria-label={intl.formatMessage(messages.selectAllAria)}
               />
             ) : null}
-            <span>
+            <Text tagName="span" size="inherit">
               {localePair ? (
                 <FormattedMessage
                   {...messages.sourceColumnWithLocale}
@@ -778,8 +786,8 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               ) : (
                 <FormattedMessage {...messages.sourceColumn} />
               )}
-            </span>
-            <span>
+            </Text>
+            <Text tagName="span" size="inherit">
               {localePair ? (
                 <FormattedMessage
                   {...messages.targetColumnWithLocale}
@@ -788,16 +796,24 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               ) : (
                 <FormattedMessage {...messages.targetColumn} />
               )}
-            </span>
-            <span>
+            </Text>
+            <Text tagName="span" size="inherit">
               <FormattedMessage {...messages.reviewColumn} />
-            </span>
+            </Text>
             <VisuallyHidden>
               <FormattedMessage {...messages.actionsColumn} />
             </VisuallyHidden>
           </div>
           {canSelectEntries ? (
-            <div className="flex items-center gap-2 border-b border-border px-4 py-2 md:hidden">
+            <Box
+              display="flex"
+              alignY="center"
+              spacing="1u"
+              border="bottom"
+              paddingX="2u"
+              paddingY="1u"
+              hideAbove="medium"
+            >
               <Checkbox
                 checked={allVisibleSelected ? true : someVisibleSelected ? "indeterminate" : false}
                 disabled={bulkBusy}
@@ -809,7 +825,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               <TypographyP size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.selectAllAria} />
               </TypographyP>
-            </div>
+            </Box>
           ) : null}
           {entries.map((entry) => {
             const isSelected = entry.id === state.entry;
