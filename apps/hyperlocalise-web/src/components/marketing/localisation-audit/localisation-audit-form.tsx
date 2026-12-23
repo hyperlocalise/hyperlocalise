@@ -91,7 +91,7 @@ export function LocalisationAuditForm({
 
   return (
     <form onSubmit={onSubmit} className="w-full max-w-xl">
-      <Label htmlFor={`${idPrefix}-url`} className="sr-only">
+      <Label htmlFor={`${idPrefix}-url`} visuallyHidden>
         {copy.urlLabel}
       </Label>
       <div className="flex flex-col gap-2 rounded-2xl border border-border bg-background p-2 shadow-resting transition-shadow focus-within:shadow-raised focus-within:ring-2 focus-within:ring-ring/30 sm:flex-row">

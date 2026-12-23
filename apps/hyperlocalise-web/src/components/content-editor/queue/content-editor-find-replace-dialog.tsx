@@ -348,7 +348,7 @@ export function ContentEditorFindReplaceDialog({
                 ["regex", messages.regex],
               ] as const
             ).map(([option, label]) => (
-              <Label key={option} className="flex items-center gap-2 font-normal">
+              <Label key={option} weight="regular">
                 <Checkbox
                   checked={input[option]}
                   onCheckedChange={(checked) => update({ [option]: checked === true })}

@@ -72,6 +72,7 @@ import {
   FieldSet,
   FieldTitle,
 } from "./field";
+import { Label } from "./label";
 import { ScrollArea, ScrollBar } from "./scroll-area";
 import {
   Sheet,
@@ -308,6 +309,23 @@ describe("components without className", () => {
     ]) {
       expect(screen.getByTestId(part)).not.toHaveClass("p-9");
     }
+  });
+
+  it("ignores styling passed to a label", () => {
+    render(
+      <>
+        {/* @ts-expect-error className is not a prop */}
+        <Label data-testid="class" className="p-9">
+          Name
+        </Label>
+        {/* @ts-expect-error style is not a prop */}
+        <Label data-testid="style" style={{ color: "red" }}>
+          Name
+        </Label>
+      </>,
+    );
+    expect(screen.getByTestId("class")).not.toHaveClass("p-9");
+    expect(screen.getByTestId("style")).not.toHaveAttribute("style");
   });
 
   it("ignores styling passed to a spinner", () => {

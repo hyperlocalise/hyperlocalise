@@ -124,7 +124,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
           }
         />
         <Rows spacing="0.25u">
-          <Label htmlFor="srx-cascade" className="font-normal">
+          <Label htmlFor="srx-cascade" weight="regular">
             <FormattedMessage {...messages.cascadeLabel} />
           </Label>
           <Text size="xsmall" tone="subtle">
@@ -216,7 +216,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                   className="grid gap-2 rounded-md bg-muted-faint p-2 sm:grid-cols-[minmax(0,8rem)_1fr_1fr_auto]"
                 >
                   <div>
-                    <Label htmlFor={`srx-rule-break-${rule.id}`} className="text-xs">
+                    <Label htmlFor={`srx-rule-break-${rule.id}`} size="xsmall">
                       <FormattedMessage {...messages.breakLabel} />
                     </Label>
                     <Select
@@ -250,7 +250,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                     </Select>
                   </div>
                   <div>
-                    <Label htmlFor={`srx-rule-before-${rule.id}`} className="text-xs">
+                    <Label htmlFor={`srx-rule-before-${rule.id}`} size="xsmall">
                       <FormattedMessage {...messages.beforeBreakLabel} />
                     </Label>
                     <Input
@@ -275,7 +275,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                     />
                   </div>
                   <div>
-                    <Label htmlFor={`srx-rule-after-${rule.id}`} className="text-xs">
+                    <Label htmlFor={`srx-rule-after-${rule.id}`} size="xsmall">
                       <FormattedMessage {...messages.afterBreakLabel} />
                     </Label>
                     <Input
@@ -361,7 +361,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
             className="grid gap-2 rounded-md border p-2 sm:grid-cols-[1fr_1fr_auto]"
           >
             <div>
-              <Label htmlFor={`srx-map-pattern-${map.id}`} className="text-xs">
+              <Label htmlFor={`srx-map-pattern-${map.id}`} size="xsmall">
                 <FormattedMessage {...messages.patternLabel} />
               </Label>
               <Input
@@ -379,7 +379,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
               />
             </div>
             <div>
-              <Label htmlFor={`srx-map-target-${map.id}`} className="text-xs">
+              <Label htmlFor={`srx-map-target-${map.id}`} size="xsmall">
                 <FormattedMessage {...messages.targetRuleLabel} />
               </Label>
               <Select

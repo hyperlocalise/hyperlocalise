@@ -16,6 +16,7 @@ import { expect } from "storybook/test";
 
 import { Checkbox } from "./checkbox";
 import { Label } from "./label";
+import { Box } from "./layout/box";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "./field";
 
 const meta = {
@@ -90,19 +91,21 @@ export const SelectAll: Story = {
           All locales
         </Label>
         {LOCALES.map((locale) => (
-          <Label key={locale} className="ps-6">
-            <Checkbox
-              checked={selected.includes(locale)}
-              onCheckedChange={(checked) =>
-                setSelected((current) =>
-                  checked === true
-                    ? [...current, locale]
-                    : current.filter((candidate) => candidate !== locale),
-                )
-              }
-            />
-            {locale}
-          </Label>
+          <Box key={locale} paddingStart="3u">
+            <Label>
+              <Checkbox
+                checked={selected.includes(locale)}
+                onCheckedChange={(checked) =>
+                  setSelected((current) =>
+                    checked === true
+                      ? [...current, locale]
+                      : current.filter((candidate) => candidate !== locale),
+                  )
+                }
+              />
+              {locale}
+            </Label>
+          </Box>
         ))}
       </fieldset>
     );

@@ -215,7 +215,7 @@ function FilterRow({
 }) {
   return (
     <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-center sm:gap-3">
-      <Label htmlFor={htmlFor} className="min-w-0 text-xs font-medium text-muted-foreground">
+      <Label htmlFor={htmlFor} size="xsmall" tone="subtle">
         {label}
       </Label>
       <Box minWidth="0">{children}</Box>
@@ -488,7 +488,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
                       }))
                     }
                   />
-                  <Label htmlFor="cat-without-labels" className="text-xs font-medium">
+                  <Label htmlFor="cat-without-labels" size="xsmall">
                     <FormattedMessage {...messages.withoutLabels} />
                   </Label>
                 </Row>

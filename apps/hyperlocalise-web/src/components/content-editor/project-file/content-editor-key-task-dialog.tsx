@@ -357,7 +357,7 @@ export function ContentEditorKeyTaskDialog({
               </legend>
               <Row spacing="2u" spacingY="1u" wrap="wrap" constrainChildren={false} width="auto">
                 {targetLocales.map((locale) => (
-                  <Label key={locale} className="flex items-center gap-2 font-normal">
+                  <Label key={locale} weight="regular">
                     <Checkbox
                       checked={locales.includes(locale)}
                       onCheckedChange={(checked) =>
@@ -376,7 +376,7 @@ export function ContentEditorKeyTaskDialog({
               </Row>
             </fieldset>
             {isAi ? (
-              <Label className="flex items-center gap-2 font-normal">
+              <Label weight="regular">
                 <Checkbox
                   checked={overwriteUnapproved}
                   onCheckedChange={(checked) => setOverwriteUnapproved(checked === true)}

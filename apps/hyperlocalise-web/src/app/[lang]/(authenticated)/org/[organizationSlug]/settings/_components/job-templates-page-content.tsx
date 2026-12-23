@@ -194,7 +194,7 @@ export function JobTemplatesPageContent({
                 checked={showArchived}
                 onCheckedChange={(checked) => setShowArchived(checked)}
               />
-              <Label htmlFor={showArchivedId} className="text-sm font-normal">
+              <Label htmlFor={showArchivedId} weight="regular">
                 <FormattedMessage {...messages.showArchived} />
               </Label>
             </Row>
