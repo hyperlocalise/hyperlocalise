@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ORGANIZATION_CAPABILITIES } from "@/api/auth/policy";
 import { type CSSProperties, type ReactNode } from "react";
 import type { IntlShape } from "react-intl";
 
@@ -170,6 +171,7 @@ export function AppShellStoryFrame({
       tmsUserConnectCta={tmsUserConnectCta}
       user={appShellStoryUser}
       workspaceFeatureFlags={ALL_WORKSPACE_FEATURE_FLAGS}
+      capabilities={ORGANIZATION_CAPABILITIES}
     >
       {children ?? <AppShellStoryPlaceholder />}
     </AppShellClient>

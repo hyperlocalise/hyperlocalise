@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { observer } from "mobx-react-lite";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -288,6 +289,7 @@ export const JobsPageContent = observer(function JobsPageContent({
       : nativeJobsQuery.isLoading;
 
   const canCreateJob = Boolean(projectId);
+  useOpenCreateFromUrl(() => pageStore.setCreateJobOpen(true), { ready: canCreateJob });
   const router = useRouter();
   const sourceLocale = projectQuery.data?.sourceLocale?.trim() || "en";
   const targetLocales = projectQuery.data?.targetLocales ?? [];

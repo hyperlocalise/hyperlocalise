@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { useEffect, useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
@@ -158,6 +159,7 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
   const useLiveProviderGlossaries = Boolean(activeTmsProvider);
   const useLiveCrowdinGlossaries = activeTmsProvider?.providerKind === "crowdin";
   const allowCreateGlossaries = canManageGlossaries;
+  useOpenCreateFromUrl(() => pageStore.setCreateDialogOpen(true), { ready: allowCreateGlossaries });
   const filters = pageStore.filters;
   const searchQuery = pageStore.searchQuery;
   const hasActiveFilters = pageStore.hasActiveFilters;
