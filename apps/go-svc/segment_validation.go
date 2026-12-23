@@ -35,7 +35,7 @@ func (h *handler) composeSegmentValidation(
 	}
 
 	startedAt := time.Now()
-	issues, err := h.checkSpelling(ctx, targetLocale, req.TargetText, spellcheck.NewAcceptedWordsWithCase(req.AcceptedWords, req.CaseSensitiveWords))
+	issues, err := h.checkSpelling(ctx, targetLocale, req.TargetText, req.SourceText, spellcheck.NewAcceptedWordsWithCase(req.AcceptedWords, req.CaseSensitiveWords))
 	duration := time.Since(startedAt)
 
 	switch {
