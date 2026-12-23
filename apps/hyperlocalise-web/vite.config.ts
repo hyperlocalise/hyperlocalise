@@ -157,13 +157,14 @@ export default defineConfig({
     ],
     options: { typeAware: true, typeCheck: true, reportUnusedDisableDirectives: "error" },
     // Setting `plugins` replaces the defaults, so unicorn, typescript and oxc are listed again.
-    plugins: ["unicorn", "typescript", "oxc", "jsx-a11y", "react"],
+    plugins: ["unicorn", "typescript", "oxc", "jsx-a11y", "react", "import"],
     jsPlugins: ["eslint-plugin-formatjs", "./oxlint-plugin/index.ts"],
     rules: {
       ...formatjsStrictRules,
       ...accessibilityRules,
       ...accessibilityRulesOff,
       ...reactRulesOff,
+      "import/no-cycle": "error",
       "react/exhaustive-deps": "error",
       "react/rules-of-hooks": "error",
       "typescript/ban-ts-comment": "error",
@@ -186,6 +187,11 @@ export default defineConfig({
       {
         files: ["**/*.stories.ts", "**/*.stories.tsx", "**/*.test.ts", "**/*.test.tsx"],
         rules: formatjsRulesOff,
+      },
+      {
+        // Tables point at each other's columns, inside functions that run later.
+        files: ["src/lib/database/schema/**"],
+        rules: { "import/no-cycle": "off" },
       },
       {
         // Stories use hooks in `render`, and tests and scripts have helpers named like hooks.

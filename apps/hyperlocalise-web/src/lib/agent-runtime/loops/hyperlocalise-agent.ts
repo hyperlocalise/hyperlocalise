@@ -44,15 +44,6 @@ import {
 export type { HyperlocaliseAgentSurface };
 export { hyperlocaliseAgentMaxOutputTokens, hyperlocaliseAgentStepLimit };
 
-/** Force a text-only final step so tool failures are explained to the user. */
-export function prepareConversationSkillStep({ stepNumber }: { stepNumber: number }) {
-  if (stepNumber >= hyperlocaliseAgentStepLimit - 1) {
-    return { toolChoice: "none" as const };
-  }
-
-  return undefined;
-}
-
 type InteractionHistoryRow = {
   senderType: "user" | "agent";
   text: string;

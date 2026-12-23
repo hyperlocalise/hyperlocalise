@@ -40,7 +40,7 @@ import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import { RelativeTime } from "@/components/ui/relative-time";
 
-import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/jobs-page-view";
+import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 import type { ProjectListRow } from "../../_components/project-list";
 
 import { jobTitle } from "./project-overview-focus";

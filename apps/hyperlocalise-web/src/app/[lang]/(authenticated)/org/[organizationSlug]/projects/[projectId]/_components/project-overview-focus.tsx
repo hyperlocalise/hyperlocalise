@@ -52,11 +52,7 @@ import { cn } from "@/lib/primitives/cn";
 import { RelativeTime } from "@/components/ui/relative-time";
 
 import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
-import {
-  getJobName,
-  getJobTargetLocaleIds,
-  type ApiJob,
-} from "../../../jobs/_components/jobs-page-view";
+import { getJobName, getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 import type { ProjectListRow } from "../../_components/project-list";
 
 import type {

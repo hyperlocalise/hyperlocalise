@@ -15,7 +15,7 @@ import type { GoSvcJobApi } from "@/lib/go-svc/go-svc-job-api";
 import { isNativeWorkspaceJob } from "@/lib/projects/workspace-resource-capabilities";
 import { readTmsProviderListResponse } from "@/lib/providers/jobs/tms-provider-list-fetch";
 
-import type { ApiJob, JobRow, JobsScope, JobsStatusFilter } from "./jobs-page-view";
+import type { ApiJob, JobRow, JobsScope, JobsStatusFilter } from "./job-row";
 
 /** Shared by the job pages and the workspace overview, so both read one cached list. */
 export function nativeJobsQueryKey(

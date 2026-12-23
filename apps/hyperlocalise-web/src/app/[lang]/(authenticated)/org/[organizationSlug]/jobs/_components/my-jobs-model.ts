@@ -12,7 +12,7 @@
  */
 import { getJobInputPayloadString } from "@/lib/projects/jobs/native-job-source-file-display";
 
-import type { JobRow } from "./jobs-page-view";
+import type { JobRow } from "./job-row";
 import type { MyJobsTab } from "./jobs-list-url-state";
 import { compareDueSoonestFirst, compareRecentFirst, jobDueDate } from "./jobs-view-helpers";
 

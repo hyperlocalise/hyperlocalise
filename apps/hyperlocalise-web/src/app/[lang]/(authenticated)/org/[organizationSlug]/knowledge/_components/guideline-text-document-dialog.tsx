@@ -40,7 +40,7 @@ import {
   guidelineDocumentsQueryKey,
   PROCESSING_POLL_MS,
   useGuidelineDocumentUpload,
-} from "./guideline-documents-section";
+} from "./guideline-documents";
 import { guidelineTextDocumentDialogMessages as messages } from "./guideline-text-document-dialog.messages";
 import {
   GUIDELINE_TEMPLATE_CONTENT,

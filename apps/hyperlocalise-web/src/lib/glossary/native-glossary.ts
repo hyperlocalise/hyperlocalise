@@ -38,7 +38,7 @@ import {
   diffGlossaryFields,
   historyActorFromUser,
 } from "./glossary-history";
-import type { GlossaryProviderContext } from "./glossary-provider";
+import type { GlossaryProviderContext } from "./glossary-provider-context";
 import {
   Glossary,
   normalizeGlossaryGender,

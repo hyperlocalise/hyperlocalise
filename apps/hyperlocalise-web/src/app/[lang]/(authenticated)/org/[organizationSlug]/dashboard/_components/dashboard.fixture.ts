@@ -20,7 +20,7 @@ import {
 } from "@/lib/workspace/overview-snapshot-model";
 
 import { automationsFixture } from "../../automations/_components/automations.fixture";
-import type { ApiJob } from "../../jobs/_components/jobs-page-view";
+import type { ApiJob } from "../../jobs/_components/job-row";
 import {
   projectOverviewCaughtUpFixture,
   projectOverviewFixture,

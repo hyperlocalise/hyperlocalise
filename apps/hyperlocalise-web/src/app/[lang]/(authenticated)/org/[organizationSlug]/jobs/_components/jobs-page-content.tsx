@@ -42,14 +42,13 @@ import { useProjectPageQuery } from "../../projects/[projectId]/_components/proj
 
 import { CreateJobDialog } from "./create-job-dialog";
 import {
-  JobsPageErrorMessage,
-  JobsPageView,
   type JobRow,
   type JobsErrorRenderer,
   type JobsLinkRenderer,
   type JobsScope,
   type JobsStatusFilter,
-} from "./jobs-page-view";
+} from "./job-row";
+import { JobsPageErrorMessage, JobsPageView } from "./jobs-page-view";
 import { jobsPageContentMessages } from "./jobs-page-content.messages";
 import { useJobsListUrlState } from "./use-jobs-list-url-state";
 import {

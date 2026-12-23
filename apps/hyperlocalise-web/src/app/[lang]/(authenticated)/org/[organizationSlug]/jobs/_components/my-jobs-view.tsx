@@ -47,7 +47,7 @@ import {
   type JobRow,
   type JobsErrorRenderer,
   type JobsLinkRenderer,
-} from "./jobs-page-view";
+} from "./job-row";
 import { getJobDisplayStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
 import { buildJobDetailHref, getDueUrgency, isKanbanStatus, jobDueDate } from "./jobs-view-helpers";
 import {

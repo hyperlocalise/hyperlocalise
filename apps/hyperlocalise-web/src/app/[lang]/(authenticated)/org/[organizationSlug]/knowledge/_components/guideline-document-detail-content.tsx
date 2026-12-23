@@ -52,7 +52,7 @@ import {
   guidelineDocumentsQueryKey,
   guidelineDocumentDisplayStatus,
   guidelineDocumentsRefetchInterval,
-} from "./guideline-documents-section";
+} from "./guideline-documents";
 import { GuidelineTextDocumentDialog } from "./guideline-text-document-dialog";
 
 function StatusBadge({ status }: { status: GuidelineDocument["status"] }) {
