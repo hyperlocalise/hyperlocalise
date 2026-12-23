@@ -57,7 +57,8 @@ export type Mutation = Message<"harmonia.v1.Mutation"> & {
   counter: bigint;
 
   /**
-   * Version of the row the user edited, or 0 for a new row.
+   * Version of the row the user edited, or 0 for a new row. SaveTranslation, except for a group,
+   * and SetTranslationStatus are rejected with REJECT_REASON_CONFLICT when it is out of date.
    *
    * @generated from field: int64 base_version = 3;
    */
@@ -261,6 +262,9 @@ export const SaveQaFailureSchema: GenMessage<SaveQaFailure> = /*@__PURE__*/
   messageDesc(file_harmonia_v1_mutation, 5);
 
 /**
+ * SetTranslationStatus carries no text, so any change to the translation since base_version
+ * refuses it: nobody approves text they did not see.
+ *
  * @generated from message harmonia.v1.SetTranslationStatus
  */
 export type SetTranslationStatus = Message<"harmonia.v1.SetTranslationStatus"> & {

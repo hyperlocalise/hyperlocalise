@@ -637,6 +637,7 @@ All paths below are relative to `/v1/orgs/{organizationSlug}/projects/{projectId
 |--------|------|-----------|
 | GET | `/files/detail/cat/queue` | Paginated native CAT queue |
 | GET | `/files/detail/cat/queue/next-untranslated` | ID and position of the first untranslated string from `offset` on, with the queue's parameters; `null` when there is none |
+| GET | `/files/detail/cat/offline-size` | Iris: about how much space a file takes offline in one `targetLocale`, with its ID and string count. `sourcePath=*` lists every file on the branch |
 | GET | `/files/detail/cat` | Same payload as queue (`contentEditorFile`) |
 | GET | `/files/detail/cat/activity-logs` | File-segment activity for a source path |
 | GET | `/files/detail/cat/segments/{id}/target` | Segment translation |

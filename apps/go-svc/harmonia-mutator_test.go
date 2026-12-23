@@ -32,6 +32,10 @@ func syncSave(key, text string, counter uint64, base int64) *pb.Mutation {
 	return &pb.Mutation{MutationId: uuid.NewString(), Counter: counter, BaseVersion: base, Intent: &pb.Mutation_SaveTranslation{SaveTranslation: &pb.SaveTranslation{KeyId: key, Locale: "fr", Text: text}}}
 }
 
+func syncStatus(key string, status pb.TranslationStatus, counter uint64, base int64) *pb.Mutation {
+	return &pb.Mutation{MutationId: uuid.NewString(), Counter: counter, BaseVersion: base, Intent: &pb.Mutation_SetTranslationStatus{SetTranslationStatus: &pb.SetTranslationStatus{KeyId: key, Locale: "fr", Status: status}}}
+}
+
 func TestHarmoniaReplay(t *testing.T) {
 	f := newTaskFixture(t, "admin")
 	root := uuid.NewString()
@@ -39,7 +43,7 @@ func TestHarmoniaReplay(t *testing.T) {
 		syncSave(f.keyID, "Bonjour", 1, 0),
 		syncSave(f.keyID, "Salut", 2, 0),
 		syncSave(f.keyID, "Bonjour", 3, 0),
-		{MutationId: uuid.NewString(), Counter: 4, Intent: &pb.Mutation_SetTranslationStatus{SetTranslationStatus: &pb.SetTranslationStatus{KeyId: f.keyID, Locale: "fr", Status: pb.TranslationStatus_TRANSLATION_STATUS_NEEDS_REVIEW}}},
+		syncStatus(f.keyID, pb.TranslationStatus_TRANSLATION_STATUS_NEEDS_REVIEW, 4, 1),
 		{MutationId: uuid.NewString(), Counter: 5, Intent: &pb.Mutation_AddComment{AddComment: &pb.AddComment{KeyId: f.keyID, Locale: "fr", Text: "Question", CommentId: root}}},
 		{MutationId: uuid.NewString(), Counter: 6, Intent: &pb.Mutation_AddComment{AddComment: &pb.AddComment{KeyId: f.keyID, Locale: "fr", Text: "Reply", CommentId: uuid.NewString(), ParentId: root}}},
 		{MutationId: uuid.NewString(), Counter: 7, Intent: &pb.Mutation_ResolveComment{ResolveComment: &pb.ResolveComment{CommentId: root, Resolved: true}}},
@@ -168,6 +172,40 @@ func TestHarmoniaApprovesInOneStep(t *testing.T) {
 	rejected := f.pushMutations(t, "admin", stale).Results[0].GetRejected()
 	require.Equal(t, pb.RejectReason_REJECT_REASON_CONFLICT, rejected.GetReason())
 	require.Equal(t, "Bonjour", rejected.GetCurrent().GetTranslation().GetText())
+}
+
+// An approval made offline can arrive after someone else changed the text. It must not approve
+// what the reviewer never saw.
+func TestHarmoniaRefusesStaleStatus(t *testing.T) {
+	f := newTaskFixture(t, "admin")
+	_, err := f.scope.Pool.Exec(t.Context(), `update users set first_name='Ada', last_name='Lovelace' where id=$1`, f.scope.UserID)
+	require.NoError(t, err)
+	approved := pb.TranslationStatus_TRANSLATION_STATUS_APPROVED
+	stale := syncStatus(f.keyID, approved, 3, 1)
+	batch := f.pushMutations(t, "admin",
+		syncSave(f.keyID, "Bonjour", 1, 0),
+		syncSave(f.keyID, "Salut", 2, 1),
+		stale,
+		syncStatus(f.keyID, approved, 4, 0),
+		syncStatus(f.otherKey, approved, 5, 0),
+	)
+	for _, result := range batch.Results[2:4] {
+		rejected := result.GetRejected()
+		require.Equal(t, pb.RejectReason_REJECT_REASON_CONFLICT, rejected.GetReason(), result.String())
+		require.Equal(t, "Salut", rejected.GetCurrent().GetTranslation().GetText())
+		require.Equal(t, int64(2), rejected.GetCurrent().GetTranslation().GetVersion())
+		require.Equal(t, "Ada Lovelace", rejected.GetChangedByName())
+	}
+	require.Equal(t, pb.RejectReason_REJECT_REASON_NOT_FOUND, batch.Results[4].GetRejected().GetReason(), "nothing to approve")
+	require.True(t, proto.Equal(batch.Results[2], f.pushMutations(t, "admin", stale).Results[0]))
+
+	status := func() (status string) {
+		require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select status::text from project_translations where translation_key_id=$1`, f.keyID).Scan(&status))
+		return status
+	}
+	require.Equal(t, "draft", status())
+	require.Equal(t, int64(3), f.pushMutations(t, "admin", syncStatus(f.keyID, approved, 6, 2)).Results[0].GetApplied().GetVersion())
+	require.Equal(t, "approved", status())
 }
 
 func TestHarmoniaGroupSaveUndoesAsOneOperation(t *testing.T) {

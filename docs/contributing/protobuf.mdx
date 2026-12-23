@@ -99,7 +99,18 @@ When a change cannot be made with new fields, bump `ProtocolVersion` in `connect
 
 The client sends its `ProtocolVersion` and app version in `Hello`. The server checks them against a `VersionPolicy` (`internal/harmonia/version.go`). Below the minimum, it answers `ERROR_CODE_UPDATE_REQUIRED` with the versions it needs. The client keeps its queued edits and replays them after it updates.
 
-Raise a minimum only when old builds would corrupt data. Users of Iris must restart to update, so a raised minimum takes them offline until they do.
+Raise a minimum only when old builds would corrupt data. Users of Iris must restart to update, so a raised minimum takes them offline until they do. Set it with `HARMONIA_MIN_IRIS_VERSION` or `HARMONIA_MIN_WEB_VERSION` on the service. Neither is set by default, so every version may connect.
+
+### How long a version is supported
+
+- The server replays queues from every protocol version whose recorded queue is in `apps/go-svc/testdata/harmonia-queues`. An offline queue has no age limit, so a version is not dropped for being old.
+- Dropping a version takes a raised minimum first. Delete its recorded queue only in a later change, when no client below the minimum still connects (`harmonia_connection_rejected`, `code` `UPDATE_REQUIRED`).
+
+### Recorded queues
+
+Each `.binpb` file is a `PushRequest` as a client of that version sent it. CI decodes every file and applies it against the current server (`harmonia-compatibility_test.go`), so a change that breaks an old queue fails.
+
+Never edit or regenerate a recorded file: its bytes stand for builds that are already installed. Add a new file when a released client starts to send a new intent, field or protocol version. Use the fixed ids from the test, which it replaces with real ones.
 
 ## Cursors
 
