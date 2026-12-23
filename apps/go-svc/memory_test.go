@@ -69,7 +69,7 @@ func mustMemoryEntry(t *testing.T, scope *testenv.Scope, memoryID, sourceLocale,
 	return id
 }
 
-func mustAttachMemory(t *testing.T, scope *testenv.Scope, projectID, memoryID string) {
+func mustAttachMemory(t testing.TB, scope *testenv.Scope, projectID, memoryID string) {
 	t.Helper()
 	_, err := scope.Pool.Exec(t.Context(), `
         insert into project_memories (organization_id, project_id, memory_id, priority)

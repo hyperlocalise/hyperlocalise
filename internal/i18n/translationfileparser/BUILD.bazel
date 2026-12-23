@@ -140,6 +140,7 @@ go_test(
         "fluent_attribute_indent_scout_test.go",
         "fluent_benchmark_test.go",
         "fluent_parser_test.go",
+        "format-growth_test.go",
         "format_benchmark_test.go",
         "format_review_test.go",
         "generic_xml_parser_scout_test.go",
@@ -248,6 +249,7 @@ go_test(
     deps = [
         "//internal/i18n/segmentedit",
         "//internal/i18n/srx",
+        "//internal/testgrowth",
         "@com_github_klippa_app_go_pdfium//:go-pdfium",
         "@com_github_klippa_app_go_pdfium//requests",
         "@com_github_stretchr_testify//require",

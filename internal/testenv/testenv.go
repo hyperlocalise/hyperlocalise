@@ -31,7 +31,7 @@ var (
 
 // Require fails the test when GO_SVC_INTEGRATION=1 and dependencies are missing.
 // Otherwise it skips so local `go test ./...` without Docker still runs unit tests.
-func Require(t *testing.T) {
+func Require(t testing.TB) {
 	t.Helper()
 	missing := missingDeps()
 	if len(missing) == 0 {
@@ -55,7 +55,7 @@ func missingDeps() []string {
 }
 
 // Open returns the process-wide pool and Valkey client.
-func Open(t *testing.T) (*pgxpool.Pool, *gosvcvalkey.Client) {
+func Open(t testing.TB) (*pgxpool.Pool, *gosvcvalkey.Client) {
 	t.Helper()
 	Require(t)
 	startOnce.Do(func() {
@@ -112,7 +112,7 @@ type Options struct {
 }
 
 // Seed inserts a unique org, user, and membership. Cleanup deletes the org (cascades) and user.
-func Seed(t *testing.T, opts Options) *Scope {
+func Seed(t testing.TB, opts Options) *Scope {
 	t.Helper()
 	db, cache := Open(t)
 	role := strings.TrimSpace(opts.Role)
@@ -164,7 +164,7 @@ func Seed(t *testing.T, opts Options) *Scope {
 
 // SetRole stores role as the seeded person's workspace role, for a test that acts as them with
 // another role: go-svc takes the less privileged of the stored role and the one WorkOS reports.
-func (s *Scope) SetRole(t *testing.T, role string) {
+func (s *Scope) SetRole(t testing.TB, role string) {
 	t.Helper()
 	_, err := s.Pool.Exec(context.Background(), `
         update organization_memberships set role=$3
@@ -209,7 +209,7 @@ func (s *Scope) OrgPath(suffix string) string {
 }
 
 // MustProject inserts a native project owned by the seeded org.
-func (s *Scope) MustProject(t *testing.T, projectID, name string) string {
+func (s *Scope) MustProject(t testing.TB, projectID, name string) string {
 	t.Helper()
 	if projectID == "" {
 		projectID = s.ProjectID
@@ -240,7 +240,7 @@ func projectIdentifier(projectID string) string {
 }
 
 // MustDictionary inserts an active spellcheck word library.
-func (s *Scope) MustDictionary(t *testing.T, id, name string) string {
+func (s *Scope) MustDictionary(t testing.TB, id, name string) string {
 	t.Helper()
 	if id == "" {
 		id = uuid.NewString()
@@ -258,7 +258,7 @@ func (s *Scope) MustDictionary(t *testing.T, id, name string) string {
 }
 
 // MustDictionaryWord inserts an accepted token.
-func (s *Scope) MustDictionaryWord(t *testing.T, dictionaryID, locale, word string) string {
+func (s *Scope) MustDictionaryWord(t testing.TB, dictionaryID, locale, word string) string {
 	t.Helper()
 	id := uuid.NewString()
 	_, err := s.Pool.Exec(t.Context(), `
@@ -271,7 +271,7 @@ func (s *Scope) MustDictionaryWord(t *testing.T, dictionaryID, locale, word stri
 }
 
 // MustAttachDictionary attaches a library to a project.
-func (s *Scope) MustAttachDictionary(t *testing.T, projectID, dictionaryID string, priority int) {
+func (s *Scope) MustAttachDictionary(t testing.TB, projectID, dictionaryID string, priority int) {
 	t.Helper()
 	_, err := s.Pool.Exec(t.Context(), `
         insert into project_spellcheck_word_libraries (
@@ -282,7 +282,7 @@ func (s *Scope) MustAttachDictionary(t *testing.T, projectID, dictionaryID strin
 }
 
 // MustAttachGlossaryToProject attaches a glossary to a project.
-func (s *Scope) MustAttachGlossaryToProject(t *testing.T, projectID, glossaryID string, priority int) {
+func (s *Scope) MustAttachGlossaryToProject(t testing.TB, projectID, glossaryID string, priority int) {
 	t.Helper()
 	_, err := s.Pool.Exec(t.Context(), `
         insert into project_glossaries (
@@ -293,7 +293,7 @@ func (s *Scope) MustAttachGlossaryToProject(t *testing.T, projectID, glossaryID 
 }
 
 // MustTeam inserts a team and optional membership for the seeded user.
-func (s *Scope) MustTeam(t *testing.T, slug, name, memberRole string) string {
+func (s *Scope) MustTeam(t testing.TB, slug, name, memberRole string) string {
 	t.Helper()
 	id := uuid.NewString()
 	_, err := s.Pool.Exec(t.Context(), `
@@ -310,7 +310,7 @@ func (s *Scope) MustTeam(t *testing.T, slug, name, memberRole string) string {
 }
 
 // MustGlossary inserts a native org-controlled glossary.
-func (s *Scope) MustGlossary(t *testing.T, id, name, sourceLocale string) string {
+func (s *Scope) MustGlossary(t testing.TB, id, name, sourceLocale string) string {
 	t.Helper()
 	if id == "" {
 		id = uuid.NewString()
@@ -331,7 +331,7 @@ func (s *Scope) MustGlossary(t *testing.T, id, name, sourceLocale string) string
 }
 
 // MustTeamGlossary inserts a native team-controlled glossary owned by teamID.
-func (s *Scope) MustTeamGlossary(t *testing.T, id, name, sourceLocale, teamID string) string {
+func (s *Scope) MustTeamGlossary(t testing.TB, id, name, sourceLocale, teamID string) string {
 	t.Helper()
 	if id == "" {
 		id = uuid.NewString()
@@ -352,7 +352,7 @@ func (s *Scope) MustTeamGlossary(t *testing.T, id, name, sourceLocale, teamID st
 }
 
 // MustMemory inserts a native translation memory.
-func (s *Scope) MustMemory(t *testing.T, id, name string) string {
+func (s *Scope) MustMemory(t testing.TB, id, name string) string {
 	t.Helper()
 	if id == "" {
 		id = uuid.NewString()

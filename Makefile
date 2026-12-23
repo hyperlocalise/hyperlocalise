@@ -189,8 +189,25 @@ bench-public-api: ## run focused public-api request-path benchmarks
 
 
 .PHONY: bench-go-svc
-bench-go-svc: ## run go-svc benchmarks (set DATABASE_URL to include those that need Postgres)
-	go test -run '^$$' -bench . -benchmem -benchtime=20x ./apps/go-svc/...
+bench-go-svc: ## run the go-svc benchmarks that need no Postgres or Valkey
+	go test -run '^$$' -bench . -skip '^BenchmarkDatabase' -benchmem -benchtime=20x ./apps/go-svc/...
+
+
+# Merges, imports and first loads take seconds and prepare new data for each run, so they run fewer times.
+.PHONY: bench-database
+bench-database: ## run the editor, merge, import, progress and memory list benchmarks against Postgres and Valkey (DATABASE_URL + VALKEY_URL)
+	@test -n "$(DATABASE_URL)" || (echo "DATABASE_URL is required for database benchmarks" >&2 && exit 1)
+	@test -n "$(VALKEY_URL)" || (echo "VALKEY_URL is required for database benchmarks" >&2 && exit 1)
+	go test -run '^$$' -bench '^BenchmarkDatabase(Editor|Progress)' -benchtime=3x -count=5 -timeout=30m ./apps/go-svc
+	go test -run '^$$' -bench '^BenchmarkDatabase(BranchMerge|FirstProgress)' -benchtime=1x -count=3 -timeout=30m ./apps/go-svc
+	go test -run '^$$' -bench '^BenchmarkDatabaseMemoryEntryStats' -benchtime=20x -timeout=30m ./apps/go-svc
+	go test -p 1 -run '^$$' -bench '^BenchmarkDatabase' -benchtime=1x -count=3 -timeout=30m ./apps/memory-interchange-lambda ./apps/glossary-interchange-lambda
+
+
+.PHONY: bench-large
+bench-large: bench-database ## run bench-database and the benchmarks of large files and glossaries
+	go test -run '^$$' -bench '^BenchmarkFormats' -benchtime=5x -count=5 ./internal/i18n/translationfileparser
+	go test -run '^$$' -bench '^BenchmarkGlossaryFindingsByGlossarySize' -count=5 -benchtime=50ms ./internal/i18n/qavalidate
 
 
 .PHONY: clean

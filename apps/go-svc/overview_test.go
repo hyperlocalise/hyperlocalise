@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/hyperlocalise/hyperlocalise/internal/testenv"
@@ -66,6 +67,44 @@ func TestOverviewRoutes(t *testing.T) {
 		require.GreaterOrEqual(t, body.Metrics.Jobs.Count, 1)
 		require.Equal(t, 1, body.Metrics.Issues.Open)
 		require.Nil(t, body.Metrics.Automations)
+	})
+
+	t.Run("adds up translations per day across the projects a member can open", func(t *testing.T) {
+		api, scope := overviewTestAPI(t, "member", false)
+		projects := &projectAPI{pool: scope.Pool}
+		first := scope.ProjectID
+		second := scope.MustProject(t, "second_"+uuid.NewString(), "Second")
+		hidden := scope.MustProject(t, "hidden_"+uuid.NewString(), "Hidden")
+		_, err := scope.Pool.Exec(t.Context(), `update projects set team_id=$2 where id = any($1::text[])`,
+			[]string{first, second}, scope.MustTeam(t, "mine", "Mine", "member"))
+		require.NoError(t, err)
+		_, err = scope.Pool.Exec(t.Context(), `update projects set team_id=$2 where id=$1`,
+			hidden, scope.MustTeam(t, "other", "Other", ""))
+		require.NoError(t, err)
+
+		// The handler shares this clock, so the days match even if the test runs across midnight.
+		now := time.Now().UTC()
+		api.now = func() time.Time { return now }
+		twoDaysAgo := now.Add(-48 * time.Hour)
+		add := func(projectID, locale string, updatedAt time.Time) {
+			key := mustProjectTranslationKey(t, projects, scope.OrganizationID, projectID, uuid.NewString(), "Hello")
+			mustProjectTranslation(t, projects, scope.OrganizationID, projectID, key, locale, "Bonjour", "draft", updatedAt)
+		}
+		add(first, "fr-FR", now)
+		add(first, "de-DE", twoDaysAgo)
+		add(second, "fr-FR", twoDaysAgo)
+		add(second, "de-DE", now.Add(-30*24*time.Hour))
+		add(hidden, "fr-FR", now)
+
+		rec := overviewRequest(api, scope, scope.OrgPath("/overview/metrics"))
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			Metrics struct {
+				Translations overviewMetricSeries `json:"translations"`
+			} `json:"metrics"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		require.Equal(t, overviewMetricSeries{Count: 3, Series: []int{0, 0, 0, 0, 2, 0, 1}}, body.Metrics.Translations)
 	})
 
 	t.Run("returns ranked job activity", func(t *testing.T) {
