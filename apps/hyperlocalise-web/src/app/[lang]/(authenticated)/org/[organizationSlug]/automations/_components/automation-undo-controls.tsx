@@ -157,6 +157,7 @@ export function AutomationUndoRedoButtons({
                 size="icon"
                 aria-label={intl.formatMessage(automationUndoMessages.undo)}
                 disabled={disabled || !canUndo}
+                focusableWhenDisabled
                 onClick={onUndo}
               >
                 <ArrowUUpLeftIcon />
@@ -178,6 +179,7 @@ export function AutomationUndoRedoButtons({
                 size="icon"
                 aria-label={intl.formatMessage(automationUndoMessages.redo)}
                 disabled={disabled || !canRedo}
+                focusableWhenDisabled
                 onClick={onRedo}
               >
                 <ArrowUUpRightIcon />

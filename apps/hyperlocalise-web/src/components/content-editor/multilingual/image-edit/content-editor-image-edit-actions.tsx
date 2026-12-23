@@ -67,8 +67,9 @@ function ActionButton({
     <Button
       size="sm"
       variant="ghost"
-      className={cn("justify-start", className)}
+      className={cn("min-w-0 justify-start", className)}
       disabled={disabled}
+      focusableWhenDisabled={Boolean(hint)}
       aria-label={ariaLabel}
       onClick={onClick}
     >
@@ -79,7 +80,7 @@ function ActionButton({
   if (!hint) return button;
   return (
     <Tooltip>
-      <TooltipTrigger render={<span className="flex min-w-0" />}>{button}</TooltipTrigger>
+      <TooltipTrigger render={button} />
       <TooltipContent>{hint}</TooltipContent>
     </Tooltip>
   );

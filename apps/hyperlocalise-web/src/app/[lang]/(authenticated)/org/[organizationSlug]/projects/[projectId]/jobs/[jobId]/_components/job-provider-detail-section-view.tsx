@@ -325,7 +325,7 @@ export function JobProviderDetailSectionView({
                 size="sm"
                 variant={action.id === "push_approved_changes" ? "outline" : "default"}
                 disabled={!action.enabled || Boolean(pendingActionId) || !onStartAgentRun}
-                title={action.disabledReason}
+                disabledReason={action.enabled ? undefined : action.disabledReason}
                 onClick={() => onStartAgentRun?.(action.id)}
               >
                 {createElement(actionIcon(action.id), {})}

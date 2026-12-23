@@ -20,6 +20,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { CONTROL_ICONS, CONTROL_SIZES } from "@/components/ui/control-size";
 import { Spinner } from "@/components/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 function buttonSize(size: keyof typeof CONTROL_SIZES, classes: string) {
@@ -128,6 +129,20 @@ const NO_PRESS = {
   onKeyUp: undefined,
 };
 
+/** Hover and press looks, which a disabled button that still takes the pointer must not show. */
+const HOVER_OR_PRESS_CLASS = /(?:^|:)(?:hover|active):/;
+
+/** Lets a disabled button take the pointer, so a tooltip can open on it. */
+function hoverableWhenDisabled(classes: string) {
+  return cn(
+    classes
+      .split(" ")
+      .filter((name) => !HOVER_OR_PRESS_CLASS.test(name))
+      .join(" "),
+    "cursor-not-allowed data-disabled:pointer-events-auto",
+  );
+}
+
 type ButtonProps = Omit<
   React.ComponentProps<typeof SDK.Button>,
   "children" | "className" | "onClick" | "pendingAnnouncement"
@@ -148,10 +163,40 @@ type ButtonProps = Omit<
      * also needs `OperationProgress` next to the button.
      */
     pendingLabel?: React.ReactNode;
+    /**
+     * Why the action isn't available, as a short sentence. While it has text, the button is disabled,
+     * stays in the tab order and shows the text on hover, focus and press. Pass `undefined` once the
+     * action works, rather than leaving the prop out, so the button keeps focus when that changes.
+     *
+     * Not for a button that has a `Tooltip` of its own, such as an icon button: say why in that
+     * tooltip and set `focusableWhenDisabled`.
+     */
+    disabledReason?: React.ReactNode;
   };
 
 /** Runs an action. Pass a link to `render` to make a link that looks like a button. */
-function Button({
+function Button(props: ButtonProps) {
+  // Looks for the prop, not its value: adding the tooltip later would remount the button.
+  if (!("disabledReason" in props)) return <ButtonRoot {...props} />;
+
+  const { disabledReason, ...rest } = props;
+  const reason = rest.pending ? null : disabledReason;
+  const explained = Boolean(reason);
+
+  return (
+    <Tooltip disabled={!explained} toggleable={explained}>
+      <ButtonRoot
+        {...rest}
+        disabled={rest.disabled || Boolean(disabledReason)}
+        focusableWhenDisabled={explained || rest.focusableWhenDisabled}
+        hasTooltip
+      />
+      {explained ? <TooltipContent keepMounted>{reason}</TooltipContent> : null}
+    </Tooltip>
+  );
+}
+
+function ButtonRoot({
   className,
   variant = "default",
   size = "default",
@@ -168,9 +213,20 @@ function Button({
   focusableWhenDisabled,
   render,
   children,
+  hasTooltip = false,
   ...props
-}: ButtonProps) {
+}: Omit<ButtonProps, "disabledReason"> & { hasTooltip?: boolean }) {
   const inert = disabled || pending;
+  const classes = buttonVariants({
+    variant,
+    size,
+    width,
+    shape,
+    align,
+    tone,
+    underline,
+    className,
+  });
 
   return (
     <SDK.Button
@@ -180,7 +236,7 @@ function Button({
       disabled={inert}
       focusableWhenDisabled={pending || focusableWhenDisabled}
       className={cn(
-        buttonVariants({ variant, size, width, shape, align, tone, underline, className }),
+        disabled && !pending && focusableWhenDisabled ? hoverableWhenDisabled(classes) : classes,
         pending && "data-disabled:opacity-100",
       )}
       // ui-sdk blocks presses until a returned Promise settles. Callers show their own busy
@@ -194,9 +250,39 @@ function Button({
         }
       }}
       // ui-sdk names the slot itself, and only what it renders can rename it.
-      render={(buttonProps, state) =>
-        renderElement("button", { ...buttonProps, "data-slot": slot }, render, state)
-      }
+      render={(buttonProps, state) => {
+        const named: React.ComponentProps<"button"> & { "data-slot": string } = {
+          ...buttonProps,
+          "data-slot": slot,
+        };
+        if (!hasTooltip) return renderElement("button", named, render, state);
+
+        const { onClick: press, ...rest } = named;
+        return (
+          <TooltipTrigger
+            {...rest}
+            render={(triggerProps) =>
+              renderElement(
+                "button",
+                {
+                  ...triggerProps,
+                  "data-slot": slot,
+                  // A tooltip trigger is always `type="button"`, which would stop a submit button.
+                  type: rest.type,
+                  // The tooltip goes first: a disabled button cancels the press, which would
+                  // keep it from opening on touch screens.
+                  onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
+                    triggerProps.onClick?.(event);
+                    press?.(event);
+                  },
+                },
+                render,
+                state,
+              )
+            }
+          />
+        );
+      }}
     >
       {pending ? (
         <PendingContent size={size} label={pendingLabel}>
