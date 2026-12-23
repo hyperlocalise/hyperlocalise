@@ -4305,7 +4305,7 @@ function AiAgentSkillsAndTools({
           <div key={skill.id} className="flex items-start gap-2">
             <Checkbox
               id={`vw-ai-skill-${skill.id}`}
-              className="mt-0.5"
+              align="text"
               checked={skillIds.includes(skill.id)}
               onCheckedChange={(value) => setSkill(skill.id, value === true)}
             />
@@ -4333,7 +4333,7 @@ function AiAgentSkillsAndTools({
             <div key={tool} className="flex items-start gap-2">
               <Checkbox
                 id={`vw-ai-tool-${tool}`}
-                className="mt-0.5"
+                align="text"
                 checked={checked}
                 onCheckedChange={(value) => setTool(tool, value === true)}
               />

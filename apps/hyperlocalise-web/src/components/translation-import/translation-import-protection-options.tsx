@@ -66,7 +66,7 @@ export function TranslationImportProtectionOptions({
           <Row key={option.key} spacing="1u" alignY="start" width="auto">
             <Checkbox
               id={inputId}
-              className="mt-0.5"
+              align="text"
               checked={value[option.key]}
               disabled={disabled}
               onCheckedChange={(checked) => onChange({ ...value, [option.key]: checked === true })}

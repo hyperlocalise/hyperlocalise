@@ -117,18 +117,20 @@ function GroupSelectCheckbox({
     selectedCount === 0 ? false : selectedCount === jobs.length ? true : "indeterminate";
 
   return (
-    <Checkbox
-      className="ms-3"
-      checked={checked}
-      disabled={selection.disabled}
-      aria-label={intl.formatMessage(messages.selectGroupAria, { date: label })}
-      onCheckedChange={() =>
-        selection.onSetMany(
-          jobs.map((job) => job.id),
-          checked !== true,
-        )
-      }
-    />
+    <Box paddingStart="1.5u">
+      {" "}
+      <Checkbox
+        checked={checked}
+        disabled={selection.disabled}
+        aria-label={intl.formatMessage(messages.selectGroupAria, { date: label })}
+        onCheckedChange={() =>
+          selection.onSetMany(
+            jobs.map((job) => job.id),
+            checked !== true,
+          )
+        }
+      />
+    </Box>
   );
 }
 

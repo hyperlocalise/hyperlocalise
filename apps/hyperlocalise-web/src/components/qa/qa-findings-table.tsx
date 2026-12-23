@@ -835,10 +835,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 <div className="flex w-4 shrink-0 justify-center">
                   {rowEligibleIds.length ? (
                     <Checkbox
-                      className={cn(
-                        "opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100",
-                        rowSelectedCount > 0 && "opacity-100",
-                      )}
+                      revealOnHover
                       checked={
                         rowSelectedCount === 0
                           ? false

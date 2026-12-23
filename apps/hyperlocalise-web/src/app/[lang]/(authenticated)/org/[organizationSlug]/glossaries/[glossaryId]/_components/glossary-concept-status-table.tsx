@@ -399,7 +399,6 @@ export function GlossaryConceptStatusTable({
             {selectable ? (
               <TableHead width="icon">
                 <Checkbox
-                  className="flex"
                   aria-label={intl.formatMessage(messages.selectAllOnPage)}
                   checked={allSelected ? true : someSelected ? "indeterminate" : false}
                   disabled={selectionLocked || concepts.length === 0}
@@ -438,7 +437,6 @@ export function GlossaryConceptStatusTable({
                 {selectable ? (
                   <TableCell onClick={stop}>
                     <Checkbox
-                      className="mt-0.5 flex"
                       aria-label={intl.formatMessage(messages.selectConcept, {
                         term: concept.primaryTerm,
                       })}

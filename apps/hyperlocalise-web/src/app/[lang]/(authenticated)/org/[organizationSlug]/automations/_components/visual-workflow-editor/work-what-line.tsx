@@ -905,7 +905,7 @@ function StringsChoices({
         <Row spacing="1u" alignY="start" width="auto">
           <Checkbox
             id="vw-what-strings-changed"
-            className="mt-0.5"
+            align="text"
             checked={strings.changedInBatch === true}
             onCheckedChange={(value) => set({ changedInBatch: value === true })}
           />
