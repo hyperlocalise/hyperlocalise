@@ -246,7 +246,11 @@ export function GoogleDriveFolderManagement({
                     <Box minWidth="0">
                       <TypographyP size="small">{folder.pathLabel}</TypographyP>
                       <TypographyP size="small" tone="subtle">
-                        {folder.driveId ? "Shared Drive" : "My Drive"}
+                        <FormattedMessage
+                          {...(folder.driveId
+                            ? googleDriveFolderManagementMessages.sharedDrive
+                            : googleDriveFolderManagementMessages.myDrive)}
+                        />
                       </TypographyP>
                     </Box>
                     <Button

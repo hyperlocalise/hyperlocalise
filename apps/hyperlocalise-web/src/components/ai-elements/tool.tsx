@@ -320,11 +320,14 @@ export const ToolOutput = ({
   defaultOpen,
   ...props
 }: ToolOutputProps) => {
+  const intl = useIntl();
+
   if (!(output || errorText)) {
     return null;
   }
 
   const imageOutput = getImageToolOutput(output);
+  const imageAlt = imageOutput?.filename || intl.formatMessage(toolMessages.resultImageAlt);
   const jsonDefaultOpen = defaultOpen ?? !imageOutput;
   let serializedOutput: string | null = null;
 
@@ -338,7 +341,7 @@ export const ToolOutput = ({
     <div className={cn("space-y-3", className)} {...props}>
       {imageOutput ? (
         <ImageLightbox
-          alt={imageOutput.filename || "Tool result image"}
+          alt={imageAlt}
           imageUrl={imageOutput.url}
           title={imageOutput.filename}
           trigger={
@@ -346,7 +349,7 @@ export const ToolOutput = ({
               {/* eslint-disable-next-line @next/next/no-img-element -- tool screenshot URLs are session-authenticated app proxy paths */}
               <img
                 src={imageOutput.url}
-                alt={imageOutput.filename || "Tool result image"}
+                alt={imageAlt}
                 className="max-h-96 w-full object-contain transition-opacity group-hover:opacity-95"
               />
             </div>

@@ -98,7 +98,7 @@ const DomainsPageView = observer(function DomainsPageView({
   const addDomainAction = allowLinkDomains ? (
     <Button type="button" size="sm" onClick={() => store.openAddDomainDialog()}>
       <PlusIcon />
-      Add a domain
+      <FormattedMessage {...messages.addDomain} />
     </Button>
   ) : undefined;
 

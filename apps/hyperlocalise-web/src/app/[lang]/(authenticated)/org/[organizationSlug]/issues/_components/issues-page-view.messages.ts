@@ -40,4 +40,10 @@ export const issuesPageViewMessages = defineMessages({
     id: "Mb+6tFSPF+",
     description: "Button to load more workspace issues",
   },
+  searchPlaceholder: {
+    defaultMessage: "Search title, description, project, or source path",
+    id: "7iQ9LK5QS0",
+    description:
+      "Placeholder of the search field above the list of issues, naming what it searches",
+  },
 });

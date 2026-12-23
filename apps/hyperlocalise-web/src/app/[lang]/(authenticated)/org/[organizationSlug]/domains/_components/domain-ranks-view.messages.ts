@@ -125,4 +125,14 @@ export const domainRanksViewMessages = defineMessages({
     id: "6/WZRSBILe",
     description: "Rank tracking market selector",
   },
+  deviceDesktop: {
+    defaultMessage: "Desktop",
+    id: "+oe2a+8XNR",
+    description: "Rank tracking result measured in desktop search",
+  },
+  deviceMobile: {
+    defaultMessage: "Mobile",
+    id: "tTEZCIaoo8",
+    description: "Rank tracking result measured in mobile search",
+  },
 });

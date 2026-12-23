@@ -612,7 +612,11 @@ export function ActivityLogEventTypeFilter({
               </Badge>
             );
           })}
-          {value.length > 3 ? <Badge variant="outline">+{value.length - 3} more</Badge> : null}
+          {value.length > 3 ? (
+            <Badge variant="outline">
+              <FormattedMessage {...messages.moreEventTypes} values={{ count: value.length - 3 }} />
+            </Badge>
+          ) : null}
         </Row>
       ) : null}
     </div>

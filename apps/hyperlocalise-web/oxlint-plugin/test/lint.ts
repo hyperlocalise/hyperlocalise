@@ -30,7 +30,7 @@ const oxlintBin = join(
 const pluginPath = fileURLToPath(new URL("../index.ts", import.meta.url));
 
 /** The reports of `hyperlocalise/<rule>` for `source`, one per line. */
-export function lint(rule: string, source: string) {
+export function lint(rule: string, source: string, options?: object) {
   const dir = mkdtempSync(join(tmpdir(), "hl-oxlint-"));
   try {
     const file = join(dir, "example.tsx");
@@ -40,7 +40,7 @@ export function lint(rule: string, source: string) {
       config,
       JSON.stringify({
         jsPlugins: [pluginPath],
-        rules: { [`hyperlocalise/${rule}`]: "error" },
+        rules: { [`hyperlocalise/${rule}`]: options ? ["error", options] : "error" },
       }),
     );
     const result = spawnSync(

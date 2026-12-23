@@ -221,6 +221,8 @@ function ProjectSettingsSectionSave({
 }
 
 function ProjectSourceDetails({ project }: { project: ProjectListRow }) {
+  const intl = useIntl();
+
   if (project.source === "native") {
     return null;
   }
@@ -243,8 +245,18 @@ function ProjectSourceDetails({ project }: { project: ProjectListRow }) {
         }
       />
       <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <DetailRow label="External project ID" value={project.externalProjectId} />
-        <DetailRow label="Status" value={project.isActive ? "Active" : "Inactive"} />
+        <DetailRow
+          label={intl.formatMessage(projectSettingsPageContentMessages.externalProjectId)}
+          value={project.externalProjectId}
+        />
+        <DetailRow
+          label={intl.formatMessage(projectSettingsPageContentMessages.providerProjectStatus)}
+          value={intl.formatMessage(
+            project.isActive
+              ? projectSettingsPageContentMessages.providerProjectActive
+              : projectSettingsPageContentMessages.providerProjectInactive,
+          )}
+        />
       </div>
       {providerUrl ? (
         <Button
@@ -817,9 +829,16 @@ export function ProjectSettingsPageContent({
                   </>
                 ) : (
                   <div className="grid gap-4 md:grid-cols-2">
-                    <DetailRow label="Source locale" value={project.sourceLocale} />
                     <DetailRow
-                      label="Target locales"
+                      label={intl.formatMessage(
+                        projectSettingsPageContentMessages.sourceLocaleDetail,
+                      )}
+                      value={project.sourceLocale}
+                    />
+                    <DetailRow
+                      label={intl.formatMessage(
+                        projectSettingsPageContentMessages.targetLocalesDetail,
+                      )}
                       value={
                         project.targetLocales?.length > 0 ? project.targetLocales.join(", ") : null
                       }

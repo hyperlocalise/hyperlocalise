@@ -134,6 +134,7 @@ export function ContentEditorKeyTagsDialog({
               id={addId}
               value={add}
               autoFocus
+              // oxlint-disable-next-line hyperlocalise/no-hard-coded-text -- Example tags. Tags are not translated.
               placeholder="release-7, checkout"
               disabled={isSaving}
               onChange={(event) => {

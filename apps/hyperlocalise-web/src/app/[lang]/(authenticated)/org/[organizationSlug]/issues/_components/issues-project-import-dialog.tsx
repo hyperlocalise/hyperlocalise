@@ -14,7 +14,7 @@
  */
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { FormattedMessage } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -56,6 +56,7 @@ export function IssuesProjectImportDialog({
   onImported: () => Promise<void>;
   format?: IssueSheetImportFormat;
 }) {
+  const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
   const [selectedProjectId, setSelectedProjectId] = useState("");
   const [importOpen, setImportOpen] = useState(false);
@@ -121,7 +122,11 @@ export function IssuesProjectImportDialog({
               onValueChange={(value) => setSelectedProjectId(value ?? "")}
             >
               <SelectTrigger width="full">
-                <SelectValue placeholder="Project" />
+                <SelectValue
+                  placeholder={intl.formatMessage(
+                    issuesProjectImportDialogMessages.projectPlaceholder,
+                  )}
+                />
               </SelectTrigger>
               <SelectContent>
                 {projects.map((project) => (

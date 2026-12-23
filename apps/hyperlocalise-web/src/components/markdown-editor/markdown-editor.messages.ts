@@ -290,4 +290,9 @@ export const markdownEditorMessages = defineMessages({
     id: "CT9/X7v9OM",
     description: "Bubble menu button to add or remove a hyperlink",
   },
+  mentionAgent: {
+    defaultMessage: "Agent",
+    id: "+BIG9LZ8QO",
+    description: "Badge beside an AI agent in the @ mention popover",
+  },
 });

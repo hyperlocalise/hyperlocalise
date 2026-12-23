@@ -54,6 +54,7 @@ export function ContentEditorCommentMentionComposer({
   const mentionConfig = useMemo<MarkdownMentionConfig>(
     () => ({
       emptyLabel: intl.formatMessage(markdownEditorMessages.mentionEmpty),
+      agentLabel: intl.formatMessage(markdownEditorMessages.mentionAgent),
       usersSectionLabel: intl.formatMessage(markdownEditorMessages.mentionUsersSection),
       issuesSectionLabel: intl.formatMessage(markdownEditorMessages.mentionIssuesSection),
       search: async (query) => {

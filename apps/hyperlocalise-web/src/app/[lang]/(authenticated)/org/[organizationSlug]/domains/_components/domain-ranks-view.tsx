@@ -206,8 +206,12 @@ export const DomainRanksView = observer(function DomainRanksView({
                   <Text tagName="span" alignment="end" numeric="tabular" size="small" tone="subtle">
                     {intl.formatNumber(row.volume)}
                   </Text>
-                  <span className="text-end text-sm capitalize text-muted-foreground">
-                    {row.device ?? "desktop"}
+                  <span className="text-end text-sm text-muted-foreground">
+                    <FormattedMessage
+                      {...(row.device === "mobile"
+                        ? messages.deviceMobile
+                        : messages.deviceDesktop)}
+                    />
                   </span>
                 </div>
               );

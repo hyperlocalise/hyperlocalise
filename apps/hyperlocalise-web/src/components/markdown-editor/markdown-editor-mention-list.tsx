@@ -41,6 +41,7 @@ type MarkdownMentionListProps = {
   emptyLabel: string;
   usersSectionLabel: string;
   issuesSectionLabel: string;
+  agentLabel: string;
   command: (item: MarkdownMentionSuggestion) => void;
 };
 
@@ -77,7 +78,15 @@ function MentionListSkeleton() {
 
 export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, MarkdownMentionListProps>(
   function MarkdownMentionList(
-    { items, loading = false, emptyLabel, usersSectionLabel, issuesSectionLabel, command },
+    {
+      items,
+      loading = false,
+      emptyLabel,
+      usersSectionLabel,
+      issuesSectionLabel,
+      agentLabel,
+      command,
+    },
     ref,
   ) {
     const { listRef, selectedIndex, setSelectedIndex, moveSelection } =
@@ -159,7 +168,7 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
               </Text>
               {item.isAgent ? (
                 <Badge variant="secondary" size="sm">
-                  Agent
+                  {agentLabel}
                 </Badge>
               ) : null}
             </>
@@ -230,6 +239,7 @@ export function createMarkdownMentionSuggestionRender(
     emptyLabel: string;
     usersSectionLabel: string;
     issuesSectionLabel: string;
+    agentLabel: string;
   },
 ) {
   let root: Root | null = null;
@@ -256,6 +266,7 @@ export function createMarkdownMentionSuggestionRender(
         emptyLabel={labels.emptyLabel}
         usersSectionLabel={labels.usersSectionLabel}
         issuesSectionLabel={labels.issuesSectionLabel}
+        agentLabel={labels.agentLabel}
         command={props.command}
       />,
     );

@@ -1742,4 +1742,9 @@ export const activityLogsPageContentMessages = defineMessages({
     id: "B0U6S8KXaY",
     description: "Activity log event type group for guideline document changes",
   },
+  moreEventTypes: {
+    defaultMessage: "+{count, number} more",
+    id: "Ll3E11vN43",
+    description: "Badge after the first three chosen event types that counts the others",
+  },
 });

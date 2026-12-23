@@ -626,10 +626,16 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                     disabled={!store.termCursor || isDirty || termsQuery.isFetching}
                     onClick={goToPreviousTermPage}
                   >
-                    Previous terms
+                    <FormattedMessage {...messages.previousTerms} />
                   </Button>
                   <Text size="xsmall" tone="subtle" numeric="tabular">
-                    {termsQuery.data.pagination.returned} of {termsQuery.data.total}
+                    <FormattedMessage
+                      {...messages.termsShownOfTotal}
+                      values={{
+                        shown: termsQuery.data.pagination.returned,
+                        total: termsQuery.data.total,
+                      }}
+                    />
                   </Text>
                   <Button
                     type="button"
@@ -638,7 +644,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                     disabled={!termsQuery.data.nextCursor || isDirty || termsQuery.isFetching}
                     onClick={goToNextTermPage}
                   >
-                    Next terms
+                    <FormattedMessage {...messages.nextTerms} />
                   </Button>
                 </Box>
               ) : null}

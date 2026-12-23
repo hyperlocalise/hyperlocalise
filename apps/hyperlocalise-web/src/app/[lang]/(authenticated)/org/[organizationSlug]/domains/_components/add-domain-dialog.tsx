@@ -787,7 +787,6 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                     </FieldLabel>
                     <select
                       id={`${domainId}-project`}
-                      aria-label="Existing project"
                       className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
                       value={projectId}
                       onChange={(event) => {

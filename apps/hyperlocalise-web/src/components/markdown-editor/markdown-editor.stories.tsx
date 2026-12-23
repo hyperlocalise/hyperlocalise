@@ -57,6 +57,7 @@ const markdownWithProxyImage = [
 
 const longMentionConfig: MarkdownMentionConfig = {
   emptyLabel: "No matches",
+  agentLabel: "Agent",
   usersSectionLabel: "Users",
   issuesSectionLabel: "Issues",
   search: () => ({

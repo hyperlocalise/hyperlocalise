@@ -982,4 +982,19 @@ export const glossaryDetailPageContentMessages = defineMessages({
     id: "Auf8VmTRdo",
     description: "Toast after a contributor added a concept that a glossary manager must approve",
   },
+  previousTerms: {
+    defaultMessage: "Previous terms",
+    id: "4O7jD7s3+q",
+    description: "Button that goes to the previous page of terms in a glossary concept",
+  },
+  nextTerms: {
+    defaultMessage: "Next terms",
+    id: "t/SmxnfZtw",
+    description: "Button that goes to the next page of terms in a glossary concept",
+  },
+  termsShownOfTotal: {
+    defaultMessage: "{shown, number} of {total, number}",
+    id: "hf4rT0HAvd",
+    description: "How many of the terms of a glossary concept are on this page",
+  },
 });

@@ -171,4 +171,34 @@ export const projectSettingsPageContentMessages = defineMessages({
     description:
       "Help text under the disabled source locale picker explaining why it cannot be changed",
   },
+  externalProjectId: {
+    defaultMessage: "External project ID",
+    id: "4AtR1pSjRA",
+    description: "Label of the ID that a connected translation provider gives the project",
+  },
+  providerProjectStatus: {
+    defaultMessage: "Status",
+    id: "11ek5I6dQK",
+    description: "Label of the state of the project at the connected translation provider",
+  },
+  providerProjectActive: {
+    defaultMessage: "Active",
+    id: "t56NDKqa3S",
+    description: "The project is active at the connected translation provider",
+  },
+  providerProjectInactive: {
+    defaultMessage: "Inactive",
+    id: "nII61cJyZ7",
+    description: "The project is not active at the connected translation provider",
+  },
+  sourceLocaleDetail: {
+    defaultMessage: "Source locale",
+    id: "kIXr7Yh92R",
+    description: "Label of the read-only source language of the project",
+  },
+  targetLocalesDetail: {
+    defaultMessage: "Target locales",
+    id: "W9k7e8+aNn",
+    description: "Label of the read-only list of target languages of the project",
+  },
 });
