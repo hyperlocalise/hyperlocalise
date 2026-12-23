@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import {
   Select,
@@ -33,7 +34,7 @@ import type { GuidelineDocument } from "@/lib/go-svc/go-svc-guidelines-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { guidelineDocumentAssignmentsQueryKey } from "./guideline-document-assignments";
-import { guidelineDocumentsQueryKey } from "./guideline-documents-section";
+import { guidelineDocumentsQueryKey } from "./guideline-documents";
 import { guidelineProjectDocumentPickerMessages as messages } from "./guideline-project-document-picker.messages";
 
 /** Org-wide guidelines that can be attached to a project (not global, not already assigned). */
@@ -144,14 +145,14 @@ export function GuidelineProjectDocumentPicker({
       }
     >
       {showSectionHeader ? (
-        <div>
+        <Rows spacing="0.5u">
           <Text size="small" weight="medium" tone="content">
             <FormattedMessage {...messages.sectionTitle} />
           </Text>
-          <TypographyP size="small" tone="subtle" className="mt-1 max-w-2xl leading-6">
+          <TypographyP size="small" tone="subtle" lineHeight="loose" className="max-w-2xl">
             <FormattedMessage {...messages.sectionDescription} />
           </TypographyP>
-        </div>
+        </Rows>
       ) : null}
       <Box
         display="flex"

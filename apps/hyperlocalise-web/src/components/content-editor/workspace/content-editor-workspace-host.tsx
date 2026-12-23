@@ -54,6 +54,7 @@ import {
 } from "react-resizable-panels";
 
 import { Button } from "@/components/ui/button";
+import { Title } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { PopoutDocumentContext } from "@/components/ui/popout-document";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -270,10 +271,10 @@ const ContentEditorWorkspaceTab = observer(function ContentEditorWorkspaceTab({
   return (
     <Tooltip>
       <TooltipTrigger render={<div {...tabProps} aria-label={labelWithCount} />}>
-        <span className="relative inline-flex">
+        <Box tagName="span" position="relative" display="inline-flex">
           <Icon className="size-5 shrink-0" aria-hidden />
           {badge ? <ContentEditorViewBadge badge={badge} pinned /> : null}
-        </span>
+        </Box>
       </TooltipTrigger>
       <TooltipContent side={opensLeft ? "left" : "right"}>{label}</TooltipContent>
     </Tooltip>
@@ -305,9 +306,17 @@ const ContentEditorWorkspaceSidebarHeader = observer(function ContentEditorWorks
   const label = intl.formatMessage(messages.collapsePanel);
   return (
     <div className="flex h-10 shrink-0 items-center gap-1 border-b border-border ps-3 pe-1">
-      <h2 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+      <Title
+        tagName="h2"
+        minWidth="0"
+        flexSize="grow"
+        lineClamp={1}
+        size="xxsmall"
+        weight="medium"
+        tone="content"
+      >
         <FormattedMessage {...view.title} />
-      </h2>
+      </Title>
       {canCollapse ? (
         <Button
           type="button"
@@ -417,9 +426,17 @@ const ContentEditorWorkspaceCollapseButton = observer(
 function ContentEditorWorkspaceEmptyTabset() {
   const intl = useIntl();
   return (
-    <div className="flex h-full items-center justify-center p-4 text-xs text-muted-foreground">
+    <Box
+      display="flex"
+      height="full"
+      alignY="center"
+      alignX="center"
+      padding="2u"
+      textSize="xsmall"
+      textTone="subtle"
+    >
       {intl.formatMessage(messages.emptyPanel)}
-    </div>
+    </Box>
   );
 }
 
@@ -540,14 +557,14 @@ function ContentEditorDockedWorkspace({
   const { keyboardPlace, getKeyboardMoveAnnouncement } = useKeyboardMoveAnnouncement(containerRef);
   useContentEditorDragThreshold(containerRef);
   return (
-    <div ref={containerRef} className="relative flex h-full min-h-0 min-w-0 flex-1">
+    <Box ref={containerRef} flexSize="fill" position="relative" display="flex" height="full">
       <Workspace<TabData, TabsetData>
         {...props}
         className={cn("h-full min-h-0 min-w-0 flex-1", className)}
         getKeyboardMoveAnnouncement={getKeyboardMoveAnnouncement}
       />
       <ContentEditorWorkspaceCompass containerRef={containerRef} keyboardPlace={keyboardPlace} />
-    </div>
+    </Box>
   );
 }
 

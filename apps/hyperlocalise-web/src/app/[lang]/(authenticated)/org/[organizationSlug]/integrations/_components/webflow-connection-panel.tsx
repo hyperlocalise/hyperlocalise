@@ -241,7 +241,10 @@ export function WebflowConnectionPanel({
         ) : null}
         {connection?.maskedTokenSuffix ? (
           <Text tone="subtle" size="small">
-            Token {connection.maskedTokenSuffix}
+            <FormattedMessage
+              {...webflowConnectionPanelMessages.maskedToken}
+              values={{ suffix: connection.maskedTokenSuffix }}
+            />
           </Text>
         ) : null}
 
@@ -275,13 +278,22 @@ export function WebflowConnectionPanel({
                 setSiteToken(event.currentTarget.value);
                 setDiscovery(null);
               }}
-              placeholder={connection ? "Leave blank to keep current token" : undefined}
+              placeholder={
+                connection
+                  ? intl.formatMessage(webflowConnectionPanelMessages.siteTokenKeepPlaceholder)
+                  : undefined
+              }
             />
             <Button
               type="button"
               variant="outline"
               size="icon"
               disabled={disabled}
+              aria-label={intl.formatMessage(
+                showSiteToken
+                  ? webflowConnectionPanelMessages.hideToken
+                  : webflowConnectionPanelMessages.showToken,
+              )}
               onClick={() => setShowSiteToken((current) => !current)}
             >
               {showSiteToken ? <EyeSlashIcon /> : <EyeIcon />}
@@ -323,7 +335,9 @@ export function WebflowConnectionPanel({
               }}
             >
               <SelectTrigger>
-                <SelectValue placeholder="Select site">
+                <SelectValue
+                  placeholder={intl.formatMessage(webflowConnectionPanelMessages.selectSite)}
+                >
                   {sites.find((site) => site.id === siteId)?.displayName}
                 </SelectValue>
               </SelectTrigger>

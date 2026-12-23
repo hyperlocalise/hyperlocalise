@@ -34,6 +34,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { List } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text, TypographyH4, TypographyP } from "@/components/ui/typography";
@@ -321,7 +323,13 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                       }}
                     />
                   </span>
-                  <span className="flex flex-wrap gap-2">
+                  <Row
+                    tagName="span"
+                    spacing="1u"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    width="auto"
+                  >
                     <Button
                       type="button"
                       size="sm"
@@ -338,7 +346,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                     >
                       <FormattedMessage {...messages.conflictKeepMine} />
                     </Button>
-                  </span>
+                  </Row>
                 </AlertDescription>
               </Alert>
             ) : saveMutation.error && !isReviewing && saveCode !== "audience_changed" ? (
@@ -545,14 +553,14 @@ function AudienceReviewDialog({
           ))}
         </dl>
         <ScrollArea maxHeight="medium">
-          <div className="flex flex-col gap-3 text-sm">
+          <Rows spacing="1.5u" textSize="small">
             {groups.map((group) =>
               group.experiments.length > 0 ? (
                 <Rows key={group.title.defaultMessage as string} spacing="0.5u">
                   <Text size="xsmall" weight="medium" tone="subtle">
                     <FormattedMessage {...group.title} />
                   </Text>
-                  <ul className="flex flex-col gap-1">
+                  <List spacing="0.5u">
                     {group.experiments.map((experiment) => (
                       <li key={experiment.id} className="flex flex-wrap items-baseline gap-x-2">
                         <ExperimentLink
@@ -567,11 +575,11 @@ function AudienceReviewDialog({
                         </Text>
                       </li>
                     ))}
-                  </ul>
+                  </List>
                 </Rows>
               ) : null,
             )}
-          </div>
+          </Rows>
         </ScrollArea>
         {error ? (
           usageFromError(error) ? (

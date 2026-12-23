@@ -27,7 +27,7 @@ import { useBulkRun } from "@/hooks/use-bulk-run";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { useGuidelineDocumentUpload } from "../../_components/guideline-documents-section";
+import { useGuidelineDocumentUpload } from "../../_components/guideline-documents";
 import { GuidelineTextDocumentDialog } from "../../_components/guideline-text-document-dialog";
 import { KnowledgeUploadSection } from "../../_components/knowledge-upload-section";
 import {

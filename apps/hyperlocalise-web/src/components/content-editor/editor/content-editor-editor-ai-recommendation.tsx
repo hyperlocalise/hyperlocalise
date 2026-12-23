@@ -78,16 +78,20 @@ export function ContentEditorEditorAiRecommendation({
 
       <div className="mt-2.5">
         {error ? (
-          <p className="text-sm leading-relaxed text-destructive">{error}</p>
+          <Text size="small" lineHeight="relaxed" tone="critical">
+            {error}
+          </Text>
         ) : hasSuggestion ? (
           <div className="space-y-2">
-            <p className="text-sm leading-relaxed text-foreground">{intelligence.aiSuggestion}</p>
+            <Text size="small" lineHeight="relaxed" tone="content">
+              {intelligence.aiSuggestion}
+            </Text>
             <ContentEditorPluralSuggestionCoverage
               target={pluralTarget}
               suggestion={intelligence.aiSuggestion ?? ""}
             />
             {intelligence.aiReasoning ? (
-              <p className="text-xs leading-relaxed text-muted-foreground">
+              <Text size="xsmall" lineHeight="relaxed" tone="subtle">
                 <FormattedMessage
                   {...contentEditorEditorPanelMessages.aiReasoning}
                   values={{
@@ -99,13 +103,13 @@ export function ContentEditorEditorAiRecommendation({
                     ),
                   }}
                 />
-              </p>
+              </Text>
             ) : null}
           </div>
         ) : (
-          <p className="text-sm leading-relaxed text-muted-foreground">
+          <Text size="small" lineHeight="relaxed" tone="subtle">
             <FormattedMessage {...contentEditorEditorPanelMessages.aiSuggestionEmpty} />
-          </p>
+          </Text>
         )}
       </div>
 

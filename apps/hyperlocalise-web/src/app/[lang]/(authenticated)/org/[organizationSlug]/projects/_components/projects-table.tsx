@@ -34,6 +34,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -70,7 +71,7 @@ function NativeEmptyState({
 }) {
   if (compact) {
     return (
-      <TypographyP className="leading-6" size="small" tone="subtle">
+      <TypographyP lineHeight="loose" size="small" tone="subtle">
         <FormattedMessage
           {...projectsTableMessages.nativeEmptyCompact}
           values={{
@@ -99,7 +100,7 @@ function NativeEmptyState({
       <TypographyP size="small" weight="medium" tone="content">
         <FormattedMessage {...projectsTableMessages.nativeEmptyTitle} />
       </TypographyP>
-      <TypographyP className="leading-6" size="small" tone="subtle">
+      <TypographyP lineHeight="loose" size="small" tone="subtle">
         <FormattedMessage {...projectsTableMessages.nativeEmptyDescription} />
       </TypographyP>
     </div>
@@ -419,15 +420,15 @@ export function ProjectsTable({
                 error={projectsQuery.error}
               />
             ) : (
-              <div role="alert">
+              <Rows spacing="0.5u" role="alert">
                 <TypographyP tone="critical" size="small" weight="medium">
                   <FormattedMessage {...projectsTableMessages.loadFailedTitle} />
                 </TypographyP>
-                <TypographyP className="mt-1" size="xsmall" tone="subtle">
+                <TypographyP size="xsmall" tone="subtle">
                   {projectsQuery.error.message ||
                     intl.formatMessage(projectsTableMessages.loadFailedFallback)}
                 </TypographyP>
-              </div>
+              </Rows>
             )}
           </TableCell>
         </TableRow>
@@ -438,14 +439,14 @@ export function ProjectsTable({
             {variant === "native" ? (
               <NativeEmptyState compact={compactEmptyNative} onCreateProject={onCreateProject} />
             ) : (
-              <div className="space-y-2">
+              <Rows spacing="1u">
                 <TypographyP size="small" weight="medium">
                   <FormattedMessage {...projectsTableMessages.emptyTmsTitle} />
                 </TypographyP>
                 <TypographyP size="small" tone="subtle">
                   <FormattedMessage {...projectsTableMessages.emptyTmsDescription} />
                 </TypographyP>
-              </div>
+              </Rows>
             )}
           </TableCell>
         </TableRow>

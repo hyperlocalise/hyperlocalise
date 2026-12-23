@@ -26,7 +26,7 @@ vi.mock("@/lib/providers/adapters/crowdin/crowdin-api", () => ({
   },
 }));
 
-vi.mock("./glossary-provider", () => ({
+vi.mock("./glossary-provider-context", () => ({
   parseId: (value: string, label: string) => {
     const id = Number(value);
     if (!Number.isSafeInteger(id) || id < 1) {

@@ -31,6 +31,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
@@ -96,7 +97,7 @@ function PreviewFrame({
       triggerClassName="rounded-lg"
       trigger={
         <ImageFrame aspectRatio={aspectRatio}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- CAT asset URLs are session-authenticated API paths */}
+          {/* CAT asset URLs are session-authenticated API paths */}
           <img src={src} alt={alt} loading="lazy" className="size-full object-contain" />
         </ImageFrame>
       }
@@ -229,19 +230,28 @@ const LocaleImageCard = observer(function LocaleImageCard({
   } else if (query.isError && target === undefined) {
     body = (
       <ImageFrame aspectRatio={aspectRatio}>
-        <div className="flex flex-col items-center gap-2 px-4 text-center text-sm text-muted-foreground">
+        <Box
+          display="flex"
+          flexDirection="column"
+          alignY="center"
+          spacing="1u"
+          paddingX="2u"
+          textAlign="center"
+          textSize="small"
+          textTone="subtle"
+        >
           <span>{intl.formatMessage(multilingualMessages.failed)}</span>
           <Button size="xs" variant="outline" onClick={() => void query.refetch()}>
             {intl.formatMessage(multilingualMessages.retry)}
           </Button>
-        </div>
+        </Box>
       </ImageFrame>
     );
   } else if (targetSrc) {
     const alt = intl.formatMessage(messages.imageAlt, { language });
     body = drawingTool ? (
       <ImageFrame aspectRatio={aspectRatio}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- CAT asset URLs are session-authenticated API paths */}
+        {/* CAT asset URLs are session-authenticated API paths */}
         <img src={targetSrc} alt={alt} className="size-full object-contain" draggable={false} />
         <ContentEditorImageEditOverlay store={editStore} tool={drawingTool} />
       </ImageFrame>
@@ -251,10 +261,19 @@ const LocaleImageCard = observer(function LocaleImageCard({
   } else {
     body = (
       <ImageFrame aspectRatio={aspectRatio}>
-        <div className="flex flex-col items-center gap-2 px-4 text-center text-sm text-muted-foreground">
+        <Box
+          display="flex"
+          flexDirection="column"
+          alignY="center"
+          spacing="1u"
+          paddingX="2u"
+          textAlign="center"
+          textSize="small"
+          textTone="subtle"
+        >
           <ImageIcon className="size-6 opacity-60" aria-hidden />
           <span>{intl.formatMessage(messages.missing)}</span>
-        </div>
+        </Box>
       </ImageFrame>
     );
   }
@@ -393,12 +412,12 @@ const SegmentImageGallery = observer(function SegmentImageGallery({
   const canEditImage = Boolean(onEdit) && config.canEdit !== false && !segment.isLocked;
 
   return (
-    <section className="space-y-3">
+    <Rows tagName="section" spacing="1.5u">
       {showKey ? (
         <ContentEditorSegmentKeyMeta segmentKey={segment.key} sourcePath={segment.sourcePath} />
       ) : null}
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-4">
-        <li className="min-w-0">
+        <Box tagName="li" minWidth="0">
           <GalleryCard
             locale={config.sourceLocale}
             badge={
@@ -421,9 +440,9 @@ const SegmentImageGallery = observer(function SegmentImageGallery({
               </ImageFrame>
             )}
           </GalleryCard>
-        </li>
+        </Box>
         {locales.map((locale) => (
-          <li key={locale} className="min-w-0">
+          <Box tagName="li" key={locale} minWidth="0">
             <LocaleImageCard
               config={config}
               segment={segment}
@@ -447,10 +466,10 @@ const SegmentImageGallery = observer(function SegmentImageGallery({
                 onOpenTranslation ? () => onOpenTranslation(segment, locale) : undefined
               }
             />
-          </li>
+          </Box>
         ))}
       </ul>
-    </section>
+    </Rows>
   );
 });
 

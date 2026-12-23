@@ -48,6 +48,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import {
+  Text,
   TypographyH1,
   TypographyH2,
   TypographyH3,
@@ -200,7 +201,9 @@ function WorkflowCard({
                   ) : null}
                 </Row>
                 <Rows spacing="0.5u">
-                  <p className="text-sm font-medium leading-snug">{step.label}</p>
+                  <Text size="small" weight="medium" lineHeight="snug">
+                    {step.label}
+                  </Text>
                   {step.description ? (
                     <TypographyMuted size="small">{step.description}</TypographyMuted>
                   ) : null}
@@ -426,21 +429,28 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
                 )}
               >
                 {integration.setupSteps.map((step, index) => (
-                  <li key={step.title} className="relative flex flex-col gap-4">
+                  <Box
+                    tagName="li"
+                    key={step.title}
+                    position="relative"
+                    display="flex"
+                    flexDirection="column"
+                    spacing="2u"
+                  >
                     {index < integration.setupSteps.length - 1 ? (
                       <span
                         aria-hidden
-                        className="absolute left-12 right-0 top-[1.1875rem] hidden h-px bg-border md:block"
+                        className="absolute start-12 end-0 top-[1.1875rem] hidden h-px bg-border md:block"
                       />
                     ) : null}
                     <span className="relative flex size-[2.375rem] items-center justify-center rounded-full bg-foreground text-sm font-semibold text-background tabular-nums">
                       {index + 1}
                     </span>
-                    <div className="flex flex-col gap-2 pe-4">
+                    <Box display="flex" flexDirection="column" spacing="1u" paddingEnd="2u">
                       <TypographyP weight="medium">{step.title}</TypographyP>
                       <TypographyMuted size="small">{step.description}</TypographyMuted>
-                    </div>
-                  </li>
+                    </Box>
+                  </Box>
                 ))}
               </ol>
             </div>

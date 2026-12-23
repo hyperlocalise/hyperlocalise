@@ -216,14 +216,21 @@ function AutomationTypeLabel({ type }: { type: AutomationListType }) {
   const TypeIcon = AUTOMATION_TYPE_ICONS[type];
 
   return (
-    <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+    <Box
+      tagName="span"
+      display="inline-flex"
+      alignY="center"
+      spacing="0.75u"
+      textSize="small"
+      textTone="subtle"
+    >
       <TypeIcon className="size-3.5 shrink-0" />
       <FormattedMessage
         {...(type === "agent"
           ? automationsPageViewMessages.typeAgent
           : automationsPageViewMessages.typeWorkflow)}
       />
-    </span>
+    </Box>
   );
 }
 
@@ -615,11 +622,11 @@ export function AutomationsPageView({
             {isLoading ? (
               <AutomationListSkeleton showProject={showProject} />
             ) : error ? (
-              <div className="px-4 py-10">
+              <div className="flex flex-col gap-1 px-4 py-10">
                 <TypographyP tone="critical" size="small" weight="medium">
                   <FormattedMessage {...automationsPageViewMessages.loadError} />
                 </TypographyP>
-                <TypographyP className="mt-1" size="xsmall" tone="subtle">
+                <TypographyP size="xsmall" tone="subtle">
                   {error instanceof Error
                     ? error.message
                     : intl.formatMessage(automationsPageViewMessages.loadErrorFallback)}

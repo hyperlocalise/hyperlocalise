@@ -165,7 +165,14 @@ function RunHistory({
               key={run.id}
               className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-2 last:border-b-0"
             >
-              <div className="flex flex-wrap items-center gap-3 text-sm">
+              <Row
+                spacing="1.5u"
+                alignY="center"
+                wrap="wrap"
+                constrainChildren={false}
+                textSize="small"
+                width="auto"
+              >
                 <Text tagName="span" numeric="tabular" size="inherit">
                   <FormattedDate value={run.createdAt} dateStyle="medium" timeStyle="short" />
                 </Text>
@@ -183,7 +190,7 @@ function RunHistory({
                     <FormattedMessage {...messages.diffSummary} values={run.diff} />
                   </Text>
                 ) : null}
-              </div>
+              </Row>
               {run.status === "succeeded" ? (
                 run.id === selectedId ? (
                   <TypographyP size="small" tone="subtle">

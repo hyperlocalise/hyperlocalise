@@ -22,6 +22,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { List } from "@/components/ui/list";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import {
@@ -104,10 +106,10 @@ function GithubAutoReviewSettingsForm({
 
   if (isLoading) {
     return (
-      <div className="space-y-3" aria-busy="true">
+      <Rows spacing="1.5u" aria-busy="true">
         <Skeleton shape="round" height={4} width="2/5" />
         <Skeleton height={16} width="full" />
-      </div>
+      </Rows>
     );
   }
 
@@ -138,7 +140,7 @@ function GithubAutoReviewSettingsForm({
         <FormattedMessage {...messages.mentionNote} />
       </TypographyP>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label className="text-sm font-medium">
           <FormattedMessage {...messages.repositoriesLabel} />
         </Label>
@@ -163,11 +165,11 @@ function GithubAutoReviewSettingsForm({
             </Link>
           </TypographyP>
         ) : (
-          <ul className="space-y-2">
+          <List spacing="1u">
             {selectableRepositories.map((repository) => {
               const checkboxId = `github-auto-review-repo-${repository.id}`;
               return (
-                <li key={repository.id} className="flex items-center gap-2">
+                <Row tagName="li" key={repository.id} spacing="1u" alignY="center" width="auto">
                   <Checkbox
                     id={checkboxId}
                     checked={selectedIds.includes(repository.id)}
@@ -177,14 +179,14 @@ function GithubAutoReviewSettingsForm({
                   <Label htmlFor={checkboxId} className="text-sm font-normal">
                     {repository.fullName}
                   </Label>
-                </li>
+                </Row>
               );
             })}
-          </ul>
+          </List>
         )}
-      </div>
+      </Rows>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="github-auto-review-prompt" className="text-sm font-medium">
           <FormattedMessage {...messages.additionalPromptLabel} />
         </Label>
@@ -196,7 +198,7 @@ function GithubAutoReviewSettingsForm({
           placeholder={intl.formatMessage(messages.additionalPromptPlaceholder)}
           onChange={(event) => setAdditionalPrompt(event.target.value)}
         />
-      </div>
+      </Rows>
 
       {onSave ? (
         <Button

@@ -14,6 +14,8 @@
  */
 import { useIntl } from "react-intl";
 
+import { List } from "@/components/ui/list";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -46,15 +48,15 @@ export function ContentEditorEditorPanelSkeleton() {
 
       <Box minHeight="0" flexSize="grow" overflow="scrollY" scrollbarGutter="both">
         <div className="mx-auto max-w-3xl space-y-6 px-4 py-5 sm:px-6 lg:space-y-7 lg:px-8 lg:py-8">
-          <section className="space-y-3">
+          <Rows tagName="section" spacing="1.5u">
             <Skeleton shape="round" height={3} width={24} />
             <Skeleton height={20} width="full" />
-          </section>
+          </Rows>
 
-          <section className="space-y-3">
+          <Rows tagName="section" spacing="1.5u">
             <Skeleton shape="round" height={3} width={28} />
             <Skeleton height={32} width="full" />
-          </section>
+          </Rows>
 
           <Row spacing="1u" wrap="wrap" constrainChildren={false}>
             <Skeleton shape="tile" height={9} width={24} />
@@ -62,7 +64,7 @@ export function ContentEditorEditorPanelSkeleton() {
             <Skeleton shape="tile" height={9} width={20} />
           </Row>
 
-          <section className="space-y-3">
+          <Rows tagName="section" spacing="1.5u">
             <Skeleton shape="round" height={3} width={32} />
             <div className="space-y-0 divide-y divide-border rounded-xl border border-border bg-muted">
               {[0, 1, 2].map((item) => (
@@ -75,29 +77,42 @@ export function ContentEditorEditorPanelSkeleton() {
                   paddingY="1.5u"
                 >
                   <Skeleton shape="round" size={4} fixed />
-                  <div className="min-w-0 flex-1 space-y-2">
+                  <Box
+                    minWidth="0"
+                    flexSize="grow"
+                    display="flex"
+                    flexDirection="column"
+                    spacing="1u"
+                  >
                     <Skeleton shape="round" height={4} width={36} />
                     <Skeleton shape="round" height={3} width="10/12" />
-                  </div>
+                  </Box>
                 </Box>
               ))}
             </div>
-          </section>
+          </Rows>
 
-          <section className="space-y-3 border-t border-border pt-5">
+          <Box
+            tagName="section"
+            border="top"
+            paddingTop="2.5u"
+            display="flex"
+            flexDirection="column"
+            spacing="1.5u"
+          >
             <Row spacing="1u" alignX="spaceBetween" alignY="center">
               <Skeleton shape="round" height={3} width={20} />
               <Skeleton shape="round" height={3} width={6} />
             </Row>
-            <ul className="space-y-3">
+            <List spacing="1.5u">
               {[0, 1].map((item) => (
                 <li key={item} className="space-y-2 rounded-lg border border-border p-3">
                   <Skeleton shape="round" height={3} width={24} />
                   <Skeleton shape="round" height={4} width="full" />
                 </li>
               ))}
-            </ul>
-          </section>
+            </List>
+          </Box>
         </div>
       </Box>
     </Box>
@@ -121,10 +136,10 @@ export function ContentEditorIntelligencePanelSkeleton() {
       </Box>
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4">
         {[0, 1, 2].map((item) => (
-          <div key={item} className="space-y-2">
+          <Rows key={item} spacing="1u">
             <Skeleton shape="round" height={3} width={28} />
             <Skeleton height={16} width="full" />
-          </div>
+          </Rows>
         ))}
       </div>
     </div>
@@ -136,10 +151,10 @@ export function ContentEditorCompactWorkspaceSkeleton() {
     <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" overflow="hidden">
       <Box flexSize="fixed" border="bottom" paddingX="2u" paddingY="1.5u">
         <Row spacing="1.5u" alignX="spaceBetween" alignY="start">
-          <div className="min-w-0 flex-1 space-y-1">
+          <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="0.5u">
             <Skeleton shape="round" height={4} width={14} />
             <Skeleton shape="round" height={5} width={32} />
-          </div>
+          </Box>
         </Row>
       </Box>
 

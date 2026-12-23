@@ -30,6 +30,18 @@ when both are supplied.
 </Row>
 ```
 
+Row, Rows, Grid, Column, Columns and Box take `textSize` (`small`, `xsmall`, `xxsmall`),
+`textTone` and `textAlign` for text styles that everything inside inherits, such as a status
+line with an icon. Style a single piece of text with `Text` instead. Box's
+`position="relative"` anchors an absolutely placed badge or overlay.
+
+```tsx
+<Row tagName="p" spacing="1u" alignY="center" textSize="small" textTone="subtle">
+  <Spinner />
+  <FormattedMessage {...messages.loading} />
+</Row>
+```
+
 Row defaults to full width and no wrapping. `width="content"` fits its contents,
 bounded by available width. `wrap="wrap"` moves children to additional lines,
 keeps the same token gap on both axes, and constrains each child's width and text
@@ -53,8 +65,10 @@ children use full width and automatic flex basis, including in full-height
 editor layouts. Fluid and content widths retain their horizontal behavior.
 
 All primitives render `div` by default. `tagName` accepts `div`, `main`, `article`,
-`section`, `nav`, `aside`, `header`, and `footer`, with the selected tag's native
-attributes and refs. Preserve `aria-label`, `aria-labelledby`, and heading IDs
+`section`, `nav`, `aside`, `header`, `footer`, `li`, and `span`, with the selected tag's
+native attributes and refs. Use `span` inside a button, label or paragraph, where a `div` is
+not valid HTML, and give it a flex or grid layout. Use `li` for a list item that lays out its
+own content, and `p` for a line of text with an icon beside it. Preserve `aria-label`, `aria-labelledby`, and heading IDs
 when migrating a semantic wrapper. `className` and `style` remain unavailable.
 Box's `maxWidth="page"` / `"article"`, `centered`, `minHeight="screen"`, and
 `textColor="foreground"` cover the blog containers without extra DOM wrappers.

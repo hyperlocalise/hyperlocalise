@@ -18,6 +18,7 @@ import type { Icon } from "@phosphor-icons/react";
 
 import { AgentPulse } from "@/components/ai-elements/agent-pulse";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 
@@ -94,19 +95,19 @@ export function WorkspaceEmptyState({
       <ul className="grid gap-6 border-t border-border pt-8 sm:grid-cols-3">
         {features.map(
           ({ icon: FeatureIcon, title: featureTitle, description: featureDescription }, index) => (
-            <li key={index} className="flex flex-col gap-3">
+            <Rows tagName="li" key={index} spacing="1.5u">
               <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-foreground">
                 <FeatureIcon className="size-4" />
               </span>
-              <div>
+              <Rows spacing="0.5u">
                 <Text size="small" weight="medium" tone="content">
                   {featureTitle}
                 </Text>
-                <p className="mt-1 text-sm leading-6 text-pretty text-muted-foreground">
+                <Text lineHeight="loose" size="small" wrapStyle="pretty" tone="subtle">
                   {featureDescription}
-                </p>
-              </div>
-            </li>
+                </Text>
+              </Rows>
+            </Rows>
           ),
         )}
       </ul>
@@ -147,7 +148,7 @@ export function WorkspaceEmptyStateRows<Row>({
   renderRow: (row: Row, delay: { animationDelay: string }) => ReactNode;
 }) {
   return (
-    <div className="relative flex flex-col gap-1.5">
+    <Box position="relative" display="flex" flexDirection="column" spacing="0.75u">
       <span className="empty-state-unicorn absolute inset-x-0 top-0 flex h-6 items-center justify-end rounded-md bg-primary-muted">
         <AgentPulse className="m-0 -me-10 size-8 rtl:-scale-x-100" />
       </span>
@@ -156,6 +157,6 @@ export function WorkspaceEmptyStateRows<Row>({
           {renderRow(row, { animationDelay: `${index * ROW_STAGGER_SECONDS}s` })}
         </div>
       ))}
-    </div>
+    </Box>
   );
 }

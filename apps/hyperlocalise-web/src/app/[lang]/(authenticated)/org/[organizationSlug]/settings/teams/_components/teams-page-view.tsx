@@ -255,22 +255,22 @@ export function TeamsPageView({
             <FormattedMessage {...teamsPageViewMessages.loading} />
           </Text>
         ) : error ? (
-          <Box paddingY="4u">
+          <Box display="flex" flexDirection="column" spacing="0.5u" paddingY="4u">
             <Text tone="critical" size="small" weight="medium">
               <FormattedMessage {...teamsPageViewMessages.loadFailed} />
             </Text>
-            <Text className="mt-1" size="xsmall" tone="subtle">
+            <Text size="xsmall" tone="subtle">
               {error instanceof Error
                 ? error.message
                 : intl.formatMessage(teamsPageViewMessages.loadFailedFallback)}
             </Text>
           </Box>
         ) : pageState.teams.length === 0 ? (
-          <div className="py-10">
+          <div className="flex flex-col gap-2 py-10">
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...teamsPageViewMessages.emptyTitle} />
             </Text>
-            <Text className="mt-2 max-w-xl leading-6" size="small" tone="subtle">
+            <Text lineHeight="loose" className="max-w-xl" size="small" tone="subtle">
               <FormattedMessage
                 {...teamsPageViewMessages.emptyDescription}
                 values={{

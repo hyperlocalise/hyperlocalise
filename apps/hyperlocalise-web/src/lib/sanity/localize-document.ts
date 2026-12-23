@@ -14,8 +14,13 @@ import { createHash } from "node:crypto";
 
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 
+import { isTranslationImportAllowed } from "@/api/auth/capability-guards";
 import type { ApiAuthContext } from "@/api/auth/workos";
-import { buildAccessibleJobsWhere, buildAccessibleProjectsWhere } from "@/api/auth/team-access";
+import {
+  buildAccessibleJobsWhere,
+  buildAccessibleProjectsWhere,
+  resolveCallerProjectAccessLevel,
+} from "@/api/auth/team-access";
 import { db, schema } from "@/lib/database/client";
 import type { FileStorageAdapter } from "@/lib/file-storage/types";
 import {
@@ -28,11 +33,13 @@ import { sanityProjectLocalesMatch, isProjectSourceLocale } from "@/lib/sanity/s
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 import { validateJobLocalesAgainstProject } from "@/lib/i18n/project-job-locales";
 import { isErr } from "@/lib/primitives/result/results";
+import { grantScopeAllowsLocale } from "@/lib/projects/access/project-grant-policy";
 import { enqueueSourceFileIngestAfterUpload } from "@/lib/projects/files/source-file-ingest";
 import {
   isSourceFileIngestInProgress,
   type SourceFileIngestState,
 } from "@/lib/projects/files/source-file-ingest-state";
+import { canApproveImportedTranslations } from "@/lib/projects/files/translation-import-policy";
 import { getJobInputPayloadString } from "@/lib/projects/jobs/native-job-source-file-display";
 import {
   createFileTranslationJob,
@@ -796,6 +803,12 @@ export async function collectSanityDocument(input: {
   };
 }
 
+/**
+ * Saves the text a document already has in Sanity as translations, with the rights of the API
+ * key's owner. Someone who may approve in the language mirrors Sanity: every entry is approved and
+ * replaces what is there. Anyone else who may import sends the entries to review, and approved,
+ * locked and hidden strings stay as they are.
+ */
 export async function importSanityPluginTargetTranslations(input: {
   auth: ApiAuthContext;
   projectId: string;
@@ -805,6 +818,11 @@ export async function importSanityPluginTargetTranslations(input: {
   targetLocale: string;
   entries: Record<string, string>;
 }): Promise<{ matched: number; imported: number; skipped: number }> {
+  const role = input.auth.membership.role;
+  if (!isTranslationImportAllowed(role)) {
+    throw new Error("translation_import_forbidden");
+  }
+
   const project = await getAccessibleSanityProject(input.auth, input.projectId);
   if (!project) {
     throw new Error("sanity_project_not_found");
@@ -820,6 +838,15 @@ export async function importSanityPluginTargetTranslations(input: {
   if (!projectTargetLocale) {
     throw new Error("job_target_locale_not_in_project");
   }
+
+  const access = await resolveCallerProjectAccessLevel(input.auth, project.id);
+  if (
+    access.kind === "grant" &&
+    !grantScopeAllowsLocale(access.scope, "edit", projectTargetLocale)
+  ) {
+    throw new Error("locale_forbidden");
+  }
+  const canApprove = canApproveImportedTranslations({ role, access, locale: projectTargetLocale });
 
   const organizationId = input.auth.organization.localOrganizationId;
   const pages = await listCollectedSanityDocuments({
@@ -841,6 +868,9 @@ export async function importSanityPluginTargetTranslations(input: {
     targetLocale: projectTargetLocale,
     entries: input.entries,
     actorUserId: input.auth.user.localUserId,
+    ...(canApprove
+      ? { status: "approved" as const }
+      : { status: "needs_review" as const, protections: { allowEqualToSource: true } }),
   });
 }
 

@@ -166,6 +166,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
     if (mode !== "edit" && initialDomainSlug) {
       void startClaimRequest({ domainSlug: initialDomainSlug });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fills the form once, when the dialog opens
   }, [open]);
 
   function close() {
@@ -452,14 +453,14 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       }}
                     >
                       <span className="grid gap-0.5">
-                        <span className="flex items-center gap-2">
+                        <Row tagName="span" spacing="1u" alignY="center" width="auto">
                           <span>{intl.formatMessage(label)}</span>
                           {recommended ? (
                             <Badge variant="secondary" size="sm">
                               {intl.formatMessage(messages.recommended)}
                             </Badge>
                           ) : null}
-                        </span>
+                        </Row>
                         <span className="text-xs font-normal opacity-75">
                           {intl.formatMessage(description)}
                         </span>
@@ -630,13 +631,11 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                             </span>
                             <Text tagName="span" tone="subtle" size="inherit">
                               {intl.formatMessage(messages.rankingKeywords, {
-                                count: market.organicCount.toLocaleString(),
+                                count: market.organicCount,
                               })}
                               {" · "}
                               {intl.formatMessage(messages.estimatedVisits, {
-                                count: market.organicEtv.toLocaleString(undefined, {
-                                  maximumFractionDigits: 0,
-                                }),
+                                count: Math.round(market.organicEtv),
                               })}
                               {" · "}
                               {intl.formatMessage(messages.topTen, { count: market.top10Count })}
@@ -787,7 +786,6 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                     </FieldLabel>
                     <select
                       id={`${domainId}-project`}
-                      aria-label="Existing project"
                       className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
                       value={projectId}
                       onChange={(event) => {

@@ -25,6 +25,7 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { createApiClient } from "@/lib/api-client";
 import type { SemrushConnectionSummary } from "@/lib/semrush/types";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -185,11 +186,20 @@ export function SemrushConnectionPanel({
     >
       <Rows spacing="2.5u">
         {connections.length > 0 ? (
-          <ul className="flex flex-col gap-2">
+          <List spacing="1u">
             {connections.map((connection) => (
-              <li
+              <Box
+                tagName="li"
                 key={connection.id}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
+                display="flex"
+                flexWrap="wrap"
+                alignY="center"
+                alignX="spaceBetween"
+                spacing="1u"
+                borderRadius="medium"
+                border="standard"
+                paddingX="1.5u"
+                paddingY="1u"
               >
                 <Box minWidth="0">
                   <Text tagName="div" lineClamp={1} size="small" tone="content">
@@ -218,9 +228,9 @@ export function SemrushConnectionPanel({
                     <TrashIcon />
                   </Button>
                 </Row>
-              </li>
+              </Box>
             ))}
-          </ul>
+          </List>
         ) : null}
 
         {isConnected && !adding ? (

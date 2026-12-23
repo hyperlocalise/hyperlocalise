@@ -17,6 +17,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { MarkdownContent } from "@/components/markdown-editor/markdown-editor";
 import { Badge } from "@/components/ui/badge";
+import { List } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -61,9 +64,9 @@ function MergedRowContextBody(props: MergedRowContextProps) {
   if (groups && groups.length > 1) {
     return (
       <div className="space-y-3">
-        <p className="text-sm leading-relaxed text-subtle-foreground">
+        <Text size="small" lineHeight="relaxed" tone="subtlest">
           <FormattedMessage {...m.copiesWithDifferentNotes} values={{ count: copies!.length }} />
-        </p>
+        </Text>
         <ContentEditorGroupCopyNotes groups={groups} showNotes />
       </div>
     );
@@ -74,10 +77,10 @@ function MergedRowContextBody(props: MergedRowContextProps) {
       {props.note}
       {groups ? <ContentEditorGroupCopyNotes groups={groups} showNotes={false} /> : null}
       {isLoading ? (
-        <div className="space-y-1.5" aria-hidden>
+        <Rows spacing="0.75u" aria-hidden>
           <Skeleton shape="round" height={3} width={24} />
           <Skeleton shape="round" height={3} width={40} />
-        </div>
+        </Rows>
       ) : null}
       {isError ? (
         <Text size="xsmall" tone="critical">
@@ -117,11 +120,18 @@ export function ContentEditorGroupCopyNotes({
           <Text size="xsmall" weight="medium" tone="subtle">
             <FormattedMessage {...m.copiesSharingNote} values={{ count: group.copies.length }} />
           </Text>
-          <ul className="space-y-0.5 text-xs text-muted-foreground">
+          <List size="xsmall" tone="subtle" spacing="0.25u">
             {group.copies.map((copy) => {
               const limit = copyCharacterLimit(copy);
               return (
-                <li key={copy.id} className="flex min-w-0 items-center gap-1.5">
+                <Row
+                  tagName="li"
+                  key={copy.id}
+                  spacing="0.75u"
+                  alignY="center"
+                  width="auto"
+                  minWidth="0"
+                >
                   <Text tagName="span" lineClamp={1} font="mono" tone="subtle" size="inherit">
                     {copy.key}
                   </Text>
@@ -133,10 +143,10 @@ export function ContentEditorGroupCopyNotes({
                       <FormattedMessage {...m.copyLimit} values={{ count: limit }} />
                     </Badge>
                   ) : null}
-                </li>
+                </Row>
               );
             })}
-          </ul>
+          </List>
         </li>
       ))}
     </ul>

@@ -330,8 +330,8 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
               {event.payload.operationId ? (
                 <Text size="xsmall">
                   <FormattedMessage
-                    defaultMessage="Bulk apply · {count} occurrences"
-                    id="Fuq0/iamLg"
+                    defaultMessage="Bulk apply · {count, plural, one {# occurrence} other {# occurrences}}"
+                    id="yEa9N0HEcy"
                     description="Activity bulk operation size"
                     values={{ count }}
                   />
@@ -494,7 +494,7 @@ function ActivityTranslationText({
   const unchangedSinceEvent =
     savedVersion != null && currentVersion != null && savedVersion === currentVersion;
   return (
-    <div className="mt-2 rounded-md bg-muted p-3">
+    <div className="flex flex-col gap-2 mt-2 rounded-md bg-muted p-3">
       <Text size="xsmall" tone="subtle">
         {unchangedSinceEvent ? (
           <FormattedMessage
@@ -510,7 +510,7 @@ function ActivityTranslationText({
           />
         )}
       </Text>
-      <p className="mt-2 whitespace-pre-wrap break-words text-sm">{text || "—"}</p>
+      <p className="whitespace-pre-wrap break-words text-sm">{text || "—"}</p>
     </div>
   );
 }

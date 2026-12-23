@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
 import { useDirection } from "@/components/ui/direction";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -265,6 +266,7 @@ const TranslationCell = observer(function TranslationCell({
   const draft = drafts.cells.get(cellKey);
   useEffect(() => {
     if (!active && draft && !draft.dirty && !draft.error) drafts.release(cellKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a draft is one object that changes in place
   }, [active, draft?.dirty, draft?.error, drafts]);
   // `outsideTask` is worked out for the queue's language only; other columns go by the server.
   const editable =
@@ -288,6 +290,7 @@ const TranslationCell = observer(function TranslationCell({
     if (active && editable && loadedText !== undefined) {
       onOpenCell?.({ key: cellKey, text: loadedText });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reports once per opened cell, not when the callback changes
   }, [active, editable, loadedText, cellKey]);
   const save = () => {
     if (draft && editable && config.onSaveTranslation) {
@@ -578,13 +581,13 @@ function MultilingualHelpPopover() {
         </Text>
         <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
           {LEGEND_STATUSES.map((item) => (
-            <li key={item.status} className="flex items-center gap-2">
+            <Row tagName="li" key={item.status} spacing="1u" alignY="center" width="auto">
               <span
                 aria-hidden
                 className={cn("h-3.5 w-[3px] rounded-full", STATUS_BAR_CLASS_NAME[item.status])}
               />
               {intl.formatMessage(item.message)}
-            </li>
+            </Row>
           ))}
         </ul>
       </PopoverContent>

@@ -49,7 +49,7 @@ vi.mock("../store/guideline-upload-store-context", () => ({
   GuidelineUploadPageStoreProvider: ({ children }: { children: React.ReactNode }) => children,
   useGuidelineUploadPageStore: () => mocks.store,
 }));
-vi.mock("../../_components/guideline-documents-section", () => ({
+vi.mock("../../_components/guideline-documents", () => ({
   useGuidelineDocumentUpload: () => ({
     isPending: false,
     mutate: (_input: unknown, options: { onSuccess: (document: { id: string }) => void }) =>

@@ -55,7 +55,7 @@ import {
   getJobTargetLocaleIds,
   type JobRow,
   type JobsLinkRenderer,
-} from "./jobs-page-view";
+} from "./job-row";
 import {
   boardStatusColumns,
   buildJobContentEditorHref,
@@ -242,8 +242,13 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
   const hiddenCount = localeIds.length - visible.length;
 
   return (
-    <span
-      className="flex min-w-0 items-center gap-1 overflow-hidden"
+    <Box
+      tagName="span"
+      display="flex"
+      minWidth="0"
+      alignY="center"
+      spacing="0.5u"
+      overflow="hidden"
       title={formatLocaleList(localeIds)}
     >
       {visible.map((localeId) => (
@@ -255,11 +260,11 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
         </span>
       ))}
       {hiddenCount > 0 ? (
-        <span className="shrink-0 text-2xs leading-none text-muted-foreground">
+        <Text tagName="span" flexSize="fixed" size="xxsmall" lineHeight="none" tone="subtle">
           {intl.formatMessage(jobsKanbanBoardMessages.moreLocales, { count: hiddenCount })}
-        </span>
+        </Text>
       ) : null}
-    </span>
+    </Box>
   );
 }
 
@@ -385,14 +390,14 @@ function JobBoardCard({
         : null}
 
       <Row spacing="0.75u" alignY="center" width="auto">
-        <span title={providerName} className="shrink-0">
+        <Box tagName="span" title={providerName} flexSize="fixed">
           <TmsProviderBrandMark
             providerKind={job.externalProviderKind}
             compact
             className="size-5 rounded-md p-0.5"
           />
-        </span>
-        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+        </Box>
+        <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="xsmall" tone="subtle">
           <FormattedMessage
             {...jobsKanbanBoardMessages.kindWithTaskId}
             values={{
@@ -400,7 +405,7 @@ function JobBoardCard({
               taskId: job.externalTaskId ?? job.id,
             }}
           />
-        </span>
+        </Text>
         {contentEditorHref
           ? renderJobLink({
               href: contentEditorHref,
@@ -436,13 +441,13 @@ function JobBoardCard({
         <div className="mt-2.5 flex items-center gap-1.5">
           {localeIds.length > 0 ? <LocaleChips localeIds={localeIds} /> : null}
           {!projectId ? (
-            <span className="min-w-0 truncate text-2xs text-muted-foreground">
+            <Text tagName="span" minWidth="0" lineClamp={1} size="xxsmall" tone="subtle">
               {job.projectName ??
                 job.projectId ??
                 intl.formatMessage(jobsKanbanBoardMessages.workspaceFallback)}
-            </span>
+            </Text>
           ) : null}
-          <span className="flex-1" />
+          <Box tagName="span" flexSize="grow" />
           <DueChip job={job} now={now} />
           <JobAssignees job={job} />
         </div>
@@ -645,9 +650,15 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
       </Box>
       <Box display="flex" flexDirection="column" spacing="1u" paddingX="1u" paddingBottom="1u">
         {Array.from({ length: 2 }, (_, index) => (
-          <div
+          <Box
             key={index}
-            className="space-y-2.5 rounded-lg border border-border bg-background p-3"
+            borderRadius="medium"
+            border="standard"
+            background="canvas"
+            padding="1.5u"
+            display="flex"
+            flexDirection="column"
+            spacing="1.25u"
           >
             <Skeleton height={3} width="2/5" />
             <Skeleton height={4} width="4/5" />
@@ -656,7 +667,7 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
               <Skeleton height={4} width={10} />
               <Skeleton shape="round" size={5} align="end" />
             </Row>
-          </div>
+          </Box>
         ))}
       </Box>
     </div>
@@ -759,9 +770,18 @@ export function JobsKanbanBoard({
 
   if (jobs.length === 0) {
     return (
-      <div className="rounded-xl border bg-card px-4 py-12 text-center text-sm text-muted-foreground">
+      <Box
+        borderRadius="panel"
+        border="standard"
+        background="surface"
+        paddingX="2u"
+        paddingY="6u"
+        textAlign="center"
+        textSize="small"
+        textTone="subtle"
+      >
         {emptyLabel}
-      </div>
+      </Box>
     );
   }
 

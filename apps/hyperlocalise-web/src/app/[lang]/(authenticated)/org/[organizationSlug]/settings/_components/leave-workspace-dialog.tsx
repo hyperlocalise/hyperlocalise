@@ -29,6 +29,7 @@ import {
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { clearSavedRowsForSignOut } from "@/lib/harmonia/saved-rows";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
@@ -182,7 +183,7 @@ export function LeaveWorkspaceDialog({
           ) : null}
 
           {!isLastAdmin && preview.data && preview.data.apiKeys.length > 0 ? (
-            <section className="space-y-1.5">
+            <Rows tagName="section" spacing="0.75u">
               <Text weight="medium" size="inherit">
                 <FormattedMessage
                   {...messages.apiKeys}
@@ -193,18 +194,20 @@ export function LeaveWorkspaceDialog({
                 {preview.data.apiKeys.map((key) => (
                   <ListItem key={key.keyPrefix}>
                     <Row spacing="1u">
-                      <span className="min-w-0 truncate">{key.name}</span>
+                      <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+                        {key.name}
+                      </Text>
                       <code className="shrink-0 font-mono text-xs">{key.keyPrefix}…</code>
                     </Row>
                   </ListItem>
                 ))}
                 <MoreItems total={preview.data.apiKeyTotal} shown={preview.data.apiKeys.length} />
               </List>
-            </section>
+            </Rows>
           ) : null}
 
           {!isLastAdmin && preview.data && preview.data.automations.length > 0 ? (
-            <section className="space-y-1.5">
+            <Rows tagName="section" spacing="0.75u">
               <Text weight="medium" size="inherit">
                 <FormattedMessage
                   {...messages.automations}
@@ -224,7 +227,7 @@ export function LeaveWorkspaceDialog({
                   shown={preview.data.automations.length}
                 />
               </List>
-            </section>
+            </Rows>
           ) : null}
 
           {leave.isError && !(leave.error instanceof LastAdminError) ? (

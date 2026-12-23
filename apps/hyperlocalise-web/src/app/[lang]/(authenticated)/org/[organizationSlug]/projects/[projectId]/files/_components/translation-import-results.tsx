@@ -203,9 +203,16 @@ export function TranslationImportResults({
         return (
           <ListItem key={row.started.key}>
             <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
-              <span className="min-w-0 truncate font-mono text-xs text-foreground">
+              <Text
+                tagName="span"
+                minWidth="0"
+                lineClamp={1}
+                font="mono"
+                size="xsmall"
+                tone="content"
+              >
                 {basename(row.started.sourcePath)} · {row.started.locale}
-              </span>
+              </Text>
               {imported ? (
                 <Link
                   href={buildProjectSourceFileContentEditorHref(

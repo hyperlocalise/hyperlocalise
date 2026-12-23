@@ -27,6 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { InputGroupButton } from "@/components/ui/input-group";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -124,21 +125,21 @@ function SearchResultRow({
 
   return (
     <li className="space-y-2 px-3 py-3" data-testid="tm-search-result">
-      <div className="space-y-1">
+      <Rows spacing="0.5u">
         {hasTarget ? (
-          <p className="text-pretty text-sm leading-relaxed text-foreground">
+          <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="content">
             {scope === "source" ? displayTarget : highlightPhrase(displayTarget, query)}
             {badge ? <span className="ms-2 align-middle">{badge}</span> : null}
-          </p>
+          </Text>
         ) : (
           <p className="text-sm italic leading-relaxed text-subtle-foreground">
             <FormattedMessage {...messages.noTranslation} />
           </p>
         )}
-        <p className="text-pretty text-xs leading-relaxed text-subtle-foreground">
+        <Text wrapStyle="pretty" size="xsmall" lineHeight="relaxed" tone="subtlest">
           {scope === "target" ? displaySource : highlightPhrase(displaySource, query)}
-        </p>
-      </div>
+        </Text>
+      </Rows>
       <Row spacing="1u" alignX="spaceBetween" alignY="end">
         <div className="min-w-0 space-y-0.5 text-xs text-subtle-foreground">{meta}</div>
         {hasTarget ? (
@@ -499,10 +500,17 @@ function ContentEditorTmSearchForm({
       </form>
 
       {state.status === "loading" ? (
-        <p className="flex items-center gap-2 text-xs text-subtle-foreground" role="status">
+        <Row
+          tagName="p"
+          spacing="1u"
+          alignY="center"
+          textSize="xsmall"
+          textTone="subtlest"
+          role="status"
+        >
           <Spinner className="size-3.5" />
           <FormattedMessage {...messages.searching} />
-        </p>
+        </Row>
       ) : null}
       {state.status === "error" ? (
         <Text size="xsmall" tone="critical" role="alert">

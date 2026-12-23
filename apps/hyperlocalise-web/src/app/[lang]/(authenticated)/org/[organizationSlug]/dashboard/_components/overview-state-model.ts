@@ -27,7 +27,7 @@ import type {
   OverviewWorkload,
 } from "@/lib/workspace/overview-snapshot-model";
 
-import type { JobRow } from "../../jobs/_components/jobs-page-view";
+import type { JobRow } from "../../jobs/_components/job-row";
 import {
   buildJobContentEditorHref,
   buildJobDetailHref,

@@ -15,6 +15,7 @@
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
@@ -129,7 +130,7 @@ export function ContentEditorSideBySideInlineQa({
         status={presented.status}
         className="mt-0.5 size-3.5 shrink-0"
       />
-      <div className="min-w-0 flex-1 space-y-0.5">
+      <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="0.25u">
         <Text
           size="xsmall"
           weight="medium"
@@ -150,7 +151,7 @@ export function ContentEditorSideBySideInlineQa({
             </>
           ) : null}
         </Text>
-      </div>
+      </Box>
       {actions ? <div className="-my-0.5 shrink-0">{actions}</div> : null}
     </Row>
   );

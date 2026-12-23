@@ -560,7 +560,7 @@ export function TmImportExportPanel({
               </Text>
             ) : null}
           </fieldset>
-          <div className="grid gap-1 text-sm text-muted-foreground" role="status">
+          <Box display="grid" spacing="0.5u" textSize="small" textTone="subtle" role="status">
             {hasExportPair ? (
               <ExportEstimate
                 query={pairEstimate}
@@ -571,7 +571,7 @@ export function TmImportExportPanel({
             {!exportNeedsPair ? (
               <ExportEstimate query={allEstimate} message={messages.exportEstimateAll} />
             ) : null}
-          </div>
+          </Box>
           <DialogFooter>
             <Button
               type="button"

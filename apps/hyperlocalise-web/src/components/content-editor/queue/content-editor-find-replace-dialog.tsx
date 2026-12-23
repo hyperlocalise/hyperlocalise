@@ -429,17 +429,24 @@ export function ContentEditorFindReplaceDialog({
                 padding="1.5u"
                 data-testid="find-replace-current"
               >
-                <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span className="min-w-0 truncate font-mono">
+                <Row
+                  spacing="1u"
+                  alignX="spaceBetween"
+                  alignY="center"
+                  textSize="xsmall"
+                  textTone="subtle"
+                  width="auto"
+                >
+                  <Text tagName="span" minWidth="0" lineClamp={1} font="mono" size="inherit">
                     {current.sourcePath} · {current.key}
-                  </span>
-                  <span className="shrink-0">
+                  </Text>
+                  <Box tagName="span" flexSize="fixed">
                     <FormattedMessage
                       {...messages.matchPosition}
                       values={{ current: index + 1, total: matches.length }}
                     />
-                  </span>
-                </div>
+                  </Box>
+                </Row>
                 <Text size="small" tone="subtle">
                   {current.sourceText}
                 </Text>

@@ -57,8 +57,8 @@ import {
 
 import type { Glossary as GlossaryRecord } from "@/lib/database/types";
 
-import { parseId, resolveCrowdinContext, toCrowdinContext } from "./glossary-provider";
-import type { GlossaryProviderContext } from "./glossary-provider";
+import { parseId, resolveCrowdinContext, toCrowdinContext } from "./glossary-provider-context";
+import type { GlossaryProviderContext } from "./glossary-provider-context";
 
 function supportsCrowdinConcordanceSearch(glossary: GlossaryProviderContext["glossary"]): boolean {
   const termCapabilities = glossary.termCapabilities as Record<string, unknown>;

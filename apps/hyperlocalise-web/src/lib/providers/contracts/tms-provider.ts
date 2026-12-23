@@ -16,16 +16,12 @@ import type { ProviderReviewReport } from "@/lib/providers/provider-job-review/t
 import type {
   ExternalTmsApprovedTranslationUpload,
   ExternalTmsFileKeyMetadata,
-  ExternalTmsGlossaryMetadata,
-  ExternalTmsJobTaskCreateRequest,
   ExternalTmsJobTaskMetadata,
-  ExternalTmsProjectMemberMetadata,
   ExternalTmsProjectMetadata,
   ExternalTmsSourceFileUpload,
   ExternalTmsSourceFileUploadError,
   ExternalTmsSourceFileUploadResult,
   ExternalTmsTaskContent,
-  ExternalTmsTranslationMemoryMetadata,
 } from "@/lib/providers/jobs/tms-provider-types";
 import type {
   ProviderCommentChangedItem,
@@ -61,10 +57,6 @@ export type TmsProviderProjectScope = TmsProviderContext & {
 
 export type TmsProviderJobScope = TmsProviderProjectScope & {
   externalJobId: string;
-};
-
-export type TmsProviderCreateJobTaskScope = TmsProviderProjectScope & {
-  task: ExternalTmsJobTaskCreateRequest;
 };
 
 export type TmsProviderPushTranslationsScope = TmsProviderJobScope & {
@@ -223,24 +215,6 @@ export abstract class TmsProvider {
   abstract fetchFileKeys(scope: TmsProviderProjectScope): Promise<ExternalTmsFileKeyMetadata[]>;
 
   abstract fetchJobTasks(scope: TmsProviderProjectScope): Promise<ExternalTmsJobTaskMetadata[]>;
-
-  createJobTask(_scope: TmsProviderCreateJobTaskScope): Promise<ExternalTmsJobTaskMetadata | null> {
-    return Promise.resolve(null);
-  }
-
-  deleteJobTask(_scope: TmsProviderJobScope): Promise<boolean> {
-    return Promise.resolve(false);
-  }
-
-  listProjectMembers(_scope: TmsProviderProjectScope): Promise<ExternalTmsProjectMemberMetadata[]> {
-    return Promise.resolve([]);
-  }
-
-  abstract fetchGlossaries(scope: TmsProviderProjectScope): Promise<ExternalTmsGlossaryMetadata[]>;
-
-  abstract fetchTranslationMemories(
-    scope: TmsProviderProjectScope,
-  ): Promise<ExternalTmsTranslationMemoryMetadata[]>;
 
   abstract pullTaskContent(scope: TmsProviderJobScope): Promise<ExternalTmsTaskContent>;
 

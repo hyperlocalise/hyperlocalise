@@ -58,7 +58,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { RelativeTime } from "@/components/ui/relative-time";
 
-import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/jobs-page-view";
+import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 import type { AgentRunRecord } from "../jobs/[jobId]/_components/job-detail-types";
 
 import { jobTitle } from "./project-overview-focus";
@@ -835,7 +835,7 @@ export function LanguageRowDetails({
                     size="xsmall"
                     tone="subtle"
                     numeric="tabular"
-                    className="shrink-0"
+                    flexSize="fixed"
                   >
                     <FormattedMessage
                       {...messages.fileStrings}

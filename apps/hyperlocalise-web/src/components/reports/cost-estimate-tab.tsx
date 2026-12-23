@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import type { PricedBy } from "@/lib/go-svc/go-svc-reports-api";
 import { REPORT_STEPS, type RateBasis } from "@/lib/reporting/report-units";
 import { MATCH_BUCKETS, type MatchBucket } from "@/lib/reporting/word-analysis";
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -355,20 +356,20 @@ function EstimateBody({
         }}
       />
       {data.fixedFees.length ? (
-        <div className="flex flex-col gap-1 text-sm">
+        <Rows spacing="0.5u" textSize="small">
           <Text weight="medium" size="inherit">
             {intl.formatMessage(messages.fixedFees)}
           </Text>
-          <ul className="flex flex-col gap-0.5 text-muted-foreground">
+          <List tone="subtle" spacing="0.25u">
             {data.fixedFees.map((fee) => (
               <li key={`${fee.jobId}:${fee.step}`}>
                 {fee.jobTitle} · {stepLabel(intl, fee.step)} · {formatUsd(intl, fee.amountUsd)}
               </li>
             ))}
-          </ul>
-        </div>
+          </List>
+        </Rows>
       ) : null}
-      <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+      <Rows spacing="0.5u" textSize="small" textTone="subtle">
         {unrated.map(({ card, languages }) => (
           <p key={card === null ? "none" : `card:${card}`}>
             {card
@@ -396,7 +397,7 @@ function EstimateBody({
           <p>{intl.formatMessage(messages.postEditNote)}</p>
         ) : null}
         <p>{intl.formatMessage(messages.pricingOrder)}</p>
-      </div>
+      </Rows>
     </>
   );
 }

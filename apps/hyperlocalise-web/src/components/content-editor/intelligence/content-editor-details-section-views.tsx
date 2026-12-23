@@ -32,6 +32,7 @@ import {
 } from "@/components/content-editor/segment/content-editor-source-text-editor";
 import { contentEditorSourceTextEditorMessages } from "@/components/content-editor/segment/content-editor-source-text-editor.messages";
 import { Badge } from "@/components/ui/badge";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -166,18 +167,18 @@ function ConcordanceSkeleton() {
 
 function AgentContextSkeleton() {
   return (
-    <div className="space-y-3">
-      <div className="space-y-2">
+    <Rows spacing="1.5u">
+      <Rows spacing="1u">
         <Skeleton shape="round" height={3} width={28} />
         <Skeleton shape="round" height={4} width="full" />
         <Skeleton shape="round" height={4} width="10/12" />
-      </div>
+      </Rows>
       <Row spacing="0.75u" wrap="wrap" constrainChildren={false}>
         <Skeleton shape="control" height={5} width={28} />
         <Skeleton shape="control" height={5} width={20} />
         <Skeleton shape="control" height={5} width={36} />
       </Row>
-    </div>
+    </Rows>
   );
 }
 
@@ -291,9 +292,9 @@ function ContentEditorDetailsContextBody(props: ContentEditorDetailsSectionProps
                 )}
               />
             ) : (
-              <p className="text-sm leading-relaxed text-subtle-foreground">
+              <Text size="small" lineHeight="relaxed" tone="subtlest">
                 <FormattedMessage {...contentEditorIntelligencePanelMessages.noFileContext} />
-              </p>
+              </Text>
             )
           }
         />
@@ -332,14 +333,14 @@ function ContentEditorDetailsAgentBody(props: ContentEditorDetailsSectionProps) 
   }
   if (!hasAgentContext) {
     return (
-      <p className="text-sm leading-relaxed text-subtle-foreground">
+      <Text size="small" lineHeight="relaxed" tone="subtlest">
         <FormattedMessage {...contentEditorIntelligencePanelMessages.noRepositoryContext} />
-      </p>
+      </Text>
     );
   }
   return (
     <ContentEditorExpandableContent key={sectionKey(props)}>
-      <div className="space-y-3">
+      <Rows spacing="1.5u">
         {hasAgentInsight ? (
           <div className="min-h-[1.25rem] space-y-2">
             <MarkdownContent
@@ -385,7 +386,7 @@ function ContentEditorDetailsAgentBody(props: ContentEditorDetailsSectionProps) 
             ) : null}
           </Row>
         ) : null}
-      </div>
+      </Rows>
     </ContentEditorExpandableContent>
   );
 }

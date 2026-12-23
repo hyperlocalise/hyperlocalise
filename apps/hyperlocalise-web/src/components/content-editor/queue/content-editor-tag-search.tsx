@@ -19,6 +19,7 @@ import { TagIcon, XIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import { fetchProjectFileContentEditorLabels } from "@/components/content-editor/project-file/project-file-content-editor-api";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/primitives/cn";
@@ -240,9 +241,9 @@ export function useContentEditorTagSearch({
                     onMouseEnter={() => setHighlight(index)}
                   >
                     <TagIcon className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 truncate" title={tag}>
+                    <Text tagName="span" minWidth="0" lineClamp={1} size="inherit" title={tag}>
                       {tag}
-                    </span>
+                    </Text>
                   </li>
                 ))}
               </ul>
@@ -259,8 +260,12 @@ export function useContentEditorTagSearch({
     ) : null,
     chips:
       active && chosenTags.length > 0 ? (
-        <span
-          className="flex shrink-0 items-center gap-1"
+        <Box
+          tagName="span"
+          display="flex"
+          flexSize="fixed"
+          alignY="center"
+          spacing="0.5u"
           role="group"
           aria-label={intl.formatMessage(messages.chipsLabel)}
         >
@@ -272,9 +277,9 @@ export function useContentEditorTagSearch({
               className="inline-flex h-5 max-w-40 shrink-0 touch-manipulation items-center gap-1 rounded-md border border-primary-border bg-primary-muted px-1.5 font-mono text-xs leading-none font-medium text-primary select-none"
             >
               <TagIcon className="size-3 shrink-0 opacity-70" />
-              <span className="min-w-0 truncate" title={tag}>
+              <Text tagName="span" minWidth="0" lineClamp={1} size="inherit" title={tag}>
                 {tag}
-              </span>
+              </Text>
               <button
                 type="button"
                 className="shrink-0 touch-manipulation rounded-sm opacity-70 transition-[opacity,transform] duration-100 ease-out focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-95 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100"
@@ -285,7 +290,7 @@ export function useContentEditorTagSearch({
               </button>
             </span>
           ))}
-        </span>
+        </Box>
       ) : null,
   };
 }

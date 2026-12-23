@@ -346,9 +346,10 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
     canManageGlossaries,
   });
 
+  const glossaryName = glossary?.name;
   useEffect(() => {
-    if (glossary) store.syncNameDraft(glossary.name);
-  }, [glossary?.name, store]);
+    if (glossaryName !== undefined) store.syncNameDraft(glossaryName);
+  }, [glossaryName, store]);
 
   const conceptsQuery = useQuery({
     queryKey: [
@@ -897,9 +898,15 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             </Button>
           ) : null}
         </Row>
-        <nav
+        <Box
+          tagName="nav"
           aria-label={intl.formatMessage(tableMessages.sectionNavLabel)}
-          className="flex items-center gap-5 overflow-x-auto border-b border-border text-sm"
+          display="flex"
+          alignY="center"
+          spacing="2.5u"
+          overflow="scrollX"
+          border="bottom"
+          textSize="small"
         >
           <TabLink
             href={store.tabHref("concepts")}
@@ -921,9 +928,21 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           <TabLink href={store.tabHref("settings")} active={activeTab === "settings"}>
             <FormattedMessage {...settingsMessages.tab} />
           </TabLink>
-        </nav>
+        </Box>
         {!canContribute ? (
-          <p className="flex items-center gap-2 rounded-lg border border-border bg-muted px-3 py-2.5 text-sm text-muted-foreground">
+          <Box
+            tagName="p"
+            display="flex"
+            alignY="center"
+            spacing="1u"
+            borderRadius="medium"
+            border="standard"
+            background="muted"
+            paddingX="1.5u"
+            paddingY="1.25u"
+            textSize="small"
+            textTone="subtle"
+          >
             <LockSimpleIcon className="size-4 shrink-0" />
             <span>
               <Text tagName="span" weight="semibold" tone="content" size="inherit">
@@ -931,7 +950,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               </Text>{" "}
               <FormattedMessage {...tableMessages.viewOnlyDescription} />
             </span>
-          </p>
+          </Box>
         ) : null}
       </Rows>
 
@@ -1329,7 +1348,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                     total={conceptsQuery.data?.total ?? 0}
                   >
                     {conceptsQuery.data?.pagination.hasMore || store.conceptCursor ? (
-                      <span className="flex items-center gap-1">
+                      <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
                         <Button
                           type="button"
                           variant="ghost"
@@ -1349,7 +1368,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                           <CaretRightIcon data-icon="inline-start" />
                           <FormattedMessage {...messages.nextPage} />
                         </Button>
-                      </span>
+                      </Row>
                     ) : null}
                   </GlossaryConceptTableFooter>
                 )

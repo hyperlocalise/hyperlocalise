@@ -28,6 +28,8 @@ import {
   WORKSPACE_AUTOMATION_KNOWLEDGE_MAX_FILES,
   type WorkspaceAutomationKnowledgeFileSummary,
 } from "@/lib/agents/workspace-automation-knowledge-constants";
+import { List } from "@/components/ui/list";
+import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -210,11 +212,19 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
           <FormattedMessage {...workspaceAutomationFormMessages.knowledgeFilesEmpty} />
         </Text>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <List spacing="1u">
           {files.map((file) => (
-            <li
+            <Box
+              tagName="li"
               key={file.id}
-              className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2"
+              display="flex"
+              alignY="center"
+              spacing="1u"
+              borderRadius="medium"
+              border="standard"
+              background="canvas"
+              paddingX="1.5u"
+              paddingY="1u"
             >
               <FileIcon className="size-4 shrink-0 text-muted-foreground" />
               <Column alignY="center">
@@ -244,9 +254,9 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
               >
                 <TrashIcon className="size-4" />
               </Button>
-            </li>
+            </Box>
           ))}
-        </ul>
+        </List>
       )}
     </Rows>
   );

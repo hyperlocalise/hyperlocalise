@@ -40,6 +40,18 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`view-toolbar.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.tsx) and [`view-toolbar.stories.tsx`](apps/hyperlocalise-web/src/components/ui/view-toolbar.stories.tsx).
   <!-- 2026-12-19: "this isn't just workspace header, but rather a design system component / pattern" -->
 
+- **Every button that shows only an icon has a name for screen readers, in the app's language. Use a translated `aria-label`, or a `VisuallyHidden` child. A tooltip alone is not a name.**
+  Why: without one, screen readers announce it as just "button".
+  Lint: `hyperlocalise/require-icon-button-name`.
+  Example: [`storyblok-connection-panel.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/storyblok-connection-panel.tsx).
+  <!-- 2026-12-23: "any other strict lint rules, ... i'm talking more toward i18n, a11y and codebase hygene", then "Yes" to this rule -->
+
+- **Numbers, dates and lists are written in the app's language, not the browser's. Use `intl.formatNumber` and `intl.formatDate`, or pass `intl.locale` to helpers outside React.**
+  Why: with no locale, someone using the app in German on an English computer sees English dates inside German sentences.
+  Lint: `hyperlocalise/require-format-locale`.
+  Example: [`plan-usage.ts`](apps/hyperlocalise-web/src/lib/billing/plan-usage.ts).
+  <!-- 2026-12-23: same request as the rule above -->
+
 ## Progress and waiting
 
 - **Anything that can take longer than a second names what it is doing and shows [`OperationProgress`](apps/hyperlocalise-web/src/components/ui/operation-progress.tsx) next to the control that started it. A bare spinner is only for waits under a second. What it shows depends on what the code really knows:**

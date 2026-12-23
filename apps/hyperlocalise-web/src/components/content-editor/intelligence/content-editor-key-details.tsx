@@ -25,6 +25,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { FieldError } from "@/components/ui/field";
@@ -233,7 +235,9 @@ function KeyTags({
                 {tag}
               </button>
             ) : (
-              <span className="min-w-0 truncate">{tag}</span>
+              <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+                {tag}
+              </Text>
             )}
             {editing ? (
               <Button
@@ -384,7 +388,7 @@ function DesignLink({
         <label htmlFor={inputId} className="sr-only">
           <FormattedMessage {...messages.designUrlLabel} />
         </label>
-        <div className="relative">
+        <Box position="relative">
           <Input
             id={inputId}
             // Not type="url": the browser's own check would block the message below.
@@ -418,7 +422,7 @@ function DesignLink({
           {isPending ? (
             <Spinner className="absolute top-1/2 end-2 size-3 -translate-y-1/2 text-muted-foreground" />
           ) : null}
-        </div>
+        </Box>
         {error ? (
           <FieldError className="mt-1 text-xs">{error}</FieldError>
         ) : (
@@ -455,7 +459,9 @@ function DesignLink({
   const name = (
     <>
       <TargetIcon className="size-3.5 shrink-0" />
-      <span className="min-w-0 truncate">{target.name}</span>
+      <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+        {target.name}
+      </Text>
     </>
   );
 

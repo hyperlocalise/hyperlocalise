@@ -267,7 +267,7 @@ export function GuidelineDocumentAssignments({
         </Title>
         <ScopeBadge isGlobal={isGlobal} projectIds={projectIds} />
       </Row>
-      <TypographyP size="small" tone="subtle" className="max-w-2xl leading-6">
+      <TypographyP size="small" tone="subtle" lineHeight="loose" className="max-w-2xl">
         <FormattedMessage {...messages.sectionDescription} />
       </TypographyP>
       {canUpdate ? (
@@ -282,7 +282,15 @@ export function GuidelineDocumentAssignments({
           <FormattedMessage {...messages.allProjects} />
         </label>
       ) : null}
-      <Box borderRadius="panel" border="standard" paddingX="2u" paddingY="1.5u">
+      <Box
+        display="flex"
+        flexDirection="column"
+        spacing="1.5u"
+        borderRadius="panel"
+        border="standard"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
         <Box display="grid" spacing="1u">
           {assigned.map((project) => (
             <Box
@@ -317,7 +325,7 @@ export function GuidelineDocumentAssignments({
           ))}
         </Box>
         {canUpdate && !isGlobal ? (
-          <div className="mt-3">
+          <div>
             <ProjectPicker
               organizationSlug={organizationSlug}
               assignedIds={assignedIds}

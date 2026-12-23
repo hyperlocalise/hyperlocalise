@@ -759,9 +759,13 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                   <FormattedMessage {...messages.addWord} />
                 </Button>
               </Row>
-              <div
+              <Row
                 id={wordHelpId}
-                className="flex items-start justify-between gap-3 text-xs"
+                spacing="1.5u"
+                alignX="spaceBetween"
+                alignY="start"
+                textSize="xsmall"
+                width="auto"
                 aria-live="polite"
               >
                 <Text tagName="span" tone="critical" size="inherit">
@@ -785,7 +789,7 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                     />
                   </span>
                 ) : null}
-              </div>
+              </Row>
             </form>
           ) : status === "archived" && canWriteDictionaries ? (
             <TypographyP size="small" tone="subtle">

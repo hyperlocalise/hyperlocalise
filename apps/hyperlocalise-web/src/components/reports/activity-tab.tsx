@@ -21,6 +21,8 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import {
@@ -207,18 +209,25 @@ function FinishedWordsChart({
       })}
       actions={
         <>
-          <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+          <Row
+            spacing="1.5u"
+            wrap="wrap"
+            constrainChildren={false}
+            textSize="xsmall"
+            textTone="subtle"
+            width="auto"
+          >
             {shown.map((key) => (
-              <span key={key} className="inline-flex items-center gap-1.5">
+              <Box tagName="span" key={key} display="inline-flex" alignY="center" spacing="0.75u">
                 <span
                   aria-hidden
                   className="size-2.5 rounded-xs"
                   style={{ background: config[key].color }}
                 />
                 {config[key].label}
-              </span>
+              </Box>
             ))}
-          </div>
+          </Row>
           {/* The step the chart and the list by language show; the cards are about translation. */}
           <SegmentedSwitch
             label={intl.formatMessage(messages.chartStep)}
@@ -234,7 +243,7 @@ function FinishedWordsChart({
         className="aspect-auto h-56 w-full"
         role="img"
         aria-label={intl.formatMessage(messages.chartSummary, {
-          finished: formatCount(intl, finished),
+          finished: Math.round(finished),
           people: formatCount(intl, totals.find(([name]) => name === "person")?.[1] ?? 0),
           from: chartDayLabel(intl, data.period.from, { withYear }),
           to: chartDayLabel(intl, data.period.to, { withYear }),
@@ -274,7 +283,7 @@ function FinishedWordsChart({
       {data.current.finishedByPerson > 0 ? (
         <Text size="xsmall" tone="subtle">
           {intl.formatMessage(messages.unchangedNote, {
-            people: formatCount(intl, data.current.finishedByPerson),
+            people: Math.round(data.current.finishedByPerson),
             step: stepLabel(intl, data.step),
             share: formatShare(intl, unchangedShare),
           })}

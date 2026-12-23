@@ -33,6 +33,7 @@ import { Button } from "@/components/ui/button";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
 import { cn } from "@/lib/primitives/cn";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -135,7 +136,7 @@ function SolutionPreview({
     return (
       <div className="relative isolate flex min-h-80 flex-1 flex-col justify-center gap-4 overflow-hidden p-4 sm:p-6">
         <SectionMeshBackground src={ROSE_MESH_GRADIENT_SRC} className="opacity-75" />
-        <div className="relative flex flex-wrap gap-2">
+        <Box position="relative" display="flex" flexWrap="wrap" spacing="1u">
           {([25, 50, 75] as const).map((value) => (
             <Button
               key={value}
@@ -155,10 +156,10 @@ function SolutionPreview({
               />
             </Button>
           ))}
-        </div>
-        <div className="relative">
+        </Box>
+        <Box position="relative">
           <HyperlabExperimentsPanel rolloutPercent={rolloutPercent} />
-        </div>
+        </Box>
         <VisuallyHidden>
           {intl.formatMessage(messages.experimentsTitle)} {rolloutPercent}%
         </VisuallyHidden>
@@ -170,15 +171,15 @@ function SolutionPreview({
     return (
       <div className="relative isolate flex min-h-80 flex-1 flex-col justify-center gap-4 overflow-hidden p-4 sm:p-6">
         <SectionMeshBackground src={SAGE_MESH_GRADIENT_SRC} className="opacity-80" />
-        <div className="relative">
+        <Box position="relative">
           <HyperlabAudiencesPanel showEvaluate={showEvaluate} />
-        </div>
+        </Box>
         {showEvaluate ? null : (
-          <div className="relative">
+          <Box position="relative">
             <Button type="button" variant="outline" onClick={onEvaluate}>
               <FormattedMessage {...messages.evaluateAction} />
             </Button>
-          </div>
+          </Box>
         )}
       </div>
     );
@@ -187,9 +188,9 @@ function SolutionPreview({
   return (
     <div className="relative isolate flex min-h-80 flex-1 items-center overflow-hidden p-4 sm:p-6">
       <SectionMeshBackground src={LAVENDER_MESH_GRADIENT_SRC} className="opacity-80" />
-      <div className="relative w-full">
+      <Box position="relative" width="full">
         <HyperlabFlagsPanel />
-      </div>
+      </Box>
     </div>
   );
 }
@@ -205,14 +206,14 @@ function HyperlabSolutions() {
     <section className="px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
       <Box centered maxWidth="page">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-          <div>
+          <Rows spacing="2.5u">
             <Eyebrow>
               <FormattedMessage {...messages.solutionsEyebrow} />
             </Eyebrow>
-            <h2 className="mt-5 whitespace-pre-line font-heading text-4xl leading-tight tracking-tight sm:text-5xl">
+            <h2 className="whitespace-pre-line font-heading text-4xl leading-tight tracking-tight sm:text-5xl">
               <FormattedMessage {...messages.solutionsHeadline} />
             </h2>
-          </div>
+          </Rows>
           <p className="max-w-md text-lg leading-8 text-muted-foreground">
             <FormattedMessage {...messages.solutionsBody} />
           </p>
@@ -273,19 +274,23 @@ function CompareSection() {
   return (
     <section className="px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
       <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[.85fr_1.15fr] lg:items-center">
-        <div className="max-w-xl">
-          <Eyebrow>
-            <FormattedMessage {...messages.compareEyebrow} />
-          </Eyebrow>
-          <h2 className="mt-5 whitespace-pre-line font-heading text-4xl leading-tight tracking-tight sm:text-5xl">
-            <FormattedMessage {...messages.compareHeadline} />
-          </h2>
-          <p className="mt-6 text-lg leading-8 text-muted-foreground">
-            <FormattedMessage {...messages.compareBody} />
-          </p>
-          <p className="mt-5 text-sm text-muted-foreground">
-            <FormattedMessage {...messages.compareHint} />
-          </p>
+        <div className="flex flex-col gap-6 max-w-xl">
+          <Rows spacing="2.5u">
+            <Eyebrow>
+              <FormattedMessage {...messages.compareEyebrow} />
+            </Eyebrow>
+            <h2 className="whitespace-pre-line font-heading text-4xl leading-tight tracking-tight sm:text-5xl">
+              <FormattedMessage {...messages.compareHeadline} />
+            </h2>
+          </Rows>
+          <Rows spacing="2.5u">
+            <Text lineHeight="loose" size="large" tone="subtle">
+              <FormattedMessage {...messages.compareBody} />
+            </Text>
+            <Text size="small" tone="subtle">
+              <FormattedMessage {...messages.compareHint} />
+            </Text>
+          </Rows>
         </div>
         <div className="relative isolate overflow-hidden rounded-xl p-4 sm:p-5">
           <SectionMeshBackground src={LAVENDER_MESH_GRADIENT_SRC} className="opacity-80" />
@@ -307,7 +312,13 @@ function CompareSection() {
                     selected ? "border-primary ring-2 ring-primary/30" : "border-border",
                   )}
                 >
-                  <div className="flex items-center justify-between text-xs">
+                  <Row
+                    spacing="0"
+                    alignX="spaceBetween"
+                    alignY="center"
+                    textSize="xsmall"
+                    width="auto"
+                  >
                     <Text tagName="span" weight="medium" tone="subtle" size="inherit">
                       <FormattedMessage {...messages[version]} />
                     </Text>
@@ -316,7 +327,7 @@ function CompareSection() {
                         <FormattedMessage {...messages.compareWinner} />
                       </span>
                     ) : null}
-                  </div>
+                  </Row>
                   <p className="mt-5 font-heading text-2xl leading-tight">
                     <FormattedMessage {...messages[headline]} />
                   </p>
@@ -342,7 +353,13 @@ function AudienceSection() {
       <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1.05fr_.95fr] lg:items-center">
         <div className="relative isolate overflow-hidden rounded-xl p-4 sm:p-5">
           <SectionMeshBackground src={ROSE_MESH_GRADIENT_SRC} className="opacity-75" />
-          <div className="relative overflow-hidden rounded-lg border border-border bg-card">
+          <Box
+            position="relative"
+            overflow="hidden"
+            borderRadius="medium"
+            border="standard"
+            background="surface"
+          >
             <div className="flex flex-wrap justify-between gap-3 bg-muted/60 p-5 text-sm">
               <b>
                 <FormattedMessage {...messages.audienceVisitor} />
@@ -391,19 +408,21 @@ function AudienceSection() {
                 />
               </span>
             </div>
-          </div>
+          </Box>
         </div>
-        <div>
-          <Eyebrow>
-            <FormattedMessage {...messages.audienceEyebrow} />
-          </Eyebrow>
-          <h2 className="mt-5 whitespace-pre-line font-heading text-4xl leading-tight tracking-tight sm:text-5xl">
-            <FormattedMessage {...messages.audienceHeadline} />
-          </h2>
-          <p className="mt-6 text-lg leading-8 text-muted-foreground">
+        <Rows spacing="3u">
+          <Rows spacing="2.5u">
+            <Eyebrow>
+              <FormattedMessage {...messages.audienceEyebrow} />
+            </Eyebrow>
+            <h2 className="whitespace-pre-line font-heading text-4xl leading-tight tracking-tight sm:text-5xl">
+              <FormattedMessage {...messages.audienceHeadline} />
+            </h2>
+          </Rows>
+          <Text lineHeight="loose" size="large" tone="subtle">
             <FormattedMessage {...messages.audienceBody} />
-          </p>
-        </div>
+          </Text>
+        </Rows>
       </div>
     </section>
   );
@@ -476,14 +495,14 @@ export function HyperlabPage() {
 
         <section className="mx-auto max-w-7xl border-y border-border px-5 py-10 sm:px-8 lg:px-10">
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-            <div>
+            <Rows spacing="1u">
               <h2 className="text-2xl font-medium tracking-tight">
                 <FormattedMessage {...messages.connectedHeadline} />
               </h2>
-              <p className="mt-2 text-base text-muted-foreground">
+              <p className="text-base text-muted-foreground">
                 <FormattedMessage {...messages.connectedBody} />
               </p>
-            </div>
+            </Rows>
             <Row spacing="3u" wrap="wrap" constrainChildren={false} width="auto">
               <Link
                 href={rewriteAppLocalePath("/product/multilingual-content-studio", locale)}
@@ -521,14 +540,14 @@ export function HyperlabPage() {
             mixSrc={ROSE_MESH_GRADIENT_SRC}
           >
             <div className="flex flex-col justify-between gap-10 bg-[#172541]/45 p-8 text-[#f8f0f5] sm:p-12 lg:flex-row lg:items-center lg:p-16">
-              <div>
+              <Rows spacing="2.5u">
                 <h2 className="whitespace-pre-line font-heading text-4xl leading-tight tracking-tight sm:text-5xl">
                   <FormattedMessage {...messages.ctaHeadline} />
                 </h2>
-                <p className="mt-5 text-lg text-[#e5edf9]">
+                <p className="text-lg text-[#e5edf9]">
                   <FormattedMessage {...messages.ctaBody} />
                 </p>
-              </div>
+              </Rows>
               <div className="flex flex-col items-start gap-3 lg:items-center">
                 <Button
                   size="lg"

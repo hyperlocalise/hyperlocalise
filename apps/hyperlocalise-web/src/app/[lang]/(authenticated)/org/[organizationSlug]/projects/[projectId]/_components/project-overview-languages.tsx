@@ -32,6 +32,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { Box } from "@/components/ui/layout/box";
 import { LoadError } from "@/components/ui/load-error";
 import {
   DropdownMenu,
@@ -58,7 +59,7 @@ import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import { Meter } from "@/components/ui/meter";
 
-import type { ApiJob } from "../../../jobs/_components/jobs-page-view";
+import type { ApiJob } from "../../../jobs/_components/job-row";
 import {
   buildLanguageRows,
   countLanguagesByFilter,
@@ -256,13 +257,13 @@ function HeaderRow({
       )}
     >
       {selecting ? (
-        <span role="columnheader" className="flex">
+        <Row tagName="span" role="columnheader" spacing="0" width="auto">
           <Checkbox
             checked={allChecked}
             onCheckedChange={(checked) => selecting.onToggleAll(checked === true)}
             aria-label={intl.formatMessage(messages.selectAll)}
           />
-        </span>
+        </Row>
       ) : null}
       <span role="columnheader">
         <FormattedMessage {...messages.columnLanguage} />
@@ -349,6 +350,7 @@ function LanguageRow({
         expanded && "bg-muted/25",
       )}
     >
+      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The language name in the row is a button that does the same. */}
       <div
         role="row"
         aria-expanded={canExpand ? expanded : undefined}
@@ -365,15 +367,15 @@ function LanguageRow({
         }}
       >
         {selecting ? (
-          <span role="cell" className="flex">
+          <Row tagName="span" role="cell" spacing="0" width="auto">
             <Checkbox
               checked={checked}
               onCheckedChange={(next) => selecting.onToggle(row.locale, next === true)}
               aria-label={intl.formatMessage(messages.selectLanguage, { language: model.label })}
             />
-          </span>
+          </Row>
         ) : null}
-        <span role="cell" className="flex min-w-0 items-center gap-2.5">
+        <Row tagName="span" role="cell" spacing="1.25u" alignY="center" width="auto" minWidth="0">
           <LocaleFlag locale={row.locale} />
           {canExpand ? (
             <button
@@ -385,9 +387,18 @@ function LanguageRow({
               {model.label}
             </button>
           ) : (
-            <span className="min-w-0 truncate font-medium text-foreground">{model.label}</span>
+            <Text
+              tagName="span"
+              minWidth="0"
+              lineClamp={1}
+              weight="medium"
+              tone="content"
+              size="inherit"
+            >
+              {model.label}
+            </Text>
           )}
-        </span>
+        </Row>
         <span role="cell">
           <LanguageProgressBar
             row={row}
@@ -406,7 +417,7 @@ function LanguageRow({
             {languageStatusLabel(status, mode, intl)}
           </Text>
         </span>
-        <span role="cell" className="flex justify-end">
+        <Row tagName="span" role="cell" spacing="0" alignX="end" width="auto">
           <button
             type="button"
             onClick={() => onAction(action)}
@@ -415,7 +426,7 @@ function LanguageRow({
             {actionLabel(action, mode, intl)}
             <CaretRightIcon className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
           </button>
-        </span>
+        </Row>
       </div>
       <Collapsible open={canExpand && expanded}>
         <CollapsibleContent className="border-t border-border/40 px-4 py-4">
@@ -443,15 +454,22 @@ function MobileLanguageRow({
   const body = (
     <>
       <LocaleFlag locale={model.row.locale} />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex items-baseline justify-between gap-2">
+      <Box
+        tagName="span"
+        display="flex"
+        minWidth="0"
+        flexSize="grow"
+        flexDirection="column"
+        spacing="0.25u"
+      >
+        <Row tagName="span" spacing="1u" alignX="spaceBetween" alignY="baseline">
           <Text tagName="span" weight="medium" lineClamp={1}>
             {model.label}
           </Text>
           <Text tagName="span" size="xsmall" weight="medium" className={cn("shrink-0", tone.text)}>
             {languageStatusLabel(model.status, mode, intl)}
           </Text>
-        </span>
+        </Row>
         <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
           <FormattedMessage
             {...messages.mobileProgress}
@@ -461,13 +479,14 @@ function MobileLanguageRow({
             }}
           />
         </Text>
-      </span>
+      </Box>
     </>
   );
 
   if (selecting) {
     // While choosing languages, the whole row toggles the language instead of opening it.
     return (
+      // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The checkbox in the row does the same.
       <div
         className={cn(
           "flex w-full cursor-pointer items-center gap-3 border-b border-border/50 py-3 last:border-b-0",
@@ -542,7 +561,9 @@ function StatusFilterMenu({
                 label={filterLabel(option, intl)}
                 indicator="start"
               >
-                <span className="flex-1">{filterLabel(option, intl)}</span>
+                <Box tagName="span" flexSize="grow">
+                  {filterLabel(option, intl)}
+                </Box>
                 <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
                   {intl.formatNumber(counts[option])}
                 </Text>
@@ -911,8 +932,15 @@ export function ProjectOverviewLanguages({
           </div>
 
           {!busy && paged.pageCount > 1 ? (
-            <nav
-              className="flex flex-wrap items-center justify-between gap-3 pt-1 text-sm"
+            <Box
+              tagName="nav"
+              display="flex"
+              flexWrap="wrap"
+              alignY="center"
+              alignX="spaceBetween"
+              spacing="1.5u"
+              paddingTop="0.5u"
+              textSize="small"
               aria-label={intl.formatMessage(messages.pagination)}
             >
               <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
@@ -921,7 +949,7 @@ export function ProjectOverviewLanguages({
                   values={{ first: paged.first, last: paged.last, total: visible.length }}
                 />
               </Text>
-              <span className="flex items-center gap-2">
+              <Row tagName="span" spacing="1u" alignY="center" width="auto">
                 <Text tagName="span" weight="medium" numeric="tabular" size="inherit">
                   <FormattedMessage
                     {...messages.pageOf}
@@ -950,8 +978,8 @@ export function ProjectOverviewLanguages({
                     <FormattedMessage {...messages.nextPage} />
                   </Button>
                 ) : null}
-              </span>
-            </nav>
+              </Row>
+            </Box>
           ) : null}
         </>
       )}

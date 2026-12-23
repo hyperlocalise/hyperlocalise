@@ -30,6 +30,7 @@ import Image from "next/image";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
@@ -165,11 +166,11 @@ export function MockWindow({
           tone === "dark" ? "border-white/10" : "border-border/80 bg-muted/40",
         )}
       >
-        <span aria-hidden className="flex gap-1.5">
+        <Row tagName="span" aria-hidden spacing="0.75u" width="auto">
           <span className="size-2.5 rounded-full bg-[#ff5f57]" />
           <span className="size-2.5 rounded-full bg-[#febc2e]" />
           <span className="size-2.5 rounded-full bg-[#28c840]" />
-        </span>
+        </Row>
         <span
           className={cn(
             "flex min-w-0 items-center gap-1.5 truncate text-xs font-medium",
@@ -277,14 +278,21 @@ function ChatMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "chat
               {showTools ? (
                 <div className="flex flex-col gap-1.5 rounded-xl border border-dashed border-border bg-muted/40 p-2.5">
                   {visual.tools?.map((tool) => (
-                    <div key={tool.name} className="flex items-center gap-2 text-xs">
+                    <Row key={tool.name} spacing="1u" alignY="center" textSize="xsmall">
                       <WrenchIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
                       <code className="font-mono text-[0.7rem] font-medium">{tool.name}</code>
-                      <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                      <Text
+                        tagName="span"
+                        minWidth="0"
+                        flexSize="grow"
+                        lineClamp={1}
+                        tone="subtle"
+                        size="inherit"
+                      >
                         <FormattedMessage {...tool.detail} />
-                      </span>
+                      </Text>
                       <StatusChip status={tool.status} compact />
-                    </div>
+                    </Row>
                   ))}
                 </div>
               ) : null}
@@ -425,14 +433,14 @@ function LocalesMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "l
               className="flex flex-col gap-2 rounded-xl border border-border bg-background px-3 py-2.5"
             >
               <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-                <span className="flex min-w-0 items-center gap-2">
+                <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
                   <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.65rem] font-semibold text-muted-foreground">
                     {locale.code}
                   </code>
                   <span className="truncate text-[0.78rem] font-medium">
                     {localeName(locale.code)}
                   </span>
-                </span>
+                </Row>
                 <StatusChip status={locale.status} compact />
               </Row>
               <div className="h-1.5 overflow-hidden rounded-full bg-muted">
@@ -469,7 +477,7 @@ function StringsMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "s
           title={<FormattedMessage {...visual.title} />}
           subtitle={visual.subtitle ? <FormattedMessage {...visual.subtitle} /> : undefined}
         />
-        <ul className="flex flex-col gap-2">
+        <List spacing="1u">
           {visual.rows.map((row, index) => (
             <motion.li
               key={row.key}
@@ -513,7 +521,7 @@ function StringsMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "s
               ) : null}
             </motion.li>
           ))}
-        </ul>
+        </List>
       </div>
     </AppWindow>
   );
@@ -601,10 +609,10 @@ function PullRequestMock({
                       </Text>
                     </td>
                     <td className="py-1.5">
-                      <span className="inline-flex items-center gap-1.5">
+                      <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
                         <StatusChip status={row.status} compact />
                         <FormattedMessage {...row.label} />
-                      </span>
+                      </Box>
                     </td>
                   </motion.tr>
                 ))}

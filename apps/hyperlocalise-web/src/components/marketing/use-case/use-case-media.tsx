@@ -144,7 +144,7 @@ export function CreativeVariants({
             className="aspect-[132/70] w-20 shrink-0 rounded-md object-cover sm:w-[132px]"
             src={`/images/scenes/${VARIANT_ART[variant.locale] ?? "woodblock-japan"}.webp`}
           />
-          <div className="min-w-0 flex-1 space-y-1">
+          <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="0.5u">
             <TypographyP tone="subtlest" size="small">
               {variant.note ? <FormattedMessage {...variant.note} /> : variant.locale}
             </TypographyP>
@@ -154,7 +154,7 @@ export function CreativeVariants({
             <TypographyP size="small" tone="subtle" lang={variant.locale} dir="auto">
               {variant.body}
             </TypographyP>
-          </div>
+          </Box>
           <StatusChip status={variant.status} compact />
         </div>
       ))}

@@ -18,6 +18,8 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { aiGroupLabel } from "@/components/reports/ai-usage-labels";
+import { Text } from "@/components/ui/typography";
+import { Column } from "@/components/ui/layout/column";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -89,9 +91,9 @@ export function BillingAiUsageCard({
           </Link>
         }
       />
-      <p className="text-xs leading-none text-muted-foreground">
+      <Text size="xsmall" lineHeight="none" tone="subtle">
         <FormattedMessage {...messages.aiCreditByFeatureDescription} />
-      </p>
+      </Text>
 
       {usageQuery.isLoading ? (
         <Box display="flex" flexDirection="column" spacing="1.5u" border="top" paddingTop="1.5u">
@@ -118,9 +120,9 @@ export function BillingAiUsageCard({
                     <span className="w-37 shrink-0 truncate font-medium text-foreground">
                       {row.label}
                     </span>
-                    <span className="min-w-0 flex-1">
+                    <Column tagName="span" alignY="center">
                       <Meter size="small" value={share} />
-                    </span>
+                    </Column>
                     <span className="w-16.5 shrink-0 text-end font-semibold text-foreground tabular-nums">
                       {formatBillingUsd(intl, row.charge)}
                     </span>

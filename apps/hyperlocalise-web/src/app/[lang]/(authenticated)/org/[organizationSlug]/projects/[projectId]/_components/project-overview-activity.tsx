@@ -30,6 +30,7 @@ import {
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -40,7 +41,7 @@ import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import { RelativeTime } from "@/components/ui/relative-time";
 
-import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/jobs-page-view";
+import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 import type { ProjectListRow } from "../../_components/project-list";
 
 import { jobTitle } from "./project-overview-focus";
@@ -149,7 +150,7 @@ function ActivityRow({
         }}
       >
         <ActivityIcon tone={tone} />
-        <span className="flex min-w-0 flex-1 flex-col">
+        <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
           <Text tagName="span" size="small" weight="medium" lineClamp={1} title={title}>
             {title}
           </Text>
@@ -158,14 +159,15 @@ function ActivityRow({
               {subtitle}
             </Text>
           ) : null}
-        </span>
+        </Box>
         {trailing ? (
           <Text
             tagName="span"
             size="xsmall"
             tone="subtle"
             numeric="tabular"
-            className="shrink-0 whitespace-nowrap"
+            flexSize="fixed"
+            className="whitespace-nowrap"
           >
             {trailing}
           </Text>
@@ -215,7 +217,7 @@ function ActivityList({
 
   return (
     <Rows spacing="1u">
-      <ul className="flex flex-col">
+      <List spacing="0">
         {project.lastSyncedAt ? (
           <ActivityRow
             href={settingsHref}
@@ -253,7 +255,7 @@ function ActivityList({
             />
           );
         })}
-      </ul>
+      </List>
       {!hasJobs ? (
         <Rows spacing="0.5u">
           <Text size="small" weight="medium">
@@ -328,7 +330,7 @@ export function ProjectOverviewMobileActivity(props: ProjectOverviewActivityProp
         className="flex w-full items-center gap-3 rounded-xl border border-border px-3 py-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ActivityIcon tone={{ Icon: ClockIcon, className: "bg-muted text-muted-foreground" }} />
-        <span className="flex min-w-0 flex-1 flex-col">
+        <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
           <Text tagName="span" weight="medium">
             {title}
           </Text>
@@ -345,7 +347,7 @@ export function ProjectOverviewMobileActivity(props: ProjectOverviewActivityProp
               <FormattedMessage {...pageMessages.triageEmptyTitle} />
             )}
           </Text>
-        </span>
+        </Box>
         <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>
       <Sheet side="bottom" open={open} onOpenChange={setOpen}>

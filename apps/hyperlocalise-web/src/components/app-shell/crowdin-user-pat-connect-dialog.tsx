@@ -31,6 +31,7 @@ import {
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { apiClient } from "@/lib/api-client-instance";
+import { Box } from "@/components/ui/layout/box";
 
 import { crowdinUserPatConnectDialogMessages } from "./crowdin-user-pat-connect-dialog.messages";
 
@@ -145,8 +146,8 @@ export function CrowdinUserPatConnectDialog({
           <FieldDescription>
             <FormattedMessage {...crowdinUserPatConnectDialogMessages.tokenHelp} />
           </FieldDescription>
-          <div className="relative">
-            <KeyIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Box position="relative">
+            <KeyIcon className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               id={tokenFieldId}
               type={showToken ? "text" : "password"}
@@ -160,7 +161,7 @@ export function CrowdinUserPatConnectDialog({
               variant="quiet"
               size="icon-xs"
               onClick={() => setShowToken((current) => !current)}
-              className="absolute inset-y-0 right-2 my-auto"
+              className="absolute inset-y-0 end-2 my-auto"
               aria-label={intl.formatMessage(
                 showToken
                   ? crowdinUserPatConnectDialogMessages.hideToken
@@ -169,7 +170,7 @@ export function CrowdinUserPatConnectDialog({
             >
               {showToken ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
             </Button>
-          </div>
+          </Box>
         </Field>
 
         <DialogFooter>

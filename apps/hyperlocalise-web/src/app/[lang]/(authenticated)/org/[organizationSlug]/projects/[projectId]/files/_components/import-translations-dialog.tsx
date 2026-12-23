@@ -27,6 +27,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Text } from "@/components/ui/typography";
@@ -524,14 +525,14 @@ function ImportFileRowItem({
 
   return (
     <ListItem>
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Row spacing="1u" alignX="spaceBetween" alignY="center">
-          <span className="flex min-w-0 items-center gap-2">
+          <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
             <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <Text tagName="span" lineClamp={1} font="mono" size="xsmall" tone="content">
               {row.file.name}
             </Text>
-          </span>
+          </Row>
           <Button
             type="button"
             variant="ghost"
@@ -624,21 +625,21 @@ function ImportFileRowItem({
         </div>
 
         {rowFormatMismatch(row) ? (
-          <p className="flex items-center gap-1.5 text-xs text-destructive">
+          <Row tagName="p" spacing="0.75u" alignY="center" textSize="xsmall" textTone="critical">
             <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
             <FormattedMessage
               {...messages.formatMismatch}
               values={{ format: extensionLabel(row.sourcePath ?? "") }}
             />
-          </p>
+          </Row>
         ) : localeMissingFromProject && !row.locale ? (
-          <p className="flex items-center gap-1.5 text-xs text-warning">
+          <Row tagName="p" spacing="0.75u" alignY="center" textSize="xsmall" textTone="warn">
             <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
             <FormattedMessage
               {...messages.localeNotInProject}
               values={{ locale: row.fileLocale, count: row.fileLocaleCount }}
             />
-          </p>
+          </Row>
         ) : row.totalUnits && row.translatedUnits !== null ? (
           <Text size="xsmall" tone="subtle">
             <FormattedMessage
@@ -649,7 +650,7 @@ function ImportFileRowItem({
             />
           </Text>
         ) : null}
-      </div>
+      </Rows>
     </ListItem>
   );
 }

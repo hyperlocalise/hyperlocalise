@@ -31,6 +31,10 @@ import { useIntl } from "react-intl";
 
 import { MarkdownSelectionAi } from "@/components/markdown-editor/markdown-selection-ai";
 import type { MarkdownSelectionAiConfig } from "@/components/markdown-editor/markdown-selection-ai.types";
+import {
+  getMarkdownEditorLinkLabels,
+  promptMarkdownEditorLink,
+} from "@/components/markdown-editor/markdown-editor-link-dialog";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -39,6 +43,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 import { activeDocumentBlockType, DOCUMENT_BLOCK_TYPES } from "./document-editor-block-types";
 import { documentEditorMessages as messages } from "./document-editor.messages";
@@ -114,20 +119,17 @@ export function DocumentEditorBubbleToolbar({
       return;
     }
     const previous = editor.getAttributes("link").href;
-    const url = window.prompt(
-      intl.formatMessage(messages.linkPrompt),
-      typeof previous === "string" ? previous : "https://",
-    );
-    if (url === null) {
-      editor.commands.focus();
-      return;
-    }
-    const href = url.trim();
-    if (href === "") {
-      editor.chain().focus().unsetLink().run();
-      return;
-    }
-    editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
+    void promptMarkdownEditorLink(
+      getMarkdownEditorLinkLabels(intl),
+      typeof previous === "string" ? previous : undefined,
+    ).then((href) => {
+      if (editor.isDestroyed) return;
+      if (href) {
+        editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
+      } else {
+        editor.commands.focus();
+      }
+    });
   };
 
   return (
@@ -166,7 +168,9 @@ export function DocumentEditorBubbleToolbar({
             {DOCUMENT_BLOCK_TYPES.map((type) => (
               <DropdownMenuItem key={type.id} onClick={() => type.apply(editor)}>
                 {createElement(type.icon, { className: "size-4" })}
-                <span className="flex-1">{intl.formatMessage(type.label)}</span>
+                <Box tagName="span" flexSize="grow">
+                  {intl.formatMessage(type.label)}
+                </Box>
                 {type.id === activeType.id ? <CheckIcon className="size-3.5" /> : null}
               </DropdownMenuItem>
             ))}

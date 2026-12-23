@@ -20,6 +20,8 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { List } from "@/components/ui/list";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -128,12 +130,12 @@ function FindingEvidence({
 
 function FindingDetail({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <Box minWidth="0">
+    <Rows spacing="0.5u" minWidth="0">
       <Text size="xsmall" weight="medium" tone="subtle">
         {label}
       </Text>
-      <div className="mt-1 min-w-0">{children}</div>
-    </Box>
+      <Box minWidth="0">{children}</Box>
+    </Rows>
   );
 }
 
@@ -155,7 +157,7 @@ export function FindingList({
   }
 
   return (
-    <ul className="min-w-0 space-y-3">
+    <List spacing="1.5u">
       {findings.map((finding) => {
         const findingHref = sanitizeLocalisationAuditFindingUrl(finding.url, domainKey);
         return (
@@ -215,7 +217,7 @@ export function FindingList({
           </li>
         );
       })}
-    </ul>
+    </List>
   );
 }
 
@@ -258,7 +260,7 @@ function CheckRow({
         className="flex w-full items-center gap-3 px-4 py-3.5 text-start transition-colors hover:bg-muted/40"
       >
         <CriterionStatusIcon status={criterion.status} />
-        <span className="min-w-0 flex-1">
+        <Box tagName="span" minWidth="0" flexSize="grow">
           <Text tagName="span" display="block" weight="medium" wrapStyle="pretty" size="inherit">
             {criterion.title}
           </Text>
@@ -266,13 +268,13 @@ function CheckRow({
             <span>{dimensionLabel}</span>
             <VisuallyHidden>{statusLabel}</VisuallyHidden>
             {criterion.scored ? null : (
-              <span className="inline-flex items-center gap-1">
+              <Box tagName="span" display="inline-flex" alignY="center" spacing="0.5u">
                 <UnicornIcon className="size-3" aria-hidden />
                 {copy.checkAiBadge}
-              </span>
+              </Box>
             )}
           </span>
-        </span>
+        </Box>
         {cost != null && cost >= MIN_LABELLED_POINTS ? (
           <span
             className={cn("shrink-0 text-sm font-medium tabular-nums", auditToneTextClass(tone))}
@@ -309,12 +311,14 @@ function CheckRow({
             className="overflow-hidden"
           >
             <div className="space-y-4 px-4 pb-5 sm:ps-13">
-              <div>
+              <Rows spacing="0.5u">
                 <Text size="xsmall" weight="medium" tone="subtle">
                   {copy.checkRubricLabel}
                 </Text>
-                <p className="mt-1 text-pretty text-sm">{criterion.rubric}</p>
-              </div>
+                <Text wrapStyle="pretty" size="small">
+                  {criterion.rubric}
+                </Text>
+              </Rows>
               <FindingList findings={criterion.findings} copy={copy} domainKey={domainKey} />
             </div>
           </motion.div>

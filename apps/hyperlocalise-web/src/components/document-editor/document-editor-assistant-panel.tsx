@@ -18,6 +18,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Column } from "@/components/ui/layout/column";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
@@ -343,14 +345,14 @@ export function DocumentEditorAssistantPanel({
                   {intl.formatMessage(messages.translateBlock)}
                 </Button>
               ) : ai.status === "ok" ? (
-                <div className="rounded-lg border border-category-2-border bg-category-2-muted p-2.5">
+                <div className="flex flex-col gap-2 rounded-lg border border-category-2-border bg-category-2-muted p-2.5">
                   <p className="text-sm leading-6 whitespace-pre-wrap">{ai.value}</p>
                   {canEdit ? (
-                    <div className="mt-2 flex justify-end">
+                    <Row spacing="0" alignX="end">
                       <Button size="xs" onClick={() => onReplaceBlock(ai.value)}>
                         {intl.formatMessage(messages.assistantInsert)}
                       </Button>
-                    </div>
+                    </Row>
                   ) : null}
                 </div>
               ) : (
@@ -364,8 +366,15 @@ export function DocumentEditorAssistantPanel({
                 ) : (
                   <ul className="flex flex-col gap-1.5">
                     {glossary.map(({ term, status }) => (
-                      <li key={term.id} className="flex items-start gap-2 text-sm">
-                        <span className="min-w-0 flex-1">
+                      <Row
+                        tagName="li"
+                        key={term.id}
+                        spacing="1u"
+                        alignY="start"
+                        textSize="small"
+                        width="auto"
+                      >
+                        <Column tagName="span" alignY="start">
                           <Text tagName="span" tone="subtle" size="inherit">
                             {term.source}
                           </Text>
@@ -373,23 +382,39 @@ export function DocumentEditorAssistantPanel({
                           <span className={cn(term.forbidden && "line-through")}>
                             {term.target}
                           </span>
-                        </span>
+                        </Column>
                         {status === "forbidden" ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 text-xs text-destructive">
+                          <Box
+                            tagName="span"
+                            display="inline-flex"
+                            flexSize="fixed"
+                            alignY="center"
+                            spacing="0.5u"
+                            textSize="xsmall"
+                            textTone="critical"
+                          >
                             <ProhibitIcon className="size-3.5" />
                             {intl.formatMessage(messages.glossaryUsesForbidden)}
-                          </span>
+                          </Box>
                         ) : status === "missing" ? (
-                          <span className="inline-flex shrink-0 items-center gap-1 text-xs text-warning">
+                          <Box
+                            tagName="span"
+                            display="inline-flex"
+                            flexSize="fixed"
+                            alignY="center"
+                            spacing="0.5u"
+                            textSize="xsmall"
+                            textTone="warn"
+                          >
                             <WarningIcon className="size-3.5" />
                             {intl.formatMessage(messages.glossaryMissing)}
-                          </span>
+                          </Box>
                         ) : term.forbidden ? (
-                          <span className="shrink-0 text-xs text-muted-foreground">
+                          <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
                             {intl.formatMessage(messages.glossaryForbidden)}
-                          </span>
+                          </Text>
                         ) : null}
-                      </li>
+                      </Row>
                     ))}
                   </ul>
                 )

@@ -160,10 +160,12 @@ func pdfBlockWriteFont(fonts *pdfDocFonts, doc references.FPDF_DOCUMENT, text st
 type pdfDocFonts struct {
 	instance pdfium.Pdfium
 	loaded   map[string]references.FPDF_FONT
+	// values are all translations of the file. The embedded fonts list their characters.
+	values map[string]string
 }
 
-func newPdfDocFonts(instance pdfium.Pdfium) *pdfDocFonts {
-	return &pdfDocFonts{instance: instance, loaded: map[string]references.FPDF_FONT{}}
+func newPdfDocFonts(instance pdfium.Pdfium, values map[string]string) *pdfDocFonts {
+	return &pdfDocFonts{instance: instance, loaded: map[string]references.FPDF_FONT{}, values: values}
 }
 
 func (f *pdfDocFonts) standard(doc references.FPDF_DOCUMENT) (references.FPDF_FONT, error) {
@@ -188,9 +190,16 @@ func (f *pdfDocFonts) embedded(doc references.FPDF_DOCUMENT, name string, data [
 	if font, ok := f.loaded[key]; ok {
 		return font, nil
 	}
+	// Wrapping turns tabs and line breaks into spaces.
+	runes := map[rune]struct{}{' ': {}}
+	for _, value := range f.values {
+		for _, char := range value {
+			runes[char] = struct{}{}
+		}
+	}
 	resp, err := f.instance.FPDFText_LoadFont(&requests.FPDFText_LoadFont{
 		Document: doc,
-		Data:     data,
+		Data:     pdfFontForRunes(data, runes),
 		FontType: enums.FPDF_FONT_TRUETYPE,
 		CID:      true,
 	})

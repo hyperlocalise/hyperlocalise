@@ -208,22 +208,37 @@ export function WebChatPage({
 
   return (
     <div className="mx-auto flex min-h-svh w-full max-w-2xl flex-col px-4 py-6">
-      <Box tagName="header" border="bottom" paddingBottom="2u">
+      <Box
+        display="flex"
+        flexDirection="column"
+        spacing="0.5u"
+        tagName="header"
+        border="bottom"
+        paddingBottom="2u"
+      >
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
           {organizationName}
         </p>
-        <h1 className="mt-1 text-2xl font-medium tracking-tight">{agentName}</h1>
+        <h1 className="text-2xl font-medium tracking-tight">{agentName}</h1>
       </Box>
 
       {!available ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
+        <Box
+          display="flex"
+          flexSize="grow"
+          flexDirection="column"
+          alignY="center"
+          alignX="center"
+          spacing="1u"
+          textAlign="center"
+        >
           <Title tagName="h2" typographyRole="section-title" weight="medium">
             <FormattedMessage {...webChatPageMessages.unavailableTitle} />
           </Title>
           <p className="max-w-sm text-sm text-muted-foreground">
             <FormattedMessage {...webChatPageMessages.unavailableDescription} />
           </p>
-        </div>
+        </Box>
       ) : (
         <>
           <Box
@@ -262,7 +277,6 @@ export function WebChatPage({
                   <div className="mt-2 flex flex-wrap gap-2">
                     {message.attachments.map((attachment) =>
                       attachment.contentType.startsWith("image/") ? (
-                        // eslint-disable-next-line @next/next/no-img-element
                         <img
                           key={attachment.id}
                           src={attachment.url}
@@ -294,8 +308,7 @@ export function WebChatPage({
             {pendingPreviews.length > 0 ? (
               <Row spacing="1u" wrap="wrap" constrainChildren={false}>
                 {pendingPreviews.map((preview) => (
-                  <div key={preview.file.name} className="relative">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <Box key={preview.file.name} position="relative">
                     <img
                       src={preview.url}
                       alt={preview.file.name}
@@ -318,7 +331,7 @@ export function WebChatPage({
                     >
                       ×
                     </Button>
-                  </div>
+                  </Box>
                 ))}
               </Row>
             ) : null}

@@ -98,4 +98,15 @@ export const googleDriveFolderManagementMessages = defineMessages({
     defaultMessage: "Loading {name}",
     description: "Accessible label while Drive folder children are loading",
   },
+  sharedDrive: {
+    defaultMessage: "Shared Drive",
+    id: "DIAtzSwQup",
+    description: "Says that a folder is in a Google Drive shared drive. Use the name Google uses.",
+  },
+  myDrive: {
+    defaultMessage: "My Drive",
+    id: "pq3SKrIrjR",
+    description:
+      "Says that a folder is in the My Drive area of Google Drive. Use the name Google uses.",
+  },
 });

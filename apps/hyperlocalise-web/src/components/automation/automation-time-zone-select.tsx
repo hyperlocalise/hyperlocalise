@@ -25,6 +25,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   filterAutomationTimeZoneGroups,
@@ -92,7 +93,9 @@ export function AutomationTimeZoneSelect({
           />
         }
       >
-        <span className="min-w-0 truncate">{selectedLabel}</span>
+        <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+          {selectedLabel}
+        </Text>
         <CaretUpDownIcon data-icon="inline-end" />
       </PopoverTrigger>
       <PopoverContent align="start" padding="0" className="min-w-72" sideOffset={4}>

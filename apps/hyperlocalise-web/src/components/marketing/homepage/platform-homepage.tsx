@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
@@ -224,13 +224,13 @@ function AgentsSection() {
         </div>
         <div className="mt-12 flex flex-col gap-5 rounded-xl border border-border bg-background p-6 sm:flex-row sm:items-center sm:gap-8 sm:p-8">
           <McpClientLogos />
-          <Box minWidth="0" flexSize="grow">
-            <h3 className="mb-2 text-lg font-medium">
+          <Box display="flex" flexDirection="column" spacing="1u" minWidth="0" flexSize="grow">
+            <Title tagName="h3" typographyRole="section-title" weight="medium">
               <FormattedMessage {...m.mcpTitle} />
-            </h3>
-            <p className="text-sm leading-6 text-pretty text-muted-foreground">
+            </Title>
+            <Text lineHeight="loose" size="small" wrapStyle="pretty" tone="subtle">
               <FormattedMessage {...m.mcpBody} />
-            </p>
+            </Text>
           </Box>
         </div>
       </div>
@@ -278,12 +278,12 @@ function WorkflowStep({
       <span className="flex size-4 shrink-0 items-center justify-center text-primary" aria-hidden>
         {active ? "◎" : "✓"}
       </span>
-      <span className="min-w-0 flex-1 font-medium">
+      <Text tagName="span" minWidth="0" flexSize="grow" weight="medium" size="inherit">
         <FormattedMessage {...label} />
-      </span>
-      <span className="shrink-0 text-muted-foreground">
+      </Text>
+      <Text tagName="span" flexSize="fixed" tone="subtle" size="inherit">
         <FormattedMessage {...status} />
-      </span>
+      </Text>
     </div>
   );
 }
@@ -316,15 +316,17 @@ function AccessIllustration() {
       </div>
       <Rows spacing="1u">
         {roles.map((person) => (
-          <div key={person.initials} className="flex items-center gap-2 text-xs">
+          <Row key={person.initials} spacing="1u" alignY="center" textSize="xsmall">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[0.6rem] font-semibold text-blue-900">
               {person.initials}
             </span>
-            <span className="min-w-0 flex-1 font-medium">{person.name}</span>
+            <Text tagName="span" minWidth="0" flexSize="grow" weight="medium" size="inherit">
+              {person.name}
+            </Text>
             <span className="shrink-0 text-[0.65rem] text-muted-foreground">
               <FormattedMessage {...person.role} />
             </span>
-          </div>
+          </Row>
         ))}
       </Rows>
     </div>
@@ -527,7 +529,7 @@ export function HomepageFinalCta() {
       background="muted"
     >
       <div className="mx-auto max-w-7xl px-5 py-28 sm:px-8 sm:py-32 lg:px-10">
-        <div className="flex flex-col items-center gap-6 text-center">
+        <Rows spacing="3u" alignX="center" textAlign="center">
           <h2
             id="homepage-final-cta-heading"
             className="max-w-3xl font-heading text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.1] text-balance text-foreground"
@@ -551,7 +553,7 @@ export function HomepageFinalCta() {
           <SignedOutOnly>
             <IrisAvailabilityNote className="text-muted-foreground" />
           </SignedOutOnly>
-        </div>
+        </Rows>
       </div>
     </Box>
   );

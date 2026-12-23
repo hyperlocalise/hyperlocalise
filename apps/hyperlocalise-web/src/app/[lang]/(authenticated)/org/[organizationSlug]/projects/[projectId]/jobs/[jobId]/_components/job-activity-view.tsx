@@ -29,6 +29,7 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -75,14 +76,22 @@ function TimelineRow({
   now: number;
 }) {
   return (
-    <li className="relative flex items-center gap-3 text-sm text-muted-foreground">
+    <Box
+      tagName="li"
+      position="relative"
+      display="flex"
+      alignY="center"
+      spacing="1.5u"
+      textSize="small"
+      textTone="subtle"
+    >
       <span className="flex size-5 shrink-0 items-center justify-center bg-background">{icon}</span>
-      <span className="min-w-0">
+      <Box tagName="span" minWidth="0">
         {children}
         <span aria-hidden> · </span>
         <RelativeTime value={date} now={now} />
-      </span>
-    </li>
+      </Box>
+    </Box>
   );
 }
 
@@ -362,7 +371,7 @@ function RunCard({
   const followUpHref = run.followUpJobId ? buildJobHref(run.followUpJobId) : null;
 
   return (
-    <li className="relative flex gap-3">
+    <Box tagName="li" position="relative" display="flex" spacing="1.5u">
       <span className="flex size-5 shrink-0 items-center justify-center bg-background pt-3">
         <RobotIcon className="size-4 text-muted-foreground" />
       </span>
@@ -371,7 +380,7 @@ function RunCard({
         className="min-w-0 flex-1 space-y-3 rounded-lg border bg-card p-3"
       >
         <Row tagName="header" spacing="1.5u" alignX="spaceBetween" alignY="center">
-          <p className="min-w-0 truncate text-sm text-muted-foreground">
+          <Text minWidth="0" lineClamp={1} size="small" tone="subtle">
             <FormattedMessage
               {...(showStart ? messages.expandedStart : messages.runStarted)}
               values={{
@@ -389,7 +398,7 @@ function RunCard({
                   : formatRelativeTimestamp(run.startedAt, intl, now),
               }}
             />
-          </p>
+          </Text>
           <Badge
             variant={STAGE_BADGE_VARIANT[run.stage]}
             className={runActive ? "bg-primary-muted text-primary" : undefined}
@@ -432,7 +441,7 @@ function RunCard({
           onSelect={onSelect}
         />
       </section>
-    </li>
+    </Box>
   );
 }
 

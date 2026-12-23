@@ -96,7 +96,7 @@ function LegendRow({ tone, label, value }: { tone: MeterTone; label: string; val
   return (
     <Row spacing="1u" alignY="center">
       <MeterSwatch tone={tone} />
-      <Text tagName="span" size="small" lineClamp={1} className="min-w-0 flex-1">
+      <Text tagName="span" size="small" lineClamp={1} minWidth="0" flexSize="grow">
         {label}
       </Text>
       <Text tagName="span" size="small" weight="bold" numeric="tabular">

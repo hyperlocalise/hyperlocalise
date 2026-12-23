@@ -18,7 +18,8 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { AppShellSessionProvider } from "@/components/app-shell/store/app-shell-session-context";
 
-import { JobsPageView, type JobRow } from "./jobs-page-view";
+import { type JobRow } from "./job-row";
+import { JobsPageView } from "./jobs-page-view";
 
 function renderMyJobs(showCreatedByMe?: boolean) {
   return render(

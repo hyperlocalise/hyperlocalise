@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
 import { useMemo } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
@@ -76,7 +77,7 @@ function RunCard({
   const runName = formatGlossaryInterchangeRunName(run, intl);
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0 space-y-1">
+      <Rows spacing="0.5u" minWidth="0">
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           <Text weight="medium">{runName}</Text>
           <Badge variant="outline">{run.format.toUpperCase()}</Badge>
@@ -95,7 +96,7 @@ function RunCard({
             {run.errorMessage}
           </Text>
         ) : null}
-      </div>
+      </Rows>
       <Button
         size="sm"
         variant="outline"

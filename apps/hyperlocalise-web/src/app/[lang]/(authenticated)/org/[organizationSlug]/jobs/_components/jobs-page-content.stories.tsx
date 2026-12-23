@@ -13,7 +13,8 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, within } from "storybook/test";
 
-import { JobsPageView, type JobRow } from "./jobs-page-view";
+import { type JobRow } from "./job-row";
+import { JobsPageView } from "./jobs-page-view";
 
 const fixedNow = Date.UTC(2026, 5, 6, 12, 0, 0);
 

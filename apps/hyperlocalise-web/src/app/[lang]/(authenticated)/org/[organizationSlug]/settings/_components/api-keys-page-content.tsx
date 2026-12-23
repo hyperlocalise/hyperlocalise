@@ -408,7 +408,13 @@ export function ApiKeySettingsPageContent({
                 <Text size="small" weight="medium" tone="content">
                   <FormattedMessage {...apiKeysPageContentMessages.emptyTitle} />
                 </Text>
-                <Text className="max-w-xl leading-6" wrapStyle="pretty" size="small" tone="subtle">
+                <Text
+                  lineHeight="loose"
+                  className="max-w-xl"
+                  wrapStyle="pretty"
+                  size="small"
+                  tone="subtle"
+                >
                   <FormattedMessage {...apiKeysPageContentMessages.emptyDescription} />
                 </Text>
               </Rows>
@@ -476,7 +482,7 @@ export function ApiKeySettingsPageContent({
 
           {createdKey ? (
             <Box display="grid" spacing="2u">
-              <div className="relative">
+              <Box position="relative">
                 <Input readOnly value={createdKey} font="mono" className="pe-24" />
                 <Button
                   type="button"
@@ -497,7 +503,7 @@ export function ApiKeySettingsPageContent({
                     </>
                   )}
                 </Button>
-              </div>
+              </Box>
             </Box>
           ) : (
             <form onSubmit={handleCreateSubmit} className="grid gap-4">

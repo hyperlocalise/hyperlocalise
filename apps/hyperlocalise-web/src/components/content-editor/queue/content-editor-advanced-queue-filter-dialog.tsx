@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { useQuery } from "@tanstack/react-query";
 
 import { fetchProjectFileContentEditorLabels } from "@/components/content-editor/project-file/project-file-content-editor-api";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -134,7 +135,9 @@ function LabelMultiSelect({
           />
         }
       >
-        <span className="min-w-0 truncate">{summary}</span>
+        <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+          {summary}
+        </Text>
       </PopoverTrigger>
       <PopoverContent align="start" width="sm" padding="1u">
         <ScrollArea overscroll="contain" className="max-h-56">
@@ -167,9 +170,15 @@ function LabelMultiSelect({
                         );
                       }}
                     />
-                    <span className="min-w-0 truncate" title={label.title}>
+                    <Text
+                      tagName="span"
+                      minWidth="0"
+                      lineClamp={1}
+                      size="inherit"
+                      title={label.title}
+                    >
                       {label.title}
-                    </span>
+                    </Text>
                   </label>
                 );
               })
@@ -376,15 +385,15 @@ export function ContentEditorAdvancedQueueFilterDialog({
             <Rows spacing="0.75u">
               <div className="min-h-4">
                 {invalidDateRange ? (
-                  <p role="alert" className="text-xs leading-4 text-destructive">
+                  <Text role="alert" size="xsmall" tone="critical">
                     <FormattedMessage {...messages.dateRangeInvalid} />
-                  </p>
+                  </Text>
                 ) : null}
               </div>
               {timeZone && providerKind !== "crowdin" ? (
-                <p className="text-xs leading-4 break-words text-muted-foreground">
+                <Text size="xsmall" breakBehavior="word" tone="subtle">
                   <FormattedMessage {...messages.timeZoneHint} values={{ timeZone }} />
-                </p>
+                </Text>
               ) : null}
             </Rows>
 

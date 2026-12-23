@@ -632,7 +632,7 @@ export function ContentEditorSideBySideVirtualList({
               key={virtualRow.key}
               ref={virtualizer.measureElement}
               data-index={virtualRow.index}
-              className="absolute top-0 left-0 w-full"
+              className="absolute top-0 start-0 w-full"
               style={{ transform: `translateY(${virtualRow.start}px)` }}
               onMouseDown={
                 onRowSelectGesture

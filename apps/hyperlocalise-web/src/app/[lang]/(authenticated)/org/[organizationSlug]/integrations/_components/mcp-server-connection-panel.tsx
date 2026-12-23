@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -215,11 +216,19 @@ export function McpServerConnectionPanel({
     >
       <Rows spacing="2.5u">
         {connections.length > 0 ? (
-          <ul className="flex flex-col gap-2">
+          <List spacing="1u">
             {connections.map((connection) => (
-              <li
+              <Box
+                tagName="li"
                 key={connection.id}
-                className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2"
+                display="flex"
+                alignY="start"
+                alignX="spaceBetween"
+                spacing="1.5u"
+                borderRadius="medium"
+                border="standard"
+                paddingX="1.5u"
+                paddingY="1u"
               >
                 <Box minWidth="0">
                   <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
@@ -250,9 +259,9 @@ export function McpServerConnectionPanel({
                 >
                   <TrashIcon />
                 </Button>
-              </li>
+              </Box>
             ))}
-          </ul>
+          </List>
         ) : null}
 
         {isConnected && !adding ? (

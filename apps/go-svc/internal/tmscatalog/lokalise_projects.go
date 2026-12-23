@@ -54,10 +54,13 @@ type lokaliseLanguage struct {
 }
 
 type lokaliseKey struct {
-	KeyID                  int             `json:"key_id"`
-	Filenames              json.RawMessage `json:"filenames"`
-	ModifiedAt             *string         `json:"modified_at"`
-	TranslationsModifiedAt *string         `json:"translations_modified_at"`
+	KeyID                  int                      `json:"key_id"`
+	Filenames              json.RawMessage          `json:"filenames"`
+	IsHidden               bool                     `json:"is_hidden"`
+	IsArchived             bool                     `json:"is_archived"`
+	ModifiedAt             *string                  `json:"modified_at"`
+	TranslationsModifiedAt *string                  `json:"translations_modified_at"`
+	Translations           []lokaliseKeyTranslation `json:"translations"`
 }
 
 // get decodes a Lokalise response and returns its next-page cursor, if any.
@@ -214,7 +217,7 @@ func (l *lokalise) ListFiles(ctx context.Context, project Project, _ string, _ i
 	if projectID == "" {
 		return nil, errors.New("lokalise: invalid project id")
 	}
-	keys, err := l.keys(ctx, projectID)
+	keys, err := l.keys(ctx, projectID, false, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -277,7 +280,8 @@ func (l *lokalise) ListFiles(ctx context.Context, project Project, _ string, _ i
 	return out, nil
 }
 
-func (l *lokalise) keys(ctx context.Context, projectID string) ([]lokaliseKey, error) {
+// keys lists a project's keys, up to maxKeys when it is above 0.
+func (l *lokalise) keys(ctx context.Context, projectID string, withTranslations bool, maxKeys int) ([]lokaliseKey, error) {
 	keys := []lokaliseKey{}
 	cursor := ""
 	for {
@@ -285,6 +289,9 @@ func (l *lokalise) keys(ctx context.Context, projectID string) ([]lokaliseKey, e
 		params.Set("pagination", "cursor")
 		params.Set("limit", strconv.Itoa(lokaliseKeyPageLimit))
 		params.Set("include_translations", "0")
+		if withTranslations {
+			params.Set("include_translations", "1")
+		}
 		if cursor != "" {
 			params.Set("cursor", cursor)
 		}
@@ -296,6 +303,9 @@ func (l *lokalise) keys(ctx context.Context, projectID string) ([]lokaliseKey, e
 			return nil, err
 		}
 		keys = append(keys, body.Keys...)
+		if maxKeys > 0 && len(keys) >= maxKeys {
+			return keys[:maxKeys], nil
+		}
 		if next == "" {
 			return keys, nil
 		}

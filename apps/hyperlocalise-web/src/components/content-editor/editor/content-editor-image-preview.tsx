@@ -19,6 +19,7 @@ import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Box } from "@/components/ui/layout/box";
 
 export function ContentEditorImagePreview({
   src,
@@ -45,12 +46,19 @@ export function ContentEditorImagePreview({
           className,
         )}
       >
-        <div className="flex flex-col items-center gap-2 px-4 text-center">
+        <Box
+          display="flex"
+          flexDirection="column"
+          alignY="center"
+          spacing="1u"
+          paddingX="2u"
+          textAlign="center"
+        >
           <ImageIcon className="size-6 opacity-60" aria-hidden />
           <span>
             {emptyLabel ?? <FormattedMessage {...contentEditorEditorPanelMessages.imageEmpty} />}
           </span>
-        </div>
+        </Box>
       </div>
     );
   }
@@ -67,7 +75,7 @@ export function ContentEditorImagePreview({
             className,
           )}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element -- CAT asset URLs are session-authenticated API paths */}
+          {/* CAT asset URLs are session-authenticated API paths */}
           <img
             src={src}
             alt={alt}

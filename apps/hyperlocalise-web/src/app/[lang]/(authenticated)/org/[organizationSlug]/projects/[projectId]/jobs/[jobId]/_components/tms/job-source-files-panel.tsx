@@ -23,7 +23,7 @@ import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyH4, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH4, TypographyP } from "@/components/ui/typography";
 import { isInternalStorageFilename } from "@/lib/projects/jobs/native-job-source-file-display";
 import { supportsProviderContentEditorFile } from "@/lib/providers/capabilities/provider-content-editor-capabilities";
 import { jobContentEditorQueueFilterParam } from "@/lib/projects/job-content-editor-routing";
@@ -212,6 +212,9 @@ export function JobSourceFilesPanel({
 
   return (
     <Box
+      display="flex"
+      flexDirection="column"
+      spacing="2u"
       tagName="section"
       borderRadius="medium"
       border="standard"
@@ -223,23 +226,25 @@ export function JobSourceFilesPanel({
       </TypographyH4>
 
       {isLoading ? (
-        <div className="mt-4">
+        <div>
           <Skeleton height={80} width="full" />
         </div>
       ) : null}
 
       {isError ? (
-        <p className="mt-4 text-sm text-destructive">
+        <Text size="small" tone="critical">
           {errorMessage ?? intl.formatMessage(messages.unableToLoadSourceFiles)}
-        </p>
+        </Text>
       ) : null}
 
       {!isLoading && !isError && sortedFiles.length === 0 ? (
-        <p className="mt-4 text-sm text-muted-foreground">{resolvedEmptyMessage}</p>
+        <Text size="small" tone="subtle">
+          {resolvedEmptyMessage}
+        </Text>
       ) : null}
 
       {!isLoading && !isError && sortedFiles.length > 0 ? (
-        <div className="mt-4 space-y-2">
+        <div className="space-y-2">
           {encodedJobId ? (
             <div className="flex flex-col gap-2 rounded-lg border border-border bg-background px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <Box minWidth="0">

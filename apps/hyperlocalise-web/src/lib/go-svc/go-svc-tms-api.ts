@@ -31,10 +31,51 @@ export type GoSvcTmsUpdateJobBody = {
   title?: string;
   description?: string | null;
   assigneeExternalUserIds?: string[];
+  /** ISO 8601 date and time. */
+  dueDate?: string;
+};
+
+export type GoSvcTmsGlossariesQuery = {
+  /** Required for every TMS but Crowdin, which also pages, orders and filters. */
+  externalProjectId?: string;
+  limit?: number;
+  offset?: number;
+  orderBy?: string;
+  filter?: string;
+};
+
+export type SaveTmsTranslationsRequest = {
+  organizationId: string;
+  providerKind: "smartling";
+  credentialId: string;
+  externalProjectId: string;
+  externalFileId: string;
+  targetLocale: string;
+  translations: Array<{ externalStringId: string; text: string }>;
 };
 
 export class GoSvcTmsApi {
   constructor(private readonly request: GoSvcRequest) {}
+
+  listProjects<T>(organizationSlug: string, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ projects: T[] }>(
+      orgPath(organizationSlug, "tms", "projects"),
+      options,
+    );
+  }
+
+  /** How far a project is translated, keyed by language. */
+  getLocaleReadiness(
+    organizationSlug: string,
+    projectId: string,
+    languageId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ localeReadiness: Record<string, unknown> }>(
+      orgPath(organizationSlug, "projects", projectId, "locale-readiness"),
+      { query: { languageId }, ...options },
+    );
+  }
 
   listJobs<T>(
     organizationSlug: string,
@@ -130,6 +171,41 @@ export class GoSvcTmsApi {
     return this.request.json<{ members: T[] }>(
       orgPath(organizationSlug, "projects", projectId, "members"),
       options,
+    );
+  }
+
+  /** The connected TMS's glossaries, read in place. */
+  listGlossaries<T>(
+    organizationSlug: string,
+    query: GoSvcTmsGlossariesQuery,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{
+      glossaries: T[];
+      pagination: { offset: number; limit: number; hasMore: boolean };
+    }>(orgPath(organizationSlug, "tms", "live-glossaries"), { query, ...options });
+  }
+
+  /** The translation memories one TMS project uses, read in place. */
+  listTranslationMemories<T>(
+    organizationSlug: string,
+    externalProjectId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ translationMemories: T[] }>(
+      orgPath(organizationSlug, "tms", "live-translation-memories"),
+      { query: { externalProjectId }, ...options },
+    );
+  }
+
+  /**
+   * Saves translations of one file and locale to the TMS. Server only: it needs the service token,
+   * and the caller checks access. Strings the TMS did not take come back in `failures`.
+   */
+  saveTranslations(body: SaveTmsTranslationsRequest, options: GoSvcRequestOptions = {}) {
+    return this.request.json<{ failures: Array<{ externalStringId: string; message: string }> }>(
+      "/internal/tms/translations",
+      { method: "POST", body, ...options },
     );
   }
 }

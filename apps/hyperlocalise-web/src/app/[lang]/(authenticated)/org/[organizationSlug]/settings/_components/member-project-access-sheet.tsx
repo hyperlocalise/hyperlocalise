@@ -21,7 +21,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import {
   Sheet,
   SheetContent,
@@ -162,9 +162,9 @@ export function MemberProjectAccessBody({
   return (
     <>
       <Row spacing="1u" alignY="center" width="auto">
-        <h3 className="flex-1 text-sm font-semibold">
+        <Title tagName="h3" flexSize="grow" size="xxsmall">
           <FormattedMessage {...messages.title} />
-        </h3>
+        </Title>
         <Text tagName="span" size="small" tone="subtle">
           <FormattedMessage
             {...messages.count}
@@ -190,13 +190,13 @@ export function MemberProjectAccessBody({
                 >
                   {project.projectName}
                 </Link>
-                <div className="flex items-start gap-3 text-sm">
+                <Row spacing="1.5u" alignY="start" textSize="small">
                   <ProjectAccessPathList
                     paths={project.access}
                     className="flex-1 text-muted-foreground"
                   />
                   <ProjectAccessLanguages paths={project.access} className="shrink-0 text-end" />
-                </div>
+                </Row>
               </Rows>
             </ListItem>
           ))}

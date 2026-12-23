@@ -74,6 +74,40 @@ describe("layout components", () => {
     expect(markup).toContain("gap-4");
   });
 
+  it("lays out list items and phrasing content without changing the element", () => {
+    const markup = renderToStaticMarkup(
+      <ul>
+        <Row tagName="li" spacing="1u" value={2} ref={React.createRef<HTMLLIElement>()}>
+          <button type="button">
+            <Rows tagName="span" spacing="0.5u" ref={React.createRef<HTMLSpanElement>()}>
+              Label
+            </Rows>
+          </button>
+        </Row>
+      </ul>,
+    );
+    expect(markup).toMatch(/<li [^>]*value="2"/);
+    expect(markup).toMatch(/<span [^>]*flex-col[^"]*">Label<\/span>/);
+    expect(markup).not.toContain("<div");
+  });
+
+  it("passes text styles down from every container without leaking them to the DOM", () => {
+    const text = { textSize: "small", textTone: "subtle", textAlign: "center" } as const;
+    for (const element of [
+      <Box key="box" {...text} />,
+      <Row key="row" spacing="1u" {...text} />,
+      <Rows key="rows" spacing="1u" {...text} />,
+      <Grid key="grid" columns={1} {...text} />,
+      <Column key="column" {...text} />,
+      <Columns key="columns" spacing="1u" {...text} />,
+    ]) {
+      const markup = renderToStaticMarkup(element);
+      expect(markup).toMatch(/text-sm text-muted-foreground text-center/);
+      expect(markup).not.toMatch(/textSize|textTone|textAlign/i);
+    }
+    expect(renderToStaticMarkup(<Box position="relative" />)).toContain('class="relative"');
+  });
+
   it("wraps a Row without restyling its children when they are not constrained", () => {
     const constrained = renderToStaticMarkup(<Row spacing="1u" wrap="wrap" />);
     const plain = renderToStaticMarkup(<Row spacing="1u" wrap="wrap" constrainChildren={false} />);

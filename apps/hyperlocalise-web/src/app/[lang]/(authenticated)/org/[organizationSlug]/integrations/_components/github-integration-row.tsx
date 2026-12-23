@@ -457,7 +457,7 @@ export function GitHubIntegrationRow({
 
           <Rows spacing="1.5u">
             <Row spacing="1u" collapseBelow="medium">
-              <div className="min-w-0 flex-1">
+              <Box minWidth="0" flexSize="grow">
                 <SearchField
                   value={query}
                   onValueChange={setQuery}
@@ -468,7 +468,7 @@ export function GitHubIntegrationRow({
                     githubIntegrationRowMessages.searchRepositoriesPlaceholder,
                   )}
                 />
-              </div>
+              </Box>
               {selectionChanged ? (
                 <Button
                   variant="outline"
@@ -508,9 +508,9 @@ export function GitHubIntegrationRow({
                 <Box paddingX="2u" paddingY="1.5u">
                   <FormattedMessage {...githubIntegrationRowMessages.branchColumn} />
                 </Box>
-                <div className="px-4 py-3 text-end">
+                <Box paddingX="2u" paddingY="1.5u" textAlign="end">
                   <FormattedMessage {...githubIntegrationRowMessages.actionColumn} />
-                </div>
+                </Box>
               </div>
               {isLoadingRepositories ? (
                 <Box padding="2u">
@@ -539,7 +539,13 @@ export function GitHubIntegrationRow({
                           )}
                         />
                       </Box>
-                      <Box minWidth="0" paddingX="2u">
+                      <Box
+                        display="flex"
+                        flexDirection="column"
+                        spacing="0.25u"
+                        minWidth="0"
+                        paddingX="2u"
+                      >
                         <Row spacing="1u" alignY="center">
                           <SimpleBrandIcon
                             icon={siGithub}
@@ -567,10 +573,16 @@ export function GitHubIntegrationRow({
                           ) : null}
                         </Row>
                         {repository.linkedProjects && repository.linkedProjects.length > 0 ? (
-                          <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1 ps-6 text-xs text-muted-foreground">
+                          <p className="flex min-w-0 flex-wrap items-center gap-x-1 ps-6 text-xs text-muted-foreground">
                             <FormattedMessage {...githubIntegrationRowMessages.usedByProjects} />
                             {repository.linkedProjects.slice(0, 3).map((project, index) => (
-                              <span key={project.id} className="inline-flex min-w-0 items-center">
+                              <Box
+                                tagName="span"
+                                key={project.id}
+                                display="inline-flex"
+                                minWidth="0"
+                                alignY="center"
+                              >
                                 <a
                                   href={`/org/${organizationSlug}/projects/${encodeURIComponent(project.id)}/settings?section=repositories`}
                                   className="max-w-40 truncate underline-offset-2 hover:text-foreground hover:underline"
@@ -580,7 +592,7 @@ export function GitHubIntegrationRow({
                                 {index < Math.min(repository.linkedProjects!.length, 3) - 1
                                   ? ","
                                   : null}
-                              </span>
+                              </Box>
                             ))}
                             {repository.linkedProjects.length > 3 ? (
                               <FormattedMessage
@@ -591,13 +603,20 @@ export function GitHubIntegrationRow({
                           </p>
                         ) : null}
                       </Box>
-                      <div className="flex min-w-0 items-center gap-2 px-4 text-muted-foreground">
+                      <Box
+                        display="flex"
+                        minWidth="0"
+                        alignY="center"
+                        spacing="1u"
+                        paddingX="2u"
+                        textTone="subtle"
+                      >
                         <GitBranchIcon className="size-4" />
                         <Text tagName="span" lineClamp={1} size="inherit">
                           {repository.defaultBranch ??
                             intl.formatMessage(githubIntegrationRowMessages.defaultBranchFallback)}
                         </Text>
-                      </div>
+                      </Box>
                       <Box
                         paddingX="2u"
                         onClick={(event) => event.preventDefault()}
@@ -624,13 +643,13 @@ export function GitHubIntegrationRow({
                   );
                 })
               ) : (
-                <div className="px-4 py-6 text-sm text-muted-foreground">
+                <Box paddingX="2u" paddingY="3u" textSize="small" textTone="subtle">
                   {repositories.length === 0 ? (
                     <FormattedMessage {...githubIntegrationRowMessages.noRepositoriesAvailable} />
                   ) : (
                     <FormattedMessage {...githubIntegrationRowMessages.noRepositoriesMatchSearch} />
                   )}
-                </div>
+                </Box>
               )}
             </Box>
           </Rows>

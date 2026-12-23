@@ -49,7 +49,7 @@ import type {
   VisualWorkflowRfNode,
 } from "@/lib/visual-workflows/schema/types";
 import { cn } from "@/lib/primitives/cn";
-import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -380,6 +380,7 @@ function DataPortLabel({
   addLabel?: string;
   onAdd?: (handleId?: string) => void;
 }) {
+  const intl = useIntl();
   const connected = port.connectionCount > 0;
 
   return (
@@ -388,9 +389,9 @@ function DataPortLabel({
         "relative flex min-h-6 items-center gap-1.5 text-2xs",
         direction === "output" ? "justify-end text-right" : null,
       )}
-      title={`${port.label}: ${port.type}${port.optional ? " (optional)" : ""}${
-        value === undefined ? "" : ` = ${previewPortValue(value)}`
-      }`}
+      title={`${port.label}: ${
+        port.optional ? intl.formatMessage(messages.optionalType, { type: port.type }) : port.type
+      }${value === undefined ? "" : ` = ${previewPortValue(value)}`}`}
     >
       {direction === "input" ? (
         <DataHandle
@@ -399,12 +400,19 @@ function DataPortLabel({
           position={Position.Left}
           connected={connected}
           className={cn(DATA_PORT_EDGE_CLASS.input, DATA_TYPE_CLASS[port.type])}
-          aria-label={`Data input: ${port.label}, ${port.type}${port.optional ? ", optional" : ""}`}
+          aria-label={intl.formatMessage(
+            port.optional ? messages.dataInputOptional : messages.dataInput,
+            { name: port.label, type: port.type },
+          )}
         />
       ) : null}
 
-      <span className="min-w-0 truncate font-medium">{port.label}</span>
-      <span className="shrink-0 text-muted-foreground">{port.type}</span>
+      <Text tagName="span" minWidth="0" lineClamp={1} weight="medium" size="inherit">
+        {port.label}
+      </Text>
+      <Text tagName="span" flexSize="fixed" tone="subtle" size="inherit">
+        {port.type}
+      </Text>
 
       {direction === "output" ? (
         <>
@@ -422,9 +430,10 @@ function DataPortLabel({
             position={Position.Right}
             connected={connected}
             className={cn(DATA_PORT_EDGE_CLASS.output, DATA_TYPE_CLASS[port.type])}
-            aria-label={`Data output: ${port.label}, ${port.type}${
-              port.optional ? ", optional" : ""
-            }`}
+            aria-label={intl.formatMessage(
+              port.optional ? messages.dataOutputOptional : messages.dataOutput,
+              { name: port.label, type: port.type },
+            )}
           />
         </>
       ) : null}
@@ -657,7 +666,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
               id={input.id}
               position={Position.Left}
               type="target"
-              aria-label={`Merge input: ${input.name}`}
+              aria-label={intl.formatMessage(messages.mergeInput, { name: input.name })}
               style={spreadTop(index, mergeInputs.length)}
               connected={isExecutionHandleConnected(edges, id, "target", input.id)}
             />
@@ -675,7 +684,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
           style={showPorts ? { top: EXECUTION_MAIN_ROW_TOP } : undefined}
           position={Position.Left}
           type="target"
-          aria-label="Execution input"
+          aria-label={intl.formatMessage(messages.executionInput)}
           connected={isExecutionHandleConnected(edges, id, "target", "input")}
         />
       )}
@@ -776,7 +785,10 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
                 connected={port.connectionCount > 0}
                 isConnectable={false}
                 aria-hidden
-                aria-label={`Data input: ${port.label}, ${port.type}`}
+                aria-label={intl.formatMessage(messages.dataInput, {
+                  name: port.label,
+                  type: port.type,
+                })}
                 className="pointer-events-none! opacity-0"
                 style={COLLAPSED_DATA_HANDLE_STYLE}
               />
@@ -790,7 +802,10 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
                 connected={port.connectionCount > 0}
                 isConnectable={false}
                 aria-hidden
-                aria-label={`Data output: ${port.label}, ${port.type}`}
+                aria-label={intl.formatMessage(messages.dataOutput, {
+                  name: port.label,
+                  type: port.type,
+                })}
                 className="pointer-events-none! opacity-0"
                 style={COLLAPSED_DATA_HANDLE_STYLE}
               />
@@ -800,8 +815,8 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
 
       {showPorts ? (
         <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-2">
-          <Box minWidth="0">
-            <p className="mb-1 text-left text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <Rows spacing="0.5u" minWidth="0">
+            <p className="text-left text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
               <FormattedMessage
                 defaultMessage="Inputs"
                 id="xOduwNEWmK"
@@ -809,7 +824,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
               />
             </p>
 
-            <div className="space-y-0.5">
+            <Rows spacing="0.25u">
               {dataPorts.inputs.map((port) => (
                 <DataPortLabel
                   key={`data-input-${port.id}`}
@@ -818,11 +833,11 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
                   value={readWorkflowPath(data.lastInput?.config, port.id.split("."))}
                 />
               ))}
-            </div>
-          </Box>
+            </Rows>
+          </Rows>
 
-          <Box minWidth="0">
-            <p className="mb-1 text-right text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <Rows spacing="0.5u" minWidth="0">
+            <p className="text-right text-2xs font-semibold uppercase tracking-wide text-muted-foreground">
               <FormattedMessage
                 defaultMessage="Outputs"
                 id="AfVZqT7lYf"
@@ -830,7 +845,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
               />
             </p>
 
-            <div className="space-y-0.5">
+            <Rows spacing="0.25u">
               {dataPorts.outputs.map((port) => (
                 <DataPortLabel
                   key={`data-output-${port.id}`}
@@ -845,8 +860,8 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
                   onAdd={showAddButtons ? addFromHandle : undefined}
                 />
               ))}
-            </div>
-          </Box>
+            </Rows>
+          </Rows>
         </div>
       ) : null}
       {data.runStatus && data.runStatus !== "idle" ? (

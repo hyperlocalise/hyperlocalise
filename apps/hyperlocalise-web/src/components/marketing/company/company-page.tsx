@@ -17,6 +17,7 @@ import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text, TypographyH1, TypographyH2, TypographyP } from "@/components/ui/typography";
 
@@ -67,7 +68,7 @@ export function CompanyPage({ locale }: CompanyPageProps) {
         </section>
 
         <Box tagName="section" border="top" aria-labelledby="company-backed-by-heading">
-          <div className="px-5 py-16 sm:px-8 sm:py-20 lg:px-10">
+          <div className="flex flex-col gap-8 px-5 py-16 sm:px-8 sm:py-20 lg:px-10">
             <TypographyH2
               id="company-backed-by-heading"
               className="pb-0 text-3xl leading-tight tracking-[-0.03em] sm:text-4xl md:text-5xl"
@@ -75,7 +76,7 @@ export function CompanyPage({ locale }: CompanyPageProps) {
             >
               {copy.backedByHeading}
             </TypographyH2>
-            <div className="mt-8 border-t border-border pt-8">
+            <Box border="top" paddingTop="4u">
               <a
                 href={startmateUrl}
                 target="_blank"
@@ -94,7 +95,7 @@ export function CompanyPage({ locale }: CompanyPageProps) {
                   {copy.startmateDescription}
                 </Text>
               </a>
-            </div>
+            </Box>
           </div>
         </Box>
 
@@ -106,7 +107,7 @@ export function CompanyPage({ locale }: CompanyPageProps) {
             >
               {copy.foundersNoteHeading}
             </TypographyH2>
-            <div className="space-y-5">
+            <Rows spacing="2.5u">
               {copy.foundersNoteParagraphs.map((paragraph) => (
                 <TypographyP key={paragraph} className="sm:text-lg" tone="subtle">
                   {paragraph}
@@ -122,7 +123,7 @@ export function CompanyPage({ locale }: CompanyPageProps) {
                   </span>
                 ))}
               </div>
-            </div>
+            </Rows>
           </div>
         </Box>
 
@@ -141,11 +142,11 @@ export function CompanyPage({ locale }: CompanyPageProps) {
                   className="overflow-hidden rounded-2xl border border-border bg-card shadow-resting"
                 >
                   <div className="relative aspect-[4/5] overflow-hidden bg-foreground text-background">
-                    <div className="absolute inset-x-0 top-0 z-10 px-6 pt-8 text-center">
+                    <div className="flex flex-col gap-2 absolute inset-x-0 top-0 z-10 px-6 pt-8 text-center">
                       <p className="font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
                         {founder.name}
                       </p>
-                      <p className="mt-2 text-sm font-medium text-background/85 sm:text-base">
+                      <p className="text-sm font-medium text-background/85 sm:text-base">
                         {copy.cofounderRole}
                       </p>
                     </div>

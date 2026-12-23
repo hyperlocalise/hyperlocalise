@@ -59,6 +59,7 @@ type smartlingSummary struct {
 	TranslationMemoryUID string   `json:"translationMemoryUid"`
 	Name                 string   `json:"name"`
 	GlossaryName         string   `json:"glossaryName"`
+	Description          string   `json:"description"`
 	SourceLocaleID       string   `json:"sourceLocaleId"`
 	LocaleIDs            []string `json:"localeIds"`
 }
@@ -254,6 +255,10 @@ func (s *smartling) doData(ctx context.Context, method, path string, body any, o
 	if err != nil {
 		return err
 	}
+	return decodeSmartlingData(res, out)
+}
+
+func decodeSmartlingData(res *http.Response, out any) error {
 	defer func() { _ = res.Body.Close() }()
 	var envelope struct {
 		Response struct {
@@ -279,21 +284,24 @@ func (s *smartling) doData(ctx context.Context, method, path string, body any, o
 }
 
 func (s *smartling) do(ctx context.Context, method, path string, body any) (*http.Response, error) {
-	var reader io.Reader
-	if body != nil {
-		raw, err := json.Marshal(body)
-		if err != nil {
-			return nil, err
-		}
-		reader = bytes.NewReader(raw)
+	if body == nil {
+		return s.send(ctx, method, path, nil, "")
 	}
-	req, err := http.NewRequestWithContext(ctx, method, s.credentials.BaseURL+path, reader)
+	raw, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	return s.send(ctx, method, path, bytes.NewReader(raw), "application/json")
+}
+
+func (s *smartling) send(ctx context.Context, method, path string, body io.Reader, contentType string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, method, s.credentials.BaseURL+path, body)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set(s.credentials.HeaderName, s.credentials.HeaderValue)
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
 	}
 	res, err := s.http.Do(req)
 	if err != nil {

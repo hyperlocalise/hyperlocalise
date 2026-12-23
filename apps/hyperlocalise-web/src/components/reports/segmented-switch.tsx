@@ -12,9 +12,9 @@
  */
 "use client";
 
-import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 
-/** A row of mutually exclusive buttons, one always chosen: units, groupings and the like. */
+/** A report's own choice of units, grouping and the like, from a list of options. */
 export function SegmentedSwitch<T extends string>({
   label,
   options,
@@ -27,24 +27,12 @@ export function SegmentedSwitch<T extends string>({
   onChange: (next: T) => void;
 }) {
   return (
-    <ToggleGroup
-      aria-label={label}
-      className="inline-flex flex-wrap gap-0.5 rounded-lg bg-muted p-[3px]"
-      value={[value]}
-      onValueChange={(next) => {
-        const chosen = next[0] as T | undefined;
-        if (chosen) onChange(chosen);
-      }}
-    >
+    <SegmentedControl<T> aria-label={label} value={value} onValueChange={onChange}>
       {options.map((option) => (
-        <Toggle
-          key={option.value}
-          value={option.value}
-          className="h-[30px] rounded-md px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-pressed:bg-background data-pressed:text-foreground data-pressed:shadow-resting"
-        >
+        <SegmentedControlItem key={option.value} value={option.value}>
           {option.label}
-        </Toggle>
+        </SegmentedControlItem>
       ))}
-    </ToggleGroup>
+    </SegmentedControl>
   );
 }

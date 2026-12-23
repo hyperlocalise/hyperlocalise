@@ -17,7 +17,7 @@ import type {
   WorkspaceAutomationRunRecord,
 } from "@/lib/agents/workspace-automation-types";
 
-import type { ApiJob } from "../../jobs/_components/jobs-page-view";
+import type { ApiJob } from "../../jobs/_components/job-row";
 import type { ProjectListRow } from "../../projects/_components/project-list";
 import type { RecentProjectVisit } from "../../projects/_components/recent-projects";
 

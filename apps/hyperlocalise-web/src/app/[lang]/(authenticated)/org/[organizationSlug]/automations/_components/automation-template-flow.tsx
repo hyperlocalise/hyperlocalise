@@ -40,6 +40,7 @@ import {
   type WorkspaceAutomationTemplateFlowNode,
 } from "@/lib/agents/workspace-automation-templates";
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { SimpleBrandIcon } from "../../integrations/_components/simple-brand-icon";
 
@@ -295,10 +296,10 @@ export function AutomationTemplateFlow({
               →
             </Text>
           ) : null}
-          <span className="flex items-center gap-1.5">
+          <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
             <FlowIcon bucket={iconBucketForNode(step)} />
             <span className="text-xs whitespace-nowrap">{step.label}</span>
-          </span>
+          </Row>
         </Fragment>
       ))}
     </div>

@@ -43,7 +43,11 @@ function UnicodeGlyph({ character }: { character: ContentEditorUnicodeCharacter 
     );
   }
 
-  return <span className="text-xl leading-none text-foreground">{character.char}</span>;
+  return (
+    <Text tagName="span" size="xlarge" lineHeight="none" tone="content">
+      {character.char}
+    </Text>
+  );
 }
 
 function UnicodeCharacterButton({
@@ -80,7 +84,9 @@ function UnicodeCharacterButton({
         }
       >
         <UnicodeGlyph character={character} />
-        <span className="font-mono text-2xs leading-none text-muted-foreground">{code}</span>
+        <Text tagName="span" font="mono" size="xxsmall" lineHeight="none" tone="subtle">
+          {code}
+        </Text>
       </TooltipTrigger>
       <TooltipContent>
         {character.name} · {code}
@@ -206,9 +212,9 @@ export function ContentEditorUnicodePanel({
           </h3>
           {open ? null : (
             // In a narrow panel the category hint shortens first, so the title stays whole.
-            <span className="min-w-0 truncate text-xs text-muted-foreground">
+            <Text tagName="span" minWidth="0" lineClamp={1} size="xsmall" tone="subtle">
               <FormattedMessage {...contentEditorUnicodePanelMessages.category} />
-            </span>
+            </Text>
           )}
           <CaretDownIcon
             className={cn(

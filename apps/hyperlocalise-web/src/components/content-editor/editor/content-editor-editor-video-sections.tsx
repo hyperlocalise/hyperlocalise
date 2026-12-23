@@ -17,6 +17,7 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
@@ -60,8 +61,8 @@ export const ContentEditorEditorVideoSourceSection = observer(
           : null;
 
     return (
-      <section className="space-y-3">
-        <div className="space-y-1">
+      <Rows tagName="section" spacing="1.5u">
+        <Rows spacing="0.5u">
           {showKey ? (
             <ContentEditorSegmentKeyMeta segmentKey={segment.key} sourcePath={segment.sourcePath} />
           ) : null}
@@ -71,7 +72,7 @@ export const ContentEditorEditorVideoSourceSection = observer(
               values={{ locale: segment.sourceLocale }}
             />
           </h3>
-        </div>
+        </Rows>
 
         {isVideoMode(segment) || treatAsVideo ? (
           <ContentEditorVideoPreview
@@ -117,7 +118,7 @@ export const ContentEditorEditorVideoSourceSection = observer(
             </Button>
           ) : null}
         </Row>
-      </section>
+      </Rows>
     );
   },
 );
@@ -146,7 +147,7 @@ export const ContentEditorEditorVideoTargetSection = observer(
         : null);
 
     return (
-      <section className="space-y-3">
+      <Rows tagName="section" spacing="1.5u">
         <h3 className="text-xs font-medium text-muted-foreground">
           <FormattedMessage
             {...contentEditorEditorPanelMessages.targetHeading}
@@ -204,7 +205,7 @@ export const ContentEditorEditorVideoTargetSection = observer(
             </label>
           ) : null}
         </Row>
-      </section>
+      </Rows>
     );
   },
 );

@@ -143,14 +143,15 @@ export const quoteDialogMessages = defineMessages({
     description: "Printed quote: shown instead of a rate when the language has none",
   },
   unpricedNote: {
-    id: "1aQmXb3e8l",
-    defaultMessage: "{count} units have no rate and are not in the total.",
+    id: "szOL5qoqCJ",
+    defaultMessage:
+      "{count, plural, one {# unit has no rate and is not in the total.} other {# units have no rate and are not in the total.}}",
     description: "Printed quote note when some units have no rate",
   },
   unavailableNote: {
-    id: "zK8wdNY9ug",
+    id: "JFNOg3Hoo5",
     defaultMessage:
-      "{count} units could not be matched against translation memory and are priced as new work.",
+      "{count, plural, one {# unit could not be matched against translation memory and is priced as new work.} other {# units could not be matched against translation memory and are priced as new work.}}",
     description: "Printed quote note when some units had no memory match",
   },
   unestimatedNote: {

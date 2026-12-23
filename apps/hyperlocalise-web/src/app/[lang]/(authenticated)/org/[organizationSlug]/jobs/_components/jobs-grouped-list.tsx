@@ -35,7 +35,7 @@ import {
   JobSourceLabel,
   type JobRow,
   type JobsLinkRenderer,
-} from "./jobs-page-view";
+} from "./job-row";
 import { getJobDisplayStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
 import { buildJobDetailHref, isKanbanStatus, jobDueDate } from "./jobs-view-helpers";
 
@@ -190,7 +190,7 @@ function JobListItemTitle({ job }: { job: JobRow }) {
   const failureSummary = jobFailureSummary(job, intl);
 
   return (
-    <span className="min-w-0">
+    <Box tagName="span" minWidth="0">
       <Text
         tagName="span"
         display="block"
@@ -222,7 +222,7 @@ function JobListItemTitle({ job }: { job: JobRow }) {
           </Text>
         </span>
       ) : null}
-    </span>
+    </Box>
   );
 }
 
@@ -411,9 +411,18 @@ export function JobsGroupedList({
 
   if (jobs.length === 0) {
     return (
-      <div className="rounded-xl border bg-card px-4 py-12 text-center text-sm text-muted-foreground">
+      <Box
+        borderRadius="panel"
+        border="standard"
+        background="surface"
+        paddingX="2u"
+        paddingY="6u"
+        textAlign="center"
+        textSize="small"
+        textTone="subtle"
+      >
         {emptyLabel}
-      </div>
+      </Box>
     );
   }
 

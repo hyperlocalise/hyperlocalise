@@ -161,22 +161,38 @@ function ProposalDiffRow({
             <GlossaryMatchBadges matches={item.glossaryMatchesUsed ?? []} />
             <TranslationMemoryMatchBadges matches={item.translationMemoryMatchesUsed ?? []} />
             <div className="grid gap-3 lg:grid-cols-3">
-              <div className="space-y-1 rounded-md border border-border bg-muted p-3">
+              <Box
+                borderRadius="standard"
+                border="standard"
+                background="muted"
+                padding="1.5u"
+                display="flex"
+                flexDirection="column"
+                spacing="0.5u"
+              >
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   <FormattedMessage {...messages.source} />
                 </p>
                 <p className="text-sm whitespace-pre-wrap text-subtle-foreground">
                   {item.sourceText}
                 </p>
-              </div>
-              <div className="space-y-1 rounded-md border border-border bg-muted p-3">
+              </Box>
+              <Box
+                borderRadius="standard"
+                border="standard"
+                background="muted"
+                padding="1.5u"
+                display="flex"
+                flexDirection="column"
+                spacing="0.5u"
+              >
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   <FormattedMessage {...messages.currentProviderTarget} />
                 </p>
                 <p className="text-sm whitespace-pre-wrap text-subtle-foreground">
                   {item.from || intl.formatMessage(messages.emptyValue)}
                 </p>
-              </div>
+              </Box>
               <div className="space-y-1 rounded-md border border-destructive-border bg-destructive-muted p-3">
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   <FormattedMessage {...messages.agentProposal} />

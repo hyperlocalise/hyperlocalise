@@ -65,14 +65,22 @@ export function IrisDetailsSection({ faqItems }: { faqItems: readonly HomepageFa
         </div>
         <ul className="mt-14 grid gap-x-8 gap-y-10 sm:mt-20 sm:grid-cols-2 lg:grid-cols-4">
           {CAPABILITIES.map((item) => (
-            <li key={item.title.id} className="flex flex-col gap-2 border-t border-border pt-5">
-              <h3 className="text-base font-semibold leading-snug text-balance">
+            <Box
+              tagName="li"
+              key={item.title.id}
+              display="flex"
+              flexDirection="column"
+              spacing="1u"
+              border="top"
+              paddingTop="2.5u"
+            >
+              <Title tagName="h3" typographyRole="card-title" lineHeight="snug" wrapStyle="balance">
                 <FormattedMessage {...item.title} />
-              </h3>
-              <p className="text-sm leading-6 text-pretty text-muted-foreground">
+              </Title>
+              <Text lineHeight="loose" size="small" wrapStyle="pretty" tone="subtle">
                 <FormattedMessage {...item.body} />
-              </p>
-            </li>
+              </Text>
+            </Box>
           ))}
         </ul>
       </section>
@@ -87,17 +95,24 @@ export function IrisDetailsSection({ faqItems }: { faqItems: readonly HomepageFa
           </h2>
           <ul className="grid gap-4 md:grid-cols-3">
             {essentials.map(({ icon: Icon, title, body, link }) => (
-              <li
+              <Box
+                tagName="li"
                 key={title.id}
-                className="flex flex-col gap-3 rounded-xl border border-border bg-background p-6"
+                display="flex"
+                flexDirection="column"
+                spacing="1.5u"
+                borderRadius="panel"
+                border="standard"
+                background="canvas"
+                padding="3u"
               >
                 <Icon aria-hidden className="size-6 text-muted-foreground" weight="duotone" />
                 <Title tagName="h3" typographyRole="section-title" weight="medium">
                   <FormattedMessage {...title} />
                 </Title>
-                <p className="text-sm leading-6 text-pretty text-muted-foreground">
+                <Text lineHeight="loose" size="small" wrapStyle="pretty" tone="subtle">
                   <FormattedMessage {...body} />
-                </p>
+                </Text>
                 {link ? (
                   <Link
                     className="mt-auto rounded-sm text-sm font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4"
@@ -106,7 +121,7 @@ export function IrisDetailsSection({ faqItems }: { faqItems: readonly HomepageFa
                     <FormattedMessage {...m.seePricing} /> <span aria-hidden>↗</span>
                   </Link>
                 ) : null}
-              </li>
+              </Box>
             ))}
           </ul>
         </div>

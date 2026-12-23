@@ -194,6 +194,7 @@ func newCrowdinCmd() *cobra.Command {
 	cmd.AddCommand(newCrowdinInitCmd())
 	cmd.AddCommand(newCrowdinConfigCmd())
 	cmd.AddCommand(newCrowdinStatusCmd())
+	cmd.AddCommand(newCrowdinProjectCmd())
 	cmd.AddCommand(newCrowdinBranchCmd())
 	cmd.AddCommand(newCrowdinFileCmd())
 	cmd.AddCommand(newCrowdinStringCmd())
@@ -203,6 +204,10 @@ func newCrowdinCmd() *cobra.Command {
 	cmd.AddCommand(newCrowdinGlossaryCmd())
 	cmd.AddCommand(newCrowdinTranslationMemoryCmd())
 	cmd.AddCommand(newCrowdinAutoTranslateCmd())
+	cmd.AddCommand(newCrowdinTaskCmd())
+	cmd.AddCommand(newCrowdinScreenshotCmd())
+	cmd.AddCommand(newCrowdinCommentCmd())
+	cmd.AddCommand(newCrowdinMTCmd())
 
 	return cmd
 }
@@ -291,7 +296,7 @@ func newCrowdinStatusCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			rows, err := client.GetTranslationStatus(backgroundContext(), crowdinstorage.TranslationStatusRequest{
+			rows, err := client.GetTranslationStatus(cmd.Context(), crowdinstorage.TranslationStatusRequest{
 				ProjectID: cfg.ProjectID,
 				Branch:    cfg.Branch,
 				Languages: o.languages,
@@ -410,7 +415,7 @@ func newCrowdinUploadSourcesCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			result, err := adapter.UploadSources(backgroundContext(), crowdinstorageRequestSources(cfg, o.branch))
+			result, err := adapter.UploadSources(cmd.Context(), crowdinstorageRequestSources(cfg, o.branch))
 			return writeCrowdinResultError(cmd, "upload-sources", result, err)
 		},
 	}
@@ -437,7 +442,7 @@ func newCrowdinUploadTranslationsCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			result, err := adapter.UploadTranslations(backgroundContext(), crowdinstorageRequestTranslations(cfg, o.languages, o.branch))
+			result, err := adapter.UploadTranslations(cmd.Context(), crowdinstorageRequestTranslations(cfg, o.languages, o.branch))
 			return writeCrowdinResultError(cmd, "upload-translations", result, err)
 		},
 	}
@@ -476,7 +481,7 @@ func newCrowdinDownloadTranslationsCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			result, err := adapter.DownloadTranslations(backgroundContext(), crowdinstorageRequestDownload(cfg, o.languages, o.branch, o.exportOnlyApproved, o.skipUntranslatedStrings, o.mergeApproved, o.includeSources))
+			result, err := adapter.DownloadTranslations(cmd.Context(), crowdinstorageRequestDownload(cfg, o.languages, o.branch, o.exportOnlyApproved, o.skipUntranslatedStrings, o.mergeApproved, o.includeSources))
 			return writeCrowdinResultError(cmd, "download-translations", result, err)
 		},
 	}
@@ -531,7 +536,7 @@ func executeCrowdinDownloadSources(cmd *cobra.Command, o crowdinDownloadSourcesO
 		if err != nil {
 			return err
 		}
-		content, err := downloadCrowdinSourceFileByID(backgroundContext(), cfg, o.fileID)
+		content, err := downloadCrowdinSourceFileByID(cmd.Context(), cfg, o.fileID)
 		if err != nil {
 			return fmt.Errorf("crowdin download sources: %w", err)
 		}
@@ -559,7 +564,7 @@ func executeCrowdinDownloadSources(cmd *cobra.Command, o crowdinDownloadSourcesO
 	if err != nil {
 		return err
 	}
-	result, err := adapter.DownloadSources(backgroundContext(), storage.FileDownloadSourcesRequest{
+	result, err := adapter.DownloadSources(cmd.Context(), storage.FileDownloadSourcesRequest{
 		Config:      cfg,
 		SourcePaths: o.sourcePaths,
 	})
@@ -599,6 +604,7 @@ func newCrowdinGlossaryCmd() *cobra.Command {
 		Short: "Crowdin glossary commands",
 	}
 	cmd.AddCommand(newCrowdinGlossaryListCmd())
+	cmd.AddCommand(newCrowdinGlossaryCreateCmd())
 	cmd.AddCommand(newCrowdinGlossaryDownloadCmd())
 	cmd.AddCommand(newCrowdinGlossaryUploadCmd())
 	return cmd
@@ -634,7 +640,7 @@ func newCrowdinGlossaryDownloadCmd() *cobra.Command {
 				closeOut = file.Close
 			}
 
-			result, err := client.WriteGlossaryCSV(backgroundContext(), crowdinstorage.GlossaryDownloadRequest{
+			result, err := client.WriteGlossaryCSV(cmd.Context(), crowdinstorage.GlossaryDownloadRequest{
 				GlossaryID: o.glossaryID,
 				Languages:  o.languages,
 			}, out)
@@ -680,6 +686,7 @@ func newCrowdinTranslationMemoryCmd() *cobra.Command {
 		Short:   "Crowdin translation memory commands",
 	}
 	cmd.AddCommand(newCrowdinTranslationMemoryListCmd())
+	cmd.AddCommand(newCrowdinTranslationMemoryCreateCmd())
 	cmd.AddCommand(newCrowdinTranslationMemoryDownloadCmd())
 	cmd.AddCommand(newCrowdinTranslationMemoryUploadCmd())
 	return cmd
@@ -720,7 +727,7 @@ func newCrowdinTranslationMemoryDownloadCmd() *cobra.Command {
 				closeOut = file.Close
 			}
 
-			result, err := writeCrowdinTranslationMemory(backgroundContext(), client, crowdinstorage.TranslationMemoryDownloadRequest{
+			result, err := writeCrowdinTranslationMemory(cmd.Context(), client, crowdinstorage.TranslationMemoryDownloadRequest{
 				TranslationMemoryID: o.translationMemoryID,
 				SourceLanguage:      o.sourceLanguage,
 				TargetLanguages:     o.targetLanguages,

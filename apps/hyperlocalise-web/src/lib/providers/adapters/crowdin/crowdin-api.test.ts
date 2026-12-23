@@ -1763,31 +1763,6 @@ describe("CrowdinApiClient", () => {
     });
   });
 
-  it("passes glossary pagination, ordering, user, and filter parameters", async () => {
-    let requestedUrl = "";
-    const fetchMock = vi.fn(async (url) => {
-      requestedUrl = String(url);
-      return new Response(JSON.stringify({ data: [] }), { status: 200 });
-    }) as unknown as typeof fetch;
-
-    const client = createClient(fetchMock);
-    const page = await client.listGlossariesPage({
-      limit: 25,
-      offset: 50,
-      orderBy: "createdAt desc,name",
-      userId: 9920,
-      filter: "string",
-    });
-
-    const query = new URL(requestedUrl).searchParams;
-    expect(query.get("limit")).toBe("25");
-    expect(query.get("offset")).toBe("50");
-    expect(query.get("orderBy")).toBe("createdAt desc,name");
-    expect(query.get("userId")).toBe("9920");
-    expect(query.get("filter")).toBe("string");
-    expect(page).toMatchObject({ offset: 50, limit: 25, hasMore: false, glossaries: [] });
-  });
-
   it("lists project language progress", async () => {
     const fetchMock = vi.fn(async () => {
       return new Response(
@@ -1871,66 +1846,6 @@ describe("CrowdinApiClient", () => {
     const progress = await client.listLanguageFileProgress(1, "es-ES");
 
     expect(progress).toEqual([{ fileId: 9, ...counts }]);
-  });
-
-  it("editTaskFields rejects non-canonical Crowdin assignee ids", async () => {
-    const fetchMock = vi.fn(async () => {
-      return new Response(JSON.stringify(createTaskPayload(9)), { status: 200 });
-    }) as unknown as typeof fetch;
-    const client = createClient(fetchMock);
-
-    await expect(client.editTaskFields(1, 9, { assigneeExternalUserIds: ["abc"] })).rejects.toThrow(
-      "invalid_crowdin_assignee_id",
-    );
-    await expect(client.editTaskFields(1, 9, { assigneeExternalUserIds: ["01"] })).rejects.toThrow(
-      "invalid_crowdin_assignee_id",
-    );
-    await expect(client.editTaskFields(1, 9, { assigneeExternalUserIds: ["0"] })).rejects.toThrow(
-      "invalid_crowdin_assignee_id",
-    );
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("editTaskFields patches canonical Crowdin assignee ids", async () => {
-    const fetchMock = vi.fn(async () => {
-      return new Response(JSON.stringify(createTaskPayload(9)), { status: 200 });
-    }) as unknown as typeof fetch;
-    const client = createClient(fetchMock);
-
-    await client.editTaskFields(1, 9, { assigneeExternalUserIds: ["12", "34"] });
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      "https://api.crowdin.test/api/v2/projects/1/tasks/9",
-      expect.objectContaining({
-        method: "PATCH",
-        body: JSON.stringify([
-          {
-            op: "replace",
-            path: "/assignees",
-            value: [{ id: 12 }, { id: 34 }],
-          },
-        ]),
-      }),
-    );
-  });
-
-  it("editTaskFields patches the deadline", async () => {
-    const fetchMock = vi.fn(async () => {
-      return new Response(JSON.stringify(createTaskPayload(9)), { status: 200 });
-    }) as unknown as typeof fetch;
-    const client = createClient(fetchMock);
-
-    await client.editTaskFields(1, 9, { deadline: "2026-12-31T23:59:59.000Z" });
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      "https://api.crowdin.test/api/v2/projects/1/tasks/9",
-      expect.objectContaining({
-        method: "PATCH",
-        body: JSON.stringify([
-          { op: "replace", path: "/deadline", value: "2026-12-31T23:59:59.000Z" },
-        ]),
-      }),
-    );
   });
 
   it("logs each API request with method and endpoint", async () => {

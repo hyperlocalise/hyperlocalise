@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { isValidLabelId } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
@@ -125,7 +126,7 @@ export function ContentEditorKeyTagsDialog({
             void save();
           }}
         >
-          <div className="space-y-1.5">
+          <Rows spacing="0.75u">
             <Label htmlFor={addId}>
               <FormattedMessage {...messages.addLabel} />
             </Label>
@@ -140,8 +141,8 @@ export function ContentEditorKeyTagsDialog({
                 setError(null);
               }}
             />
-          </div>
-          <div className="space-y-1.5">
+          </Rows>
+          <Rows spacing="0.75u">
             <Label htmlFor={removeId}>
               <FormattedMessage {...messages.removeLabel} />
             </Label>
@@ -154,7 +155,7 @@ export function ContentEditorKeyTagsDialog({
                 setError(null);
               }}
             />
-          </div>
+          </Rows>
           {progress ? (
             <OperationProgress label={<FormattedMessage {...messages.saving} />} {...progress} />
           ) : null}

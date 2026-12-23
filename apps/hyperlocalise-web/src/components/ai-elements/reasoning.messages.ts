@@ -28,9 +28,9 @@ export const reasoningMessages = defineMessages({
     description: "Label when reasoning completed without a measured duration",
   },
   thoughtDuration: {
-    id: "gQ9rDnH0hp",
+    id: "tDv+EB64v7",
 
-    defaultMessage: "Thought for {duration} seconds",
+    defaultMessage: "Thought for {duration, plural, one {# second} other {# seconds}}",
     description: "Label showing how long the model spent reasoning",
   },
 });

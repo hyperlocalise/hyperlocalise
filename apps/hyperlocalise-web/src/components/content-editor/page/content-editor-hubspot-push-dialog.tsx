@@ -99,7 +99,7 @@ export function ContentEditorHubspotPushDialog({
     enabled: open && automationId.length > 0,
   });
 
-  const items = itemsQuery.data ?? [];
+  const items = useMemo(() => itemsQuery.data ?? [], [itemsQuery.data]);
   const visibleItems = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) {
@@ -190,14 +190,14 @@ export function ContentEditorHubspotPushDialog({
         ) : null}
         <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" spacing="1u">
           <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="min-w-0 flex-1">
+            <Box minWidth="0" flexSize="grow">
               <SearchField
                 value={search}
                 onValueChange={setSearch}
                 placeholder={intl.formatMessage(messages.searchItemsPlaceholder)}
                 label={intl.formatMessage(messages.searchItemsLabel)}
               />
-            </div>
+            </Box>
             <Row spacing="0.75u" alignY="center" width="auto">
               <Button
                 type="button"
@@ -233,10 +233,17 @@ export function ContentEditorHubspotPushDialog({
             className="min-h-48 flex-1 rounded-lg border border-border"
           >
             {itemsQuery.isLoading ? (
-              <div className="flex items-center justify-center gap-2 p-8 text-muted-foreground">
+              <Box
+                display="flex"
+                alignY="center"
+                alignX="center"
+                spacing="1u"
+                padding="4u"
+                textTone="subtle"
+              >
                 <Spinner />
                 <FormattedMessage {...messages.loadingItems} />
-              </div>
+              </Box>
             ) : itemsQuery.isError ? (
               <LoadError
                 title={<FormattedMessage {...messages.loadItemsError} />}
@@ -306,7 +313,7 @@ function HubspotPushNotes({
 }) {
   return (
     <Box display="flex" flexSize="fixed" flexDirection="column" spacing="1u">
-      <p className="text-xs leading-5 text-muted-foreground">
+      <Text lineHeight="loose" size="xsmall" tone="subtle">
         <Text tagName="span" weight="medium" tone="content" size="inherit">
           <FormattedMessage {...messages.pushPolicyLabel} />
         </Text>
@@ -316,7 +323,7 @@ function HubspotPushNotes({
             ? messages.pushPolicyOverwrite
             : messages.pushPolicyKeepRemote)}
         />
-      </p>
+      </Text>
       <div className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-muted px-3 py-2 text-sm">
         <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
         <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.75u">
@@ -358,7 +365,7 @@ function HubspotPushItemRow({
         disabled={disabled}
         onCheckedChange={(nextChecked) => onCheckedChange(nextChecked === true)}
       />
-      <span className="min-w-0 flex-1">
+      <Box tagName="span" minWidth="0" flexSize="grow">
         <Text tagName="span" display="block" lineClamp={1} weight="medium" size="inherit">
           {item.name}
         </Text>
@@ -372,7 +379,7 @@ function HubspotPushItemRow({
             {item.lastError ? ` · ${item.lastError}` : null}
           </span>
         ) : null}
-      </span>
+      </Box>
     </label>
   );
 }

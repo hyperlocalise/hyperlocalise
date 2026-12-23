@@ -101,22 +101,24 @@ export function VisualWorkflowChrome({
     >
       <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u">
         {previewMode || !onStatusChange ? (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                // On a phone the badge beside the name says as much, and the row has no room.
-                <span className={cn(STATUS_TOGGLE_CLASS, "hidden text-muted-foreground sm:flex")}>
+          // On a phone the badge beside the name says as much, and the row has no room.
+          <span className={cn(STATUS_TOGGLE_CLASS, "hidden text-muted-foreground sm:flex")}>
+            <Tooltip>
+              {/* Read-only, not disabled, so focus reaches it and the tooltip can say why. */}
+              <TooltipTrigger
+                render={
                   <Switch
-                    disabled
+                    checked={false}
+                    readOnly
                     size="sm"
                     aria-label={intl.formatMessage(messages.inactiveLabel)}
                   />
-                  <FormattedMessage {...messages.inactiveLabel} />
-                </span>
-              }
-            />
-            <TooltipContent>{previewOnly}</TooltipContent>
-          </Tooltip>
+                }
+              />
+              <TooltipContent keepMounted>{previewOnly}</TooltipContent>
+            </Tooltip>
+            <FormattedMessage {...messages.inactiveLabel} />
+          </span>
         ) : (
           // The switch takes its name from the label around it, which is the status shown.
           <label
@@ -231,17 +233,10 @@ export function VisualWorkflowChrome({
             </Button>
           </ShortcutHintAnchor>
         ) : (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button type="button" size="sm" disabled>
-                  <FloppyDiskIcon />
-                  <FormattedMessage {...messages.save} />
-                </Button>
-              }
-            />
-            <TooltipContent>{previewOnly}</TooltipContent>
-          </Tooltip>
+          <Button type="button" size="sm" disabledReason={previewOnly}>
+            <FloppyDiskIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.save} />
+          </Button>
         )}
       </Box>
     </Box>

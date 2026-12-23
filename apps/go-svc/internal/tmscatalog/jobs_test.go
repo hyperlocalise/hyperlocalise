@@ -11,13 +11,13 @@ import (
 
 func TestJobsSupported(t *testing.T) {
 	t.Parallel()
-	if !JobsSupported("crowdin") || !JobsSupported("Crowdin") || !JobsSupported("smartling") {
-		t.Fatal("crowdin and smartling should be supported")
-	}
-	for _, kind := range []string{"phrase", "lokalise", ""} {
-		if JobsSupported(kind) {
-			t.Fatalf("JobsSupported(%q) = true", kind)
+	for _, kind := range []string{"crowdin", "Crowdin", "phrase", "lokalise", "smartling"} {
+		if !JobsSupported(kind) {
+			t.Fatalf("JobsSupported(%q) = false", kind)
 		}
+	}
+	if JobsSupported("") || JobsSupported("transifex") {
+		t.Fatal("unknown providers should not be supported")
 	}
 	crowdin := JobFeaturesFor("crowdin")
 	if !crowdin.Create || !crowdin.Assignees {

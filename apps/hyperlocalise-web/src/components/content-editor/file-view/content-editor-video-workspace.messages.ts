@@ -256,9 +256,9 @@ export const videoWorkspaceMessages = defineMessages({
     description: "Video refinement workspace: download",
   },
   limit: {
-    id: "eqUM05Hftm",
+    id: "elK9MI+USi",
     defaultMessage:
-      "This workspace supports up to {count} text elements. Remove an element before adding more.",
+      "This workspace supports up to {count, plural, one {# text element} other {# text elements}}. Remove an element before adding more.",
     description: "Video refinement workspace: limit",
   },
   length: {

@@ -32,11 +32,7 @@ import {
 } from "@/lib/workspace/overview-snapshot-model";
 
 import { HYPERLOCALISE_DOCS_ORIGIN } from "../../_components/overview/overview-developer-resource-urls";
-import {
-  getJobName,
-  getJobTargetLocaleIds,
-  type JobRow,
-} from "../../jobs/_components/jobs-page-view";
+import { getJobName, getJobTargetLocaleIds, type JobRow } from "../../jobs/_components/job-row";
 import { getDueUrgency, jobDueDate } from "../../jobs/_components/jobs-view-helpers";
 import { stripDefaultTitleTimestamp } from "../../jobs/_components/my-jobs-model";
 import {

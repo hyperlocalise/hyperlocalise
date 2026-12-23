@@ -186,7 +186,15 @@ export function DistributionDetail({
             width="auto"
             minWidth="0"
           >
-            <h2 className="min-w-0 text-lg font-medium break-words">{distribution.name}</h2>
+            <Title
+              tagName="h2"
+              minWidth="0"
+              typographyRole="section-title"
+              weight="medium"
+              breakBehavior="word"
+            >
+              {distribution.name}
+            </Title>
             <DistributionStatusBadge status={status} />
           </Row>
         </Rows>
@@ -349,7 +357,14 @@ export function DistributionDetail({
                 {intl.formatList(distribution.locales, { type: "unit" })}
               </DescriptionItem>
               <DescriptionItem label={<FormattedMessage {...tabMessages.destinationLabel} />}>
-                <span className="flex flex-wrap items-center gap-2">
+                <Row
+                  tagName="span"
+                  spacing="1u"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  width="auto"
+                >
                   {distribution.destinationName ?? intl.formatMessage(messages.destinationMissing)}
                   {isEditable && isLive ? (
                     <Button
@@ -361,7 +376,7 @@ export function DistributionDetail({
                       <FormattedMessage {...messages.move} />
                     </Button>
                   ) : null}
-                </span>
+                </Row>
               </DescriptionItem>
             </DescriptionList>
           </Section>
@@ -517,7 +532,14 @@ function TranslationReadiness({
                 <Text tagName="span" weight="medium" size="inherit">
                   {locale.locale}
                 </Text>
-                <span className="flex flex-wrap items-center gap-2">
+                <Row
+                  tagName="span"
+                  spacing="1u"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  width="auto"
+                >
                   <Badge intent={locale.publishedEntries > 0 ? "success" : "neutral"}>
                     <FormattedMessage
                       {...messages.approvedCount}
@@ -559,7 +581,7 @@ function TranslationReadiness({
                       <FormattedMessage {...messages.openEditor} />
                     </Button>
                   ) : null}
-                </span>
+                </Row>
               </Row>
             </ListItem>
           );
@@ -652,7 +674,15 @@ function PreviousAddresses({
               <Text tagName="span" font="mono" size="xsmall" breakBehavior="all">
                 {location.manifestUrl}
               </Text>
-              <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <Row
+                tagName="span"
+                spacing="1u"
+                alignY="center"
+                wrap="wrap"
+                constrainChildren={false}
+                textSize="xsmall"
+                textTone="subtle"
+              >
                 <FormattedMessage
                   {...LOCATION_REASON_MESSAGES[location.reason]}
                   values={{ date: intl.formatDate(location.retiredAt, { dateStyle: "medium" }) }}
@@ -694,7 +724,7 @@ function PreviousAddresses({
                     <FormattedMessage {...messages.deleteFiles} />
                   </Button>
                 ) : null}
-              </span>
+              </Row>
             </Rows>
           </ListItem>
         ))}

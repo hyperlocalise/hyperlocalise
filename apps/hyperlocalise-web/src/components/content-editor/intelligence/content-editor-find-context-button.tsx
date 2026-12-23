@@ -50,12 +50,11 @@ export function ContentEditorFindContextButton({
 }) {
   const intl = useIntl();
   const isMac = useIsMac();
+  const isUnavailable = !canLookupFreshContext && !canTriggerFindContext;
   const title = intl.formatMessage(
     isRefreshMode
       ? contentEditorEditorPanelMessages.refreshContextTitle
-      : canLookupFreshContext
-        ? contentEditorEditorPanelMessages.findContextTitle
-        : contentEditorEditorPanelMessages.findContextUnavailableTitle,
+      : contentEditorEditorPanelMessages.findContextTitle,
   );
 
   return (
@@ -68,7 +67,12 @@ export function ContentEditorFindContextButton({
       pending={isLookingUpContext}
       pendingLabel={<FormattedMessage {...contentEditorEditorPanelMessages.findingContext} />}
       disabled={!canTriggerFindContext}
-      title={title}
+      disabledReason={
+        isUnavailable
+          ? intl.formatMessage(contentEditorEditorPanelMessages.findContextUnavailableTitle)
+          : undefined
+      }
+      title={isUnavailable ? undefined : title}
     >
       {isRefreshMode ? (
         <>

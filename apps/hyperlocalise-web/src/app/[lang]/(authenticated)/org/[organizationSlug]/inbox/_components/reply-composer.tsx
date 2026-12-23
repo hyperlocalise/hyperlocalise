@@ -48,6 +48,8 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { Button } from "@/components/ui/button";
+import { List } from "@/components/ui/list";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 
 import {
@@ -393,20 +395,22 @@ function QueuedMessageList({
       <p className="px-1 text-xs font-medium text-muted-foreground">
         <FormattedMessage {...replyComposerMessages.queuedHeading} />
       </p>
-      <ol className="flex flex-col gap-1.5">
+      <List ordered spacing="0.75u">
         {messages.map((message) => (
           <li
             key={message.id}
             className="flex items-center gap-2 rounded-lg border border-dashed border-border px-3 py-1.5 text-sm text-muted-foreground"
           >
-            <span className="min-w-0 flex-1 truncate">{message.text}</span>
+            <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+              {message.text}
+            </Text>
             {message.fileCount > 0 ? (
-              <span className="shrink-0 text-xs">
+              <Text tagName="span" flexSize="fixed" size="xsmall">
                 <FormattedMessage
                   {...replyComposerMessages.queuedFiles}
                   values={{ count: message.fileCount }}
                 />
-              </span>
+              </Text>
             ) : null}
             <Button
               type="button"
@@ -430,7 +434,7 @@ function QueuedMessageList({
             </Button>
           </li>
         ))}
-      </ol>
+      </List>
     </section>
   );
 }

@@ -16,6 +16,8 @@ import { useId, useMemo, useState, type Ref } from "react";
 import { CheckIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { List } from "@/components/ui/list";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -111,7 +113,7 @@ function LocaleRegionColumn({
       <h3 id={headingId} className="px-2 text-sm font-semibold text-foreground">
         <FormattedMessage {...REGION_GROUP_MESSAGES[group]} />
       </h3>
-      <ul className="flex flex-col gap-0.5">
+      <List spacing="0.25u">
         {entries.map((entry) => (
           <li key={entry.locale}>
             <LocaleOptionButton
@@ -122,7 +124,7 @@ function LocaleRegionColumn({
             />
           </li>
         ))}
-      </ul>
+      </List>
     </Rows>
   );
 }
@@ -153,12 +155,14 @@ function LocaleOptionButton({
       <span aria-hidden="true" className="text-base leading-5">
         {entry.flag}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-sm leading-5 font-medium">{entry.nativeCountry}</span>
-        <span className="truncate text-xs leading-4 text-muted-foreground">
+      <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
+        <Text tagName="span" lineClamp={1} size="small" weight="medium">
+          {entry.nativeCountry}
+        </Text>
+        <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
           {entry.nativeLanguage}
-        </span>
-      </span>
+        </Text>
+      </Box>
       {isActive ? (
         <>
           <CheckIcon className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden="true" />

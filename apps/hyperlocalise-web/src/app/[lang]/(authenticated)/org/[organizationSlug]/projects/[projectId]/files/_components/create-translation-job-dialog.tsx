@@ -49,6 +49,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
@@ -83,9 +84,9 @@ function LocaleFlag({ flag }: { flag: string | null }) {
   }
 
   return (
-    <span aria-hidden="true" className="text-sm leading-none">
+    <Text tagName="span" aria-hidden="true" size="small" lineHeight="none">
       {flag}
-    </span>
+    </Text>
   );
 }
 
@@ -172,10 +173,10 @@ function TargetLocalesField({
                 title={option.searchValue}
                 removeLabel={intl.formatMessage(messages.removeLocale, { locale: option.id })}
               >
-                <span className="inline-flex items-center gap-1">
+                <Box tagName="span" display="inline-flex" alignY="center" spacing="0.5u">
                   <LocaleFlag flag={option.flag} />
                   {option.id}
-                </span>
+                </Box>
               </ComboboxChip>
             ))}
           </ComboboxValue>
@@ -192,17 +193,24 @@ function TargetLocalesField({
           <ComboboxList>
             {(option: LocaleOption) => (
               <ComboboxItem key={option.id} value={option}>
-                <span className="flex min-w-0 flex-1 items-center gap-2">
+                <Box
+                  tagName="span"
+                  display="flex"
+                  minWidth="0"
+                  flexSize="grow"
+                  alignY="center"
+                  spacing="1u"
+                >
                   <LocaleFlag flag={option.flag} />
-                  <span className="min-w-0 flex-1 truncate">
+                  <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                     <Text tagName="span" display="block" lineClamp={1} size="inherit">
                       {option.label}
                     </Text>
                     <Text tagName="span" display="block" lineClamp={1} size="xsmall" tone="subtle">
                       {option.id}
                     </Text>
-                  </span>
-                </span>
+                  </Text>
+                </Box>
               </ComboboxItem>
             )}
           </ComboboxList>

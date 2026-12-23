@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -270,7 +271,7 @@ function ReportsStatus({
 }) {
   const intl = useIntl();
   return (
-    <div className="flex items-center gap-1 text-xs text-muted-foreground">
+    <Row spacing="0.5u" alignY="center" textSize="xsmall" textTone="subtle" width="auto">
       <span>
         {settings.startedAt
           ? intl.formatMessage(messages.recordingSince, {
@@ -311,6 +312,6 @@ function ReportsStatus({
           ) : null}
         </PopoverContent>
       </Popover>
-    </div>
+    </Row>
   );
 }

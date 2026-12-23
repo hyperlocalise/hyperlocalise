@@ -193,7 +193,9 @@ export function ContentEditorFileTreePicker({
         }
       >
         <FilePickerIcon className="size-4 text-muted-foreground" />
-        <span className="min-w-0 truncate">{triggerLabel}</span>
+        <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+          {triggerLabel}
+        </Text>
       </DialogTrigger>
       <DialogContent size="3xl" padding="0" spacing="0" scroll="body" height="tall">
         <DialogHeader inset="standard">
@@ -324,10 +326,10 @@ export function ContentEditorLocaleSelect({
         className="max-w-36 shrink-0 font-mono text-xs lg:w-32"
         aria-label={intl.formatMessage(contentEditorHeaderPickersMessages.targetLocaleAriaLabel)}
       >
-        <span className="flex-1 truncate text-start">
+        <Text tagName="span" flexSize="grow" lineClamp={1} alignment="start" size="inherit">
           {selectedTargetLocale ||
             intl.formatMessage(contentEditorHeaderPickersMessages.localePlaceholder)}
-        </span>
+        </Text>
       </SelectTrigger>
       <SelectContent
         width="content"
@@ -447,12 +449,19 @@ export function ContentEditorRepositorySelect({
         )}
       >
         {selectedRepositoryFullName ? (
-          <span className="flex min-w-0 flex-1 items-center gap-2">
+          <Box
+            tagName="span"
+            display="flex"
+            minWidth="0"
+            flexSize="grow"
+            alignY="center"
+            spacing="1u"
+          >
             <RepositorySelectValueLabel
               value={selectedRepositoryFullName}
               count={repositoryCount}
             />
-          </span>
+          </Box>
         ) : (
           <SelectValue
             placeholder={intl.formatMessage(

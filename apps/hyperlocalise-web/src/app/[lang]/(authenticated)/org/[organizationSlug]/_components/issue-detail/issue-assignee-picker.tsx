@@ -216,7 +216,9 @@ export function IssueAssigneePicker({
           <>
             <span className={cn("flex min-w-0 flex-1 items-center gap-2 text-start", className)}>
               {triggerAvatar}
-              <span className="min-w-0 truncate">{triggerLabel}</span>
+              <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+                {triggerLabel}
+              </Text>
             </span>
             <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
           </>
@@ -283,7 +285,13 @@ export function IssueAssigneePicker({
                         avatarUrl={member.avatarUrl}
                         seed={member.userId}
                       />
-                      <span className="min-w-0 flex-1 truncate">
+                      <Text
+                        tagName="span"
+                        minWidth="0"
+                        flexSize="grow"
+                        lineClamp={1}
+                        size="inherit"
+                      >
                         <Text tagName="span" display="block" lineClamp={1} size="inherit">
                           {primaryLabel}
                         </Text>
@@ -298,7 +306,7 @@ export function IssueAssigneePicker({
                             {member.email}
                           </Text>
                         ) : null}
-                      </span>
+                      </Text>
                     </CommandItem>
                   );
                 }}
@@ -320,7 +328,15 @@ export function IssueAssigneePicker({
                         }}
                       >
                         <AssigneeAvatar label={team.name} seed={team.id} />
-                        <span className="min-w-0 flex-1 truncate">{team.name}</span>
+                        <Text
+                          tagName="span"
+                          minWidth="0"
+                          flexSize="grow"
+                          lineClamp={1}
+                          size="inherit"
+                        >
+                          {team.name}
+                        </Text>
                       </CommandItem>
                     )}
                   </CommandItems>

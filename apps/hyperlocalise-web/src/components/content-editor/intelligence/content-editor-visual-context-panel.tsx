@@ -18,8 +18,9 @@ import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
@@ -37,10 +38,10 @@ const VISUAL_CONTEXT_UPLOAD_MAX_MB = VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES / (1024
 
 function VisualContextSkeleton() {
   return (
-    <div className="space-y-3">
+    <Rows spacing="1.5u">
       <Skeleton shape="round" height={3} width={32} />
       <Skeleton width="full" aspectRatio="9/16" />
-    </div>
+    </Rows>
   );
 }
 
@@ -53,7 +54,6 @@ function VisualContextScreenshotPreview({
 }) {
   return (
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={screenshot.imageUrl}
         alt={alt}
@@ -100,7 +100,9 @@ function VisualContextScreenshotCard({
     <figure className="overflow-hidden rounded-xl border border-border bg-background">
       {screenshot.name || screenshot.figmaUrl || editTagsHref ? (
         <figcaption className="flex items-center gap-2 border-b border-border px-3 py-(--editor-item-py-tight) text-xs text-muted-foreground">
-          <span className="min-w-0 flex-1 truncate">{screenshot.name}</span>
+          <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+            {screenshot.name}
+          </Text>
           {editTagsLink(
             "inline-flex shrink-0 items-center gap-1 font-medium text-foreground hover:underline",
           )}
@@ -269,9 +271,9 @@ export function ContentEditorVisualContextPanel({
     showDropzone && onUpload ? (
       <ContentEditorVisualContextAddRow isUploading={isUploading} onUpload={onUpload} />
     ) : (
-      <p className="text-sm leading-relaxed text-muted-foreground">
+      <Text size="small" lineHeight="relaxed" tone="subtle">
         <FormattedMessage {...contentEditorVisualContextPanelMessages.empty} />
-      </p>
+      </Text>
     )
   ) : (
     <div className="space-y-3">
@@ -322,9 +324,16 @@ export function ContentEditorVisualContextPanel({
     >
       <div className="flex items-center gap-2 border-b border-border px-3.5 py-(--editor-item-py)">
         <ImagesIcon className="size-3.5 shrink-0 text-muted-foreground" />
-        <h3 className="min-w-0 flex-1 text-sm font-medium text-foreground">
+        <Title
+          tagName="h3"
+          minWidth="0"
+          flexSize="grow"
+          size="xxsmall"
+          weight="medium"
+          tone="content"
+        >
           <FormattedMessage {...contentEditorVisualContextPanelMessages.title} />
-        </h3>
+        </Title>
       </div>
       <div className="px-3.5 py-(--editor-panel-py)">{body}</div>
     </Box>

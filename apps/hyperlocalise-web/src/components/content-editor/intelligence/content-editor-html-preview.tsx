@@ -18,6 +18,7 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
@@ -180,15 +181,15 @@ export const ContentEditorHtmlPreview = observer(function ContentEditorHtmlPrevi
 
       <figure className="overflow-hidden rounded-xl border border-border bg-background">
         <figcaption className="flex items-center gap-2 border-b border-border px-3 py-(--editor-item-py-tight) text-xs text-muted-foreground">
-          <span className="min-w-0 flex-1 truncate">
+          <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
             <FormattedMessage
               {...messages.heading}
               values={{ title: screen.title, viewport: viewportLabel }}
             />
-          </span>
-          <span className="shrink-0">
+          </Text>
+          <Box tagName="span" flexSize="fixed">
             <FormattedMessage {...messages.places} values={{ count: activeNodeIds.size }} />
-          </span>
+          </Box>
         </figcaption>
         {/* One frame per revision and viewport: switching starts from a fresh frame. */}
         <HtmlPreviewFrame
@@ -595,7 +596,7 @@ function FallbackNotice({
   const intl = useIntl();
   return (
     <div className="space-y-2 p-3">
-      <p className="text-xs leading-relaxed text-muted-foreground" role="status">
+      <Text size="xsmall" lineHeight="relaxed" tone="subtle" role="status">
         <FormattedMessage {...reason} />
         {screenshot ? (
           <>
@@ -603,14 +604,13 @@ function FallbackNotice({
             <FormattedMessage {...messages.showingScreenshot} />
           </>
         ) : null}
-      </p>
+      </Text>
       {onRetry ? (
         <Button type="button" size="sm" variant="outline" onClick={onRetry}>
           <FormattedMessage {...messages.retry} />
         </Button>
       ) : null}
       {screenshot ? (
-        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={screenshot}
           alt={intl.formatMessage(messages.screenshotAlt, { title })}

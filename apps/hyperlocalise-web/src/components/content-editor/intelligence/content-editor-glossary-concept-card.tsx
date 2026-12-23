@@ -27,6 +27,8 @@ import type {
   ContentEditorGlossaryConcept,
   ContentEditorGlossaryConceptTerm,
 } from "@/components/content-editor/shared/types";
+import { Text } from "@/components/ui/typography";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 
@@ -209,7 +211,9 @@ function CollapsedTermRow({
       paddingX="1.5u"
       paddingY="0.75u"
     >
-      <span className="min-w-0 truncate text-sm font-medium text-foreground">{term.text}</span>
+      <Text tagName="span" minWidth="0" lineClamp={1} size="small" weight="medium" tone="content">
+        {term.text}
+      </Text>
       {showUntranslatableBadge ? (
         <UntranslatableBadge intl={intl} />
       ) : (
@@ -297,7 +301,15 @@ export function ContentEditorGlossaryConceptCard({
         )}
         onClick={onToggle}
       >
-        <span className="flex min-w-0 flex-wrap items-center gap-2">
+        <Row
+          tagName="span"
+          spacing="1u"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+          minWidth="0"
+        >
           <span className="truncate text-base font-semibold text-foreground">
             {concept.primaryTerm}
           </span>
@@ -309,7 +321,7 @@ export function ContentEditorGlossaryConceptCard({
               {teamName}
             </Badge>
           ) : null}
-        </span>
+        </Row>
         {createElement(expanded ? CaretUpIcon : CaretDownIcon, {
           className: "size-4 shrink-0 text-muted-foreground",
           "aria-hidden": true,
@@ -332,7 +344,9 @@ export function ContentEditorGlossaryConceptCard({
         {concept.definition || concept.subject ? (
           <div className="mb-2 rounded-lg bg-input/20 px-2.5 py-2">
             {concept.definition ? (
-              <p className="text-sm leading-relaxed text-foreground">{concept.definition}</p>
+              <Text size="small" lineHeight="relaxed" tone="content">
+                {concept.definition}
+              </Text>
             ) : null}
             {concept.subject ? (
               <p className="mt-0.5 text-xs text-muted-foreground">{concept.subject}</p>
@@ -340,8 +354,8 @@ export function ContentEditorGlossaryConceptCard({
           </div>
         ) : null}
 
-        <div className="space-y-2">
-          <div className="space-y-1">
+        <Rows spacing="1u">
+          <Rows spacing="0.5u">
             {sourceTerms.map((term) => (
               <ConceptTermRow
                 key={term.id}
@@ -349,15 +363,15 @@ export function ContentEditorGlossaryConceptCard({
                 showUntranslatableBadge={isUntranslatable}
               />
             ))}
-          </div>
+          </Rows>
           {targetTerms.length > 0 ? (
-            <div className="space-y-1">
+            <Rows spacing="0.5u">
               {targetTerms.map((term) => (
                 <ConceptTermRow key={term.id} term={term} />
               ))}
-            </div>
+            </Rows>
           ) : null}
-        </div>
+        </Rows>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 pt-1">

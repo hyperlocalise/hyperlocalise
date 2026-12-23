@@ -104,7 +104,7 @@ function UsageList({
                   {distribution.projectName}
                 </Text>
               </Box>
-              <span className="shrink-0 text-xs text-muted-foreground">
+              <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
                 {distribution.lastReleasedAt && distribution.lastReleaseSequence !== null ? (
                   <FormattedMessage
                     {...messages.lastRelease}
@@ -116,7 +116,7 @@ function UsageList({
                 ) : (
                   <FormattedMessage {...messages.neverReleased} />
                 )}
-              </span>
+              </Text>
             </Row>
           </ListItem>
         ))}

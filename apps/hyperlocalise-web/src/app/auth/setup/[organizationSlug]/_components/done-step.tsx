@@ -25,6 +25,7 @@ import {
 import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -146,19 +147,19 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
         <WorkspaceSetupSectionHeading>
           <FormattedMessage {...messages.activityHeading} />
         </WorkspaceSetupSectionHeading>
-        <ul className="flex flex-col gap-2">
+        <List spacing="1u">
           {activityLines.map(({ key, content }, index) => (
             <ActivityLine key={key} index={index}>
               {content}
             </ActivityLine>
           ))}
-        </ul>
+        </List>
       </Rows>
       <section className="flex w-full max-w-[460px] flex-col gap-3">
         <WorkspaceSetupSectionHeading>
           <FormattedMessage {...messages.nextHeading} />
         </WorkspaceSetupSectionHeading>
-        <ul className="flex flex-col gap-2">
+        <List spacing="1u">
           {project ? (
             <NextStepLink
               href={projectPath}
@@ -184,7 +185,7 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
             title={<FormattedMessage {...messages.nextProviderTitle} />}
             description={<FormattedMessage {...messages.nextProviderDescription} />}
           />
-        </ul>
+        </List>
       </section>
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         {project ? (

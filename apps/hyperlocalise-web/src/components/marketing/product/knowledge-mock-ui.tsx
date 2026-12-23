@@ -100,11 +100,11 @@ function MemoryItemRow({ item }: { item: MemoryItem }) {
   return (
     <Row spacing="1.5u" alignY="start" width="auto">
       <CheckCircleIcon className="mt-0.5 size-4 shrink-0 text-primary/80" />
-      <Box minWidth="0">
+      <Rows spacing="0.5u" minWidth="0">
         <Text lineClamp={1} size="small" weight="medium" tone="content">
           <FormattedMessage {...knowledgeMockMessages[item.titleKey]} />
         </Text>
-        <div className="mt-1 flex items-center gap-1.5">
+        <Row spacing="0.75u" alignY="center">
           <span className="flex items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
             {item.tagIcon}
             <FormattedMessage {...knowledgeMockMessages[item.tagKey]} />
@@ -113,8 +113,8 @@ function MemoryItemRow({ item }: { item: MemoryItem }) {
           <span className="text-[10px] text-muted-foreground/50">
             <FormattedMessage {...knowledgeMockMessages[item.timestampKey]} />
           </span>
-        </div>
-      </Box>
+        </Row>
+      </Rows>
     </Row>
   );
 }
@@ -279,13 +279,15 @@ function StagePanel({ activeStageIndex }: { activeStageIndex: number }) {
       paddingX="3u"
       paddingY="2.5u"
     >
-      <div>
-        <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-primary uppercase">
-          <FormattedMessage {...knowledgeMockMessages.eyebrow} />
-        </p>
-        <h3 className="mb-6 font-heading text-xl font-semibold leading-snug tracking-normal text-foreground sm:text-2xl">
-          <FormattedMessage {...knowledgeMockMessages.headline} />
-        </h3>
+      <Rows spacing="3u">
+        <Rows spacing="1u">
+          <p className="text-xs font-semibold tracking-[0.18em] text-primary uppercase">
+            <FormattedMessage {...knowledgeMockMessages.eyebrow} />
+          </p>
+          <h3 className="font-heading text-xl font-semibold leading-snug tracking-normal text-foreground sm:text-2xl">
+            <FormattedMessage {...knowledgeMockMessages.headline} />
+          </h3>
+        </Rows>
         <Rows spacing="0.5u">
           {STAGES.map((stage, i) => {
             const isActive = i === activeStageIndex;
@@ -330,7 +332,7 @@ function StagePanel({ activeStageIndex }: { activeStageIndex: number }) {
             );
           })}
         </Rows>
-      </div>
+      </Rows>
       <div className="mt-4 flex items-center">
         <Button
           size="lg"
@@ -460,9 +462,9 @@ export function KnowledgeMockUI() {
             )}
           </div>
         </div>
-        <div className="relative overflow-hidden">
+        <Box position="relative" overflow="hidden">
           <StagePanel activeStageIndex={activeStageIndex} />
-        </div>
+        </Box>
       </div>
     </div>
   );

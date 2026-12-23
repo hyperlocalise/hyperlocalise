@@ -39,6 +39,7 @@ import type {
 } from "@/components/content-editor/shared/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
@@ -105,9 +106,18 @@ export function ContentEditorVisualEditorDetailPanel({
           className,
         )}
       >
-        <div className="flex flex-1 items-center justify-center px-6 text-center text-sm text-muted-foreground">
+        <Box
+          display="flex"
+          flexSize="grow"
+          alignY="center"
+          alignX="center"
+          paddingX="3u"
+          textAlign="center"
+          textSize="small"
+          textTone="subtle"
+        >
           <FormattedMessage {...contentEditorVisualEditorMessages.emptySelection} />
-        </div>
+        </Box>
       </aside>
     );
   }
@@ -133,7 +143,7 @@ export function ContentEditorVisualEditorDetailPanel({
         paddingX="2u"
         paddingY="1.5u"
       >
-        <div className="min-w-0 space-y-1.5">
+        <Rows spacing="0.75u" minWidth="0">
           <Title tagName="h2" lineClamp={1} size="xxsmall" tone="content">
             {heading}
           </Title>
@@ -167,7 +177,7 @@ export function ContentEditorVisualEditorDetailPanel({
               </Text>
             ) : null}
           </Row>
-        </div>
+        </Rows>
         <Box display="flex" flexSize="fixed" alignY="center" spacing="0.25u">
           <Button
             variant="ghost"

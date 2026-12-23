@@ -17,6 +17,7 @@ import { FormattedMessage } from "react-intl";
 
 import { QueueStatusDot } from "@/components/content-editor/segment/content-editor-segment-status";
 import { cn } from "@/lib/primitives/cn";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -123,7 +124,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
     <>
       <section
         data-node="trust"
-        className="border-t border-gray-200 bg-gray-50/80 px-6 py-10 sm:px-10"
+        className="flex flex-col gap-6 border-t border-gray-200 bg-gray-50/80 px-6 py-10 sm:px-10"
       >
         <Row spacing="0" alignX="center">
           {renderNode(
@@ -133,7 +134,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
             "block text-center text-2xs font-medium tracking-[0.18em] text-gray-400 uppercase",
           )}
         </Row>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
+        <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
           {HOME_LOGOS.map((logo) => (
             <span key={logo} className="text-sm font-semibold tracking-tight text-gray-300">
               {logo}
@@ -147,7 +148,15 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
         className="border-t border-gray-200 px-6 py-12 sm:px-10 sm:py-14"
       >
         <Box centered maxWidth="wide">
-          <div className="mx-auto flex max-w-xl flex-col items-center gap-2 text-center">
+          <Box
+            centered
+            display="flex"
+            maxWidth="form"
+            flexDirection="column"
+            alignY="center"
+            spacing="1u"
+            textAlign="center"
+          >
             {renderNode(
               "ve-seg-features-eyebrow",
               "Why teams switch",
@@ -160,7 +169,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
               "inline-block px-1.5 py-0.5",
               "block text-2xl font-semibold tracking-tight text-gray-1000 text-balance sm:text-3xl",
             )}
-          </div>
+          </Box>
           <div className="mt-10 grid gap-4 sm:grid-cols-3">
             {(
               [
@@ -266,10 +275,10 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
               </aside>
               <div className="space-y-4 p-4 sm:p-5">
                 <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
-                  <div className="space-y-1.5">
+                  <Rows spacing="0.75u">
                     <div className="h-3 w-28 rounded bg-gray-1000/80" />
                     <div className="h-2 w-40 rounded bg-gray-200" />
-                  </div>
+                  </Rows>
                   <div className="h-7 w-20 rounded-md bg-success-solid" />
                 </Row>
                 <div className="overflow-hidden rounded-lg border border-gray-200">
@@ -302,9 +311,9 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
 
       <footer className="border-t border-gray-200 bg-gray-1000 px-6 py-10 text-gray-300 sm:px-10">
         <div className="mx-auto grid max-w-5xl gap-8 sm:grid-cols-[1.2fr_repeat(3,minmax(0,1fr))]">
-          <div>
+          <Rows spacing="1u">
             <div className="text-base font-semibold tracking-tight text-white">Acme</div>
-            <div className="mt-2 max-w-xs">
+            <div className="max-w-xs">
               {renderNode(
                 "ve-seg-footer-tagline",
                 "The operating system for modern localization teams.",
@@ -312,7 +321,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
                 "block text-sm leading-relaxed text-gray-600",
               )}
             </div>
-          </div>
+          </Rows>
           <div data-col="product">
             {renderNode(
               "ve-seg-footer-col-product",

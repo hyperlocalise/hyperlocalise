@@ -661,22 +661,25 @@ export function VisualWorkflowEditor({
   }, [setNodes]);
 
   /** Selects a step from outside the canvas, as a click on it would. */
-  const selectNode = useCallback((nodeId: string) => {
-    setNodes((current) =>
-      current.map((node) =>
-        (node.selected ?? false) === (node.id === nodeId)
-          ? node
-          : { ...node, selected: node.id === nodeId },
-      ),
-    );
-    setEdges((current) =>
-      current.map((edge) => (edge.selected ? { ...edge, selected: false } : edge)),
-    );
-    setSelectedNodeId(nodeId);
-    setPanelMode("config");
-    setAddFrom(null);
-    setMobilePanelOpen(true);
-  }, []);
+  const selectNode = useCallback(
+    (nodeId: string) => {
+      setNodes((current) =>
+        current.map((node) =>
+          (node.selected ?? false) === (node.id === nodeId)
+            ? node
+            : { ...node, selected: node.id === nodeId },
+        ),
+      );
+      setEdges((current) =>
+        current.map((edge) => (edge.selected ? { ...edge, selected: false } : edge)),
+      );
+      setSelectedNodeId(nodeId);
+      setPanelMode("config");
+      setAddFrom(null);
+      setMobilePanelOpen(true);
+    },
+    [setEdges, setNodes],
+  );
 
   /** Selects a step and brings it to the middle of the canvas. */
   const showNode = useCallback(
@@ -1430,7 +1433,7 @@ export function VisualWorkflowEditor({
             }}
           />
         ) : (
-          <div className="relative flex min-h-0 min-w-0 flex-1">
+          <Box flexSize="fill" position="relative" display="flex">
             <VisualWorkflowCanvasActionsProvider
               onAddFromNode={openPicker}
               onInsertOnEdge={insertOnEdge}
@@ -1605,7 +1608,7 @@ export function VisualWorkflowEditor({
               )}
             </VisualWorkflowEditorPanel>
             <AutomationAssistantSidePanel minRowWidth={ASSISTANT_SIDE_BY_SIDE_MIN_WIDTH_PX} />
-          </div>
+          </Box>
         )}
         {contextPicker ? (
           <VisualWorkflowContextPicker

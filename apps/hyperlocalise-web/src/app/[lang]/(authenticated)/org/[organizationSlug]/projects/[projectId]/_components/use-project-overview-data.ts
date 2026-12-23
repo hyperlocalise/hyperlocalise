@@ -23,7 +23,7 @@ import type { JobEventRecord } from "@/lib/job-events/job-events-contract";
 import type { WorkspaceQaReportRow } from "@/lib/qa/qa-report-client";
 import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
 
-import type { ApiJob } from "../../../jobs/_components/jobs-page-view";
+import type { ApiJob } from "../../../jobs/_components/job-row";
 
 import {
   summarizeJobProgress,

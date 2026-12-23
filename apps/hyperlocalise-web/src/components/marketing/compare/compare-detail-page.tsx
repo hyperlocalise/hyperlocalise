@@ -63,6 +63,7 @@ import type { AppLocale } from "@/lib/app-i18n/locales";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
 import { cn } from "@/lib/primitives/cn";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -132,7 +133,7 @@ function CoverageScorecard({ page, copy }: { page: ComparePage; copy: CompareDet
   ];
 
   return (
-    <div className="relative">
+    <Box position="relative">
       <div
         aria-hidden
         className="pointer-events-none absolute -inset-6 -z-10 rounded-[2.5rem] bg-white/10 blur-2xl"
@@ -169,7 +170,9 @@ function CoverageScorecard({ page, copy }: { page: ComparePage; copy: CompareDet
                 {product.highlight ? <BrandTopBar /> : null}
                 <Row spacing="1.5u" alignY="center" width="auto">
                   <IntegrationLogoMark logoSrc={product.logoSrc} name={product.name} size="sm" />
-                  <p className="min-w-0 flex-1 truncate font-semibold">{product.name}</p>
+                  <Text minWidth="0" flexSize="grow" lineClamp={1} weight="semibold" size="inherit">
+                    {product.name}
+                  </Text>
                   <p className="text-2xl font-semibold tracking-[-0.03em] tabular-nums">
                     {counts.yes}
                     <Text tagName="span" size="small" weight="medium" tone="subtle">
@@ -180,7 +183,7 @@ function CoverageScorecard({ page, copy }: { page: ComparePage; copy: CompareDet
                 <SupportBar supports={product.supports} />
                 <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   {SUPPORT_ORDER.filter((support) => counts[support] > 0).map((support) => (
-                    <li key={support} className="flex items-center gap-1.5">
+                    <Row tagName="li" key={support} spacing="0.75u" alignY="center" width="auto">
                       <SupportIcon className="size-3.5" support={support} />
                       <Text
                         tagName="span"
@@ -192,7 +195,7 @@ function CoverageScorecard({ page, copy }: { page: ComparePage; copy: CompareDet
                         {counts[support]}
                       </Text>
                       {copy.supportLabels[support]}
-                    </li>
+                    </Row>
                   ))}
                 </ul>
               </div>
@@ -210,13 +213,20 @@ function CoverageScorecard({ page, copy }: { page: ComparePage; copy: CompareDet
                   href={`#pillar-${pillar.key}`}
                 >
                   <span className="w-24 shrink-0 font-medium sm:w-28">{pillar.title}</span>
-                  <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <Box
+                    tagName="span"
+                    display="flex"
+                    minWidth="0"
+                    flexSize="grow"
+                    flexDirection="column"
+                    spacing="0.75u"
+                  >
                     <SupportBar
                       className="h-1.5"
                       supports={pillar.rows.map(() => "yes" as const)}
                     />
                     <SupportBar className="h-1.5" supports={pillarCompetitor} />
-                  </span>
+                  </Box>
                   <ArrowRightIcon
                     aria-hidden
                     className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
@@ -228,7 +238,7 @@ function CoverageScorecard({ page, copy }: { page: ComparePage; copy: CompareDet
         </ul>
         <SupportLegend className="mt-4" labels={copy.supportLabels} />
       </div>
-    </div>
+    </Box>
   );
 }
 
@@ -572,7 +582,7 @@ function TitledItems({ items, icon }: { items: CompareTitledText[]; icon: "check
   return (
     <ul className="flex flex-col gap-5">
       {items.map((item) => (
-        <li key={item.title} className="flex gap-3">
+        <Row tagName="li" key={item.title} spacing="1.5u" width="auto">
           {icon === "check" ? (
             <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-success-solid text-white">
               <CheckIcon aria-hidden className="size-3.5" weight="bold" />
@@ -584,9 +594,11 @@ function TitledItems({ items, icon }: { items: CompareTitledText[]; icon: "check
           )}
           <Rows spacing="0.5u">
             <p className="font-semibold tracking-[-0.01em]">{item.title}</p>
-            <p className="text-sm leading-6 text-muted-foreground">{item.description}</p>
+            <Text lineHeight="loose" size="small" tone="subtle">
+              {item.description}
+            </Text>
           </Rows>
-        </li>
+        </Row>
       ))}
     </ul>
   );
@@ -616,7 +628,9 @@ function CardGrid({
             <Icon aria-hidden className="size-5" weight="duotone" />
           </MeshIconTile>
           <h3 className="text-lg font-semibold tracking-[-0.02em]">{item.title}</h3>
-          <p className="text-sm leading-6 text-muted-foreground">{item.description}</p>
+          <Text lineHeight="loose" size="small" tone="subtle">
+            {item.description}
+          </Text>
         </li>
       ))}
     </ul>
@@ -662,7 +676,9 @@ function TogetherSection({
             </span>
             <div className="flex flex-col gap-2 rounded-2xl border border-border bg-background p-5 sm:p-6">
               <h3 className="text-lg font-semibold tracking-[-0.02em]">{step.title}</h3>
-              <p className="text-sm leading-6 text-muted-foreground">{step.description}</p>
+              <Text lineHeight="loose" size="small" tone="subtle">
+                {step.description}
+              </Text>
             </div>
           </li>
         ))}
@@ -690,7 +706,7 @@ function ChooseSection({
               {copy.chooseHyperlocaliseHeading}
             </h3>
           </Row>
-          <ul className="flex flex-col gap-4">
+          <List spacing="2u">
             {page.chooseHyperlocalise.map((item) => (
               <li key={item} className="flex gap-3 text-[0.95rem] leading-7 font-medium">
                 <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-success-solid text-success">
@@ -699,7 +715,7 @@ function ChooseSection({
                 {item}
               </li>
             ))}
-          </ul>
+          </List>
         </Rows>
       </MeshPanel>
       <div className="flex flex-col gap-6 rounded-[1.75rem] border border-border bg-background p-6 sm:p-10">
@@ -709,7 +725,7 @@ function ChooseSection({
             {copy.chooseCompetitorHeading}
           </h3>
         </Row>
-        <ul className="flex flex-col gap-4">
+        <List spacing="2u">
           {page.chooseCompetitor.map((item) => (
             <li key={item} className="flex gap-3 text-[0.95rem] leading-7 text-muted-foreground">
               <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-foreground/10 text-foreground/70">
@@ -718,7 +734,7 @@ function ChooseSection({
               {item}
             </li>
           ))}
-        </ul>
+        </List>
       </div>
     </div>
   );
@@ -812,9 +828,9 @@ function RelatedSection({
                   />
                 </Row>
                 <p className="font-semibold tracking-[-0.02em] text-balance">{related.headline}</p>
-                <p className="line-clamp-3 text-sm leading-6 text-muted-foreground">
+                <Text lineHeight="loose" lineClamp={3} size="small" tone="subtle">
                   {related.cardSummary}
-                </p>
+                </Text>
                 <div className="mt-auto flex flex-col gap-1.5">
                   <SupportBar className="h-1.5" supports={hyperlocaliseSupports(related.pillars)} />
                   <SupportBar className="h-1.5" supports={competitorSupports(related.pillars)} />

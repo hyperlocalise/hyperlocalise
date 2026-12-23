@@ -193,7 +193,9 @@ export function ProjectSelector({
             {tmsProjects.map((project) => (
               <DropdownMenuItem key={project.id} onClick={() => onSelectProject(project.id)}>
                 <FoldersIcon className="size-4" />
-                <span className="min-w-0 flex-1 truncate">{project.name}</span>
+                <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+                  {project.name}
+                </Text>
               </DropdownMenuItem>
             ))}
           </DropdownMenuGroup>
@@ -206,7 +208,9 @@ export function ProjectSelector({
             {nativeProjects.map((project) => (
               <DropdownMenuItem key={project.id} onClick={() => onSelectProject(project.id)}>
                 <FoldersIcon className="size-4" />
-                <span className="min-w-0 flex-1 truncate">{project.name}</span>
+                <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+                  {project.name}
+                </Text>
               </DropdownMenuItem>
             ))}
           </DropdownMenuGroup>

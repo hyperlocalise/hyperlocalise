@@ -44,7 +44,6 @@ import { ItemStack } from "@/components/ui/item";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TypographyMuted } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { PageHeader } from "@/components/ui/page-header";
@@ -594,18 +593,16 @@ function TmsIntegrationRow({
             <FormattedMessage {...integrationRowMessages.comingSoon} />
           </Button>
         ) : isBlockedByActiveProvider ? (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Button type="button" variant="outline" size="sm" disabled>
-                  <FormattedMessage {...integrationRowMessages.connect} />
-                </Button>
-              }
-            />
-            <TooltipContent>
-              {intl.formatMessage(integrationsPageContentMessages.disconnectTmsTooltip)}
-            </TooltipContent>
-          </Tooltip>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabledReason={intl.formatMessage(
+              integrationsPageContentMessages.disconnectTmsTooltip,
+            )}
+          >
+            <FormattedMessage {...integrationRowMessages.connect} />
+          </Button>
         ) : userIsAdmin && showPanel ? (
           <CollapsibleTrigger
             render={

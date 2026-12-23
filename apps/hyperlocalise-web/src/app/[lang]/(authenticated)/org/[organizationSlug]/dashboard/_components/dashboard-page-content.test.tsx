@@ -114,7 +114,8 @@ vi.mock("@/lib/qa/use-workspace-qa-reports", async (importOriginal) => ({
 
 vi.mock("../../jobs/_components/workspace-jobs-query", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../jobs/_components/workspace-jobs-query")>()),
-  fetchTmsWorkspaceJobs: (_slug: string, _message: string, mine = false) => apiMocks.tmsJobs(mine),
+  fetchTmsWorkspaceJobs: (_api: unknown, _slug: string, _message: string, mine = false) =>
+    apiMocks.tmsJobs(mine),
 }));
 
 vi.mock("./dashboard-page-view", () => ({

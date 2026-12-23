@@ -382,11 +382,19 @@ export function ProjectPeoplePanel({
                               />
                             </Badge>
                           </Row>
-                          <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                          <Row
+                            spacing="0.5u"
+                            alignY="center"
+                            wrap="wrap"
+                            constrainChildren={false}
+                            textSize="xsmall"
+                            textTone="subtle"
+                            width="auto"
+                          >
                             <span>{intl.formatMessage(ROLE_LABELS[grant.role])}</span>
                             <span aria-hidden>·</span>
                             <GrantLocales locales={grant.locales} intl={intl} />
-                          </div>
+                          </Row>
                         </Box>
                         <Button
                           type="button"
@@ -577,12 +585,12 @@ export function ProjectAccessPeopleSection({
                   ) : null}
                 </Rows>
               </Row>
-              <div role="cell" className="min-w-0 text-sm">
+              <Text tagName="div" role="cell" minWidth="0" size="small">
                 <ProjectAccessPathList paths={person.access} />
-              </div>
-              <div role="cell" className="min-w-0 text-sm">
+              </Text>
+              <Text tagName="div" role="cell" minWidth="0" size="small">
                 <ProjectAccessLanguages paths={person.access} />
-              </div>
+              </Text>
             </div>
           ))}
         </Box>

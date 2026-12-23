@@ -59,8 +59,9 @@ export const projectCapturesSectionMessages = defineMessages({
     description: "Shown when the HTML previews list fails to load",
   },
   truncated: {
-    defaultMessage: "Showing the first {count} captures. Search to find others.",
-    id: "3swZr+WOZH",
+    defaultMessage:
+      "Showing the first {count, plural, one {# capture} other {# captures}}. Search to find others.",
+    id: "IlcAkoJj5w",
     description: "Shown when the HTML previews list is cut short",
   },
   searchPlaceholder: {

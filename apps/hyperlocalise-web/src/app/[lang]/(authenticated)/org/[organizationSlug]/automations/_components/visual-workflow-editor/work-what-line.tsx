@@ -356,10 +356,17 @@ function FileChecklist({
         </Text>
       ) : null}
       {filesQuery.isPending ? (
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Row
+          tagName="p"
+          spacing="0.75u"
+          alignY="center"
+          textSize="xsmall"
+          textTone="subtle"
+          width="auto"
+        >
           <Spinner className="size-3" />
           <FormattedMessage {...messages.filesPickedLoading} />
-        </p>
+        </Row>
       ) : matching.length === 0 ? (
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.filesPickedNone} />
@@ -371,7 +378,7 @@ function FileChecklist({
               const id = `vw-what-file-${file.sourceFileId}`;
               const checked = picked.includes(file.sourceFileId);
               return (
-                <li key={file.sourceFileId} className="flex items-center gap-2">
+                <Row tagName="li" key={file.sourceFileId} spacing="1u" alignY="center" width="auto">
                   <Checkbox
                     id={id}
                     checked={checked}
@@ -387,7 +394,7 @@ function FileChecklist({
                   <Label htmlFor={id} className="min-w-0 truncate font-mono text-xs font-normal">
                     {file.path}
                   </Label>
-                </li>
+                </Row>
               );
             })}
           </ul>
@@ -409,7 +416,7 @@ function FileChecklist({
               {pickedBeyondList.map((sourceFileId) => {
                 const id = `vw-what-file-${sourceFileId}`;
                 return (
-                  <li key={sourceFileId} className="flex items-center gap-2">
+                  <Row tagName="li" key={sourceFileId} spacing="1u" alignY="center" width="auto">
                     <Checkbox
                       id={id}
                       checked
@@ -422,7 +429,7 @@ function FileChecklist({
                     <Label htmlFor={id} className="min-w-0 truncate font-mono text-xs font-normal">
                       {sourceFileId}
                     </Label>
-                  </li>
+                  </Row>
                 );
               })}
             </ul>
@@ -430,7 +437,16 @@ function FileChecklist({
         </Box>
       ) : null}
       {unknown.length > 0 ? (
-        <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <Row
+          tagName="p"
+          spacing="1u"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          textSize="xsmall"
+          textTone="subtle"
+          width="auto"
+        >
           <FormattedMessage {...messages.filesPickedUnknown} values={{ count: unknown.length }} />
           <Button
             type="button"
@@ -440,7 +456,7 @@ function FileChecklist({
           >
             <FormattedMessage {...messages.filesPickedUnknownRemove} />
           </Button>
-        </p>
+        </Row>
       ) : null}
     </Box>
   );
@@ -477,17 +493,24 @@ function LocaleChecklist({
   return (
     <Box display="grid" spacing="1u" border="top" paddingTop="1.5u">
       {organizationSlug && projectId && languagesQuery.isPending ? (
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Row
+          tagName="p"
+          spacing="0.75u"
+          alignY="center"
+          textSize="xsmall"
+          textTone="subtle"
+          width="auto"
+        >
           <Spinner className="size-3" />
           <FormattedMessage {...messages.languagesLoading} />
-        </p>
+        </Row>
       ) : listed.length > 0 ? (
         <ScrollArea className="max-h-48">
           <ul aria-label={intl.formatMessage(messages.languagesPick)} className="grid gap-1">
             {listed.map((code) => {
               const id = `vw-what-locale-${code}`;
               return (
-                <li key={code} className="flex items-center gap-2">
+                <Row tagName="li" key={code} spacing="1u" alignY="center" width="auto">
                   <Checkbox
                     id={id}
                     checked={locales.includes(code)}
@@ -507,7 +530,7 @@ function LocaleChecklist({
                       {code}
                     </Text>
                   </Label>
-                </li>
+                </Row>
               );
             })}
           </ul>
@@ -953,10 +976,18 @@ function WorkWhatCount({
   const intl = useIntl();
   if (count.status === "loading") {
     return (
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
+      <Row
+        tagName="p"
+        spacing="0.75u"
+        alignY="center"
+        textSize="xsmall"
+        textTone="subtle"
+        width="auto"
+        aria-live="polite"
+      >
         <Spinner className="size-3" />
         <FormattedMessage {...messages.countLoading} />
-      </p>
+      </Row>
     );
   }
   if (count.status !== "ready") {

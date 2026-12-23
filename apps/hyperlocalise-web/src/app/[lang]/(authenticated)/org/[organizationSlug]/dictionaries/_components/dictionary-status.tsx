@@ -24,6 +24,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -78,7 +79,7 @@ export function DictionaryStatusBadge({ status }: { status: DictionaryStatus }) 
   }
   return (
     <Tooltip>
-      <TooltipTrigger render={<span className="inline-flex" />}>{badge}</TooltipTrigger>
+      <TooltipTrigger render={<Box tagName="span" display="inline-flex" />}>{badge}</TooltipTrigger>
       <TooltipContent className="max-w-64">
         <Text weight="semibold" size="inherit">
           {dictionaryStatusLabel(status, intl)}

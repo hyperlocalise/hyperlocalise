@@ -16,6 +16,8 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
 import { leaderboardScoreTone } from "@/lib/localisation-audit/score-tone";
 import { LOCALISATION_AUDIT_LEADERBOARD_PAGE_SIZE } from "@/lib/localisation-audit/types";
@@ -73,10 +75,10 @@ export function LocalisationAuditLeaderboard({
     return (
       <section
         id="leaderboard"
-        className="scroll-mt-24 border-t border-border px-5 py-16 sm:px-8 lg:px-10"
+        className="flex flex-col gap-4 scroll-mt-24 border-t border-border px-5 py-16 sm:px-8 lg:px-10"
       >
         <TypographyH2 className="pb-0">{copy.leaderboardHeading}</TypographyH2>
-        <TypographyP className="mt-4 max-w-2xl" tone="subtle">
+        <TypographyP className="max-w-2xl" tone="subtle">
           {copy.leaderboardEmpty}
         </TypographyP>
       </section>
@@ -119,13 +121,13 @@ export function LocalisationAuditLeaderboard({
                 <Text tagName="span" size="small" numeric="tabular" tone="subtle">
                   #{entry.rank}
                 </Text>
-                <span className="flex min-w-0 items-center gap-3">
+                <Row tagName="span" spacing="1.5u" alignY="center" width="auto" minWidth="0">
                   <LocalisationAuditSiteMark
                     domainKey={entry.domainKey}
                     companyName={entry.companyName}
                     logoUrl={entry.logoUrl}
                   />
-                  <span className="min-w-0">
+                  <Box tagName="span" minWidth="0">
                     <Text
                       tagName="span"
                       display="block"
@@ -146,9 +148,9 @@ export function LocalisationAuditLeaderboard({
                         {entry.domainKey}
                       </Text>
                     ) : null}
-                  </span>
-                </span>
-                <span className="min-w-0">
+                  </Box>
+                </Row>
+                <Box tagName="span" minWidth="0">
                   <span
                     className="relative block h-3 overflow-hidden rounded-sm bg-muted"
                     role="meter"
@@ -167,7 +169,7 @@ export function LocalisationAuditLeaderboard({
                       }}
                     />
                   </span>
-                </span>
+                </Box>
                 <span
                   className={cn(
                     "text-end text-sm font-semibold tabular-nums",

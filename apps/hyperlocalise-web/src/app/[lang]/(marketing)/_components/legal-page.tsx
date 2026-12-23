@@ -71,7 +71,7 @@ export function LegalPage({
             >
               Back to home
             </Link>
-            <div className="space-y-4">
+            <Rows spacing="2u">
               <TypographyP
                 className="tracking-[0.22em] text-primary"
                 size="xsmall"
@@ -90,7 +90,7 @@ export function LegalPage({
               <TypographyP className="max-w-2xl sm:text-lg" tone="subtle">
                 {description}
               </TypographyP>
-            </div>
+            </Rows>
           </Rows>
           <div className="mt-10 rounded-3xl border border-border bg-background/95 p-6 shadow-resting sm:p-8">
             <div className="space-y-8 text-base leading-7 text-foreground">{children}</div>
@@ -103,7 +103,7 @@ export function LegalPage({
 
 export function LegalSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-3">
+    <Rows tagName="section" spacing="1.5u">
       <TypographyH2
         className="font-heading text-2xl tracking-[-0.03em] md:text-2xl"
         weight="bold"
@@ -112,7 +112,7 @@ export function LegalSection({ title, children }: { title: string; children: Rea
         {title}
       </TypographyH2>
       <div className="space-y-4">{children}</div>
-    </section>
+    </Rows>
   );
 }
 

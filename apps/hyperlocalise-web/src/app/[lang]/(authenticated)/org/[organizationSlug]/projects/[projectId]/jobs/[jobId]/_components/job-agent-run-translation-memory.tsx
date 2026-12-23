@@ -21,6 +21,7 @@ import {
   formatTranslationMemoryResourceLabel,
 } from "@/lib/translation/agent-run-translation-memory";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { List, ListItem } from "@/components/ui/list";
@@ -95,7 +96,15 @@ export function TranslationMemoryMatchesDetail({
   }
 
   return (
-    <div className="space-y-2 rounded-md border border-border bg-muted p-3">
+    <Box
+      borderRadius="standard"
+      border="standard"
+      background="muted"
+      padding="1.5u"
+      display="flex"
+      flexDirection="column"
+      spacing="1u"
+    >
       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
         {intl.formatMessage(messages.translationMemoryUsed)}
       </p>
@@ -131,6 +140,6 @@ export function TranslationMemoryMatchesDetail({
           </ListItem>
         ))}
       </List>
-    </div>
+    </Box>
   );
 }

@@ -204,8 +204,8 @@ export const reportsPageMessages = defineMessages({
     description: "Label of the dates filter on the Reports page",
   },
   presetLastDays: {
-    id: "qoYdUDSxh6",
-    defaultMessage: "Last {days} days",
+    id: "VtTFKFJiDk",
+    defaultMessage: "{days, plural, one {Last # day} other {Last # days}}",
     description: "Ready-made date range: the last N days, today included",
   },
   presetMonth: {

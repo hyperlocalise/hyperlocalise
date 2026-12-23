@@ -49,6 +49,7 @@ type crowdinAutoTranslateOptions struct {
 	branch                        string
 	directoryID                   int
 	method                        string
+	engineID                      int
 	autoApproveOption             string
 	duplicateTranslations         bool
 	skipApprovedTranslations      bool
@@ -228,12 +229,12 @@ func newCrowdinAutoTranslateCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:          "auto-translate",
 		Aliases:      []string{"pre-translate"},
-		Short:        "pre-translate Crowdin files via translation memory",
+		Short:        "pre-translate Crowdin files with translation memory or machine translation",
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			method := strings.ToLower(strings.TrimSpace(o.method))
-			if method != "" && method != "tm" {
-				return fmt.Errorf("crowdin auto-translate: method %q is not supported in v1 (tm only)", o.method)
+			if err := validateCrowdinAutoTranslateMethod(cmd, method, o.engineID); err != nil {
+				return err
 			}
 			cfg, _, err := crowdinstorage.LoadClientConfig(o.configPath, o.identityPath)
 			if err != nil {
@@ -255,6 +256,7 @@ func newCrowdinAutoTranslateCmd() *cobra.Command {
 				Branch:            branch,
 				DirectoryID:       o.directoryID,
 				AutoApproveOption: o.autoApproveOption,
+				EngineID:          o.engineID,
 			}
 			if cmd.Flags().Changed("duplicate-translations") {
 				value := o.duplicateTranslations
@@ -286,7 +288,8 @@ func newCrowdinAutoTranslateCmd() *cobra.Command {
 	cmd.Flags().StringVar(&o.filePath, "file", "", "Crowdin file path to pre-translate")
 	cmd.Flags().StringVar(&o.branch, "branch", "", "Crowdin branch name to pre-translate")
 	cmd.Flags().IntVar(&o.directoryID, "directory-id", 0, "Crowdin directory identifier to pre-translate")
-	cmd.Flags().StringVar(&o.method, "method", "tm", "pre-translation method (v1 supports tm only)")
+	cmd.Flags().StringVar(&o.method, "method", "tm", "pre-translation method: tm or mt")
+	cmd.Flags().IntVar(&o.engineID, "engine-id", 0, "machine translation engine ID for --method mt; see crowdin mt list")
 	cmd.Flags().StringVar(&o.autoApproveOption, "auto-approve-option", "", "TM auto-approve option")
 	cmd.Flags().BoolVar(&o.duplicateTranslations, "duplicate-translations", false, "add translations even if the same translation already exists")
 	cmd.Flags().BoolVar(&o.skipApprovedTranslations, "skip-approved-translations", false, "skip strings that already have an approved translation")
@@ -294,6 +297,29 @@ func newCrowdinAutoTranslateCmd() *cobra.Command {
 	cmd.Flags().BoolVar(&o.translateWithPerfectMatchOnly, "translate-with-perfect-match-only", false, "apply TM matches only when source and context are identical")
 	_ = cmd.MarkFlagRequired("language")
 	return cmd
+}
+
+// validateCrowdinAutoTranslateMethod rejects flags that Crowdin would ignore for the method.
+func validateCrowdinAutoTranslateMethod(cmd *cobra.Command, method string, engineID int) error {
+	switch method {
+	case "", "tm":
+		if cmd.Flags().Changed("engine-id") {
+			return fmt.Errorf("crowdin auto-translate: --engine-id needs --method mt")
+		}
+		return nil
+	case "mt":
+		if engineID <= 0 {
+			return fmt.Errorf("crowdin auto-translate: --method mt needs --engine-id; see crowdin mt list")
+		}
+		for _, name := range []string{"auto-approve-option", "duplicate-translations", "skip-approved-translations", "translate-untranslated-only", "translate-with-perfect-match-only"} {
+			if cmd.Flags().Changed(name) {
+				return fmt.Errorf("crowdin auto-translate: --%s works only with --method tm", name)
+			}
+		}
+		return nil
+	default:
+		return fmt.Errorf("crowdin auto-translate: method %q is not supported; use tm or mt", method)
+	}
 }
 
 func writeCrowdinFileDownload(path string, content []byte, force bool) error {

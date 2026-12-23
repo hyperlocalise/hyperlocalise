@@ -273,7 +273,13 @@ export function JobTemplatesPageContent({
                           </li>
                         ) : null}
                         {template.steps.map((step, index) => (
-                          <li key={step.id} className="flex items-center gap-1.5">
+                          <Row
+                            tagName="li"
+                            key={step.id}
+                            spacing="0.75u"
+                            alignY="center"
+                            width="auto"
+                          >
                             {index > 0 || template.head === "ai_translate" ? (
                               <Text tagName="span" aria-hidden tone="subtle" size="inherit">
                                 →
@@ -289,7 +295,7 @@ export function JobTemplatesPageContent({
                                       : messages.stepPostEdit,
                                 )}
                             </span>
-                          </li>
+                          </Row>
                         ))}
                       </ol>
                       <Text size="xsmall" tone="subtle">

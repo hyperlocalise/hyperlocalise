@@ -175,4 +175,16 @@ export const storyblokConnectionPanelMessages = defineMessages({
     defaultMessage: "Load spaces",
     description: "Button that checks the Storyblok token and loads its spaces",
   },
+  showToken: {
+    defaultMessage: "Show token",
+    id: "YhxZh6pkLV",
+    description:
+      "Screen reader name of the icon button that reveals the hidden Storyblok access token.",
+  },
+  hideToken: {
+    defaultMessage: "Hide token",
+    id: "kaJttCRhXy",
+    description:
+      "Screen reader name of the icon button that masks the visible Storyblok access token.",
+  },
 });

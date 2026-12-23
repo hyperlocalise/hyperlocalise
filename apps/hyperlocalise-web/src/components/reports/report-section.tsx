@@ -18,6 +18,7 @@ import { FormattedMessage } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
@@ -102,9 +103,9 @@ export function ReportLoadFailed({
       className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive-border bg-destructive-muted px-3 py-2 text-sm"
     >
       <WarningCircleIcon aria-hidden className="size-3.5 shrink-0 text-destructive" />
-      <p className="min-w-0 flex-1 text-foreground">
+      <Text minWidth="0" flexSize="grow" tone="content" size="inherit">
         <FormattedMessage {...failureMessage(error, kept)} />
-      </p>
+      </Text>
       <Button size="sm" variant="ghost" onClick={() => void retry()}>
         <FormattedMessage {...messages.retry} />
       </Button>
@@ -155,14 +156,22 @@ export function ReportSectionState<T>({
 
 export function ReportEmpty({ title, description }: { title?: string; description?: string }) {
   return (
-    <div className="flex flex-col items-center gap-0.5 px-6 py-8 text-center">
+    <Box
+      display="flex"
+      flexDirection="column"
+      alignY="center"
+      spacing="0.25u"
+      paddingX="3u"
+      paddingY="4u"
+      textAlign="center"
+    >
       <Text size="small" weight="medium" tone="content">
         {title ?? <FormattedMessage {...messages.noDataTitle} />}
       </Text>
       <Text size="small" tone="subtle">
         {description ?? <FormattedMessage {...messages.noData} />}
       </Text>
-    </div>
+    </Box>
   );
 }
 
@@ -182,7 +191,16 @@ export function ReportPager({
   const first = (page - 1) * pageSize + 1;
   const last = Math.min(page * pageSize, total);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground">
+    <Row
+      spacing="1.5u"
+      alignX="spaceBetween"
+      alignY="center"
+      wrap="wrap"
+      constrainChildren={false}
+      textSize="small"
+      textTone="subtle"
+      width="auto"
+    >
       <span>
         <FormattedMessage {...messages.showingRows} values={{ from: first, to: last, total }} />
       </span>
@@ -194,7 +212,7 @@ export function ReportPager({
           <FormattedMessage {...messages.nextPage} />
         </Button>
       </Row>
-    </div>
+    </Row>
   );
 }
 

@@ -159,7 +159,9 @@ function FileTreeFolder({
         {createElement(open ? FolderOpenIcon : FolderIcon, {
           className: "size-3.5 shrink-0 text-muted-foreground",
         })}
-        <span className="min-w-0 truncate font-medium">{folder.name}</span>
+        <Text tagName="span" minWidth="0" lineClamp={1} weight="medium" size="inherit">
+          {folder.name}
+        </Text>
       </div>
       <CollapsibleContent>
         <Rows role="group" spacing="0">
@@ -238,7 +240,9 @@ function FileTreeNode({
         onChange={() => onToggleIds([node.id], !checked)}
       />
       <FileIcon className="size-3.5 shrink-0 text-muted-foreground" />
-      <span className="min-w-0 flex-1 truncate">{node.name}</span>
+      <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+        {node.name}
+      </Text>
       {meta?.inOpenJob ? (
         <span
           className="shrink-0 rounded bg-warning-muted px-1.5 py-0.5 text-2xs leading-none text-warning"
@@ -248,9 +252,9 @@ function FileTreeNode({
         </span>
       ) : null}
       {meta?.strings != null ? (
-        <span className="shrink-0 text-2xs text-muted-foreground tabular-nums">
+        <Text tagName="span" flexSize="fixed" size="xxsmall" tone="subtle" numeric="tabular">
           {intl.formatMessage(createJobDialogMessages.fileStringCount, { count: meta.strings })}
-        </span>
+        </Text>
       ) : null}
     </label>
   );
@@ -350,10 +354,18 @@ export function CreateJobFileTree({
       </Box>
 
       {isLoading ? (
-        <div className="flex items-center gap-2 px-0.5 py-3 text-xs text-muted-foreground">
+        <Box
+          display="flex"
+          alignY="center"
+          spacing="1u"
+          paddingX="0.25u"
+          paddingY="1.5u"
+          textSize="xsmall"
+          textTone="subtle"
+        >
           <Spinner />
           <FormattedMessage {...createJobDialogMessages.loading} />
-        </div>
+        </Box>
       ) : files.length === 0 ? (
         <p className="px-0.5 py-3 text-xs text-muted-foreground">
           <FormattedMessage {...createJobDialogMessages.noFilesAvailable} />

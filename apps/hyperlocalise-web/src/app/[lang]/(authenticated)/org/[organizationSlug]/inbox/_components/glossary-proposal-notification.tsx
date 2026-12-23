@@ -124,18 +124,18 @@ export function InboxGlossaryProposalPanel({
             </Text>
           </Rows>
         </Row>
-        <p className="text-sm leading-6 text-pretty text-foreground">
+        <Text lineHeight="loose" size="small" wrapStyle="pretty" tone="content">
           {decisionText(notification, intl)}
-        </p>
+        </Text>
         {reasons.length > 0 ? (
           <Rows spacing="0.5u">
             <h3 className="text-xs font-medium text-muted-foreground">
               {intl.formatMessage(messages.glossaryPanelReason)}
             </h3>
             {reasons.map((reason) => (
-              <p key={reason} className="text-sm leading-6 text-pretty text-foreground">
+              <Text key={reason} lineHeight="loose" size="small" wrapStyle="pretty" tone="content">
                 {reason}
-              </p>
+              </Text>
             ))}
           </Rows>
         ) : null}

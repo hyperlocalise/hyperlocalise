@@ -12,12 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { FormattedMessage } from "react-intl";
+
 import {
   plainTextFromDocument,
   plainTextsFromSlide,
   rowsFromWorkbook,
   type ContentEditorOfficeSnapshot,
 } from "@/components/content-editor/file-view/content-editor-office-convert";
+import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { cn } from "@/lib/primitives/cn";
 
 export function ContentEditorOfficeFilePreview({
@@ -47,7 +50,7 @@ export function ContentEditorOfficeFilePreview({
       if (rows.length === 0) {
         return (
           <div className={cn("p-4 text-sm text-muted-foreground", className)}>
-            Empty spreadsheet
+            <FormattedMessage {...contentEditorFileViewMessages.emptySpreadsheet} />
           </div>
         );
       }
@@ -76,10 +79,13 @@ export function ContentEditorOfficeFilePreview({
           {slides.map((slideText, index) => (
             <article
               key={`${index}-${slideText.slice(0, 24)}`}
-              className="rounded-md border border-border/60 bg-card p-4"
+              className="flex flex-col gap-2 rounded-md border border-border/60 bg-card p-4"
             >
-              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Slide {index + 1}
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <FormattedMessage
+                  {...contentEditorFileViewMessages.slideNumber}
+                  values={{ number: index + 1 }}
+                />
               </p>
               <p className="whitespace-pre-wrap text-sm leading-relaxed">{slideText}</p>
             </article>

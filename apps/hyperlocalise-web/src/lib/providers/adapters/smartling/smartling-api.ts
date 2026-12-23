@@ -199,6 +199,18 @@ function waitForSmartlingPoll(ms: number) {
 }
 
 const DEFAULT_AUTH_BASE_URL = "https://api.smartling.com/auth-api/v2";
+
+/**
+ * Returns the host root shared by all Smartling APIs. Stored credentials hold the auth API path
+ * (`/auth-api/v2`), which this removes.
+ */
+export function resolveSmartlingApiRoot(baseUrl: string | null | undefined): string {
+  return requireProviderBaseUrl(
+    baseUrl?.trim() || undefined,
+    DEFAULT_AUTH_BASE_URL,
+    "Smartling",
+  ).replace(/\/auth-api\/v2$/, "");
+}
 const DEFAULT_ACCOUNTS_BASE_URL = "https://api.smartling.com/accounts-api/v2";
 const DEFAULT_PROJECTS_BASE_URL = "https://api.smartling.com/projects-api/v2";
 const DEFAULT_FILES_BASE_URL = "https://api.smartling.com/files-api/v2";
@@ -434,7 +446,10 @@ export interface SmartlingFileSummary {
 export interface SmartlingFileLocaleStatus {
   localeId: string;
   completedStringCount?: number;
+  /** Strings authorized for translation and still in progress. Completed strings are not included. */
   authorizedStringCount?: number;
+  /** Strings of the file that this locale needs, which leaves out the excluded ones. */
+  totalStringCount?: number;
   lastCompleted?: string | null;
   lastAuthorized?: string | null;
 }
@@ -505,23 +520,9 @@ export interface SmartlingLocaleTranslation {
   publishStatus?: string | null;
 }
 
-export interface SmartlingUpsertTranslationItem {
-  hashcode: string;
-  translation: string;
-  stringText?: string | null;
-  instruction?: string | null;
-}
-
 export interface SmartlingJobProgress {
   totalWordCount?: number;
   completedWordCount?: number;
-  percentComplete?: number;
-}
-
-export interface SmartlingAsyncProcessStatus {
-  processUid?: string;
-  processState?: string;
-  processStatus?: string;
   percentComplete?: number;
 }
 
@@ -893,7 +894,10 @@ export class SmartlingApiClient {
   ): Promise<SmartlingFileLocaleStatus[]> {
     const token = await this.getAccessToken();
     const params = new URLSearchParams({ fileUri });
-    const data = await this.get<{ items?: SmartlingFileLocaleStatus[] }>(
+    const data = await this.get<{
+      totalStringCount?: number;
+      items?: Array<SmartlingFileLocaleStatus & { excludedStringCount?: number }>;
+    }>(
       `${this.filesBaseUrl}/projects/${encodeURIComponent(projectId)}/file/status?${params.toString()}`,
       token,
     );
@@ -902,6 +906,10 @@ export class SmartlingApiClient {
       localeId: item.localeId,
       completedStringCount: item.completedStringCount,
       authorizedStringCount: item.authorizedStringCount,
+      totalStringCount: Math.max(
+        (data.totalStringCount ?? 0) - (item.excludedStringCount ?? 0),
+        (item.completedStringCount ?? 0) + (item.authorizedStringCount ?? 0),
+      ),
       lastCompleted: item.lastCompleted ?? null,
       lastAuthorized: item.lastAuthorized ?? null,
     }));
@@ -1007,38 +1015,6 @@ export class SmartlingApiClient {
       token,
     );
     return normalizeSmartlingJobSummary(data);
-  }
-
-  async updateJob(
-    projectId: string,
-    translationJobUid: string,
-    fields: {
-      jobName?: string;
-      description?: string | null;
-    },
-  ): Promise<SmartlingJobDetails> {
-    const token = await this.getAccessToken();
-    const body: Record<string, string> = {};
-    if (fields.jobName !== undefined) {
-      body.jobName = fields.jobName;
-    }
-    if (fields.description !== undefined) {
-      body.description = fields.description ?? "";
-    }
-    const data = await this.put<SmartlingJobDetails>(
-      `${this.jobsBaseUrl}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(translationJobUid)}`,
-      token,
-      body,
-    );
-    return normalizeSmartlingJobSummary(data);
-  }
-
-  async updateJobDescription(
-    projectId: string,
-    translationJobUid: string,
-    description: string,
-  ): Promise<SmartlingJobDetails> {
-    return this.updateJob(projectId, translationJobUid, { description });
   }
 
   async listContextBindings(
@@ -1186,36 +1162,6 @@ export class SmartlingApiClient {
     return translations;
   }
 
-  async upsertLocaleTranslations(
-    projectId: string,
-    localeId: string,
-    items: SmartlingUpsertTranslationItem[],
-  ): Promise<void> {
-    if (items.length === 0) {
-      return;
-    }
-
-    const token = await this.getAccessToken();
-    await this.put(
-      `${this.stringsBaseUrl}/projects/${encodeURIComponent(projectId)}/locales/${encodeURIComponent(localeId)}/translations`,
-      token,
-      { items },
-    );
-  }
-
-  async authorizeJob(
-    projectId: string,
-    translationJobUid: string,
-    targetLocaleIds: string[],
-  ): Promise<Record<string, unknown>> {
-    const token = await this.getAccessToken();
-    return this.post<Record<string, unknown>>(
-      `${this.jobsBaseUrl}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(translationJobUid)}/authorize`,
-      token,
-      { targetLocaleIds },
-    );
-  }
-
   async getJobProgress(
     projectId: string,
     translationJobUid: string,
@@ -1244,17 +1190,6 @@ export class SmartlingApiClient {
       completedWordCount: data.completedWordCount,
       percentComplete: data.percentComplete,
     };
-  }
-
-  async getAsyncProcessStatus(
-    projectId: string,
-    processUid: string,
-  ): Promise<SmartlingAsyncProcessStatus> {
-    const token = await this.getAccessToken();
-    return this.get<SmartlingAsyncProcessStatus>(
-      `${this.filesBaseUrl}/projects/${encodeURIComponent(projectId)}/processes/${encodeURIComponent(processUid)}`,
-      token,
-    );
   }
 
   async listAccountGlossaries(accountUid: string): Promise<SmartlingGlossarySummary[]> {
@@ -1811,11 +1746,10 @@ export class SmartlingApiClient {
 
   async closeIssue(projectId: string, issueUid: string): Promise<SmartlingIssue> {
     const token = await this.getAccessToken();
-    return this.post<SmartlingIssue>(
-      `${this.issuesBaseUrl}/projects/${encodeURIComponent(projectId)}/issues/${encodeURIComponent(issueUid)}/close`,
-      token,
-      {},
-    );
+    const issueUrl = `${this.issuesBaseUrl}/projects/${encodeURIComponent(projectId)}/issues/${encodeURIComponent(issueUid)}`;
+    await this.put<unknown>(`${issueUrl}/state`, token, { issueStateCode: "RESOLVED" });
+    // The state change answers with the state only, so read the issue back.
+    return this.get<SmartlingIssue>(issueUrl, token);
   }
 
   async listWebhookSubscriptions(accountUid: string): Promise<SmartlingWebhookSubscription[]> {

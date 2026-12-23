@@ -252,7 +252,9 @@ export function GlossaryLanguagesMenu({
               closeOnSelect={false}
               onCheckedChange={() => onToggle(language.locale)}
             >
-              <span className="flex-1">{language.name}</span>
+              <Box tagName="span" flexSize="grow">
+                {language.name}
+              </Box>
               <Text tagName="span" size="xsmall" tone="subtle">
                 {language.locale}
               </Text>
@@ -523,25 +525,36 @@ export function GlossaryConceptTableFooter({
 }) {
   const intl = useIntl();
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2.5 text-sm text-muted-foreground">
+    <Box
+      display="flex"
+      flexWrap="wrap"
+      alignY="center"
+      alignX="spaceBetween"
+      spacing="1.5u"
+      border="top"
+      paddingX="2u"
+      paddingY="1.25u"
+      textSize="small"
+      textTone="subtle"
+    >
       <Text tagName="span" numeric="tabular" size="inherit">
         {total > 0 ? intl.formatMessage(messages.pageRange, { from, to, total }) : null}
       </Text>
       <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-        <span className="inline-flex items-center gap-1.5">
+        <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
           <TermUsageDot status="preferred" />
           <FormattedMessage {...messages.statusPreferred} />
-        </span>
-        <span className="inline-flex items-center gap-1.5">
+        </Box>
+        <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
           <TermUsageDot status="admitted" />
           <FormattedMessage {...messages.statusAdmitted} />
-        </span>
+        </Box>
         <span>
           <FormattedMessage {...messages.legendQa} />
         </span>
         {children}
       </Row>
-    </div>
+    </Box>
   );
 }
 
@@ -597,7 +610,9 @@ export function GlossaryConceptBulkBar({
             {languages.map((language) => (
               <DropdownMenuSub key={language.locale}>
                 <DropdownMenuSubTrigger>
-                  <span className="flex-1">{language.name}</span>
+                  <Box tagName="span" flexSize="grow">
+                    {language.name}
+                  </Box>
                   <Text tagName="span" size="xsmall" tone="subtle">
                     {language.locale}
                   </Text>
@@ -680,10 +695,12 @@ export function DeleteConceptsDialog({
           {listed.map((concept) => (
             <ListItem key={concept.id}>
               <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
-                <span className="min-w-0 truncate font-medium">{concept.primaryTerm}</span>
-                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                <Text tagName="span" minWidth="0" lineClamp={1} weight="medium" size="inherit">
+                  {concept.primaryTerm}
+                </Text>
+                <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle" numeric="tabular">
                   {intl.formatMessage(messages.deleteDialogTermCount, { count: concept.termCount })}
-                </span>
+                </Text>
               </Row>
             </ListItem>
           ))}

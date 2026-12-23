@@ -72,6 +72,7 @@ import {
   registerContentEditorTargetInsert,
 } from "@/components/content-editor/editor/content-editor-target-insert";
 import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -681,11 +682,20 @@ export function ContentEditorIcuStructureSummary({
   }
 
   return (
-    <div className="space-y-2 rounded-xl border border-border bg-muted px-3 py-2.5">
+    <Box
+      borderRadius="panel"
+      border="standard"
+      background="muted"
+      paddingX="1.5u"
+      paddingY="1.25u"
+      display="flex"
+      flexDirection="column"
+      spacing="1u"
+    >
       <Text size="xsmall" weight="medium" tone="subtle">
         <FormattedMessage {...contentEditorTargetEditorMessages.icuStructure} />
       </Text>
-      <ul className="space-y-2">
+      <List spacing="1u">
         {blocks.map((block) => (
           <li key={block.id} className="space-y-1">
             <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono text-muted-foreground">
@@ -718,8 +728,8 @@ export function ContentEditorIcuStructureSummary({
             </Row>
           </li>
         ))}
-      </ul>
-    </div>
+      </List>
+    </Box>
   );
 }
 
@@ -933,6 +943,7 @@ export function ContentEditorTargetEditor({
     }
 
     editor.commands.setContent(editorContentFromValue(), { emitUpdate: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- what `editorContentFromValue` reads
   }, [editor, markdownMode, officeRunLines, officeRunMode, sourceText, value]);
 
   useEffect(() => {

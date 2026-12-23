@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BookOpenTextIcon,
   XIcon,
@@ -28,6 +28,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Tool, ToolHeader } from "@/components/ai-elements/tool";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
@@ -85,10 +86,6 @@ export function ContentOpsBrandPanel({
     timersRef.current = [];
   };
 
-  const notifyPhaseChange = useEffectEvent((nextPhase: BrandPlaybackPhase) => {
-    onPhaseChange?.(nextPhase);
-  });
-
   const resetPlayback = () => {
     clearTimers();
     playingRef.current = false;
@@ -96,7 +93,7 @@ export function ContentOpsBrandPanel({
     setShowTool(false);
     setToolResolved(false);
     setShowAnswer(false);
-    notifyPhaseChange("idle");
+    onPhaseChange?.("idle");
   };
 
   const schedule = (fn: () => void, delay: number) => {
@@ -115,7 +112,7 @@ export function ContentOpsBrandPanel({
     setShowTool(false);
     setToolResolved(false);
     setShowAnswer(false);
-    notifyPhaseChange("playing");
+    onPhaseChange?.("playing");
 
     let elapsed = shouldReduceMotion ? 0 : 180;
 
@@ -127,9 +124,9 @@ export function ContentOpsBrandPanel({
       setShowAnswer(true);
       setPhase("done");
       playingRef.current = false;
-      notifyPhaseChange("done");
+      onPhaseChange?.("done");
     }, elapsed);
-  }, [shouldReduceMotion]);
+  }, [onPhaseChange, shouldReduceMotion]);
 
   useEffect(() => {
     if (!autoStart) {
@@ -165,13 +162,13 @@ export function ContentOpsBrandPanel({
   return (
     <div className={cn(CONTENT_OPS_MOCK_INNER_CLASSNAME, "lg:grid lg:grid-cols-2")}>
       <div className="flex min-h-0 max-h-56 flex-col overflow-y-auto border-b border-border/50 lg:max-h-none lg:border-b-0 lg:border-e">
-        <div className="border-b border-border/50 px-5 py-4">
+        <div className="flex flex-col gap-1 border-b border-border/50 px-5 py-4">
           <div className="text-base font-semibold text-foreground">
             <FormattedMessage {...contentOpsMockStageMessages.brandStyleTitle} />
           </div>
-          <p className="mt-1 text-pretty text-xs text-muted-foreground">
+          <Text wrapStyle="pretty" size="xsmall" tone="subtle">
             <FormattedMessage {...contentOpsMockStageMessages.brandStyleSubtitle} />
-          </p>
+          </Text>
         </div>
 
         <div className="space-y-4 p-4">
@@ -191,14 +188,14 @@ export function ContentOpsBrandPanel({
 
           <div className="space-y-4 rounded-xl border border-border/60 bg-muted/20 p-4">
             {guidelineSections.map((section) => (
-              <div key={section.title} className="space-y-1">
+              <Rows key={section.title} spacing="0.5u">
                 <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {section.title}
                 </h4>
-                <p className="text-pretty text-sm leading-relaxed text-foreground">
+                <Text wrapStyle="pretty" size="small" lineHeight="relaxed" tone="content">
                   {section.body}
-                </p>
-              </div>
+                </Text>
+              </Rows>
             ))}
           </div>
 
@@ -243,9 +240,16 @@ export function ContentOpsBrandPanel({
           aria-label={intl.formatMessage(contentOpsMockStageMessages.brandChatTitle)}
         >
           <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
-            <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+            <Text
+              minWidth="0"
+              flexSize="grow"
+              lineClamp={1}
+              size="small"
+              weight="medium"
+              tone="content"
+            >
               <FormattedMessage {...contentOpsMockStageMessages.brandChatTitle} />
-            </p>
+            </Text>
             <Button
               type="button"
               variant="ghost"
@@ -277,7 +281,18 @@ export function ContentOpsBrandPanel({
             overflow="scrollY"
           >
             {phase === "idle" ? (
-              <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-5 py-8 text-center">
+              <Box
+                display="flex"
+                minHeight="0"
+                flexSize="grow"
+                flexDirection="column"
+                alignY="center"
+                alignX="center"
+                spacing="2.5u"
+                paddingX="2.5u"
+                paddingY="4u"
+                textAlign="center"
+              >
                 <div className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                   <ChatCircleIcon className="size-5" />
                 </div>
@@ -300,7 +315,7 @@ export function ContentOpsBrandPanel({
                   <FileMagnifyingGlassIcon className="size-3.5" />
                   <FormattedMessage {...contentOpsMockStageMessages.brandSuggestionCta} />
                 </Button>
-              </div>
+              </Box>
             ) : (
               <Box display="flex" flexDirection="column" spacing="2u" paddingX="2u" paddingY="2.5u">
                 <div className="ms-auto max-w-[90%] rounded-2xl bg-muted px-3.5 py-2.5 text-pretty text-sm leading-6 text-foreground">
@@ -342,30 +357,30 @@ export function ContentOpsBrandPanel({
                       transition={{ duration: shouldReduceMotion ? 0 : 0.35, ease: EASE_OUT }}
                       className="space-y-4 text-sm leading-6 text-foreground"
                     >
-                      <div className="space-y-1">
+                      <Rows spacing="0.5u">
                         <Text weight="medium" tone="content" size="inherit">
                           <FormattedMessage {...contentOpsMockStageMessages.brandVerdictLabel} />
                         </Text>
                         <Text wrapStyle="pretty" tone="subtle" size="inherit">
                           <FormattedMessage {...contentOpsMockStageMessages.brandVerdictBody} />
                         </Text>
-                      </div>
-                      <div className="space-y-1">
+                      </Rows>
+                      <Rows spacing="0.5u">
                         <Text weight="medium" tone="content" size="inherit">
                           <FormattedMessage {...contentOpsMockStageMessages.brandGuidelineLabel} />
                         </Text>
                         <Text wrapStyle="pretty" tone="subtle" size="inherit">
                           <FormattedMessage {...contentOpsMockStageMessages.brandGuidelineBody} />
                         </Text>
-                      </div>
-                      <div className="space-y-1">
+                      </Rows>
+                      <Rows spacing="0.5u">
                         <Text weight="medium" tone="content" size="inherit">
                           <FormattedMessage {...contentOpsMockStageMessages.brandSuggestLabel} />
                         </Text>
                         <Text wrapStyle="pretty" tone="subtle" size="inherit">
                           <FormattedMessage {...contentOpsMockStageMessages.brandSuggestBody} />
                         </Text>
-                      </div>
+                      </Rows>
                     </motion.div>
                   ) : null}
                 </div>
@@ -395,7 +410,7 @@ export function ContentOpsBrandPanel({
                 </span>
               </Box>
               <Box display="flex" alignY="end" spacing="1u" paddingX="1.5u" paddingY="1.5u">
-                <p className="min-w-0 flex-1 text-pretty text-sm leading-5 text-foreground">
+                <Text minWidth="0" flexSize="grow" wrapStyle="pretty" size="small" tone="content">
                   {phase === "idle" ? (
                     prompt
                   ) : (
@@ -403,7 +418,7 @@ export function ContentOpsBrandPanel({
                       <FormattedMessage {...contentOpsMockStageMessages.brandComposerPlaceholder} />
                     </Text>
                   )}
-                </p>
+                </Text>
                 {phase === "done" ? (
                   <Button type="submit" size="sm" variant="secondary" shape="pill">
                     <ArrowClockwiseIcon data-icon="inline-start" className="size-3.5" />

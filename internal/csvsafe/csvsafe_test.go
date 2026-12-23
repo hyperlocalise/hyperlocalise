@@ -18,6 +18,8 @@ func TestEscapeFormula(t *testing.T) {
 		{"\nlead", "'\nlead"},
 		{" space", " space"},
 		{"=", "'="},
+		{"'=Acme", "''=Acme"},
+		{"'quoted'", "'quoted'"},
 	}
 	for _, tt := range tests {
 		if got := EscapeFormula(tt.in); got != tt.want {

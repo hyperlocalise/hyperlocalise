@@ -21,6 +21,19 @@ import {
 
 export const LOKALISE_DEFAULT_BASE_URL = "https://api.lokalise.com/api2";
 
+/**
+ * Returns the API root that every Lokalise path is appended to, with the `/api2` path.
+ * A stored host without a path, such as `https://api.lokalise.com`, gets it added.
+ */
+export function resolveLokaliseBaseUrl(baseUrl: string | null | undefined): string {
+  const resolved = requireProviderBaseUrl(
+    baseUrl?.trim() || undefined,
+    LOKALISE_DEFAULT_BASE_URL,
+    "Lokalise",
+  );
+  return new URL(resolved).pathname === "/" ? `${resolved}/api2` : resolved;
+}
+
 /** How far back completed tasks are included in job sync. */
 export const LOKALISE_RECENT_COMPLETED_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 

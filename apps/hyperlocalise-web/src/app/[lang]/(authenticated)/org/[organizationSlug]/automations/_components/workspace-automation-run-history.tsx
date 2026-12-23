@@ -25,6 +25,7 @@ import type {
   WorkspaceAutomationRunStatus,
 } from "@/lib/agents/workspace-automation-types";
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -143,13 +144,13 @@ function RunSummaryValue({
     }
     if (value.every((entry) => !isRunSummaryRecord(entry) && !Array.isArray(entry))) {
       return (
-        <span className="flex flex-wrap gap-1.5">
+        <Row tagName="span" spacing="0.75u" wrap="wrap" constrainChildren={false} width="auto">
           {value.map((entry, index) => (
             <Badge key={index} variant="outline" className="font-normal">
               <RunSummaryScalar value={entry} />
             </Badge>
           ))}
-        </span>
+        </Row>
       );
     }
     return (
@@ -226,7 +227,7 @@ function RawJsonBlock({ value }: { value: unknown }) {
   const json = JSON.stringify(value, null, 2);
 
   return (
-    <div className="relative">
+    <Box position="relative">
       <pre className="max-h-96 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5 text-foreground">
         {json}
       </pre>
@@ -238,7 +239,7 @@ function RawJsonBlock({ value }: { value: unknown }) {
           size="icon-xs"
         />
       </div>
-    </div>
+    </Box>
   );
 }
 

@@ -119,6 +119,15 @@ describe("WebflowConnectionPanel", () => {
     expect(screen.getByLabelText("Display name")).toHaveValue(webflowConnectionFixture.displayName);
   });
 
+  it("names the button that shows and hides the token", async () => {
+    const user = await openConnected();
+    const field = await screen.findByLabelText("Site API token");
+    expect(field).toHaveAttribute("type", "password");
+    await user.click(screen.getByRole("button", { name: "Show token" }));
+    expect(field).toHaveAttribute("type", "text");
+    expect(screen.getByRole("button", { name: "Hide token" })).toBeInTheDocument();
+  });
+
   it("offers Connect when connections do not load", async () => {
     mocks.list.mockRejectedValue(new Error("boom"));
     renderPanel();

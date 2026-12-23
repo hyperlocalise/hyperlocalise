@@ -79,7 +79,9 @@ function ScopePill({
       <Text tagName="span" tone="subtle" size="inherit">
         {label}
       </Text>
-      <span className="min-w-0 truncate font-medium text-foreground">{value}</span>
+      <Text tagName="span" minWidth="0" lineClamp={1} weight="medium" tone="content" size="inherit">
+        {value}
+      </Text>
       <CaretDownIcon className="size-3.5 text-muted-foreground" />
     </PopoverTrigger>
   );
@@ -117,7 +119,9 @@ function CheckRow({
   return (
     <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-muted">
       <Checkbox checked={checked} onCheckedChange={(next) => onCheckedChange(next === true)} />
-      <span className="flex min-w-0 flex-1 items-center gap-2">{children}</span>
+      <Box tagName="span" display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u">
+        {children}
+      </Box>
     </label>
   );
 }
@@ -171,7 +175,14 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
           onChange={(query) => store.setLocaleQuery(query)}
           placeholder={intl.formatMessage(messages.localesSearchPlaceholder)}
         />
-        <div className="flex items-center justify-between px-2 text-xs text-muted-foreground">
+        <Box
+          display="flex"
+          alignY="center"
+          alignX="spaceBetween"
+          paddingX="1u"
+          textSize="xsmall"
+          textTone="subtle"
+        >
           <FormattedMessage {...messages.localesHint} />
           {selected.length > 0 ? (
             <Button
@@ -184,7 +195,7 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
               <FormattedMessage {...messages.clear} />
             </Button>
           ) : null}
-        </div>
+        </Box>
         <ScrollArea className="-mx-2 max-h-72">
           <Box paddingX="1u">
             {visible.map((option) => (
@@ -194,11 +205,13 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
                 onCheckedChange={(checked) => store.toggleLocale(option.id, checked)}
               >
                 {option.flag ? (
-                  <span aria-hidden="true" className="leading-none">
+                  <Text tagName="span" aria-hidden="true" lineHeight="none" size="inherit">
                     {option.flag}
-                  </span>
+                  </Text>
                 ) : null}
-                <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+                  {option.label}
+                </Text>
                 <Text tagName="span" size="xsmall" tone="subtle">
                   {option.id}
                 </Text>
@@ -304,7 +317,15 @@ const ProjectsPill = observer(function ProjectsPill({
                         checked={selectedProjectIds.includes(project.id)}
                         onCheckedChange={(checked) => store.toggleProject(project.id, checked)}
                       >
-                        <span className="min-w-0 flex-1 truncate">{project.name}</span>
+                        <Text
+                          tagName="span"
+                          minWidth="0"
+                          flexSize="grow"
+                          lineClamp={1}
+                          size="inherit"
+                        >
+                          {project.name}
+                        </Text>
                       </CheckRow>
                     ))}
                     {visible.length === 0 ? (

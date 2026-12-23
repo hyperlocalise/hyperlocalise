@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
@@ -350,7 +351,14 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
           {forms.map((form, index) => {
             const text = textOf(index);
             return (
-              <li key={form.id} className="flex min-w-0 items-baseline gap-2">
+              <Row
+                tagName="li"
+                key={form.id}
+                spacing="1u"
+                alignY="baseline"
+                width="auto"
+                minWidth="0"
+              >
                 <span className="w-10 shrink-0 font-mono text-2xs text-muted-foreground">
                   {form.pluralCategory}
                 </span>
@@ -363,7 +371,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
                 >
                   {text || intl.formatMessage(messages.missing)}
                 </span>
-              </li>
+              </Row>
             );
           })}
         </ul>

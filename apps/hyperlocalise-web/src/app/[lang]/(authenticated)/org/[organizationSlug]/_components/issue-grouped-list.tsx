@@ -376,10 +376,10 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
             variant="outline"
             onClick={onLoadMore}
             pending={isFetchingMore}
-            pendingLabel={loadingMoreLabel ?? "Loading..."}
+            pendingLabel={loadingMoreLabel ?? intl.formatMessage(messages.loadingMore)}
             shape="pill"
           >
-            {loadMoreLabel ?? "Load more"}
+            {loadMoreLabel ?? intl.formatMessage(messages.loadMore)}
           </Button>
         </Row>
       ) : null}

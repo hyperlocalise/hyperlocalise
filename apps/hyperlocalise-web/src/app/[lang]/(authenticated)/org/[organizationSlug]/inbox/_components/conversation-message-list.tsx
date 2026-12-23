@@ -397,7 +397,9 @@ function MessageAttachments({
           )}
         >
           <FileIcon className={cn("size-4 shrink-0", iconClassName)} />
-          <span className="min-w-0 flex-1 truncate">{attachment.filename}</span>
+          <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+            {attachment.filename}
+          </Text>
           <DownloadSimpleIcon className={cn("size-4 shrink-0", iconClassName)} />
         </a>
       ))}
@@ -826,9 +828,16 @@ function AssistantSources({ parts }: { parts: SourcePart[] }) {
           part.type === "source-url" ? (
             <Source key={part.sourceId} href={part.url} title={getSourceTitle(part)} />
           ) : (
-            <div
+            <Box
               key={part.sourceId}
-              className="flex items-center gap-2 rounded-md bg-muted px-2 py-1.5 text-xs"
+              display="flex"
+              alignY="center"
+              spacing="1u"
+              borderRadius="standard"
+              background="muted"
+              paddingX="1u"
+              paddingY="0.75u"
+              textSize="xsmall"
             >
               <TypographySmall size="xsmall">
                 {part.title || part.filename || documentFallback}
@@ -836,7 +845,7 @@ function AssistantSources({ parts }: { parts: SourcePart[] }) {
               <Text tagName="span" tone="subtle" size="inherit">
                 {part.mediaType}
               </Text>
-            </div>
+            </Box>
           ),
         )}
       </SourcesContent>

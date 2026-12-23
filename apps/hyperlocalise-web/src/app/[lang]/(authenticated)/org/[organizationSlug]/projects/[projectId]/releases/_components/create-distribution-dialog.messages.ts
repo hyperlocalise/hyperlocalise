@@ -71,8 +71,9 @@ export const createDistributionDialogMessages = defineMessages({
     description: "How many files or locales are selected",
   },
   duplicateTitle: {
-    defaultMessage: "{count} files export as {name}",
-    id: "jqvhPXzIIY",
+    defaultMessage:
+      "{count, plural, one {# file exports as {name}} other {# files export as {name}}}",
+    id: "Y7iW7uVvWQ",
     description: "Error when selected files would overwrite each other in a distribution",
   },
   duplicateHelp: {

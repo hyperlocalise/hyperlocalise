@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LOCALISATION_AUDIT_DAILY_RUN_LIMIT } from "@/lib/localisation-audit/types";
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 
 import { getLocalisationAuditPageCopy } from "./localisation-audit-page-content";
@@ -145,7 +146,7 @@ export function LocalisationAuditForm({
             transition={{ duration: reduceMotion ? 0 : 0.25 }}
             className="overflow-hidden"
           >
-            <div className="space-y-2 pt-4">
+            <Box paddingTop="2u" display="flex" flexDirection="column" spacing="1u">
               <Label htmlFor={`${idPrefix}-focus`}>{copy.focusLabel}</Label>
               <Input
                 id={`${idPrefix}-focus`}
@@ -160,7 +161,7 @@ export function LocalisationAuditForm({
               <Text id={`${idPrefix}-focus-hint`} size="small" tone="subtle">
                 {copy.focusHint}
               </Text>
-            </div>
+            </Box>
           </motion.div>
         ) : null}
       </AnimatePresence>

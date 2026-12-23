@@ -23,10 +23,10 @@ import { overviewStateMessages as messages } from "./overview-state.messages";
 
 function LegendItem({ tone, children }: { tone: MeterTone; children: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
       <MeterSwatch tone={tone} />
       {children}
-    </span>
+    </Box>
   );
 }
 

@@ -37,6 +37,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -621,7 +622,14 @@ const VariantEditor = observer(function VariantEditor({
       ) : (
         <ul className="space-y-0.5 text-muted-foreground text-xs">
           {occurrences.slice(0, VISIBLE_OCCURRENCE_KEYS).map((occurrence) => (
-            <li key={occurrence.id} className="flex min-w-0 items-center gap-1.5">
+            <Row
+              tagName="li"
+              key={occurrence.id}
+              spacing="0.75u"
+              alignY="center"
+              width="auto"
+              minWidth="0"
+            >
               <Text tagName="span" lineClamp={1} font="mono" tone="subtle" size="inherit">
                 {occurrence.key}
               </Text>
@@ -631,7 +639,7 @@ const VariantEditor = observer(function VariantEditor({
               {occurrence.isLocked && unlockedCount > 0 ? (
                 <LockSimpleIcon className="size-3 shrink-0" aria-label={lockedLabel} />
               ) : null}
-            </li>
+            </Row>
           ))}
           {hidden > 0 ? (
             <li>

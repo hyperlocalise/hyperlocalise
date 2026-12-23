@@ -24,6 +24,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -101,7 +102,9 @@ function FieldOption({ field }: { field: UpstreamField }) {
   return (
     <>
       <PortMark type={field.type} filled />
-      <span className="min-w-0 truncate font-mono text-xs">{field.path}</span>
+      <Text tagName="span" minWidth="0" lineClamp={1} font="mono" size="xsmall">
+        {field.path}
+      </Text>
       <Text tagName="span" size="xsmall" tone="subtle">
         {field.type}
       </Text>
@@ -259,7 +262,7 @@ export function WorkflowBoundField({
           onMouseLeave={() => point(null)}
         >
           <PlugsConnectedIcon className="size-4 shrink-0 text-primary" aria-hidden />
-          <span className="min-w-0 flex-1 truncate">
+          <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
             <Text tagName="span" weight="medium" size="inherit">
               {port.source.label}
             </Text>
@@ -269,7 +272,7 @@ export function WorkflowBoundField({
                 › {port.source.detail}
               </Text>
             ) : null}
-          </span>
+          </Text>
           {port.source.onRemove ? (
             <Button type="button" variant="ghost" size="xs" onClick={port.source.onRemove}>
               {port.source.removeLabel}
@@ -284,7 +287,7 @@ export function WorkflowBoundField({
           <FormattedMessage {...messages.connectOnCanvas} />
         </p>
       ) : (
-        <div className="relative">
+        <Box position="relative">
           <WorkflowTemplateEditor
             ref={editorRef}
             id={id}
@@ -364,7 +367,7 @@ export function WorkflowBoundField({
               </PopoverContent>
             </Popover>
           ) : null}
-        </div>
+        </Box>
       )}
       {description ? (
         <Text size="xsmall" tone="subtle">

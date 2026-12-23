@@ -517,10 +517,18 @@ const TmsStep = observer(function TmsStep({
   }
   if (loading || !data) {
     return (
-      <p className="flex items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
+      <Row
+        tagName="p"
+        spacing="1u"
+        alignY="center"
+        textSize="small"
+        textTone="subtle"
+        width="auto"
+        aria-live="polite"
+      >
         <Spinner />
         <FormattedMessage {...messages.tmsLoading} />
-      </p>
+      </Row>
     );
   }
   if (!data.connection || data.glossaries.length === 0) {

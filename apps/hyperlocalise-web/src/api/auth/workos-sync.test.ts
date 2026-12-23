@@ -150,11 +150,87 @@ describe("first sign-in on several requests at once", () => {
     }
   });
 
+  it("records a join and a role change once", async () => {
+    for (let round = 0; round < 10; round += 1) {
+      const identity = createWorkosIdentity();
+      const syncTogether = (membership: typeof identity.membership) =>
+        Promise.all(
+          Array.from({ length: 4 }, () =>
+            syncWorkosIdentity(db, { ...identity, membership }, { recordActivity: true }),
+          ),
+        );
+      await syncWorkosUser(db, identity.user);
+      enqueueActivityLogEventsMock.mockClear();
+
+      await syncTogether({ ...identity.membership, role: "translator" });
+      await syncTogether({ ...identity.membership, role: "reviewer" });
+
+      expect(enqueuedActivityEvents().map(({ eventType }) => eventType)).toEqual([
+        "member_joined",
+        "member_role_changed",
+      ]);
+    }
+  });
+
   it("still refuses an email that belongs to someone else", async () => {
     const { user } = createWorkosIdentity();
     const other = createWorkosIdentity();
     await syncWorkosUser(db, user);
     await expect(syncWorkosUser(db, { ...other.user, email: user.email })).rejects.toThrow();
+  });
+});
+
+describe("syncing an account that has not changed", () => {
+  it("does not wait for a transaction that has the user and workspace locked", async () => {
+    const identity = createWorkosIdentity();
+    const { user, organization } = await syncWorkosIdentity(db, identity);
+    const client = await db.$client.connect();
+    let sync: Promise<unknown> | undefined;
+    try {
+      await client.query("begin");
+      // As another request's sync of the same person.
+      await client.query("select 1 from users where id = $1 for no key update", [user.id]);
+      // As a foreign key check, which a Reports summary runs for the rows it adds.
+      await client.query("select 1 from organizations where id = $1 for key share", [
+        organization.id,
+      ]);
+
+      sync = Promise.all([syncWorkosUser(db, identity.user), syncWorkosIdentity(db, identity)]);
+      const outcome = await Promise.race([
+        sync.then(() => "synced"),
+        new Promise((resolve) => setTimeout(resolve, 2_000, "blocked")),
+      ]);
+
+      expect(outcome).toBe("synced");
+    } finally {
+      await client.query("rollback");
+      client.release();
+      await sync;
+    }
+  });
+
+  it("still saves a changed profile, name and slug, and clears removed ones", async () => {
+    const identity = createWorkosIdentity();
+    const first = await syncWorkosIdentity(db, {
+      ...identity,
+      user: { ...identity.user, firstName: "Ada", avatarUrl: "https://example.com/a.png" },
+    });
+    const name = `${identity.organization.name} renamed`;
+    const slug = `${identity.organization.slug}-renamed`;
+
+    const second = await syncWorkosIdentity(db, {
+      ...identity,
+      user: { ...identity.user, firstName: "Grace", avatarUrl: undefined },
+      organization: { ...identity.organization, name, slug },
+    });
+
+    expect(second.user.id).toBe(first.user.id);
+    expect(second.organization).toMatchObject({ id: first.organization.id, name, slug });
+    const [saved] = await db
+      .select({ firstName: schema.users.firstName, avatarUrl: schema.users.avatarUrl })
+      .from(schema.users)
+      .where(eq(schema.users.id, first.user.id));
+    expect(saved).toEqual({ firstName: "Grace", avatarUrl: null });
   });
 });
 

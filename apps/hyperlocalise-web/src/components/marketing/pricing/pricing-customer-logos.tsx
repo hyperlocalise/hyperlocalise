@@ -84,7 +84,7 @@ function LogoRow({ hidden = false }: { hidden?: boolean }) {
       className="flex shrink-0 items-center gap-14 pe-14 sm:gap-20 sm:pe-20"
     >
       {CUSTOMER_LOGOS.map((logo) => (
-        <li key={logo.id} className="flex shrink-0 items-center">
+        <Box tagName="li" key={logo.id} display="flex" flexSize="fixed" alignY="center">
           <Image
             src={logo.src}
             alt={hidden ? "" : intl.formatMessage(logo.alt)}
@@ -96,7 +96,7 @@ function LogoRow({ hidden = false }: { hidden?: boolean }) {
               logo.className,
             )}
           />
-        </li>
+        </Box>
       ))}
     </ul>
   );

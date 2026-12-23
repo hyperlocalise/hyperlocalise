@@ -30,6 +30,7 @@ import { Controls } from "@/components/ai-elements/controls";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { VisualWorkflowRfNode } from "@/lib/visual-workflows/schema/types";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 
@@ -176,7 +177,7 @@ export function ContentOpsFlowPanel({
         paddingX="2.5u"
         paddingY="2u"
       >
-        <div className="min-w-0 space-y-0.5">
+        <Rows spacing="0.25u" minWidth="0">
           <Row spacing="1u" alignY="center">
             <p className="text-sm font-semibold tracking-[-0.02em] text-foreground">
               <FormattedMessage {...meta.title} />
@@ -188,7 +189,7 @@ export function ContentOpsFlowPanel({
           <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
             <FormattedMessage {...meta.description} />
           </p>
-        </div>
+        </Rows>
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           <span className="hidden text-[10px] text-muted-foreground sm:inline">
             <FormattedMessage {...contentOpsMockStageMessages.flowDragHint} />

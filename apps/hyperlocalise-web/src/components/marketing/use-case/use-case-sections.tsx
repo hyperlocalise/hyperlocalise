@@ -49,6 +49,9 @@ import {
 } from "@/components/marketing/homepage/product-preview";
 import { BlogArticles } from "@/components/marketing/blog/blog-articles";
 import { marketingPageMessages } from "@/components/marketing/marketing-page-content.messages";
+import { List } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
@@ -252,15 +255,15 @@ export function UseCaseShiftSection({ story }: { story: UseCaseStory }) {
         {[story.shift.before, story.shift.after].map((items, index) => {
           const Icon = index === 0 ? XIcon : CheckIcon;
           return (
-            <div key={index}>
-              <TypographyH3 weight="medium" className="mb-4 tracking-tight md:text-2xl">
+            <Rows spacing="2u" key={index}>
+              <TypographyH3 weight="medium" className="tracking-tight md:text-2xl">
                 <FormattedMessage
                   {...(index === 0 ? shared.shiftBeforeLabel : shared.shiftAfterLabel)}
                 />
               </TypographyH3>
-              <ul className="space-y-3">
+              <List spacing="1.5u">
                 {items.map((item) => (
-                  <li key={item.id} className="flex gap-3">
+                  <Row tagName="li" key={item.id} spacing="1.5u" width="auto">
                     <Icon
                       aria-hidden
                       className={cn(
@@ -271,10 +274,10 @@ export function UseCaseShiftSection({ story }: { story: UseCaseStory }) {
                     <TypographyP tone="subtle">
                       <FormattedMessage {...item} />
                     </TypographyP>
-                  </li>
+                  </Row>
                 ))}
-              </ul>
-            </div>
+              </List>
+            </Rows>
           );
         })}
       </Box>
@@ -399,7 +402,14 @@ export function UseCaseGuideSection({ story }: { story: UseCaseStory }) {
             body={<FormattedMessage {...scenario.body} />}
           />
           {event && (
-            <div className="space-y-2 border-t pt-5" aria-live={playing ? "off" : "polite"}>
+            <Box
+              border="top"
+              paddingTop="2.5u"
+              display="flex"
+              flexDirection="column"
+              spacing="1u"
+              aria-live={playing ? "off" : "polite"}
+            >
               <TypographyP weight="medium" className="text-primary">
                 <FormattedMessage {...event.time} />
               </TypographyP>
@@ -409,7 +419,7 @@ export function UseCaseGuideSection({ story }: { story: UseCaseStory }) {
               <TypographyP tone="subtlest" size="large">
                 <FormattedMessage {...event.body} />
               </TypographyP>
-            </div>
+            </Box>
           )}
         </div>
       </div>
@@ -496,12 +506,20 @@ export function UseCaseVideoSection({ slug }: { slug: string }) {
 
 export function UseCaseIntegrationsRow({ story }: { story: UseCaseStory }) {
   return (
-    <div className="flex flex-col items-center gap-8 text-center">
+    <Rows spacing="4u" alignX="center" textAlign="center">
       <ul className="flex max-w-4xl flex-wrap justify-center gap-3">
         {story.integrations.ids.map((id) => {
           const integration = USE_CASE_INTEGRATIONS[id];
           return (
-            <li key={id} className="flex items-center gap-2.5 px-4 py-2">
+            <Box
+              tagName="li"
+              key={id}
+              display="flex"
+              alignY="center"
+              spacing="1.25u"
+              paddingX="2u"
+              paddingY="1u"
+            >
               <span className="flex size-7 items-center justify-center rounded-full bg-muted/70">
                 <Image
                   src={integration.logo}
@@ -517,11 +535,11 @@ export function UseCaseIntegrationsRow({ story }: { story: UseCaseStory }) {
               <TypographyP tagName="span" weight="medium">
                 {integration.name}
               </TypographyP>
-            </li>
+            </Box>
           );
         })}
       </ul>
-    </div>
+    </Rows>
   );
 }
 

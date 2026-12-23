@@ -14,6 +14,7 @@
  */
 import { createElement } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 
 import type { ContentEditorViewDefinition } from "./content-editor-view-registry";
@@ -23,10 +24,19 @@ import { contentEditorViewUnavailableMessages as messages } from "./content-edit
 export function ContentEditorViewUnavailable({ view }: { view: ContentEditorViewDefinition }) {
   const intl = useIntl();
   return (
-    <div
+    <Box
       role="status"
       data-view-unavailable={view.id}
-      className="flex h-full min-h-0 flex-col items-center justify-center gap-2 px-6 py-8 text-center"
+      display="flex"
+      height="full"
+      minHeight="0"
+      flexDirection="column"
+      alignY="center"
+      alignX="center"
+      spacing="1u"
+      paddingX="3u"
+      paddingY="4u"
+      textAlign="center"
     >
       {createElement(view.icon, { className: "size-5 text-muted-foreground", "aria-hidden": true })}
       <Text size="small" weight="medium" tone="content">
@@ -38,6 +48,6 @@ export function ContentEditorViewUnavailable({ view }: { view: ContentEditorView
           values={{ panel: intl.formatMessage(view.title) }}
         />
       </p>
-    </div>
+    </Box>
   );
 }

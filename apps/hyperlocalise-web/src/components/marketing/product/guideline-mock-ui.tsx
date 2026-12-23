@@ -20,6 +20,7 @@ import { SAGE_MESH_GRADIENT_SRC } from "@/components/marketing/hero-frame-mesh-s
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
@@ -76,7 +77,7 @@ export function StyleGuidePanel({ activeRuleIndex }: { activeRuleIndex: number }
         </Text>
       </div>
 
-      <div className="space-y-4 p-4">
+      <Box padding="2u" display="flex" flexDirection="column" spacing="2u">
         <Row spacing="1u" wrap="wrap" constrainChildren={false}>
           {rules.map((rule, index) => (
             <motion.span
@@ -118,11 +119,13 @@ export function StyleGuidePanel({ activeRuleIndex }: { activeRuleIndex: number }
               transition={{ duration: 0.24 }}
               className="space-y-3"
             >
-              <div className="rounded-lg border border-border/50 bg-background/70 px-3 py-2.5">
-                <div className="mb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              <div className="flex flex-col gap-1 rounded-lg border border-border/50 bg-background/70 px-3 py-2.5">
+                <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                   <FormattedMessage {...guidelineMockMessages.styleBeforeLabel} />
                 </div>
-                <p className="text-sm leading-relaxed text-muted-foreground">{activeRule.before}</p>
+                <Text size="small" lineHeight="relaxed" tone="subtle">
+                  {activeRule.before}
+                </Text>
               </div>
 
               <Row spacing="0" alignX="center" width="auto">
@@ -131,18 +134,18 @@ export function StyleGuidePanel({ activeRuleIndex }: { activeRuleIndex: number }
                 </span>
               </Row>
 
-              <div className="rounded-lg border border-primary-border bg-primary-muted px-3 py-2.5">
-                <div className="mb-1 text-[10px] font-medium uppercase tracking-wide text-primary/80">
+              <div className="flex flex-col gap-1 rounded-lg border border-primary-border bg-primary-muted px-3 py-2.5">
+                <div className="text-[10px] font-medium uppercase tracking-wide text-primary/80">
                   <FormattedMessage {...guidelineMockMessages.styleAfterLabel} />
                 </div>
-                <p className="text-sm font-medium leading-relaxed text-foreground">
+                <Text size="small" weight="medium" lineHeight="relaxed" tone="content">
                   {activeRule.after}
-                </p>
+                </Text>
               </div>
             </motion.div>
           </AnimatePresence>
         </div>
-      </div>
+      </Box>
     </div>
   );
 }
@@ -224,18 +227,22 @@ export function MarketKnowledgePanel({ activeMarketIndex }: { activeMarketIndex:
               />
             </Text>
 
-            <div className="rounded-lg border border-success-border bg-success-muted px-3 py-2.5">
-              <div className="mb-1 text-[10px] font-semibold tracking-wide uppercase text-success">
+            <div className="flex flex-col gap-1 rounded-lg border border-success-border bg-success-muted px-3 py-2.5">
+              <div className="text-[10px] font-semibold tracking-wide uppercase text-success">
                 <FormattedMessage {...guidelineMockMessages.marketDoLabel} />
               </div>
-              <p className="text-sm leading-relaxed text-success">{activeMarket.do}</p>
+              <Text size="small" lineHeight="relaxed" tone="positive">
+                {activeMarket.do}
+              </Text>
             </div>
 
-            <div className="rounded-lg border border-destructive-border bg-destructive-muted px-3 py-2.5">
-              <div className="mb-1 text-[10px] font-semibold tracking-wide uppercase text-destructive">
+            <div className="flex flex-col gap-1 rounded-lg border border-destructive-border bg-destructive-muted px-3 py-2.5">
+              <div className="text-[10px] font-semibold tracking-wide uppercase text-destructive">
                 <FormattedMessage {...guidelineMockMessages.marketDontLabel} />
               </div>
-              <p className="text-sm leading-relaxed text-destructive">{activeMarket.dont}</p>
+              <Text size="small" lineHeight="relaxed" tone="critical">
+                {activeMarket.dont}
+              </Text>
             </div>
           </motion.div>
         </AnimatePresence>
@@ -280,7 +287,7 @@ export function CompliancePanel({ checkedCount }: { checkedCount: number }) {
         )}
       </div>
 
-      <div className="space-y-4 px-4 py-4">
+      <Box paddingX="2u" paddingY="2u" display="flex" flexDirection="column" spacing="2u">
         <div>
           <div className="mb-2 flex items-center justify-between text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
             <span>
@@ -342,7 +349,7 @@ export function CompliancePanel({ checkedCount }: { checkedCount: number }) {
             );
           })}
         </div>
-      </div>
+      </Box>
     </div>
   );
 }

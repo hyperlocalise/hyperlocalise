@@ -42,6 +42,7 @@ import type {
   ImageLightboxEditOptions,
 } from "@/components/ui/image-lightbox/image-lightbox-edit-layer";
 import { markerForDrop } from "@/components/ui/image-lightbox/image-lightbox-markers";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -384,10 +385,18 @@ function EditModeSidePanel({
   }
   if (isLoading || !detail) {
     return (
-      <p className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
+      <Box
+        tagName="p"
+        display="flex"
+        alignY="center"
+        spacing="1u"
+        padding="2u"
+        textSize="small"
+        textTone="subtle"
+      >
         <Spinner className="size-4" />
         <FormattedMessage {...messages.loading} />
-      </p>
+      </Box>
     );
   }
 
@@ -728,10 +737,10 @@ function StringSearch({
       />
       <div className="mt-2">
         {status === "loading" && results.length === 0 ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Row tagName="p" spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner className="size-3.5" />
             <FormattedMessage {...messages.searching} />
-          </p>
+          </Row>
         ) : status === "error" ? (
           <Text size="small" tone="critical">
             <FormattedMessage {...messages.searchFailed} />
@@ -741,7 +750,7 @@ function StringSearch({
             <FormattedMessage {...messages.noResults} />
           </Text>
         ) : (
-          <ul className="space-y-1" aria-labelledby={headingId}>
+          <List spacing="0.5u" aria-labelledby={headingId}>
             {results.map((option) => {
               const existing = bindings.find((binding) => binding.externalStringId === option.id);
               const canRepair = existing && (existing.missingFromImage || !existing.marker);
@@ -760,14 +769,14 @@ function StringSearch({
                     isBound ? "opacity-60" : "cursor-grab active:cursor-grabbing",
                   )}
                 >
-                  <span className="min-w-0 flex-1">
+                  <Box tagName="span" minWidth="0" flexSize="grow">
                     <Text tagName="span" display="block" lineClamp={1} font="mono" size="xsmall">
                       {option.key}
                     </Text>
                     <Text tagName="span" lineClamp={2} size="small">
                       {option.sourceText}
                     </Text>
-                  </span>
+                  </Box>
                   {isBound ? (
                     <Badge variant="outline">
                       <FormattedMessage {...messages.tagged} />
@@ -790,7 +799,7 @@ function StringSearch({
                 </li>
               );
             })}
-          </ul>
+          </List>
         )}
       </div>
     </section>

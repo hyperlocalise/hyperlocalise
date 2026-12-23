@@ -821,6 +821,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           const leadStatus = lead.status ?? "open";
           return (
             <div key={groupId} role="listitem" className={cn(expanded && "bg-muted/20")}>
+              {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The expand button in the row does the same. */}
               <div
                 className={cn(
                   "group flex cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors hover:bg-muted/40",
@@ -861,23 +862,40 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                     {leadMessage}
                   </span>
                   {rows.length > 1 ? (
-                    <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                    <Text
+                      tagName="span"
+                      flexSize="fixed"
+                      size="xsmall"
+                      tone="subtle"
+                      numeric="tabular"
+                    >
                       {intl.formatMessage(originalMessages.moreFindings, {
                         count: rows.length - 1,
                       })}
-                    </span>
+                    </Text>
                   ) : null}
-                  <span
-                    className="min-w-0 truncate text-muted-foreground"
+                  <Text
+                    tagName="span"
+                    minWidth="0"
+                    lineClamp={1}
+                    tone="subtle"
+                    size="inherit"
                     title={`${first.sourceText} → ${first.targetText}`}
                   >
                     {intl.formatMessage(originalMessages.sourceToTarget, {
                       source: qaDisplayText(first.sourceText, first.targetText),
                       target: qaDisplayText(first.targetText, first.sourceText),
                     })}
-                  </span>
+                  </Text>
                 </Box>
-                <div className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+                <Box
+                  display="flex"
+                  flexSize="fixed"
+                  alignY="center"
+                  spacing="1u"
+                  textSize="xsmall"
+                  textTone="subtle"
+                >
                   {points > 0 ? (
                     <Text tagName="span" tone="critical" numeric="tabular" size="inherit">
                       {intl.formatMessage(originalMessages.rowPoints, { points })}
@@ -917,21 +935,21 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                       className={cn("transition-transform", !expanded && "-rotate-90")}
                     />
                   </Button>
-                </div>
+                </Box>
               </div>
               {expanded ? (
                 <div id={detailsId} className="flex flex-col gap-3 pt-1 pe-3 pb-3 ps-10">
                   <div className="grid gap-3 md:grid-cols-2">
-                    <Box minWidth="0">
-                      <p className="mb-1 text-xs text-muted-foreground">
+                    <Rows spacing="0.5u" minWidth="0">
+                      <Text size="xsmall" tone="subtle">
                         {intl.formatMessage(m.source)}
-                      </p>
+                      </Text>
                       <QaText
                         text={qaDisplayText(first.sourceText, first.targetText)}
                         tokens={tokens}
                         visibleWhitespace={showWhitespace}
                       />
-                    </Box>
+                    </Rows>
                     <Box minWidth="0">
                       <p className="mb-1 text-xs text-muted-foreground">
                         {intl.formatMessage(m.target)}

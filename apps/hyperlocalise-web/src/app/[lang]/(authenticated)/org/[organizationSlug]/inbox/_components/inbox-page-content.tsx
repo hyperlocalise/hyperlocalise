@@ -172,7 +172,7 @@ const InboxPageContentObserver = observer(function InboxPageContentObserver({
     refetchInterval: 45_000,
   });
 
-  const conversations = conversationsQuery.data ?? [];
+  const conversations = useMemo(() => conversationsQuery.data ?? [], [conversationsQuery.data]);
   const notifications = useMemo(
     () => notificationsQuery.data?.pages.flatMap((page) => page.notifications) ?? [],
     [notificationsQuery.data?.pages],

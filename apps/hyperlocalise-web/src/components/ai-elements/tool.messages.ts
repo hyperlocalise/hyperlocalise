@@ -80,4 +80,9 @@ export const toolMessages = defineMessages({
     defaultMessage: "Tool",
     description: "Fallback tool name when the tool type cannot be derived",
   },
+  resultImageAlt: {
+    defaultMessage: "Tool result image",
+    id: "hkG/zn/rDH",
+    description: "Alternative text for an image that an agent tool returned without a file name",
+  },
 });

@@ -365,7 +365,7 @@ describe("Reports page", () => {
       mode: "arrived",
       page: "1",
     });
-    await userEvent.click(screen.getByRole("button", { name: "Strings" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Strings" }));
     await waitFor(() =>
       expect(currentHref()).toBe("/en/org/acme/reports?tab=words&range=7&unit=strings&group=task"),
     );
@@ -400,9 +400,9 @@ describe("Reports page", () => {
     expect(within(section).getByRole("img")).toHaveAccessibleName(
       "Words from Sep 24 to Oct 21, 58,290 in all: Help centre: 39,870 and Web app: 18,420",
     );
-    const pressed = (name: string) =>
-      within(section).getByRole("button", { name }).getAttribute("aria-pressed");
-    expect([pressed("Project"), pressed("Week")]).toEqual(["true", "true"]);
+    const checked = (name: string) =>
+      within(section).getByRole("radio", { name }).getAttribute("aria-checked");
+    expect([checked("Project"), checked("Week")]).toEqual(["true", "true"]);
     expect(callsTo("word-series")[0].args.query).toMatchObject({
       split: "project",
       mode: "arrived",
@@ -414,7 +414,7 @@ describe("Reports page", () => {
       ...mocks.bodies,
       "word-series": { wordSeries: createReportsWordSeries(reportsBandSeries) },
     };
-    await userEvent.click(within(section).getByRole("button", { name: "Match band" }));
+    await userEvent.click(within(section).getByRole("radio", { name: "Match band" }));
     await waitFor(() => expect(section).toHaveTextContent("100% and repetitions"));
     expect(section).toHaveTextContent("75–94%");
     expect(section).toHaveTextContent("New and not matched");
@@ -422,8 +422,8 @@ describe("Reports page", () => {
     expect(callsTo("word-series").at(-1)?.args.query).toMatchObject({ split: "band" });
     expect(callsTo("words")).toHaveLength(1);
 
-    await userEvent.click(within(section).getByRole("button", { name: "Month" }));
-    expect(pressed("Month")).toBe("true");
+    await userEvent.click(within(section).getByRole("radio", { name: "Month" }));
+    expect(checked("Month")).toBe("true");
     await waitFor(() =>
       expect(callsTo("word-series").at(-1)?.args.query).toMatchObject({
         split: "band",
@@ -439,21 +439,21 @@ describe("Reports page", () => {
     renderPage();
     const section = await screen.findByRole("region", { name: "Volume over time" });
     // Over 45 days, weeks, as the server works it out; nothing is sent for it.
-    expect(within(section).getByRole("button", { name: "Week" })).toHaveAttribute(
-      "aria-pressed",
+    expect(within(section).getByRole("radio", { name: "Week" })).toHaveAttribute(
+      "aria-checked",
       "true",
     );
     await waitFor(() => expect(callsTo("word-series")).toHaveLength(1));
     expect(callsTo("word-series")[0].args.query).not.toHaveProperty("per");
 
-    await userEvent.click(within(section).getByRole("button", { name: "Day" }));
+    await userEvent.click(within(section).getByRole("radio", { name: "Day" }));
     await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words&range=90&per=day`));
     // New dates go back to their own bar length.
     await userEvent.click(screen.getByRole("button", { name: /^Dates Last 90 days/ }));
     await userEvent.click(await screen.findByRole("button", { name: "This month" }));
     await waitFor(() => expect(currentHref()).toBe(`${PATHNAME}?tab=words&range=month`));
-    expect(within(section).getByRole("button", { name: "Day" })).toHaveAttribute(
-      "aria-pressed",
+    expect(within(section).getByRole("radio", { name: "Day" })).toHaveAttribute(
+      "aria-checked",
       "true",
     );
   });
@@ -599,7 +599,7 @@ describe("Reports page", () => {
         },
       },
     };
-    await userEvent.click(screen.getByRole("button", { name: "By task step" }));
+    await userEvent.click(screen.getByRole("radio", { name: "By task step" }));
     await waitFor(() =>
       expect(
         within(screen.getByRole("table", { name: "Word counts" })).getByRole("columnheader", {

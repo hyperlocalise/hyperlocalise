@@ -1193,8 +1193,19 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   )}
                 </Rows>
               ) : (
-                // Clicking the forms opens the row, like an ordinary row's preview.
-                <div className={cn("cursor-text", cellBoxClassName)} onClick={onFocus}>
+                // Opens the row, like an ordinary row's preview. A list can't go inside a <button>.
+                <div
+                  role="button"
+                  tabIndex={0}
+                  className={cn("cursor-text", cellBoxClassName)}
+                  onClick={onFocus}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter" && event.key !== " ") return;
+                    event.preventDefault();
+                    onFocus();
+                  }}
+                  {...ROW_PREVIEW_PROPS}
+                >
                   <ContentEditorKeyPluralTargetForms
                     forms={pluralForms}
                     locale={segment.targetLocale}
@@ -1303,7 +1314,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                     </ContentEditorPresenceField>
                   ) : (
                     <Rows spacing="1.5u">
-                      <div className="relative">
+                      <Box position="relative">
                         <ContentEditorPresenceField
                           segmentIds={[segment.id]}
                           targetLocale={segment.targetLocale}
@@ -1337,7 +1348,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                         {showFloatingQaChecking ? (
                           <ContentEditorSideBySideQaChecking className="pointer-events-none absolute end-1.5 top-1.5 rounded bg-background/90 px-1" />
                         ) : null}
-                      </div>
+                      </Box>
                       {showInlineQa ? (
                         <ContentEditorSideBySideInlineQa
                           formatChecks={formatChecks}

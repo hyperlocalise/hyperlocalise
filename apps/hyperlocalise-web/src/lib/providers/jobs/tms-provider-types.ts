@@ -154,28 +154,6 @@ export type ExternalTmsJobTaskCreateRequest = {
   dateTo?: Date | string | null;
 };
 
-export type ExternalTmsJobTaskCreator = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  credential: ExternalTmsCredential;
-  project: ExternalTmsProject;
-  secretMaterial: string;
-  task: ExternalTmsJobTaskCreateRequest;
-}) => Promise<ExternalTmsJobTaskMetadata>;
-
-export type ExternalTmsJobTaskDeleter = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  credential: ExternalTmsCredential;
-  project: ExternalTmsProject;
-  secretMaterial: string;
-  externalJobId: string;
-}) => Promise<boolean>;
-
 export type ExternalTmsProjectMemberMetadata = {
   externalUserId: string;
   username: string;
@@ -183,16 +161,6 @@ export type ExternalTmsProjectMemberMetadata = {
   avatarUrl?: string | null;
   role?: string | null;
 };
-
-export type ExternalTmsProjectMemberFetcher = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  credential: ExternalTmsCredential;
-  project: ExternalTmsProject;
-  secretMaterial: string;
-}) => Promise<ExternalTmsProjectMemberMetadata[]>;
 
 export type ExternalTmsJobTaskFetcher = (input: {
   organizationId: string;
@@ -237,16 +205,6 @@ export type ExternalTmsGlossaryMetadata = {
   terms?: ExternalTmsGlossaryTermMetadata[];
 };
 
-export type ExternalTmsGlossaryFetcher = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  credential: ExternalTmsCredential;
-  project: ExternalTmsProject;
-  secretMaterial: string;
-}) => Promise<ExternalTmsGlossaryMetadata[]>;
-
 export type ExternalTmsTranslationMemoryEntryMetadata = {
   externalKey: string;
   sourceLocale: string;
@@ -269,16 +227,6 @@ export type ExternalTmsTranslationMemoryMetadata = {
   syncErrorMessage?: string | null;
   entries?: ExternalTmsTranslationMemoryEntryMetadata[];
 };
-
-export type ExternalTmsTranslationMemoryFetcher = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  credential: ExternalTmsCredential;
-  project: ExternalTmsProject;
-  secretMaterial: string;
-}) => Promise<ExternalTmsTranslationMemoryMetadata[]>;
 
 export type ExternalTmsTranslationUnit = {
   externalStringId: string;

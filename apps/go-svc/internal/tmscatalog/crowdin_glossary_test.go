@@ -40,7 +40,7 @@ func TestCrowdinReadsLiveGlossaryAndConcepts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetGlossary: %v", err)
 	}
-	if glossary.ExternalID != "9" || glossary.Name != "Brand" || glossary.Description != "" || glossary.SourceLanguage != "en" || glossary.TermCount != 3 {
+	if glossary.ExternalID != "9" || glossary.Name != "Brand" || glossary.Description != "" || glossary.SourceLanguage != "en" || glossary.TermCount == nil || *glossary.TermCount != 3 {
 		t.Fatalf("glossary = %#v", glossary)
 	}
 	if got := glossary.ProjectIDs; len(got) != 3 || got[0] != "4" || got[1] != "5" || got[2] != "6" {

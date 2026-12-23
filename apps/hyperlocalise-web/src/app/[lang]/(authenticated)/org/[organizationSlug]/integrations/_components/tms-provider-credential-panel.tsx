@@ -37,6 +37,9 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { List } from "@/components/ui/list";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import {
@@ -133,20 +136,20 @@ function CrowdinOAuthSetupFields({
       </Field>
 
       <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
-        <div>
+        <Rows spacing="0.5u">
           <Text size="small" weight="medium" tone="content">
             <FormattedMessage {...tmsProviderCredentialPanelMessages.requiredOAuthScopesTitle} />
           </Text>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">
+          <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage
               {...(providerKind === "crowdin"
                 ? tmsProviderCredentialPanelMessages.crowdinOAuthScopesDescription
                 : tmsProviderCredentialPanelMessages.phraseOAuthScopesDescription)}
             />
-          </p>
-        </div>
+          </Text>
+        </Rows>
         {providerKind === "crowdin" || providerKind === "phrase" ? (
-          <ul className="space-y-2">
+          <List spacing="1u">
             {(providerKind === "crowdin"
               ? CROWDIN_OAUTH_SCOPE_GUIDE
               : PHRASE_OAUTH_SCOPE_GUIDE
@@ -155,10 +158,12 @@ function CrowdinOAuthSetupFields({
                 <code className="shrink-0 rounded bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground">
                   {entry.scope}
                 </code>
-                <span className="text-sm leading-6 text-muted-foreground">{entry.description}</span>
+                <Text tagName="span" lineHeight="loose" size="small" tone="subtle">
+                  {entry.description}
+                </Text>
               </li>
             ))}
-          </ul>
+          </List>
         ) : null}
       </div>
 
@@ -184,7 +189,7 @@ function CrowdinOAuthSetupFields({
         <FieldLabel htmlFor={oauthClientSecretFieldId}>
           {intl.formatMessage(tmsProviderCredentialPanelMessages.oauthClientSecretLabel)}
         </FieldLabel>
-        <div className="relative">
+        <Box position="relative">
           <KeyIcon className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             id={oauthClientSecretFieldId}
@@ -213,7 +218,7 @@ function CrowdinOAuthSetupFields({
           >
             {showSecret ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
           </Button>
-        </div>
+        </Box>
       </Field>
     </>
   );
@@ -400,23 +405,23 @@ export function TmsProviderCredentialPanel({
       ) : null}
 
       {isOAuthProvider && !isOAuthConnected ? (
-        <p className="text-sm leading-6 text-muted-foreground">
+        <Text lineHeight="loose" size="small" tone="subtle">
           <FormattedMessage
             {...tmsProviderCredentialPanelMessages.connectOAuthIntro}
             values={{ providerName }}
           />
-        </p>
+        </Text>
       ) : isCrowdinPatMode && !isPatConnected ? (
-        <p className="text-sm leading-6 text-muted-foreground">
+        <Text lineHeight="loose" size="small" tone="subtle">
           <FormattedMessage {...tmsProviderCredentialPanelMessages.crowdinPatIntro} />
-        </p>
+        </Text>
       ) : !isOAuthProvider ? (
-        <p className="text-sm leading-6 text-muted-foreground">
+        <Text lineHeight="loose" size="small" tone="subtle">
           <FormattedMessage
             {...tmsProviderCredentialPanelMessages.saveCredentialsIntro}
             values={{ providerName }}
           />
-        </p>
+        </Text>
       ) : null}
 
       <Field className="gap-2">
@@ -512,7 +517,7 @@ export function TmsProviderCredentialPanel({
           <FieldLabel htmlFor={secretFieldId}>
             {intl.formatMessage(tmsProviderCredentialPanelMessages.apiTokenSecretLabel)}
           </FieldLabel>
-          <div className="relative">
+          <Box position="relative">
             <KeyIcon className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               id={secretFieldId}
@@ -538,7 +543,7 @@ export function TmsProviderCredentialPanel({
             >
               {showSecret ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
             </Button>
-          </div>
+          </Box>
         </Field>
       ) : null}
 

@@ -24,15 +24,17 @@ import {
   SquaresFourIcon,
 } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
-import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import Image from "next/image";
 import { useId, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Switch } from "@/components/ui/switch";
 import { SearchField } from "@/components/ui/search-field";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -142,29 +144,22 @@ export function PricingModelsBrowser({
     <Rows spacing="3u">
       <Rows spacing="2u">
         <Row spacing="1.5u" alignY="center" alignX="spaceBetween" collapseBelow="large">
-          <ToggleGroup
+          <SegmentedControl
+            variant="pill"
             aria-label={jobFilterLabel}
-            className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:mx-0 lg:overflow-visible lg:px-0 lg:pb-0"
-            onValueChange={(next) => {
-              const value = next[0];
-              if (value) setJob(value);
-            }}
-            value={[job]}
+            value={job}
+            onValueChange={setJob}
           >
             {jobs.map((option) => {
               const JobIcon = jobIcons[option.id] ?? UnicornIcon;
               return (
-                <Toggle
-                  className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-transparent px-3 text-sm text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-pressed:border-primary/25 data-pressed:bg-primary-solid/[0.07] data-pressed:text-primary"
-                  key={option.id}
-                  value={option.id}
-                >
-                  <JobIcon aria-hidden className="size-4" weight="duotone" />
+                <SegmentedControlItem key={option.id} value={option.id}>
+                  <JobIcon aria-hidden weight="duotone" />
                   {option.label}
-                </Toggle>
+                </SegmentedControlItem>
               );
             })}
-          </ToggleGroup>
+          </SegmentedControl>
 
           <SearchField
             width="medium"
@@ -176,30 +171,24 @@ export function PricingModelsBrowser({
         </Row>
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-border py-3 text-sm">
-          <ToggleGroup
+          <SegmentedControl
+            variant="pill"
+            size="compact"
             aria-label={accessFilterLabel}
-            className="flex flex-wrap items-center gap-1"
-            onValueChange={(next) => {
-              const value = next[0];
-              if (value) setAccess(value);
-            }}
-            value={[access]}
+            value={access}
+            onValueChange={setAccess}
           >
             {accessOptions.map((option) => (
-              <Toggle
-                className="inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-pressed:bg-muted data-pressed:font-medium data-pressed:text-foreground"
-                key={option.id}
-                value={option.id}
-              >
+              <SegmentedControlItem key={option.id} value={option.id}>
                 {option.id === "included" ? (
-                  <UnicornIcon aria-hidden className="size-3.5 text-primary" weight="fill" />
+                  <UnicornIcon aria-hidden className="text-primary" weight="fill" />
                 ) : option.id === "byok" ? (
-                  <KeyIcon aria-hidden className="size-3.5" weight="duotone" />
+                  <KeyIcon aria-hidden weight="duotone" />
                 ) : null}
                 {option.label}
-              </Toggle>
+              </SegmentedControlItem>
             ))}
-          </ToggleGroup>
+          </SegmentedControl>
 
           <div className="ms-auto flex items-center gap-4">
             <label className="flex cursor-pointer items-center gap-2 text-muted-foreground">
@@ -236,7 +225,7 @@ export function PricingModelsBrowser({
               const isSelected = model.modelId === selected?.modelId;
               const JobIcon = jobIcons[model.job] ?? UnicornIcon;
               return (
-                <li key={model.modelId} className="flex flex-col gap-3">
+                <Rows tagName="li" key={model.modelId} spacing="1.5u">
                   <button
                     aria-controls={detailId}
                     aria-expanded={isSelected}
@@ -249,9 +238,9 @@ export function PricingModelsBrowser({
                     onClick={() => setPickedId(model.modelId)}
                     type="button"
                   >
-                    <span className="flex w-full items-start gap-3">
+                    <Box tagName="span" display="flex" width="full" alignY="start" spacing="1.5u">
                       <ProviderMark name={model.providerName} providerId={model.providerId} />
-                      <span className="min-w-0 flex-1">
+                      <Column tagName="span" alignY="start">
                         <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                           <Text tagName="span" size="small" weight="semibold" tone="content">
                             {model.name}
@@ -265,13 +254,13 @@ export function PricingModelsBrowser({
                         <Text tagName="span" display="block" size="xsmall" tone="subtle">
                           {model.providerName}
                         </Text>
-                      </span>
+                      </Column>
                       <JobIcon
                         aria-hidden
                         className="size-4.5 shrink-0 text-primary"
                         weight="duotone"
                       />
-                    </span>
+                    </Box>
                     <Text tagName="span" size="small" wrapStyle="pretty" tone="subtle">
                       {model.summary}
                     </Text>
@@ -285,7 +274,7 @@ export function PricingModelsBrowser({
                       useWhenLabel={useWhenLabel}
                     />
                   ) : null}
-                </li>
+                </Rows>
               );
             })}
           </ul>
@@ -399,11 +388,13 @@ function ModelDetail({
           {model.providerName}
         </Text>
         <p className="mt-4 text-pretty text-sm leading-relaxed text-foreground">{model.story}</p>
-        <div className="mt-5 rounded-lg bg-muted/50 p-3">
+        <div className="flex flex-col gap-1 mt-5 rounded-lg bg-muted/50 p-3">
           <Text size="xsmall" weight="medium" tone="subtle">
             {useWhenLabel}
           </Text>
-          <p className="mt-1 text-pretty text-sm text-foreground">{model.useWhen}</p>
+          <Text wrapStyle="pretty" size="small" tone="content">
+            {model.useWhen}
+          </Text>
         </div>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <BillingBadge model={model} />

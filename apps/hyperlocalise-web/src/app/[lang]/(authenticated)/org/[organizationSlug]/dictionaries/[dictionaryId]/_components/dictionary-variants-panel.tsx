@@ -50,7 +50,16 @@ export function DictionaryVariantsPanel({
       </Box>
       <ul className="grid divide-y divide-border rounded-lg border border-border">
         {groups.map((group) => (
-          <li key={group.key} className="flex items-start justify-between gap-3 px-3 py-2.5">
+          <Box
+            tagName="li"
+            key={group.key}
+            display="flex"
+            alignY="start"
+            alignX="spaceBetween"
+            spacing="1.5u"
+            paddingX="1.5u"
+            paddingY="1.25u"
+          >
             <Label htmlFor={`${id}-${group.key}`} className="min-w-0 leading-5 font-normal">
               {group.variants.length > 0
                 ? intl.formatMessage(messages.share, {
@@ -65,7 +74,7 @@ export function DictionaryVariantsPanel({
               disabled={!canEdit || pending}
               onCheckedChange={(checked) => onChange(group.base, checked)}
             />
-          </li>
+          </Box>
         ))}
       </ul>
     </section>

@@ -114,6 +114,7 @@ export function ContentEditorVideoWorkspace(props: {
   useEffect(() => {
     props.onDirtyChange(dirty || generating || extracting || props.isLoading || mediaErrors.target);
     return () => props.onDirtyChange(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the props it reads are listed
   }, [dirty, generating, extracting, props.isLoading, mediaErrors.target, props.onDirtyChange]);
   useEffect(() => {
     if (!dirty) return;
@@ -538,7 +539,7 @@ export function ContentEditorVideoWorkspace(props: {
                   {intl.formatMessage(props.targetSrc ? messages.regenerate : messages.generate)}
                 </Button>
               ) : null}
-              <p className="text-pretty text-xs leading-relaxed text-muted-foreground">
+              <Text wrapStyle="pretty" size="xsmall" lineHeight="relaxed" tone="subtle">
                 {intl.formatMessage(
                   !props.canEdit
                     ? messages.readOnly
@@ -548,7 +549,7 @@ export function ContentEditorVideoWorkspace(props: {
                         ? messages.draftHint
                         : messages.generateHint,
                 )}
-              </p>
+              </Text>
             </Box>
           </aside>
         </div>

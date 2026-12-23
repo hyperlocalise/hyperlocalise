@@ -51,6 +51,7 @@ import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/wor
 import { ContentEditorRowSizeMenu } from "@/components/content-editor/workspace/content-editor-row-size-menu";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
@@ -169,9 +170,9 @@ function SideBySideFileToolbar({
       paddingY="1u"
     >
       <FileIcon className="size-4 shrink-0 text-muted-foreground" />
-      <p className="min-w-0 truncate text-sm font-medium" title={filename}>
+      <Text minWidth="0" lineClamp={1} size="small" weight="medium" title={filename}>
         {filename}
-      </p>
+      </Text>
       {totalCount !== null ? (
         <Badge variant="outline" font="mono" className="tabular-nums">
           <FormattedMessage
@@ -509,7 +510,17 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
           </ContentEditorPanelErrorBoundary>
         )}
 
-        <div className="flex shrink-0 items-center justify-between border-t border-border px-4 py-2 text-xs text-muted-foreground">
+        <Box
+          display="flex"
+          flexSize="fixed"
+          alignY="center"
+          alignX="spaceBetween"
+          border="top"
+          paddingX="2u"
+          paddingY="1u"
+          textSize="xsmall"
+          textTone="subtle"
+        >
           <p>
             <FormattedMessage
               {...contentEditorQueuePanelMessages.paginationSummary}
@@ -532,7 +543,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
           ) : (
             <span />
           )}
-        </div>
+        </Box>
       </Box>
     </div>
   );

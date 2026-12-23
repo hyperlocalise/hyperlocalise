@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { LoadError } from "@/components/ui/load-error";
@@ -548,7 +549,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
           )}
 
           {total > pageSize ? (
-            <div className="flex items-center justify-end gap-2 text-sm">
+            <Row spacing="1u" alignX="end" alignY="center" textSize="small" width="auto">
               <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage
                   {...messages.pageRange}
@@ -575,7 +576,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
               >
                 <FormattedMessage {...messages.nextPage} />
               </Button>
-            </div>
+            </Row>
           ) : null}
         </>
       )}
@@ -660,15 +661,17 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
             {deleteTarget?.map((screenshot) => (
               <ListItem key={screenshot.id}>
                 <Row spacing="1.5u" alignX="spaceBetween" alignY="start">
-                  <span className="min-w-0 truncate">{screenshotName(screenshot, intl)}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">
+                  <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+                    {screenshotName(screenshot, intl)}
+                  </Text>
+                  <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
                     <FormattedMessage
                       {...messages.bindingCount}
                       values={{
                         count: screenshot.manualBindingsCount + screenshot.autoBindingsCount,
                       }}
                     />
-                  </span>
+                  </Text>
                 </Row>
               </ListItem>
             ))}
@@ -808,33 +811,40 @@ function UploadDialog({
           onFiles={onUploadFiles}
         />
 
-        <div className="flex flex-col gap-2 border-t pt-4 text-sm">
+        <Box
+          display="flex"
+          flexDirection="column"
+          spacing="1u"
+          border="top"
+          paddingTop="2u"
+          textSize="small"
+        >
           <label className="flex items-start gap-2">
             <Checkbox
               className="mt-0.5"
               checked={matchAfterUpload}
               onCheckedChange={(checked) => onMatchAfterUploadChange(checked === true)}
             />
-            <span className="flex flex-col gap-1">
+            <Rows tagName="span" spacing="0.5u">
               <Text tagName="span" weight="medium" size="inherit">
                 <FormattedMessage {...messages.matchAfterUpload} />
               </Text>
               <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage {...messages.uploadMatchHelp} />
               </Text>
-            </span>
+            </Rows>
           </label>
           {matchAfterUpload ? (
             <div className="ms-6 flex flex-wrap items-center gap-2">
-              <span className="min-w-0 break-all text-muted-foreground">
+              <Text tagName="span" minWidth="0" breakBehavior="all" tone="subtle" size="inherit">
                 <MatchScopeSummary scope={matchAfterUploadScope} />
-              </span>
+              </Text>
               <Button size="xs" variant="outline" onClick={onEditScope}>
                 <FormattedMessage {...messages.changeScope} />
               </Button>
             </div>
           ) : null}
-        </div>
+        </Box>
       </DialogContent>
     </Dialog>
   );
@@ -1116,7 +1126,6 @@ function ScreenshotCard({
             name,
           })}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={screenshot.imageUrl}
             alt=""
@@ -1197,12 +1206,12 @@ function ScreenshotCard({
             </Badge>
           ) : null}
           {screenshot.manualBindingsCount > 0 ? (
-            <span className="shrink-0 text-sm">
+            <Text tagName="span" flexSize="fixed" size="small">
               <FormattedMessage
                 {...messages.manualCount}
                 values={{ count: screenshot.manualBindingsCount }}
               />
-            </span>
+            </Text>
           ) : null}
           {screenshot.autoBindingsCount > 0 ? (
             <Badge variant="warning">
@@ -1226,7 +1235,9 @@ function ScreenshotCard({
           ) : null}
         </div>
         <div className={CARD_ORIGIN_ROW_CLASS}>
-          <span className="shrink-0">{sourceLabel(screenshot.source, intl)}</span>
+          <Box tagName="span" flexSize="fixed">
+            {sourceLabel(screenshot.source, intl)}
+          </Box>
           <span aria-hidden="true">·</span>
           <Text tagName="span" lineClamp={1} size="inherit" title={added}>
             {added}

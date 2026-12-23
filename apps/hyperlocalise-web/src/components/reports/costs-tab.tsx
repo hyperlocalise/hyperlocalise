@@ -133,7 +133,7 @@ export function CostsTab({ input }: { input: SectionInput }) {
                 </TableBody>
               </Table>
             )}
-            <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+            <Rows spacing="0.5u" textSize="small" textTone="subtle">
               {data.totals.aiUsd === null ? (
                 <p>{intl.formatMessage(messages.aiByLanguage)}</p>
               ) : null}
@@ -143,7 +143,7 @@ export function CostsTab({ input }: { input: SectionInput }) {
               {data.pendingAi > 0 ? (
                 <p>{intl.formatMessage(messages.pendingAi, { count: data.pendingAi })}</p>
               ) : null}
-            </div>
+            </Rows>
           </>
         )}
       </ReportSectionState>

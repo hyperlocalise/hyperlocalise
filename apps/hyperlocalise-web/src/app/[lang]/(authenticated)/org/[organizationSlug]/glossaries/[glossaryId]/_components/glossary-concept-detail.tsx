@@ -626,10 +626,16 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                     disabled={!store.termCursor || isDirty || termsQuery.isFetching}
                     onClick={goToPreviousTermPage}
                   >
-                    Previous terms
+                    <FormattedMessage {...messages.previousTerms} />
                   </Button>
                   <Text size="xsmall" tone="subtle" numeric="tabular">
-                    {termsQuery.data.pagination.returned} of {termsQuery.data.total}
+                    <FormattedMessage
+                      {...messages.termsShownOfTotal}
+                      values={{
+                        shown: termsQuery.data.pagination.returned,
+                        total: termsQuery.data.total,
+                      }}
+                    />
                   </Text>
                   <Button
                     type="button"
@@ -638,7 +644,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                     disabled={!termsQuery.data.nextCursor || isDirty || termsQuery.isFetching}
                     onClick={goToNextTermPage}
                   >
-                    Next terms
+                    <FormattedMessage {...messages.nextTerms} />
                   </Button>
                 </Box>
               ) : null}
@@ -1567,17 +1573,22 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
         </div>
         {canContribute ? (
           <Box display="flex" width="full" alignX="end" border="top" paddingTop="2u">
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={() => {
-                if (window.confirm(intl.formatMessage(messages.confirmDeleteConcept)))
-                  deleteConcept.mutate(conceptId);
-              }}
-            >
-              <TrashIcon />
-              <FormattedMessage {...messages.deleteConcept} />
-            </Button>
+            <ConfirmDialog
+              trigger={
+                <Button type="button" variant="destructive">
+                  <TrashIcon />
+                  <FormattedMessage {...messages.deleteConcept} />
+                </Button>
+              }
+              title={<FormattedMessage {...messages.confirmDeleteConceptTitle} />}
+              description={<FormattedMessage {...messages.confirmDeleteConceptDescription} />}
+              cancelLabel={<FormattedMessage {...messages.cancelDeleteConcept} />}
+              confirmLabel={<FormattedMessage {...messages.deleteConcept} />}
+              icon={TrashIcon}
+              destructive
+              pending={deleteConcept.isPending}
+              onConfirm={() => deleteConcept.mutate(conceptId)}
+            />
           </Box>
         ) : null}
       </Box>

@@ -30,6 +30,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Textarea } from "@/components/ui/textarea";
@@ -177,7 +178,7 @@ function DetailRow({ label, value }: { label: string; value: string | null }) {
   const intl = useIntl();
 
   return (
-    <Box minWidth="0">
+    <Rows spacing="0.5u" minWidth="0">
       <TypographyP
         className="tracking-[0.08em]"
         size="xsmall"
@@ -187,10 +188,10 @@ function DetailRow({ label, value }: { label: string; value: string | null }) {
       >
         {label}
       </TypographyP>
-      <TypographyP className="mt-1" lineClamp={1} size="small" tone="subtlest">
+      <TypographyP lineClamp={1} size="small" tone="subtlest">
         {value ?? intl.formatMessage(projectSettingsPageContentMessages.emptyValue)}
       </TypographyP>
-    </Box>
+    </Rows>
   );
 }
 
@@ -221,6 +222,8 @@ function ProjectSettingsSectionSave({
 }
 
 function ProjectSourceDetails({ project }: { project: ProjectListRow }) {
+  const intl = useIntl();
+
   if (project.source === "native") {
     return null;
   }
@@ -243,8 +246,18 @@ function ProjectSourceDetails({ project }: { project: ProjectListRow }) {
         }
       />
       <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <DetailRow label="External project ID" value={project.externalProjectId} />
-        <DetailRow label="Status" value={project.isActive ? "Active" : "Inactive"} />
+        <DetailRow
+          label={intl.formatMessage(projectSettingsPageContentMessages.externalProjectId)}
+          value={project.externalProjectId}
+        />
+        <DetailRow
+          label={intl.formatMessage(projectSettingsPageContentMessages.providerProjectStatus)}
+          value={intl.formatMessage(
+            project.isActive
+              ? projectSettingsPageContentMessages.providerProjectActive
+              : projectSettingsPageContentMessages.providerProjectInactive,
+          )}
+        />
       </div>
       {providerUrl ? (
         <Button
@@ -817,9 +830,16 @@ export function ProjectSettingsPageContent({
                   </>
                 ) : (
                   <div className="grid gap-4 md:grid-cols-2">
-                    <DetailRow label="Source locale" value={project.sourceLocale} />
                     <DetailRow
-                      label="Target locales"
+                      label={intl.formatMessage(
+                        projectSettingsPageContentMessages.sourceLocaleDetail,
+                      )}
+                      value={project.sourceLocale}
+                    />
+                    <DetailRow
+                      label={intl.formatMessage(
+                        projectSettingsPageContentMessages.targetLocalesDetail,
+                      )}
                       value={
                         project.targetLocales?.length > 0 ? project.targetLocales.join(", ") : null
                       }

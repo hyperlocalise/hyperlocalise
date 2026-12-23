@@ -462,7 +462,16 @@ function LiveRelease({
               <ListItem key={file.path}>
                 <Row spacing="1u" alignY="center">
                   <FileTextIcon aria-hidden className="shrink-0" />
-                  <span className="min-w-0 flex-1 font-mono text-xs break-all">{name}</span>
+                  <Text
+                    tagName="span"
+                    minWidth="0"
+                    flexSize="grow"
+                    font="mono"
+                    size="xsmall"
+                    breakBehavior="all"
+                  >
+                    {name}
+                  </Text>
                   <a
                     href={`${file.url}?t=${integration.timestamp}`}
                     target="_blank"

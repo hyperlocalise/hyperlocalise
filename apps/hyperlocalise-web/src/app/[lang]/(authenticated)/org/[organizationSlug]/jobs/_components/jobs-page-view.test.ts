@@ -13,7 +13,7 @@
 import { createIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import { formatJobTime, getJobName, taskDetailSummary, type ApiJob } from "./jobs-page-view";
+import { formatJobTime, getJobName, taskDetailSummary, type ApiJob } from "./job-row";
 import { getJobDisplayStatusMessage } from "./jobs-page-view.messages";
 
 function createJob(overrides: Partial<ApiJob> = {}): ApiJob {

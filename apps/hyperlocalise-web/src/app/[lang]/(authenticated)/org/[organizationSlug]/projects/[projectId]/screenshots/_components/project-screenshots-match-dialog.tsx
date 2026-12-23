@@ -15,6 +15,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -231,7 +233,13 @@ export function ProjectScreenshotsMatchDialog({
                 placeholder={intl.formatMessage(messages.scopeKeysSearch)}
                 label={intl.formatMessage(messages.scopeKeysSearch)}
               />
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <Row
+                spacing="0"
+                alignX="spaceBetween"
+                alignY="center"
+                textSize="xsmall"
+                textTone="subtle"
+              >
                 <FormattedMessage {...messages.scopeKeysPicked} values={{ count: picked.length }} />
                 {picked.length >= PROJECT_SCREENSHOT_MATCH_MAX_KEYS ? (
                   <FormattedMessage
@@ -239,7 +247,7 @@ export function ProjectScreenshotsMatchDialog({
                     values={{ max: PROJECT_SCREENSHOT_MATCH_MAX_KEYS }}
                   />
                 ) : null}
-              </div>
+              </Row>
               <ScrollArea maxHeight="medium" overscroll="contain" className="rounded-lg border">
                 <ul className="divide-y">
                   {[...picked, ...results.filter((key) => !pickedIds.has(key.id))].map((key) => (
@@ -250,7 +258,7 @@ export function ProjectScreenshotsMatchDialog({
                           onCheckedChange={() => togglePicked(key)}
                           aria-label={key.key}
                         />
-                        <span className="flex min-w-0 flex-col">
+                        <Rows tagName="span" spacing="0" minWidth="0">
                           <Text tagName="span" lineClamp={1} size="inherit">
                             {key.sourceText}
                           </Text>
@@ -263,14 +271,14 @@ export function ProjectScreenshotsMatchDialog({
                           >
                             {key.key}
                           </Text>
-                        </span>
+                        </Rows>
                       </label>
                     </li>
                   ))}
                   {isSearching ? (
-                    <li className="flex justify-center py-3">
+                    <Box tagName="li" display="flex" alignX="center" paddingY="1.5u">
                       <Spinner />
-                    </li>
+                    </Box>
                   ) : results.length === 0 && picked.length === 0 ? (
                     <li className="px-3 py-3">
                       <TypographyP size="small" tone="subtle">

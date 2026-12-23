@@ -2,7 +2,10 @@ load("@rules_go//go:def.bzl", "go_library", "go_test")
 
 go_library(
     name = "csvsafe",
-    srcs = ["csvsafe.go"],
+    srcs = [
+        "csvsafe.go",
+        "table.go",
+    ],
     importpath = "github.com/hyperlocalise/hyperlocalise/internal/csvsafe",
     visibility = ["//:__subpackages__"],
 )
@@ -12,6 +15,7 @@ go_test(
     srcs = [
         "csvsafe_scout_test.go",
         "csvsafe_test.go",
+        "table_test.go",
     ],
     embed = [":csvsafe"],
 )

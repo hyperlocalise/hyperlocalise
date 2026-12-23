@@ -180,10 +180,17 @@ export function IssueRelationshipSection({
         <Box display="grid" spacing="1.5u">
           {GROUP_ORDER.filter((kind) => groups.has(kind)).map((kind) => (
             <Box key={kind} display="grid" spacing="0.5u" data-testid="issue-relationship-group">
-              <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+              <Box
+                tagName="span"
+                display="inline-flex"
+                alignY="center"
+                spacing="0.75u"
+                textSize="xsmall"
+                textTone="subtle"
+              >
                 <IssueRelationshipKindIcon kind={kind} />
                 {relationshipKindLabel(intl, kind)}
-              </span>
+              </Box>
               <Box display="grid">
                 {groups.get(kind)!.map((relationship) => (
                   <RelationshipRow

@@ -41,6 +41,7 @@ import { useRouter } from "next/navigation";
 import { WarningCircleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import {
   Select,
   SelectContent,
@@ -668,6 +669,7 @@ export function ProjectFileContentEditorWorkspace({
       }
     },
     [
+      goSvcClient,
       debouncedSearch,
       externalResourceId,
       intl,
@@ -1104,6 +1106,7 @@ export function ProjectFileContentEditorWorkspace({
       );
     },
     [
+      liveSync,
       fileMessageFormat,
       filePlaceholderPatterns,
       goSvcClient,
@@ -2410,14 +2413,22 @@ export function ProjectFileContentEditorWorkspace({
 
   if (contentEditorQuery.isError && !keepsRows) {
     return (
-      <div className="flex min-h-0 flex-1 items-center justify-center gap-2 text-destructive">
+      <Box
+        display="flex"
+        minHeight="0"
+        flexSize="grow"
+        alignY="center"
+        alignX="center"
+        spacing="1u"
+        textTone="critical"
+      >
         <WarningCircleIcon className="size-4" />
         <TypographyP size="small">
           {contentEditorQuery.error instanceof Error
             ? contentEditorQuery.error.message
             : intl.formatMessage(projectFileCatWorkspaceMessages.failedToLoadWorkspace)}
         </TypographyP>
-      </div>
+      </Box>
     );
   }
 

@@ -37,7 +37,8 @@ vi.mock("sonner", () => ({
 }));
 
 import { JobsPageStore } from "./jobs-page-store";
-import { JobsPageView, type JobRow } from "./jobs-page-view";
+import { type JobRow } from "./job-row";
+import { JobsPageView } from "./jobs-page-view";
 
 const job = (id: string, status: JobRow["status"]) =>
   ({

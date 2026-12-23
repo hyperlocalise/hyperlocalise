@@ -18,6 +18,8 @@ import { FormattedMessage } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -69,16 +71,16 @@ export function AiEngineCurrentSetupPanel({
   }
 
   return (
-    <div className="rounded-lg border border-border bg-card px-5 py-4 text-card-foreground">
+    <div className="flex flex-col gap-4 rounded-lg border border-border bg-card px-5 py-4 text-card-foreground">
       <Row spacing="2u" alignX="spaceBetween" alignY="start" wrap="wrap" constrainChildren={false}>
-        <div className="space-y-1">
+        <Rows spacing="0.5u">
           <Text size="small" weight="medium" tone="content">
             <FormattedMessage {...aiEnginePageContentMessages.currentSetupTitle} />
           </Text>
           <Text size="small" tone="subtle">
             <FormattedMessage {...aiEnginePageContentMessages.currentSetupDescription} />
           </Text>
-        </div>
+        </Rows>
         {!isIncluded && onManageProvider ? (
           <Button
             type="button"
@@ -93,18 +95,18 @@ export function AiEngineCurrentSetupPanel({
         ) : null}
       </Row>
 
-      <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <SetupField
           label={<FormattedMessage {...aiEnginePageContentMessages.currentSetupProviderLabel} />}
           value={
-            <span className="inline-flex flex-wrap items-center gap-2">
+            <Box tagName="span" display="inline-flex" flexWrap="wrap" alignY="center" spacing="1u">
               {providerLabel}
               {isIncluded ? (
                 <Badge variant="outline" size="sm">
                   <FormattedMessage {...aiEnginePageContentMessages.includedBadge} />
                 </Badge>
               ) : null}
-            </span>
+            </Box>
           }
         />
         <SetupField

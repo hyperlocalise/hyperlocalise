@@ -17,6 +17,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Field, FieldLabel } from "@/components/ui/field";
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import {
@@ -236,7 +237,7 @@ export function HyperlabPackComparison({
               <FormattedMessage {...messages.coverageAll} />
             </TypographyP>
           ) : (
-            <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
+            <List size="small" tone="subtle" spacing="0.5u">
               {coverage.map((entry) => (
                 <li key={entry.locale}>
                   <FormattedMessage
@@ -248,7 +249,7 @@ export function HyperlabPackComparison({
                   />
                 </li>
               ))}
-            </ul>
+            </List>
           )}
         </Rows>
       ) : null}

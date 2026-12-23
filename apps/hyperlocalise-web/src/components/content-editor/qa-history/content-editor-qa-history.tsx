@@ -16,6 +16,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -137,7 +138,15 @@ function RunEntry({ entry }: { entry: Extract<QaHistoryEntry, { kind: "run" }> }
       {run.findings.length > 0 ? (
         <ul className="flex flex-col gap-1">
           {run.findings.map((finding) => (
-            <li key={finding.id} className="flex flex-wrap items-center gap-1.5">
+            <Row
+              tagName="li"
+              key={finding.id}
+              spacing="0.75u"
+              alignY="center"
+              wrap="wrap"
+              constrainChildren={false}
+              width="auto"
+            >
               <Text
                 size="xsmall"
                 tone={finding.status === "open" ? "content" : "subtle"}
@@ -157,7 +166,7 @@ function RunEntry({ entry }: { entry: Extract<QaHistoryEntry, { kind: "run" }> }
               <Text size="xsmall" tone="subtle" lineClamp={2} className="w-full">
                 {finding.message}
               </Text>
-            </li>
+            </Row>
           ))}
         </ul>
       ) : null}
@@ -288,7 +297,7 @@ function VersionGroup({ version, isCurrent }: { version: QaHistoryVersion; isCur
           </>
         ) : null}
       </Box>
-      <ol className="flex flex-col">
+      <List ordered spacing="0">
         {version.entries.map((entry) =>
           entry.kind === "run" ? (
             <RunEntry key={`run:${entry.run.id}`} entry={entry} />
@@ -298,7 +307,7 @@ function VersionGroup({ version, isCurrent }: { version: QaHistoryVersion; isCur
             <ReviewEntry key={`review:${entry.finding.id}`} entry={entry} />
           ),
         )}
-      </ol>
+      </List>
     </Rows>
   );
 }

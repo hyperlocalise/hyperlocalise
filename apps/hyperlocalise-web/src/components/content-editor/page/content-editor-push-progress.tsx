@@ -17,6 +17,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Meter } from "@/components/ui/meter";
 
 import { contentEditorPushProgressMessages as messages } from "./content-editor-push-progress.messages";
@@ -104,8 +107,10 @@ export function ContentEditorPushLocaleProgressRows({
   return (
     <span className="mt-1 flex flex-col gap-1 text-xs">
       {locales.map((row) => (
-        <span key={row.locale} className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
-          <span className="shrink-0 font-mono">{row.locale}</span>
+        <Row tagName="span" key={row.locale} spacing="0.75u" alignY="center" textTone="subtle">
+          <Text tagName="span" flexSize="fixed" font="mono" size="inherit">
+            {row.locale}
+          </Text>
           <span className="min-w-10 flex-1">
             <ContentEditorPushProgressBar
               locale={row.locale}
@@ -113,13 +118,13 @@ export function ContentEditorPushLocaleProgressRows({
               approvalProgress={row.approvalProgress}
             />
           </span>
-          <span className="shrink-0">
+          <Box tagName="span" flexSize="fixed">
             <ContentEditorPushProgressPercents
               translationProgress={row.translationProgress}
               approvalProgress={row.approvalProgress}
             />
-          </span>
-        </span>
+          </Box>
+        </Row>
       ))}
     </span>
   );
@@ -157,9 +162,9 @@ export function ContentEditorPushApproveHint() {
   return (
     <div className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-muted px-3 py-2 text-sm">
       <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
-      <p className="flex-1 text-foreground">
+      <Text flexSize="grow" tone="content" size="inherit">
         <FormattedMessage {...messages.approveHint} />
-      </p>
+      </Text>
     </div>
   );
 }

@@ -47,7 +47,7 @@ import {
   type JobRow,
   type JobsErrorRenderer,
   type JobsLinkRenderer,
-} from "./jobs-page-view";
+} from "./job-row";
 import { getJobDisplayStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
 import { buildJobDetailHref, getDueUrgency, isKanbanStatus, jobDueDate } from "./jobs-view-helpers";
 import {
@@ -179,7 +179,9 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
         </span>
       ))}
       {hiddenCount > 0 ? (
-        <span className="shrink-0 text-2xs leading-none text-muted-foreground">+{hiddenCount}</span>
+        <Text tagName="span" flexSize="fixed" size="xxsmall" lineHeight="none" tone="subtle">
+          +{hiddenCount}
+        </Text>
       ) : null}
     </span>
   );
@@ -286,7 +288,7 @@ function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
       <JobStatusIcon job={job} />
       <Box minWidth="0" flexSize="grow">
         <TitleLink context={context} job={job}>
-          <span className="min-w-0">
+          <Box tagName="span" minWidth="0">
             <Text
               tagName="span"
               display="block"
@@ -304,7 +306,7 @@ function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
                 {jobSubtitle(job, intl)}
               </Text>
             </span>
-          </span>
+          </Box>
         </TitleLink>
       </Box>
       {job.externalProviderKind ? (
@@ -376,7 +378,7 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
           {createElement(expanded ? CaretDownIcon : CaretRightIcon, {
             className: "size-3.5 shrink-0 text-muted-foreground",
           })}
-          <span className="min-w-0">
+          <Box tagName="span" minWidth="0">
             <Text
               tagName="span"
               display="block"
@@ -397,7 +399,7 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
                 ].join(" · ")}
               </Text>
             </span>
-          </span>
+          </Box>
         </button>
         <LocaleChips localeIds={localeIds} />
         <JobTime job={first} now={context.now} />
@@ -619,9 +621,16 @@ function MyJobsTabPanel({
   return (
     <div className="space-y-4">
       {extraError ? (
-        <div className="rounded-xl border bg-card px-4 py-6 text-center">
+        <Box
+          borderRadius="panel"
+          border="standard"
+          background="surface"
+          paddingX="2u"
+          paddingY="3u"
+          textAlign="center"
+        >
           {renderError({ error: extraError, organizationSlug })}
-        </div>
+        </Box>
       ) : null}
       {isExtraLoading ? (
         <MyJobsNotice>
@@ -629,7 +638,16 @@ function MyJobsTabPanel({
         </MyJobsNotice>
       ) : null}
       {jobs.length === 0 ? (
-        <div className="rounded-xl border bg-card px-4 py-12 text-center text-sm text-muted-foreground">
+        <Box
+          borderRadius="panel"
+          border="standard"
+          background="surface"
+          paddingX="2u"
+          paddingY="6u"
+          textAlign="center"
+          textSize="small"
+          textTone="subtle"
+        >
           {intl.formatMessage(
             hasFilters
               ? messages.emptyFiltered
@@ -637,7 +655,7 @@ function MyJobsTabPanel({
                 ? messages.emptyAssigned
                 : messages.emptyCreated,
           )}
-        </div>
+        </Box>
       ) : (
         <>
           {hasOpenWork ? null : (
@@ -718,7 +736,15 @@ function AvailableJobsCard({
           );
           const due = jobDueDate(job);
           return (
-            <li key={job.id} className="flex items-center gap-3 px-4 py-2.5">
+            <Box
+              tagName="li"
+              key={job.id}
+              display="flex"
+              alignY="center"
+              spacing="1.5u"
+              paddingX="2u"
+              paddingY="1.25u"
+            >
               <Column alignY="center">
                 {detailHref
                   ? context.renderJobLink({
@@ -747,7 +773,7 @@ function AvailableJobsCard({
                     children: intl.formatMessage(messages.availableAction),
                   })
                 : null}
-            </li>
+            </Box>
           );
         })}
       </ul>
