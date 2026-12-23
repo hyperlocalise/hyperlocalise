@@ -462,7 +462,14 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
               ) : null}
               {selectedIds.size > 0 ? (
                 <>
-                  <div className="ms-auto flex flex-wrap items-center gap-2">
+                  <Row
+                    spacing="1u"
+                    pushToEnd
+                    alignY="center"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    width="auto"
+                  >
                     {canManage ? (
                       <Button
                         size="sm"
@@ -492,12 +499,12 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
                         <FormattedMessage {...messages.deleteSelected} />
                       </Button>
                     ) : null}
-                  </div>
+                  </Row>
                 </>
               ) : (
-                <span className="ms-auto text-muted-foreground">
+                <Box tagName="span" pushToEnd textTone="subtle">
                   <FormattedMessage {...messages.total} values={{ count: total }} />
-                </span>
+                </Box>
               )}
             </div>
           ) : isLoading ? (
@@ -731,9 +738,9 @@ function ViewOnlyButton() {
         <FormattedMessage {...messages.viewOnly} />
       </PopoverTrigger>
       <PopoverContent align="end">
-        <p>
+        <Text size="inherit">
           <FormattedMessage {...messages.readOnlyNotice} />
-        </p>
+        </Text>
       </PopoverContent>
     </Popover>
   );
@@ -1235,8 +1242,16 @@ function ScreenshotCard({
             </Badge>
           ) : null}
           {matchStatus ? (
-            <p
-              className="ms-auto flex min-w-0 items-center gap-1.5 text-xs font-medium text-info"
+            <Row
+              tagName="p"
+              spacing="0.75u"
+              pushToEnd
+              alignY="center"
+              textSize="xsmall"
+              textWeight="medium"
+              textTone="info"
+              width="auto"
+              minWidth="0"
               role="status"
               title={matchStatusLabel}
             >
@@ -1244,14 +1259,16 @@ function ScreenshotCard({
               <Text tagName="span" lineClamp={1} size="inherit">
                 {matchStatusLabel}
               </Text>
-            </p>
+            </Row>
           ) : null}
         </div>
         <div className={CARD_ORIGIN_ROW_CLASS}>
           <Box tagName="span" flexSize="fixed">
             {sourceLabel(screenshot.source, intl)}
           </Box>
-          <span aria-hidden="true">·</span>
+          <Text tagName="span" size="inherit" aria-hidden="true">
+            ·
+          </Text>
           <Text tagName="span" lineClamp={1} size="inherit" title={added}>
             {added}
           </Text>

@@ -20,6 +20,8 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -125,23 +127,25 @@ export function VendorTaskNotificationsMenu({ organizationSlug }: { organization
           </Button>
         }
       />
-      <DropdownMenuContent className="w-80 rounded-lg" side="bottom" align="end" sideOffset={4}>
+      <DropdownMenuContent width="lg" side="bottom" align="end" sideOffset={4}>
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="flex items-center justify-between gap-2">
-            <span>
-              <FormattedMessage {...messages.title} />
-            </span>
-            {unread > 0 ? (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-6 px-2 text-xs"
-                onClick={() => markAllRead.mutate()}
-                disabled={markAllRead.isPending}
-              >
-                <FormattedMessage {...messages.markAllRead} />
-              </Button>
-            ) : null}
+          <DropdownMenuLabel>
+            <Row spacing="1u" align="spaceBetween" alignY="center">
+              <span>
+                <FormattedMessage {...messages.title} />
+              </span>
+              {unread > 0 ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-6 px-2 text-xs"
+                  onClick={() => markAllRead.mutate()}
+                  disabled={markAllRead.isPending}
+                >
+                  <FormattedMessage {...messages.markAllRead} />
+                </Button>
+              ) : null}
+            </Row>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
@@ -155,7 +159,6 @@ export function VendorTaskNotificationsMenu({ organizationSlug }: { organization
             return (
               <DropdownMenuItem
                 key={item.id}
-                className="flex flex-col items-start gap-0.5"
                 onClick={() => {
                   if (!item.readAt) {
                     markRead.mutate(item.id);
@@ -169,14 +172,23 @@ export function VendorTaskNotificationsMenu({ organizationSlug }: { organization
                   );
                 }}
               >
-                <span className={cn("w-full truncate text-sm", !item.readAt && "font-medium")}>
-                  {item.payload.issueTitle}
-                </span>
-                {label ? (
-                  <Text tagName="span" size="xsmall" tone="subtle">
-                    <FormattedMessage {...label} />
-                  </Text>
-                ) : null}
+                <Box
+                  tagName="span"
+                  display="flex"
+                  minWidth="0"
+                  flexSize="grow"
+                  flexDirection="column"
+                  spacing="0.25u"
+                >
+                  <span className={cn("w-full truncate text-sm", !item.readAt && "font-medium")}>
+                    {item.payload.issueTitle}
+                  </span>
+                  {label ? (
+                    <Text tagName="span" size="xsmall" tone="subtle">
+                      <FormattedMessage {...label} />
+                    </Text>
+                  ) : null}
+                </Box>
               </DropdownMenuItem>
             );
           })

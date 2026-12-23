@@ -44,6 +44,7 @@ import {
   buildQaScorecardXlsx,
   QA_EXPORT_CSV_CONTENT_TYPE,
   QA_EXPORT_XLSX_CONTENT_TYPE,
+  QA_EXPORT_PAGE_SIZE,
   QA_SCORECARD_MAX_FINDINGS,
   qaScorecardFilename,
   type QaExportFormat,
@@ -182,7 +183,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
       do {
         const page = await api.getRun({
           param: { ...param, runId: target.id },
-          query: { status: "all", limit: String(PAGE_SIZE), offset: String(all.length) },
+          query: { status: "all", limit: String(QA_EXPORT_PAGE_SIZE), offset: String(all.length) },
         });
         total = page.total;
         all.push(...page.findings);
@@ -333,14 +334,14 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
         <Alert announce="static" className="border-warning-border bg-warning-muted">
           <ClockCounterClockwiseIcon />
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-foreground">
-            <span>
+            <Text tagName="span" size="inherit">
               {intl.formatMessage(messages.olderScanBanner, {
                 date: intl.formatDate(report.completedAt ?? report.createdAt, {
                   dateStyle: "medium",
                   timeStyle: "short",
                 }),
               })}
-            </span>
+            </Text>
             <Button variant="outline" size="sm" onClick={() => pageStore.selectLatestRun()}>
               {intl.formatMessage(m.latest)}
             </Button>

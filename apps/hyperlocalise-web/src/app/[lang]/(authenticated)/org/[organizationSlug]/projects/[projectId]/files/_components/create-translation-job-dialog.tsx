@@ -367,10 +367,18 @@ export function CreateTranslationJobDialog({
               <FieldLabel>
                 <FormattedMessage {...messages.sourceLocaleLabel} />
               </FieldLabel>
-              <p className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
+              <Box
+                tagName="p"
+                display="inline-flex"
+                alignY="center"
+                spacing="0.75u"
+                textSize="small"
+                textWeight="medium"
+                textTone="content"
+              >
                 <LocaleFlag flag={getLocaleFlagEmoji(sourceLocale)} />
                 {sourceLocale}
-              </p>
+              </Box>
             </Field>
             <TargetLocalesField
               locales={targetLocales}

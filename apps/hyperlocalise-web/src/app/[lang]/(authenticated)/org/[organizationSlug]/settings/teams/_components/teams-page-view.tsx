@@ -151,7 +151,7 @@ function TeamRowActions({
       >
         <DotsThreeIcon className="size-4" weight="bold" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-48">
+      <DropdownMenuContent align="end">
         <DropdownMenuGroup>
           <DropdownMenuItem render={<OrgNavLink href={teamHref} />}>
             <FormattedMessage {...teamsPageViewMessages.openTeam} />

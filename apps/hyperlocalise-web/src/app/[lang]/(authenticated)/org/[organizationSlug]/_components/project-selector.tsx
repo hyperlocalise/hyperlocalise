@@ -184,7 +184,7 @@ export function ProjectSelector({
           </ProjectSelectorTrigger>
         }
       />
-      <DropdownMenuContent className="min-w-64" align="end">
+      <DropdownMenuContent minWidth="sm" align="end">
         {tmsProjects.length > 0 ? (
           <DropdownMenuGroup>
             <DropdownMenuLabel>

@@ -14,6 +14,7 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import {
   BuildingsIcon,
   CaretUpDownIcon,
@@ -84,15 +85,22 @@ export function OrganizationSwitcher({
             <TooltipTrigger
               render={
                 <DropdownMenuTrigger
-                  className={cn(
-                    "flex items-center rounded-lg text-start text-sm text-sidebar-foreground ring-sidebar-ring outline-hidden transition-[width,height,padding] motion-reduce:transition-none hover:bg-sidebar-accent focus-visible:ring-2 data-open:bg-sidebar-accent",
-                    isHeader
-                      ? "size-9 justify-center"
-                      : "h-10 w-full gap-2 px-1.5 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!",
-                  )}
-                  aria-label={intl.formatMessage(organizationSwitcherMessages.openMenu, {
-                    name: activeOrganization.name,
-                  })}
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size={isHeader ? "icon" : "lg"}
+                      align={isHeader ? "center" : "start"}
+                      className={cn(
+                        "font-normal text-sidebar-foreground transition-[width,height,padding] motion-reduce:transition-none hover:bg-sidebar-accent data-open:bg-sidebar-accent",
+                        !isHeader &&
+                          "h-10 w-full gap-2 px-1.5 group-data-[collapsible=icon]:size-8! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0!",
+                      )}
+                      aria-label={intl.formatMessage(organizationSwitcherMessages.openMenu, {
+                        name: activeOrganization.name,
+                      })}
+                    />
+                  }
                 >
                   <OrganizationAvatar
                     name={activeOrganization.name}
@@ -120,13 +128,13 @@ export function OrganizationSwitcher({
             </TooltipContent>
           </Tooltip>
           <DropdownMenuContent
-            className="min-w-60 rounded-lg"
+            minWidth="sm"
             side={isHeader || isMobile || state === "expanded" ? "bottom" : "right"}
             align="start"
             sideOffset={4}
           >
             <DropdownMenuGroup>
-              <DropdownMenuLabel className="text-xs text-muted-foreground">
+              <DropdownMenuLabel>
                 <FormattedMessage {...organizationSwitcherMessages.switchWorkspace} />
               </DropdownMenuLabel>
               {switchableOrganizations.map((organization) => {
@@ -135,7 +143,6 @@ export function OrganizationSwitcher({
                 return (
                   <DropdownMenuItem
                     key={organization.slug}
-                    className="gap-2 p-2"
                     onClick={closeMobileSidebar}
                     render={
                       <Link

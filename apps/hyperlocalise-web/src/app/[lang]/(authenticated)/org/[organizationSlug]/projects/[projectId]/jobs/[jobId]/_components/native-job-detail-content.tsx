@@ -103,6 +103,7 @@ import {
 import { reportsQueryKey } from "@/components/reports/reports-queries";
 import { isWaitingTask, taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import { readJobTargetLocales } from "@/lib/projects/jobs/job-target-locales";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { JOB_ACTIVITY_POLL_INTERVAL_MS, useJobActivity } from "./use-job-activity";
@@ -692,7 +693,9 @@ export function NativeJobDetailContent({
                 constrainChildren={false}
                 width="auto"
               >
-                <span>{audienceText ?? intl.formatMessage(messages.taskAudienceOnePerson)}</span>
+                <Text tagName="span" size="inherit">
+                  {audienceText ?? intl.formatMessage(messages.taskAudienceOnePerson)}
+                </Text>
                 {canEditAudience ? (
                   <Button
                     size="xs"
@@ -911,7 +914,7 @@ export function NativeJobDetailContent({
           >
             <DotsThreeIcon />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-auto">
+          <DropdownMenuContent align="end">
             {showCancel ? (
               <DropdownMenuItem onClick={() => setCancelDialogOpen(true)}>
                 <ProhibitIcon />

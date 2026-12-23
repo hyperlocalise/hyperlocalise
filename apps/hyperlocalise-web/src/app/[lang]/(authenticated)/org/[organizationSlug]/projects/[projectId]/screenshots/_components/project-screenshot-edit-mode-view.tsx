@@ -378,9 +378,9 @@ function EditModeSidePanel({
 
   if (isError) {
     return (
-      <p className="p-4 text-sm text-destructive">
+      <Box tagName="p" padding="2u" textSize="small" textTone="critical">
         <FormattedMessage {...messages.loadFailed} />
-      </p>
+      </Box>
     );
   }
   if (isLoading || !detail) {
@@ -605,7 +605,7 @@ function BindingRow({
           >
             {binding.key}
           </span>
-          <span className="mt-1 flex flex-wrap gap-1">
+          <Box tagName="span" display="flex" flexWrap="wrap" spacing="0.5u" paddingTop="0.5u">
             <Badge variant={isAuto ? "warning" : "secondary"}>
               <FormattedMessage {...(isAuto ? messages.autoBadge : messages.manualBadge)} />
             </Badge>
@@ -619,7 +619,7 @@ function BindingRow({
                 <FormattedMessage {...messages.noBoxBadge} />
               </Badge>
             )}
-          </span>
+          </Box>
         </button>
         {canManage ? (
           <Box display="flex" flexSize="fixed" alignY="center" spacing="0.5u">
@@ -735,7 +735,7 @@ function StringSearch({
         label={intl.formatMessage(messages.searchLabel)}
         placeholder={intl.formatMessage(messages.searchPlaceholder)}
       />
-      <div className="mt-2">
+      <Box paddingTop="1u">
         {status === "loading" && results.length === 0 ? (
           <Row tagName="p" spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner size="sm" />
@@ -801,7 +801,7 @@ function StringSearch({
             })}
           </List>
         )}
-      </div>
+      </Box>
     </section>
   );
 }

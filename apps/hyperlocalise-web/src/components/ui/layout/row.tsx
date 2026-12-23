@@ -20,6 +20,7 @@ import {
   alignItemsClassNames,
   collapseBelowClassNames,
   gapClassNames,
+  gapYClassNames,
   justifyContentClassNames,
   layoutTextClassNames,
   withoutLayoutOverrides,
@@ -30,6 +31,8 @@ export type RowAlignY = keyof typeof alignItemsClassNames;
 
 export type RowProps = LayoutProps & {
   spacing: LayoutSpace;
+  /** Space between wrapped lines, when it differs from the space between items. */
+  spacingY?: LayoutSpace;
   /** @deprecated Use alignX. */
   align?: RowAlign;
   alignX?: RowAlign;
@@ -46,6 +49,8 @@ export type RowProps = LayoutProps & {
   alignY?: RowAlignY;
   /** Stack the children vertically below this breakpoint. */
   collapseBelow?: LayoutBreakpoint;
+  /** Moves the Row to the end of the flex row around it. */
+  pushToEnd?: boolean;
 };
 
 const widthClassNames = {
@@ -56,6 +61,7 @@ const widthClassNames = {
 
 function Row({
   spacing,
+  spacingY,
   align = "start",
   alignX,
   alignY = "stretch",
@@ -64,6 +70,7 @@ function Row({
   width = "full",
   minWidth,
   collapseBelow,
+  pushToEnd,
   tagName = "div",
   ...props
 }: RowProps) {
@@ -79,9 +86,11 @@ function Row({
         ? "[&>*]:min-w-0 [&>*]:max-w-full [&>*]:whitespace-normal [&>*]:[overflow-wrap:anywhere]"
         : undefined,
       gapClassNames[spacing],
+      spacingY && gapYClassNames[spacingY],
       justifyContentClassNames[alignX ?? align],
       alignItemsClassNames[alignY],
       collapseBelow ? collapseBelowClassNames[collapseBelow] : undefined,
+      pushToEnd && "ms-auto",
       layoutTextClassNames(props),
     ),
   });

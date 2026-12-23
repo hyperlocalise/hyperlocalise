@@ -324,7 +324,7 @@ export const JobsPageContent = observer(function JobsPageContent({
                 <FormattedMessage {...jobsPageContentMessages.createJob} />
                 <CaretDownIcon className="size-3" aria-hidden />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuContent align="end" width="sm">
                 <DropdownMenuItem onClick={() => pageStore.setCreateJobOpen(true)}>
                   <FormattedMessage {...jobsPageContentMessages.createJobFromFiles} />
                 </DropdownMenuItem>

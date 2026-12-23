@@ -247,15 +247,10 @@ export function VendorShellClient({
                         </Button>
                       }
                     />
-                    <DropdownMenuContent
-                      className="min-w-64 rounded-lg"
-                      side="bottom"
-                      align="end"
-                      sideOffset={4}
-                    >
+                    <DropdownMenuContent minWidth="sm" side="bottom" align="end" sideOffset={4}>
                       <DropdownMenuGroup>
-                        <DropdownMenuLabel className="p-0 font-normal">
-                          <div className="grid min-w-0 px-2 py-1.5 text-start text-sm leading-tight">
+                        <DropdownMenuLabel>
+                          <div className="grid min-w-0 text-start text-sm leading-tight">
                             <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
                               {user.name}
                             </Text>

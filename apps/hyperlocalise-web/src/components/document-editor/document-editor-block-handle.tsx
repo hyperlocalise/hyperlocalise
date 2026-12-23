@@ -224,12 +224,12 @@ export function DocumentEditorBlockHandle({
           <DropdownMenuTrigger
             render={<span aria-hidden className="pointer-events-none absolute inset-0" />}
           />
-          <DropdownMenuContent align="start" side="left" className="w-56">
+          <DropdownMenuContent align="start" side="left" width="xs">
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
                 {intl.formatMessage(messages.turnInto)}
               </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="w-52">
+              <DropdownMenuSubContent width="xs">
                 {DOCUMENT_BLOCK_TYPES.map((type) => (
                   <DropdownMenuItem
                     key={type.id}

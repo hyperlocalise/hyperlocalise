@@ -693,7 +693,7 @@ export function AutomationDetailPageContent({
         >
           <DotsThreeIcon />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-48">
+        <DropdownMenuContent align="end">
           <DropdownMenuItem
             disabled={writeInFlight || !hasChanges}
             onClick={() => setDiscardDialogOpen(true)}

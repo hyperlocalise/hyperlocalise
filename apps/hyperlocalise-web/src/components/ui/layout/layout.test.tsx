@@ -177,6 +177,25 @@ describe("layout components", () => {
     );
   });
 
+  it("maps status tints, room for empty states and hiding on wide screens", () => {
+    const markup = renderToStaticMarkup(
+      <Box background="warn" minHeight="section" hideAbove="medium" paddingY="5u" pushToEnd />,
+    );
+    for (const className of ["bg-warning-muted", "min-h-48", "md:hidden", "py-10", "ms-auto"]) {
+      expect(markup).toContain(className);
+    }
+  });
+
+  it("spaces wrapped lines apart from items and pushes a Row to the end", () => {
+    const markup = renderToStaticMarkup(
+      <Row spacing="1.5u" spacingY="0.5u" wrap="wrap" pushToEnd textNumeric="tabular" />,
+    );
+    expect(markup).toContain("gap-3 gap-y-1");
+    expect(markup).toContain("ms-auto");
+    expect(markup).toContain("tabular-nums");
+    expect(markup).not.toMatch(/spacingY|pushToEnd|textNumeric/i);
+  });
+
   it("stacks and stretches a Row below its collapse breakpoint", () => {
     const markup = renderToStaticMarkup(
       <Row spacing="0.75u" alignY="center" collapseBelow="medium">
