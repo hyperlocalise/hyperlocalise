@@ -44,8 +44,13 @@ func (api *projectAPI) contentEditorBehaviorPreview(
 			from project_translation_keys k
 			join project p on p.id = k.project_id and p.organization_id = k.organization_id
 			-- Counted as the editor merges strings on the default branch: strings the file no
-			-- longer has are not copies, and a media URL only matches itself.
+			-- longer has and strings in hidden files are not copies, and a media URL only matches
+			-- itself.
 			where k.branch_name = $5 and k.hidden_by_sync_at is null and `+editorCatExcludeCalloutFenceSQL("k")+`
+				and not exists (
+					select 1 from repository_source_files f
+					where f.id = k.repository_source_file_id and f.is_hidden
+				)
 			group by `+editorCatGroupIdentitySQL("k")+`
 			having count(*) > 1
 		)
