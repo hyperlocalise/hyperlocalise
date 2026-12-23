@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Calendar } from "@/components/ui/calendar";
+import { DateInput } from "@/components/ui/date-input";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -45,7 +47,6 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -146,6 +147,7 @@ export function JobsBulkActionBar({
   const [assignOpen, setAssignOpen] = useState(false);
   const [dueOpen, setDueOpen] = useState(false);
   const [dueDraft, setDueDraft] = useState("");
+  const [dueMissing, setDueMissing] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmKind | null>(null);
   // Cancel also cancels every unfinished task that comes after each ticked job.
   const [cancelLaterSteps, setCancelLaterSteps] = useState(false);
@@ -222,6 +224,7 @@ export function JobsBulkActionBar({
   const setDueAt = (dueAt: string | null) => {
     setDueOpen(false);
     setDueDraft("");
+    setDueMissing(false);
     runBulkAction.mutate({ action: "update", changes: { dueAt } });
   };
 
@@ -322,17 +325,19 @@ export function JobsBulkActionBar({
             </PopoverTrigger>
             <PopoverContent
               align="end"
-              width="sm"
+              width="auto"
               padding="1.5u"
               className="space-y-3"
               sideOffset={4}
             >
-              <Input
-                type="date"
+              <DateInput
+                calendar={false}
                 aria-label={intl.formatMessage(messages.dueDateInputAria)}
+                aria-invalid={(dueMissing && !dueDraft) || undefined}
                 value={dueDraft}
-                onChange={(event) => setDueDraft(event.target.value)}
+                onValueChange={setDueDraft}
               />
+              <Calendar value={dueDraft || null} onValueChange={setDueDraft} />
               <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                 <Button type="button" variant="ghost" size="sm" onClick={() => setDueAt(null)}>
                   <FormattedMessage {...messages.clearDueDate} />
@@ -340,8 +345,11 @@ export function JobsBulkActionBar({
                 <Button
                   type="button"
                   size="sm"
-                  disabled={!dueDraft}
-                  onClick={() => setDueAt(endOfCalendarDay(dueDraft, displayTimeZone(intl)))}
+                  // Never disabled: a typed date only counts once this press leaves its field.
+                  onClick={() => {
+                    if (dueDraft) setDueAt(endOfCalendarDay(dueDraft, displayTimeZone(intl)));
+                    else setDueMissing(true);
+                  }}
                 >
                   <FormattedMessage {...messages.applyDueDate} />
                 </Button>

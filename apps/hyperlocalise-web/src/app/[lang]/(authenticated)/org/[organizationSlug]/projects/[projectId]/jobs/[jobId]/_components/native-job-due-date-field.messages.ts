@@ -20,11 +20,6 @@ export const nativeJobDueDateFieldMessages = defineMessages({
     id: "OwekW9l8dU",
     description: "Accessible label for the native job due date input",
   },
-  clearDueDate: {
-    defaultMessage: "Clear due date",
-    id: "LeXC0lX0Wz",
-    description: "Accessible label for the button that removes a native job's due date",
-  },
   saveSuccess: {
     defaultMessage: "Due date updated",
     id: "e4ecBMTJAg",

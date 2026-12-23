@@ -115,14 +115,18 @@ describe("the due date of a Crowdin job", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Due date" }));
-    const input = screen.getByLabelText("Due date");
-    expect(screen.queryByRole("button")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Due date / }));
+    const input = screen.getByRole("textbox", { name: "Due date" });
+    expect(screen.queryByRole("button", { name: "Clear" })).toBeNull();
+    const type = (text: string) => {
+      fireEvent.input(input, { target: { value: text } });
+      fireEvent.keyDown(input, { key: "Enter" });
+    };
 
-    fireEvent.change(input, { target: { value: "0002-03-15" } });
+    type("0202-03-15");
     expect(mocks.patch).not.toHaveBeenCalled();
 
-    fireEvent.change(input, { target: { value: "2027-03-15" } });
+    type("2027-03-15");
     await waitFor(() => expect(mocks.patch).toHaveBeenCalledTimes(1));
     expect(mocks.patch).toHaveBeenCalledWith({
       param: { organizationSlug: "acme", encodedJobId: "ext:crowdin:1:9" },

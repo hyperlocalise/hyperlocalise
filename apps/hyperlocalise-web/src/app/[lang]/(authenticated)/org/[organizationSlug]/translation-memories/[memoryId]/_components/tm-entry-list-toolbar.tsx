@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DateRangeInput } from "@/components/ui/date-input";
 import { useEffect, useState } from "react";
 import {
   CaretDownIcon,
@@ -419,30 +420,20 @@ export function TmEntryListToolbar({
                         aria-label={intl.formatMessage(messages.creatorLabel)}
                       />
                     </WorkspaceFilterField>
-                    <WorkspaceFilterField label={intl.formatMessage(messages.modifiedFromLabel)}>
-                      <Input
-                        type="date"
-                        value={state.modifiedFrom ?? ""}
-                        onChange={(event) =>
+                    <div className="sm:col-span-2">
+                      <DateRangeInput
+                        labels="visible"
+                        fromLabel={intl.formatMessage(messages.modifiedFromLabel)}
+                        toLabel={intl.formatMessage(messages.modifiedToLabel)}
+                        value={{ from: state.modifiedFrom ?? "", to: state.modifiedTo ?? "" }}
+                        onValueChange={(range) =>
                           onStateChange({
-                            modifiedFrom: event.currentTarget.value || undefined,
+                            modifiedFrom: range.from || undefined,
+                            modifiedTo: range.to || undefined,
                           })
                         }
-                        aria-label={intl.formatMessage(messages.modifiedFromLabel)}
                       />
-                    </WorkspaceFilterField>
-                    <WorkspaceFilterField label={intl.formatMessage(messages.modifiedToLabel)}>
-                      <Input
-                        type="date"
-                        value={state.modifiedTo ?? ""}
-                        onChange={(event) =>
-                          onStateChange({
-                            modifiedTo: event.currentTarget.value || undefined,
-                          })
-                        }
-                        aria-label={intl.formatMessage(messages.modifiedToLabel)}
-                      />
-                    </WorkspaceFilterField>
+                    </div>
                     <WorkspaceFilterField
                       className="sm:col-span-2"
                       label={intl.formatMessage(messages.importBatchLabel)}

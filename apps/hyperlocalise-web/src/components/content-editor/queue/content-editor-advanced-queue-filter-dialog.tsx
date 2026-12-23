@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { DateRangeInput } from "@/components/ui/date-input";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -27,7 +28,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -91,58 +91,6 @@ function FilterSelect({
         ))}
       </SelectContent>
     </Select>
-  );
-}
-
-function DateRangeFields({
-  fromId,
-  toId,
-  from,
-  to,
-  invalid = false,
-  fromLabel,
-  toLabel,
-  onFromChange,
-  onToChange,
-}: {
-  fromId: string;
-  toId: string;
-  from?: string;
-  to?: string;
-  invalid?: boolean;
-  fromLabel: string;
-  toLabel: string;
-  onFromChange: (value: string | undefined) => void;
-  onToChange: (value: string | undefined) => void;
-}) {
-  return (
-    <div className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-2">
-      <Input
-        id={fromId}
-        type="date"
-        value={from ?? ""}
-        aria-label={fromLabel}
-        aria-invalid={invalid || undefined}
-        onChange={(event) => onFromChange(event.target.value || undefined)}
-        numeric="tabular"
-        size="sm"
-        className="min-w-0 sm:flex-1 [@media(pointer:coarse)]:text-base"
-      />
-      <span className="hidden shrink-0 text-muted-foreground sm:inline" aria-hidden>
-        –
-      </span>
-      <Input
-        id={toId}
-        type="date"
-        value={to ?? ""}
-        aria-label={toLabel}
-        aria-invalid={invalid || undefined}
-        onChange={(event) => onToChange(event.target.value || undefined)}
-        numeric="tabular"
-        size="sm"
-        className="min-w-0 sm:flex-1 [@media(pointer:coarse)]:text-base"
-      />
-    </div>
   );
 }
 
@@ -382,16 +330,21 @@ export function ContentEditorAdvancedQueueFilterDialog({
               label={<FormattedMessage {...messages.stringsAdded} />}
               htmlFor="cat-added-from"
             >
-              <DateRangeFields
+              <DateRangeInput
+                size="sm"
                 fromId="cat-added-from"
                 toId="cat-added-to"
-                from={draft.addedFrom}
-                to={draft.addedTo}
-                invalid={addedRangeInvalid}
                 fromLabel={intl.formatMessage(messages.dateFrom)}
                 toLabel={intl.formatMessage(messages.dateTo)}
-                onFromChange={(addedFrom) => setDraft((current) => ({ ...current, addedFrom }))}
-                onToChange={(addedTo) => setDraft((current) => ({ ...current, addedTo }))}
+                aria-invalid={addedRangeInvalid || undefined}
+                value={{ from: draft.addedFrom ?? "", to: draft.addedTo ?? "" }}
+                onValueChange={(range) =>
+                  setDraft((current) => ({
+                    ...current,
+                    addedFrom: range.from || undefined,
+                    addedTo: range.to || undefined,
+                  }))
+                }
               />
             </FilterRow>
 
@@ -399,16 +352,21 @@ export function ContentEditorAdvancedQueueFilterDialog({
               label={<FormattedMessage {...messages.stringsUpdated} />}
               htmlFor="cat-updated-from"
             >
-              <DateRangeFields
+              <DateRangeInput
+                size="sm"
                 fromId="cat-updated-from"
                 toId="cat-updated-to"
-                from={draft.updatedFrom}
-                to={draft.updatedTo}
-                invalid={updatedRangeInvalid}
                 fromLabel={intl.formatMessage(messages.dateFrom)}
                 toLabel={intl.formatMessage(messages.dateTo)}
-                onFromChange={(updatedFrom) => setDraft((current) => ({ ...current, updatedFrom }))}
-                onToChange={(updatedTo) => setDraft((current) => ({ ...current, updatedTo }))}
+                aria-invalid={updatedRangeInvalid || undefined}
+                value={{ from: draft.updatedFrom ?? "", to: draft.updatedTo ?? "" }}
+                onValueChange={(range) =>
+                  setDraft((current) => ({
+                    ...current,
+                    updatedFrom: range.from || undefined,
+                    updatedTo: range.to || undefined,
+                  }))
+                }
               />
             </FilterRow>
 
