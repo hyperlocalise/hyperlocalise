@@ -17,6 +17,12 @@ For bulk actions and anything that can take longer than a second, follow its
 [Progress and waiting](../../DESIGN.md#progress-and-waiting) rules: `OperationProgress`, `useBulkRun` and
 `toastBulkResult`, never a bare spinner or an invented percentage.
 
+Every component in `src/components/ui` has a story that covers its variants, sizes, disabled and
+invalid states. After changing one, run its story in Chromium in light, dark and right-to-left, with
+accessibility checks: `vp test run --config vite.ui-stories.config.ts src/components/ui/<name>`.
+`vp run test:ui-stories` runs them all. It doesn't run in CI, so run it before you open a pull request.
+Install the browser once with `vp run e2e:install`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+
 # Client state
 
 Follow [`MOBX.md`](./MOBX.md) when adding or changing MobX stores, controllers, or

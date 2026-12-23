@@ -72,7 +72,7 @@ describe("ContentEditorQueuePanel chrome", () => {
       />,
     );
 
-    expect(screen.queryByRole("button", { name: "Filter queue" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Filter queue/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Queue actions" })).not.toBeInTheDocument();
   });

@@ -30,6 +30,7 @@ import {
   CaretRightIcon,
   CheckIcon,
   MagnifyingGlassIcon,
+  WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import {
@@ -351,7 +352,8 @@ function CommandMenuRow({
             {state.pending ? (
               <Spinner aria-hidden />
             ) : state.error !== undefined ? (
-              <span className="text-destructive">
+              <span className="flex items-center gap-1.5 text-foreground">
+                <WarningCircleIcon aria-hidden className="size-4 text-destructive" />
                 <FormattedMessage {...messages.failed} />
               </span>
             ) : null}

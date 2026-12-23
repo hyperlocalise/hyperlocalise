@@ -3,6 +3,7 @@ import type { Preview } from "@storybook/nextjs-vite";
 import { Google_Sans, Google_Sans_Code, Google_Sans_Flex } from "next/font/google";
 import { setupWorker } from "msw/browser";
 import { mswLoader } from "msw-storybook-addon/csf3";
+import { toast } from "sonner";
 import "@pierre/trees/web-components";
 
 import "../src/app/globals.css";
@@ -78,10 +79,11 @@ const preview: Preview = {
       },
     },
   },
+  // The design system checks (vite.ui-stories.config.ts) set these to render every story in each mode.
   initialGlobals: {
     direction: import.meta.env.VITE_STORYBOOK_DIRECTION ?? "auto",
     locale: "en",
-    theme: "light",
+    theme: import.meta.env.VITE_STORYBOOK_THEME ?? "light",
   },
   decorators: [
     (Story, { globals }) => (
@@ -123,6 +125,10 @@ const preview: Preview = {
     }),
   ],
   parameters: {
+    a11y: {
+      // "todo" shows violations in Storybook without failing a test run.
+      test: import.meta.env.VITE_STORYBOOK_A11Y_TEST ?? "todo",
+    },
     controls: {
       matchers: {
         color: /(background|color)$/i,
@@ -134,6 +140,8 @@ const preview: Preview = {
     },
   },
   async beforeEach() {
+    // Toasts outlive the story that showed them, so one could appear in this story.
+    toast.dismiss();
     document.documentElement.classList.add(
       "font-sans",
       "antialiased",
