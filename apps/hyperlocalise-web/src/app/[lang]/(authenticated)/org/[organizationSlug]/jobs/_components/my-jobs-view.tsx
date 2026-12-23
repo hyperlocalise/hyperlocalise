@@ -558,6 +558,7 @@ function MyJobsLoading() {
   const intl = useIntl();
   return (
     <Box
+      role="status"
       overflow="hidden"
       borderRadius="panel"
       border="standard"

@@ -237,8 +237,8 @@ export const ChatEnabled: Story = {
 
     await userEvent.click(newRequest);
 
-    await expect(canvas.getByRole("tablist", { name: "Chat conversations" })).toBeInTheDocument();
-    await expect(canvas.getByRole("tab", { name: /New chat/i })).toBeInTheDocument();
+    await expect(canvas.getByRole("group", { name: "Chat conversations" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /New chat/i })).toBeInTheDocument();
     await expect(canvas.getByRole("link", { name: "Email support" })).toBeInTheDocument();
   },
 };

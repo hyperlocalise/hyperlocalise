@@ -100,7 +100,7 @@ export function HyperlabFlagAssignments({
   return (
     <Rows spacing="2u">
       <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
-        <TypographyH4 className="pb-0">
+        <TypographyH4 tagName="h2" className="pb-0">
           <FormattedMessage {...messages.assignmentsTitle} />
         </TypographyH4>
         {canWrite ? (

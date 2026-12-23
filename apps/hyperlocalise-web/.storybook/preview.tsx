@@ -128,6 +128,14 @@ const preview: Preview = {
     a11y: {
       // "todo" shows violations in Storybook without failing a test run.
       test: import.meta.env.VITE_STORYBOOK_A11Y_TEST ?? "todo",
+      context: {
+        exclude: [
+          // Markup from the @pierre/trees package, which puts its search field inside the tree.
+          "file-tree-container",
+          // A customer's own page, shown in the visual editor. Its colors aren't ours to change.
+          "[data-slot='visual-editor-preview']",
+        ],
+      },
     },
     controls: {
       matchers: {
@@ -138,6 +146,16 @@ const preview: Preview = {
     msw: {
       handlers: mswHandlers,
     },
+  },
+  // Runs before the accessibility check. Mid-fade colors would fail its contrast rules.
+  async afterEach() {
+    const running = document
+      .getAnimations()
+      .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
+    await Promise.race([
+      Promise.allSettled(running.map((animation) => animation.finished)),
+      new Promise((resolve) => setTimeout(resolve, 2000)),
+    ]);
   },
   async beforeEach() {
     // Toasts outlive the story that showed them, so one could appear in this story.

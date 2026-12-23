@@ -157,6 +157,7 @@ export function ContentEditorVideoInspector({
         </Text>
         {draft.elements.length ? (
           <div
+            role="group"
             className="flex max-h-44 flex-col gap-1 overflow-y-auto"
             aria-label={intl.formatMessage(messages.text)}
           >

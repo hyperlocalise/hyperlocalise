@@ -122,6 +122,12 @@ export const projectBranchesPageContentMessages = defineMessages({
     id: "/Lmba3WEqR",
     description: "Merge strategy that prefers the parent branch",
   },
+  mergeStrategyLabel: {
+    defaultMessage: "Which side to keep on conflicts",
+    id: "PMq+03kHdX",
+    description:
+      "Accessible name of the select in the merge dialog that chooses the branch or its parent",
+  },
   mergeAdded: {
     defaultMessage: "{added, plural, one {# added} other {# added}}",
     id: "bK4Ihz8eud",

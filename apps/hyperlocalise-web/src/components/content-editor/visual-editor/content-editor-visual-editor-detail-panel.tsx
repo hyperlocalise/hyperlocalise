@@ -101,6 +101,7 @@ export function ContentEditorVisualEditorDetailPanel({
   if (!segment || !intelligence) {
     return (
       <aside
+        aria-label={intl.formatMessage(contentEditorVisualEditorMessages.selectedStringHeading)}
         className={cn(
           "flex h-full min-h-0 flex-col border-s border-border bg-background",
           className,
@@ -132,6 +133,7 @@ export function ContentEditorVisualEditorDetailPanel({
 
   return (
     <aside
+      aria-label={intl.formatMessage(contentEditorVisualEditorMessages.selectedStringHeading)}
       className={cn("flex h-full min-h-0 flex-col border-s border-border bg-background", className)}
     >
       <Box

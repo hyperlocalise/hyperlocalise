@@ -173,6 +173,7 @@ export function ContentEditorCharacterMeter({
   if (variant === "inline") {
     return (
       <div
+        role="status"
         className={cn("flex min-w-0 items-center gap-1.5 text-xs whitespace-nowrap", className)}
         data-state={state}
         aria-live="polite"
@@ -205,6 +206,7 @@ export function ContentEditorCharacterMeter({
   if (variant === "compact") {
     return (
       <div
+        role="status"
         className={cn("flex min-w-0 items-center gap-2 text-xs", className)}
         data-state={state}
         aria-live="polite"
@@ -236,6 +238,7 @@ export function ContentEditorCharacterMeter({
 
   return (
     <div
+      role="status"
       className={cn("min-w-0 space-y-2", className)}
       data-state={state}
       aria-live="polite"

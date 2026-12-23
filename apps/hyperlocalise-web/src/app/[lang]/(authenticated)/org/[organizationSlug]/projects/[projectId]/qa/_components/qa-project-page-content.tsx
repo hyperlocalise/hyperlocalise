@@ -301,7 +301,12 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
         }
       />
       {list.isPending ? (
-        <Skeleton height={24} width="full" aria-label={intl.formatMessage(m.loading)} />
+        <Skeleton
+          role="status"
+          height={24}
+          width="full"
+          aria-label={intl.formatMessage(m.loading)}
+        />
       ) : null}
       {list.isError ? (
         <LoadError
@@ -402,7 +407,12 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
                 onClear={() => pageStore.clearFindingFilters()}
               />
               {detail.isPending ? (
-                <Skeleton height={40} width="full" aria-label={intl.formatMessage(m.loading)} />
+                <Skeleton
+                  role="status"
+                  height={40}
+                  width="full"
+                  aria-label={intl.formatMessage(m.loading)}
+                />
               ) : null}
               {detail.isError ? (
                 <LoadError

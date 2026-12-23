@@ -83,6 +83,7 @@ export const ContentEditorWorkspaceSkeleton = observer(function ContentEditorWor
   const { ui } = useContentEditorWorkspace();
   return (
     <Box
+      role="status"
       ref={workspaceRef}
       display="flex"
       height="full"

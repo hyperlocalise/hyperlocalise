@@ -118,6 +118,7 @@ export function ProjectSelector({
       <ProjectSelectorTrigger
         triggerStyle={triggerStyle}
         className={disabledTriggerClassName}
+        aria-label={intl.formatMessage(messages.projectPlaceholder)}
         disabled
       >
         <FoldersIcon className="size-4" />

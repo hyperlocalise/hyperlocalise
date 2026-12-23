@@ -397,7 +397,13 @@ export function DictionaryWordsPanel({
               <th scope="col" className="hidden px-3 py-2 text-start font-semibold sm:table-cell">
                 <FormattedMessage {...messages.addedColumn} />
               </th>
-              {canEdit ? <th scope="col" className="w-10" /> : null}
+              {canEdit ? (
+                <th scope="col" className="w-10">
+                  <Text tagName="span" className="sr-only">
+                    <FormattedMessage {...messages.actionsColumn} />
+                  </Text>
+                </th>
+              ) : null}
             </tr>
           </thead>
           <tbody>

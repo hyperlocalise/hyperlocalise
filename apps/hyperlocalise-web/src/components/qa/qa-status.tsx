@@ -133,7 +133,7 @@ function QaFailureStatus({
         width="auto"
       >
         <div className="flex max-w-prose flex-col gap-1">
-          <h3
+          <h2
             className={
               stopped
                 ? "text-balance text-base font-semibold"
@@ -141,7 +141,7 @@ function QaFailureStatus({
             }
           >
             {intl.formatMessage(stopped ? m.scanStopped : m.scanFailed)}
-          </h3>
+          </h2>
           <Text wrapStyle="pretty" size="small">
             {reason}
           </Text>

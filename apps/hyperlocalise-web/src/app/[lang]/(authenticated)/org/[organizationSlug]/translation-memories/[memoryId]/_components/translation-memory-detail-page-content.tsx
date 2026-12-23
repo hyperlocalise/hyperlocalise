@@ -659,7 +659,10 @@ const TranslationMemoryDetailPageContentView = observer(
                   value={selectedProjectId || null}
                   onValueChange={(value) => pageStore.setSelectedProjectId(value ?? "")}
                 >
-                  <SelectTrigger width="xl">
+                  <SelectTrigger
+                    aria-label={intl.formatMessage(messages.selectProjectPlaceholder)}
+                    width="xl"
+                  >
                     <SelectValue
                       placeholder={intl.formatMessage(messages.selectProjectPlaceholder)}
                     />

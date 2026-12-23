@@ -366,7 +366,7 @@ export function ProjectBranchesPageContentView({
               }
             }}
           >
-            <SelectTrigger>
+            <SelectTrigger aria-label={intl.formatMessage(messages.mergeStrategyLabel)}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

@@ -850,6 +850,7 @@ function InboxListItemAvatar({
     <Box position="relative" flexSize="fixed">
       <Avatar>{children}</Avatar>
       <span
+        role="img"
         className={cn(
           "absolute -end-0.5 -bottom-0.5 z-10 flex size-[18px] items-center justify-center rounded-full ring-2 ring-background",
           visual.tone === "neutral"

@@ -308,6 +308,8 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             type="file"
             accept={uploadAccept}
             className="sr-only"
+            tabIndex={-1}
+            aria-hidden
             disabled={!canEdit || isImageBusy}
             onChange={(event) => {
               const file = event.target.files?.[0];

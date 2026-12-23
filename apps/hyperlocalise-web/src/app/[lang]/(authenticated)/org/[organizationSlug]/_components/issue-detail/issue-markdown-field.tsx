@@ -79,6 +79,7 @@ export function IssueMarkdownField({
 
   return (
     <div
+      role="group"
       className={cn(
         issueContentFieldClassName,
         "cursor-text outline-none",

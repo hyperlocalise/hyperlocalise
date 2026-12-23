@@ -230,6 +230,7 @@ export function ContentEditorQueueVirtualList({
                       />
                       {isDirty ? (
                         <span
+                          role="img"
                           className="size-2 rounded-full bg-category-3-solid"
                           aria-label={intl.formatMessage(
                             contentEditorQueuePanelMessages.unsavedChangesAria,

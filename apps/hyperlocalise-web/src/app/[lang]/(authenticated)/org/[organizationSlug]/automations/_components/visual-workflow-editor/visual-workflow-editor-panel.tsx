@@ -56,6 +56,7 @@ export function VisualWorkflowEditorPanel({
         </ShortcutHintAnchor>
       )}
       <aside
+        aria-label={intl.formatMessage(messages.stepPanel)}
         className={cn(
           "flex min-h-0 flex-col border-border bg-background",
           "md:relative md:z-auto md:flex md:w-[360px] md:max-h-none md:shrink-0 md:rounded-none md:border-s md:shadow-none",

@@ -409,7 +409,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
               </Field>
             </div>
             <Rows tagName="section" spacing="1.5u">
-              <TypographyH4 className="pb-0">
+              <TypographyH4 tagName="h2" className="pb-0">
                 <FormattedMessage {...hyperlabMessages.audienceRulesTitle} />
               </TypographyH4>
               {showProblems && hasProblems ? (
@@ -432,7 +432,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
             <HyperlabAudienceTest group={store.group} />
             {isNew ? null : (
               <section ref={dependencies} className="flex scroll-mt-4 flex-col gap-3">
-                <TypographyH4 className="pb-0">
+                <TypographyH4 tagName="h2" className="pb-0">
                   <FormattedMessage {...messages.usedByTitle} />
                 </TypographyH4>
                 {inUse ? (

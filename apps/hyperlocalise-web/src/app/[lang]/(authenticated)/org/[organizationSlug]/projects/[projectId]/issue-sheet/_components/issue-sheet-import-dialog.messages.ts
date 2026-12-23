@@ -61,10 +61,21 @@ export const issueSheetImportDialogMessages = defineMessages({
     id: "UpaZ1YNWPu",
     description: "Placeholder for the CSV column mapping select",
   },
+  mappingFor: {
+    defaultMessage: "Mapping for {column}",
+    id: "qSqB+TUONA",
+    description: "Accessible name of the select that maps one CSV column to an issue field",
+  },
   columnTypePlaceholder: {
     defaultMessage: "Column type",
     id: "F4De2ityOJ",
     description: "Placeholder for the new column type select during CSV import",
+  },
+  columnTypeFor: {
+    defaultMessage: "Column type for {column}",
+    id: "3Sww2tyW+J",
+    description:
+      "Accessible name of the select that sets the type of a new issue column made from a CSV column",
   },
   skipMapping: {
     defaultMessage: "Skip",
