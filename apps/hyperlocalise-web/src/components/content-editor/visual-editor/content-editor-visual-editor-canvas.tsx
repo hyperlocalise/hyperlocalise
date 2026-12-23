@@ -120,7 +120,6 @@ export function ContentEditorVisualEditorCanvas({
             value={previewUrl}
             font="mono"
             size="sm"
-            className="min-w-0 flex-1 bg-muted-faint"
           />
           <Button
             size="icon-sm"

@@ -212,7 +212,6 @@ export function ProjectDialog({
                   aria-describedby={nameCountId}
                   disabled={isSaving}
                   placeholder={intl.formatMessage(projectDialogMessages.namePlaceholder)}
-                  className="border-border bg-muted text-foreground placeholder:text-muted-foreground"
                 />
                 <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                   <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />

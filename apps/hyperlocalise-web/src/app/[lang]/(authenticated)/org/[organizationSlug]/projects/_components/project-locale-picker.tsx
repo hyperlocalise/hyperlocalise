@@ -303,7 +303,6 @@ export function ProjectTargetLocalesPicker({
             placeholder={intl.formatMessage(
               projectLocalePickerMessages.otherTargetLocalePlaceholder,
             )}
-            className="min-w-0 flex-1 border-border bg-muted text-foreground placeholder:text-muted-foreground"
           />
           <Button
             type="button"

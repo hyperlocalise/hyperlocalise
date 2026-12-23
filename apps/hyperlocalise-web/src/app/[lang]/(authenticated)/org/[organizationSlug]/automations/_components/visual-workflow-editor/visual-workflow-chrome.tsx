@@ -149,7 +149,7 @@ export function VisualWorkflowChrome({
           onChange={(event) => onNameChange(event.target.value)}
           aria-label={intl.formatMessage(messages.workflowNameLabel)}
           variant="inline"
-          className="max-w-xs px-2 font-medium"
+          width="xl"
         />
         {playgroundMode ? (
           <Badge variant="outline">

@@ -214,7 +214,7 @@ export function ContentEditorSegmentMaxLengthEditor({
           )}
           aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.maxLengthTitle)}
           numeric="tabular"
-          className="w-24 border-border bg-background text-foreground"
+          width="3xs"
           disabled={isSaving}
           onChange={(event) => {
             setDraft(event.currentTarget.value);

@@ -3224,7 +3224,6 @@ function ToolsSettings({
                     value={form.contentfulEntryId}
                     disabled={disabled}
                     size="sm"
-                    className="rounded-lg"
                     placeholder={intl.formatMessage(
                       workspaceAutomationFormMessages.contentfulEntryIdPlaceholder,
                     )}
@@ -4931,7 +4930,8 @@ export function WorkspaceAutomationEditor({
               placeholder={intl.formatMessage(
                 workspaceAutomationFormMessages.untitledAutomationPlaceholder,
               )}
-              className="h-auto rounded-none border-0 bg-transparent px-0 py-0 text-2xl font-medium shadow-none ring-0 focus-visible:ring-0 md:text-2xl"
+              variant="title"
+              size="lg"
               onChange={(event) => onChange({ ...form, name: event.target.value })}
             />
             <FieldError size="xsmall">{errors.name}</FieldError>

@@ -650,7 +650,6 @@ export function ProjectSettingsPageContent({
                       value={values.identifier}
                       disabled={isSavingSection("general")}
                       font="mono"
-                      className="uppercase"
                       onChange={(event) =>
                         updateField("identifier", event.target.value.toUpperCase())
                       }

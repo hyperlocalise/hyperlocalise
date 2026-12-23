@@ -328,7 +328,7 @@ const ContentStep = observer(function ContentStep({
           </FieldLabel>
           <Input
             id="hyperlab-new-experiment-name"
-            className="max-w-md"
+            width="xl"
             value={store.name}
             maxLength={255}
             onChange={(event) => store.setName(event.target.value)}
@@ -489,7 +489,7 @@ const VariantDraftCard = observer(function VariantDraftCard({
             </FieldLabel>
             <Input
               id={`${variant.id}-key`}
-              className="max-w-sm"
+              width="xl"
               value={variant.key}
               onChange={(event) => store.patchVariant(variant.id, { key: event.target.value })}
               aria-invalid={problem !== null}

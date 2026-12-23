@@ -289,7 +289,6 @@ function BranchPatternSelector({
               disabled={disabled}
               placeholder="main"
               size="sm"
-              className="min-w-0 flex-1 rounded-lg"
               onChange={(event) => {
                 setBranchInput(event.target.value);
                 setInputError(undefined);

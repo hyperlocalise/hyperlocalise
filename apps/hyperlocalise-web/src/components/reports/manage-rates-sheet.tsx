@@ -310,23 +310,26 @@ export function ManageRatesSheet({
                       {PAID_BANDS.map((bucket) => (
                         <TableCell key={bucket} numeric>
                           {canManage ? (
-                            <Input
-                              aria-label={intl.formatMessage(messages.percentLabel, {
-                                band: bandLabel(intl, bucket),
-                              })}
-                              type="number"
-                              min={0}
-                              max={100}
-                              className="ms-auto w-16 text-end"
-                              value={percentages[bucket] ?? 100}
-                              onChange={(event) => {
-                                const value = Math.min(
-                                  100,
-                                  Math.max(0, Math.round(Number(event.target.value) || 0)),
-                                );
-                                setPercentages((current) => ({ ...current, [bucket]: value }));
-                              }}
-                            />
+                            <Box display="flex" alignX="end">
+                              <Input
+                                aria-label={intl.formatMessage(messages.percentLabel, {
+                                  band: bandLabel(intl, bucket),
+                                })}
+                                type="number"
+                                min={0}
+                                max={100}
+                                width="4xs"
+                                align="end"
+                                value={percentages[bucket] ?? 100}
+                                onChange={(event) => {
+                                  const value = Math.min(
+                                    100,
+                                    Math.max(0, Math.round(Number(event.target.value) || 0)),
+                                  );
+                                  setPercentages((current) => ({ ...current, [bucket]: value }));
+                                }}
+                              />
+                            </Box>
                           ) : (
                             intl.formatNumber((percentages[bucket] ?? 100) / 100, {
                               style: "percent",
@@ -538,13 +541,16 @@ function EditableLine({
         />
       </TableCell>
       <TableCell align="end">
-        <Input
-          aria-label={intl.formatMessage(messages.rateColumn)}
-          inputMode="decimal"
-          className="ms-auto w-24 text-end"
-          value={line.rate}
-          onChange={(event) => onChange({ rate: event.target.value })}
-        />
+        <Box display="flex" alignX="end">
+          <Input
+            aria-label={intl.formatMessage(messages.rateColumn)}
+            inputMode="decimal"
+            width="3xs"
+            align="end"
+            value={line.rate}
+            onChange={(event) => onChange({ rate: event.target.value })}
+          />
+        </Box>
       </TableCell>
       <TableCell>
         <Button

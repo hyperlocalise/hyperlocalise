@@ -41,9 +41,10 @@ const WIDTHS = {
 
 export type SearchFieldProps = Omit<
   ComponentProps<typeof Input>,
-  | "className"
+  | "align"
   | "defaultValue"
   | "numeric"
+  | "width"
   | "onChange"
   | "size"
   | "style"
@@ -149,11 +150,9 @@ export function SearchField({
         autoCorrect="off"
         spellCheck={false}
         {...props}
-        size={size}
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
         aria-label={label}
-        className="[&::-webkit-search-cancel-button]:appearance-none"
       />
       <InputGroupAddon align="inline-end" className={cn(compact ? "pe-1.5" : "pe-2")}>
         {pageSearch && value === "" ? (

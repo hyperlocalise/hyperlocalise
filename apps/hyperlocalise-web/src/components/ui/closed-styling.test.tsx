@@ -31,6 +31,8 @@ import {
 } from "./avatar";
 import { Badge } from "./badge";
 import { Checkbox } from "./checkbox";
+import { Input } from "./input";
+import { InputGroupInput } from "./input-group";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -158,6 +160,23 @@ describe("components without className", () => {
     expect(screen.getByText("Class")).not.toHaveClass("ms-2");
     expect(screen.getByText("Style")).not.toHaveAttribute("style");
     expect(screen.getByRole("link")).toHaveClass("scroll-mt-4", "rounded-full");
+  });
+
+  it("ignores styling passed to an input", () => {
+    render(
+      <>
+        {/* @ts-expect-error The input takes no className. */}
+        <Input aria-label="Class" className="pe-9" />
+        {/* @ts-expect-error The input takes no style. */}
+        <Input aria-label="Style" style={{ color: "red" }} />
+        {/* @ts-expect-error A grouped input takes no className. */}
+        <InputGroupInput aria-label="Grouped" className="pe-9" />
+      </>,
+    );
+
+    expect(screen.getByRole("textbox", { name: "Class" })).not.toHaveClass("pe-9");
+    expect(screen.getByRole("textbox", { name: "Style" })).not.toHaveAttribute("style");
+    expect(screen.getByRole("textbox", { name: "Grouped" })).not.toHaveClass("pe-9");
   });
 
   it("ignores styling passed to a checkbox", () => {

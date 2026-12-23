@@ -714,7 +714,7 @@ export function ContentEditorDocumentEditorPane({
                               value={field.value}
                               disabled={!editable}
                               size="sm"
-                              className="border-transparent bg-transparent shadow-none hover:border-border focus-visible:border-border"
+                              variant="inline"
                               onChange={(event) => {
                                 const value = event.currentTarget.value;
                                 setFields((current) =>

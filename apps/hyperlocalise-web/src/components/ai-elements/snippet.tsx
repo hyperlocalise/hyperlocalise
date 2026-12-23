@@ -59,17 +59,10 @@ export const SnippetText = ({ className, ...props }: SnippetTextProps) => (
 
 export type SnippetInputProps = Omit<ComponentProps<typeof InputGroupInput>, "readOnly" | "value">;
 
-export const SnippetInput = ({ className, ...props }: SnippetInputProps) => {
+export const SnippetInput = (props: SnippetInputProps) => {
   const { code } = useContext(SnippetContext);
 
-  return (
-    <InputGroupInput
-      className={cn("text-foreground", className)}
-      readOnly
-      value={code}
-      {...props}
-    />
-  );
+  return <InputGroupInput readOnly value={code} {...props} />;
 };
 
 /** Copies the snippet's code. `label` names what is copied. */
