@@ -69,6 +69,11 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   Example: [`operation-progress.stories.tsx`](apps/hyperlocalise-web/src/components/ui/operation-progress.stories.tsx).
   <!-- 2026-12-22: "it's just a simple loading, can we have a pattern to show progress", then "i mean progress pattern for bulk or slow loading" -->
 
+- **The rainbow means an agent is working right now, and nothing else. Use [`AgentLoader`](apps/hyperlocalise-web/src/components/ui/agent-progress.tsx) as the row's icon and `AgentProgress` as its bar. Both stop the moment the agent finishes, fails, waits for someone or can no longer be reached.** The unicorn moves only when a real count arrives. In a list, give it to the first three rows at work and pass `unicorn={false}` to the rest.
+  Why: one signal that only agents use can be read at a glance, and it stops meaning anything once other loading borrows it.
+  Example: [`job-activity-view.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-activity-view.tsx).
+  <!-- 2026-12-23: "can we have the loading a bit more fun - rainbow like and reflect unicorn spirit", then "i like the custom loader and progress bar, can you add that to our design system components" -->
+
 - **A bulk action that the browser sends in parts runs through [`useBulkRun`](apps/hyperlocalise-web/src/hooks/use-bulk-run.ts) and ends with one [`toastBulkResult`](apps/hyperlocalise-web/src/components/ui/bulk-result-toast.ts). One failed item does not stop the rest. Items that worked leave the selection; items that failed stay selected, and the toast says "48 of 50" and offers "Try again" for just those.**
   Why: two toasts, or a cleared selection, leave people to work out for themselves which items still need doing.
   Example: [`project-screenshots-page-content.tsx`](apps/hyperlocalise-web/src/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/screenshots/_components/project-screenshots-page-content.tsx).

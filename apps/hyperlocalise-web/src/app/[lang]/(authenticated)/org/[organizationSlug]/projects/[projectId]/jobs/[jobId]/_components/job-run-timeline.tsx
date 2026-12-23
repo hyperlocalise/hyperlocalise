@@ -730,7 +730,7 @@ export function JobRunTimeline({
         setOpen(next);
         if (!next && selected) onSelect(null);
       }}
-      className="border-t pt-3"
+      className="mt-2"
     >
       <CollapsibleTrigger className="flex w-full flex-wrap items-center gap-1 rounded-md text-start text-sm font-medium hover:text-primary focus-visible:ring-2 focus-visible:ring-ring">
         <CaretRightIcon
@@ -822,7 +822,7 @@ export function JobRunTimeline({
                     <Status
                       aria-hidden
                       className={cn(
-                        "relative size-5 bg-card p-0.5",
+                        "relative size-5 bg-background p-0.5",
                         error
                           ? "text-destructive"
                           : pending || active

@@ -29,6 +29,8 @@ const TONES = {
   primary: "bg-primary-solid",
   positive: "bg-success-solid",
   critical: "bg-destructive-solid",
+  /** For a row whose icon already carries the colour. */
+  neutral: "bg-subtle-foreground",
 } as const;
 
 const SIZES = { medium: "h-1.5", large: "h-2", xlarge: "h-3" } as const;
