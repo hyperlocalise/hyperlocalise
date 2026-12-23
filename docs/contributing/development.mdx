@@ -43,7 +43,7 @@ Tests that need Postgres and Valkey use `internal/testenv`. Three helpers catch 
 - The same helper counts statements. Check that a page of a large project, or an import, needs only a few.
 - `testgrowth.Require` fails when eight times the data takes far more than eight times as long.
 
-`make bench-database` measures the editor list, saves, merges, imports and progress on large projects. `make bench-large` adds large files and glossaries. To see whether your change made something slower, run it on `main` and on your branch, on the same machine and a freshly migrated database, and compare the two outputs:
+`make bench-database` measures the editor list, saves, merges, imports and progress on large projects, and the counts in the translation memory list. `make bench-large` adds large files and glossaries. To see whether your change made something slower, run it on `main` and on your branch, on the same machine and a freshly migrated database, and compare the two outputs:
 
 ```bash
 make bench-large | tee before.txt   # on main
