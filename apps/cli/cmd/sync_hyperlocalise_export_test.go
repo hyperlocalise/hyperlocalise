@@ -65,11 +65,15 @@ func TestHyperlocalisePullSendsExportOptions(t *testing.T) {
 			_, _ = w.Write([]byte(`{"a":"Fr"}`))
 		case "/v1/projects/project-1/files/download":
 			variantRequests.Add(1)
-			if got := q.Get("branch"); got != "release-1" {
-				t.Errorf("variant branch = %q, want release-1", got)
+			for key, want := range map[string]string{
+				"branch": "release-1", "approvedOnly": "true", "skipUntranslatedFiles": "true", "locale": "fr",
+			} {
+				if got := q.Get(key); got != want {
+					t.Errorf("variant %s = %q, want %q", key, got, want)
+				}
 			}
-			if q.Has("approvedOnly") {
-				t.Errorf("variant download should not send approvedOnly")
+			if q.Has("skipUntranslatedStrings") {
+				t.Errorf("variant download should not send skipUntranslatedStrings")
 			}
 			_, _ = w.Write([]byte("fr-png"))
 		default:

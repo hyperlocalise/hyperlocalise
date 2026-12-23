@@ -10,6 +10,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { Context } from "hono";
+
+import { resolveCallerProjectAccessLevel } from "@/api/auth/team-access";
+import type { ApiAuthContext } from "@/api/auth/workos";
 import {
   badRequestResponse,
   forbiddenResponse,
@@ -24,7 +28,14 @@ import {
   resolvedProjectBranchName,
 } from "@/lib/projects/branches/project-branch-name";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
-import type { ProjectTranslationFileDownloadError } from "@/lib/projects/files/project-translation-file-download";
+import {
+  grantScopeAllowsLocales,
+  type ProjectGrantAction,
+} from "@/lib/projects/access/project-grant-policy";
+import type {
+  ProjectTranslationFileDownload,
+  ProjectTranslationFileDownloadError,
+} from "@/lib/projects/files/project-translation-file-download";
 import type {
   CreateProjectTranslationBuildError,
   ProjectTranslationBuildArchiveError,
@@ -115,6 +126,34 @@ export async function resolveExportBranch(
   }
   const found = await projectBranchService.getByName(projectId, name);
   return isErr(found) ? null : found.value.name;
+}
+
+/**
+ * Whether the key's owner may take the action in every one of these languages. A project can limit
+ * its owning team to some languages, which the project gate alone does not check.
+ */
+export async function callerAllowsLocales(
+  access: ApiAuthContext,
+  projectId: string,
+  action: ProjectGrantAction,
+  locales: readonly string[],
+) {
+  const level = await resolveCallerProjectAccessLevel(access, projectId);
+  return level.kind === "full" || grantScopeAllowsLocales(level.scope, action, locales);
+}
+
+/** The response with a file to save. */
+export function translationFileDownloadResponse(
+  c: Context,
+  download: ProjectTranslationFileDownload,
+  headers: Record<string, string> = {},
+) {
+  return c.body(download.content, 200, {
+    ...download.headers,
+    "Content-Type": download.contentType,
+    "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(download.filename)}`,
+    ...headers,
+  });
 }
 
 /** The response for a file download that could not be written. */

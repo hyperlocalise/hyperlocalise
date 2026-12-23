@@ -427,7 +427,7 @@ func (rt *hyperlocaliseSyncRuntime) pullOne(ctx context.Context, job hyperlocali
 	label := plan.SourcePath + " (" + locale + ")"
 
 	if isHyperlocaliseWholeFileFormat(plan.FileFormat) {
-		content, err := rt.client.downloadFileVariant(ctx, rt.projectID, plan.CloudPath, locale, download.Branch)
+		content, err := rt.client.downloadFileVariant(ctx, rt.projectID, plan.CloudPath, locale, download)
 		switch {
 		case err == nil:
 			if err := writeFileAtomic(job.resolvedTargetPath, content); err != nil {
@@ -934,13 +934,14 @@ func (c *hyperlocaliseAPIClient) downloadTranslationExportWithOptions(ctx contex
 	return content, nil
 }
 
-func (c *hyperlocaliseAPIClient) downloadFileVariant(ctx context.Context, projectID, sourcePath, locale, branch string) ([]byte, error) {
+// downloadFileVariant downloads a document or an image in one language. Its text cannot be left out,
+// so SkipUntranslatedStrings is not sent; the platform ignores the other options for images.
+func (c *hyperlocaliseAPIClient) downloadFileVariant(ctx context.Context, projectID, sourcePath, locale string, options hyperlocaliseDownloadOptions) ([]byte, error) {
 	query := url.Values{}
 	query.Set("sourcePath", sourcePath)
 	query.Set("locale", locale)
-	if branch = strings.TrimSpace(branch); branch != "" {
-		query.Set("branch", branch)
-	}
+	options.SkipUntranslatedStrings = false
+	options.apply(query)
 
 	req, err := http.NewRequestWithContext(
 		ctx,
