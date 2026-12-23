@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { FormattedMessage, useIntl } from "react-intl";
-import { ArrowClockwiseIcon, Spinner } from "@phosphor-icons/react";
+import { ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { useDomainResearchCatalog } from "./domain-research-context";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -139,19 +139,12 @@ export function DomainOverviewView({
                 type="button"
                 size="sm"
                 variant="outline"
-                disabled={overviewQuery.refresh.isPending}
+                pending={overviewQuery.refresh.isPending}
+                pendingLabel={<FormattedMessage {...overviewMessages.refreshing} />}
                 onClick={refresh}
               >
-                {overviewQuery.refresh.isPending ? (
-                  <Spinner className="size-3.5" />
-                ) : (
-                  <ArrowClockwiseIcon />
-                )}
-                <FormattedMessage
-                  {...(overviewQuery.refresh.isPending
-                    ? overviewMessages.refreshing
-                    : overviewMessages.refresh)}
-                />
+                <ArrowClockwiseIcon data-icon="inline-start" />
+                <FormattedMessage {...overviewMessages.refresh} />
               </Button>
             ) : null}
           </Row>

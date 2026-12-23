@@ -32,7 +32,6 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { TypographyP } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
@@ -206,13 +205,16 @@ function ProjectSettingsSectionSave({
 }) {
   return (
     <Box display="flex" alignX="end" border="top" paddingTop="2u">
-      <Button type="submit" size="sm" disabled={disabled || isSaving} aria-label={ariaLabel}>
-        {isSaving ? <Spinner /> : <FloppyDiskIcon className="size-4" />}
-        {isSaving ? (
-          <FormattedMessage {...projectSettingsPageContentMessages.saving} />
-        ) : (
-          <FormattedMessage {...projectSettingsPageContentMessages.saveSettings} />
-        )}
+      <Button
+        type="submit"
+        size="sm"
+        pending={isSaving}
+        pendingLabel={<FormattedMessage {...projectSettingsPageContentMessages.saving} />}
+        disabled={disabled}
+        aria-label={ariaLabel}
+      >
+        <FloppyDiskIcon className="size-4" data-icon="inline-start" />
+        <FormattedMessage {...projectSettingsPageContentMessages.saveSettings} />
       </Button>
     </Box>
   );

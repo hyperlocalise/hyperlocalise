@@ -189,13 +189,9 @@ export function ContentEditorActivityLogDialog({
               variant="outline"
               size="sm"
               onClick={() => activityQuery.fetchNextPage()}
-              disabled={activityQuery.isFetchingNextPage}
+              pending={activityQuery.isFetchingNextPage}
             >
-              {activityQuery.isFetchingNextPage ? (
-                <Spinner className="size-3.5" />
-              ) : (
-                <FormattedMessage {...messages.loadMore} />
-              )}
+              <FormattedMessage {...messages.loadMore} />
             </Button>
           </div>
         ) : null}

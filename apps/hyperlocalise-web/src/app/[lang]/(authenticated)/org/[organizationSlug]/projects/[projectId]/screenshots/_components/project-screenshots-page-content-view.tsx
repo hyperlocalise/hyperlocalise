@@ -463,10 +463,10 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
                     <Button
                       size="sm"
                       variant="outline"
-                      disabled={isDownloading}
+                      pending={isDownloading}
                       onClick={() => onDownload([...selectedIds])}
                     >
-                      {isDownloading ? <Spinner /> : <DownloadSimpleIcon />}
+                      <DownloadSimpleIcon data-icon="inline-start" />
                       <FormattedMessage {...messages.downloadSelected} />
                     </Button>
                     {canManage ? (
@@ -1280,8 +1280,7 @@ function RenameDialog({
             <Button type="button" variant="outline" onClick={onCancel}>
               <FormattedMessage {...messages.cancel} />
             </Button>
-            <Button type="submit" disabled={!trimmed || isSaving}>
-              {isSaving ? <Spinner /> : null}
+            <Button type="submit" pending={isSaving} disabled={!trimmed}>
               <FormattedMessage {...messages.renameSave} />
             </Button>
           </DialogFooter>

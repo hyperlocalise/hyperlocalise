@@ -213,8 +213,7 @@ export function DictionaryStatusBanner({
       </AlertDescription>
       {canChange ? (
         <AlertAction>
-          <Button type="button" size="sm" disabled={pending} onClick={onActivate}>
-            {pending ? <Spinner data-icon="inline-start" /> : null}
+          <Button type="button" size="sm" pending={pending} onClick={onActivate}>
             <FormattedMessage
               {...(draft ? dictionaryStatusMessages.activate : dictionaryStatusMessages.restore)}
             />

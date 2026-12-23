@@ -47,7 +47,6 @@ import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
-import { Spinner } from "@/components/ui/spinner";
 import { Text, TypographyP } from "@/components/ui/typography";
 
 import { HYPERLOCALISE_DOCS_ORIGIN } from "../../_components/overview/overview-developer-resource-urls";
@@ -413,11 +412,13 @@ export function CreateHyperlabKeyDialog({
                 >
                   <FormattedMessage {...messages.cancel} />
                 </Button>
-                <Button type="submit" disabled={!name.trim() || createMutation.isPending}>
-                  {createMutation.isPending ? <Spinner data-icon="inline-start" /> : null}
-                  <FormattedMessage
-                    {...(createMutation.isPending ? messages.creating : messages.createSubmit)}
-                  />
+                <Button
+                  type="submit"
+                  pending={createMutation.isPending}
+                  pendingLabel={<FormattedMessage {...messages.creating} />}
+                  disabled={!name.trim()}
+                >
+                  <FormattedMessage {...messages.createSubmit} />
                 </Button>
               </DialogFooter>
             </form>
@@ -517,17 +518,12 @@ export function RevokeHyperlabKeyDialog({
           <Button
             type="button"
             variant="destructive"
-            disabled={revokeMutation.isPending}
+            pending={revokeMutation.isPending}
+            pendingLabel={<FormattedMessage {...messages.revoking} />}
             onClick={() => revokeMutation.mutate()}
           >
-            {revokeMutation.isPending ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <ProhibitIcon data-icon="inline-start" />
-            )}
-            <FormattedMessage
-              {...(revokeMutation.isPending ? messages.revoking : messages.revokeConfirm)}
-            />
+            <ProhibitIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.revokeConfirm} />
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

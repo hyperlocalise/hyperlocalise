@@ -204,27 +204,53 @@ function Button({
         renderElement("button", { ...buttonProps, "data-slot": slot }, render, state)
       }
     >
-      {pending ? <PendingContent label={pendingLabel}>{children}</PendingContent> : children}
+      {pending ? (
+        <PendingContent size={size} label={pendingLabel}>
+          {children}
+        </PendingContent>
+      ) : (
+        children
+      )}
     </SDK.Button>
   );
 }
 
-function isLeadingIcon(child: React.ReactNode) {
+function isLeadingIcon(
+  child: React.ReactNode,
+): child is React.ReactElement<{ "data-icon"?: string; className?: string }> {
   return (
     React.isValidElement<{ "data-icon"?: string }>(child) &&
     child.props["data-icon"] === "inline-start"
   );
 }
 
+/** Same as the icons it replaces, see `CONTROL_SIZES`. */
+const PENDING_SPINNER_SIZE: Partial<Record<NonNullable<ButtonProps["size"]>, string>> = {
+  xs: "size-3",
+  "icon-xs": "size-3",
+  compact: "size-3.5",
+  "icon-compact": "size-3.5",
+};
+
 function PendingContent({
+  size,
   label,
   children,
 }: {
+  size: ButtonProps["size"];
   label: React.ReactNode;
   children: React.ReactNode;
 }) {
   // The button is already marked busy, so the spinner stays silent.
-  const spinner = { "aria-hidden": true, "aria-label": undefined, role: undefined };
+  const parts = React.Children.toArray(children);
+  const icon = parts.find(isLeadingIcon);
+  const spinner = {
+    "aria-hidden": true,
+    "aria-label": undefined,
+    role: undefined,
+    // An icon with a size of its own passes it on, so the width holds.
+    className: cn(size && PENDING_SPINNER_SIZE[size], icon?.props.className),
+  };
 
   if (label) {
     return (
@@ -235,8 +261,7 @@ function PendingContent({
     );
   }
 
-  const parts = React.Children.toArray(children);
-  if (parts.some(isLeadingIcon)) {
+  if (icon) {
     return parts.map((part) =>
       isLeadingIcon(part) ? <Spinner key="spinner" {...spinner} data-icon="inline-start" /> : part,
     );

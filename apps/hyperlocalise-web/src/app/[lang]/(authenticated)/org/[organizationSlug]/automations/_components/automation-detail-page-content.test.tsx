@@ -216,7 +216,7 @@ describe("AutomationDetailPageContent write locking", () => {
     await user.click(await screen.findByRole("button", { name: "Dirty form" }));
     expect(screen.getByRole("button", { name: "More actions" })).toBeEnabled();
     await user.click(screen.getByRole("button", { name: "Save" }));
-    expect(screen.getByRole("button", { name: /Saving/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Saving/ })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByRole("button", { name: "More actions" })).toBeDisabled();
     expect(apiMocks.patchAutomation).toHaveBeenCalledOnce();
   });
@@ -734,7 +734,10 @@ describe("AutomationDetailPageContent run with unsaved changes", () => {
 
     await user.click(await screen.findByRole("button", { name: "Run now" }));
     await vi.waitFor(() => expect(apiMocks.runAutomation).toHaveBeenCalledOnce());
-    expect(screen.getByRole("button", { name: /Run now/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Run now/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
 
     await user.keyboard("{Control>}{Enter}{/Control}");
     expect(apiMocks.runAutomation).toHaveBeenCalledOnce();

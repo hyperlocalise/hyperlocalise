@@ -35,7 +35,6 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import {
@@ -323,10 +322,10 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
               size="sm"
               variant="outline"
               className="self-center"
-              disabled={query.isFetchingNextPage || query.isPlaceholderData}
+              pending={query.isFetchingNextPage}
+              disabled={query.isPlaceholderData}
               onClick={() => void query.fetchNextPage()}
             >
-              {query.isFetchingNextPage ? <Spinner aria-hidden data-icon="inline-start" /> : null}
               <FormattedMessage {...messages.loadOlder} />
             </Button>
           ) : (

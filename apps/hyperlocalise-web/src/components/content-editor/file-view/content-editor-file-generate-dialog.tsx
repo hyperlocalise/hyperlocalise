@@ -25,7 +25,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 
 import type { ContentEditorFileViewerId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
@@ -153,7 +152,10 @@ export function ContentEditorFileGenerateDialog({
           </Button>
           <Button
             type="button"
-            disabled={isSubmitting}
+            pending={isSubmitting}
+            pendingLabel={
+              imageContext ? <FormattedMessage {...imageViewerMessages.localising} /> : undefined
+            }
             onClick={async () => {
               setFailed(false);
               try {
@@ -163,22 +165,16 @@ export function ContentEditorFileGenerateDialog({
               }
             }}
           >
-            {isSubmitting ? (
-              <Spinner className="size-4" data-icon="inline-start" />
-            ) : (
-              <UnicornIcon data-icon="inline-start" />
-            )}
+            <UnicornIcon data-icon="inline-start" />
             <FormattedMessage
               {...(imageContext
-                ? isSubmitting
-                  ? imageViewerMessages.localising
-                  : imageContext.hasUnsavedLayers
-                    ? mode === "generate"
-                      ? imageViewerMessages.saveLocalise
-                      : imageViewerMessages.saveRegenerate
-                    : mode === "generate"
-                      ? imageViewerMessages.localise
-                      : imageViewerMessages.regenerate
+                ? imageContext.hasUnsavedLayers
+                  ? mode === "generate"
+                    ? imageViewerMessages.saveLocalise
+                    : imageViewerMessages.saveRegenerate
+                  : mode === "generate"
+                    ? imageViewerMessages.localise
+                    : imageViewerMessages.regenerate
                 : submitMessage)}
             />
           </Button>

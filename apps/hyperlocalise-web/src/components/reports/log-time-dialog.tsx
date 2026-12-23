@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
 import { Textarea } from "@/components/ui/textarea";
 import { isApiResponseErrorCode } from "@/lib/api-error";
 import { REPORT_STEPS, type ReportStep } from "@/lib/reporting/report-units";
@@ -119,7 +120,7 @@ export function LogTimeDialog({
           <DialogTitle>{intl.formatMessage(messages.dialogTitle)}</DialogTitle>
           <DialogDescription>{intl.formatMessage(messages.dialogDescription)}</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4">
+        <Box display="grid" spacing="2u">
           {fixedJobId ? null : (
             <TaskPicker
               className="w-full"
@@ -197,7 +198,7 @@ export function LogTimeDialog({
             />
           </Field>
           {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
-        </div>
+        </Box>
         <DialogFooter>
           <Button variant="outline" disabled={logTime.isPending} onClick={onClose}>
             {intl.formatMessage(messages.cancel)}

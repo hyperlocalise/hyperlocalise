@@ -53,7 +53,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   Table,
@@ -274,17 +273,14 @@ function ChangeTeamMemberRoleDialog({
             >
               <FormattedMessage {...teamDetailPageViewMessages.cancel} />
             </Button>
-            <Button type="submit" disabled={isSaving || !member || role === member.role}>
-              {isSaving ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <CheckIcon data-icon="inline-start" />
-              )}
-              {isSaving ? (
-                <FormattedMessage {...teamDetailPageViewMessages.updatingRole} />
-              ) : (
-                <FormattedMessage {...teamDetailPageViewMessages.updateRole} />
-              )}
+            <Button
+              type="submit"
+              pending={isSaving}
+              pendingLabel={<FormattedMessage {...teamDetailPageViewMessages.updatingRole} />}
+              disabled={!member || role === member.role}
+            >
+              <CheckIcon data-icon="inline-start" />
+              <FormattedMessage {...teamDetailPageViewMessages.updateRole} />
             </Button>
           </DialogFooter>
         </form>

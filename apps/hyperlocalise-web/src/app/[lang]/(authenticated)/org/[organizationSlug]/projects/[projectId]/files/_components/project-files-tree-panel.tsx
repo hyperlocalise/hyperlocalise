@@ -570,21 +570,15 @@ export function ProjectFilesTreePanel({
                 variant="ghost"
                 size="sm"
                 width="full"
-                disabled={filesQuery.isFetching}
+                pending={filesQuery.isFetching}
+                pendingLabel={<FormattedMessage {...messages.loadingMore} />}
                 onClick={() => {
                   setFileLimit((currentLimit) =>
                     Math.min(currentLimit + PROJECT_FILES_PAGE_SIZE, PROJECT_FILES_MAX_LIMIT),
                   );
                 }}
               >
-                {filesQuery.isFetching ? (
-                  <>
-                    <Spinner />
-                    <FormattedMessage {...messages.loadingMore} />
-                  </>
-                ) : (
-                  <FormattedMessage {...messages.loadMore} />
-                )}
+                <FormattedMessage {...messages.loadMore} />
               </Button>
             </Box>
           ) : null}

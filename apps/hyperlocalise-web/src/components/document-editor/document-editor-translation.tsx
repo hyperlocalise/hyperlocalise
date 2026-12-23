@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
+import { Text } from "@/components/ui/typography";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { Editor, JSONContent } from "@tiptap/core";
@@ -203,9 +204,9 @@ export function DocumentTranslateDialog({
           ))}
         </RadioGroup>
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="text-muted-foreground">
+          <Text tagName="span" tone="subtle" size="inherit">
             {intl.formatMessage(messages.translateInstructions)}
-          </span>
+          </Text>
           <Textarea
             value={instructions}
             onChange={(event) => setInstructions(event.currentTarget.value)}

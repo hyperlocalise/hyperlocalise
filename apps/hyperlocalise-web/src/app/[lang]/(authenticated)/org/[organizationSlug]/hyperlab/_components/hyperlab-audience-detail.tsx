@@ -36,7 +36,6 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Spinner } from "@/components/ui/spinner";
 import { Text, TypographyH4, TypographyP } from "@/components/ui/typography";
 
 import { useUnsavedChangesLeaveGuard } from "../../_components/unsaved-changes-leave-guard";
@@ -275,10 +274,10 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                 </Button>
                 <Button
                   type="button"
-                  disabled={isBusy || (!isNew && (!store.isDirty || store.hasNewer))}
+                  pending={isBusy}
+                  disabled={!isNew && (!store.isDirty || store.hasNewer)}
                   onClick={() => void submit()}
                 >
-                  {isBusy ? <Spinner data-icon="inline-start" /> : null}
                   <FormattedMessage
                     {...(saveMutation.isPending
                       ? messages.saving
@@ -589,9 +588,13 @@ function AudienceReviewDialog({
           <AlertDialogCancel disabled={isPending}>
             <FormattedMessage {...messages.cancel} />
           </AlertDialogCancel>
-          <Button type="button" disabled={isPending} onClick={onConfirm}>
-            {isPending ? <Spinner data-icon="inline-start" /> : null}
-            <FormattedMessage {...(isPending ? messages.saving : messages.confirmButton)} />
+          <Button
+            type="button"
+            pending={isPending}
+            pendingLabel={<FormattedMessage {...messages.saving} />}
+            onClick={onConfirm}
+          >
+            <FormattedMessage {...messages.confirmButton} />
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

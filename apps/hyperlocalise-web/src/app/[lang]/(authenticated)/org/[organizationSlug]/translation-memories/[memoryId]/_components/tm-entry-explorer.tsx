@@ -47,7 +47,6 @@ import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
@@ -1094,7 +1093,14 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
             <AlertDialogAction
               type="button"
               variant="destructive"
-              disabled={bulkDelete.isPending || deleteDialogCount === 0}
+              pending={bulkDelete.isPending}
+              pendingLabel={
+                <FormattedMessage
+                  {...messages.bulkDeleting}
+                  values={{ count: deleteDialogCount }}
+                />
+              }
+              disabled={deleteDialogCount === 0}
               onClick={() =>
                 bulkDelete.mutate(
                   cleanupRequest
@@ -1103,23 +1109,11 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                 )
               }
             >
-              {bulkDelete.isPending ? (
-                <>
-                  <Spinner data-icon="inline-start" />
-                  <FormattedMessage
-                    {...messages.bulkDeleting}
-                    values={{ count: deleteDialogCount }}
-                  />
-                </>
-              ) : (
-                <>
-                  <TrashIcon data-icon="inline-start" />
-                  <FormattedMessage
-                    {...messages.confirmBulkDeleteAction}
-                    values={{ count: deleteDialogCount }}
-                  />
-                </>
-              )}
+              <TrashIcon data-icon="inline-start" />
+              <FormattedMessage
+                {...messages.confirmBulkDeleteAction}
+                values={{ count: deleteDialogCount }}
+              />
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

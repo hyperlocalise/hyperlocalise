@@ -280,13 +280,10 @@ export function ContentEditorIntercomPushDialog({
                 sourcePaths: selectedSourcePaths,
               });
             }}
-            disabled={!canConfirmPush || pending || articlesQuery.isLoading}
+            pending={pending}
+            disabled={!canConfirmPush || articlesQuery.isLoading}
           >
-            {pending ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <PaperPlaneRightIcon data-icon="inline-start" />
-            )}
+            <PaperPlaneRightIcon data-icon="inline-start" />
             <FormattedMessage
               {...messages.pushSelectedArticles}
               values={{ count: selectedSourcePaths.length }}

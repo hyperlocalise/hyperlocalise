@@ -331,14 +331,11 @@ export function ProjectFileSegmentationDialog({
           </Button>
           <Button
             type="button"
-            disabled={isLoading || !form?.supportsSegmentation || saveMutation.isPending}
+            pending={saveMutation.isPending}
+            disabled={isLoading || !form?.supportsSegmentation}
             onClick={() => saveMutation.mutate()}
           >
-            {saveMutation.isPending ? (
-              <Spinner className="size-4" data-icon="inline-start" />
-            ) : (
-              <FloppyDiskIcon data-icon="inline-start" />
-            )}
+            <FloppyDiskIcon data-icon="inline-start" />
             <FormattedMessage {...messages.save} />
           </Button>
         </DialogFooter>

@@ -107,14 +107,11 @@ export const ContentEditorEditorVideoSourceSection = observer(
               type="button"
               variant="outline"
               size="xs"
-              disabled={!canEdit || isBusy}
+              pending={isBusy}
+              disabled={!canEdit}
               onClick={onRegenerate}
             >
-              {isBusy ? (
-                <Spinner className="size-3" aria-hidden />
-              ) : (
-                <ArrowClockwiseIcon className="size-3" aria-hidden />
-              )}
+              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
               <FormattedMessage {...contentEditorEditorPanelMessages.regenerateVideo} />
             </Button>
           ) : null}
@@ -173,14 +170,11 @@ export const ContentEditorEditorVideoTargetSection = observer(
               type="button"
               variant="outline"
               size="xs"
-              disabled={!canEdit || isBusy}
+              pending={isBusy}
+              disabled={!canEdit}
               onClick={onRegenerate}
             >
-              {isBusy ? (
-                <Spinner className="size-3" aria-hidden />
-              ) : (
-                <ArrowClockwiseIcon className="size-3" aria-hidden />
-              )}
+              <ArrowClockwiseIcon className="size-3" aria-hidden data-icon="inline-start" />
               <FormattedMessage {...contentEditorEditorPanelMessages.regenerateVideo} />
             </Button>
           ) : null}

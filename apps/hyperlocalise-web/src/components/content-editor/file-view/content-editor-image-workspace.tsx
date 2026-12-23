@@ -483,20 +483,19 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                         <Button
                           size="xs"
                           variant={props.targetSrc ? "outline" : "default"}
+                          pending={generating || props.isBusy}
+                          pendingLabel={intl.formatMessage(messages.localising)}
                           disabled={!props.canEdit || !props.sourceSrc || busy || conflict}
                           onClick={() => setGenerateOpen(true)}
                         >
-                          {generating || props.isBusy ? <Spinner /> : null}
                           {intl.formatMessage(
-                            generating || props.isBusy
-                              ? messages.localising
-                              : dirty
-                                ? props.targetSrc
-                                  ? messages.saveRegenerate
-                                  : messages.saveLocalise
-                                : props.targetSrc
-                                  ? messages.regenerate
-                                  : messages.localise,
+                            dirty
+                              ? props.targetSrc
+                                ? messages.saveRegenerate
+                                : messages.saveLocalise
+                              : props.targetSrc
+                                ? messages.regenerate
+                                : messages.localise,
                           )}
                         </Button>
                       ) : null}
@@ -642,13 +641,12 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   </p>
                   <Button
                     size="sm"
+                    pending={status === "extracting"}
+                    pendingLabel={intl.formatMessage(messages.extracting)}
                     disabled={!endpoint || !props.canEdit || busy || Boolean(error)}
                     onClick={() => void persist("POST")}
                   >
-                    {status === "extracting" ? <Spinner /> : null}
-                    {intl.formatMessage(
-                      status === "extracting" ? messages.extracting : messages.extract,
-                    )}
+                    {intl.formatMessage(messages.extract)}
                   </Button>
                 </>
               ) : layers.regions.length === 0 ? (

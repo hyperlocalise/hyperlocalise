@@ -26,6 +26,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { useOptionalUserPreferences } from "@/components/user-preferences/user-preferences-provider";
@@ -150,9 +151,9 @@ export function ThemeToggle({ variant = "dropdown" }: ThemeToggleProps) {
               render={
                 <Button variant="outline" size="icon-sm" shape="pill">
                   <ThemeToggleIcon theme={triggerTheme} />
-                  <span className="sr-only">
+                  <VisuallyHidden>
                     <FormattedMessage {...themeToggleMessages.changeTheme} />
-                  </span>
+                  </VisuallyHidden>
                 </Button>
               }
             />

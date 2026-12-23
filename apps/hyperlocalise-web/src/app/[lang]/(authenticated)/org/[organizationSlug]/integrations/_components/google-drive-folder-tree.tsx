@@ -25,7 +25,6 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { GoogleDriveBrowseItem, GoogleDriveRoot } from "@/lib/go-svc/go-svc-google-drive-api";
@@ -311,18 +310,14 @@ function DriveFolderTreeRow({
           variant="ghost"
           size="icon-xs"
           onClick={() => onExpand(node)}
-          disabled={isExpanding}
+          pending={isExpanding}
           aria-expanded={node.expanded}
           aria-busy={isExpanding}
           aria-label={expandLabel}
         >
-          {isExpanding ? (
-            <Spinner className="size-4" />
-          ) : (
-            <CaretRightIcon
-              className={cn("size-4 transition-transform", node.expanded && "rotate-90")}
-            />
-          )}
+          <CaretRightIcon
+            className={cn("size-4 transition-transform", node.expanded && "rotate-90")}
+          />
         </Button>
       ) : (
         <span className="inline-flex size-6 shrink-0" aria-hidden />

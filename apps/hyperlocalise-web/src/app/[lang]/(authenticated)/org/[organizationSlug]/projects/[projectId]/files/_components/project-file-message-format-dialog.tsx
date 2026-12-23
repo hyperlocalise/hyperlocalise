@@ -281,22 +281,19 @@ export function ProjectFileMessageFormatDialog({
           {settingsQuery.isError ? (
             <Button
               type="button"
-              disabled={settingsQuery.isFetching}
+              pending={settingsQuery.isFetching}
               onClick={() => {
                 void settingsQuery.refetch();
               }}
             >
-              {settingsQuery.isFetching ? (
-                <Spinner className="size-4" data-icon="inline-start" />
-              ) : (
-                <ArrowClockwiseIcon data-icon="inline-start" />
-              )}
+              <ArrowClockwiseIcon data-icon="inline-start" />
               <FormattedMessage {...messages.retry} />
             </Button>
           ) : (
             <Button
               type="button"
-              disabled={messageFormat === null || patternsInvalid || saveMutation.isPending}
+              pending={saveMutation.isPending}
+              disabled={messageFormat === null || patternsInvalid}
               onClick={() => {
                 if (messageFormat) {
                   saveMutation.mutate({
@@ -306,11 +303,7 @@ export function ProjectFileMessageFormatDialog({
                 }
               }}
             >
-              {saveMutation.isPending ? (
-                <Spinner className="size-4" data-icon="inline-start" />
-              ) : (
-                <FloppyDiskIcon data-icon="inline-start" />
-              )}
+              <FloppyDiskIcon data-icon="inline-start" />
               <FormattedMessage {...messages.save} />
             </Button>
           )}

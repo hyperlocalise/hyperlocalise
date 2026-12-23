@@ -25,6 +25,8 @@ import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
@@ -87,20 +89,20 @@ function SectionStatus({ state, empty }: { state: Loadable<unknown>; empty?: boo
   }
   if (state.status === "error") {
     return (
-      <p className="text-sm text-destructive">
+      <Text size="small" tone="critical">
         {intl.formatMessage(
           state.aiCreditExhausted
             ? aiCreditExhaustedMessages.exhausted
             : messages.assistantLoadFailed,
         )}
-      </p>
+      </Text>
     );
   }
   if (empty) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <Text size="small" tone="subtle">
         {intl.formatMessage(messages.assistantNoMatches)}
-      </p>
+      </Text>
     );
   }
   return null;
@@ -119,9 +121,9 @@ function ConcordanceResults({
   const matches = concordance.translationMemoryMatches.slice(0, MAX_TM_MATCHES);
   if (matches.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <Text size="small" tone="subtle">
         {intl.formatMessage(messages.assistantNoMatches)}
-      </p>
+      </Text>
     );
   }
   return (
@@ -152,7 +154,9 @@ function ConcordanceResults({
               </Button>
             ) : null}
           </div>
-          <p className="text-muted-foreground">{match.sourceText}</p>
+          <Text tone="subtle" size="inherit">
+            {match.sourceText}
+          </Text>
           <p className="mt-1 text-foreground">{match.targetText}</p>
           {match.contextLabel ? (
             <p className="mt-1 truncate text-xs text-subtle-foreground">{match.contextLabel}</p>
@@ -279,7 +283,7 @@ export function DocumentEditorAssistantPanel({
       : [];
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <Box display="flex" height="full" minHeight="0" flexDirection="column">
       <header className="flex h-11 shrink-0 items-center justify-between border-b border-border px-4">
         <h2 className="flex items-center gap-1.5 text-sm font-medium">
           <UnicornIcon className="size-4 text-category-2" weight="fill" />
@@ -294,7 +298,7 @@ export function DocumentEditorAssistantPanel({
           <XIcon />
         </Button>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <Box minHeight="0" flexSize="grow" overflow="scrollY">
         {focus.status === "none" ? (
           <p className="px-4 py-6 text-sm text-muted-foreground">
             {intl.formatMessage(messages.assistantEmpty)}
@@ -368,7 +372,9 @@ export function DocumentEditorAssistantPanel({
                     {glossary.map(({ term, status }) => (
                       <li key={term.id} className="flex items-start gap-2 text-sm">
                         <span className="min-w-0 flex-1">
-                          <span className="text-muted-foreground">{term.source}</span>
+                          <Text tagName="span" tone="subtle" size="inherit">
+                            {term.source}
+                          </Text>
                           <span className="mx-1.5 text-subtle-foreground">→</span>
                           <span className={cn(term.forbidden && "line-through")}>
                             {term.target}
@@ -438,7 +444,7 @@ export function DocumentEditorAssistantPanel({
             <SectionStatus state={search} />
           )}
         </Section>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

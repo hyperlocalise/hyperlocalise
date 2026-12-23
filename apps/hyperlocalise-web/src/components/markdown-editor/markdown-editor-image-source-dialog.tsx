@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Rows } from "@/components/ui/layout/rows";
 
 import {
   createMarkdownEditorMappedPosTracker,
@@ -118,7 +119,7 @@ function MarkdownEditorImageSourceDialog({
         </DialogHeader>
 
         {step === "choose" ? (
-          <div className="flex flex-col gap-2">
+          <Rows spacing="1u">
             <Button type="button" onClick={() => onResolve({ kind: "upload" })}>
               {labels.upload}
             </Button>
@@ -128,7 +129,7 @@ function MarkdownEditorImageSourceDialog({
             <Button type="button" variant="ghost" onClick={() => onResolve(null)}>
               {labels.cancel}
             </Button>
-          </div>
+          </Rows>
         ) : (
           <form
             className="flex flex-col gap-4"
@@ -140,7 +141,7 @@ function MarkdownEditorImageSourceDialog({
               onResolve({ kind: "url", src: url.trim() });
             }}
           >
-            <div className="flex flex-col gap-2">
+            <Rows spacing="1u">
               <Label htmlFor={urlInputId}>{labels.urlLabel}</Label>
               <Input
                 ref={urlInputRef}
@@ -153,7 +154,7 @@ function MarkdownEditorImageSourceDialog({
                 spellCheck={false}
                 onChange={(event) => setUrl(event.target.value)}
               />
-            </div>
+            </Rows>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onResolve(null)}>
                 {labels.cancel}

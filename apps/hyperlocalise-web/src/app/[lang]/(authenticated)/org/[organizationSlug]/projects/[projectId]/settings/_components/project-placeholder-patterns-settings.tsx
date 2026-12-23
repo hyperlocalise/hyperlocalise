@@ -160,9 +160,10 @@ export function ProjectPlaceholderPatternsSettings({
               <Button
                 type="submit"
                 size="sm"
-                disabled={!dirty || patterns.invalid || save.isPending}
+                pending={save.isPending}
+                disabled={!dirty || patterns.invalid}
               >
-                {save.isPending ? <Spinner /> : <FloppyDiskIcon className="size-4" />}
+                <FloppyDiskIcon className="size-4" data-icon="inline-start" />
                 <FormattedMessage {...messages.save} />
               </Button>
             </Box>

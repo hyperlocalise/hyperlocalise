@@ -56,7 +56,6 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -767,12 +766,8 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                   placeholder={intl.formatMessage(messages.wordPlaceholder)}
                   className="min-w-40 flex-1"
                 />
-                <Button type="submit" disabled={addWord.isPending || !wordCheck?.ok}>
-                  {addWord.isPending ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : (
-                    <PlusIcon data-icon="inline-start" />
-                  )}
+                <Button type="submit" pending={addWord.isPending} disabled={!wordCheck?.ok}>
+                  <PlusIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.addWord} />
                 </Button>
               </Row>

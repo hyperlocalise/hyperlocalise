@@ -16,7 +16,6 @@ import { TrashIcon } from "@phosphor-icons/react";
 import { useId, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Spinner } from "@/components/ui/spinner";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -138,19 +137,17 @@ function DeleteProjectDialogBody({
         </AlertDialogCancel>
         <Button
           variant="destructive"
-          disabled={isDeleting || !confirmed}
+          pending={isDeleting}
+          pendingLabel={<FormattedMessage {...deleteProjectDialogMessages.deleting} />}
+          disabled={!confirmed}
           onClick={() => {
             if (project && confirmed) {
               onDelete({ projectId: project.id, confirmName: typedName });
             }
           }}
         >
-          {isDeleting ? <Spinner /> : <TrashIcon />}
-          {isDeleting ? (
-            <FormattedMessage {...deleteProjectDialogMessages.deleting} />
-          ) : (
-            <FormattedMessage {...deleteProjectDialogMessages.delete} />
-          )}
+          <TrashIcon data-icon="inline-start" />
+          <FormattedMessage {...deleteProjectDialogMessages.delete} />
         </Button>
       </AlertDialogFooter>
     </>

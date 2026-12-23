@@ -1486,9 +1486,8 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
             </Button>
             <Button
               type="button"
-              disabled={
-                exportGlossary.isPending || (store.exportScope === "filtered" && !canExportFiltered)
-              }
+              pending={exportGlossary.isPending}
+              disabled={store.exportScope === "filtered" && !canExportFiltered}
               onClick={() => {
                 if (store.exportScope === "complete") {
                   exportGlossary.mutate(store.buildCompleteExportInput());
@@ -1497,11 +1496,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                 }
               }}
             >
-              {exportGlossary.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <DownloadSimpleIcon data-icon="inline-start" />
-              )}
+              <DownloadSimpleIcon data-icon="inline-start" />
               <FormattedMessage {...messages.exportStart} />
             </Button>
           </DialogFooter>

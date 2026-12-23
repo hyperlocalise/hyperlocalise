@@ -168,4 +168,25 @@ describe("Button", () => {
     expect(button.querySelectorAll("svg")).toHaveLength(1);
     expect(screen.getByText("Create project")).toBe(button);
   });
+
+  it("draws the spinner at the size of the icon it replaces", () => {
+    render(
+      <IntlProvider locale="en">
+        <Button pending size="xs">
+          <svg data-icon="inline-start" />
+          Small
+        </Button>
+        <Button pending>
+          <svg data-icon="inline-start" className="size-3.5" />
+          Own size
+        </Button>
+      </IntlProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Small" }).querySelector("svg")).toHaveClass(
+      "size-3",
+    );
+    const own = screen.getByRole("button", { name: "Own size" }).querySelector("svg");
+    expect(own).toHaveClass("size-3.5");
+    expect(own).not.toHaveClass("size-4");
+  });
 });

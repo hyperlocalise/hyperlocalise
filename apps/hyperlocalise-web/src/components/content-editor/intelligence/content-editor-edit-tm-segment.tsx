@@ -363,12 +363,13 @@ const ContentEditorEditTmSegmentDialog = observer(function ContentEditorEditTmSe
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               <FormattedMessage {...contentEditorIntelligencePanelMessages.editTmSegmentCancel} />
             </Button>
-            <Button type="button" onClick={() => void handleSave()} disabled={!segment || isSaving}>
-              {isSaving ? (
-                <Spinner className="size-4" data-icon="inline-start" />
-              ) : (
-                <FloppyDiskIcon data-icon="inline-start" />
-              )}
+            <Button
+              type="button"
+              onClick={() => void handleSave()}
+              pending={isSaving}
+              disabled={!segment}
+            >
+              <FloppyDiskIcon data-icon="inline-start" />
               <FormattedMessage {...contentEditorIntelligencePanelMessages.editTmSegmentSave} />
             </Button>
           </DialogFooter>

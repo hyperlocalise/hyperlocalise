@@ -17,7 +17,6 @@ import { PencilSimpleIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/primitives/cn";
 import { countRunes } from "@/lib/qa/count-runes";
@@ -161,8 +160,13 @@ export function ContentEditorKeyContextEditor({
           </p>
         ) : null}
         <div className="flex items-center gap-2">
-          <Button type="submit" size="sm" className="h-7" disabled={isBusy || isTooLong}>
-            {isPending ? <Spinner className="size-3.5" /> : null}
+          <Button
+            type="submit"
+            size="sm"
+            className="h-7"
+            pending={isPending}
+            disabled={isBusy || isTooLong}
+          >
             <FormattedMessage {...messages.save} />
           </Button>
           <Button
@@ -202,10 +206,11 @@ export function ContentEditorKeyContextEditor({
               variant="quiet"
               size="xs"
 
+              pending={isPending}
               disabled={isBusy}
               onClick={() => void save(null)}
             >
-              {isPending ? <Spinner className="size-3" /> : <XIcon />}
+              <XIcon data-icon="inline-start" />
               <FormattedMessage {...messages.removeContext} />
             </Button>
           </>

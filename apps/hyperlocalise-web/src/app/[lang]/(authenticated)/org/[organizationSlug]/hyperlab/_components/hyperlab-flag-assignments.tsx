@@ -481,16 +481,11 @@ function AssignmentDialog({
             </Button>
             <Button
               type="submit"
-              disabled={mutation.isPending || !value.ok || !variantId || !isDirty}
+              pending={mutation.isPending}
+              pendingLabel={<FormattedMessage {...messages.saving} />}
+              disabled={!value.ok || !variantId || !isDirty}
             >
-              {mutation.isPending ? <Spinner data-icon="inline-start" /> : null}
-              <FormattedMessage
-                {...(mutation.isPending
-                  ? messages.saving
-                  : target
-                    ? messages.saveChanges
-                    : messages.add)}
-              />
+              <FormattedMessage {...(target ? messages.saveChanges : messages.add)} />
             </Button>
           </DialogFooter>
         </form>
@@ -660,10 +655,9 @@ function RemoveAssignmentDialog({
           <Button
             type="button"
             variant="destructive"
-            disabled={mutation.isPending}
+            pending={mutation.isPending}
             onClick={() => mutation.mutate()}
           >
-            {mutation.isPending ? <Spinner data-icon="inline-start" /> : null}
             <FormattedMessage {...messages.remove} />
           </Button>
         </AlertDialogFooter>

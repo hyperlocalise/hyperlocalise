@@ -26,7 +26,6 @@ import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Spinner } from "@/components/ui/spinner";
 import { TypographyH4, TypographyP } from "@/components/ui/typography";
 
 import { useUnsavedChangesLeaveGuard } from "../../_components/unsaved-changes-leave-guard";
@@ -164,13 +163,12 @@ const HyperlabFlagDetailConnected = observer(function HyperlabFlagDetailConnecte
                 </Button>
                 <Button
                   type="button"
-                  disabled={!store.isDirty || isInvalid || saveMutation.isPending}
+                  pending={saveMutation.isPending}
+                  pendingLabel={<FormattedMessage {...messages.saving} />}
+                  disabled={!store.isDirty || isInvalid}
                   onClick={() => saveMutation.mutate()}
                 >
-                  {saveMutation.isPending ? <Spinner data-icon="inline-start" /> : null}
-                  <FormattedMessage
-                    {...(saveMutation.isPending ? messages.saving : messages.saveChanges)}
-                  />
+                  <FormattedMessage {...messages.saveChanges} />
                 </Button>
               </>
             ) : null}

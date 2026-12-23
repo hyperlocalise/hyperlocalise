@@ -37,7 +37,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
 import type { CatSegmentEditResponse } from "@/lib/go-svc/go-svc-cat-segment-edit.types";
 import { cn } from "@/lib/primitives/cn";
 
@@ -288,9 +287,9 @@ export function ContentEditorSegmentSplitDialog({
           </Button>
           <Button
             onClick={() => offset !== undefined && onSplit(offset)}
-            disabled={offset === undefined || isPending}
+            pending={isPending}
+            disabled={offset === undefined}
           >
-            {isPending ? <Spinner className="size-3.5" /> : null}
             <FormattedMessage {...messages.splitConfirm} />
           </Button>
         </DialogFooter>

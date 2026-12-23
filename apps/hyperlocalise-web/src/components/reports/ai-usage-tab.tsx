@@ -18,6 +18,9 @@ import Link from "next/link";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
   Table,
   TableBody,
@@ -261,7 +264,7 @@ function AiUsageCards({ data, organizationSlug }: { data: AiUsageData; organizat
       formatValue,
     );
   return (
-    <div className="flex flex-col gap-2">
+    <Rows spacing="1u">
       <ReportStatCards>
         <ReportStatCard
           featured
@@ -317,7 +320,7 @@ function AiUsageCards({ data, organizationSlug }: { data: AiUsageData; organizat
           </Link>
         </p>
       </div>
-    </div>
+    </Rows>
   );
 }
 
@@ -406,14 +409,19 @@ function AiUsageChart({
 function ChargeCell({ totals }: { totals: Totals }) {
   const intl = useIntl();
   const { text, muted } = chargeLabel(intl, totals);
-  if (muted) return <span className="text-muted-foreground">{text}</span>;
+  if (muted)
+    return (
+      <Text tagName="span" tone="subtle" size="inherit">
+        {text}
+      </Text>
+    );
   return (
     <span className="inline-flex flex-col items-end">
       {text}
       {totals.unrecordedCharges > 0 ? (
-        <span className="text-xs text-muted-foreground">
+        <Text tagName="span" size="xsmall" tone="subtle">
           {intl.formatMessage(messages.someNotRecorded, { count: totals.unrecordedCharges })}
-        </span>
+        </Text>
       ) : null}
     </span>
   );
@@ -501,9 +509,9 @@ function AiUsageTable({
               return (
                 <>
                   {group ? (
-                    <span className="sr-only">
+                    <VisuallyHidden>
                       {intl.formatMessage(messages.underGroup, { group })}
-                    </span>
+                    </VisuallyHidden>
                   ) : null}
                   <span className={muted ? "text-muted-foreground" : undefined}>{text}</span>
                 </>

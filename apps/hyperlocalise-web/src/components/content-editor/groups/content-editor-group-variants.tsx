@@ -441,14 +441,11 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
               type="button"
               variant="ghost"
               size="xs"
+              pending={group.isApplyingToAll}
               disabled={ai.isLoading || !group.canApplyTextToAll}
               onClick={() => void group.applyTextToAll(suggestion)}
             >
-              {group.isApplyingToAll ? (
-                <Spinner className="size-3" />
-              ) : (
-                <CheckIcon className="size-3" aria-hidden />
-              )}
+              <CheckIcon className="size-3" aria-hidden data-icon="inline-start" />
               <FormattedMessage {...m.applySuggestionToAll} />
             </Button>
             <DropdownMenu>
@@ -661,12 +658,10 @@ const VariantEditor = observer(function VariantEditor({
             <Button
               type="button"
               size={compact ? "xs" : "sm"}
+              pending={variant.pendingAction === "approve"}
               disabled={!variant.canApprove}
               onClick={() => void variant.approve()}
             >
-              {variant.pendingAction === "approve" ? (
-                <Spinner className="size-3.5 text-primary-foreground" />
-              ) : null}
               <FormattedMessage {...m.approve} />
               {compact ? null : (
                 <ContentEditorEditorShortcutKbd
@@ -681,10 +676,10 @@ const VariantEditor = observer(function VariantEditor({
             type="button"
             variant="outline"
             size={compact ? "xs" : "sm"}
+            pending={variant.pendingAction === "save"}
             disabled={!variant.canSave}
             onClick={() => void variant.saveDraft()}
           >
-            {variant.pendingAction === "save" ? <Spinner className="size-3" /> : null}
             <FormattedMessage {...m.saveDraft} />
           </Button>
           <Button
@@ -692,10 +687,10 @@ const VariantEditor = observer(function VariantEditor({
             variant="ghost"
             size={compact ? "xs" : "sm"}
             className="ms-auto"
+            pending={variant.pendingAction === "all"}
             disabled={!variant.canApplyToAll}
             onClick={() => void variant.applyToAll()}
           >
-            {variant.pendingAction === "all" ? <Spinner className="size-3" /> : null}
             <FormattedMessage {...m.applyToAll} />
           </Button>
         </div>

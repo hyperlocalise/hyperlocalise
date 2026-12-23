@@ -693,22 +693,12 @@ export function ProjectContentSyncPanel({
                 <Button
                   type="button"
                   size="sm"
-                  disabled={
-                    running ||
-                    dirty ||
-                    repositoryNotEnabled ||
-                    connectionRemoved ||
-                    syncNowMutation.isPending ||
-                    busy
-                  }
+                  pending={running || syncNowMutation.isPending}
+                  disabled={dirty || repositoryNotEnabled || connectionRemoved || busy}
                   aria-describedby={syncNowDescribedBy}
                   onClick={() => syncNowMutation.mutate()}
                 >
-                  {running || syncNowMutation.isPending ? (
-                    <Spinner />
-                  ) : (
-                    <ArrowsClockwiseIcon className="size-4" />
-                  )}
+                  <ArrowsClockwiseIcon className="size-4" data-icon="inline-start" />
                   <FormattedMessage {...messages.syncNow} />
                 </Button>
               ) : null
@@ -1139,11 +1129,15 @@ export function ProjectContentSyncPanel({
                   ) : (
                     <span />
                   )}
-                  <Button type="submit" size="sm" disabled={!dirty || !complete || busy}>
-                    {saveMutation.isPending ? <Spinner /> : <FloppyDiskIcon className="size-4" />}
-                    <FormattedMessage
-                      {...(saveMutation.isPending ? messages.saving : messages.save)}
-                    />
+                  <Button
+                    type="submit"
+                    size="sm"
+                    pending={saveMutation.isPending}
+                    pendingLabel={<FormattedMessage {...messages.saving} />}
+                    disabled={!dirty || !complete || busy}
+                  >
+                    <FloppyDiskIcon className="size-4" data-icon="inline-start" />
+                    <FormattedMessage {...messages.save} />
                   </Button>
                 </Box>
               ) : null}

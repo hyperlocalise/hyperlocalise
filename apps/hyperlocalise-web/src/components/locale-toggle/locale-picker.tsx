@@ -16,6 +16,9 @@ import { useId, useMemo, useState, type Ref } from "react";
 import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import type { AppLocale } from "@/lib/app-i18n/locales";
@@ -52,7 +55,7 @@ export function LocalePicker({
   const groups = groupLocalePickerEntries(entries, query);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-5">
+    <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" spacing="2.5u">
       <InputGroup>
         <InputGroupAddon>
           <MagnifyingGlassIcon />
@@ -71,7 +74,7 @@ export function LocalePicker({
       </InputGroup>
 
       <ScrollArea overscroll="contain" className="-mx-2 min-h-40">
-        <div className="px-2 pb-1">
+        <Box paddingX="1u" paddingBottom="0.5u">
           {groups.length === 0 ? (
             <p className="py-10 text-center text-sm text-muted-foreground" role="status">
               <FormattedMessage {...localeDialogMessages.noResults} values={{ query }} />
@@ -90,9 +93,9 @@ export function LocalePicker({
               ))}
             </div>
           )}
-        </div>
+        </Box>
       </ScrollArea>
-    </div>
+    </Box>
   );
 }
 
@@ -112,7 +115,7 @@ function LocaleRegionColumn({
   const headingId = useId();
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+    <Rows tagName="section" aria-labelledby={headingId} spacing="1u">
       <h3 id={headingId} className="px-2 text-sm font-semibold text-foreground">
         <FormattedMessage {...REGION_GROUP_MESSAGES[group]} />
       </h3>
@@ -128,7 +131,7 @@ function LocaleRegionColumn({
           </li>
         ))}
       </ul>
-    </section>
+    </Rows>
   );
 }
 
@@ -167,9 +170,9 @@ function LocaleOptionButton({
       {isActive ? (
         <>
           <CheckIcon className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden="true" />
-          <span className="sr-only">
+          <VisuallyHidden>
             <FormattedMessage {...localeDialogMessages.currentLanguage} />
-          </span>
+          </VisuallyHidden>
         </>
       ) : null}
     </button>

@@ -286,8 +286,7 @@ function AddManyForm({
           <Button type="button" variant="outline" disabled={submitting} onClick={onCancel}>
             <FormattedMessage {...messages.cancel} />
           </Button>
-          <Button type="submit" disabled={submitting || pending || addCount === 0}>
-            {submitting ? <Spinner data-icon="inline-start" /> : null}
+          <Button type="submit" pending={submitting} disabled={pending || addCount === 0}>
             <FormattedMessage {...messages.addCount} values={{ count: addCount }} />
           </Button>
         </Row>

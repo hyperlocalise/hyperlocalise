@@ -684,8 +684,7 @@ function OwningTeamLanguagesDialog({
             >
               <FormattedMessage {...messages.cancel} />
             </Button>
-            <Button type="submit" disabled={isSaving}>
-              {isSaving ? <Spinner /> : null}
+            <Button type="submit" pending={isSaving}>
               <FormattedMessage {...messages.save} />
             </Button>
           </DialogFooter>
@@ -904,8 +903,7 @@ function ProjectGrantDialog({
             >
               <FormattedMessage {...messages.cancel} />
             </Button>
-            <Button type="submit" disabled={isSaving || (!grant && !selectedId)}>
-              {isSaving ? <Spinner /> : null}
+            <Button type="submit" pending={isSaving} disabled={!grant && !selectedId}>
               <FormattedMessage {...messages.save} />
             </Button>
           </DialogFooter>

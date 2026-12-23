@@ -25,6 +25,7 @@ import {
 import { capabilities } from "@/lib/providers/shared/model-preferences";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import {
@@ -146,14 +147,14 @@ export function ProviderDialog({
           </DialogDescription>
         </DialogHeader>
         {!provider ? (
-          <div className="flex flex-col gap-1">
+          <Rows spacing="0.5u">
             {visibleProviders.map((p) => (
               <Button key={p} variant="ghost" align="start" onClick={() => setProvider(p)}>
                 <ProviderLogo provider={p} />
                 {catalog[p].label}
               </Button>
             ))}
-          </div>
+          </Rows>
         ) : manage || saved ? (
           <>
             <div className="rounded-lg border bg-muted px-3 py-2 text-sm">

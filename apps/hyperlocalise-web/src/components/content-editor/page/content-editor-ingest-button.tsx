@@ -26,7 +26,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
 import {
   attemptCatPageNavigation,
   type ContentEditorPageNavigationGuardRef,
@@ -130,11 +129,11 @@ export function ContentEditorIngestButton({
         type="button"
         size="sm"
         variant="outline"
-
-        disabled={isPending || idleCandidates.length === 0}
+        pending={isPending}
+        disabled={idleCandidates.length === 0}
         onClick={queueOrPick}
       >
-        {isPending ? <Spinner data-icon="inline-start" /> : icon}
+        {icon}
         {ingestLabel}
       </Button>
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

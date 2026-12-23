@@ -24,6 +24,7 @@ import { createRoot, type Root } from "react-dom/client";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
 
 import { useIsMac } from "@/hooks/use-is-mac";
+import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/primitives/cn";
 
@@ -93,7 +94,7 @@ export const MarkdownSlashCommandList = forwardRef<
       tabStop={false}
       className="max-h-80 w-72 rounded-xl border border-border bg-popover text-popover-foreground shadow-floating"
     >
-      <div className="p-1.5" role="listbox">
+      <Box padding="0.75u" role="listbox">
         {items.length === 0 ? (
           <p className="px-2.5 py-2 text-sm text-muted-foreground">{emptyLabel}</p>
         ) : (
@@ -144,7 +145,7 @@ export const MarkdownSlashCommandList = forwardRef<
             );
           })
         )}
-      </div>
+      </Box>
     </ScrollArea>
   );
 });

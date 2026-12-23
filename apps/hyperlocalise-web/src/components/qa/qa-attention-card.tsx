@@ -24,6 +24,8 @@ import {
   useWorkspaceQaReports,
   type QaAttention,
 } from "@/lib/qa/use-workspace-qa-reports";
+import { Box } from "@/components/ui/layout/box";
+import { Text, Title } from "@/components/ui/typography";
 
 import { qaAttentionCardMessages as messages } from "./qa-attention-card.messages";
 
@@ -59,15 +61,19 @@ export function QaAttentionCardView({
       <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-destructive-muted text-destructive">
         <WarningIcon className="size-4" />
       </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <h2 id={titleId} className="text-sm font-medium text-foreground">
+      <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.25u">
+        <Title tagName="h2" id={titleId} size="xxsmall" weight="medium" tone="content">
           {title}
-        </h2>
-        <p className="text-sm text-pretty text-muted-foreground">{detail}</p>
+        </Title>
+        <Text size="small" wrapStyle="pretty" tone="subtle">
+          {detail}
+        </Text>
         {errors > 0 && failedScans > 0 ? (
-          <p className="text-sm font-medium text-pretty text-destructive">{failedTitle}</p>
+          <Text size="small" weight="medium" wrapStyle="pretty" tone="critical">
+            {failedTitle}
+          </Text>
         ) : null}
-      </div>
+      </Box>
       <Button
         nativeButton={false}
         render={<Link href={href} />}

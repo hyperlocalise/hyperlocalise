@@ -206,8 +206,7 @@ export function ProjectBranchesPageContentView({
                   </SelectContent>
                 </Select>
               </Box>
-              <Button type="submit" disabled={isCreating || name.trim().length === 0}>
-                {isCreating ? <Spinner /> : null}
+              <Button type="submit" pending={isCreating} disabled={name.trim().length === 0}>
                 <FormattedMessage {...messages.createAction} />
               </Button>
             </form>

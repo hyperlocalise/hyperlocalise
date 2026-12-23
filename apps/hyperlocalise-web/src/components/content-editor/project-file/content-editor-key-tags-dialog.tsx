@@ -27,7 +27,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { OperationProgress } from "@/components/ui/operation-progress";
-import { Spinner } from "@/components/ui/spinner";
 import { isValidLabelId } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 
 import { contentEditorKeyTagsDialogMessages as messages } from "./content-editor-key-tags-dialog.messages";
@@ -176,13 +175,10 @@ export function ContentEditorKeyTagsDialog({
           <Button
             type="submit"
             form={`${addId}-form`}
-            disabled={isSaving || addTags.length + removeTags.length === 0}
+            pending={isSaving}
+            disabled={addTags.length + removeTags.length === 0}
           >
-            {isSaving ? (
-              <Spinner data-icon="inline-start" />
-            ) : (
-              <FloppyDiskIcon data-icon="inline-start" />
-            )}
+            <FloppyDiskIcon data-icon="inline-start" />
             <FormattedMessage {...messages.save} />
           </Button>
         </DialogFooter>

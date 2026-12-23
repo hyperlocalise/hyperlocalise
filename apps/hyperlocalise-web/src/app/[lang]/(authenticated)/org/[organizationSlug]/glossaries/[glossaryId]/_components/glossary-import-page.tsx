@@ -349,10 +349,10 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
             </Text>
             <Button
               type="button"
-              disabled={!store.canPreview || busy || uploadFile.isPending}
+              pending={busy}
+              disabled={!store.canPreview || uploadFile.isPending}
               onClick={() => startPreview.mutate()}
             >
-              {busy ? <Spinner data-icon="inline-start" /> : null}
               <FormattedMessage {...messages.previewImport} />
             </Button>
           </Box>

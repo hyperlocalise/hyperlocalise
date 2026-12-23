@@ -72,7 +72,6 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
@@ -1191,12 +1190,8 @@ export function IssueSheetCreateIssueDialog({
               >
                 <FormattedMessage {...messages.cancel} />
               </Button>
-              <Button type="submit" disabled={!canSubmit}>
-                {createIssue.isPending ? (
-                  <Spinner className="size-4" data-icon="inline-start" />
-                ) : (
-                  <PlusIcon data-icon="inline-start" />
-                )}
+              <Button type="submit" pending={createIssue.isPending} disabled={!canSubmit}>
+                <PlusIcon data-icon="inline-start" />
                 <FormattedMessage {...messages.submit} />
               </Button>
             </Row>
