@@ -828,9 +828,16 @@ function AssistantSources({ parts }: { parts: SourcePart[] }) {
           part.type === "source-url" ? (
             <Source key={part.sourceId} href={part.url} title={getSourceTitle(part)} />
           ) : (
-            <div
+            <Box
               key={part.sourceId}
-              className="flex items-center gap-2 rounded-md bg-muted px-2 py-1.5 text-xs"
+              display="flex"
+              alignY="center"
+              spacing="1u"
+              borderRadius="standard"
+              background="muted"
+              paddingX="1u"
+              paddingY="0.75u"
+              textSize="xsmall"
             >
               <TypographySmall size="xsmall">
                 {part.title || part.filename || documentFallback}
@@ -838,7 +845,7 @@ function AssistantSources({ parts }: { parts: SourcePart[] }) {
               <Text tagName="span" tone="subtle" size="inherit">
                 {part.mediaType}
               </Text>
-            </div>
+            </Box>
           ),
         )}
       </SourcesContent>

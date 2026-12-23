@@ -74,14 +74,14 @@ function ExampleReportCard({ copy }: { copy: LocalisationAuditPageCopy }) {
               const score = EXAMPLE_DIMENSION_SCORES[index] ?? 0;
               return (
                 <li key={notice.title}>
-                  <div className="flex items-baseline justify-between gap-2 text-xs">
+                  <Row spacing="1u" alignX="spaceBetween" alignY="baseline" textSize="xsmall">
                     <Text tagName="span" tone="subtle" size="inherit">
                       {notice.title}
                     </Text>
                     <Text tagName="span" weight="semibold" numeric="tabular" size="inherit">
                       {score}
                     </Text>
-                  </div>
+                  </Row>
                   <MeterBar
                     value={score}
                     tone={scoreTone(score)}

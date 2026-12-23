@@ -16,6 +16,7 @@ import { CheckIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useIntl, type MessageDescriptor } from "react-intl";
 
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { RadioGroup, RadioGroupOption } from "@/components/ui/radio-group";
@@ -281,9 +282,9 @@ export function ProjectIconPicker({
                           {Glyph ? (
                             <Glyph weight="fill" className="size-5" aria-hidden />
                           ) : (
-                            <span aria-hidden className="text-lg leading-none">
+                            <Text tagName="span" aria-hidden size="large" lineHeight="none">
                               {cell.key}
-                            </span>
+                            </Text>
                           )}
                         </button>
                       );

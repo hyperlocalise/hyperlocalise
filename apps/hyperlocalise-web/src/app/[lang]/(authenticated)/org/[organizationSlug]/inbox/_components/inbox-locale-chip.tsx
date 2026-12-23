@@ -12,6 +12,7 @@
  */
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 
 /** A small pill with the locale's flag and code, such as "🇩🇪 de-DE". */
 export function InboxLocaleChip({ locale, className }: { locale: string; className?: string }) {
@@ -24,9 +25,9 @@ export function InboxLocaleChip({ locale, className }: { locale: string; classNa
       )}
     >
       {flag ? (
-        <span aria-hidden="true" className="text-xs leading-none">
+        <Text tagName="span" aria-hidden="true" size="xsmall" lineHeight="none">
           {flag}
-        </span>
+        </Text>
       ) : null}
       {locale}
     </span>

@@ -25,6 +25,7 @@ import {
   fetchLottieSourceBytes,
   loadLottiePreviewBase,
 } from "@/lib/translation/lottie/lottie-preview-load";
+import { Text } from "@/components/ui/typography";
 import { Rows } from "@/components/ui/layout/rows";
 
 import { ContentEditorLottiePlayer } from "./content-editor-lottie-player";
@@ -95,9 +96,9 @@ function ContentEditorLottieContextPanelContent({
         <h3 className="text-xs font-medium text-muted-foreground">
           <FormattedMessage {...contentEditorLottieContextPanelMessages.title} />
         </h3>
-        <p className="text-xs leading-relaxed text-muted-foreground">
+        <Text size="xsmall" lineHeight="relaxed" tone="subtle">
           <FormattedMessage {...contentEditorLottieContextPanelMessages.description} />
-        </p>
+        </Text>
       </Rows>
 
       <Rows spacing="2u">

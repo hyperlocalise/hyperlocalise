@@ -152,13 +152,19 @@ export function ContextCoverageCardView({
           </div>
           <CoverageBar counts={coverage} label={barLabel} />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium">
-            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+            <Box
+              tagName="span"
+              display="inline-flex"
+              alignY="center"
+              spacing="0.75u"
+              textTone="subtle"
+            >
               <MeterSwatch tone="positive" />
               <FormattedMessage
                 {...messages.coveredLegend}
                 values={{ count: coverage.coveredStrings }}
               />
-            </span>
+            </Box>
             {coverage.pendingStrings > 0 ? (
               <Link
                 href={href("auto_only")}

@@ -218,9 +218,9 @@ function DomainsSolutions() {
               }
               className="opacity-80"
             />
-            <div className="relative w-full">
+            <Box position="relative" width="full">
               <DomainsAuditDashboard focus={solution} />
-            </div>
+            </Box>
           </div>
         </div>
       </Box>
@@ -239,7 +239,7 @@ function LiveSiteSection() {
   return (
     <section className="px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
       <div className="mx-auto flex max-w-7xl flex-col gap-10 sm:gap-12">
-        <div className="mx-auto max-w-3xl text-center">
+        <Box centered maxWidth="article" textAlign="center">
           <Eyebrow>
             <FormattedMessage {...messages.liveEyebrow} />
           </Eyebrow>
@@ -249,7 +249,7 @@ function LiveSiteSection() {
           <p className="mt-6 text-pretty text-lg leading-8 text-muted-foreground">
             <FormattedMessage {...messages.liveBody} />
           </p>
-        </div>
+        </Box>
         <figure className="relative isolate min-w-0 overflow-hidden rounded-xl p-4 sm:p-8 lg:p-12">
           <SectionMeshBackground src={SEAFOAM_MESH_GRADIENT_SRC} className="opacity-80" />
           <figcaption className="relative mb-3 text-center text-xs text-foreground">

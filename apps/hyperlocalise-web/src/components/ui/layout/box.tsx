@@ -26,6 +26,7 @@ import {
   paddingYClassNames,
   alignItemsClassNames,
   justifyContentClassNames,
+  layoutTextClassNames,
   withoutLayoutOverrides,
 } from "@/components/ui/layout/tokens";
 
@@ -150,7 +151,10 @@ export type BoxProps = LayoutProps & {
   /** `0` lets a flex or grid child shrink, so its own content can scroll or truncate. */
   minHeight?: keyof typeof minHeightClassNames;
   minWidth?: "0";
+  /** @deprecated Use textTone="content". */
   textColor?: "foreground";
+  /** `relative` anchors an absolutely placed overlay or badge to this box. */
+  position?: "relative";
   width?: BoxSize;
   height?: BoxSize;
   background?: BoxBackground;
@@ -184,6 +188,7 @@ function Box({
   minHeight,
   minWidth,
   textColor,
+  position,
   width,
   height,
   background,
@@ -201,6 +206,7 @@ function Box({
     ...withoutLayoutOverrides(props),
     "data-slot": "box",
     className: cn(
+      position === "relative" && "relative",
       display ? displayClassNames[display] : undefined,
       maxWidth && maxWidthClassNames[maxWidth],
       flexSize && flexSizeClassNames[flexSize],
@@ -228,6 +234,7 @@ function Box({
       border ? borderClassNames[border] : undefined,
       borderRadius ? borderRadiusClassNames[borderRadius] : undefined,
       shadow === "resting" && "shadow-resting",
+      layoutTextClassNames(props),
     ),
   });
 }

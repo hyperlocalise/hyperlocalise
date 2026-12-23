@@ -22,6 +22,7 @@ import {
   gapXClassNames,
   gapYClassNames,
   justifyItemsClassNames,
+  layoutTextClassNames,
   withoutLayoutOverrides,
 } from "@/components/ui/layout/tokens";
 
@@ -121,6 +122,7 @@ function Grid({
       spacingY ? gapYClassNames[spacingY] : undefined,
       justifyItemsClassNames[alignX],
       alignItemsClassNames[alignY],
+      layoutTextClassNames(props),
     ),
   });
 }

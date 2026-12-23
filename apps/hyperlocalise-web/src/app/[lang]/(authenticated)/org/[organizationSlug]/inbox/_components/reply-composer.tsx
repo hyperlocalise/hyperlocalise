@@ -48,6 +48,7 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { Button } from "@/components/ui/button";
+import { List } from "@/components/ui/list";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 
@@ -394,7 +395,7 @@ function QueuedMessageList({
       <p className="px-1 text-xs font-medium text-muted-foreground">
         <FormattedMessage {...replyComposerMessages.queuedHeading} />
       </p>
-      <ol className="flex flex-col gap-1.5">
+      <List ordered spacing="0.75u">
         {messages.map((message) => (
           <li
             key={message.id}
@@ -433,7 +434,7 @@ function QueuedMessageList({
             </Button>
           </li>
         ))}
-      </ol>
+      </List>
     </section>
   );
 }

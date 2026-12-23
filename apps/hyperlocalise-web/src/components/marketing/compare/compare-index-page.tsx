@@ -77,7 +77,7 @@ function CoverageBoard({
   const first = pages[0];
 
   return (
-    <div className="relative">
+    <Box position="relative">
       <div
         aria-hidden
         className="pointer-events-none absolute -inset-6 -z-10 rounded-[2.5rem] bg-white/10 blur-2xl"
@@ -128,7 +128,7 @@ function CoverageBoard({
         </ul>
         <SupportLegend className="mt-4 border-t border-border pt-4" labels={supportLabels} />
       </div>
-    </div>
+    </Box>
   );
 }
 

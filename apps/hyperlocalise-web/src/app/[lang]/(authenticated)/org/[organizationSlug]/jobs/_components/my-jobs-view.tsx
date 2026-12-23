@@ -179,7 +179,9 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
         </span>
       ))}
       {hiddenCount > 0 ? (
-        <span className="shrink-0 text-2xs leading-none text-muted-foreground">+{hiddenCount}</span>
+        <Text tagName="span" flexSize="fixed" size="xxsmall" lineHeight="none" tone="subtle">
+          +{hiddenCount}
+        </Text>
       ) : null}
     </span>
   );
@@ -619,9 +621,16 @@ function MyJobsTabPanel({
   return (
     <div className="space-y-4">
       {extraError ? (
-        <div className="rounded-xl border bg-card px-4 py-6 text-center">
+        <Box
+          borderRadius="panel"
+          border="standard"
+          background="surface"
+          paddingX="2u"
+          paddingY="3u"
+          textAlign="center"
+        >
           {renderError({ error: extraError, organizationSlug })}
-        </div>
+        </Box>
       ) : null}
       {isExtraLoading ? (
         <MyJobsNotice>
@@ -629,7 +638,16 @@ function MyJobsTabPanel({
         </MyJobsNotice>
       ) : null}
       {jobs.length === 0 ? (
-        <div className="rounded-xl border bg-card px-4 py-12 text-center text-sm text-muted-foreground">
+        <Box
+          borderRadius="panel"
+          border="standard"
+          background="surface"
+          paddingX="2u"
+          paddingY="6u"
+          textAlign="center"
+          textSize="small"
+          textTone="subtle"
+        >
           {intl.formatMessage(
             hasFilters
               ? messages.emptyFiltered
@@ -637,7 +655,7 @@ function MyJobsTabPanel({
                 ? messages.emptyAssigned
                 : messages.emptyCreated,
           )}
-        </div>
+        </Box>
       ) : (
         <>
           {hasOpenWork ? null : (

@@ -227,7 +227,7 @@ function RawJsonBlock({ value }: { value: unknown }) {
   const json = JSON.stringify(value, null, 2);
 
   return (
-    <div className="relative">
+    <Box position="relative">
       <pre className="max-h-96 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5 text-foreground">
         {json}
       </pre>
@@ -239,7 +239,7 @@ function RawJsonBlock({ value }: { value: unknown }) {
           size="icon-xs"
         />
       </div>
-    </div>
+    </Box>
   );
 }
 

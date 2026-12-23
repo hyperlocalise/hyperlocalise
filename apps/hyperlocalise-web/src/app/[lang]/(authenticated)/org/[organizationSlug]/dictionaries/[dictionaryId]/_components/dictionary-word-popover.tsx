@@ -135,7 +135,7 @@ export function DictionaryWordPopover({
             onCheckedChange={(checked) => onMatchCaseChange(word, checked)}
           />
         </Row>
-        <div className="grid gap-0.5 border-t border-border pt-3 text-xs">
+        <Box display="grid" spacing="0.25u" border="top" paddingTop="1.5u" textSize="xsmall">
           <Text tagName="span" weight="semibold" size="inherit">
             <FormattedMessage {...messages.appliesTo} />
           </Text>
@@ -149,7 +149,7 @@ export function DictionaryWordPopover({
                     variants: intl.formatList(sharedVariants, { type: "unit" }),
                   })}
           </Text>
-        </div>
+        </Box>
       </PopoverContent>
     </Popover>
   );

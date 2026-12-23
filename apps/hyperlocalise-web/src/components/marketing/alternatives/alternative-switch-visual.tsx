@@ -28,6 +28,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { AppWindow, MockWindow } from "@/components/marketing/use-case/use-case-mock-kit";
 import { cn } from "@/lib/primitives/cn";
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
@@ -134,11 +135,11 @@ export function AlternativeSwitchVisual({
   const progress = Math.round((moved / assets.length) * 100);
 
   return (
-    <div
+    <Box
       ref={ref}
       role="img"
       aria-label={intl.formatMessage(shared.switchVisualLabel, { competitor: competitorName })}
-      className="relative"
+      position="relative"
     >
       <div
         aria-hidden
@@ -223,7 +224,7 @@ export function AlternativeSwitchVisual({
                 </div>
               </Box>
 
-              <ul className="flex flex-col gap-1">
+              <List spacing="0.5u">
                 {assets.map((asset, index) => {
                   const isIn = index < moved;
                   return (
@@ -255,7 +256,7 @@ export function AlternativeSwitchVisual({
                     </motion.li>
                   );
                 })}
-              </ul>
+              </List>
 
               <div className="flex flex-col gap-2 border-t border-border/70 px-1 pt-3">
                 <span className="text-[0.6875rem] font-semibold tracking-[0.12em] text-primary uppercase">
@@ -294,6 +295,6 @@ export function AlternativeSwitchVisual({
           </AppWindow>
         </div>
       </div>
-    </div>
+    </Box>
   );
 }

@@ -76,14 +76,22 @@ function TimelineRow({
   now: number;
 }) {
   return (
-    <li className="relative flex items-center gap-3 text-sm text-muted-foreground">
+    <Box
+      tagName="li"
+      position="relative"
+      display="flex"
+      alignY="center"
+      spacing="1.5u"
+      textSize="small"
+      textTone="subtle"
+    >
       <span className="flex size-5 shrink-0 items-center justify-center bg-background">{icon}</span>
       <Box tagName="span" minWidth="0">
         {children}
         <span aria-hidden> · </span>
         <RelativeTime value={date} now={now} />
       </Box>
-    </li>
+    </Box>
   );
 }
 
@@ -363,7 +371,7 @@ function RunCard({
   const followUpHref = run.followUpJobId ? buildJobHref(run.followUpJobId) : null;
 
   return (
-    <li className="relative flex gap-3">
+    <Box tagName="li" position="relative" display="flex" spacing="1.5u">
       <span className="flex size-5 shrink-0 items-center justify-center bg-background pt-3">
         <RobotIcon className="size-4 text-muted-foreground" />
       </span>
@@ -433,7 +441,7 @@ function RunCard({
           onSelect={onSelect}
         />
       </section>
-    </li>
+    </Box>
   );
 }
 

@@ -107,7 +107,7 @@ function InboxListItemAvatar({
   children: ReactNode;
 }) {
   return (
-    <div className="relative shrink-0">
+    <Box position="relative" flexSize="fixed">
       <Avatar className="bg-muted">{children}</Avatar>
       <span
         className="absolute -end-0.5 -bottom-0.5 z-10 flex size-[18px] items-center justify-center rounded-full bg-card shadow-resting ring-2 ring-background"
@@ -118,7 +118,7 @@ function InboxListItemAvatar({
           className: cn("shrink-0", visual.badgeClassName),
         })}
       </span>
-    </div>
+    </Box>
   );
 }
 
@@ -331,7 +331,7 @@ function IssueDetailMock({
             WEB-2
           </Text>
           <p className="text-lg font-semibold leading-snug text-foreground md:text-xl">{title}</p>
-          <TypographyP tone="content" className="text-sm leading-relaxed">
+          <TypographyP size="small" tone="content" lineHeight="relaxed">
             {description}
           </TypographyP>
 

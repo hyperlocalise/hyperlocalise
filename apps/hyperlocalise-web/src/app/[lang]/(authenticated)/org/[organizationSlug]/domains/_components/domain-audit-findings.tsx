@@ -204,7 +204,14 @@ function FindingItem({ finding }: { finding: LocalisationDeepAuditFindingRow }) 
           {finding.url}
         </a>
       ) : null}
-      <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+      <Row
+        spacing="1u"
+        wrap="wrap"
+        constrainChildren={false}
+        textSize="xsmall"
+        textTone="subtle"
+        width="auto"
+      >
         {finding.templateKey ? (
           <Text tagName="span" font="mono" size="inherit">
             {finding.templateKey}
@@ -216,7 +223,7 @@ function FindingItem({ finding }: { finding: LocalisationDeepAuditFindingRow }) 
           </Text>
         ) : null}
         {finding.location ? <span>{finding.location}</span> : null}
-      </div>
+      </Row>
       {finding.evidence ? (
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.evidenceLabel} />: {finding.evidence}

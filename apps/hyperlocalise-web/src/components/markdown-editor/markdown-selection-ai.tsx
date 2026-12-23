@@ -22,6 +22,7 @@ import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhaus
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -229,10 +230,17 @@ export function MarkdownSelectionAi({
               </Text>
             </Row>
             {pending ? (
-              <div role="status" className="flex items-center gap-2 py-4 text-muted-foreground">
+              <Box
+                role="status"
+                display="flex"
+                alignY="center"
+                spacing="1u"
+                paddingY="2u"
+                textTone="subtle"
+              >
                 <Spinner aria-hidden role="presentation" />
                 {intl.formatMessage(messages.working)}
-              </div>
+              </Box>
             ) : result ? (
               <Rows spacing="1.5u">
                 <p className="whitespace-pre-wrap text-sm leading-6" dir="auto">

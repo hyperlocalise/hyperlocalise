@@ -164,13 +164,20 @@ export function GlossarySettingsTab({
           ) : null}
         </Row>
         {missingRequiredLocaleCount > 0 ? (
-          <p className="flex items-center gap-2 text-sm text-warning">
+          <Row
+            tagName="p"
+            spacing="1u"
+            alignY="center"
+            textSize="small"
+            textTone="warn"
+            width="auto"
+          >
             <WarningIcon aria-hidden weight="duotone" className="size-4 shrink-0" />
             <FormattedMessage
               {...messages.missing}
               values={{ count: missingRequiredLocaleCount }}
             />
-          </p>
+          </Row>
         ) : null}
       </SettingsSection>
       <SettingsSection title={messages.proposalsTitle}>

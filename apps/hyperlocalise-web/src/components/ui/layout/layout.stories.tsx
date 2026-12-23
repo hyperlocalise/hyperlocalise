@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { CheckIcon } from "@phosphor-icons/react";
 import { expect } from "storybook/test";
 
 import { Box } from "./box";
@@ -311,6 +312,20 @@ export const WrapWithoutConstrainingChildren: Story = {
       whiteSpace: "nowrap",
     });
   },
+};
+
+export const TextStyles: Story = {
+  render: () => (
+    <Rows spacing="2u">
+      <Row tagName="p" spacing="1u" alignY="center" textSize="small" textTone="subtle">
+        <CheckIcon aria-hidden />
+        All changes saved
+      </Row>
+      <Box border="standard" borderRadius="panel" padding="4u" textSize="small" textAlign="center">
+        No jobs yet
+      </Box>
+    </Rows>
+  ),
 };
 
 export const InsideButton: Story = {

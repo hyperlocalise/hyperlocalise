@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { DateInput } from "@/components/ui/date-input";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { JobModelField } from "@/components/model-picker/model-picker";
@@ -408,10 +409,17 @@ export function ContentEditorKeyTaskDialog({
             onRetry={() => void openJobsQuery.refetch()}
           />
         ) : openJobsQuery.isLoading ? (
-          <div className="flex items-center justify-center gap-2 p-6 text-muted-foreground">
+          <Box
+            display="flex"
+            alignY="center"
+            alignX="center"
+            spacing="1u"
+            padding="3u"
+            textTone="subtle"
+          >
             <Spinner />
             <FormattedMessage {...messages.loadingTasks} />
-          </div>
+          </Box>
         ) : openJobs.length === 0 ? (
           <p className="p-6 text-center text-sm text-muted-foreground">
             <FormattedMessage {...messages.noOpenTasks} />

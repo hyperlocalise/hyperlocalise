@@ -16,6 +16,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -296,7 +297,7 @@ function VersionGroup({ version, isCurrent }: { version: QaHistoryVersion; isCur
           </>
         ) : null}
       </Box>
-      <ol className="flex flex-col">
+      <List ordered spacing="0">
         {version.entries.map((entry) =>
           entry.kind === "run" ? (
             <RunEntry key={`run:${entry.run.id}`} entry={entry} />
@@ -306,7 +307,7 @@ function VersionGroup({ version, isCurrent }: { version: QaHistoryVersion; isCur
             <ReviewEntry key={`review:${entry.finding.id}`} entry={entry} />
           ),
         )}
-      </ol>
+      </List>
     </Rows>
   );
 }

@@ -272,7 +272,18 @@ function GuidelinesChat({
           overflow="scrollY"
         >
           {phase === "idle" ? (
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-5 py-8 text-center">
+            <Box
+              display="flex"
+              minHeight="0"
+              flexSize="grow"
+              flexDirection="column"
+              alignY="center"
+              alignX="center"
+              spacing="2.5u"
+              paddingX="2.5u"
+              paddingY="4u"
+              textAlign="center"
+            >
               <div className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                 <ChatCircleIcon className="size-5" />
               </div>
@@ -295,7 +306,7 @@ function GuidelinesChat({
                 <FileMagnifyingGlassIcon className="size-3.5" />
                 <FormattedMessage {...messages.chatSuggestion} />
               </Button>
-            </div>
+            </Box>
           ) : (
             <Box display="flex" flexDirection="column" spacing="2u" paddingX="2u" paddingY="2.5u">
               <div className="ms-auto max-w-[90%] rounded-2xl bg-muted px-3.5 py-2.5 text-pretty text-sm leading-6 text-foreground">
@@ -397,7 +408,7 @@ function GuidelinesChat({
               </span>
             </Box>
             <Box display="flex" alignY="end" spacing="1u" paddingX="1.5u" paddingY="1.5u">
-              <p className="min-w-0 flex-1 text-pretty text-sm leading-5 text-foreground">
+              <Text minWidth="0" flexSize="grow" wrapStyle="pretty" size="small" tone="content">
                 {phase === "idle" ? (
                   prompt
                 ) : (
@@ -405,7 +416,7 @@ function GuidelinesChat({
                     <FormattedMessage {...messages.composerPlaceholder} />
                   </Text>
                 )}
-              </p>
+              </Text>
               {phase === "done" ? (
                 <Button type="submit" size="sm" variant="secondary" shape="pill">
                   <ArrowClockwiseIcon data-icon="inline-start" className="size-3.5" />

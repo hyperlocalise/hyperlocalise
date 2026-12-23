@@ -25,6 +25,7 @@ import { ContentEditorPresenceField } from "@/components/content-editor/presence
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
@@ -428,17 +429,22 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
         {hasError ? (
           <ul id={findingsId} className="flex flex-wrap gap-x-3 gap-y-1">
             {findings.map((finding) => (
-              <li
+              <Box
+                tagName="li"
                 key={
                   finding.kind === "missing-token"
                     ? `${finding.kind}-${finding.token}`
                     : finding.kind
                 }
-                className="inline-flex items-center gap-1 text-xs text-destructive"
+                display="inline-flex"
+                alignY="center"
+                spacing="0.5u"
+                textSize="xsmall"
+                textTone="critical"
               >
                 <WarningCircleIcon className="size-3.5 shrink-0" aria-hidden />
                 {formatKeyPluralFinding(intl, finding)}
-              </li>
+              </Box>
             ))}
           </ul>
         ) : null}

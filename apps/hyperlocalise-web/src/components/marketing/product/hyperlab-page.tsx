@@ -136,7 +136,7 @@ function SolutionPreview({
     return (
       <div className="relative isolate flex min-h-80 flex-1 flex-col justify-center gap-4 overflow-hidden p-4 sm:p-6">
         <SectionMeshBackground src={ROSE_MESH_GRADIENT_SRC} className="opacity-75" />
-        <div className="relative flex flex-wrap gap-2">
+        <Box position="relative" display="flex" flexWrap="wrap" spacing="1u">
           {([25, 50, 75] as const).map((value) => (
             <Button
               key={value}
@@ -156,10 +156,10 @@ function SolutionPreview({
               />
             </Button>
           ))}
-        </div>
-        <div className="relative">
+        </Box>
+        <Box position="relative">
           <HyperlabExperimentsPanel rolloutPercent={rolloutPercent} />
-        </div>
+        </Box>
         <VisuallyHidden>
           {intl.formatMessage(messages.experimentsTitle)} {rolloutPercent}%
         </VisuallyHidden>
@@ -171,15 +171,15 @@ function SolutionPreview({
     return (
       <div className="relative isolate flex min-h-80 flex-1 flex-col justify-center gap-4 overflow-hidden p-4 sm:p-6">
         <SectionMeshBackground src={SAGE_MESH_GRADIENT_SRC} className="opacity-80" />
-        <div className="relative">
+        <Box position="relative">
           <HyperlabAudiencesPanel showEvaluate={showEvaluate} />
-        </div>
+        </Box>
         {showEvaluate ? null : (
-          <div className="relative">
+          <Box position="relative">
             <Button type="button" variant="outline" onClick={onEvaluate}>
               <FormattedMessage {...messages.evaluateAction} />
             </Button>
-          </div>
+          </Box>
         )}
       </div>
     );
@@ -188,9 +188,9 @@ function SolutionPreview({
   return (
     <div className="relative isolate flex min-h-80 flex-1 items-center overflow-hidden p-4 sm:p-6">
       <SectionMeshBackground src={LAVENDER_MESH_GRADIENT_SRC} className="opacity-80" />
-      <div className="relative w-full">
+      <Box position="relative" width="full">
         <HyperlabFlagsPanel />
-      </div>
+      </Box>
     </div>
   );
 }
@@ -308,7 +308,13 @@ function CompareSection() {
                     selected ? "border-primary ring-2 ring-primary/30" : "border-border",
                   )}
                 >
-                  <div className="flex items-center justify-between text-xs">
+                  <Row
+                    spacing="0"
+                    alignX="spaceBetween"
+                    alignY="center"
+                    textSize="xsmall"
+                    width="auto"
+                  >
                     <Text tagName="span" weight="medium" tone="subtle" size="inherit">
                       <FormattedMessage {...messages[version]} />
                     </Text>
@@ -317,7 +323,7 @@ function CompareSection() {
                         <FormattedMessage {...messages.compareWinner} />
                       </span>
                     ) : null}
-                  </div>
+                  </Row>
                   <p className="mt-5 font-heading text-2xl leading-tight">
                     <FormattedMessage {...messages[headline]} />
                   </p>
@@ -343,7 +349,13 @@ function AudienceSection() {
       <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-[1.05fr_.95fr] lg:items-center">
         <div className="relative isolate overflow-hidden rounded-xl p-4 sm:p-5">
           <SectionMeshBackground src={ROSE_MESH_GRADIENT_SRC} className="opacity-75" />
-          <div className="relative overflow-hidden rounded-lg border border-border bg-card">
+          <Box
+            position="relative"
+            overflow="hidden"
+            borderRadius="medium"
+            border="standard"
+            background="surface"
+          >
             <div className="flex flex-wrap justify-between gap-3 bg-muted/60 p-5 text-sm">
               <b>
                 <FormattedMessage {...messages.audienceVisitor} />
@@ -392,7 +404,7 @@ function AudienceSection() {
                 />
               </span>
             </div>
-          </div>
+          </Box>
         </div>
         <div>
           <Eyebrow>

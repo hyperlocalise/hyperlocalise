@@ -315,7 +315,15 @@ export function CdnDestinationFormSheet(props: FormProps) {
                 ) : null}
               </Box>
               {destination ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <Row
+                  spacing="1u"
+                  alignX="spaceBetween"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  textSize="small"
+                  width="auto"
+                >
                   <span>
                     <FormattedMessage
                       {...messages.savedCredentials}
@@ -338,7 +346,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
                         : messages.replaceCredentials)}
                     />
                   </Button>
-                </div>
+                </Row>
               ) : null}
               {needsKeys ? (
                 <CredentialFields

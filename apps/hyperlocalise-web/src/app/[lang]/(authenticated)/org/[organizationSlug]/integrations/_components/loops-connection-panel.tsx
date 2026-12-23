@@ -158,7 +158,7 @@ export function LoopsConnectionPanel({
           <FieldLabel htmlFor={apiKeyFieldId}>
             <FormattedMessage {...loopsConnectionPanelMessages.apiKeyLabel} />
           </FieldLabel>
-          <div className="relative">
+          <Box position="relative">
             <Input
               id={apiKeyFieldId}
               type={showApiKey ? "text" : "password"}
@@ -183,7 +183,7 @@ export function LoopsConnectionPanel({
             >
               {showApiKey ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
             </Button>
-          </div>
+          </Box>
           <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...(isConnected

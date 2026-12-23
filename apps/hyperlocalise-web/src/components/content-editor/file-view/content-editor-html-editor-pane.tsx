@@ -267,9 +267,16 @@ export function ContentEditorHtmlEditorPane({
 
   if (isLoading || load.status === "loading") {
     return (
-      <div className="flex flex-1 items-center justify-center py-24 text-muted-foreground">
+      <Box
+        display="flex"
+        flexSize="grow"
+        alignY="center"
+        alignX="center"
+        paddingY="12u"
+        textTone="subtle"
+      >
         <Spinner className="size-5" />
-      </div>
+      </Box>
     );
   }
   if (load.status === "error") {

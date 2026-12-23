@@ -549,7 +549,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
           )}
 
           {total > pageSize ? (
-            <div className="flex items-center justify-end gap-2 text-sm">
+            <Row spacing="1u" alignX="end" alignY="center" textSize="small" width="auto">
               <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage
                   {...messages.pageRange}
@@ -576,7 +576,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
               >
                 <FormattedMessage {...messages.nextPage} />
               </Button>
-            </div>
+            </Row>
           ) : null}
         </>
       )}
@@ -811,7 +811,14 @@ function UploadDialog({
           onFiles={onUploadFiles}
         />
 
-        <div className="flex flex-col gap-2 border-t pt-4 text-sm">
+        <Box
+          display="flex"
+          flexDirection="column"
+          spacing="1u"
+          border="top"
+          paddingTop="2u"
+          textSize="small"
+        >
           <label className="flex items-start gap-2">
             <Checkbox
               className="mt-0.5"
@@ -837,7 +844,7 @@ function UploadDialog({
               </Button>
             </div>
           ) : null}
-        </div>
+        </Box>
       </DialogContent>
     </Dialog>
   );

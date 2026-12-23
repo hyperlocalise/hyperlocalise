@@ -708,7 +708,7 @@ function BillingAiCreditCard({
               tone={meter.tone === "default" ? "primary" : meter.tone}
             />
           ) : null}
-          <div className="flex justify-between gap-3 text-sm">
+          <Row spacing="1.5u" alignX="spaceBetween" textSize="small" width="auto">
             {meter.unlimited ? (
               <span />
             ) : (
@@ -738,7 +738,7 @@ function BillingAiCreditCard({
                 />
               </Text>
             ) : null}
-          </div>
+          </Row>
         </>
       )}
     </BillingCard>

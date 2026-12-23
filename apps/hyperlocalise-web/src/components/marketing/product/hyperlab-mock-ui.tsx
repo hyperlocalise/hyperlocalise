@@ -20,6 +20,7 @@ import { LAVENDER_MESH_GRADIENT_SRC } from "@/components/marketing/hero-frame-me
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 
@@ -176,14 +177,14 @@ export function HyperlabExperimentsPanel({ rolloutPercent }: { rolloutPercent: n
 
         {variants.map((variant) => (
           <div key={variant.label} className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs">
+            <Row spacing="0" alignX="spaceBetween" alignY="center" textSize="xsmall">
               <Text tagName="span" tone="content" size="inherit">
                 {variant.label}
               </Text>
               <Text tagName="span" tone="subtle" size="inherit">
                 {variant.percent}%
               </Text>
-            </div>
+            </Row>
             <div className="h-1.5 overflow-hidden rounded-full bg-border/50">
               <motion.div
                 className="h-full rounded-full bg-primary-solid/70"

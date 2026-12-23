@@ -123,7 +123,9 @@ export function StyleGuidePanel({ activeRuleIndex }: { activeRuleIndex: number }
                 <div className="mb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
                   <FormattedMessage {...guidelineMockMessages.styleBeforeLabel} />
                 </div>
-                <p className="text-sm leading-relaxed text-muted-foreground">{activeRule.before}</p>
+                <Text size="small" lineHeight="relaxed" tone="subtle">
+                  {activeRule.before}
+                </Text>
               </div>
 
               <Row spacing="0" alignX="center" width="auto">
@@ -136,9 +138,9 @@ export function StyleGuidePanel({ activeRuleIndex }: { activeRuleIndex: number }
                 <div className="mb-1 text-[10px] font-medium uppercase tracking-wide text-primary/80">
                   <FormattedMessage {...guidelineMockMessages.styleAfterLabel} />
                 </div>
-                <p className="text-sm font-medium leading-relaxed text-foreground">
+                <Text size="small" weight="medium" lineHeight="relaxed" tone="content">
                   {activeRule.after}
-                </p>
+                </Text>
               </div>
             </motion.div>
           </AnimatePresence>
@@ -229,14 +231,18 @@ export function MarketKnowledgePanel({ activeMarketIndex }: { activeMarketIndex:
               <div className="mb-1 text-[10px] font-semibold tracking-wide uppercase text-success">
                 <FormattedMessage {...guidelineMockMessages.marketDoLabel} />
               </div>
-              <p className="text-sm leading-relaxed text-success">{activeMarket.do}</p>
+              <Text size="small" lineHeight="relaxed" tone="positive">
+                {activeMarket.do}
+              </Text>
             </div>
 
             <div className="rounded-lg border border-destructive-border bg-destructive-muted px-3 py-2.5">
               <div className="mb-1 text-[10px] font-semibold tracking-wide uppercase text-destructive">
                 <FormattedMessage {...guidelineMockMessages.marketDontLabel} />
               </div>
-              <p className="text-sm leading-relaxed text-destructive">{activeMarket.dont}</p>
+              <Text size="small" lineHeight="relaxed" tone="critical">
+                {activeMarket.dont}
+              </Text>
             </div>
           </motion.div>
         </AnimatePresence>

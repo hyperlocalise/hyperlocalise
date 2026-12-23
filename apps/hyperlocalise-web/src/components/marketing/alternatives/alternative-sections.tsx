@@ -68,6 +68,7 @@ import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -326,7 +327,7 @@ export function AlternativeShiftSection({
             <CompetitorLogo entry={entry} className="size-6 rounded-md" />
             <FormattedMessage {...shared.shiftBeforeLabel} values={values} />
           </p>
-          <ul className="flex flex-col gap-4">
+          <List spacing="2u">
             {story.shift.before.map((item, index) => (
               <li key={index} className="flex gap-3 text-[0.95rem] leading-7 text-muted-foreground">
                 <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-destructive-muted text-destructive">
@@ -335,7 +336,7 @@ export function AlternativeShiftSection({
                 <FormattedMessage {...item} />
               </li>
             ))}
-          </ul>
+          </List>
         </div>
 
         <span
@@ -368,7 +369,7 @@ export function AlternativeShiftSection({
             />
             <FormattedMessage {...shared.shiftAfterLabel} />
           </p>
-          <ul className="flex flex-col gap-4">
+          <List spacing="2u">
             {story.shift.after.map((item, index) => (
               <li key={index} className="flex gap-3 text-[0.95rem] leading-7 font-medium">
                 <span className="mt-1 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-solid text-primary-foreground">
@@ -377,7 +378,7 @@ export function AlternativeShiftSection({
                 <FormattedMessage {...item} />
               </li>
             ))}
-          </ul>
+          </List>
         </div>
       </div>
     </Rows>
@@ -705,7 +706,7 @@ export function AlternativeKeepGainSection({
           eyebrow={<FormattedMessage {...shared.keepEyebrow} />}
           title={<FormattedMessage {...story.keep.title} />}
         />
-        <ul className="flex flex-col gap-2">
+        <List spacing="1u">
           {story.keep.items.map((item, index) => (
             <li
               key={index}
@@ -725,7 +726,7 @@ export function AlternativeKeepGainSection({
               <FormattedMessage {...item} />
             </li>
           ))}
-        </ul>
+        </List>
       </div>
 
       <Rows spacing="4u">
@@ -1369,7 +1370,7 @@ function MigrationOffer({ entry }: { entry: AlternativeEntry }) {
           </p>
         </Rows>
         <Rows spacing="3u">
-          <ul className="flex flex-col gap-3">
+          <List spacing="1.5u">
             {points.map((point, index) => (
               <li key={index} className="flex items-center gap-3 text-sm font-medium">
                 <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-solid text-primary-foreground">
@@ -1378,7 +1379,7 @@ function MigrationOffer({ entry }: { entry: AlternativeEntry }) {
                 <FormattedMessage {...point} />
               </li>
             ))}
-          </ul>
+          </List>
           <MarketingConversionCtaButtons
             className="flex flex-col items-start gap-3 sm:flex-row sm:items-center"
             primaryButtonClassName="rounded-full px-5"

@@ -148,7 +148,15 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
         className="border-t border-gray-200 px-6 py-12 sm:px-10 sm:py-14"
       >
         <Box centered maxWidth="wide">
-          <div className="mx-auto flex max-w-xl flex-col items-center gap-2 text-center">
+          <Box
+            centered
+            display="flex"
+            maxWidth="form"
+            flexDirection="column"
+            alignY="center"
+            spacing="1u"
+            textAlign="center"
+          >
             {renderNode(
               "ve-seg-features-eyebrow",
               "Why teams switch",
@@ -161,7 +169,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
               "inline-block px-1.5 py-0.5",
               "block text-2xl font-semibold tracking-tight text-gray-1000 text-balance sm:text-3xl",
             )}
-          </div>
+          </Box>
           <div className="mt-10 grid gap-4 sm:grid-cols-3">
             {(
               [

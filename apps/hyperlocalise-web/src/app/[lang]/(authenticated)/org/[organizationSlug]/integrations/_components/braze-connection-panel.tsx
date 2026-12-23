@@ -213,7 +213,7 @@ export function BrazeConnectionPanel({
           <FieldLabel htmlFor={apiKeyFieldId}>
             <FormattedMessage {...brazeConnectionPanelMessages.apiKeyLabel} />
           </FieldLabel>
-          <div className="relative">
+          <Box position="relative">
             <Input
               id={apiKeyFieldId}
               type={showApiKey ? "text" : "password"}
@@ -238,7 +238,7 @@ export function BrazeConnectionPanel({
             >
               {showApiKey ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
             </Button>
-          </div>
+          </Box>
           <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...(isConnected

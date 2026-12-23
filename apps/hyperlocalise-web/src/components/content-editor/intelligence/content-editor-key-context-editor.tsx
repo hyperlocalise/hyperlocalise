@@ -145,7 +145,13 @@ export function ContentEditorKeyContextEditor({
             }
           }}
         />
-        <div className="flex items-center justify-between gap-2 text-2xs text-subtle-foreground">
+        <Row
+          spacing="1u"
+          alignX="spaceBetween"
+          alignY="center"
+          textSize="xxsmall"
+          textTone="subtlest"
+        >
           <span id={hintId}>
             <FormattedMessage {...messages.contextHint} />
           </span>
@@ -155,7 +161,7 @@ export function ContentEditorKeyContextEditor({
               values={{ count, max: KEY_CONTEXT_MAX_LENGTH }}
             />
           </span>
-        </div>
+        </Row>
         {error ? (
           <Text size="xsmall" tone="critical" role="alert">
             {error}

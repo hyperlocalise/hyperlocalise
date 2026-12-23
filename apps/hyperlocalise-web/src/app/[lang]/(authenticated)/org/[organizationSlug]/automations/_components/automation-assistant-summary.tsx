@@ -21,6 +21,8 @@ import { AgentPulse } from "@/components/ai-elements/agent-pulse";
 import type { WorkspaceAutomationSetupStep } from "@/lib/agents/workspace-automation-setup-steps";
 import type { WorkspaceAutomationSkillIntegration } from "@/lib/agents/workspace-automation-skills";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
 import { automationAssistantMessages as messages } from "./automation-assistant.messages";
@@ -120,19 +122,28 @@ export function AutomationAssistantSummary({ organizationSlug }: { organizationS
   };
 
   return (
-    <section
+    <Box
+      tagName="section"
       aria-live="polite"
-      className="flex flex-col gap-2 rounded-xl border border-border bg-muted px-4 py-3 text-sm"
+      display="flex"
+      flexDirection="column"
+      spacing="1u"
+      borderRadius="panel"
+      border="standard"
+      background="muted"
+      paddingX="2u"
+      paddingY="1.5u"
+      textSize="small"
     >
       {assistant.working && assistant.appliedCallCount === 0 ? (
-        <p role="status" className="flex items-center gap-2 text-muted-foreground">
+        <Row tagName="p" role="status" spacing="1u" alignY="center" textTone="subtle">
           <AgentPulse />
           <span className="agent-shimmer">
             <FormattedMessage
               {...(assistant.mode === "detail" ? messages.workingSettings : messages.workingSetup)}
             />
           </span>
-        </p>
+        </Row>
       ) : null}
       {assistant.appliedCallCount > 0 ? (
         <>
@@ -173,6 +184,6 @@ export function AutomationAssistantSummary({ organizationSlug }: { organizationS
           )}
         </>
       ) : null}
-    </section>
+    </Box>
   );
 }

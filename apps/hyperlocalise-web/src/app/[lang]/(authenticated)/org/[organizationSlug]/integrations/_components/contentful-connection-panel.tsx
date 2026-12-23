@@ -423,7 +423,7 @@ export function ContentfulConnectionPanel({
   return (
     <Rows spacing="2.5u">
       {connection ? (
-        <div className="flex flex-wrap gap-2 text-xs">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false} textSize="xsmall">
           <Badge variant="outline">
             {intl.formatMessage(contentfulConnectionPanelMessages.tokenBadge, {
               suffix: connection.maskedTokenSuffix,
@@ -435,7 +435,7 @@ export function ContentfulConnectionPanel({
               environmentId: connection.environmentId,
             })}
           </Badge>
-        </div>
+        </Row>
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">

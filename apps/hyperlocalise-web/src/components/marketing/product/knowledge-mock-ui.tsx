@@ -460,9 +460,9 @@ export function KnowledgeMockUI() {
             )}
           </div>
         </div>
-        <div className="relative overflow-hidden">
+        <Box position="relative" overflow="hidden">
           <StagePanel activeStageIndex={activeStageIndex} />
-        </div>
+        </Box>
       </div>
     </div>
   );

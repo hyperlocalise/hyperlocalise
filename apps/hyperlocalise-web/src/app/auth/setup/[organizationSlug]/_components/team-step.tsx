@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { getRoleLabel } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model";
 import { Button } from "@/components/ui/button";
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Field, FieldContent, FieldError, FieldLabel } from "@/components/ui/field";
@@ -172,7 +173,7 @@ export const TeamStep = observer(function TeamStep() {
           </Field>
         </form>
         {store.invites.length > 0 ? (
-          <ul className="flex flex-col">
+          <List spacing="0">
             {store.invites.map((invite) => (
               <InviteRow
                 key={invite.email}
@@ -180,7 +181,7 @@ export const TeamStep = observer(function TeamStep() {
                 onRemove={() => store.removeInvite(invite.email)}
               />
             ))}
-          </ul>
+          </List>
         ) : null}
         <Text size="small" tone="subtle">
           <FormattedMessage {...messages.languagesHint} />

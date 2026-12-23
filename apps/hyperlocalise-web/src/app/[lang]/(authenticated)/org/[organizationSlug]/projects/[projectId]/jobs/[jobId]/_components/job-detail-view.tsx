@@ -51,12 +51,20 @@ export const JobInspectorHost = createContext<HTMLDivElement | null>(null);
 
 function MetricItem({ icon, label }: JobDetailViewMetric) {
   return (
-    <span className="inline-flex min-w-0 items-center gap-2 text-sm text-muted-foreground">
+    <Box
+      tagName="span"
+      display="inline-flex"
+      minWidth="0"
+      alignY="center"
+      spacing="1u"
+      textSize="small"
+      textTone="subtle"
+    >
       {createElement(icon, { className: "size-4 shrink-0 text-muted-foreground" })}
       <Text tagName="span" lineClamp={1} size="inherit">
         {label}
       </Text>
-    </span>
+    </Box>
   );
 }
 

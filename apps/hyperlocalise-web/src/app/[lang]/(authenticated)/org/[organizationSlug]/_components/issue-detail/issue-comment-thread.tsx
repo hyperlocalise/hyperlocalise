@@ -351,7 +351,7 @@ function IssueFeedActivityRow({
   children: ReactNode;
 }) {
   return (
-    <div className="relative flex items-center gap-3 py-2">
+    <Box position="relative" display="flex" alignY="center" spacing="1.5u" paddingY="1u">
       <div
         aria-hidden
         className={cn(
@@ -373,12 +373,12 @@ function IssueFeedActivityRow({
           <AvatarFallback className="text-2xs leading-none">{initials(actorName)}</AvatarFallback>
         </Avatar>
       )}
-      <p className="min-w-0 flex-1 truncate text-xs leading-4 text-muted-foreground">
+      <Text minWidth="0" flexSize="grow" lineClamp={1} size="xsmall" tone="subtle">
         {children}
         {" · "}
         <RelativeTime value={createdAt} />
-      </p>
-    </div>
+      </Text>
+    </Box>
   );
 }
 

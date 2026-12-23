@@ -117,7 +117,17 @@ export function DictionaryProjectsPanel({
       ) : projects.length > 0 ? (
         <ul className="grid divide-y divide-border rounded-lg border border-border">
           {projects.map((project) => (
-            <li key={project.id} className="flex min-w-0 items-center gap-2 px-3 py-2 text-sm">
+            <Box
+              tagName="li"
+              key={project.id}
+              display="flex"
+              minWidth="0"
+              alignY="center"
+              spacing="1u"
+              paddingX="1.5u"
+              paddingY="1u"
+              textSize="small"
+            >
               <ProjectIconTile icon={resolveProjectIcon(project.icon, project.id)} size="xs" />
               <span className="grid min-w-0 flex-1">
                 <OrgNavLink
@@ -148,7 +158,7 @@ export function DictionaryProjectsPanel({
                   <XIcon weight="bold" />
                 </Button>
               ) : null}
-            </li>
+            </Box>
           ))}
         </ul>
       ) : (

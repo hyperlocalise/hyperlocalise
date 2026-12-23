@@ -241,11 +241,19 @@ export function ContentEditorEditorIssuesSection({
           alignX="center"
           padding="2u"
         >
-          <div className="w-full rounded-xl border bg-card px-4 py-12 text-center">
+          <Box
+            width="full"
+            borderRadius="panel"
+            border="standard"
+            background="surface"
+            paddingX="2u"
+            paddingY="6u"
+            textAlign="center"
+          >
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...messages.unavailable} />
             </Text>
-          </div>
+          </Box>
         </Box>
       </IssuePanelFrame>
     );

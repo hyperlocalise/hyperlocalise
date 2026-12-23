@@ -476,7 +476,7 @@ export function ApiKeySettingsPageContent({
 
           {createdKey ? (
             <Box display="grid" spacing="2u">
-              <div className="relative">
+              <Box position="relative">
                 <Input readOnly value={createdKey} font="mono" className="pe-24" />
                 <Button
                   type="button"
@@ -497,7 +497,7 @@ export function ApiKeySettingsPageContent({
                     </>
                   )}
                 </Button>
-              </div>
+              </Box>
             </Box>
           ) : (
             <form onSubmit={handleCreateSubmit} className="grid gap-4">

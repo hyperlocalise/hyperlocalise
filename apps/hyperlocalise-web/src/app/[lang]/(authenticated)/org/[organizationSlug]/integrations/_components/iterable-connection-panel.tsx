@@ -207,7 +207,7 @@ export function IterableConnectionPanel({
           <FieldLabel htmlFor={apiKeyFieldId}>
             <FormattedMessage {...iterableConnectionPanelMessages.apiKeyLabel} />
           </FieldLabel>
-          <div className="relative">
+          <Box position="relative">
             <Input
               id={apiKeyFieldId}
               type={showApiKey ? "text" : "password"}
@@ -231,7 +231,7 @@ export function IterableConnectionPanel({
             >
               {showApiKey ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
             </Button>
-          </div>
+          </Box>
           <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...(isConnected

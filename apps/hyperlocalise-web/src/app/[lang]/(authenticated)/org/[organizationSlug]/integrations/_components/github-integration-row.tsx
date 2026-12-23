@@ -508,9 +508,9 @@ export function GitHubIntegrationRow({
                 <Box paddingX="2u" paddingY="1.5u">
                   <FormattedMessage {...githubIntegrationRowMessages.branchColumn} />
                 </Box>
-                <div className="px-4 py-3 text-end">
+                <Box paddingX="2u" paddingY="1.5u" textAlign="end">
                   <FormattedMessage {...githubIntegrationRowMessages.actionColumn} />
-                </div>
+                </Box>
               </div>
               {isLoadingRepositories ? (
                 <Box padding="2u">
@@ -603,13 +603,20 @@ export function GitHubIntegrationRow({
                           </p>
                         ) : null}
                       </Box>
-                      <div className="flex min-w-0 items-center gap-2 px-4 text-muted-foreground">
+                      <Box
+                        display="flex"
+                        minWidth="0"
+                        alignY="center"
+                        spacing="1u"
+                        paddingX="2u"
+                        textTone="subtle"
+                      >
                         <GitBranchIcon className="size-4" />
                         <Text tagName="span" lineClamp={1} size="inherit">
                           {repository.defaultBranch ??
                             intl.formatMessage(githubIntegrationRowMessages.defaultBranchFallback)}
                         </Text>
-                      </div>
+                      </Box>
                       <Box
                         paddingX="2u"
                         onClick={(event) => event.preventDefault()}
@@ -636,13 +643,13 @@ export function GitHubIntegrationRow({
                   );
                 })
               ) : (
-                <div className="px-4 py-6 text-sm text-muted-foreground">
+                <Box paddingX="2u" paddingY="3u" textSize="small" textTone="subtle">
                   {repositories.length === 0 ? (
                     <FormattedMessage {...githubIntegrationRowMessages.noRepositoriesAvailable} />
                   ) : (
                     <FormattedMessage {...githubIntegrationRowMessages.noRepositoriesMatchSearch} />
                   )}
-                </div>
+                </Box>
               )}
             </Box>
           </Rows>

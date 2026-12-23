@@ -30,6 +30,7 @@ import {
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -216,7 +217,7 @@ function ActivityList({
 
   return (
     <Rows spacing="1u">
-      <ul className="flex flex-col">
+      <List spacing="0">
         {project.lastSyncedAt ? (
           <ActivityRow
             href={settingsHref}
@@ -254,7 +255,7 @@ function ActivityList({
             />
           );
         })}
-      </ul>
+      </List>
       {!hasJobs ? (
         <Rows spacing="0.5u">
           <Text size="small" weight="medium">

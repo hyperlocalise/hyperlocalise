@@ -199,7 +199,15 @@ export function WorkflowPastSyncPicker({
                           <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
                             {source}
                           </Text>
-                          <span className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+                          <Row
+                            tagName="span"
+                            spacing="0.5u"
+                            alignY="center"
+                            textSize="xsmall"
+                            textTone="subtle"
+                            width="auto"
+                            minWidth="0"
+                          >
                             <GitBranchIcon className="size-3.5 shrink-0" aria-hidden />
                             <Text tagName="span" lineClamp={1} size="inherit">
                               {batch.branch}
@@ -209,7 +217,7 @@ export function WorkflowPastSyncPicker({
                                 {batch.commit.slice(0, SHORT_COMMIT_LENGTH)}
                               </Text>
                             ) : null}
-                          </span>
+                          </Row>
                         </Row>
                         <Text tagName="span" size="xsmall" tone="subtle">
                           {files} · {when}

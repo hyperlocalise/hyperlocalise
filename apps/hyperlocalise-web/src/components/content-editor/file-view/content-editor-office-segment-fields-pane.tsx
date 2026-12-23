@@ -22,6 +22,7 @@ import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segme
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { Button } from "@/components/ui/button";
+import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
@@ -160,7 +161,7 @@ export function ContentEditorOfficeSegmentFieldsPane({
         ) : null}
       </Box>
       <Box minHeight="0" flexSize="grow" overflow="scrollY" padding="1.5u">
-        <ol className="flex flex-col gap-4">
+        <List ordered spacing="2u">
           {groupOfficeSegments(segments).map((run, runIndex) => (
             <Rows tagName="li" key={`${run.group.id}:${runIndex}`} spacing="1u">
               <h3 className="text-xs font-medium text-muted-foreground">
@@ -218,7 +219,7 @@ export function ContentEditorOfficeSegmentFieldsPane({
               </ol>
             </Rows>
           ))}
-        </ol>
+        </List>
         {hasMore && onLoadMore ? (
           <Button type="button" variant="outline" size="xs" className="mt-4" onClick={onLoadMore}>
             <FormattedMessage {...m.officeLoadMoreSegments} />

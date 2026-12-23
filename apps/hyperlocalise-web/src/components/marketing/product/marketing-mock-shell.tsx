@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 export type MarketingMockVariant = "full" | "embedded";
 export type MarketingMockMeshPosition = "left" | "right";
@@ -85,7 +86,9 @@ export function MarketingMockShell({
       {aside}
     </div>
   ) : showSidebar ? (
-    <div className="relative bg-background">{sidebar}</div>
+    <Box position="relative" background="canvas">
+      {sidebar}
+    </Box>
   ) : null;
 
   return (
