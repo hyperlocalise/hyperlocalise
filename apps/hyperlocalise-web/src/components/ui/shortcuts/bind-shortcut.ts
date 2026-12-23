@@ -46,9 +46,15 @@ function waitForSecondKey(first: string) {
     }
   };
   const timer = window.setTimeout(() => cancelPending(), SEQUENCE_TIMEOUT_MS);
+  // A click or a focus change, such as opening a menu, means the next key is meant for that.
+  const cancel = () => cancelPending();
   window.addEventListener("keydown", onKeyDown, true);
+  window.addEventListener("pointerdown", cancel, true);
+  window.addEventListener("focusin", cancel, true);
   cancelPending = () => {
     window.clearTimeout(timer);
+    window.removeEventListener("pointerdown", cancel, true);
+    window.removeEventListener("focusin", cancel, true);
     window.removeEventListener("keydown", onKeyDown, true);
     cancelPending = () => {};
   };

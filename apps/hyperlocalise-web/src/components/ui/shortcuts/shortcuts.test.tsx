@@ -104,6 +104,23 @@ describe("useShortcutGroup", () => {
     expect(inbox).not.toHaveBeenCalled();
   });
 
+  it("forgets the first key on a click or a focus change", async () => {
+    const user = userEvent.setup();
+    const inbox = vi.fn();
+    renderPage([goToInbox(inbox)]);
+    const menuItem = document.createElement("button");
+    document.body.append(menuItem);
+
+    await user.keyboard("g");
+    fireEvent.pointerDown(document.body);
+    await user.keyboard("i");
+    await user.keyboard("g");
+    menuItem.focus();
+    await user.keyboard("i");
+    expect(inbox).not.toHaveBeenCalled();
+    menuItem.remove();
+  });
+
   it("leaves typing alone", async () => {
     const user = userEvent.setup();
     const inbox = vi.fn();
