@@ -598,15 +598,15 @@ export function ContentfulConnectionPanel({
       <Row spacing="0" alignX="end">
         <Button
           type="button"
-          disabled={disabled || isSaving || !canSaveContentfulConnection}
+          pending={isSaving}
+          pendingLabel={intl.formatMessage(contentfulConnectionPanelMessages.saving)}
+          disabled={disabled || !canSaveContentfulConnection}
           onClick={onSave}
         >
-          <FloppyDiskIcon />
-          {isSaving
-            ? intl.formatMessage(contentfulConnectionPanelMessages.saving)
-            : connection
-              ? intl.formatMessage(contentfulConnectionPanelMessages.updateConnection)
-              : intl.formatMessage(contentfulConnectionPanelMessages.saveConnection)}
+          <FloppyDiskIcon data-icon="inline-start" />
+          {connection
+            ? intl.formatMessage(contentfulConnectionPanelMessages.updateConnection)
+            : intl.formatMessage(contentfulConnectionPanelMessages.saveConnection)}
         </Button>
       </Row>
     </Rows>

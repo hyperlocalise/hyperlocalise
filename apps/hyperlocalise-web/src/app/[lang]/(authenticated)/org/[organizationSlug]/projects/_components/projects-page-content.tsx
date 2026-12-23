@@ -100,7 +100,6 @@ function RecentProjectsStrip({
         {projects.map((project) => (
           <Button
             key={project.id}
-            nativeButton={false}
             render={
               <OrgNavLink
                 href={`/org/${organizationSlug}/projects/${project.id}`}
@@ -439,7 +438,6 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
         />
         <Box maxWidth="form" paddingY="2u">
           <Button
-            nativeButton={false}
             render={<OrgNavLink href={`/org/${organizationSlug}/integrations`} />}
             variant="outline"
             size="sm"

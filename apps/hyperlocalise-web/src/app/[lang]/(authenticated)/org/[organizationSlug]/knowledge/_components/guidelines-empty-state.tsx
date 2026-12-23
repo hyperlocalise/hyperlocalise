@@ -93,7 +93,7 @@ export function GuidelinesEmptyState({ uploadHref }: { uploadHref: string }) {
         },
       ]}
       action={
-        <Button type="button" nativeButton={false} render={<Link href={uploadHref} />}>
+        <Button type="button" render={<Link href={uploadHref} />}>
           <PlusIcon data-icon="inline-start" />
           <FormattedMessage {...messages.action} />
         </Button>

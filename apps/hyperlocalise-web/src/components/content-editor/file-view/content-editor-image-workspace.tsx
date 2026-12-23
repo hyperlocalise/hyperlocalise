@@ -624,10 +624,12 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                 <Button
                   size="xs"
                   variant="outline"
+                  pending={status === "saving"}
+                  pendingLabel={intl.formatMessage(messages.saving)}
                   disabled={!dirty || busy || !props.canEdit || conflict}
                   onClick={() => void persist("PATCH")}
                 >
-                  {intl.formatMessage(status === "saving" ? messages.saving : messages.save)}
+                  {intl.formatMessage(messages.save)}
                 </Button>
               ) : null}
             </div>

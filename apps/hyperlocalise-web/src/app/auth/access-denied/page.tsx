@@ -224,21 +224,13 @@ export default async function AccessDeniedPage({ searchParams }: AccessDeniedPag
 
           <div className="flex flex-wrap gap-3">
             {reason === "pending-invite" ? (
-              <Button nativeButton={false} render={<Link href="/dashboard" />}>
-                {tryAgainLabel}
-              </Button>
+              <Button render={<Link href="/dashboard" />}>{tryAgainLabel}</Button>
             ) : null}
-            <Button
-              variant="outline"
-              nativeButton={false}
-              render={<Link href="/auth/select-organization" />}
-            >
+            <Button variant="outline" render={<Link href="/auth/select-organization" />}>
               {chooseOrganizationLabel}
             </Button>
-            <Button nativeButton={false} render={<SignOutLink />}>
-              {signOutLabel}
-            </Button>
-            <Button variant="outline" nativeButton={false} render={<Link href="/" />}>
+            <Button render={<SignOutLink />}>{signOutLabel}</Button>
+            <Button variant="outline" render={<Link href="/" />}>
               {backToSiteLabel}
             </Button>
           </div>

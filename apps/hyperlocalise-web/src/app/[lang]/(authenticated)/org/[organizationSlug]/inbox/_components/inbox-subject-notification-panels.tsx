@@ -239,13 +239,7 @@ export function InboxJobNotificationPanel({
         </dl>
 
         {taskHref ? (
-          <Button
-            nativeButton={false}
-            render={<Link href={taskHref} />}
-            size="sm"
-            variant="outline"
-            width="content"
-          >
+          <Button render={<Link href={taskHref} />} size="sm" variant="outline" width="content">
             {intl.formatMessage(jobPrimaryActionMessage(notification.type))}
             <ArrowRightIcon className="size-3.5" />
           </Button>
@@ -345,13 +339,7 @@ export function InboxStringCommentNotificationPanel({
           ) : null}
         </div>
         {editorHref ? (
-          <Button
-            nativeButton={false}
-            render={<Link href={editorHref} />}
-            size="sm"
-            variant="outline"
-            width="content"
-          >
+          <Button render={<Link href={editorHref} />} size="sm" variant="outline" width="content">
             {intl.formatMessage(messages.openString)}
           </Button>
         ) : null}

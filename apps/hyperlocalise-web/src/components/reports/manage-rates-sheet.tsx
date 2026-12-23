@@ -439,9 +439,13 @@ export function ManageRatesSheet({
             </Button>
           ) : null}
           {canManage && cards.data ? (
-            <Button disabled={save.isPending} onClick={() => void submit()}>
+            <Button
+              pending={save.isPending}
+              pendingLabel={intl.formatMessage(messages.saving)}
+              onClick={() => void submit()}
+            >
               <FloppyDiskIcon data-icon="inline-start" />
-              {intl.formatMessage(save.isPending ? messages.saving : messages.save)}
+              {intl.formatMessage(messages.save)}
             </Button>
           ) : null}
         </SheetFooter>

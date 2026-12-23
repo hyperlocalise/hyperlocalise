@@ -63,13 +63,7 @@ function GuidelineLink({
   variant: "default" | "outline";
 }) {
   return (
-    <Button
-      nativeButton={false}
-      variant={variant}
-      size="sm"
-      render={<Link href={href} />}
-      onClick={onNavigate}
-    >
+    <Button variant={variant} size="sm" render={<Link href={href} />} onClick={onNavigate}>
       <FormattedMessage {...label} />
     </Button>
   );

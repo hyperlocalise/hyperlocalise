@@ -207,13 +207,14 @@ export function FailedJobSheet({
       }
       footer={
         <Row spacing="1u" align="end" wrap="wrap">
-          <Button nativeButton={false} render={<Link href={jobHref} />} variant="outline">
+          <Button render={<Link href={jobHref} />} variant="outline">
             <FormattedMessage {...messages.viewFullJob} />
           </Button>
           {viewOnly ? null : (
             <Button
               type="button"
-              disabled={retry.isPending}
+              pending={retry.isPending}
+              pendingLabel={<FormattedMessage {...messages.retrying} />}
               onClick={() =>
                 retry.mutate(job.id, {
                   onSuccess: () => {
@@ -224,9 +225,7 @@ export function FailedJobSheet({
                 })
               }
             >
-              {retry.isPending ? (
-                <FormattedMessage {...messages.retrying} />
-              ) : remaining > 0 ? (
+              {remaining > 0 ? (
                 <FormattedMessage {...messages.retryStrings} values={{ count: remaining }} />
               ) : (
                 <FormattedMessage {...messages.retryJob} />
@@ -616,11 +615,11 @@ export function ReviewSheet({
       }
       footer={
         <Row spacing="1u" align="end" wrap="wrap">
-          <Button nativeButton={false} render={<Link href={jobHref} />} variant="outline">
+          <Button render={<Link href={jobHref} />} variant="outline">
             <FormattedMessage {...messages.viewJob} />
           </Button>
           {reviewHref ? (
-            <Button nativeButton={false} render={<Link href={reviewHref} />}>
+            <Button render={<Link href={reviewHref} />}>
               <FormattedMessage {...messages.reviewInEditor} />
             </Button>
           ) : null}
@@ -753,7 +752,6 @@ export function LanguageSheet({
             ) : null}
             {statusJob && mode !== "view-only" ? (
               <Button
-                nativeButton={false}
                 render={<Link href={`${jobsHref}/${encodeURIComponent(statusJob.id)}`} />}
                 variant="outline"
               >
@@ -762,7 +760,6 @@ export function LanguageSheet({
             ) : null}
             {stringsHref ? (
               <Button
-                nativeButton={false}
                 render={<Link href={stringsHref} />}
                 variant={action.kind === "translate" ? "outline" : "default"}
               >
@@ -880,7 +877,6 @@ export function LanguageRowDetails({
           ) : null}
           {statusJob && mode !== "view-only" ? (
             <Button
-              nativeButton={false}
               render={<Link href={`${jobsHref}/${encodeURIComponent(statusJob.id)}`} />}
               size="sm"
               variant="outline"
@@ -889,12 +885,7 @@ export function LanguageRowDetails({
             </Button>
           ) : null}
           {stringsHref ? (
-            <Button
-              nativeButton={false}
-              render={<Link href={stringsHref} />}
-              size="sm"
-              variant="outline"
-            >
+            <Button render={<Link href={stringsHref} />} size="sm" variant="outline">
               <FormattedMessage {...messages.openEditor} />
             </Button>
           ) : null}

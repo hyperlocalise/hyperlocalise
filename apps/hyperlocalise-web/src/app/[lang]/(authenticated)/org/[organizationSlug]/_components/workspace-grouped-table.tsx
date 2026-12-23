@@ -283,11 +283,10 @@ export function WorkspaceGroupedTable<T>({
                           size="sm"
                           shape="pill"
                           onClick={group.onLoadMore}
-                          disabled={group.isLoadingMore}
+                          pending={group.isLoadingMore}
+                          pendingLabel={<FormattedMessage {...messages.loadingMore} />}
                         >
-                          <FormattedMessage
-                            {...(group.isLoadingMore ? messages.loadingMore : messages.loadMore)}
-                          />
+                          <FormattedMessage {...messages.loadMore} />
                         </Button>
                       </TableCell>
                     </TableRow>

@@ -178,13 +178,7 @@ export function GuidelineDocumentDetailContent({
       className="mx-auto flex w-full max-w-4xl flex-col gap-6"
     >
       <div>
-        <Button
-          type="button"
-          nativeButton={false}
-          variant="ghost"
-          size="sm"
-          render={<Link href={backHref} />}
-        >
+        <Button type="button" variant="ghost" size="sm" render={<Link href={backHref} />}>
           <FormattedMessage {...messages.backToGuideline} />
         </Button>
         <div className="mt-2 flex flex-wrap items-center gap-2">

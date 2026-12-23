@@ -80,7 +80,6 @@ export function HyperlabAudienceSelector({
           <Button
             variant="outline"
             size="sm"
-            nativeButton={false}
             render={<Link href={`/org/${organizationSlug}/hyperlab/audiences/${value}`} />}
           >
             <FormattedMessage {...messages.editAudience} />

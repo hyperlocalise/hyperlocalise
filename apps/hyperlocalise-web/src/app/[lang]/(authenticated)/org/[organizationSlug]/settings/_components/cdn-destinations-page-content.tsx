@@ -161,7 +161,7 @@ export function CdnDestinationsPageContent({
         ) : selectedId ? (
           <div className="grid justify-items-start gap-3">
             <SettingsPageHeader visible title={intl.formatMessage(messages.notFoundTitle)} />
-            <Button nativeButton={false} variant="outline" render={<Link href={listPath} />}>
+            <Button variant="outline" render={<Link href={listPath} />}>
               <FormattedMessage {...messages.backToList} />
             </Button>
           </div>

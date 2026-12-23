@@ -81,7 +81,6 @@ async function GithubRepositoryAutomationPageLoader({
           variant="outline"
           size="sm"
           width="content"
-          nativeButton={false}
           render={<Link href={integrationsHref} />}
         >
           {intl.formatMessage({

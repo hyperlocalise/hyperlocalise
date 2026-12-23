@@ -361,18 +361,12 @@ export function GuidelinesPage() {
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                 <Button
                   size="lg"
-                  nativeButton={false}
                   render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
                 >
                   <FormattedMessage {...messages.requestDemo} />{" "}
                   <ArrowRightIcon className="size-4" />
                 </Button>
-                <Button
-                  size="lg"
-                  variant="secondary"
-                  nativeButton={false}
-                  render={<a href="#guidelines" />}
-                >
+                <Button size="lg" variant="secondary" render={<a href="#guidelines" />}>
                   <FormattedMessage {...messages.exploreGuidelines} /> ↓
                 </Button>
               </div>
@@ -513,7 +507,6 @@ export function GuidelinesPage() {
                 <Button
                   size="lg"
                   className="bg-[#ebc36a] text-[#172541] hover:bg-[#f2db9b]"
-                  nativeButton={false}
                   render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
                 >
                   <FormattedMessage {...messages.requestDemo} />{" "}

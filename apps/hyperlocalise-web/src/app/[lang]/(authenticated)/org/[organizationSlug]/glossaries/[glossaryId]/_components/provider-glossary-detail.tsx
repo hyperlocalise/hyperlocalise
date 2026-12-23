@@ -120,7 +120,6 @@ export function ProviderGlossaryDetail({
       <Rows tagName="section" spacing="1.5u">
         <div>
           <Button
-            nativeButton={false}
             render={<OrgNavLink href={`/org/${organizationSlug}/glossaries`} />}
             variant="quiet"
             size="sm"

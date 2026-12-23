@@ -218,20 +218,16 @@ export function AutomationsNewPageContent({
         onUndo={runUndo}
         onRedo={runRedo}
       />
-      <Button
-        variant="outline"
-        nativeButton={false}
-        render={<OrgNavLink href={automationsBasePath} />}
-      >
+      <Button variant="outline" render={<OrgNavLink href={automationsBasePath} />}>
         <FormattedMessage {...automationsNewPageContentMessages.cancel} />
       </Button>
       <ShortcutHintAnchor shortcut="primary">
-        <Button onClick={createAutomation} disabled={createMutation.isPending}>
-          {createMutation.isPending ? (
-            <FormattedMessage {...automationsNewPageContentMessages.creating} />
-          ) : (
-            <FormattedMessage {...automationsNewPageContentMessages.createAutomation} />
-          )}
+        <Button
+          onClick={createAutomation}
+          pending={createMutation.isPending}
+          pendingLabel={<FormattedMessage {...automationsNewPageContentMessages.creating} />}
+        >
+          <FormattedMessage {...automationsNewPageContentMessages.createAutomation} />
         </Button>
       </ShortcutHintAnchor>
     </>

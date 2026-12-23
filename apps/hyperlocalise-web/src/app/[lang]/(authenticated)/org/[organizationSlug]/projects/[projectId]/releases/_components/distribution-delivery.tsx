@@ -574,8 +574,12 @@ function DisplayNameDialog({
             <Button type="button" variant="outline" disabled={save.isPending} onClick={onClose}>
               <FormattedMessage {...messages.cancel} />
             </Button>
-            <Button type="submit" disabled={save.isPending} aria-busy={save.isPending}>
-              <FormattedMessage {...(save.isPending ? messages.saving : messages.save)} />
+            <Button
+              type="submit"
+              pending={save.isPending}
+              pendingLabel={<FormattedMessage {...messages.saving} />}
+            >
+              <FormattedMessage {...messages.save} />
             </Button>
           </DialogFooter>
         </form>

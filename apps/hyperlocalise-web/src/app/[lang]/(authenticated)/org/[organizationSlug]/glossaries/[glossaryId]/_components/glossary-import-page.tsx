@@ -227,11 +227,7 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
           </TypographyH1>
           <Text tone="subtle">{glossary.name}</Text>
         </div>
-        <Button
-          variant="outline"
-          nativeButton={false}
-          render={<OrgNavLink href={store.glossaryHref} />}
-        >
+        <Button variant="outline" render={<OrgNavLink href={store.glossaryHref} />}>
           <FormattedMessage {...messages.backToGlossary} />
         </Button>
       </Row>

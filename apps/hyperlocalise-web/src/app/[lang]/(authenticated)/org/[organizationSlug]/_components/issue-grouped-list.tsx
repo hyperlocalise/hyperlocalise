@@ -379,10 +379,11 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
             type="button"
             variant="outline"
             onClick={onLoadMore}
-            disabled={isFetchingMore}
+            pending={isFetchingMore}
+            pendingLabel={loadingMoreLabel ?? "Loading..."}
             shape="pill"
           >
-            {isFetchingMore ? (loadingMoreLabel ?? "Loading...") : (loadMoreLabel ?? "Load more")}
+            {loadMoreLabel ?? "Load more"}
           </Button>
         </Row>
       ) : null}

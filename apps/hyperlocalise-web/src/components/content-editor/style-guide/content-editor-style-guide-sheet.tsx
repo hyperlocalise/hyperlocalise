@@ -94,7 +94,6 @@ export function ContentEditorStyleGuideSheet({
         {canEdit ? (
           <SheetFooter>
             <Button
-              nativeButton={false}
               variant="outline"
               render={<Link href={settingsHref} />}
               onClick={() => onOpenChange(false)}

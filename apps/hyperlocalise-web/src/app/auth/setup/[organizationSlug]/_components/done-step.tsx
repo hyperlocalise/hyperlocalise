@@ -186,14 +186,13 @@ export const DoneStep = observer(function DoneStep({ workspaceName }: { workspac
       </section>
       <div className="flex flex-wrap items-center gap-2">
         {project ? (
-          <Button size="lg" nativeButton={false} render={<Link href={projectPath} />}>
+          <Button size="lg" render={<Link href={projectPath} />}>
             <FormattedMessage {...messages.openProject} values={{ project: project.name }} />
           </Button>
         ) : null}
         <Button
           size="lg"
           variant={project ? "ghost" : "default"}
-          nativeButton={false}
           render={<Link href={`${orgPath}/dashboard`} />}
         >
           <FormattedMessage {...messages.goToDashboard} />

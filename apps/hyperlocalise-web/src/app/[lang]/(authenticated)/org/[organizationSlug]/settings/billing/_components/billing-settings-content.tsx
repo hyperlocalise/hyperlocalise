@@ -381,17 +381,15 @@ function ConfiguredBillingSettingsPanel({
           <Button
             variant="outline"
             size="sm"
+            pending={actionPending === "portal"}
+            pendingLabel={<FormattedMessage {...billingSettingsContentMessages.openingPortal} />}
             disabled={!canManageBilling || actionPending !== null}
             onClick={() => void handleOpenPortal()}
           >
-            {actionPending === "portal" ? (
-              <FormattedMessage {...billingSettingsContentMessages.openingPortal} />
-            ) : (
-              <>
-                <FormattedMessage {...billingSettingsContentMessages.manageBilling} />
-                <ArrowUpRightIcon data-icon="inline-end" />
-              </>
-            )}
+            <>
+              <FormattedMessage {...billingSettingsContentMessages.manageBilling} />
+              <ArrowUpRightIcon data-icon="inline-end" />
+            </>
           </Button>
         }
       />
@@ -438,14 +436,14 @@ function ConfiguredBillingSettingsPanel({
                 variant="quiet"
                 size="sm"
 
+                pending={actionPending === "uncancel"}
+                pendingLabel={
+                  <FormattedMessage {...billingSettingsContentMessages.restoringSubscription} />
+                }
                 disabled={actionPending !== null}
                 onClick={() => void handleUncancelSubscription()}
               >
-                {actionPending === "uncancel" ? (
-                  <FormattedMessage {...billingSettingsContentMessages.restoringSubscription} />
-                ) : (
-                  <FormattedMessage {...billingSettingsContentMessages.restoreSubscription} />
-                )}
+                <FormattedMessage {...billingSettingsContentMessages.restoreSubscription} />
               </Button>
             ) : null}
             {canManageBilling && activeSubscription && !isScheduledForCancel ? (
@@ -453,14 +451,14 @@ function ConfiguredBillingSettingsPanel({
                 variant="quiet"
                 size="sm"
 
+                pending={actionPending === "cancel"}
+                pendingLabel={
+                  <FormattedMessage {...billingSettingsContentMessages.schedulingCancel} />
+                }
                 disabled={actionPending !== null}
                 onClick={() => void handleCancelSubscription()}
               >
-                {actionPending === "cancel" ? (
-                  <FormattedMessage {...billingSettingsContentMessages.schedulingCancel} />
-                ) : (
-                  <FormattedMessage {...billingSettingsContentMessages.cancelAtPeriodEnd} />
-                )}
+                <FormattedMessage {...billingSettingsContentMessages.cancelAtPeriodEnd} />
               </Button>
             ) : null}
           </Box>

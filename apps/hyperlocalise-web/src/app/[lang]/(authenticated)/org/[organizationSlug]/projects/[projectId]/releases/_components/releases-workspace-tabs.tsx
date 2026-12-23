@@ -112,7 +112,6 @@ export function HyperlabDisabled({
         <Button
           size="sm"
           variant="outline"
-          nativeButton={false}
           render={<Link href={buildHyperlabPath(organizationSlug)} />}
         >
           <FormattedMessage {...messages.learnMore} />
@@ -186,7 +185,7 @@ function WorkspaceResourceList<T extends { id: string }>({
         description={<FormattedMessage {...emptyDescription} />}
         action={
           canCreate ? (
-            <Button size="sm" nativeButton={false} render={<Link href={hyperlabHref} />}>
+            <Button size="sm" render={<Link href={hyperlabHref} />}>
               <FormattedMessage {...messages.createInHyperlab} />
             </Button>
           ) : null
@@ -215,12 +214,7 @@ function WorkspaceResourceList<T extends { id: string }>({
           }}
         />
         {controls}
-        <Button
-          size="sm"
-          variant="outline"
-          nativeButton={false}
-          render={<Link href={hyperlabHref} />}
-        >
+        <Button size="sm" variant="outline" render={<Link href={hyperlabHref} />}>
           <FormattedMessage {...messages.openInHyperlab} />
         </Button>
       </Row>

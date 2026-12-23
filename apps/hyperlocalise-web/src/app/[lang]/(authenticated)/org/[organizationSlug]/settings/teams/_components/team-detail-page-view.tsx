@@ -358,7 +358,6 @@ export function TeamDetailPageView({
 
       <Rows spacing="1.5u">
         <Button
-          nativeButton={false}
           render={<OrgNavLink href={`/org/${organizationSlug}/settings/teams`} />}
           variant="link"
           size="sm"

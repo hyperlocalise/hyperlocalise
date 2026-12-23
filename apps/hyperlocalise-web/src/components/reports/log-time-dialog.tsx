@@ -203,9 +203,13 @@ export function LogTimeDialog({
           <Button variant="outline" disabled={logTime.isPending} onClick={onClose}>
             {intl.formatMessage(messages.cancel)}
           </Button>
-          <Button disabled={logTime.isPending} onClick={() => void save()}>
+          <Button
+            pending={logTime.isPending}
+            pendingLabel={intl.formatMessage(messages.saving)}
+            onClick={() => void save()}
+          >
             <FloppyDiskIcon data-icon="inline-start" />
-            {intl.formatMessage(logTime.isPending ? messages.saving : messages.save)}
+            {intl.formatMessage(messages.save)}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -396,10 +396,13 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                 {error ? <FieldError>{error}</FieldError> : null}
               </Field>
               <DialogFooter>
-                <Button type="submit" disabled={pending || !domain.trim()}>
-                  {pending
-                    ? intl.formatMessage(messages.preparing)
-                    : intl.formatMessage(messages.continue)}
+                <Button
+                  type="submit"
+                  pending={pending}
+                  pendingLabel={intl.formatMessage(messages.preparing)}
+                  disabled={!domain.trim()}
+                >
+                  {intl.formatMessage(messages.continue)}
                   <ArrowRightIcon data-icon="inline-end" />
                 </Button>
               </DialogFooter>
@@ -534,10 +537,13 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   <ArrowLeftIcon data-icon="inline-start" />
                   {intl.formatMessage(messages.back)}
                 </Button>
-                <Button type="button" disabled={pending} onClick={() => void loadRecommendations()}>
-                  {pending
-                    ? intl.formatMessage(messages.findingMarkets)
-                    : intl.formatMessage(messages.continue)}
+                <Button
+                  type="button"
+                  pending={pending}
+                  pendingLabel={intl.formatMessage(messages.findingMarkets)}
+                  onClick={() => void loadRecommendations()}
+                >
+                  {intl.formatMessage(messages.continue)}
                   <ArrowRightIcon data-icon="inline-end" />
                 </Button>
               </DialogFooter>
@@ -650,13 +656,13 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                     </Button>
                     <Button
                       type="button"
-                      disabled={pending || (selectedMarketIds.length === 0 && !allowsEmptyMarkets)}
+                      pending={pending}
+                      pendingLabel={intl.formatMessage(messages.finishing)}
+                      disabled={selectedMarketIds.length === 0 && !allowsEmptyMarkets}
                       onClick={() => void saveMarkets()}
                     >
                       <CheckIcon data-icon="inline-start" />
-                      {pending
-                        ? intl.formatMessage(messages.finishing)
-                        : intl.formatMessage(messages.saveSelectedMarkets)}
+                      {intl.formatMessage(messages.saveSelectedMarkets)}
                     </Button>
                   </>
                 ) : (
@@ -797,13 +803,13 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                 </Button>
                 <Button
                   type="button"
-                  disabled={pending || (selectedMarketIds.length === 0 && !allowsEmptyMarkets)}
+                  pending={pending}
+                  pendingLabel={intl.formatMessage(messages.finishing)}
+                  disabled={selectedMarketIds.length === 0 && !allowsEmptyMarkets}
                   onClick={() => void saveMarkets()}
                 >
                   <CheckIcon data-icon="inline-start" />
-                  {pending
-                    ? intl.formatMessage(messages.finishing)
-                    : intl.formatMessage(messages.addSelectedMarkets)}
+                  {intl.formatMessage(messages.addSelectedMarkets)}
                 </Button>
               </DialogFooter>
             </>

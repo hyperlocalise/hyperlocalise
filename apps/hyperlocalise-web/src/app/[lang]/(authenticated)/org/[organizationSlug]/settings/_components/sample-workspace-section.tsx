@@ -193,12 +193,12 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
             type="button"
             variant="outline"
             size="sm"
-            disabled={statusQuery.isLoading || statusQuery.isError || load.isPending}
+            pending={load.isPending}
+            pendingLabel={<FormattedMessage {...messages.loadingButton} />}
+            disabled={statusQuery.isLoading || statusQuery.isError}
             onClick={() => load.mutate()}
           >
-            <FormattedMessage
-              {...(load.isPending ? messages.loadingButton : messages.loadButton)}
-            />
+            <FormattedMessage {...messages.loadButton} />
           </Button>
         )
       }
@@ -233,7 +233,6 @@ export function SampleWorkspaceSection({ organizationSlug }: { organizationSlug:
             {status.projects.map((project) => (
               <Button
                 key={project.id}
-                nativeButton={false}
                 render={<OrgNavLink href={`/org/${organizationSlug}/projects/${project.id}`} />}
                 variant="outline"
                 size="sm"

@@ -154,9 +154,13 @@ export function TaskPricingDialog({
           <Button variant="outline" disabled={save.isPending} onClick={onClose}>
             {intl.formatMessage(messages.cancel)}
           </Button>
-          <Button disabled={save.isPending} onClick={() => void submit()}>
+          <Button
+            pending={save.isPending}
+            pendingLabel={intl.formatMessage(messages.saving)}
+            onClick={() => void submit()}
+          >
             <FloppyDiskIcon data-icon="inline-start" />
-            {intl.formatMessage(save.isPending ? messages.saving : messages.savePricing)}
+            {intl.formatMessage(messages.savePricing)}
           </Button>
         </DialogFooter>
       </DialogContent>

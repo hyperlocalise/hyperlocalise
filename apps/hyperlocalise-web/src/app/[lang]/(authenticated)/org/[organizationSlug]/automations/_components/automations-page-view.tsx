@@ -192,11 +192,7 @@ function defaultRenderActionLink({
   kind = "header",
 }: Parameters<AutomationsActionLinkRenderer>[0]) {
   return (
-    <Button
-      nativeButton={false}
-      render={<OrgNavLink href={href} />}
-      {...AUTOMATIONS_ACTION_LINK_BUTTON_PROPS[kind]}
-    >
+    <Button render={<OrgNavLink href={href} />} {...AUTOMATIONS_ACTION_LINK_BUTTON_PROPS[kind]}>
       {children}
     </Button>
   );
