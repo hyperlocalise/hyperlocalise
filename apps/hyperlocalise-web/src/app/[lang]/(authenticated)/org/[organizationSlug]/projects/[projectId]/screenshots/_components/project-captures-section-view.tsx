@@ -352,11 +352,11 @@ function CaptureGroupCard({
           </Rows>
         )}
         <div className="absolute start-2 top-2 flex gap-1">
-          <Badge variant="outline" className="bg-card/90 backdrop-blur">
+          <Badge variant="secondary">
             <FormattedMessage {...SOURCE_LABELS[group.source]} />
           </Badge>
           {capture.inherited ? (
-            <Badge variant="outline" className="bg-card/90 backdrop-blur">
+            <Badge variant="secondary">
               <FormattedMessage {...messages.fromMain} />
             </Badge>
           ) : null}

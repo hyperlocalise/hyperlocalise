@@ -36,7 +36,7 @@ import { InboxPanelErrorBoundary } from "./inbox-panel-error-boundary";
 import {
   getSourceLabel,
   getStatusLabel,
-  statusStyles,
+  conversationStatusIntents,
   type Conversation,
   type ConversationMessage,
   type InboxCurrentUser,
@@ -417,10 +417,8 @@ function ConversationHeader({
               {conversation.title}
             </TypographyH4>
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-              <Badge variant="outline" className="border-border bg-muted text-foreground">
-                {getSourceLabel(conversation.source, intl)}
-              </Badge>
-              <Badge variant="outline" className={statusStyles[conversation.status]}>
+              <Badge variant="secondary">{getSourceLabel(conversation.source, intl)}</Badge>
+              <Badge intent={conversationStatusIntents[conversation.status]} appearance="muted">
                 {getStatusLabel(conversation.status, intl)}
               </Badge>
               <Text tagName="span" size="xsmall" tone="subtle">

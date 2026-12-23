@@ -715,7 +715,7 @@ export function RepositoryAutomationSettingsPanel({
               {form.pushBranches.length > 0 ? (
                 <Row spacing="1u" wrap="wrap" constrainChildren={false}>
                   {form.pushBranches.map((branch) => (
-                    <Badge key={branch} variant="secondary" className="pe-1">
+                    <Badge key={branch} variant="secondary">
                       {branch}
                       <Button
                         type="button"

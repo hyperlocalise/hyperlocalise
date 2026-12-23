@@ -32,7 +32,7 @@ import {
 import {
   getSourceLabel,
   getStatusLabel,
-  statusStyles,
+  conversationStatusIntents,
   type Conversation,
 } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/inbox/_components/inbox-types";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -243,10 +243,8 @@ function ConversationDetailMock({ item }: { item: MockConversationItem }) {
                 {item.title}
               </TypographyH4>
               <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                <Badge variant="outline" className="border-border bg-muted text-foreground">
-                  {getSourceLabel(item.source, intl)}
-                </Badge>
-                <Badge variant="outline" className={statusStyles.active}>
+                <Badge variant="secondary">{getSourceLabel(item.source, intl)}</Badge>
+                <Badge intent={conversationStatusIntents.active} appearance="muted">
                   {getStatusLabel("active", intl)}
                 </Badge>
                 <Text tagName="span" size="xsmall" tone="subtle">

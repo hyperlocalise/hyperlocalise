@@ -15,15 +15,15 @@
 import { useIntl } from "react-intl";
 
 import { contentEditorTmNeedsReviewBadgeMessages as messages } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge.messages";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 
 /** Marks a translation memory match from an entry that is pending review. */
-export function ContentEditorTmNeedsReviewBadge({ className }: { className?: string }) {
+export function ContentEditorTmNeedsReviewBadge({ size }: { size?: BadgeProps["size"] }) {
   const intl = useIntl();
   return (
     <Badge
       variant="warning"
-      className={className}
+      size={size}
       title={intl.formatMessage(messages.needsReviewHint)}
       data-tm-needs-review=""
     >

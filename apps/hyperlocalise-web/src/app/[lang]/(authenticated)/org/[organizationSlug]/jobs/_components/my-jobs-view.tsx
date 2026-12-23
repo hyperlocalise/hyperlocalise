@@ -722,11 +722,9 @@ function TabLabel({
       </Text>
       {activeCount > 0 ? (
         <Badge
-          variant="secondary"
-          className={cn(
-            "ms-1.5 rounded-full px-1.5 tabular-nums",
-            needsAttention && "bg-warning-muted text-warning",
-          )}
+          variant={needsAttention ? "warning" : "secondary"}
+          size="sm"
+          numeric="tabular"
           aria-label={intl.formatMessage(messages.activeCountAria, { count: activeCount })}
         >
           {activeCount}
@@ -764,7 +762,7 @@ function AvailableJobsCard({
         <TypographyP size="small" weight="medium" tone="content">
           <FormattedMessage {...messages.availableTitle} />
         </TypographyP>
-        <Badge variant="secondary" className="px-1.5 tabular-nums">
+        <Badge variant="secondary" size="sm" numeric="tabular">
           {jobs.length}
         </Badge>
         <Box tagName="span" pushToEnd textSize="xsmall" textTone="subtle">

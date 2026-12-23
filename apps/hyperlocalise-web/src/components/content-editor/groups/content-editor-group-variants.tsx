@@ -180,9 +180,9 @@ export function ContentEditorGroupVariantsCell({
   );
 }
 
-export function ContentEditorDifferentTranslationsBadge({ className }: { className?: string }) {
+export function ContentEditorDifferentTranslationsBadge() {
   return (
-    <Badge variant="warning" className={cn("h-5 px-1.5 font-normal text-2xs", className)}>
+    <Badge variant="warning" size="sm" weight="regular">
       <FormattedMessage {...m.differentTranslations} />
     </Badge>
   );

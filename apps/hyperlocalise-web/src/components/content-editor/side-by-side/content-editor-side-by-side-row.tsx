@@ -592,7 +592,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         tags={segmentTags}
         // A cell too narrow for a readable chip drops them; the type and counts are in the side panels.
         className="hidden min-w-0 flex-nowrap overflow-hidden @[16rem]/source-footer:flex"
-        badgeClassName="h-5 min-w-0 shrink px-1.5 text-2xs"
+        size="sm"
       />
     ) : null;
 

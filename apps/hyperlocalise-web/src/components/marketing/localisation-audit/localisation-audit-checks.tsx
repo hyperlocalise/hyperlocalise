@@ -42,6 +42,7 @@ import { cn } from "@/lib/primitives/cn";
 import type { LocalisationAuditResultCopy } from "./localisation-audit-page-content";
 import {
   auditToneBadgeClass,
+  auditToneIntent,
   auditToneTextClass,
   CRITERION_STATUS_TONE,
 } from "./localisation-audit-tone";
@@ -168,8 +169,9 @@ export function FindingList({
           >
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <Badge
-                variant="outline"
-                className={cn("capitalize", auditToneBadgeClass(severityTone(finding.severity)))}
+                intent={auditToneIntent(severityTone(finding.severity))}
+                appearance="muted"
+                capitalization="capitalize"
               >
                 {finding.severity}
               </Badge>

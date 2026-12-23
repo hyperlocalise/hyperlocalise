@@ -301,7 +301,7 @@ const LocaleImageCard = observer(function LocaleImageCard({
           locale={locale}
           badge={
             isApproved && !isGenerating ? (
-              <Badge variant="outline" className="font-normal">
+              <Badge variant="outline" weight="regular">
                 <CheckIcon className="size-3 text-primary" aria-hidden />
                 {intl.formatMessage(multilingualMessages.approved)}
               </Badge>
@@ -437,7 +437,7 @@ const SegmentImageGallery = observer(function SegmentImageGallery({
           <GalleryCard
             locale={config.sourceLocale}
             badge={
-              <Badge variant="secondary" className="font-normal">
+              <Badge variant="secondary" weight="regular">
                 {intl.formatMessage(messages.original)}
               </Badge>
             }

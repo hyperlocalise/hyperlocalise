@@ -190,7 +190,7 @@ export function SyncStateBadge({ syncState }: { syncState: string }) {
   const label = message ? intl.formatMessage(message) : syncState;
 
   return (
-    <Badge intent={syncTone(syncState)} appearance="muted" className="text-2xs">
+    <Badge intent={syncTone(syncState)} appearance="muted" size="sm">
       {label}
     </Badge>
   );

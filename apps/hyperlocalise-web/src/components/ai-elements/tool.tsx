@@ -138,7 +138,7 @@ export const ToolStatusBadge = ({ status }: { status: ToolPart["state"] }) => {
   const intl = useIntl();
 
   return (
-    <Badge className="gap-1.5" variant="secondary">
+    <Badge variant="secondary">
       {statusIcons[status]}
       {intl.formatMessage(toolMessages[statusMessageKeys[status]])}
     </Badge>

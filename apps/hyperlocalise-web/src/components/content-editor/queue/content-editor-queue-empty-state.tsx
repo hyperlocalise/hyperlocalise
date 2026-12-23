@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
+import { Text } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import {
   countAdvancedQueueFilterFields,
@@ -132,8 +133,10 @@ function ActiveFilterList({ lines }: { lines: string[] }) {
     >
       {lines.map((line) => (
         <li key={line} className="max-w-full">
-          <Badge variant="secondary" className="max-w-full truncate">
-            {line}
+          <Badge variant="secondary" maxWidth="full">
+            <Text tagName="span" lineClamp={1} size="inherit">
+              {line}
+            </Text>
           </Badge>
         </li>
       ))}

@@ -141,11 +141,7 @@ function ConceptTermRow({
 
   return (
     <div className="flex min-h-9 items-center gap-2 rounded-lg bg-input/30 px-2.5 py-1.5">
-      <Badge
-        variant="outline"
-        size="sm"
-        className="rounded-md border-input bg-background/30 tracking-wide"
-      >
+      <Badge variant="outline" size="sm">
         {canonicalizeLocale(term.locale) ?? term.locale}
       </Badge>
       <Box
@@ -313,12 +309,16 @@ export function ContentEditorGlossaryConceptCard({
           <span className="truncate text-base font-semibold text-foreground">
             {concept.primaryTerm}
           </span>
-          <Badge variant="secondary" className="h-6 max-w-full truncate rounded-md font-normal">
-            {concept.glossaryName}
+          <Badge variant="secondary" weight="regular" maxWidth="full">
+            <Text tagName="span" lineClamp={1} size="inherit">
+              {concept.glossaryName}
+            </Text>
           </Badge>
           {teamName ? (
-            <Badge variant="outline" className="h-6 max-w-full truncate rounded-md font-normal">
-              {teamName}
+            <Badge variant="outline" weight="regular" maxWidth="full">
+              <Text tagName="span" lineClamp={1} size="inherit">
+                {teamName}
+              </Text>
             </Badge>
           ) : null}
         </Row>

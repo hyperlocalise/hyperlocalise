@@ -64,11 +64,7 @@ function StatusDot({ status }: { status: DictionaryStatus }) {
 export function DictionaryStatusBadge({ status }: { status: DictionaryStatus }) {
   const intl = useIntl();
   const badge = (
-    <Badge
-      intent={status === "active" ? "success" : "neutral"}
-      appearance="muted"
-      className="gap-1.5"
-    >
+    <Badge intent={status === "active" ? "success" : "neutral"} appearance="muted">
       <StatusDot status={status} />
       {dictionaryStatusLabel(status, intl)}
       {status === "active" ? null : <InfoIcon aria-hidden className="size-3" />}
