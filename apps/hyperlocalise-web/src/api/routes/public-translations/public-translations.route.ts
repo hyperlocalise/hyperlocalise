@@ -30,17 +30,12 @@ import {
 } from "@/api/response.schema";
 import { isTranslationImportAllowed } from "@/api/auth/capability-guards";
 import { resolveCallerProjectAccessLevel } from "@/api/auth/team-access";
-import type { ApiAuthContext } from "@/api/auth/workos";
 import {
   maxProjectFileUploadBytes,
   projectFileTranslationImportBodySchema,
 } from "@/api/routes/project/project.schema";
 import { createStoredFile, discardStoredFile } from "@/lib/file-storage/records";
 import { sourceContentType } from "@/lib/file-storage/source-file-metadata";
-import {
-  grantScopeAllowsLocales,
-  type ProjectGrantAction,
-} from "@/lib/projects/access/project-grant-policy";
 import { projectBranchService } from "@/lib/projects/branches/project-branch-service";
 import { isTranslationFileCompatible } from "@/lib/projects/files/bilingual-file-inspection";
 import { getTranslationFileImport } from "@/lib/projects/files/translation-file-import-state";
@@ -76,6 +71,7 @@ import {
 } from "./public-translations.schema";
 import {
   branchNotFoundResponse,
+  callerAllowsLocales,
   invalidTranslationPayloadResponse,
   localeForbiddenResponse,
   localeNotInProjectResponse,
@@ -85,6 +81,7 @@ import {
   sourceFileNotFoundResponse,
   translationBuildArchiveErrorResponse,
   translationFileDownloadErrorResponse,
+  translationFileDownloadResponse,
 } from "./public-translations.shared";
 
 const validateProjectParams = validator("param", (value, c) => {
@@ -110,20 +107,6 @@ const validateDownloadQuery = validator("query", (value, c) => {
   }
   return parsed.data;
 });
-
-/**
- * Whether the key's owner may take the action in every one of these languages. A project can limit
- * its owning team to some languages, which the project gate alone does not check.
- */
-async function callerAllowsLocales(
-  access: ApiAuthContext,
-  projectId: string,
-  action: ProjectGrantAction,
-  locales: readonly string[],
-) {
-  const level = await resolveCallerProjectAccessLevel(access, projectId);
-  return level.kind === "full" || grantScopeAllowsLocales(level.scope, action, locales);
-}
 
 export function createPublicTranslationRoutes(
   options: {
@@ -186,11 +169,7 @@ export function createPublicTranslationRoutes(
         if (isErr(download)) {
           return translationFileDownloadErrorResponse(c, download.error);
         }
-        return c.body(download.value.content, 200, {
-          ...download.value.headers,
-          "Content-Type": download.value.contentType,
-          "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(download.value.filename)}`,
-        });
+        return translationFileDownloadResponse(c, download.value);
       },
     )
     .post(

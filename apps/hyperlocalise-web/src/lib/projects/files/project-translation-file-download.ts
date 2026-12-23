@@ -66,6 +66,7 @@ import {
   loadProjectTranslationsAsPrefilledEntries,
 } from "@/lib/projects/translations/project-translation-service";
 import {
+  inferSupportedOfficeTranslationFileFormat,
   inferSupportedTranslationFileFormat,
   inferSupportedWholeFileTranslationFileFormat,
 } from "@/lib/translation/file-formats";
@@ -292,10 +293,22 @@ export async function loadProjectTranslationFileDownload(
     return fileVariantLoad;
   };
 
+  const format = inferSupportedTranslationFileFormat(input.sourcePath);
+  const isHtml = format === "html";
+  const hasDocumentStringWriter =
+    isHtml ||
+    format === "markdown" ||
+    format === "mdx" ||
+    format === "asciidoc" ||
+    format === "txt";
+  const isOffice = Boolean(inferSupportedOfficeTranslationFileFormat(input.sourcePath));
+  // With `approvedOnly`, a document is written from its approved strings, never the saved file.
+  const usesSavedFile = !(approvedOnly && (hasDocumentStringWriter || isOffice));
+
   // A saved file variant is a translation in itself; everything else needs a translated string.
   if (
     input.skipUntranslatedFiles &&
-    !(await loadFileVariant()) &&
+    !(usesSavedFile && (await loadFileVariant())) &&
     !(await hasTranslatedStrings({
       ...scope,
       targetLocale: input.locale,
@@ -312,6 +325,31 @@ export async function loadProjectTranslationFileDownload(
     branchName,
     approvedTranslationsOnly: approvedOnly,
   };
+
+  const variantDownload = (variant: ProjectFileVariantDownload) =>
+    file(
+      variant.body,
+      variant.contentType,
+      fileVariantDownloadName({
+        sourcePath: input.sourcePath,
+        locale: localeCode,
+        storedFilename: variant.storedFilename,
+      }),
+      { sandbox: true },
+    );
+
+  // An Office file saved for the locale is its translation until a string is translated: written
+  // from its strings, the file would be the source again.
+  if (isOffice && usesSavedFile) {
+    const savedFile = await loadFileVariant();
+    if (savedFile) {
+      if (!(await hasTranslatedStrings({ ...stringOptions, approvedOnly }))) {
+        return variantDownload(savedFile);
+      }
+      await savedFile.body.cancel().catch(() => undefined);
+      fileVariantLoad = null;
+    }
+  }
 
   const officeDownload = await loadProjectOfficeTranslationDownload(stringOptions);
   if (isErr(officeDownload)) {
@@ -371,31 +409,12 @@ export async function loadProjectTranslationFileDownload(
     //   masked when one or more keys are untranslated or rejected.
     // - For other documents (Markdown/MDX/AsciiDoc/TXT), strings win once they changed after
     //   the saved file and cover the document (preserving regenerated whole-file variants).
-    const format = inferSupportedTranslationFileFormat(input.sourcePath);
-    const isHtml = format === "html";
-    const hasDocumentStringWriter =
-      isHtml ||
-      format === "markdown" ||
-      format === "mdx" ||
-      format === "asciidoc" ||
-      format === "txt";
     const htmlImportSettings = isHtml
       ? normalizeImportSettings(sourceFile.importSettings).html
       : null;
     const htmlExcludedElements = htmlImportSettings?.excludedElements;
     const htmlExcludedAttributes = htmlImportSettings?.excludedAttributes;
-    const fileVariant = approvedOnly && hasDocumentStringWriter ? null : await loadFileVariant();
-    const variantDownload = (variant: ProjectFileVariantDownload) =>
-      file(
-        variant.body,
-        variant.contentType,
-        fileVariantDownloadName({
-          sourcePath: input.sourcePath,
-          locale: localeCode,
-          storedFilename: variant.storedFilename,
-        }),
-        { sandbox: true },
-      );
+    const fileVariant = usesSavedFile ? await loadFileVariant() : null;
     if (fileVariant) {
       const stringsChanged = await documentStringsChangedSince({
         ...scope,
