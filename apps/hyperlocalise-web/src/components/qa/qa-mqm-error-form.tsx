@@ -16,6 +16,10 @@ import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useIntl, type IntlShape } from "react-intl";
 import { XIcon } from "@phosphor-icons/react";
 
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -314,11 +318,11 @@ export function QaMqmErrorForm({
         }
       }}
     >
-      <p id={`${id}-title`} className="sr-only">
+      <VisuallyHidden tagName="p" id={`${id}-title`}>
         {intl.formatMessage(annotating ? m.markErrorTitle : m.reclassify)}
-      </p>
+      </VisuallyHidden>
       {annotating ? (
-        <div className="flex flex-col gap-2">
+        <Rows spacing="1u">
           {selection ? null : (
             <QaMqmSelectableText
               text={targetText}
@@ -328,14 +332,16 @@ export function QaMqmErrorForm({
             />
           )}
           <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs" aria-live="polite">
-            <span className="text-muted-foreground">{intl.formatMessage(m.marking)}</span>
+            <Text tagName="span" tone="subtle" size="inherit">
+              {intl.formatMessage(m.marking)}
+            </Text>
             {span ? (
               <span className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-md bg-muted px-1.5 py-0.5">
-                <span className="truncate">
+                <Text tagName="span" lineClamp={1} size="inherit">
                   {intl.formatMessage(m.markedText, {
                     text: targetText.slice(span.spanStart, span.spanEnd),
                   })}
-                </span>
+                </Text>
                 <Button
                   type="button"
                   variant="quiet"
@@ -353,17 +359,19 @@ export function QaMqmErrorForm({
               </span>
             )}
             {span ? null : (
-              <span id={`${id}-hint`} className="text-muted-foreground">
+              <Text tagName="span" id={`${id}-hint`} tone="subtle" size="inherit">
                 {intl.formatMessage(m.selectHint)}
-              </span>
+              </Text>
             )}
           </div>
-        </div>
+        </Rows>
       ) : (
-        <p className="text-xs text-muted-foreground">{intl.formatMessage(m.reclassify)}</p>
+        <Text size="xsmall" tone="subtle">
+          {intl.formatMessage(m.reclassify)}
+        </Text>
       )}
 
-      <div className="flex gap-2">
+      <Row spacing="1u" width="auto">
         <Select value={dimension} onValueChange={(value) => changeDimension(value as MqmDimension)}>
           <SelectTrigger
             id={`${id}-dimension`}
@@ -382,7 +390,9 @@ export function QaMqmErrorForm({
                 className="items-start py-2 [&>:first-child]:w-full [&>:first-child]:min-w-0 [&>:first-child]:shrink [&>:first-child]:whitespace-normal"
               >
                 <div className="flex min-w-0 flex-col gap-0.5 text-start">
-                  <span className="font-medium">{mqmDimensionLabel(value, intl)}</span>
+                  <Text tagName="span" weight="medium" size="inherit">
+                    {mqmDimensionLabel(value, intl)}
+                  </Text>
                   <span className="text-pretty text-xs leading-5 text-muted-foreground">
                     {mqmDimensionHelp(value, intl)}
                   </span>
@@ -420,7 +430,7 @@ export function QaMqmErrorForm({
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </Row>
 
       <SegmentedControl
         aria-label={intl.formatMessage(m.severity)}
@@ -457,7 +467,7 @@ export function QaMqmErrorForm({
         />
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         {onReset ? (
           <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={onReset}>
             {intl.formatMessage(m.resetClassification)}
@@ -473,7 +483,7 @@ export function QaMqmErrorForm({
             })}
           </Button>
         </div>
-      </div>
+      </Row>
     </form>
   );
 }

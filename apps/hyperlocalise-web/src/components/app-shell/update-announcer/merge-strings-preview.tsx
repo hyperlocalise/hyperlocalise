@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 const SEPARATE_STRING_WIDTHS = ["w-14", "w-10", "w-12"] as const;
 
@@ -21,14 +22,23 @@ export function MergeStringsPreview() {
       aria-hidden="true"
       className="absolute inset-x-6 top-6 bottom-0 flex items-center gap-2 rounded-t-xl bg-background/90 p-3 shadow-floating ring-1 ring-black/5"
     >
-      <div className="flex flex-1 flex-col gap-1.5">
+      <Box display="flex" flexSize="grow" flexDirection="column" spacing="0.75u">
         {SEPARATE_STRING_WIDTHS.map((width, index) => (
-          <div key={index} className="flex items-center gap-1.5 rounded-md bg-muted px-2 py-1.5">
+          <Box
+            key={index}
+            display="flex"
+            alignY="center"
+            spacing="0.75u"
+            borderRadius="standard"
+            background="muted"
+            paddingX="1u"
+            paddingY="0.75u"
+          >
             <span className={cn("h-1.5 rounded-full bg-muted-foreground/40", width)} />
             <span className="ms-auto h-1.5 w-5 rounded-full bg-muted-foreground/20" />
-          </div>
+          </Box>
         ))}
-      </div>
+      </Box>
       <svg viewBox="0 0 24 48" className="h-16 w-5 shrink-0 text-primary/50" fill="none">
         <path
           d="M2 6c10 0 10 18 20 18M2 24h20M2 42c10 0 10-18 20-18"

@@ -16,6 +16,7 @@ import { CheckIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { useIntl, type MessageDescriptor } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { RadioGroup, RadioGroupOption } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
@@ -192,7 +193,7 @@ export function ProjectIconPicker({
           </TabsList>
         </Tabs>
 
-        <div className="border-b border-border px-4 py-3">
+        <Box border="bottom" paddingX="2u" paddingY="1.5u">
           <RadioGroup
             aria-label={intl.formatMessage(projectIconPickerMessages.colorsLabel)}
             variant="inline"
@@ -225,7 +226,7 @@ export function ProjectIconPicker({
               );
             })}
           </RadioGroup>
-        </div>
+        </Box>
 
         <label className="flex items-center gap-2 border-b border-border px-4 py-2.5">
           <MagnifyingGlassIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -248,14 +249,14 @@ export function ProjectIconPicker({
         </label>
 
         <ScrollArea overscroll="contain" className="max-h-72">
-          <div className="px-3 py-2">
+          <Box paddingX="1.5u" paddingY="1u">
             {groups.length === 0 ? (
               <p className="px-1 py-6 text-center text-sm text-muted-foreground">
                 {intl.formatMessage(projectIconPickerMessages.noResults, { query: query.trim() })}
               </p>
             ) : (
               groups.map((group) => (
-                <section key={group.category} className="py-1.5">
+                <Box tagName="section" key={group.category} paddingY="0.75u">
                   <h3 className="px-1 pb-1.5 text-xs font-medium text-muted-foreground">
                     {intl.formatMessage(CATEGORY_MESSAGES[group.category])}
                   </h3>
@@ -294,14 +295,14 @@ export function ProjectIconPicker({
                       );
                     })}
                   </div>
-                </section>
+                </Box>
               ))
             )}
-          </div>
+          </Box>
         </ScrollArea>
 
         {isCustom && onReset ? (
-          <div className="flex justify-end border-t border-border px-3 py-2">
+          <Box display="flex" alignX="end" border="top" paddingX="1.5u" paddingY="1u">
             <Button
               type="button"
               variant="ghost"
@@ -313,7 +314,7 @@ export function ProjectIconPicker({
             >
               {intl.formatMessage(projectIconPickerMessages.useDefault)}
             </Button>
-          </div>
+          </Box>
         ) : null}
       </PopoverContent>
     </Popover>

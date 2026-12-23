@@ -14,6 +14,8 @@
 
 import { useIntl } from "react-intl";
 
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import {
   Table,
   TableBody,
@@ -41,7 +43,7 @@ export function CostsTab({ input }: { input: SectionInput }) {
   const csv = useReportCsv(input.organizationSlug);
   const costs = useCosts(input);
   return (
-    <div className="flex flex-col gap-6">
+    <Rows spacing="3u">
       {costs.isPending && !costs.data ? (
         <ReportStatCardsSkeleton count={3} />
       ) : costs.data ? (
@@ -73,9 +75,9 @@ export function CostsTab({ input }: { input: SectionInput }) {
           />
         </ReportStatCards>
       ) : null}
-      <div className="flex justify-end">
+      <Row spacing="0" alignX="end">
         <DownloadCsvButton download={() => csv.section("costs", costsQuery(input))} />
-      </div>
+      </Row>
       <ReportSectionState query={costs}>
         {(data) => (
           <>
@@ -145,6 +147,6 @@ export function CostsTab({ input }: { input: SectionInput }) {
           </>
         )}
       </ReportSectionState>
-    </div>
+    </Rows>
   );
 }

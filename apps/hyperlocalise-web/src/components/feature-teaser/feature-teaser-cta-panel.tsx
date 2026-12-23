@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { TypographyH2, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { SUPPORT_EMAIL } from "@/lib/support-contact";
@@ -56,7 +57,7 @@ export function FeatureTeaserCtaPanel({
 
       <FeatureTeaserBenefits benefits={benefits} />
 
-      <div className="flex flex-wrap gap-2">
+      <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
         <Button
           nativeButton={false}
           render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
@@ -67,7 +68,7 @@ export function FeatureTeaserCtaPanel({
         <Button variant="outline" nativeButton={false} render={<a href={mailtoHref} />}>
           <FormattedMessage {...featureTeaserMessages.contactSupport} />
         </Button>
-      </div>
+      </Row>
     </div>
   );
 }

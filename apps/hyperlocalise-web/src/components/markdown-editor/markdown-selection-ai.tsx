@@ -22,6 +22,9 @@ import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhaus
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { Spinner } from "@/components/ui/spinner";
 import {
@@ -216,22 +219,22 @@ export function MarkdownSelectionAi({
           </>
         ) : (
           <>
-            <div className="flex items-center justify-between gap-2">
+            <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
               <PopoverTitle>{intl.formatMessage(messages[action.key])}</PopoverTitle>
-              <span className="text-xs text-muted-foreground">
+              <Text tagName="span" size="xsmall" tone="subtle">
                 {intl.formatMessage(messages.languages, {
                   source: config.sourceLocale,
                   target: config.targetLocale,
                 })}
-              </span>
-            </div>
+              </Text>
+            </Row>
             {pending ? (
               <div role="status" className="flex items-center gap-2 py-4 text-muted-foreground">
                 <Spinner aria-hidden role="presentation" />
                 {intl.formatMessage(messages.working)}
               </div>
             ) : result ? (
-              <div className="flex flex-col gap-3">
+              <Rows spacing="1.5u">
                 <p className="whitespace-pre-wrap text-sm leading-6" dir="auto">
                   {result.suggestion}
                 </p>
@@ -240,14 +243,14 @@ export function MarkdownSelectionAi({
                     {result.reasoning}
                   </p>
                 ) : null}
-              </div>
+              </Rows>
             ) : null}
             {error ? (
-              <p role="alert" className="text-sm text-destructive">
+              <Text role="alert" size="small" tone="critical">
                 {error}
-              </p>
+              </Text>
             ) : null}
-            <div className="flex items-center justify-end gap-2">
+            <Row spacing="1u" alignX="end" alignY="center" width="auto">
               <Button variant="ghost" size="sm" onClick={() => changeOpen(false)}>
                 {intl.formatMessage(messages.dismiss)}
               </Button>
@@ -261,7 +264,7 @@ export function MarkdownSelectionAi({
                   {intl.formatMessage(messages.apply)}
                 </Button>
               ) : null}
-            </div>
+            </Row>
           </>
         )}
       </PopoverContent>

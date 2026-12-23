@@ -16,6 +16,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -95,7 +96,11 @@ export function OauthConsentCard({
 
         <div className="flex flex-col gap-2 text-center">
           <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-          {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+          {description ? (
+            <Text size="small" tone="subtle">
+              {description}
+            </Text>
+          ) : null}
         </div>
 
         {children}

@@ -18,6 +18,9 @@ import { FormattedMessage } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiResponseError } from "@/lib/api-error";
@@ -44,15 +47,32 @@ export function ReportSection({
   return (
     <section aria-label={title} className={cn("flex min-w-0 flex-col gap-4", className)}>
       {title || actions ? (
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <Row
+          spacing="1.5u"
+          alignX="spaceBetween"
+          alignY="end"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
           {title ? (
-            <div className="flex flex-col gap-1">
-              <h2 className="text-sm font-medium text-foreground">{title}</h2>
-              {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
-            </div>
+            <Rows spacing="0.5u">
+              <Title tagName="h2" size="xxsmall" weight="medium" tone="content">
+                {title}
+              </Title>
+              {description ? (
+                <Text size="small" tone="subtle">
+                  {description}
+                </Text>
+              ) : null}
+            </Rows>
           ) : null}
-          {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
-        </div>
+          {actions ? (
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+              {actions}
+            </Row>
+          ) : null}
+        </Row>
       ) : null}
       {children}
     </section>
@@ -137,12 +157,12 @@ export function ReportSectionState<T>({
 export function ReportEmpty({ title, description }: { title?: string; description?: string }) {
   return (
     <div className="flex flex-col items-center gap-0.5 px-6 py-8 text-center">
-      <p className="text-sm font-medium text-foreground">
+      <Text size="small" weight="medium" tone="content">
         {title ?? <FormattedMessage {...messages.noDataTitle} />}
-      </p>
-      <p className="text-sm text-muted-foreground">
+      </Text>
+      <Text size="small" tone="subtle">
         {description ?? <FormattedMessage {...messages.noData} />}
-      </p>
+      </Text>
     </div>
   );
 }
@@ -167,14 +187,14 @@ export function ReportPager({
       <span>
         <FormattedMessage {...messages.showingRows} values={{ from: first, to: last, total }} />
       </span>
-      <div className="flex gap-2">
+      <Row spacing="1u" width="auto">
         <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
           <FormattedMessage {...messages.previousPage} />
         </Button>
         <Button variant="ghost" size="sm" disabled={last >= total} onClick={() => onPage(page + 1)}>
           <FormattedMessage {...messages.nextPage} />
         </Button>
-      </div>
+      </Row>
     </div>
   );
 }

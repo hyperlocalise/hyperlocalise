@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
 import { Textarea } from "@/components/ui/textarea";
 
 import { useDeleteTime, useEditTime, type TaskReport } from "./reports-queries";
@@ -96,7 +97,7 @@ export function EditTimeDialog({
           <DialogTitle>{intl.formatMessage(messages.editTimeTitle)}</DialogTitle>
           <DialogDescription>{intl.formatMessage(messages.editTimeDescription)}</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4">
+        <Box display="grid" spacing="2u">
           <div className="grid gap-4 sm:grid-cols-3">
             <Field>
               <FieldLabel htmlFor={ids.date}>{intl.formatMessage(timeMessages.date)}</FieldLabel>
@@ -145,7 +146,7 @@ export function EditTimeDialog({
             />
           </Field>
           {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
-        </div>
+        </Box>
         <DialogFooter align="spaceBetween">
           <Button
             variant="destructive"
