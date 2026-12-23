@@ -11,8 +11,12 @@
  * Version 2.0 or later.
  */
 import { ModelNoOutputError, NO_TRANSLATION_PROBLEM } from "./model-failure";
-import type { TranslationModelChoice } from "./translation-model-choice";
-import { gatewayId } from "@/lib/providers/shared/model-preferences";
+import {
+  MACHINE_TRANSLATION_NOT_SUPPORTED,
+  withModelSource,
+  type TranslationModelChoice,
+} from "./translation-model-choice";
+import { defaultChoice, gatewayId } from "@/lib/providers/shared/model-preferences";
 import {
   generateText,
   NoOutputGeneratedError,
@@ -444,7 +448,7 @@ export class OrganizationModelResolver {
 
     const loadedCredential = await loadLatestOrganizationProviderCredential(
       project.organizationId,
-      choice ? { choice: { ...choice, source: choice.source ?? "byok" } } : undefined,
+      choice ? { choice: withModelSource(choice) } : undefined,
     );
     const projectContext = {
       name: project.name,
@@ -509,8 +513,15 @@ export class OrganizationModelResolver {
     };
   }
 
+  /**
+   * The LLM for editor suggestions. They need one, so a workspace whose translation runs on a
+   * machine translation engine gets the managed model.
+   */
   async resolveModel(projectId: string) {
-    const setup = await this.resolve(projectId);
+    let setup = await this.resolve(projectId);
+    if (!setup.ok && setup.code === MACHINE_TRANSLATION_NOT_SUPPORTED) {
+      setup = await this.resolve(projectId, undefined, defaultChoice);
+    }
     if (!setup.ok) {
       return setup;
     }

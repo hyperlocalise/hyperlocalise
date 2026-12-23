@@ -10,9 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { TranslateIcon } from "@phosphor-icons/react";
 import Image from "next/image";
 import type { LlmProvider } from "@/lib/database/types";
 import { cn } from "@/lib/primitives/cn";
+import {
+  isMachineTranslationProvider,
+  type MachineTranslationProvider,
+} from "@/lib/providers/shared/model-preferences";
 
 const LOGOS = {
   openai: "openai-old-logo.webp",
@@ -25,9 +30,12 @@ export function ProviderLogo({
   provider,
   large = false,
 }: {
-  provider: LlmProvider;
+  provider: LlmProvider | MachineTranslationProvider;
   large?: boolean;
 }) {
+  if (isMachineTranslationProvider(provider)) {
+    return <TranslateIcon aria-hidden className={cn("shrink-0", large ? "size-6" : "size-4")} />;
+  }
   return (
     <span
       className={cn(

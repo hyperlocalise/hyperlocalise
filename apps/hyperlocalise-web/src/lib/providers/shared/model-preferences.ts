@@ -12,11 +12,19 @@
  */
 import { z } from "zod";
 import { hyperlocaliseAgentModelId } from "@/lib/agent-runtime/loops/model-id";
-import { defaultModelByProvider, llmProviderSchema, isSupportedModelForProvider } from "./catalog";
+import {
+  defaultModelByProvider,
+  isSupportedModelForProvider,
+  llmProviderContentEditoralog,
+  llmProviderSchema,
+} from "./catalog";
 import { toVercelAiGatewayModelId } from "./vercel-ai-gateway-model-id";
 
 export const capabilities = ["translation", "ask", "coding", "proofreading"] as const;
 export type ModelCapability = (typeof capabilities)[number];
+/** Capabilities that always run on an LLM. Only translation can use a machine translation engine. */
+export const llmCapabilities = ["ask", "coding", "proofreading"] as const;
+export type LlmCapability = (typeof llmCapabilities)[number];
 export const managedModels = [
   { provider: "openai", id: hyperlocaliseAgentModelId },
   { provider: "openai", id: "gpt-6-astra" },
@@ -24,7 +32,14 @@ export const managedModels = [
   { provider: "anthropic", id: "claude-sonnet-4-6" },
 ] as const;
 
-export const modelChoiceSchema = z
+/**
+ * Machine translation engines that run on Hyperlocalise's account. An engine has no model to pick:
+ * `id` names the variant, so another variant of a provider is one more entry here.
+ */
+export const managedMachineTranslationEngines = [{ provider: "lara", id: "lara" }] as const;
+
+/** A choice of LLM, which every capability accepts. */
+export const llmModelChoiceSchema = z
   .object({
     source: z.enum(["managed", "byok"]),
     provider: llmProviderSchema,
@@ -36,20 +51,60 @@ export const modelChoiceSchema = z
       ? managedModels.some((item) => item.id === m.id && item.provider === m.provider)
       : isSupportedModelForProvider(m.provider, m.id),
   );
+export type LlmModelChoice = z.infer<typeof llmModelChoiceSchema>;
+
+/** A choice of machine translation engine, which only translation accepts. */
+export const machineTranslationChoiceSchema = z
+  .object({
+    source: z.literal("managed"),
+    provider: z.enum(managedMachineTranslationEngines.map((engine) => engine.provider)),
+    id: z.enum(managedMachineTranslationEngines.map((engine) => engine.id)),
+  })
+  .strict()
+  .refine((m) =>
+    managedMachineTranslationEngines.some(
+      (engine) => engine.id === m.id && engine.provider === m.provider,
+    ),
+  );
+export type MachineTranslationChoice = z.infer<typeof machineTranslationChoiceSchema>;
+export type MachineTranslationProvider = MachineTranslationChoice["provider"];
+
+const machineTranslationProviderLabels: Record<MachineTranslationProvider, string> = {
+  lara: "Lara",
+};
+
+/** What a translation can run on: an LLM or a machine translation engine. */
+export const modelChoiceSchema = z.union([llmModelChoiceSchema, machineTranslationChoiceSchema]);
 export type ModelChoice = z.infer<typeof modelChoiceSchema>;
-export const defaultChoice: ModelChoice = { ...managedModels[0], source: "managed" };
-export type ModelPreferences = Record<ModelCapability, ModelChoice>;
-export function initialPreferences(model: ModelChoice = defaultChoice): ModelPreferences {
+
+const machineTranslationProviders: ReadonlySet<string> = new Set(
+  managedMachineTranslationEngines.map((engine) => engine.provider),
+);
+export function isMachineTranslationProvider(
+  provider: string,
+): provider is MachineTranslationProvider {
+  return machineTranslationProviders.has(provider);
+}
+/** Whether a choice runs on a machine translation engine, which takes no prompt, not on an LLM. */
+export function isMachineTranslationChoice<T extends { provider: string }>(
+  choice: T,
+): choice is Extract<T, { provider: MachineTranslationProvider }> {
+  return isMachineTranslationProvider(choice.provider);
+}
+
+export const defaultChoice: LlmModelChoice = { ...managedModels[0], source: "managed" };
+export type ModelPreferences = { translation: ModelChoice } & Record<LlmCapability, LlmModelChoice>;
+export function initialPreferences(model: LlmModelChoice = defaultChoice): ModelPreferences {
   return { translation: model, ask: model, coding: model, proofreading: defaultChoice };
 }
 /**
  * A workspace's own-key choice of that provider's default model, or the managed default when the
  * provider is not in the catalogue.
  */
-function providerDefaultChoice(provider: unknown): ModelChoice {
+function providerDefaultChoice(provider: unknown): LlmModelChoice {
   const parsedProvider = llmProviderSchema.safeParse(provider);
   if (!parsedProvider.success) return defaultChoice;
-  const choice = modelChoiceSchema.safeParse({
+  const choice = llmModelChoiceSchema.safeParse({
     source: "byok",
     provider: parsedProvider.data,
     id: defaultModelByProvider[parsedProvider.data],
@@ -58,11 +113,14 @@ function providerDefaultChoice(provider: unknown): ModelChoice {
 }
 
 /**
- * A stored choice that still validates, or a fallback for one whose model left the catalogue or
+ * A stored LLM choice that still validates, or a fallback for one whose model left the catalogue or
  * the managed list. Own-key choices keep their key, so who pays does not change.
  */
-export function validChoiceOr(stored: unknown, fallback: ModelChoice = defaultChoice): ModelChoice {
-  const parsed = modelChoiceSchema.safeParse(stored);
+export function validChoiceOr(
+  stored: unknown,
+  fallback: LlmModelChoice = defaultChoice,
+): LlmModelChoice {
+  const parsed = llmModelChoiceSchema.safeParse(stored);
   if (parsed.success) return parsed.data;
   if (stored && typeof stored === "object" && (stored as { source?: unknown }).source === "byok") {
     return providerDefaultChoice((stored as { provider?: unknown }).provider);
@@ -76,14 +134,32 @@ export function readPreferences(stored: unknown): ModelPreferences {
     stored && typeof stored === "object" && !Array.isArray(stored)
       ? (stored as Record<string, unknown>)
       : {};
-  return Object.fromEntries(
-    capabilities.map((capability) => [capability, validChoiceOr(record[capability])]),
-  ) as ModelPreferences;
+  const machineTranslation = machineTranslationChoiceSchema.safeParse(record.translation);
+  return {
+    translation: machineTranslation.success
+      ? machineTranslation.data
+      : validChoiceOr(record.translation),
+    ask: validChoiceOr(record.ask),
+    coding: validChoiceOr(record.coding),
+    proofreading: validChoiceOr(record.proofreading),
+  };
+}
+
+/** A change to one capability's preference. Only translation takes a machine translation engine. */
+export type ModelPreferenceUpdate =
+  | { capability: "translation"; choice: ModelChoice }
+  | { capability: LlmCapability; choice: LlmModelChoice };
+
+/** The provider's product name, which stays in English. */
+export function choiceProviderLabel(provider: ModelChoice["provider"]): string {
+  return isMachineTranslationProvider(provider)
+    ? machineTranslationProviderLabels[provider]
+    : llmProviderContentEditoralog[provider].label;
 }
 
 export function choiceKey(m: ModelChoice) {
   return [m.source, m.provider, m.id].join(":");
 }
-export function gatewayId(m: ModelChoice) {
+export function gatewayId(m: LlmModelChoice) {
   return toVercelAiGatewayModelId({ provider: m.provider, model: m.id });
 }

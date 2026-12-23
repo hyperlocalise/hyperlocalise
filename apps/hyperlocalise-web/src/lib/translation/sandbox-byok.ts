@@ -15,9 +15,11 @@ import { eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 import { loadLatestOrganizationProviderCredential } from "@/lib/providers/organization-language-model";
+import { isMachineTranslationChoice } from "@/lib/providers/shared/model-preferences";
 
 import type { SandboxByokCredential } from "./sandbox-llm";
 import {
+  MACHINE_TRANSLATION_NOT_SUPPORTED,
   readTranslationModelChoice,
   TRANSLATION_MODEL_KEY_MISSING,
   type TranslationModelChoice,
@@ -26,12 +28,16 @@ import {
 /**
  * The model key a translation runs with: the workspace default, or, when the job names a model,
  * the workspace's key for that model's provider with that model. A named model whose provider has
- * no key fails, so the job does not quietly run on another model.
+ * no key fails, so the job does not quietly run on another model. A machine translation engine
+ * fails too: the sandbox only runs LLMs for now.
  */
 export async function loadSandboxByokCredential(
   organizationId: string,
   choice?: TranslationModelChoice | null,
 ): Promise<SandboxByokCredential | null> {
+  if (choice && isMachineTranslationChoice(choice)) {
+    throw new Error(MACHINE_TRANSLATION_NOT_SUPPORTED);
+  }
   if (choice?.source === "managed")
     return choice.id === hyperlocaliseAgentModelId
       ? null
@@ -41,7 +47,9 @@ export async function loadSandboxByokCredential(
     choice ? { provider: choice.provider } : undefined,
   );
   if (!loaded.ok) {
-    throw new Error(loaded.message);
+    throw new Error(
+      loaded.code === MACHINE_TRANSLATION_NOT_SUPPORTED ? loaded.code : loaded.message,
+    );
   }
   if (loaded.managed && loaded.managed.id !== hyperlocaliseAgentModelId)
     return { managed: true, provider: loaded.managed.provider, model: loaded.managed.id };

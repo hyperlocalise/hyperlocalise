@@ -36,6 +36,7 @@ import { llmProviderContentEditoralog as catalog } from "@/lib/providers/shared/
 import {
   managedModels,
   choiceKey,
+  choiceProviderLabel,
   type ModelChoice,
 } from "@/lib/providers/shared/model-preferences";
 import { modelMessages as m } from "./model-picker.messages";
@@ -237,7 +238,7 @@ export function JobModelField({
             ? t(m.inherited)
             : t(value.source === "managed" ? m.override : m.ownOverride, {
                 model: formatModelName(settings.preferences.translation.id),
-                provider: catalog[value.provider].label,
+                provider: choiceProviderLabel(value.provider),
               })}
       </p>
     </Box>

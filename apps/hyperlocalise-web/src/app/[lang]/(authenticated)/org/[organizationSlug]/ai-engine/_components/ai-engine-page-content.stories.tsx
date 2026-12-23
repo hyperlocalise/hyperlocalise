@@ -61,7 +61,7 @@ function handlers(connected: string[]) {
         capability: ModelCapability;
         choice: ModelChoice;
       };
-      preferences[capability] = choice;
+      Object.assign(preferences, { [capability]: choice });
       return HttpResponse.json({ preferences });
     }),
     http.put(route, async ({ request }) => {

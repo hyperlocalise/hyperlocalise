@@ -156,6 +156,10 @@ import { cn } from "@/lib/primitives/cn";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { llmProviderContentEditoralog } from "@/lib/providers/shared/catalog";
 import {
+  choiceProviderLabel,
+  isMachineTranslationChoice,
+} from "@/lib/providers/shared/model-preferences";
+import {
   visualWorkflowNodeHintMessage,
   visualWorkflowNodeTitleMessage,
 } from "./visual-workflow-node-picker";
@@ -6254,7 +6258,8 @@ function translationModelValue(model: VisualTranslationModel) {
 
 /**
  * Which model AI translate runs with: the workspace default, or a model of a provider the workspace
- * has a key for. A chosen model whose key was removed stays shown, with what to do about it.
+ * has a key for. A chosen model whose key was removed stays shown, with what to do about it, and so
+ * does a machine translation engine, which needs no key.
  */
 function TranslationModelField({
   value,
@@ -6274,7 +6279,7 @@ function TranslationModelField({
   const modelLabel = (model: VisualTranslationModel) =>
     intl.formatMessage(messages.translationModelOption, {
       model: formatModelName(model.id),
-      provider: llmProviderContentEditoralog[model.provider].label,
+      provider: choiceProviderLabel(model.provider),
     });
   const keyedModels = modelKeys.flatMap((key) =>
     (llmProviderContentEditoralog[key.provider]?.models ?? []).map((id) => ({
@@ -6283,7 +6288,10 @@ function TranslationModelField({
     })),
   );
   const keyMissing =
-    value !== undefined && known && !modelKeys.some((key) => key.provider === value.provider);
+    value !== undefined &&
+    !isMachineTranslationChoice(value) &&
+    known &&
+    !modelKeys.some((key) => key.provider === value.provider);
   const items = [
     {
       value: WORKSPACE_DEFAULT_MODEL_VALUE,
@@ -6336,7 +6344,7 @@ function TranslationModelField({
         <p className="text-xs text-destructive">
           <FormattedMessage
             {...messages.translationModelKeyMissing}
-            values={{ provider: llmProviderContentEditoralog[value.provider].label }}
+            values={{ provider: choiceProviderLabel(value.provider) }}
           />
         </p>
       ) : null}
