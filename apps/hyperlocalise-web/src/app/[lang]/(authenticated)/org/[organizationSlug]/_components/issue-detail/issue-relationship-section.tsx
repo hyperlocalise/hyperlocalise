@@ -138,85 +138,89 @@ export function IssueRelationshipSection({
   const groups = useMemo(() => groupRelationships(relationships), [relationships]);
 
   return (
-    <section className="mt-2 grid gap-3 border-t border-border pt-4">
-      <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-        <TypographyP
-          className="inline-flex items-center gap-1.5"
-          size="small"
-          weight="medium"
-          tone="content"
-        >
-          <ArrowSquareOutIcon className="size-3.5 text-muted-foreground" />
-          <FormattedMessage {...messages.heading} />
-        </TypographyP>
-        {canEdit ? (
-          <IssueRelationshipPicker
-            organizationSlug={organizationSlug}
-            excludeIssueId={issueId}
-            disabled={disabled || isPending}
-            onSelect={(input) => {
-              createRelationship.mutate(input, {
-                onError: (error) => {
-                  toast.error(
-                    error instanceof Error ? error.message : intl.formatMessage(messages.addError),
-                  );
-                },
-              });
-            }}
-          />
-        ) : null}
-      </Row>
-      {isLoading ? (
-        <RelationshipSkeleton />
-      ) : isError ? (
-        <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...messages.loadError} />
-        </TypographyP>
-      ) : relationships.length === 0 ? (
-        <TypographyP size="small" tone="subtle">
-          <FormattedMessage {...messages.empty} />
-        </TypographyP>
-      ) : (
-        <Box display="grid" spacing="1.5u">
-          {GROUP_ORDER.filter((kind) => groups.has(kind)).map((kind) => (
-            <Box key={kind} display="grid" spacing="0.5u" data-testid="issue-relationship-group">
-              <Box
-                tagName="span"
-                display="inline-flex"
-                alignY="center"
-                spacing="0.75u"
-                textSize="xsmall"
-                textTone="subtle"
-              >
-                <IssueRelationshipKindIcon kind={kind} />
-                {relationshipKindLabel(intl, kind)}
+    <Box paddingTop="1u">
+      <Box tagName="section" display="grid" spacing="1.5u" border="top" paddingTop="2u">
+        <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
+          <TypographyP
+            className="inline-flex items-center gap-1.5"
+            size="small"
+            weight="medium"
+            tone="content"
+          >
+            <ArrowSquareOutIcon className="size-3.5 text-muted-foreground" />
+            <FormattedMessage {...messages.heading} />
+          </TypographyP>
+          {canEdit ? (
+            <IssueRelationshipPicker
+              organizationSlug={organizationSlug}
+              excludeIssueId={issueId}
+              disabled={disabled || isPending}
+              onSelect={(input) => {
+                createRelationship.mutate(input, {
+                  onError: (error) => {
+                    toast.error(
+                      error instanceof Error
+                        ? error.message
+                        : intl.formatMessage(messages.addError),
+                    );
+                  },
+                });
+              }}
+            />
+          ) : null}
+        </Row>
+        {isLoading ? (
+          <RelationshipSkeleton />
+        ) : isError ? (
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.loadError} />
+          </TypographyP>
+        ) : relationships.length === 0 ? (
+          <TypographyP size="small" tone="subtle">
+            <FormattedMessage {...messages.empty} />
+          </TypographyP>
+        ) : (
+          <Box display="grid" spacing="1.5u">
+            {GROUP_ORDER.filter((kind) => groups.has(kind)).map((kind) => (
+              <Box key={kind} display="grid" spacing="0.5u" data-testid="issue-relationship-group">
+                <Box
+                  tagName="span"
+                  display="inline-flex"
+                  alignY="center"
+                  spacing="0.75u"
+                  textSize="xsmall"
+                  textTone="subtle"
+                >
+                  <IssueRelationshipKindIcon kind={kind} />
+                  {relationshipKindLabel(intl, kind)}
+                </Box>
+                <Box display="grid">
+                  {groups.get(kind)!.map((relationship) => (
+                    <RelationshipRow
+                      key={relationship.id}
+                      relationship={relationship}
+                      organizationSlug={organizationSlug}
+                      disabled={disabled || isPending}
+                      canEdit={canEdit}
+                      onRemove={() => {
+                        deleteRelationship.mutate(relationship.id, {
+                          onError: (error) => {
+                            toast.error(
+                              error instanceof Error
+                                ? error.message
+                                : intl.formatMessage(messages.removeError),
+                            );
+                          },
+                        });
+                      }}
+                    />
+                  ))}
+                </Box>
               </Box>
-              <Box display="grid">
-                {groups.get(kind)!.map((relationship) => (
-                  <RelationshipRow
-                    key={relationship.id}
-                    relationship={relationship}
-                    organizationSlug={organizationSlug}
-                    disabled={disabled || isPending}
-                    canEdit={canEdit}
-                    onRemove={() => {
-                      deleteRelationship.mutate(relationship.id, {
-                        onError: (error) => {
-                          toast.error(
-                            error instanceof Error
-                              ? error.message
-                              : intl.formatMessage(messages.removeError),
-                          );
-                        },
-                      });
-                    }}
-                  />
-                ))}
-              </Box>
-            </Box>
-          ))}
-        </Box>
-      )}
-    </section>
+            ))}
+          </Box>
+        )}
+      </Box>
+    </Box>
   );
 }

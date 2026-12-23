@@ -14,6 +14,7 @@
  */
 import type { ReactNode } from "react";
 import { DateInput } from "@/components/ui/date-input";
+import { Grid } from "@/components/ui/layout/grid";
 import { TimeInput } from "@/components/ui/time-input";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -178,7 +179,7 @@ function MomentFields({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-2 text-sm font-medium">{legend}</legend>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <Grid columns={{ small: 2, base: 1 }} spacing="1.5u">
         <Field>
           <FieldLabel htmlFor={`hyperlab-${id}-date`}>{dateLabel}</FieldLabel>
           <DateInput
@@ -197,7 +198,7 @@ function MomentFields({
             disabled={disabled}
           />
         </Field>
-      </div>
+      </Grid>
       {earlier.status === "nonexistent" ? (
         <FieldError>
           <FormattedMessage {...sharedMessages.scheduleNonexistent} />

@@ -214,7 +214,9 @@ export function AppShellFooter({
                             data-glossary-guidance-match-count
                             className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-warning-muted px-1.5 text-xs font-semibold tabular-nums text-warning"
                           >
-                            <span aria-hidden="true">{glossaryGuidanceStatus.matchCount}</span>
+                            <Text tagName="span" size="inherit" aria-hidden="true">
+                              {glossaryGuidanceStatus.matchCount}
+                            </Text>
                             <VisuallyHidden>
                               <FormattedMessage
                                 {...appShellFooterMessages.glossaryGuidanceMatchCount}
@@ -229,9 +231,9 @@ export function AppShellFooter({
                             className="inline-flex h-5 items-center gap-0.5 rounded-full bg-destructive-muted pe-1.5 ps-1 text-xs font-semibold tabular-nums text-destructive"
                           >
                             <MinusCircleIcon className="size-3.5" aria-hidden="true" />
-                            <span aria-hidden="true">
+                            <Text tagName="span" size="inherit" aria-hidden="true">
                               {glossaryGuidanceStatus.notRecommendedCount}
-                            </span>
+                            </Text>
                             <VisuallyHidden>
                               <FormattedMessage
                                 {...appShellFooterMessages.glossaryGuidanceNotRecommendedCount}

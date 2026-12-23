@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Row } from "@/components/ui/layout/row";
@@ -233,7 +234,7 @@ export function HyperlabCriterionBuilder({
                           ) : null}
                         </Field>
                       ) : (
-                        <div />
+                        <Box />
                       )}
                     </Column>
                   </Columns>

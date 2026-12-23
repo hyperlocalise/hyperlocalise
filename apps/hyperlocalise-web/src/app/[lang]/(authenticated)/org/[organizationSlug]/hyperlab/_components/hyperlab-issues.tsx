@@ -18,7 +18,9 @@ import { WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { List } from "@/components/ui/list";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Box } from "@/components/ui/layout/box";
 
 import { HyperlabRequestError, type HyperlabIssue, type HyperlabIssueCode } from "./hyperlab-api";
 import { hyperlabExperimentMessages as messages } from "./hyperlab-experiment.messages";
@@ -118,12 +120,15 @@ function IssueList({
 }) {
   const intl = useIntl();
   return (
-    <ul className="flex list-disc flex-col gap-1 ps-4">
+    <List marker="disc" spacing="0.5u">
       {issues.map((issue) => {
         // A newer server can send a code this page does not know yet.
         const message = ISSUE_MESSAGES[issue.code] as MessageDescriptor | undefined;
         return message ? (
-          <li key={[issue.code, issue.variantKey, issue.flagKey, issue.experimentId].join(":")}>
+          <Box
+            tagName="li"
+            key={[issue.code, issue.variantKey, issue.flagKey, issue.experimentId].join(":")}
+          >
             <FormattedMessage
               {...message}
               values={{
@@ -143,9 +148,9 @@ function IssueList({
                 ),
               }}
             />
-          </li>
+          </Box>
         ) : null;
       })}
-    </ul>
+    </List>
   );
 }

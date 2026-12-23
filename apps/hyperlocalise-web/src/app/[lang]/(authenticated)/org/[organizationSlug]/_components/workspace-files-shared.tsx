@@ -16,6 +16,7 @@ import { useEffect, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import type { ProjectFileRecord, ProjectFilesQuery } from "@/api/routes/project/project.schema";
+import { Row } from "@/components/ui/layout/row";
 import { Badge } from "@/components/ui/badge";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -337,7 +338,7 @@ export function WorkspaceFilesFilterBar({
         />
       </FilesFilterField>
 
-      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end">
+      <Row spacing="1.5u" alignY="end" wrap="wrap" constrainChildren={false} collapseBelow="large">
         {showProjectFilter ? (
           <FilesFilterField
             label={intl.formatMessage(messages.projectLabel)}
@@ -479,7 +480,7 @@ export function WorkspaceFilesFilterBar({
             </SelectContent>
           </Select>
         </FilesFilterField>
-      </div>
+      </Row>
     </Rows>
   );
 }

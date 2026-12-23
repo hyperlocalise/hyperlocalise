@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { formatFileSize } from "@/components/ui/format-file-size";
 import { useRef, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
@@ -83,14 +84,14 @@ export function KnowledgeFileSlot({
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
           {icon}
         </span>
-        <div className="flex min-w-0 grow flex-col gap-0.5">
+        <Box display="flex" flexDirection="column" spacing="0.25u" flexSize="fill">
           <Text size="small" weight="medium">
             {label}
           </Text>
           <Text size="small" tone="subtle" lineClamp={1}>
             {file ? `${file.name} · ${formatFileSize(intl, file.size)}` : hint}
           </Text>
-        </div>
+        </Box>
         {status === "importing" ? (
           <Text tagName="span" size="small" tone="subtle" className="flex items-center gap-1.5">
             <Spinner size="sm" />
