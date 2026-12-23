@@ -400,6 +400,9 @@ changing a dictionary, a word list in `internal/i18n/spellcheck/words` or a rule
 `make spellcheck-quality UPDATE=1`. It needs `libhunspell-dev` and
 `pkg-config`, and downloads about 150 MB the first time. CI does not run it.
 
+`make bench-spellcheck` times the same checks for one page of a QA scan, for each
+language and for 8 and 30 languages together. It also needs `hunspell`.
+
 Listens on `http://localhost:8080` by default (`PORT` overrides).
 
 ### Web app
