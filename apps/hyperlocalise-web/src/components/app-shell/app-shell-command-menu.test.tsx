@@ -44,7 +44,6 @@ vi.mock("@/lib/api-client-instance", () => ({
         ":organizationSlug": {
           "tms-provider": {
             connection: { $get: connectionMock },
-            projects: { $get: listTmsProjectsMock },
           },
         },
       },
@@ -58,7 +57,10 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
-  useGoSvcClient: () => ({ client: { project: { list: listProjectsMock } }, loading: false }),
+  useGoSvcClient: () => ({
+    client: { project: { list: listProjectsMock }, tms: { listProjects: listTmsProjectsMock } },
+    loading: false,
+  }),
 }));
 
 const navigationGroups = annotateNavigationByWorkspaceFlags(
@@ -120,9 +122,9 @@ describe("AppShellCommandMenu", () => {
 
   it("finds projects in a connected TMS by their provider ID", async () => {
     connectionMock.mockResolvedValue(Response.json({ connection: { providerKind: "crowdin" } }));
-    listTmsProjectsMock.mockResolvedValue(
-      Response.json({ projects: [{ id: "crowdin:42", name: "Marketing emails" }] }),
-    );
+    listTmsProjectsMock.mockResolvedValue({
+      projects: [{ id: "crowdin:42", name: "Marketing emails" }],
+    });
     const user = renderMenu();
     await user.keyboard("{Control>}k{/Control}");
     await user.type(screen.getByRole("combobox"), "marketing");

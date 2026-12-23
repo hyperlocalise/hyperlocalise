@@ -91,8 +91,13 @@ export const createJobDialogProviderMembers = [
 ];
 
 export const createJobDialogMswHandlers = [
-  http.get("*/v1/orgs/:organizationSlug/projects/:projectId/files", () =>
-    HttpResponse.json({ files: createJobDialogNativeFiles }),
+  http.get("*/v1/orgs/:organizationSlug/projects/:projectId/files", ({ params }) =>
+    HttpResponse.json({
+      files:
+        params.projectId === createJobDialogCrowdinProjectId
+          ? createJobDialogProviderFiles
+          : createJobDialogNativeFiles,
+    }),
   ),
   http.get("*/v1/orgs/:organizationSlug/members", () =>
     HttpResponse.json({ members: createJobDialogNativeMembers }),
@@ -100,13 +105,10 @@ export const createJobDialogMswHandlers = [
   http.post("/api/orgs/:organizationSlug/projects/:projectId/jobs", () =>
     HttpResponse.json({ job: { id: "job_native_1" } }, { status: 201 }),
   ),
-  http.get("/api/orgs/:organizationSlug/tms-provider/projects/:externalProjectId/files", () =>
-    HttpResponse.json({ files: createJobDialogProviderFiles }),
-  ),
-  http.get("/api/orgs/:organizationSlug/tms-provider/projects/:externalProjectId/members", () =>
+  http.get("*/v1/orgs/:organizationSlug/projects/:projectId/members", () =>
     HttpResponse.json({ members: createJobDialogProviderMembers }),
   ),
-  http.post("/api/orgs/:organizationSlug/tms-provider/projects/:externalProjectId/jobs", () =>
+  http.post("*/v1/orgs/:organizationSlug/projects/:projectId/jobs", () =>
     HttpResponse.json(
       { jobs: [{ id: "job_crowdin_fr" }, { id: "job_crowdin_de" }] },
       { status: 201 },

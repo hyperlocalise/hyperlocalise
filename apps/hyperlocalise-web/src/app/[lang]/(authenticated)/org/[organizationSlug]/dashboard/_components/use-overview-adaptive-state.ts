@@ -157,7 +157,8 @@ export function useOverviewAdaptiveState({
     queryKey: tmsJobsQueryKey(organizationSlug, { scope: "all" }),
     enabled: hasProvider,
     refetchInterval: PROVIDER_REFRESH_INTERVAL_MS,
-    queryFn: () => fetchTmsWorkspaceJobs(organizationSlug, loadTmsJobsFailedMessage),
+    queryFn: () =>
+      fetchTmsWorkspaceJobs(goSvcClient.tms, organizationSlug, loadTmsJobsFailedMessage),
   });
 
   const assignedNativeQuery = useQuery({
@@ -174,7 +175,8 @@ export function useOverviewAdaptiveState({
     queryKey: tmsJobsQueryKey(organizationSlug, { scope: "personal" }),
     enabled: viewer.isContributor,
     refetchInterval: PROVIDER_REFRESH_INTERVAL_MS,
-    queryFn: () => fetchTmsWorkspaceJobs(organizationSlug, loadTmsJobsFailedMessage, true),
+    queryFn: () =>
+      fetchTmsWorkspaceJobs(goSvcClient.tms, organizationSlug, loadTmsJobsFailedMessage, true),
   });
 
   // Never behind the data on the page.

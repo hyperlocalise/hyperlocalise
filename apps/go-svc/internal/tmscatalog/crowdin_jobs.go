@@ -204,6 +204,9 @@ func (c *crowdin) UpdateTask(ctx context.Context, projectID, taskID string, upda
 	if update.Description != nil {
 		patches = append(patches, crowdinTaskPatch{Op: "replace", Path: "/description", Value: *update.Description})
 	}
+	if update.DueDate != nil {
+		patches = append(patches, crowdinTaskPatch{Op: "replace", Path: "/deadline", Value: *update.DueDate})
+	}
 	if update.HasAssignees {
 		assignees := make([]map[string]int, 0, len(update.AssigneeIDs))
 		for _, rawID := range update.AssigneeIDs {
@@ -301,6 +304,29 @@ func (c *crowdin) ListTaskComments(ctx context.Context, projectID, taskID string
 			CreatedAt: comment.CreatedAt,
 			UpdatedAt: comment.UpdatedAt,
 		})
+	}
+	return out, nil
+}
+
+func (c *crowdin) LocaleReadiness(ctx context.Context, projectID, languageID string) (map[string]LocaleReadiness, error) {
+	project, ok := crowdinProjectID(projectID)
+	if !ok {
+		return nil, fmt.Errorf("crowdin: invalid project id %q", projectID)
+	}
+	path := "/projects/" + strconv.Itoa(project) + "/languages/progress"
+	if languageID = strings.TrimSpace(languageID); languageID != "" {
+		path += "?languageIds=" + url.QueryEscape(languageID)
+	}
+	rows, err := crowdinList[struct {
+		LanguageID string `json:"languageId"`
+		LocaleReadiness
+	}](ctx, c, path)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]LocaleReadiness, len(rows))
+	for _, row := range rows {
+		out[row.LanguageID] = row.LocaleReadiness
 	}
 	return out, nil
 }

@@ -1603,84 +1603,8 @@ export class CrowdinApiClient {
     return response.data;
   }
 
-  async deleteTask(projectId: number, taskId: number): Promise<void> {
-    await this.delete(`/projects/${projectId}/tasks/${taskId}`);
-  }
-
   async listProjectMembers(projectId: number): Promise<CrowdinProjectMember[]> {
     return this.listPaginated<CrowdinProjectMember>(`/projects/${projectId}/members`);
-  }
-
-  async editTask(
-    projectId: number,
-    taskId: number,
-    patches: Array<{ op: "replace" | "add" | "remove"; path: string; value?: unknown }>,
-  ): Promise<CrowdinTaskDetails> {
-    const response = await this.patch<CrowdinGetResponse<CrowdinTaskDetails>>(
-      `/projects/${projectId}/tasks/${taskId}`,
-      patches,
-    );
-    return response.data;
-  }
-
-  async editTaskDescription(
-    projectId: number,
-    taskId: number,
-    description: string,
-  ): Promise<CrowdinTaskDetails> {
-    return this.editTask(projectId, taskId, [
-      { op: "replace", path: "/description", value: description },
-    ]);
-  }
-
-  async editTaskFields(
-    projectId: number,
-    taskId: number,
-    fields: {
-      title?: string;
-      description?: string | null;
-      assigneeExternalUserIds?: string[];
-      /** ISO 8601 date and time. */
-      deadline?: string;
-    },
-  ): Promise<CrowdinTaskDetails> {
-    const patches: Array<{ op: "replace"; path: string; value: unknown }> = [];
-
-    if (fields.title !== undefined) {
-      patches.push({ op: "replace", path: "/title", value: fields.title });
-    }
-    if (fields.description !== undefined) {
-      patches.push({
-        op: "replace",
-        path: "/description",
-        value: fields.description ?? "",
-      });
-    }
-    if (fields.assigneeExternalUserIds !== undefined) {
-      const assignees: Array<{ id: number }> = [];
-      for (const externalUserId of fields.assigneeExternalUserIds) {
-        const trimmed = externalUserId.trim();
-        if (!/^[1-9]\d*$/.test(trimmed)) {
-          throw new Error("invalid_crowdin_assignee_id");
-        }
-        const id = Number(trimmed);
-        if (!Number.isSafeInteger(id) || String(id) !== trimmed) {
-          throw new Error("invalid_crowdin_assignee_id");
-        }
-        assignees.push({ id });
-      }
-      patches.push({ op: "replace", path: "/assignees", value: assignees });
-    }
-
-    if (fields.deadline !== undefined) {
-      patches.push({ op: "replace", path: "/deadline", value: fields.deadline });
-    }
-
-    if (patches.length === 0) {
-      return this.getTask(projectId, taskId);
-    }
-
-    return this.editTask(projectId, taskId, patches);
   }
 
   async listTaskComments(projectId: number, taskId: number): Promise<CrowdinTaskComment[]> {
@@ -2387,37 +2311,6 @@ export class CrowdinApiClient {
 
   async listGlossaries(): Promise<CrowdinGlossary[]> {
     return this.listPaginated<CrowdinGlossary>("/glossaries");
-  }
-
-  async listGlossariesPage(
-    options: ListCrowdinGlossariesOptions = {},
-  ): Promise<CrowdinGlossariesPage> {
-    const limit = options.limit ?? CROWDIN_GLOSSARY_LIST_LIMIT;
-    const offset = options.offset ?? 0;
-    const params = new URLSearchParams({
-      limit: String(limit),
-      offset: String(offset),
-      orderBy: options.orderBy ?? CROWDIN_GLOSSARY_LIST_ORDER_BY,
-    });
-
-    if (options.userId !== undefined) {
-      params.set("userId", String(options.userId));
-    }
-    if (options.filter?.trim()) {
-      params.set("filter", options.filter.trim());
-    }
-
-    const response = await this.get<CrowdinListResponse<CrowdinGlossary>>(
-      `/glossaries?${params.toString()}`,
-    );
-    const glossaries = response.data.map((item) => item.data);
-
-    return {
-      glossaries,
-      offset,
-      limit,
-      hasMore: glossaries.length === limit,
-    };
   }
 
   /**

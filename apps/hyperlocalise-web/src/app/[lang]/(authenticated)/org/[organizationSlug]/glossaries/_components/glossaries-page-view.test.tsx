@@ -32,6 +32,13 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({
+    client: { tms: { listProjects: async () => ({ projects: [] }) } },
+    loading: false,
+  }),
+}));
+
 function renderPage(overrides: Partial<Parameters<typeof GlossariesPageView>[0]> = {}) {
   const ui: ReactElement = (
     <IntlProvider locale="en" messages={{}}>

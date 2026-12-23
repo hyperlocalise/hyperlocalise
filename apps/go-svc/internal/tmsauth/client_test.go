@@ -175,7 +175,7 @@ func TestCheckMintsThenProbes(t *testing.T) {
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"tmsAccessToken":{"providerKind":"lokalise","credentialId":"cred-1","authMode":"api_token","baseUrl":"https://api.lokalise.com","headerName":"X-Api-Token","headerValue":"lokalise-token","expiresAt":null,"probeUrl":"` + srv.URL + `/api2/projects?limit=1"}}`))
+		_, _ = w.Write([]byte(`{"tmsAccessToken":{"providerKind":"lokalise","credentialId":"cred-1","authMode":"api_token","baseUrl":"https://api.lokalise.com/api2","headerName":"X-Api-Token","headerValue":"lokalise-token","expiresAt":null,"probeUrl":"` + srv.URL + `/api2/projects?limit=1"}}`))
 	})
 	mux.HandleFunc("/api2/projects", func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("X-Api-Token") != "lokalise-token" {

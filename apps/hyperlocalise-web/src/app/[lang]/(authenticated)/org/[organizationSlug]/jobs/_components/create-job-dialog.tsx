@@ -203,6 +203,15 @@ async function readTaskCreateError(intl: IntlShape, response: Response, fallback
   });
 }
 
+/** How many of a TMS create's jobs exist although the create failed. */
+function partialCreateCount(error: unknown) {
+  if (!(error instanceof GoSvcClientError) || error.code !== "provider_task_create_partial") {
+    return 0;
+  }
+  const count = (error.details as { createdCount?: unknown } | null)?.createdCount;
+  return typeof count === "number" ? count : 0;
+}
+
 /** {@link readTaskCreateError} for a failed go-svc call. */
 function goSvcTaskCreateError(intl: IntlShape, error: unknown, fallback: string) {
   if (error instanceof GoSvcClientError && error.status !== null) {
@@ -487,32 +496,22 @@ export function CreateJobDialog({
     queryKey: ["tms-project-files", organizationSlug, projectId, "create-job"],
     enabled: open && Boolean(parsedProviderProject),
     queryFn: async () => {
-      if (!parsedProviderProject) {
-        return [];
-      }
-      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].projects[
-        ":externalProjectId"
-      ].files.$get({
-        param: {
-          organizationSlug,
-          externalProjectId: parsedProviderProject.externalProjectId,
-        },
-        query: { limit: "500" },
-      });
-      if (!response.ok) {
-        throw await readApiResponseError(
-          response,
-          intl.formatMessage(createJobDialogMessages.loadProviderFilesFailed),
-        );
-      }
-      const body = (await response.json()) as {
-        files: Array<{
+      try {
+        const body = await goSvcClient.project.files(organizationSlug, projectId, { limit: 500 });
+        return body.files as Array<{
           sourcePath: string;
           filename: string;
-          provider?: { externalResourceId: string; resourceType: string } | null;
+          provider: { externalResourceId: string; resourceType: string } | null;
         }>;
-      };
-      return body.files;
+      } catch (error) {
+        throw new Error(
+          goSvcErrorMessage(
+            error,
+            intl.formatMessage(createJobDialogMessages.loadProviderFilesFailed),
+          ),
+          { cause: error },
+        );
+      }
     },
   });
 
@@ -574,32 +573,23 @@ export function CreateJobDialog({
     queryKey: ["tms-project-members", organizationSlug, projectId, "create-job"],
     enabled: open && Boolean(parsedProviderProject),
     queryFn: async () => {
-      if (!parsedProviderProject) {
-        return [];
-      }
-      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].projects[
-        ":externalProjectId"
-      ].members.$get({
-        param: {
-          organizationSlug,
-          externalProjectId: parsedProviderProject.externalProjectId,
-        },
-      });
-      if (!response.ok) {
-        throw await readApiResponseError(
-          response,
-          intl.formatMessage(createJobDialogMessages.loadProjectMembersFailed),
-        );
-      }
-      const body = (await response.json()) as {
-        members: Array<{
+      try {
+        const body = await goSvcClient.tms.listProjectMembers<{
           externalUserId: string;
           username: string;
           displayName: string;
           role?: string | null;
-        }>;
-      };
-      return body.members;
+        }>(organizationSlug, projectId);
+        return body.members;
+      } catch (error) {
+        throw new Error(
+          goSvcErrorMessage(
+            error,
+            intl.formatMessage(createJobDialogMessages.loadProjectMembersFailed),
+          ),
+          { cause: error },
+        );
+      }
     },
   });
 
@@ -873,49 +863,25 @@ export function CreateJobDialog({
       }
 
       if (parsedProviderProject) {
-        const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].projects[
-          ":externalProjectId"
-        ].jobs.$post({
-          param: {
-            organizationSlug,
-            externalProjectId: parsedProviderProject.externalProjectId,
-          },
-          json: {
+        const body = await goSvcClient.tms
+          .createProjectJobs<unknown>(organizationSlug, projectId, {
             title: title.trim(),
             targetLocales: selectedLocales,
             fileIds: selectedFileIds,
             kind,
             ...(description.trim() ? { description: description.trim() } : {}),
             ...(selectedAssignees.length > 0 ? { assigneeExternalUserIds: selectedAssignees } : {}),
-          },
-        });
-        if (!response.ok || response.status === 207) {
-          const body: unknown = await response.json().catch(() => null);
-          const createdCount =
-            body &&
-            typeof body === "object" &&
-            "createdCount" in body &&
-            typeof (body as { createdCount: unknown }).createdCount === "number"
-              ? (body as { createdCount: number }).createdCount
-              : body &&
-                  typeof body === "object" &&
-                  "jobs" in body &&
-                  Array.isArray((body as { jobs: unknown }).jobs)
-                ? (body as { jobs: unknown[] }).jobs.length
-                : 0;
-          const message =
-            body &&
-            typeof body === "object" &&
-            "message" in body &&
-            typeof (body as { message: unknown }).message === "string"
-              ? (body as { message: string }).message
-              : intl.formatMessage(createJobDialogMessages.createCrowdinFailed);
-          if (createdCount > 0) {
-            throw new PartialCreateJobsError(message, createdCount);
-          }
-          throw new Error(message);
-        }
-        const body = (await response.json()) as { jobs: unknown[] };
+          })
+          .catch((error: unknown) => {
+            const message = goSvcErrorMessage(
+              error,
+              intl.formatMessage(createJobDialogMessages.createCrowdinFailed),
+            );
+            const createdCount = partialCreateCount(error);
+            throw createdCount > 0
+              ? new PartialCreateJobsError(message, createdCount)
+              : new Error(message, { cause: error });
+          });
         const jobIds = body.jobs.flatMap((job) => {
           const id = (job as { id?: unknown } | null)?.id;
           return typeof id === "string" ? [id] : [];

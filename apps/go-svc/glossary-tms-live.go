@@ -121,7 +121,6 @@ func liveGlossaryRecord(organizationID string, glossary tmscatalog.LiveGlossary)
 	}
 	providerKind, resourceType := "crowdin", "glossary"
 	externalGlossaryID := glossary.ExternalID
-	termCount := glossary.TermCount
 	var externalProjectID *string
 	if len(glossary.ProjectIDs) > 0 {
 		externalProjectID = &glossary.ProjectIDs[0]
@@ -141,7 +140,7 @@ func liveGlossaryRecord(organizationID string, glossary tmscatalog.LiveGlossary)
 		ExternalResourceType: &resourceType,
 		ExternalGlossaryID:   &externalGlossaryID,
 		LocaleCoverage:       coverage,
-		TermCount:            &termCount,
+		TermCount:            glossary.TermCount,
 		ProjectCount:         len(glossary.ProjectIDs),
 		TermCapabilities:     []byte(`{}`),
 		RequiredLocales:      []string{},
