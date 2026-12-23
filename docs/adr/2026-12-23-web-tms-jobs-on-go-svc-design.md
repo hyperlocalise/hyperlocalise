@@ -64,5 +64,14 @@ What each TMS can do with a job:
 
 The editor's Hono routes stay: they check access, segment locks and overlays, and
 record activity. They call `POST /internal/tms/strings/{action}` with the
-service token, and go-svc does the provider work for one string: its translation,
-comments, issues and hidden state. Moving the string list is the next step.
+service token, and go-svc does the provider work: the list of strings with its search,
+filters and paging, and one string's translation, comments, issues and hidden state.
+
+- Crowdin filters on its side with CroQL. "All Files" is Crowdin only, and
+  "untranslated first" reads its strings one status at a time.
+- Phrase, Lokalise and Smartling can't answer every search or filter, so go-svc
+  reads pages of a file and keeps what matches. One request reads at most 50 pages or
+  15 seconds, then returns a cursor to go on from.
+- A file's strings are found by the file, not by listing the project: Phrase by upload
+  (`q=uploads:{id}`), Lokalise by `filter_filenames` and `filter_platforms`.
+- No provider counts a filtered list, so `totalCount` is only what is known so far.

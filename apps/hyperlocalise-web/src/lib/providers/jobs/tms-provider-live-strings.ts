@@ -12,17 +12,24 @@
  */
 import type {
   ProjectFileContentEditorComment,
+  ProjectFileContentEditorQueueFile,
   ProjectFileContentEditorTranslation,
 } from "@/api/routes/project/project.schema";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
 import type { TmsStringAction, TmsStringActionRequest } from "@/lib/go-svc/go-svc-tms-api";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import {
+  CAT_ALL_FILES_FILENAME,
+  CONTENT_EDITOR_ALL_FILES_SOURCE_PATH,
+} from "@/lib/projects/content-editor-all-files";
+import type { ContentEditorCatLabel } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import type { ProjectFileContentEditorPaginationInput } from "@/lib/projects/content-editor/project-file-content-editor-pagination";
 import { getActiveOrganizationExternalTmsProviderCredentialRow } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 import { TmsProviderLiveError } from "@/lib/providers/jobs/tms-provider-live-error";
 
 /**
- * Single strings of a connected TMS project, for the content editor. go-svc talks to the TMS; the
+ * The strings of a connected TMS project, for the content editor. go-svc talks to the TMS; the
  * callers check access.
  */
 
@@ -68,6 +75,86 @@ async function runTmsStringAction<T>(
     }
     throw error;
   }
+}
+
+/** One page of a file's strings. Null when the TMS has no such file. */
+export async function getTmsProviderLiveCatFile(
+  organizationId: string,
+  externalProjectId: string,
+  sourcePath: string,
+  targetLocale: string,
+  options: ActorOptions &
+    StringFile & {
+      canEditTranslations: boolean;
+      pagination: ProjectFileContentEditorPaginationInput;
+    },
+): TmsStringResult<ProjectFileContentEditorQueueFile | null> {
+  const result = await runTmsStringAction<
+    Omit<ProjectFileContentEditorQueueFile, "canEditTranslations">
+  >(
+    organizationId,
+    "list",
+    {
+      externalProjectId,
+      sourcePath,
+      targetLocale,
+      externalResourceId: options.externalResourceId ?? undefined,
+      resourceType: options.resourceType,
+      list: options.pagination,
+    },
+    options,
+  );
+  if (isErr(result) && result.error.code === TMS_FILE_NOT_FOUND_CODE) {
+    return ok(null);
+  }
+  return result.map((list) => ({ ...list, canEditTranslations: options.canEditTranslations }));
+}
+
+/** One page of strings across a project's files, or across `sourcePaths`. Crowdin only. */
+export async function getTmsProviderLiveContentEditorAllFiles(
+  organizationId: string,
+  externalProjectId: string,
+  targetLocale: string,
+  options: ActorOptions & {
+    canEditTranslations: boolean;
+    pagination: ProjectFileContentEditorPaginationInput;
+    sourcePaths?: readonly string[] | null;
+  },
+): TmsStringResult<ProjectFileContentEditorQueueFile> {
+  const result = await runTmsStringAction<
+    Omit<ProjectFileContentEditorQueueFile, "canEditTranslations" | "sourcePath" | "filename">
+  >(
+    organizationId,
+    "list-project",
+    {
+      externalProjectId,
+      targetLocale,
+      sourcePaths: options.sourcePaths ?? undefined,
+      list: options.pagination,
+    },
+    options,
+  );
+  return result.map((list) => ({
+    ...list,
+    sourcePath: CONTENT_EDITOR_ALL_FILES_SOURCE_PATH,
+    filename: CAT_ALL_FILES_FILENAME,
+    canEditTranslations: options.canEditTranslations,
+  }));
+}
+
+/** The labels strings can be filtered by; only Crowdin has them. */
+export async function getTmsProviderLiveCatLabels(
+  organizationId: string,
+  externalProjectId: string,
+  options?: ActorOptions,
+): TmsStringResult<ContentEditorCatLabel[]> {
+  const result = await runTmsStringAction<{ labels: ContentEditorCatLabel[] }>(
+    organizationId,
+    "labels",
+    { externalProjectId },
+    options,
+  );
+  return result.map(({ labels }) => labels);
 }
 
 /** Null when the string has no translation yet. */

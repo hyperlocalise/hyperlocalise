@@ -89,9 +89,6 @@ import { projectBranchService } from "@/lib/projects/branches/project-branch-ser
 import { listProjectKeyTags } from "@/lib/projects/jobs/key-job";
 
 import {
-  getTmsProviderLiveContentEditorAllFiles,
-  getTmsProviderLiveCatFile,
-  getTmsProviderLiveCatLabels,
   getTmsProviderLiveFileDetail,
   getTmsProviderLiveProject,
   getTmsProviderLiveProjectLocaleReadiness,
@@ -106,6 +103,9 @@ import {
   saveTmsProviderLiveCatComment,
   saveTmsProviderLiveCatTranslation,
   setTmsProviderLiveCatStringsHidden,
+  getTmsProviderLiveCatFile,
+  getTmsProviderLiveContentEditorAllFiles,
+  getTmsProviderLiveCatLabels,
 } from "@/lib/providers/jobs/tms-provider-live-strings";
 import { normalizeProviderLocaleProgress } from "@/lib/projects/locale-progress/provider-locale-progress";
 import { listOrganizationProjects } from "@/lib/projects/organization/organization-project-service";
@@ -1141,58 +1141,58 @@ export async function loadProjectFileContentEditorQueue(
     };
   }
 
-  try {
-    const contentEditorQueue = allFiles
-      ? await getTmsProviderLiveContentEditorAllFiles(
-          auth.organization.localOrganizationId,
-          target.externalProjectId,
-          query.targetLocale,
-          {
-            actorUserId: auth.user.localUserId,
-            canEditTranslations: isWriteBackTranslationAllowed(auth.membership.role),
-            pagination,
-            sourcePaths: sourcePathsFilter,
-          },
-        )
-      : await getTmsProviderLiveCatFile(
-          auth.organization.localOrganizationId,
-          target.externalProjectId,
-          query.sourcePath,
-          query.targetLocale,
-          {
-            actorUserId: auth.user.localUserId,
-            canEditTranslations: isWriteBackTranslationAllowed(auth.membership.role),
-            externalResourceId: query.externalResourceId,
-            resourceType: query.resourceType,
-            pagination,
-          },
-        );
+  const loaded = allFiles
+    ? await getTmsProviderLiveContentEditorAllFiles(
+        auth.organization.localOrganizationId,
+        target.externalProjectId,
+        query.targetLocale,
+        {
+          actorUserId: auth.user.localUserId,
+          canEditTranslations: isWriteBackTranslationAllowed(auth.membership.role),
+          pagination,
+          sourcePaths: sourcePathsFilter,
+        },
+      )
+    : await getTmsProviderLiveCatFile(
+        auth.organization.localOrganizationId,
+        target.externalProjectId,
+        query.sourcePath,
+        query.targetLocale,
+        {
+          actorUserId: auth.user.localUserId,
+          canEditTranslations: isWriteBackTranslationAllowed(auth.membership.role),
+          externalResourceId: query.externalResourceId,
+          resourceType: query.resourceType,
+          pagination,
+        },
+      );
 
-    if (!contentEditorQueue) {
-      return { kind: "project_not_found" as const };
-    }
-
-    const enrichedCatQueue = await enrichExternalContentEditorFileImageFields({
-      organizationId: auth.organization.localOrganizationId,
-      projectId,
-      contentEditorFile: contentEditorQueue,
-    });
-
-    return {
-      kind: "ok" as const,
-      contentEditorQueue: await withCatTeamGlossaryContext(
-        auth,
-        projectId,
-        await attachCatSegmentLocks({
-          organizationId: auth.organization.localOrganizationId,
-          projectId,
-          contentEditorQueue: enrichedCatQueue,
-        }),
-      ),
-    };
-  } catch (error) {
-    return { kind: "provider_error" as const, error };
+  if (isErr(loaded)) {
+    return { kind: "provider_error" as const, error: loaded.error };
   }
+  const contentEditorQueue = loaded.value;
+  if (!contentEditorQueue) {
+    return { kind: "project_not_found" as const };
+  }
+
+  const enrichedCatQueue = await enrichExternalContentEditorFileImageFields({
+    organizationId: auth.organization.localOrganizationId,
+    projectId,
+    contentEditorFile: contentEditorQueue,
+  });
+
+  return {
+    kind: "ok" as const,
+    contentEditorQueue: await withCatTeamGlossaryContext(
+      auth,
+      projectId,
+      await attachCatSegmentLocks({
+        organizationId: auth.organization.localOrganizationId,
+        projectId,
+        contentEditorQueue: enrichedCatQueue,
+      }),
+    ),
+  };
 }
 
 async function contentEditorSegmentLockedResponse(
@@ -1393,16 +1393,15 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
         return c.json({ labels: [] }, 200);
       }
 
-      try {
-        const labels = await getTmsProviderLiveCatLabels(
-          auth.organization.localOrganizationId,
-          target.externalProjectId,
-          { actorUserId: auth.user.localUserId },
-        );
-        return c.json({ labels }, 200);
-      } catch (error) {
-        return tmsProviderLiveErrorResponse(c, error);
+      const labels = await getTmsProviderLiveCatLabels(
+        auth.organization.localOrganizationId,
+        target.externalProjectId,
+        { actorUserId: auth.user.localUserId },
+      );
+      if (isErr(labels)) {
+        return tmsProviderLiveErrorResponse(c, labels.error);
       }
+      return c.json({ labels: labels.value }, 200);
     })
     .get(
       "/:projectId/files/detail/cat/segments/:externalStringId/target",
