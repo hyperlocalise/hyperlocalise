@@ -14,7 +14,7 @@ import { createHash } from "node:crypto";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { seededFile } from "./seed-local-db";
+import { earlierSeededFile, seededFile } from "./seed-local-db";
 
 describe("seededFile", () => {
   it("holds the seeded strings, as the file would be uploaded", () => {
@@ -36,5 +36,23 @@ describe("seededFile", () => {
     });
     expect(row.storageKey).toContain(row.id);
     expect(seededFile("org-1").row.storageKey).not.toBe(row.storageKey);
+  });
+});
+
+describe("earlierSeededFile", () => {
+  const { row } = seededFile("org-1");
+
+  it("finds what an earlier run saved, so that a later one can upload its contents", () => {
+    const own = { storageKey: "uploads/en.json", sha256: row.sha256 };
+    expect(earlierSeededFile("org-1", [own, row])).toBe(row);
+  });
+
+  it("leaves someone's own upload and other contents alone", () => {
+    expect(
+      earlierSeededFile("org-1", [
+        { storageKey: "uploads/en.json", sha256: row.sha256 },
+        { storageKey: row.storageKey, sha256: "changed" },
+      ]),
+    ).toBeUndefined();
   });
 });

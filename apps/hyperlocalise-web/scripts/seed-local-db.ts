@@ -23,7 +23,7 @@
  *   LOCAL_SEED_WORKOS_USER_ID, LOCAL_SEED_WORKOS_ORG_ID, LOCAL_SEED_EMAIL
  *
  * LOCAL_SEED_S3_ENDPOINT is the test stack's S3, where the file's contents go. Without it the file
- * is still listed and its strings open, but it cannot be downloaded.
+ * is still listed and its strings open, but it cannot be downloaded until a run that has it.
  */
 import "dotenv/config";
 
@@ -88,6 +88,7 @@ const MORE_PEOPLE = [
 ] as const;
 
 const PROJECT_ID = "project_local_seed";
+const STORAGE_PREFIX = "local-seed";
 const SOURCE_PATH = "locales/en.json";
 
 /** go-svc's storage location and bucket in docker-compose.e2e.yml. */
@@ -268,7 +269,7 @@ export function seededFile(organizationId: string) {
   );
   const body = Buffer.from(`${content}\n`);
   const id = `file_${randomUUID()}`;
-  const storageKey = `local-seed/${organizationId}/${id}/en.json`;
+  const storageKey = `${STORAGE_PREFIX}/${organizationId}/${id}/en.json`;
   return {
     body,
     row: {
@@ -288,7 +289,24 @@ export function seededFile(organizationId: string) {
   };
 }
 
-async function uploadFile({ body, row }: ReturnType<typeof seededFile>) {
+type StoredContents = { storageKey: string; sha256: string };
+
+/**
+ * The version that an earlier run saved, if its contents are still what the seed uploads. Someone's
+ * own upload of the file is not the seed's to write.
+ */
+export function earlierSeededFile(
+  organizationId: string,
+  stored: readonly StoredContents[],
+): StoredContents | undefined {
+  const { sha256 } = seededFile(organizationId).row;
+  return stored.find(
+    (file) =>
+      file.storageKey.startsWith(`${STORAGE_PREFIX}/${organizationId}/`) && file.sha256 === sha256,
+  );
+}
+
+async function uploadFile(body: Buffer, storageKey: string) {
   const endpoint = process.env.LOCAL_SEED_S3_ENDPOINT;
   if (!endpoint) return;
   const client = new S3Client({
@@ -301,9 +319,9 @@ async function uploadFile({ body, row }: ReturnType<typeof seededFile>) {
     await client.send(
       new PutObjectCommand({
         Bucket: BUCKET,
-        Key: row.storageKey,
+        Key: storageKey,
         Body: body,
-        ContentType: row.contentType,
+        ContentType: "application/json",
       }),
     );
   } finally {
@@ -311,19 +329,36 @@ async function uploadFile({ body, row }: ReturnType<typeof seededFile>) {
   }
 }
 
-/** The file lists show only a file with an uploaded version. Adds it when there is none. */
+/**
+ * The file lists show only a file with an uploaded version. Adds it when there is none. An earlier
+ * run may have had no S3 to upload to, so its contents are uploaded again.
+ */
 async function seedFileVersion(db: NodePgDatabase<typeof schema>) {
-  const { repositorySourceFiles: files, repositorySourceFileVersions: versions } = schema;
+  const {
+    repositorySourceFiles: files,
+    repositorySourceFileVersions: versions,
+    storedFiles,
+  } = schema;
   const [source] = await db
-    .select({ id: files.id, organizationId: files.organizationId, versionId: versions.id })
+    .select({ id: files.id, organizationId: files.organizationId })
     .from(files)
-    .leftJoin(versions, eq(versions.repositorySourceFileId, files.id))
     .where(and(eq(files.projectId, PROJECT_ID), eq(files.sourcePath, SOURCE_PATH)))
     .limit(1);
-  if (!source || source.versionId) return;
+  if (!source) return;
 
   const file = seededFile(source.organizationId);
-  await uploadFile(file);
+  const stored = await db
+    .select({ storageKey: storedFiles.storageKey, sha256: storedFiles.sha256 })
+    .from(versions)
+    .innerJoin(storedFiles, eq(storedFiles.id, versions.storedFileId))
+    .where(eq(versions.repositorySourceFileId, source.id));
+  if (stored.length > 0) {
+    const earlier = earlierSeededFile(source.organizationId, stored);
+    if (earlier) await uploadFile(file.body, earlier.storageKey);
+    return;
+  }
+
+  await uploadFile(file.body, file.row.storageKey);
   await db.transaction(async (tx) => {
     await tagSyncChanges(tx, { actor: { actorKind: "system" } });
     await tx.insert(schema.storedFiles).values(file.row);
