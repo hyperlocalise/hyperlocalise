@@ -70,7 +70,9 @@ export function HyperlabAllocationBar({
         {parts.map((part) => (
           <Row tagName="li" key={part.key} spacing="0.75u" alignY="center" width="auto">
             <span className={cn("size-2 rounded-full", part.tint)} aria-hidden />
-            <span>{part.label ?? <FormattedMessage {...messages.notOnTraffic} />}</span>
+            <Text tagName="span" size="inherit">
+              {part.label ?? <FormattedMessage {...messages.notOnTraffic} />}
+            </Text>
             <Text tagName="span" numeric="tabular" size="inherit">
               <FormattedMessage
                 {...messages.percent}

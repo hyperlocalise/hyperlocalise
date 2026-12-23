@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import type { ProjectQaReport } from "@/lib/qa/qa-report-client";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -184,21 +185,21 @@ function QaFailureStatus({
         <summary className="w-fit cursor-pointer font-medium">
           {intl.formatMessage(m.technicalDetails)}
         </summary>
-        <div className="mt-3 flex flex-col gap-2">
-          <div className="flex flex-wrap gap-x-3">
+        <Box display="flex" flexDirection="column" spacing="1u" paddingTop="1.5u">
+          <Row width="auto" wrap="wrap" constrainChildren={false} spacing="1.5u" spacingY="0">
             <Text tagName="span" tone="subtle" size="inherit">
               {intl.formatMessage(m.failureCode)}
             </Text>
             <code className="break-all">{report.errorCode ?? "qa_scan_failed"}</code>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          </Row>
+          <Row spacing="1.5u" spacingY="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             <Text tagName="span" tone="subtle" size="inherit">
               {intl.formatMessage(m.runId)}
             </Text>
             <code className="select-all break-all">{report.id}</code>
             <CopyButton value={report.id}>{intl.formatMessage(m.copyRunId)}</CopyButton>
-          </div>
-        </div>
+          </Row>
+        </Box>
       </details>
     </section>
   );
@@ -220,7 +221,9 @@ export function QaNotice({
   return (
     <Alert announce="urgent">
       <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-        <span>{message}</span>
+        <Text tagName="span" size="inherit">
+          {message}
+        </Text>
         {onRetry ? (
           <Button
             variant={actionLabel ? "default" : "outline"}
@@ -300,7 +303,9 @@ function QaRunningStatus({
     <Alert announce="polite">
       <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
         <Rows tagName="span" spacing="0.5u">
-          <span>{intl.formatMessage(m.running)}</span>
+          <Text tagName="span" size="inherit">
+            {intl.formatMessage(m.running)}
+          </Text>
           <Text tagName="span" size="xsmall" tone="subtle">
             <FormattedMessage
               {...m.runningStartedAt}
@@ -358,9 +363,9 @@ export function QaRunStatus({
   if (report.status !== "succeeded") {
     if (compact) {
       return (
-        <div role="status">
+        <Box role="status">
           <QaNotice message={intl.formatMessage(m.running)} />
-        </div>
+        </Box>
       );
     }
     return <QaRunningStatus report={report} onStop={onStop} isStopping={isStopping} />;

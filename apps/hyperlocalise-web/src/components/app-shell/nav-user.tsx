@@ -122,7 +122,7 @@ export function NavUser({
         <DropdownMenuContent minWidth="sm" side="bottom" align="end" sideOffset={4}>
           <DropdownMenuGroup>
             <DropdownMenuLabel>
-              <Box display="flex" alignY="center" spacing="1u" textAlign="start" textSize="small">
+              <Row spacing="1u" alignY="center" textSize="small" textAlign="start" width="auto">
                 <Avatar>
                   <AvatarImage src={user.avatar} alt={user.name} />
                   <AvatarFallback>{initials}</AvatarFallback>
@@ -135,7 +135,7 @@ export function NavUser({
                     {user.email}
                   </Text>
                 </div>
-              </Box>
+              </Row>
             </DropdownMenuLabel>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
@@ -154,7 +154,9 @@ export function NavUser({
               width="auto"
               minWidth="0"
             >
-              <span aria-hidden="true">{getAppLocaleFlagEmoji(activeLocale)}</span>
+              <Text tagName="span" size="inherit" aria-hidden="true">
+                {getAppLocaleFlagEmoji(activeLocale)}
+              </Text>
               <Text tagName="span" lineClamp={1} size="inherit" lang={activeLocale}>
                 {getNativeLocaleDisplayName(activeLocale)}
               </Text>

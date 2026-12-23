@@ -16,6 +16,8 @@
 import { FormattedMessage } from "react-intl";
 
 import { contentEditorGuidelineCheckMessages } from "@/components/content-editor/project-file/content-editor-guideline-checks.messages";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/primitives/cn";
 
@@ -29,7 +31,11 @@ export function GuidelinePassage({ text, className }: { text: string; className?
         <FormattedMessage {...contentEditorGuidelineCheckMessages.passage} />
       </figcaption>
       <ScrollArea maxHeight="small">
-        <blockquote className="pt-1 whitespace-pre-wrap break-words">{text}</blockquote>
+        <Box paddingTop="0.5u">
+          <Text tagName="blockquote" size="inherit" preserveWhitespace breakBehavior="word">
+            {text}
+          </Text>
+        </Box>
       </ScrollArea>
     </figure>
   );

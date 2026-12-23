@@ -19,8 +19,9 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
-import { TypographyH4, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH4, TypographyP } from "@/components/ui/typography";
 import type { ExperimentCriterionNode } from "@/lib/database/schema/experiments";
 
 import {
@@ -111,7 +112,7 @@ export function HyperlabAudienceTest({ group }: { group: HyperlabRuleGroup }) {
           <FormattedMessage {...messages.testRun} />
         </Button>
       </form>
-      <div role="status">
+      <Box role="status">
         {shown ? (
           <Alert
             announce="static"
@@ -138,26 +139,26 @@ export function HyperlabAudienceTest({ group }: { group: HyperlabRuleGroup }) {
                   <FormattedMessage {...messages.testNoRules} />
                 ) : null}
                 {shown.passed.length > 0 ? (
-                  <span>
+                  <Text tagName="span" size="inherit">
                     <FormattedMessage
                       {...messages.testPassed}
                       values={{ rules: intl.formatList(shown.passed, { type: "unit" }) }}
                     />
-                  </span>
+                  </Text>
                 ) : null}
                 {shown.failed.length > 0 ? (
-                  <span>
+                  <Text tagName="span" size="inherit">
                     <FormattedMessage
                       {...messages.testFailed}
                       values={{ rules: intl.formatList(shown.failed, { type: "unit" }) }}
                     />
-                  </span>
+                  </Text>
                 ) : null}
               </AlertDescription>
             )}
           </Alert>
         ) : null}
-      </div>
+      </Box>
       <TypographyP size="xsmall" tone="subtle">
         <FormattedMessage {...messages.testNote} />
       </TypographyP>

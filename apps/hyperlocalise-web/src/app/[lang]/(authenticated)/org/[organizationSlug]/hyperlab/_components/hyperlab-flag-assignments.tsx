@@ -39,6 +39,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -174,7 +175,14 @@ function ExperimentAssignments({
   const intl = useIntl();
   return (
     <Rows tagName="section" spacing="1u">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+      <Row
+        spacing="1u"
+        spacingY="0.5u"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+        textSize="small"
+      >
         <ExperimentLink organizationSlug={organizationSlug} experiment={experiment} />
         <HyperlabStatusBadge experiment={experiment} />
         <Text tagName="span" size="xsmall" tone="subtlest">
@@ -182,7 +190,7 @@ function ExperimentAssignments({
           {" · "}
           {experiment.audienceName ?? <FormattedMessage {...messages.everyoneAudience} />}
         </Text>
-      </div>
+      </Row>
       <HyperlabTable
         headers={[
           <FormattedMessage key="variant" {...messages.pickVariant} />,
@@ -307,13 +315,13 @@ function useRefreshAssignments(organizationSlug: string, flagId: string) {
 function AssignmentError({ organizationSlug, error }: { organizationSlug: string; error: Error }) {
   const issues = issuesFromError(error);
   return issues.length > 0 ? (
-    <div role="alert">
+    <Box role="alert">
       <HyperlabIssues
         organizationSlug={organizationSlug}
         issues={issues}
         title={<FormattedMessage {...messages.saveFailedTitle} />}
       />
-    </div>
+    </Box>
   ) : (
     <SaveErrorAlert error={error} />
   );

@@ -29,6 +29,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -229,12 +230,21 @@ export function RepositorySelector({
               {selectedRepository?.fullName || intl.formatMessage(messages.repoPlaceholder)}
             </span>
             {extraSelectedCount > 0 ? (
-              <span className="shrink-0 rounded-full bg-muted px-1.5 text-xs tabular-nums text-foreground">
+              <Box
+                tagName="span"
+                flexSize="fixed"
+                borderRadius="full"
+                background="muted"
+                paddingX="0.75u"
+                textSize="xsmall"
+                textNumeric="tabular"
+                textTone="content"
+              >
                 <FormattedMessage
                   {...messages.moreRepositories}
                   values={{ count: extraSelectedCount }}
                 />
-              </span>
+              </Box>
             ) : null}
             <CaretDownIcon className="size-3.5 shrink-0" />
           </RepositorySelectorTrigger>

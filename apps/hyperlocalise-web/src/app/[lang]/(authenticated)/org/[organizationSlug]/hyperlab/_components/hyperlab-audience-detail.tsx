@@ -34,6 +34,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Grid } from "@/components/ui/layout/grid";
 import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -313,7 +314,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                   <FormattedMessage {...messages.conflictTitle} />
                 </AlertTitle>
                 <AlertDescription className="flex flex-col gap-3">
-                  <span>
+                  <Text tagName="span" size="inherit">
                     <FormattedMessage
                       {...messages.conflictBody}
                       values={{
@@ -322,7 +323,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                           intl.formatMessage(messages.everyone),
                       }}
                     />
-                  </span>
+                  </Text>
                   <Row
                     tagName="span"
                     spacing="1u"
@@ -360,23 +361,23 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                 </AlertTitle>
                 <AlertDescription className="flex flex-col">
                   {running > 0 ? (
-                    <span>
+                    <Text tagName="span" size="inherit">
                       <FormattedMessage {...messages.impactRunning} values={{ count: running }} />
-                    </span>
+                    </Text>
                   ) : null}
                   {scheduled > 0 ? (
-                    <span>
+                    <Text tagName="span" size="inherit">
                       <FormattedMessage
                         {...messages.impactScheduled}
                         values={{ count: scheduled }}
                       />
-                    </span>
+                    </Text>
                   ) : null}
                   {running + scheduled === 0 ? <FormattedMessage {...messages.impactNone} /> : null}
                 </AlertDescription>
               </Alert>
             ) : null}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <Grid columns={{ small: 2, base: 1 }} spacing="2u">
               <Field>
                 <FieldLabel htmlFor="hyperlab-audience-name">
                   <FormattedMessage {...hyperlabMessages.audienceNameLabel} />
@@ -407,7 +408,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                   disabled={!canWrite}
                 />
               </Field>
-            </div>
+            </Grid>
             <Rows tagName="section" spacing="1.5u">
               <TypographyH4 tagName="h2" className="pb-0">
                 <FormattedMessage {...hyperlabMessages.audienceRulesTitle} />

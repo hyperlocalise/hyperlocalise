@@ -86,10 +86,10 @@ export function WorkspaceEmptyState({
           >
             {description}
           </Text>
-          <div className="mt-6 flex flex-wrap items-center gap-2">
+          <Box display="flex" flexWrap="wrap" alignY="center" spacing="1u" paddingTop="3u">
             {action}
             {secondaryAction}
-          </div>
+          </Box>
         </Rows>
         <div
           aria-hidden="true"

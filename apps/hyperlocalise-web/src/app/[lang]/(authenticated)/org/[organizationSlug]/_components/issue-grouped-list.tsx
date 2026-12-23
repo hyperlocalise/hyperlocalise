@@ -19,6 +19,7 @@ import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -97,7 +98,9 @@ function StatusGroupHeader({
     >
       {createElement(chevron, { className: "size-3 text-muted-foreground" })}
       <IssueStatusIcon status={status} className="size-3.5" />
-      <span>{label}</span>
+      <Text tagName="span" size="inherit">
+        {label}
+      </Text>
       <Text tagName="span" weight="regular" tone="subtle" numeric="tabular" size="inherit">
         {count}
       </Text>
@@ -184,7 +187,7 @@ export function IssueListRow({
           <span className="hidden w-14 shrink-0 truncate text-muted-foreground sm:inline">
             {issue.targetLocale ?? emptyValue}
           </span>
-          <div onClick={stopPropagation} onKeyDown={stopPropagation}>
+          <Box onClick={stopPropagation} onKeyDown={stopPropagation}>
             <IssueAssigneeTableCell
               organizationSlug={organizationSlug}
               projectId={issue.projectId}
@@ -193,7 +196,7 @@ export function IssueListRow({
               assigneeLabel={issue.assignee}
               disabled={disableInlineEdits}
             />
-          </div>
+          </Box>
           <span className="min-w-[4.75rem] shrink-0 text-end text-muted-foreground tabular-nums">
             <RelativeTime value={issue.updatedAt} format="compact" />
           </span>
@@ -305,16 +308,18 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
   }
 
   return (
-    <div className="space-y-4">
+    <Rows spacing="2u">
       <div className={cn("overflow-hidden rounded-xl border bg-card", className)}>
         {groups.map((group, groupIndex) => {
           // When headers are hidden there is no expand control, so never keep
           // a previously collapsed section empty.
           const isCollapsed = hideHeaders ? false : (collapsed[group.status] ?? false);
           return (
-            <section
+            <Box
               key={group.status}
-              className={cn(groupIndex > 0 && "border-t border-border-faint")}
+              tagName="section"
+              border={groupIndex > 0 ? "top" : undefined}
+              borderTone="faint"
               data-status-group={group.status}
             >
               {hideHeaders ? null : (
@@ -331,7 +336,7 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
                 />
               )}
               {isCollapsed ? null : (
-                <div className={cn(!hideHeaders && "border-t border-border-faint")}>
+                <Box border={hideHeaders ? undefined : "top"} borderTone="faint">
                   {group.issues.map((issue) => (
                     <IssueListRow
                       key={`${issue.projectId}:${issue.id}`}
@@ -349,9 +354,9 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
                       onActivate={(item) => onIssueActivate(item as T)}
                     />
                   ))}
-                </div>
+                </Box>
               )}
-            </section>
+            </Box>
           );
         })}
         {isFetchingMore
@@ -373,6 +378,6 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
           </Button>
         </Row>
       ) : null}
-    </div>
+    </Rows>
   );
 }

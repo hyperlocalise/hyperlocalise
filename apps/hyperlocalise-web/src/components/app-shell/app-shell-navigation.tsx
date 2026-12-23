@@ -294,9 +294,9 @@ function ProjectNavigation({
                 className="h-8 rounded-md px-2.5 text-sm font-medium text-subtle-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center"
               >
                 <ArrowLeftIcon className="size-4" />
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...appShellNavigationMessages.allProjects} />
-                </span>
+                </Text>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -438,7 +438,9 @@ function ResourceScopedNavigation({
                 className="h-8 rounded-md px-2.5 text-sm font-medium text-subtle-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center"
               >
                 <ArrowLeftIcon className="size-4" />
-                <span>{backLabel}</span>
+                <Text tagName="span" size="inherit">
+                  {backLabel}
+                </Text>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -508,9 +510,9 @@ function HyperlabNavigation({
                 className="h-8 rounded-md px-2.5 text-sm font-medium text-subtle-foreground hover:text-sidebar-foreground group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:justify-center"
               >
                 <ArrowLeftIcon className="size-4" />
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...appShellNavigationMessages.workspace} />
-                </span>
+                </Text>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
@@ -709,7 +711,9 @@ function NavigationGroupItems({
                 >
                   {qaErrorsLabel ? (
                     <>
-                      <span aria-hidden>{dynamicBadge}</span>
+                      <Text tagName="span" size="inherit" aria-hidden>
+                        {dynamicBadge}
+                      </Text>
                       <VisuallyHidden>{qaErrorsLabel}</VisuallyHidden>
                     </>
                   ) : (
