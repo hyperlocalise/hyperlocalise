@@ -17,25 +17,33 @@ import { expect, screen, userEvent, waitFor } from "storybook/test";
 
 import { Button } from "./button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "./dialog";
+import { Row } from "./layout/row";
 import { Toaster } from "./sonner";
 
 const meta = {
   title: "UI/Sonner",
   component: Toaster,
+  tags: ["autodocs"],
+  // The app and Storybook already show one, with these settings.
+  parameters: { controls: { disable: true } },
 } satisfies Meta<typeof Toaster>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
+/**
+ * Call `toast.success`, `info`, `warning` or `error` from anywhere. The title says what happened, and
+ * an error offers a way to try again.
+ */
+export const Default: Story = {
   render: () => (
-    <div className="flex flex-wrap gap-3 p-6">
+    <Row spacing="1u" wrap="wrap">
       <Button
         onClick={() =>
           toast.success("Provider sync complete", { description: "New source strings are in." })
         }
       >
-        Show toast
+        Success
       </Button>
       <Button
         variant="outline"
@@ -64,19 +72,22 @@ export const Overview: Story = {
       >
         Error
       </Button>
-    </div>
+    </Row>
   ),
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Show toast")).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole("button", { name: "Error" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    await waitFor(() => expect(screen.getByText("Write-back complete")).toBeVisible());
   },
 };
 
 /** One toast that changes while a dialog opens over it and closes again stays on top. */
 export const UpdatesAcrossADialog: Story = {
+  tags: ["!autodocs"],
   render: function UpdatesAcrossADialogStory() {
     const [open, setOpen] = useState(false);
     return (
-      <div className="p-6">
+      <>
         <Button
           onClick={() => {
             toast.loading("Syncing strings", { id: "sync" });
@@ -105,7 +116,7 @@ export const UpdatesAcrossADialog: Story = {
             </Button>
           </DialogContent>
         </Dialog>
-      </div>
+      </>
     );
   },
   play: async ({ canvas }) => {

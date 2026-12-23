@@ -24,6 +24,10 @@ type HoverCardProps = Omit<SDK.HoverCardProps, "delay"> & {
   openDelay?: number;
 };
 
+/**
+ * A preview of what a link or name leads to. Touch screens can't hover, so never put anything here
+ * that can't be found elsewhere. For a few words, use `Tooltip`. For something to press, `Popover`.
+ */
 function HoverCard({ openDelay, ...props }: HoverCardProps) {
   return <SDK.HoverCard delay={openDelay} {...props} />;
 }

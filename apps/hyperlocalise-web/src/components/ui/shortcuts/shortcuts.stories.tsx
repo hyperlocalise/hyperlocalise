@@ -25,11 +25,17 @@ import { useShortcutGroup } from "./use-shortcut-group";
 const meta = {
   title: "UI/Shortcuts",
   component: Shortcut,
-  args: { keys: "mod+k" },
+  subcomponents: { ShortcutHint },
+  tags: ["autodocs"],
+  args: { keys: "mod+k", all: false },
+  argTypes: { keys: { control: "text" } },
 } satisfies Meta<typeof Shortcut>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+/** `mod` is ⌘ on a Mac and Ctrl elsewhere. */
+export const Default: Story = {};
 
 /** One press, either of two, and one key after another. */
 export const Keys: Story = {

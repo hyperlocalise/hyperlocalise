@@ -64,6 +64,11 @@ type TooltipProps = SDK.TooltipProps & {
   whenTruncated?: boolean;
 };
 
+/**
+ * A few words about a control, shown when it is pointed at or focused. Touch screens don't show it,
+ * so the control must make sense without it. For more than a sentence, use `HoverCard`, and for
+ * something to press, `Popover`.
+ */
 function Tooltip({
   onOpenChange,
   onOpenChangeComplete,

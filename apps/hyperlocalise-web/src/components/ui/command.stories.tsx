@@ -32,14 +32,18 @@ import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 const meta = {
   title: "UI/Command",
   component: Command,
+  subcomponents: { CommandInput, CommandItems, CommandItem, CommandGroup },
+  tags: ["autodocs"],
+  argTypes: { filter: { control: false }, children: { control: false } },
 } satisfies Meta<typeof Command>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
-    <Command className="max-w-md border shadow-resting">
+/** Rows in groups. Typing hides the rows that don't match, and arrow keys move between the rest. */
+export const Default: Story = {
+  render: (args) => (
+    <Command {...args} className="max-w-md border shadow-resting">
       <CommandInput placeholder="Search commands..." />
       <CommandList>
         <CommandGroup heading="Project">
@@ -145,6 +149,7 @@ export const PickerInPopover: Story = {
 
 /** Escape clears the search, then closes the picker, then the dialog around it. */
 export const PickerInDialog: Story = {
+  tags: ["!autodocs"],
   render: () => (
     <Dialog defaultOpen>
       <DialogContent>
@@ -175,6 +180,7 @@ export const PickerInDialog: Story = {
   },
 };
 
+/** `CommandEmpty` says that nothing matches, and screen readers read it out. */
 export const NoMatches: Story = {
   render: () => (
     <Command className="max-w-md border shadow-resting" defaultQuery="zzz">
