@@ -1163,6 +1163,43 @@ describe("reconcileSourceFileTranslationKeys", () => {
     expect(translation).toMatchObject({ status: "needs_review", sourceOutdated: true });
   });
 
+  it("does not count another line break style as a source change", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const stringsPath = "ios/en.lproj/Localizable.strings";
+    const readKey = async () => {
+      const [key] = await db
+        .select()
+        .from(schema.projectTranslationKeys)
+        .where(eq(schema.projectTranslationKeys.projectId, project.id));
+      return key!;
+    };
+    await snapshot(organization.id, project.id, [{ key: "help", text: "One\ntwo" }], stringsPath);
+    const before = await readKey();
+    await db.insert(schema.projectTranslations).values({
+      organizationId: organization.id,
+      projectId: project.id,
+      translationKeyId: before.id,
+      targetLocale: "fr",
+      text: "Un\ndeux",
+      status: "approved",
+      provenance: "import",
+    });
+
+    await snapshot(organization.id, project.id, [{ key: "help", text: "One\r\ntwo" }], stringsPath);
+
+    expect(await readKey()).toMatchObject({
+      id: before.id,
+      sourceText: "One\r\ntwo",
+      // The version that last changed the text, so the string is not listed as changed.
+      sourceChangedVersionId: before.sourceChangedVersionId,
+    });
+    const [translation] = await db
+      .select()
+      .from(schema.projectTranslations)
+      .where(eq(schema.projectTranslations.translationKeyId, before.id));
+    expect(translation).toMatchObject({ status: "approved", sourceOutdated: false });
+  });
+
   it("keeps approved translations approved when the upload is marked as a small fix", async () => {
     const { state, revisions, reviewedAt } = await reimportWithApprovedTranslations({
       setting: "needs_review",

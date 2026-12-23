@@ -216,6 +216,60 @@ describe("the encoding and line endings of a file", () => {
   );
 });
 
+describe("a text over two lines", () => {
+  useE2eBrowser();
+
+  // These two formats keep the line break of the file inside the string.
+  it.each([
+    {
+      filename: "notes.txt",
+      write: (help: string, pay: string) => `${help}\n\n${pay}\n`,
+    },
+    {
+      filename: "Localizable.strings",
+      write: (help: string, pay: string) => `"help" = "${help}";\n"pay" = "${pay}";\n`,
+    },
+  ])(
+    "is not counted as changed when a new version has Windows line endings: $filename",
+    async ({ filename, write }) => {
+      const { page, project, projectId } = await provisionProject();
+      const uploadVersion = (content: string) =>
+        waitForImport(projectId, filename, undefined, () =>
+          uploadFileInBrowser(page, project, upload(filename, content)),
+        );
+      const source = write("Need a hand?\nWrite to us", "Pay now");
+      await uploadVersion(source);
+      const before = await readFileStrings(projectId, filename);
+      const french = ["Besoin d'aide ? Écrivez-nous", "Payer"];
+      await seedTranslations(
+        project,
+        FRENCH,
+        Object.fromEntries(
+          Object.keys(before).map((key, index) => [
+            key,
+            { text: french[index]!, status: "approved" },
+          ]),
+        ),
+      );
+
+      await uploadVersion(windowsLines(source));
+
+      const after = Object.entries(await readFileStrings(projectId, filename));
+      expect(after.map(([key, { id, text, status }]) => ({ key, id, text, status }))).toEqual(
+        Object.entries(before).map(([key, { id }], index) => ({
+          key,
+          id,
+          text: french[index],
+          status: "approved",
+        })),
+      );
+      const { content } = await downloadApprovedTranslations(page, filename, FRENCH);
+      expectBytes(content, Buffer.from(windowsLines(write(french[0]!, french[1]!))));
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
 describe("the file of a job on the queued pipeline", () => {
   useE2eBrowser();
 
@@ -252,6 +306,35 @@ describe("the file of a job on the queued pipeline", () => {
           party: aiTranslation(SOURCE_TEXTS.party),
         }),
       );
+    },
+    TEST_TIMEOUT_MS,
+  );
+});
+
+describe("the name of the file a job makes", () => {
+  useE2eBrowser();
+
+  it.each([
+    { runs: "in the sandbox", pipeline: false },
+    { runs: "on the queued pipeline", pipeline: true },
+  ])(
+    "keeps accents, spaces and Japanese characters: $runs",
+    async ({ pipeline }) => {
+      const workspace = await signInToNewWorkspace();
+      if (pipeline) {
+        await enableWorkspaceFlag(workspace.identity, WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG);
+      }
+      const file = await addSourceFile(workspace, {
+        filename: "Crème 日本語 page.json",
+        strings: { pay: "Pay now" },
+      });
+      const job = await waitForFileJob(await startFileJob(file));
+      expect(job).toMatchObject({ status: "succeeded", lastError: null });
+      expect(PIPELINE_RUN.test(job.runId ?? "")).toBe(pipeline);
+
+      const output = await downloadJobOutput(file.secret, job.outcome, FRENCH);
+      expect(output.filename).toBe("Crème 日本語 page-fr-FR.json");
+      expect(JSON.parse(output.text)).toEqual({ pay: aiTranslation("Pay now") });
     },
     TEST_TIMEOUT_MS,
   );

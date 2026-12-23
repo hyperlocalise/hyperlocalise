@@ -598,7 +598,10 @@ func TestFinishLogsOneLineWithCustomerIDs(t *testing.T) {
 func TestOutputFilename(t *testing.T) {
 	cases := map[string]string{
 		"messages.json":       "messages-fr-FR.json",
-		"my file (1).en.json": "my_file__1_.en-fr-FR.json",
+		"my file (1).en.json": "my file (1).en-fr-FR.json",
+		"Crème brûlée.json":   "Crème brûlée-fr-FR.json",
+		"日本語.json":            "日本語-fr-FR.json",
+		"a/b:c.json":          "a_b_c-fr-FR.json",
 		"Localizable":         "Localizable-fr-FR",
 	}
 	for source, want := range cases {
