@@ -40,8 +40,6 @@ export type ProjectFileSettingsKind = "segmentation" | "placeholder" | "import";
 
 /** The strings the last content sync, or the last upload, added or changed on one branch. */
 export type ProjectSourceChanges = {
-  /** The sync run the changes are counted from; null when they come from the last upload. */
-  sync: { runId: string; startedAt: string } | null;
   /** These are all the strings the branch has, so nothing was updated. */
   firstImport: boolean;
   strings: number;
@@ -60,11 +58,13 @@ export type ProjectSourceChangesFile = {
   words: number;
   /** The file versions that hold the changes; a key job takes them as `sourceVersionIds`. */
   versionIds: string[];
+  /** The languages where an AI key job can draft some of these strings. */
   untranslatedLocales: string[];
 };
 
 export type ProjectSourceChangesLocale = {
   locale: string;
+  /** What an AI key job can draft: strings with no text yet that are not locked. */
   untranslatedStrings: number;
   untranslatedWords: number;
   /** Strings whose translation was written for the text they had before. */
@@ -363,7 +363,7 @@ export class GoSvcProjectApi {
     );
   }
 
-  /** Strings added or changed on one branch since the last content sync or upload. Native only. */
+  /** Strings the last content sync or upload added or changed on one branch. Native only. */
   sourceChanges(
     organizationSlug: string,
     projectId: string,

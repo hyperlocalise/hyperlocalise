@@ -60,12 +60,18 @@ import { useProjectFiles } from "./use-project-overview-data";
 
 const CREATE_JOB_CONCURRENCY = 4;
 
-export type TranslateTarget = { locale: string; words: number };
+export type TranslateTarget = {
+  locale: string;
+  words: number;
+  /** Translate only the strings the last sync or upload changed, not the whole project. */
+  changesOnly?: boolean;
+};
 
 /** One job to create: a whole source file, or only the strings that changed in it. */
-type JobUnit =
-  | { id: string; file: AgentTranslatableFile }
-  | { id: string; change: ProjectSourceChangesFile };
+type JobUnit = { id: string; sourcePath: string; targetLocales: string[] } & (
+  | { file: AgentTranslatableFile }
+  | { change: ProjectSourceChangesFile }
+);
 
 /** The changed files the agent has something to translate in, in any of the languages. */
 function changedFileUnits(
@@ -73,18 +79,20 @@ function changedFileUnits(
   targetLocales: readonly string[],
 ): JobUnit[] {
   return changes.files
-    .filter(
-      (change) =>
-        inferSupportedTranslationFileFormat(change.sourcePath) &&
-        change.untranslatedLocales.some((locale) => targetLocales.includes(locale)),
-    )
-    .map((change) => ({ id: change.sourcePath, change }));
+    .filter((change) => inferSupportedTranslationFileFormat(change.sourcePath))
+    .map((change) => ({
+      id: `changes:${change.sourcePath}`,
+      sourcePath: change.sourcePath,
+      targetLocales: targetLocales.filter((locale) => change.untranslatedLocales.includes(locale)),
+      change,
+    }))
+    .filter((unit) => unit.targetLocales.length > 0);
 }
 
 /**
  * Confirms agent translation for one language, all of them, or a selection. One job per
- * source file covers every chosen language. With `changes`, the jobs hold only the strings the
- * last content sync or upload added or changed.
+ * source file covers every chosen language. Languages marked `changesOnly` get their own jobs, which
+ * hold only the strings the last content sync or upload added or changed.
  */
 export function TranslateConfirmDialog({
   open,
@@ -108,6 +116,7 @@ export function TranslateConfirmDialog({
   targets: readonly TranslateTarget[];
   /** The dialog opened from language selection; Back returns to it. */
   fromSelection: boolean;
+  /** The changed strings, for the `changesOnly` targets. */
   changes?: ProjectSourceChanges | null;
   onBack: () => void;
   onStarted: () => void;
@@ -115,30 +124,40 @@ export function TranslateConfirmDialog({
   const intl = useIntl();
   const queryClient = useQueryClient();
   const [model, setModel] = useState<ModelChoice | null>(null);
-  // Files whose job started before another one failed or the person stopped.
-  const [startedFileIds, setStartedFileIds] = useState<ReadonlySet<string>>(new Set());
+  // Jobs that started before another one failed or the person stopped.
+  const [startedUnitIds, setStartedUnitIds] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
     if (!open) return;
     setModel(null);
-    setStartedFileIds(new Set());
+    setStartedUnitIds(new Set());
   }, [open]);
+  const wholeFileLocales = useMemo(
+    () => targets.filter((target) => !target.changesOnly).map((target) => target.locale),
+    [targets],
+  );
   const filesQuery = useProjectFiles(organizationSlug, projectId, {
-    enabled: open && !changes,
+    enabled: open && wholeFileLocales.length > 0,
     branch,
   });
   const totalWords = targets.reduce((sum, target) => sum + target.words, 0);
-  const targetLocales = useMemo(() => targets.map((target) => target.locale), [targets]);
-  const files = useMemo(
-    () =>
-      (changes
-        ? changedFileUnits(changes, targetLocales)
-        : selectAgentTranslatableFiles(filesQuery.data ?? []).map((file): JobUnit => ({
-            id: file.storedFileId,
-            file,
-          }))
-      ).filter((unit) => !startedFileIds.has(unit.id)),
-    [changes, filesQuery.data, startedFileIds, targetLocales],
-  );
+  const units = useMemo(() => {
+    const changeLocales = targets
+      .filter((target) => target.changesOnly)
+      .map((target) => target.locale);
+    const wholeFiles =
+      wholeFileLocales.length > 0 ? selectAgentTranslatableFiles(filesQuery.data ?? []) : [];
+    return [
+      ...(changes ? changedFileUnits(changes, changeLocales) : []),
+      ...wholeFiles.map((file): JobUnit => ({
+        id: file.storedFileId,
+        sourcePath: file.sourcePath,
+        targetLocales: wholeFileLocales,
+        file,
+      })),
+    ].filter((unit) => !startedUnitIds.has(unit.id));
+  }, [changes, filesQuery.data, startedUnitIds, targets, wholeFileLocales]);
+  // A file can have a job for its changed strings and one for the rest of the languages.
+  const fileCount = new Set(units.map((unit) => unit.sourcePath)).size;
   const failedMessage = intl.formatMessage(messages.translationFailed);
 
   const startRun = useBulkRun<"start">();
@@ -161,9 +180,7 @@ export function TranslateConfirmDialog({
               ...(model ? { model } : {}),
               keysInput: {
                 sourceLocale,
-                targetLocales: targetLocales.filter((locale) =>
-                  unit.change.untranslatedLocales.includes(locale),
-                ),
+                targetLocales: unit.targetLocales,
                 sourceVersionIds: unit.change.versionIds,
                 ...(branch ? { branch } : {}),
               },
@@ -176,7 +193,7 @@ export function TranslateConfirmDialog({
                 sourceFileId: unit.file.storedFileId,
                 fileFormat: unit.file.fileFormat,
                 sourceLocale,
-                targetLocales,
+                targetLocales: unit.targetLocales,
                 ignoreTranslationMemory: true,
                 ...(branch ? { branch } : {}),
               },
@@ -187,8 +204,8 @@ export function TranslateConfirmDialog({
 
   const start = async () => {
     const result = await startRun.run("start", {
-      items: files,
-      run: ([file]) => createJob(file),
+      items: units,
+      run: ([unit]) => createJob(unit),
       concurrency: CREATE_JOB_CONCURRENCY,
     });
     if (result.succeeded.length > 0) {
@@ -215,8 +232,8 @@ export function TranslateConfirmDialog({
       onStarted();
       return;
     }
-    // The dialog stays open on the files without a job, so Start makes only theirs.
-    setStartedFileIds(
+    // The dialog stays open on the jobs not made yet, so Start makes only those.
+    setStartedUnitIds(
       (current) => new Set([...current, ...result.succeeded.map((unit) => unit.id)]),
     );
   };
@@ -224,7 +241,7 @@ export function TranslateConfirmDialog({
   const filesValue = filesQuery.isLoading ? (
     <FormattedMessage {...messages.loadingFilesDialog} />
   ) : (
-    <FormattedMessage {...messages.filesValue} values={{ count: files.length }} />
+    <FormattedMessage {...messages.filesValue} values={{ count: fileCount }} />
   );
 
   return (
@@ -283,12 +300,12 @@ export function TranslateConfirmDialog({
               title={filesQuery.error.message}
               onRetry={() => void filesQuery.refetch()}
             />
-          ) : !filesQuery.isLoading && files.length === 0 ? (
+          ) : !filesQuery.isLoading && units.length === 0 ? (
             <Text size="small" tone="subtle">
               <FormattedMessage {...messages.noTranslatableFiles} />
             </Text>
           ) : null}
-          {files.length > 0 ? (
+          {units.length > 0 ? (
             <JobModelField
               organizationSlug={organizationSlug}
               value={model}
@@ -319,7 +336,12 @@ export function TranslateConfirmDialog({
             type="button"
             pending={startRun.isRunning}
             pendingLabel={<FormattedMessage {...messages.starting} />}
-            disabled={files.length === 0 || targets.length === 0}
+            // Until the files load, Start would leave out the languages translated whole.
+            disabled={
+              units.length === 0 ||
+              targets.length === 0 ||
+              (wholeFileLocales.length > 0 && !filesQuery.data)
+            }
             onClick={() => void start()}
           >
             <FormattedMessage {...messages.startTranslation} />

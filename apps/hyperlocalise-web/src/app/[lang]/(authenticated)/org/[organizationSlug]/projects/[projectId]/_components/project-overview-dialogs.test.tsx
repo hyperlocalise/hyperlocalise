@@ -120,7 +120,7 @@ describe("TranslateConfirmDialog", () => {
             projectId="project_1"
             sourceLocale="en"
             branch="feature"
-            targets={[{ locale: "es-ES", words: 11 }]}
+            targets={[{ locale: "es-ES", words: 11, changesOnly: true }]}
             fromSelection={false}
             changes={projectOverviewSourceChangesFixture}
             onBack={vi.fn()}
@@ -147,6 +147,63 @@ describe("TranslateConfirmDialog", () => {
           branch: "feature",
         },
       },
+    ]);
+  });
+
+  it("translates whole files in the languages picked for older work", async () => {
+    const user = userEvent.setup();
+    const onStarted = vi.fn();
+    let loadFiles = (_value: unknown) => {};
+    mocks.files.mockReset();
+    mocks.files.mockReturnValue(new Promise((resolve) => (loadFiles = resolve)));
+    mocks.jobsPost.mockReset();
+    mocks.jobsPost.mockImplementation(
+      async () => new Response(JSON.stringify({ job: { id: "job" } }), { status: 201 }),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <IntlProvider locale="en" messages={{}}>
+          <TranslateConfirmDialog
+            open
+            onOpenChange={vi.fn()}
+            organizationSlug="acme"
+            projectId="project_1"
+            sourceLocale="en"
+            branch={null}
+            targets={[
+              { locale: "es-ES", words: 11, changesOnly: true },
+              { locale: "fr-FR", words: 40 },
+            ]}
+            fromSelection
+            changes={projectOverviewSourceChangesFixture}
+            onBack={vi.fn()}
+            onStarted={onStarted}
+          />
+        </IntlProvider>
+      </QueryClientProvider>,
+    );
+
+    // Starting before the files load would drop French.
+    const start = await screen.findByRole("button", { name: "Start translation" });
+    expect(start).toBeDisabled();
+    loadFiles({
+      files: [
+        { sourcePath: "locales/en/checkout.json", storedFileId: "checkout", provider: null },
+        { sourcePath: "locales/en/home.json", storedFileId: "home", provider: null },
+      ],
+    });
+    await waitFor(() => expect(start).toBeEnabled());
+    // checkout.json has a job in each group, and counts once.
+    expect(screen.getByText("2 files")).toBeInTheDocument();
+    await user.click(start);
+    await waitFor(() => expect(onStarted).toHaveBeenCalledTimes(1));
+    const inputs = mocks.jobsPost.mock.calls.map(
+      ([request]) => request.json.keysInput ?? request.json.fileInput,
+    );
+    expect(inputs.map((input) => [input.sourceFileId ?? "changes", input.targetLocales])).toEqual([
+      ["changes", ["es-ES"]],
+      ["checkout", ["fr-FR"]],
+      ["home", ["fr-FR"]],
     ]);
   });
 });

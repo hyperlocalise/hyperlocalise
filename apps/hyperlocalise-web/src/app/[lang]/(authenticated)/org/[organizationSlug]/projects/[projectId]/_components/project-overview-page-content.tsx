@@ -156,7 +156,7 @@ export type ProjectOverviewPageContentViewProps = {
   onAttentionAction?: (action: AttentionAction) => void;
   onLanguageAction?: (action: LanguageRowAction) => void;
   onOpenLanguage?: (row: ProjectLocaleProgressRow) => void;
-  /** `changes` limits the work to the strings the last sync or upload changed. */
+  /** `changes` holds the strings that the targets marked `changesOnly` are limited to. */
   onTranslate?: (
     targets: TranslateTarget[],
     fromSelection: boolean,
@@ -216,13 +216,25 @@ export function translateTargets(
 }
 
 /** The languages whose changed strings lack a translation, with the words left in each. */
-export function changeTranslateTargets(
-  changes: ProjectSourceChanges,
-  pick?: ReadonlySet<string>,
-): TranslateTarget[] {
+export function changeTranslateTargets(changes: ProjectSourceChanges): TranslateTarget[] {
   return changes.locales
-    .filter((row) => row.untranslatedStrings > 0 && (!pick || pick.has(row.locale)))
-    .map((row) => ({ locale: row.locale, words: row.untranslatedWords }));
+    .filter((row) => row.untranslatedStrings > 0)
+    .map((row) => ({ locale: row.locale, words: row.untranslatedWords, changesOnly: true }));
+}
+
+/**
+ * The picked languages, each with its changed strings when some of them lack a translation, and
+ * otherwise with everything left to translate, so a language picked for older work is kept.
+ */
+export function pickedTranslateTargets(
+  locales: readonly ProjectLocaleProgressRow[],
+  changes: ProjectSourceChanges | null,
+  pick: ReadonlySet<string>,
+): TranslateTarget[] {
+  const changed = new Map(
+    (changes ? changeTranslateTargets(changes) : []).map((target) => [target.locale, target]),
+  );
+  return translateTargets(locales, pick).map((target) => changed.get(target.locale) ?? target);
 }
 
 export function ProjectOverviewPageContentView({
@@ -327,11 +339,19 @@ export function ProjectOverviewPageContentView({
           queueFilter: "changed_since_sync",
         })
       : null;
-  // A language can be picked for older work; then the whole project is translated in it.
-  const translate = (pick?: ReadonlySet<string>) => {
-    const changeTargets = changes ? changeTranslateTargets(changes, pick) : [];
-    if (changeTargets.length > 0) onTranslate(changeTargets, Boolean(pick), changes);
-    else onTranslate(translateTargets(locales, pick), Boolean(pick), null);
+  const selectedTargets = selection.active
+    ? pickedTranslateTargets(locales, changes, selection.selected)
+    : [];
+  const translateAll = () => {
+    if (!changes) {
+      onTranslate(translateTargets(locales), false, null);
+    } else if (selection.active) {
+      // "Translate all languages" also takes the languages with older work only.
+      const remaining = new Set(translateTargets(locales).map((target) => target.locale));
+      onTranslate(pickedTranslateTargets(locales, changes, remaining), false, changes);
+    } else {
+      onTranslate(changeTranslateTargets(changes), false, changes);
+    }
   };
   const firstToReview = focus?.kind === "ready-to-review" ? (focus.locales[0] ?? null) : null;
   const reviewHref =
@@ -403,7 +423,7 @@ export function ProjectOverviewPageContentView({
       selectingLanguages={selection.active}
       upgradeAction={<UpgradePlanButton organizationSlug={organizationSlug} size="default" />}
       onAttentionAction={onAttentionAction}
-      onTranslateAll={() => translate()}
+      onTranslateAll={translateAll}
       onChooseLanguages={() => onSelectionChange({ active: true, selected: new Set() })}
       onReviewJob={onReviewJob}
       onDownloadTranslations={onDownloadTranslations}
@@ -476,7 +496,8 @@ export function ProjectOverviewPageContentView({
                           onSelectedChange: (selected) =>
                             onSelectionChange({ active: true, selected }),
                           onCancel: () => onSelectionChange(NO_SELECTION),
-                          onConfirm: () => translate(selection.selected),
+                          words: selectedTargets.reduce((sum, target) => sum + target.words, 0),
+                          onConfirm: () => onTranslate(selectedTargets, true, changes),
                         }
                       : null
                   }

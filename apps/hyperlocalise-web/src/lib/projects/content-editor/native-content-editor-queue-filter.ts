@@ -40,9 +40,9 @@ function translationMatchSql(input: {
 }
 
 /**
- * The strings added or changed since the last source sync, or by the last upload when nothing
- * synced. go-svc's `sourceChangeVersionsSQL` (project-source-changes.go) picks the same versions
- * and says why. `branch` is a name, or a query for one.
+ * The strings the last content sync or upload added or changed, whichever is later. go-svc's
+ * `sourceChangeVersionsSQL` (project-source-changes.go) picks the same versions and says why.
+ * `branch` is a name, or a query for one.
  */
 export function changedSinceSyncSql(input: {
   organizationId: string;
@@ -55,30 +55,44 @@ export function changedSinceSyncSql(input: {
       and v.project_id = ${input.projectId}
       and vf.branch_name = ${input.branch}`;
   return sql`${schema.projectTranslationKeys.sourceChangedVersionId} in (
-    with last_sync as (
-      select r.id, r.started_at
+    with sync_runs as (
+      select r.id::text as id, r.status, r.started_at, r.completed_at
       from project_content_sync_runs r
       where r.organization_id = ${input.organizationId}
         and r.project_id = ${input.projectId}
-        and r.status = 'succeeded'
         and ${DEFAULT_PROJECT_BRANCH_NAME} = ${input.branch}
+    ), last_sync as (
+      select r.started_at, coalesce(r.completed_at, r.started_at) as completed_at,
+        (
+          select max(p.started_at) from sync_runs p
+          where p.status = 'succeeded' and p.started_at < r.started_at
+        ) as previous_started_at
+      from sync_runs r
+      where r.status = 'succeeded'
       order by r.started_at desc
       limit 1
     ), last_upload as (
-      select v.id, v.workflow_run_id
-      ${versions} and not exists (select 1 from last_sync)
+      select v.id, v.workflow_run_id, v.created_at
+      ${versions} and not exists (
+        select 1 from last_sync s
+        where v.created_at <= s.completed_at or v.workflow_run_id in (select id from sync_runs)
+      )
       order by v.created_at desc, v.id desc
       limit 1
     )
     select v.id
     ${versions} and (
       exists (
-        select 1 from last_sync s
-        where v.created_at >= s.started_at or v.workflow_run_id = s.id::text
-      )
-      or exists (
         select 1 from last_upload u
-        where v.id = u.id or v.workflow_run_id = u.workflow_run_id
+        where v.id = u.id or v.workflow_run_id = u.workflow_run_id or v.created_at > u.created_at
+      )
+      or not exists (select 1 from last_upload) and exists (
+        select 1 from last_sync s
+        where v.created_at >= s.started_at or v.workflow_run_id in (
+          select r.id from sync_runs r
+          where r.started_at <= s.started_at
+            and (s.previous_started_at is null or r.started_at > s.previous_started_at)
+        )
       )
     )
   )`;

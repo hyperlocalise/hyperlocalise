@@ -77,17 +77,37 @@ describe("the changed_since_sync filter", () => {
       .insert(schema.projectContentSyncs)
       .values({ ...scope, syncConfig: {} })
       .returning({ id: schema.projectContentSyncs.id });
-    const run = (status: "succeeded" | "failed", startedAt: number) =>
-      db.insert(schema.projectContentSyncRuns).values({
-        ...scope,
-        syncId: sync!.id,
-        trigger: "manual",
-        status,
-        startedAt: new Date(startedAt),
-      });
+    const run = async (status: "succeeded" | "failed", startedAt: number) => {
+      const [row] = await db
+        .insert(schema.projectContentSyncRuns)
+        .values({
+          ...scope,
+          syncId: sync!.id,
+          trigger: "manual",
+          status,
+          startedAt: new Date(startedAt),
+          completedAt: new Date(startedAt + 1_000),
+        })
+        .returning({ id: schema.projectContentSyncRuns.id });
+      return row!.id;
+    };
+    const setVersion = (id: string, createdAt: number, workflowRunId: string | null) =>
+      db
+        .update(schema.repositorySourceFileVersions)
+        .set({ createdAt: new Date(createdAt), workflowRunId })
+        .where(eq(schema.repositorySourceFileVersions.id, id));
 
+    // An upload after the last sync counts on its own, and one that changes nothing empties the list.
     await run("succeeded", Date.now() - 60_000);
-    await run("failed", Date.now() + 60_000);
+    await expect(count({ targetLocale: "fr-FR" })).resolves.toBe(1);
+    const about = await insertWorkFile(project, "about.json");
+    await setVersion(about.sourceFileVersionId, Date.now() + 10_000, "batch-2");
+    await expect(count({ targetLocale: "fr-FR" })).resolves.toBe(0);
+
+    // A retry skips what the failed run before it stored, so those changes count with its own.
+    const failed = await run("failed", Date.now() + 20_000);
+    await setVersion(home.sourceFileVersionId, Date.now() + 20_500, failed);
+    await run("succeeded", Date.now() + 30_000);
     await expect(count({ targetLocale: "fr-FR" })).resolves.toBe(1);
 
     // A later sync that changed nothing leaves nothing to show.

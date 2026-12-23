@@ -69,7 +69,6 @@ import {
   paginate,
   PROJECT_OVERVIEW_LANGUAGE_SEARCH_THRESHOLD,
   PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE,
-  selectedWordCount,
   type LanguageRowModel,
   type LanguageSort,
   type LanguageStatus,
@@ -631,6 +630,8 @@ export type ProjectOverviewLanguagesProps = {
   /** When set, rows show checkboxes and the header turns into a selection bar. */
   selection?: {
     selected: ReadonlySet<string>;
+    /** Words that translating the selected languages covers. */
+    words: number;
     onSelectedChange: (selected: ReadonlySet<string>) => void;
     onCancel: () => void;
     onConfirm: () => void;
@@ -719,7 +720,7 @@ export function ProjectOverviewLanguages({
               values={{
                 count: selectedCount,
                 words: intl.formatMessage(messages.wordsCount, {
-                  count: selectedWordCount(rows, selection.selected),
+                  count: selection.words,
                 }),
               }}
             />

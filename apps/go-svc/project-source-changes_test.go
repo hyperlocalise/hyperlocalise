@@ -49,10 +49,17 @@ func mustContentSyncRun(t *testing.T, scope *testenv.Scope, status string, start
 		on conflict (project_id) do update set sync_config = excluded.sync_config returning id`,
 		scope.OrganizationID, scope.ProjectID).Scan(&syncID))
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `
-		insert into project_content_sync_runs (sync_id, organization_id, project_id, trigger, status, started_at)
-		values ($1, $2, $3, 'manual', $4, $5) returning id`,
+		insert into project_content_sync_runs (sync_id, organization_id, project_id, trigger, status, started_at, completed_at)
+		values ($1, $2, $3, 'manual', $4, $5, $5::timestamptz + interval '10 minutes') returning id`,
 		syncID, scope.OrganizationID, scope.ProjectID, status, startedAt).Scan(&runID))
 	return runID
+}
+
+// mustStoreChange stores a version of a file that changes one string in it.
+func mustStoreChange(t *testing.T, scope *testenv.Scope, fileID, sourcePath, keyID, runID string, at time.Time) {
+	t.Helper()
+	version := mustSourceVersion(t, scope, fileID, sourcePath, runID, at)
+	mustChangeString(t, scope, keyID, version, sourceChangesTime.Add(-24*time.Hour))
 }
 
 func mustSourceChanges(t *testing.T, api *projectAPI, scope *testenv.Scope, query string) sourceChanges {
@@ -111,13 +118,18 @@ func TestSourceChangesAfterSync(t *testing.T) {
 
 	mustEditorCatTranslation(t, scope, changed["cart.changed"], "fr", "Votre panier", "approved")
 	mustEditorCatTranslation(t, scope, changed["cart.new"], "fr", "Vider", "approved")
+	// The agent leaves a rejected text and a locked string for a person, so neither is its work.
 	mustEditorCatTranslation(t, scope, changed["home.new"], "fr", "Non", "rejected")
+	_, err = scope.Pool.Exec(t.Context(), `
+		insert into project_cat_segment_locks (organization_id, project_id, target_locale, external_string_id)
+		values ($1, $2, 'de', $3), ($1, $2, 'fr', $4)`,
+		scope.OrganizationID, scope.ProjectID, changed["cart.new"], changed["cart.changed"])
+	require.NoError(t, err)
 	outdated := mustEditorCatTranslation(t, scope, changed["home.changed1"], "fr", "Acheter", "needs_review")
 	_, err = scope.Pool.Exec(t.Context(), `update project_translations set source_outdated = true where id = $1`, outdated)
 	require.NoError(t, err)
 
 	require.Equal(t, sourceChanges{
-		Sync:           &sourceChangesSync{RunID: runID, StartedAt: "2026-06-01T12:00:00Z"},
 		Strings:        5,
 		NewStrings:     2,
 		ChangedStrings: 3,
@@ -127,8 +139,8 @@ func TestSourceChangesAfterSync(t *testing.T) {
 			{SourcePath: "home.json", NewStrings: 1, ChangedStrings: 2, Words: 5, VersionIDs: []string{homeVersion}, UntranslatedLocales: []string{"fr", "de"}},
 		},
 		Locales: []sourceChangesLocale{
-			{Locale: "fr", UntranslatedStrings: 2, UntranslatedWords: 3, OutdatedStrings: 1},
-			{Locale: "de", UntranslatedStrings: 5, UntranslatedWords: 8},
+			{Locale: "fr", UntranslatedStrings: 1, UntranslatedWords: 1, OutdatedStrings: 1},
+			{Locale: "de", UntranslatedStrings: 4, UntranslatedWords: 7},
 		},
 	}, mustSourceChanges(t, api, scope, ""))
 
@@ -154,7 +166,6 @@ func TestSourceChangesAfterUpload(t *testing.T) {
 	cart := mustEditorCatSourceFile(t, scope, "cart.json")
 
 	empty := mustSourceChanges(t, api, scope, "")
-	require.Nil(t, empty.Sync)
 	require.Zero(t, empty.Strings)
 	require.Empty(t, empty.Files)
 
@@ -171,7 +182,6 @@ func TestSourceChangesAfterUpload(t *testing.T) {
 	mustChangeString(t, scope, key, homeVersion, sourceChangesTime.Add(time.Second))
 	mustChangeString(t, scope, mustEditorCatKey(t, scope, cart, "title", "Cart"), cartVersion, later.Add(time.Minute))
 	changes := mustSourceChanges(t, api, scope, "?branch=main")
-	require.Nil(t, changes.Sync)
 	require.Equal(t, 1, changes.NewStrings)
 	require.Equal(t, 1, changes.ChangedStrings)
 	require.False(t, changes.FirstImport)
@@ -180,6 +190,45 @@ func TestSourceChangesAfterUpload(t *testing.T) {
 	// An upload that changed no string leaves nothing to show.
 	mustSourceVersion(t, scope, home, "home.json", "batch-3", later.Add(time.Hour))
 	require.Zero(t, mustSourceChanges(t, api, scope, "").Strings)
+}
+
+func TestSourceChangesUploadAfterSync(t *testing.T) {
+	api, scope := projectTestAPI(t)
+	home := mustEditorCatSourceFile(t, scope, "home.json")
+	cart := mustEditorCatSourceFile(t, scope, "cart.json")
+	homeKey := mustEditorCatKey(t, scope, home, "home", "Home")
+	cartKey := mustEditorCatKey(t, scope, cart, "cart", "Cart")
+	paths := func() []string {
+		paths := []string{}
+		for _, file := range mustSourceChanges(t, api, scope, "").Files {
+			paths = append(paths, file.SourcePath)
+		}
+		return paths
+	}
+
+	runID := mustContentSyncRun(t, scope, "succeeded", sourceChangesTime)
+	mustStoreChange(t, scope, home, "home.json", homeKey, runID, sourceChangesTime.Add(time.Minute))
+	require.Equal(t, []string{"home.json"}, paths())
+
+	// A later upload takes over from the sync, and one that changes nothing empties the list.
+	mustStoreChange(t, scope, cart, "cart.json", cartKey, "batch-1", sourceChangesTime.Add(time.Hour))
+	require.Equal(t, []string{"cart.json"}, paths())
+	mustSourceVersion(t, scope, cart, "cart.json", "batch-2", sourceChangesTime.Add(2*time.Hour))
+	require.Empty(t, paths())
+
+	// What a failed run stored joins the upload before it.
+	failed := mustContentSyncRun(t, scope, "failed", sourceChangesTime.Add(3*time.Hour))
+	mustStoreChange(t, scope, home, "home.json", homeKey, failed, sourceChangesTime.Add(3*time.Hour+time.Minute))
+	require.Equal(t, []string{"home.json"}, paths())
+
+	// The retry skips that file, as it is stored, so the failed run's changes count with its own.
+	retry := mustContentSyncRun(t, scope, "succeeded", sourceChangesTime.Add(4*time.Hour))
+	mustStoreChange(t, scope, cart, "cart.json", cartKey, retry, sourceChangesTime.Add(4*time.Hour+time.Minute))
+	require.Equal(t, []string{"cart.json", "home.json"}, paths())
+
+	// The next sync that changes nothing leaves nothing to show.
+	mustContentSyncRun(t, scope, "succeeded", sourceChangesTime.Add(5*time.Hour))
+	require.Empty(t, paths())
 }
 
 func TestSourceChangesOnBranch(t *testing.T) {
@@ -192,7 +241,6 @@ func TestSourceChangesOnBranch(t *testing.T) {
 	mustChangeString(t, scope, key, version, sourceChangesTime.Add(time.Second))
 
 	changes := mustSourceChanges(t, api, scope, "?branch=feature")
-	require.Nil(t, changes.Sync)
 	require.Equal(t, 1, changes.NewStrings)
 	require.Zero(t, mustSourceChanges(t, api, scope, "").Strings)
 }

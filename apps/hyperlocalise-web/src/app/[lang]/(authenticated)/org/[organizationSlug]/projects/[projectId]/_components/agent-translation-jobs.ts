@@ -20,6 +20,7 @@ const PROJECT_FILES_PAGE_SIZE = 1_000;
 
 export type AgentTranslatableFile = {
   storedFileId: string;
+  sourcePath: string;
   fileFormat: SupportedTranslationFileFormat;
 };
 
@@ -44,6 +45,8 @@ export function selectAgentTranslatableFiles(
       return [];
     }
     const fileFormat = inferSupportedTranslationFileFormat(file.sourcePath);
-    return fileFormat ? [{ storedFileId: file.storedFileId, fileFormat }] : [];
+    return fileFormat
+      ? [{ storedFileId: file.storedFileId, sourcePath: file.sourcePath, fileFormat }]
+      : [];
   });
 }

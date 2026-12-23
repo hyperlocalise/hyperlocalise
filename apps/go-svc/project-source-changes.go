@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
-	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/nativeproject"
 )
@@ -15,8 +14,6 @@ import (
 // sourceChanges is what the last content sync, or the last upload, added to or changed in a
 // branch's source strings.
 type sourceChanges struct {
-	// Sync is the run the changes are counted from. It is null when they come from the last upload.
-	Sync *sourceChangesSync `json:"sync"`
 	// FirstImport is true when these are all the strings the branch has, so nothing was updated.
 	FirstImport    bool                  `json:"firstImport"`
 	Strings        int                   `json:"strings"`
@@ -27,11 +24,6 @@ type sourceChanges struct {
 	Locales        []sourceChangesLocale `json:"locales"`
 }
 
-type sourceChangesSync struct {
-	RunID     string `json:"runId"`
-	StartedAt string `json:"startedAt"`
-}
-
 type sourceChangesFile struct {
 	SourcePath     string `json:"sourcePath"`
 	NewStrings     int    `json:"newStrings"`
@@ -39,24 +31,31 @@ type sourceChangesFile struct {
 	Words          int    `json:"words"`
 	// VersionIDs are the file's versions that hold the changes.
 	VersionIDs []string `json:"versionIds"`
-	// UntranslatedLocales are the target languages where some of these strings have no translation.
+	// UntranslatedLocales are the target languages where an AI key job can draft some of these strings.
 	UntranslatedLocales []string `json:"untranslatedLocales"`
 }
 
 // sourceChangesLocale says what is left to do on the changed strings in one target language.
 type sourceChangesLocale struct {
-	Locale              string `json:"locale"`
-	UntranslatedStrings int    `json:"untranslatedStrings"`
-	UntranslatedWords   int    `json:"untranslatedWords"`
-	// OutdatedStrings have a translation of the text the string had before the change.
+	Locale string `json:"locale"`
+	// UntranslatedStrings are those an AI key job can draft: no text yet, and not locked. A rejected
+	// translation keeps its text, and the job leaves it for a person.
+	UntranslatedStrings int `json:"untranslatedStrings"`
+	UntranslatedWords   int `json:"untranslatedWords"`
+	// OutdatedStrings have a translation of the text the string had before the change, rejected or not.
 	OutdatedStrings int `json:"outdatedStrings"`
 }
 
-// sourceChangeVersionsSQL selects the source file versions (id, created_at) that arrived since the
-// last source sync. A content sync writes to the default branch only, so there the versions are
-// those stored since the last run that succeeded started, with the run's own. Everywhere else, and
-// in a project that never synced, they are the last upload: the newest version and the ones
-// uploaded in the same batch.
+// sourceChangeVersionsSQL selects the source file versions (id, created_at) of the last content sync
+// or the last upload, whichever is later.
+//
+// A content sync writes to the default branch only. Its versions are those stored since the last
+// run that succeeded started, with the run's own and those of failed runs just before it: a retry
+// skips the files a failed run stored already. A run that has not succeeded is no upload, so its
+// versions join the ones before it.
+//
+// The last upload is the newest version and the ones uploaded in the same batch. It counts when
+// it came after the last sync ended, on another branch, or when nothing synced.
 //
 // The native TypeScript filter (native-content-editor-queue-filter.ts) selects the same versions.
 func sourceChangeVersionsSQL(orgN, projectN, branchN int) string {
@@ -64,23 +63,42 @@ func sourceChangeVersionsSQL(orgN, projectN, branchN int) string {
 	versions := `from repository_source_file_versions v
 			join repository_source_files vf on vf.id = v.repository_source_file_id
 			where v.organization_id = ` + org + ` and v.project_id = ` + project + ` and vf.branch_name = ` + branch
-	return `with last_sync as (
-			select r.id, r.started_at
+	return `with sync_runs as (
+			select r.id::text as id, r.status, r.started_at, r.completed_at
 			from project_content_sync_runs r
-			where r.organization_id = ` + org + ` and r.project_id = ` + project + ` and r.status = 'succeeded'
+			where r.organization_id = ` + org + ` and r.project_id = ` + project + `
 				and ` + branch + ` = '` + nativeproject.DefaultBranchName + `'
+		), last_sync as (
+			select r.started_at, coalesce(r.completed_at, r.started_at) as completed_at,
+				(select max(p.started_at) from sync_runs p
+					where p.status = 'succeeded' and p.started_at < r.started_at) as previous_started_at
+			from sync_runs r
+			where r.status = 'succeeded'
 			order by r.started_at desc
 			limit 1
 		), last_upload as (
-			select v.id, v.workflow_run_id
-			` + versions + ` and not exists (select 1 from last_sync)
+			select v.id, v.workflow_run_id, v.created_at
+			` + versions + ` and not exists (
+				select 1 from last_sync s
+				where v.created_at <= s.completed_at or v.workflow_run_id in (select id from sync_runs)
+			)
 			order by v.created_at desc, v.id desc
 			limit 1
 		)
 		select v.id, v.created_at
 			` + versions + ` and (
-				exists (select 1 from last_sync s where v.created_at >= s.started_at or v.workflow_run_id = s.id::text)
-				or exists (select 1 from last_upload u where v.id = u.id or v.workflow_run_id = u.workflow_run_id)
+				exists (
+					select 1 from last_upload u
+					where v.id = u.id or v.workflow_run_id = u.workflow_run_id or v.created_at > u.created_at
+				)
+				or not exists (select 1 from last_upload) and exists (
+					select 1 from last_sync s
+					where v.created_at >= s.started_at or v.workflow_run_id in (
+						select r.id from sync_runs r
+						where r.started_at <= s.started_at
+							and (s.previous_started_at is null or r.started_at > s.previous_started_at)
+					)
+				)
 			)`
 }
 
@@ -100,32 +118,22 @@ func (api *projectAPI) sourceChangesHandler(r *http.Request, actor projectActor)
 	return map[string]any{"sourceChanges": changes}, http.StatusOK, nil
 }
 
-// sourceChanges counts the strings added or changed on one branch since the last source sync, per
+// sourceChanges counts the strings the last sync or upload added or changed on one branch, per
 // file, and what is left to translate of them per target language. Hidden strings, callout fences
 // and the plural forms ingest adds for some languages are left out.
 func (api *projectAPI) sourceChanges(ctx context.Context, actor projectActor, projectID, branch string) (*sourceChanges, error) {
 	var exists bool
 	var targetLocalesRaw json.RawMessage
-	var syncRunID *string
-	var syncStartedAt *time.Time
 	if err := api.pool.QueryRow(ctx, `
 		with project as (
 			select p.id, p.target_locales
 			from projects p
 			where p.id = $1 and p.organization_id = $2 and p.source = 'native'
 				and `+formatProjectReadAccessSQL(3, 4, 2)+`
-		), last_sync as (
-			select r.id::text as id, r.started_at
-			from project_content_sync_runs r
-			where r.organization_id = $2 and r.project_id = $1 and r.status = 'succeeded' and $5::boolean
-			order by r.started_at desc
-			limit 1
 		)
-		select exists(select 1 from project), coalesce((select target_locales from project), '[]'::jsonb),
-			(select id from last_sync), (select started_at from last_sync)`,
+		select exists(select 1 from project), coalesce((select target_locales from project), '[]'::jsonb)`,
 		projectID, actor.organizationID, actor.canReadAllTeams(), actor.userID,
-		branch == nativeproject.DefaultBranchName,
-	).Scan(&exists, &targetLocalesRaw, &syncRunID, &syncStartedAt); err != nil {
+	).Scan(&exists, &targetLocalesRaw); err != nil {
 		return nil, fmt.Errorf("get native project for source changes: %w", err)
 	}
 	if !exists {
@@ -149,8 +157,10 @@ func (api *projectAPI) sourceChanges(ctx context.Context, actor projectActor, pr
 	defer api.startNativeWordCountSave(ctx, projectID, pending)
 	countJoin, args := nativeWordCountJoinSQL(pending, branch, false,
 		[]any{actor.organizationID, projectID, branch, targetLocales})
-	// One row per file with its totals (locale ''), and one per file and language that has a
-	// translation of any of its changed strings. The rest are untranslated.
+	// One row per file with its totals (locale ''), then rows per file and language that count the
+	// changed strings with nothing to draft: those with a text, and those locked without one. The
+	// rest are untranslated.
+	const hasTextSQL = `t.text ~ '` + nonSpaceCharPattern + `'`
 	rows, err := api.pool.Query(ctx, `
 		with versions as (`+sourceChangeVersionsSQL(1, 2, 3)+`),
 		changed as materialized (
@@ -171,14 +181,24 @@ func (api *projectAPI) sourceChanges(ctx context.Context, actor projectActor, pr
 		group by source_path
 		union all
 		select c.source_path, t.target_locale,
-			count(*) filter (where `+nativeTranslatedSQL+`)::int,
-			coalesce(sum(c.words) filter (where `+nativeTranslatedSQL+`), 0)::int,
-			0, count(*) filter (where t.source_outdated and `+nativeTranslatedSQL+`)::int,
+			count(*)::int, coalesce(sum(c.words), 0)::int,
+			0, count(*) filter (where t.source_outdated)::int,
 			null::text[]
 		from changed c
 		join project_translations t on t.translation_key_id = c.id
 			and t.organization_id = $1 and t.project_id = $2 and t.target_locale = any($4::text[])
+			and `+hasTextSQL+`
 		group by c.source_path, t.target_locale
+		union all
+		select c.source_path, l.target_locale, count(*)::int, coalesce(sum(c.words), 0)::int, 0, 0, null::text[]
+		from changed c
+		join project_cat_segment_locks l on l.external_string_id = c.id::text
+			and l.organization_id = $1 and l.project_id = $2 and l.target_locale = any($4::text[])
+		where not exists (
+			select 1 from project_translations t
+			where t.translation_key_id = c.id and t.target_locale = l.target_locale and `+hasTextSQL+`
+		)
+		group by c.source_path, l.target_locale
 		order by 1, 2`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list native source changes: %w", err)
@@ -189,14 +209,11 @@ func (api *projectAPI) sourceChanges(ctx context.Context, actor projectActor, pr
 		Files:   []sourceChangesFile{},
 		Locales: make([]sourceChangesLocale, len(targetLocales)),
 	}
-	if syncRunID != nil && syncStartedAt != nil {
-		result.Sync = &sourceChangesSync{RunID: *syncRunID, StartedAt: syncStartedAt.UTC().Format(time.RFC3339Nano)}
-	}
 	for i, locale := range targetLocales {
 		result.Locales[i].Locale = locale
 	}
 	type fileLocale struct{ sourcePath, locale string }
-	translatedByFile := make(map[fileLocale]int)
+	settledByFile := make(map[fileLocale]int)
 	for rows.Next() {
 		var sourcePath, locale string
 		var count, words, newStrings, outdated int
@@ -219,7 +236,7 @@ func (api *projectAPI) sourceChanges(ctx context.Context, actor projectActor, pr
 			result.Words += words
 			continue
 		}
-		translatedByFile[fileLocale{sourcePath, locale}] = count
+		settledByFile[fileLocale{sourcePath, locale}] += count
 		row := &result.Locales[slices.Index(targetLocales, locale)]
 		row.UntranslatedStrings -= count
 		row.UntranslatedWords -= words
@@ -246,7 +263,7 @@ func (api *projectAPI) sourceChanges(ctx context.Context, actor projectActor, pr
 		row.UntranslatedWords += result.Words
 		for j := range result.Files {
 			file := &result.Files[j]
-			if translatedByFile[fileLocale{file.SourcePath, row.Locale}] < file.NewStrings+file.ChangedStrings {
+			if settledByFile[fileLocale{file.SourcePath, row.Locale}] < file.NewStrings+file.ChangedStrings {
 				file.UntranslatedLocales = append(file.UntranslatedLocales, row.Locale)
 			}
 		}

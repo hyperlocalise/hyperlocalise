@@ -60,9 +60,9 @@ Turning the setting off asks first: source text edits that haven't reached the f
 After a repository sync or an upload changes source text, the project's **Overview** shows **Source updated** with the number of new and changed strings and the files they are in. It appears while any of those strings still needs a translation, or has one written for its old text. A sync or upload that changes no string doesn't show it.
 
 - **Open changed strings** opens the Content Editor on exactly those strings. The same filter is **Filter queue** → **New or changed since last sync**.
-- **Translate changes** creates AI translation jobs for those strings only, one per file. It fills in missing translations and leaves existing ones for you to check.
+- **Translate changes** creates AI translation jobs for those strings only, one per file. It fills in missing translations and leaves existing ones, rejected ones and locked strings for you to check. If you choose languages, one with no changed strings to translate gets all its untranslated text instead.
 
-The changes are counted from the start of the last repository sync that succeeded. In a project without a repository sync, and on version branches, they are the files of the last upload.
+The changes are those of the last repository sync that succeeded or the last upload, whichever is later. Repository syncs that failed just before the successful one count with it. Version branches have uploads only.
 
 ## Recheck approved wording
 

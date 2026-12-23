@@ -276,7 +276,6 @@ export const projectOverviewAgentJobsFixture: ApiJob[] = [
 ];
 
 export const projectOverviewSourceChangesFixture: ProjectSourceChanges = {
-  sync: { runId: "run_1", startedAt: "2026-03-18T13:00:00Z" },
   firstImport: false,
   strings: 5,
   newStrings: 2,
