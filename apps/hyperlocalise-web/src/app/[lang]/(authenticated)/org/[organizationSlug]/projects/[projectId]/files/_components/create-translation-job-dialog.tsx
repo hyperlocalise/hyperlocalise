@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { JobModelField } from "@/components/model-picker/model-picker";
+import { JobModelField } from "@/components/model-picker/job-model-field";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

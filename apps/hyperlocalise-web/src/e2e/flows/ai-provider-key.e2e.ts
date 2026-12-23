@@ -23,6 +23,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
+import { providerDialogMessages } from "@/packages/choosing-models/provider-dialog.messages";
 import { db, schema } from "@/lib/database/client";
 import { isErr } from "@/lib/primitives/result/results";
 import { providerKeyRejectedMessage } from "@/lib/projects/jobs/job-failure-details";
@@ -184,11 +185,13 @@ describe("AI provider keys", () => {
     // A key that translations use cannot be disconnected.
     const blocked = await openOpenAiKey(page);
     await blocked
-      .getByText(uiText(modelMessages.blocked, { tasks: uiText(modelMessages.translation) }))
+      .getByText(
+        uiText(providerDialogMessages.blocked, { tasks: uiText(modelMessages.translation) }),
+      )
       .waitFor({ state: "visible" });
     expect(
       await blocked
-        .getByRole("button", { name: uiText(modelMessages.remove), exact: true })
+        .getByRole("button", { name: uiText(providerDialogMessages.remove), exact: true })
         .count(),
     ).toBe(0);
     expect(
@@ -220,7 +223,7 @@ describe("AI provider keys", () => {
     const dialog = await submitOpenAiKey(page, key);
     await dialog
       .getByRole("alert")
-      .filter({ hasText: uiText(modelMessages.keyError) })
+      .filter({ hasText: uiText(providerDialogMessages.keyError) })
       .waitFor({ state: "visible", timeout: 30_000 });
 
     const requests = await aiRequestsWithKey(key);

@@ -15,6 +15,8 @@ import type { Locator, Page } from "playwright";
 import { expect } from "vite-plus/test";
 
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
+import { modelPickerMessages } from "@/packages/choosing-models/model-picker.messages";
+import { providerDialogMessages } from "@/packages/choosing-models/provider-dialog.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatModelName } from "@/lib/models/format-model-name";
 import {
@@ -92,14 +94,16 @@ export function openAiRow(page: Page): Locator {
 
 /** Types an OpenAI key on the open AI engine page and has the app check it. */
 export async function submitOpenAiKey(page: Page, key: string) {
-  const title = uiText(modelMessages.connectTitle, { provider: OPENAI_NAME });
+  const title = uiText(providerDialogMessages.connectTitle, { provider: OPENAI_NAME });
   const dialog = await openDialog(
     page,
     openAiRow(page).getByRole("button", { name: title, exact: true }),
     title,
   );
-  await dialog.getByLabel(uiText(modelMessages.apiKey), { exact: true }).fill(key);
-  await dialog.getByRole("button", { name: uiText(modelMessages.validate), exact: true }).click();
+  await dialog.getByLabel(uiText(providerDialogMessages.apiKey), { exact: true }).fill(key);
+  await dialog
+    .getByRole("button", { name: uiText(providerDialogMessages.validate), exact: true })
+    .click();
   return dialog;
 }
 
@@ -107,11 +111,13 @@ export async function submitOpenAiKey(page: Page, key: string) {
 export async function connectOpenAiKey(page: Page, key: string) {
   await submitOpenAiKey(page, key);
   const connected = page.getByRole("dialog", {
-    name: uiText(modelMessages.connectedTitle, { provider: OPENAI_NAME }),
+    name: uiText(providerDialogMessages.connectedTitle, { provider: OPENAI_NAME }),
   });
   await connected.waitFor({ state: "visible", timeout: PROVIDER_TIMEOUT_MS });
   // This opens the picker of the Translation row.
-  await connected.getByRole("button", { name: uiText(modelMessages.choose), exact: true }).click();
+  await connected
+    .getByRole("button", { name: uiText(providerDialogMessages.choose), exact: true })
+    .click();
   await pickModel(page, OPENAI_MODEL);
 }
 
@@ -134,7 +140,9 @@ async function pickModel(page: Page, choice: ModelChoice) {
 
 /** The Translation row's picker, when it shows this model. */
 export function translationPicker(page: Page, choice: ModelChoice): Locator {
-  const source = uiText(choice.source === "byok" ? modelMessages.yourKey : modelMessages.managed);
+  const source = uiText(
+    choice.source === "byok" ? modelPickerMessages.yourKey : modelPickerMessages.managed,
+  );
   return page.getByRole("combobox", {
     name: [uiText(modelMessages.translation), formatModelName(choice.id), source].join(", "),
     exact: true,
@@ -143,17 +151,17 @@ export function translationPicker(page: Page, choice: ModelChoice): Locator {
 
 /** Opens the dialog of the connected OpenAI key on the open AI engine page. */
 export async function openOpenAiKey(page: Page) {
-  const title = uiText(modelMessages.manageTitle, { provider: OPENAI_NAME });
+  const title = uiText(providerDialogMessages.manageTitle, { provider: OPENAI_NAME });
   return openDialog(page, openAiRow(page).getByRole("button", { name: title, exact: true }), title);
 }
 
 /** Disconnects OpenAI on the open AI engine page. No task may use its key. */
 export async function disconnectOpenAi(page: Page) {
-  const remove = { name: uiText(modelMessages.remove), exact: true };
+  const remove = { name: uiText(providerDialogMessages.remove), exact: true };
   const dialog = await openOpenAiKey(page);
   await dialog.getByRole("button", remove).click();
   const confirm = page.getByRole("alertdialog", {
-    name: uiText(modelMessages.removeTitle, { provider: OPENAI_NAME }),
+    name: uiText(providerDialogMessages.removeTitle, { provider: OPENAI_NAME }),
   });
   await confirm.getByRole("button", remove).click();
   await confirm.waitFor({ state: "hidden", timeout: PROVIDER_TIMEOUT_MS });

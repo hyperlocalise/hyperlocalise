@@ -16,7 +16,8 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { StatusPanel } from "@/components/ui/status-panel";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
-import { ProviderLogo } from "@/components/model-picker/provider-logo";
+import { modelPickerMessages } from "@/packages/choosing-models/model-picker.messages";
+import { ProviderLogo } from "@/packages/choosing-models/provider-logo";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { choiceProviderLabel } from "@/lib/providers/shared/model-preferences";
 import Link from "next/link";
@@ -745,7 +746,7 @@ export function NativeJobDetailContent({
           label: intl.formatMessage(modelMessages.connection),
           value:
             model.source === "managed"
-              ? intl.formatMessage(modelMessages.managed)
+              ? intl.formatMessage(modelPickerMessages.managed)
               : intl.formatMessage(modelMessages.ownHeading, {
                   provider: choiceProviderLabel(model.provider),
                 }),

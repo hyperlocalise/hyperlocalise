@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import type { MachineTranslationEstimateJob } from "@/components/model-picker/machine-translation-estimate";
-import { JobModelField } from "@/components/model-picker/model-picker";
+import { JobModelField } from "@/components/model-picker/job-model-field";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 import {
   createElement,

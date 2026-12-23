@@ -15,6 +15,7 @@ import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
+import { modelPickerMessages } from "@/packages/choosing-models/model-picker.messages";
 import { db, schema } from "@/lib/database/client";
 import { formatModelName } from "@/lib/models/format-model-name";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
@@ -99,7 +100,7 @@ export async function chooseLaraForJob(page: Page, dialog: Locator) {
   await page.getByRole("option", { name: LARA_NAME, exact: true }).click();
   await dialog
     .getByRole("combobox", {
-      name: [uiText(modelMessages.job), LARA_NAME, uiText(modelMessages.managed)].join(", "),
+      name: [uiText(modelMessages.job), LARA_NAME, uiText(modelPickerMessages.managed)].join(", "),
       exact: true,
     })
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
