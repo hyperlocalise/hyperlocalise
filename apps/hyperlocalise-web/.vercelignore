@@ -7,12 +7,11 @@
 .storybook
 storybook-static
 
-# Tests, benchmarks, fixtures, MSW handlers, stories, and story views (not imported by production code)
+# Tests, fixtures, MSW handlers, stories, and story views (not imported by production code)
 **/*.test.ts
 **/*.test.tsx
 **/*.test.js
 **/*.test.jsx
-**/*.bench.ts
 **/*.fixture.ts
 **/*.fixture.js
 **/*-msw-handlers.ts
