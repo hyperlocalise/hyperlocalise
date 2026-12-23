@@ -67,7 +67,15 @@ export function FileViewWorkspace({ children }: { children: ReactNode }) {
       overflow="hidden"
       background="faint"
     >
-      <div className="flex min-h-0 flex-1 flex-col p-4 lg:p-6">{children}</div>
+      <Box
+        display="flex"
+        minHeight="0"
+        flexSize="grow"
+        flexDirection="column"
+        padding={{ base: "2u", large: "3u" }}
+      >
+        {children}
+      </Box>
     </Box>
   );
 }

@@ -652,11 +652,16 @@ function ProjectFileContentEditorPageContentInner({
     onSetFileHidden: canHideNativeFiles ? handleSetFileHidden : undefined,
   };
   const repositoryBanner = repositoryScope.isError ? (
-    <div className="shrink-0 border-b border-border px-3 py-1.5 sm:px-4 lg:px-6">
+    <Box
+      flexSize="fixed"
+      border="bottom"
+      paddingX={{ base: "1.5u", small: "2u", large: "3u" }}
+      paddingY="0.75u"
+    >
       <TypographyP size="xsmall" tone="subtle">
         <FormattedMessage {...messages.repositoriesLoadFailed} />
       </TypographyP>
-    </div>
+    </Box>
   ) : null;
 
   return (
@@ -849,11 +854,16 @@ function ProjectFileContentEditorPageContentInner({
         <>
           {repositoryBanner}
           {localeFallbackMessage ? (
-            <div className="shrink-0 border-b border-border px-3 py-1.5 sm:px-4 lg:px-6">
+            <Box
+              flexSize="fixed"
+              border="bottom"
+              paddingX={{ base: "1.5u", small: "2u", large: "3u" }}
+              paddingY="0.75u"
+            >
               <TypographyP size="xsmall" tone="subtle">
                 {localeFallbackMessage}
               </TypographyP>
-            </div>
+            </Box>
           ) : null}
         </>
       }

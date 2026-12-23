@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import { Column } from "@/components/ui/layout/column";
 import { Badge } from "@/components/ui/badge";
 import { createElement, useEffect, useMemo, useState } from "react";
@@ -469,22 +470,24 @@ export function JobsGroupedList({
               />
             </Box>
             {isCollapsed ? null : (
-              <div className="divide-y divide-border-faint border-t border-border-faint">
-                {group.jobs.map((job) => (
-                  <JobListRow
-                    key={job.id}
-                    buildDetailHref={buildDetailHref}
-                    job={job}
-                    now={clock}
-                    showTime={group.date === "today" || group.date === "yesterday"}
-                    organizationSlug={organizationSlug}
-                    projectId={projectId}
-                    renderJobLink={renderJobLink}
-                    selection={selection}
-                    showProject={showProject}
-                  />
-                ))}
-              </div>
+              <Box border="top" borderTone="faint">
+                <Rows spacing="0" dividers="faint">
+                  {group.jobs.map((job) => (
+                    <JobListRow
+                      key={job.id}
+                      buildDetailHref={buildDetailHref}
+                      job={job}
+                      now={clock}
+                      showTime={group.date === "today" || group.date === "yesterday"}
+                      organizationSlug={organizationSlug}
+                      projectId={projectId}
+                      renderJobLink={renderJobLink}
+                      selection={selection}
+                      showProject={showProject}
+                    />
+                  ))}
+                </Rows>
+              </Box>
             )}
           </section>
         );

@@ -420,12 +420,14 @@ function LiveRelease({
 
   return (
     <Rows tagName="aside" spacing="2u" minWidth="0">
-      <h3 className="flex items-center gap-2 text-base font-medium">
-        <FormattedMessage {...messages.release} values={{ sequence: integration.sequence }} />
+      <Row spacing="1u" alignY="center">
+        <Title tagName="h3" size="xsmall" weight="medium">
+          <FormattedMessage {...messages.release} values={{ sequence: integration.sequence }} />
+        </Title>
         <Badge intent="success">
           <FormattedMessage {...messages.live} />
         </Badge>
-      </h3>
+      </Row>
       <Field>
         <FieldLabel htmlFor="integration-locale">
           <FormattedMessage {...messages.previewLocale} />

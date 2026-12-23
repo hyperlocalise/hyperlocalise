@@ -515,11 +515,17 @@ export function AutomationAssistantSidePanel({ minRowWidth }: { minRowWidth: num
 export function AutomationAssistantLayout({ children }: { children: ReactNode }) {
   return (
     <Box display="flex" minHeight="0" flexSize="grow">
-      <div className="min-w-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 lg:px-8">
+      <Box
+        minWidth="0"
+        flexSize="grow"
+        overflow="scrollY"
+        paddingX={{ base: "2u", small: "3u", large: "4u" }}
+        paddingY="2u"
+      >
         <Box display="flex" maxWidth="wide" flexDirection="column" spacing="2u">
           {children}
         </Box>
-      </div>
+      </Box>
       <AutomationAssistantSidePanel minRowWidth={FORM_SIDE_BY_SIDE_MIN_WIDTH_PX} />
     </Box>
   );

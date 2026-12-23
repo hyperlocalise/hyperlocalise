@@ -376,7 +376,14 @@ export function ContentEditorVideoWorkspace(props: {
     );
   }
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto bg-muted-faint scrollbar-gutter-both p-3 sm:p-6">
+    <Box
+      minHeight="0"
+      flexSize="grow"
+      overflow="scrollY"
+      scrollbarGutter="both"
+      background="faint"
+      padding={{ base: "1.5u", small: "3u" }}
+    >
       <div className="@container mx-auto flex max-w-[96rem] flex-col gap-5">
         <div className="grid items-start gap-5 @6xl:grid-cols-[minmax(0,1fr)_22rem]">
           <Rows spacing="2u" minWidth="0">
@@ -562,6 +569,6 @@ export function ContentEditorVideoWorkspace(props: {
           </aside>
         </div>
       </div>
-    </div>
+    </Box>
   );
 }

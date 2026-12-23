@@ -286,9 +286,17 @@ export function VendorShellClient({
               </div>
             </div>
 
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-4 sm:px-6 lg:px-8">
+            <Box
+              display="flex"
+              minHeight="0"
+              flexSize="grow"
+              flexDirection="column"
+              overflow="scrollY"
+              paddingX={{ base: "2u", small: "3u", large: "4u" }}
+              paddingY="2u"
+            >
               {isAllowedPage ? children : null}
-            </div>
+            </Box>
           </SidebarInset>
         </SidebarProvider>
         <LocaleDialog open={languageDialogOpen} onOpenChange={setLanguageDialogOpen} />

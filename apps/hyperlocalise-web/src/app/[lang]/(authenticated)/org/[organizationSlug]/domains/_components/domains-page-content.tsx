@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import { PageHeader } from "@/components/ui/page-header";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -150,7 +151,7 @@ export function DomainsPageContent({
             />
           </Box>
         ) : (
-          <ul className="divide-y divide-border">
+          <Rows tagName="ul" role="list" spacing="0" dividers>
             {domains.map((domain) => (
               <Box tagName="li" key={domain.id}>
                 <div
@@ -215,7 +216,7 @@ export function DomainsPageContent({
                 </div>
               </Box>
             ))}
-          </ul>
+          </Rows>
         )}
       </Box>
 

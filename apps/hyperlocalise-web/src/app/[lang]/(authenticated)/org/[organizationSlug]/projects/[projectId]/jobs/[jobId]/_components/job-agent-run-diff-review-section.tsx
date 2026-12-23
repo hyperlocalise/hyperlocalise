@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { useEffect, useMemo, useState } from "react";
 import { XIcon, CheckCircleIcon, CheckIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -457,14 +458,14 @@ export function JobAgentRunDiffReviewSection({
       ) : null}
 
       <Box display="flex" flexWrap="wrap" spacing="1u" paddingTop="2u">
-        <div className="min-w-[12rem] flex-1">
+        <Column minWidth="12rem" alignY="start">
           <SearchField
             value={search}
             onValueChange={setSearch}
             label={intl.formatMessage(messages.searchPlaceholder)}
             placeholder={intl.formatMessage(messages.searchPlaceholder)}
           />
-        </div>
+        </Column>
         <Select value={localeFilter} onValueChange={(value) => setLocaleFilter(value ?? "all")}>
           <SelectTrigger aria-label={intl.formatMessage(messages.localePlaceholder)} width="xs">
             <SelectValue placeholder={intl.formatMessage(messages.localePlaceholder)} />

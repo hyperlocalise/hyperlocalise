@@ -305,7 +305,7 @@ export function AttentionList({
 }) {
   const intl = useIntl();
   return (
-    <List spacing="0">
+    <Rows tagName="ul" role="list" spacing="0" dividers="faint">
       {items.slice(0, PROJECT_OVERVIEW_ATTENTION_LIMIT).map((item) => {
         const copy = attentionCopy(item, viewOnly, intl);
         const { Icon, tone } = ATTENTION_ICON[item.kind];
@@ -317,7 +317,7 @@ export function AttentionList({
         );
         if (variant === "mobile") {
           return (
-            <li key={key} className="border-b border-border-faint last:border-b-0">
+            <Box tagName="li" key={key}>
               <button
                 type="button"
                 onClick={() => onAction(attentionAction(item))}
@@ -340,13 +340,17 @@ export function AttentionList({
                 </Box>
                 <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground" />
               </button>
-            </li>
+            </Box>
           );
         }
         return (
-          <li
+          <Box
+            tagName="li"
             key={key}
-            className="flex items-center gap-3 border-b border-border-faint py-2.5 last:border-b-0"
+            display="flex"
+            alignY="center"
+            spacing="1.5u"
+            paddingY="1.25u"
           >
             {icon}
             <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
@@ -365,10 +369,10 @@ export function AttentionList({
             >
               {copy.action}
             </Button>
-          </li>
+          </Box>
         );
       })}
-    </List>
+    </Rows>
   );
 }
 
@@ -380,12 +384,23 @@ function FileChips({ files }: { files: readonly FileChip[] }) {
   return (
     <List direction="row" spacing="1u">
       {files.map((file) => (
-        <li
+        <Box
+          tagName="li"
           key={file.key}
-          className="inline-flex max-w-60 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-sm text-foreground"
+          display="inline-flex"
+          minWidth="0"
+          alignY="center"
+          spacing="0.75u"
+          borderRadius="medium"
+          border="standard"
+          background="surface"
+          paddingX="1.25u"
+          paddingY="0.75u"
+          textSize="small"
+          textTone="content"
         >
           <FileTextIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-          <Text tagName="span" lineClamp={1} size="inherit">
+          <Text tagName="span" maxWidth="12rem" lineClamp={1} size="inherit">
             {file.name}
           </Text>
           {file.count !== undefined ? (
@@ -393,7 +408,7 @@ function FileChips({ files }: { files: readonly FileChip[] }) {
               {file.count}
             </Text>
           ) : null}
-        </li>
+        </Box>
       ))}
     </List>
   );

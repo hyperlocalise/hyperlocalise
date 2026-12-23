@@ -298,16 +298,18 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
                   </TypographyP>
                 ) : null}
               </Row>
-              <ol className="divide-y divide-border rounded-xl ring-1 ring-border">
-                {group.entries.map((entry) => (
-                  <ActivityRow
-                    key={`${entry.category}:${entry.id}`}
-                    entry={entry}
-                    scope={scope}
-                    timeZone={timeZone}
-                  />
-                ))}
-              </ol>
+              <Box border="standard" borderRadius="panel" overflow="hidden">
+                <Rows tagName="ol" role="list" spacing="0" dividers>
+                  {group.entries.map((entry) => (
+                    <ActivityRow
+                      key={`${entry.category}:${entry.id}`}
+                      entry={entry}
+                      scope={scope}
+                      timeZone={timeZone}
+                    />
+                  ))}
+                </Rows>
+              </Box>
             </Box>
           ))}
           {query.isFetchNextPageError ? (
@@ -476,7 +478,7 @@ function ActivityRow({
         <IconTile shape="circle">
           <IconComponent aria-hidden className="size-4" />
         </IconTile>
-        <span className="flex min-w-0 flex-1 flex-col gap-x-4 gap-y-1 sm:flex-row sm:items-center">
+        <Row tagName="span" spacing="2u" spacingY="0.5u" alignY="center" collapseBelow="small">
           <Box tagName="span" display="grid" minWidth="0" flexSize="grow">
             <Text tagName="span" breakBehavior="word" size="inherit">
               {title}
@@ -493,7 +495,7 @@ function ActivityRow({
           <time dateTime={entry.at} className="text-xs text-muted-foreground tabular-nums">
             {intl.formatTime(entry.at, { timeStyle: "short", timeZone })}
           </time>
-        </span>
+        </Row>
         <CaretRightIcon aria-hidden className="size-4 shrink-0 rtl:rotate-180" />
       </Link>
     </Box>

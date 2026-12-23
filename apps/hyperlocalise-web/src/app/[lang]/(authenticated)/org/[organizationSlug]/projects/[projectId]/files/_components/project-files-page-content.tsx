@@ -43,6 +43,7 @@ import {
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
+import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
@@ -1330,7 +1331,7 @@ export function ProjectFilesPageContentView({
                             {sourcePathForFile(file)}
                           </TypographyP>
                           {bilingual ? (
-                            <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-primary-muted px-1.5 py-0.5 text-xs text-primary">
+                            <Badge intent="info" appearance="muted">
                               <ArrowsLeftRightIcon className="size-3" aria-hidden="true" />
                               {bilingual.summary.format === "xcstrings" ? (
                                 <FormattedMessage
@@ -1351,7 +1352,7 @@ export function ProjectFilesPageContentView({
                                   }}
                                 />
                               )}
-                            </span>
+                            </Badge>
                           ) : null}
                         </Row>
                         <TypographyP size="xsmall" tone="subtle">
@@ -1421,7 +1422,16 @@ export function ProjectFilesPageContentView({
         </Box>
       ) : null}
 
-      <section className="flex min-h-64 flex-col overflow-hidden rounded-lg border border-border bg-muted">
+      <Box
+        tagName="section"
+        display="flex"
+        minHeight="frame"
+        flexDirection="column"
+        overflow="hidden"
+        borderRadius="medium"
+        border="standard"
+        background="muted"
+      >
         {filesTree ? (
           <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
             {filesTree(selectedFile)}
@@ -1480,7 +1490,7 @@ export function ProjectFilesPageContentView({
             </Box>
           </>
         )}
-      </section>
+      </Box>
     </ProjectPageShell>
   );
 }

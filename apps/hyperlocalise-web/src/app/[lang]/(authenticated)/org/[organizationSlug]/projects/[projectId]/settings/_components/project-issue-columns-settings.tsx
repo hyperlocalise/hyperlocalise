@@ -273,9 +273,14 @@ export function ProjectIssueColumnsSettings({
     const canEditOptions = deletable && column.type === "select";
 
     return (
-      <div
+      <Box
+        tagName="li"
         key={column.id}
-        className="flex flex-wrap items-center gap-2 border-b border-border py-3 last:border-b-0"
+        display="flex"
+        flexWrap="wrap"
+        alignY="center"
+        spacing="1u"
+        paddingY="1.5u"
       >
         <Box display="flex" flexDirection="column" spacing="0.25u" minWidth="0" flexSize="grow">
           <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
@@ -383,7 +388,7 @@ export function ProjectIssueColumnsSettings({
             </Button>
           ) : null}
         </Row>
-      </div>
+      </Box>
     );
   }
 
@@ -434,11 +439,16 @@ export function ProjectIssueColumnsSettings({
                 <FormattedMessage {...messages.systemDescription} />
               </TypographyP>
             </Rows>
-            <Box display="grid" spacing="1u">
+            <Rows tagName="ul" role="list" spacing="0" dividers>
               {ISSUE_SHEET_SYSTEM_FIELD_DEFINITIONS.map((field) => (
-                <div
+                <Box
+                  tagName="li"
                   key={field.key}
-                  className="flex items-center justify-between gap-2 border-b border-border py-2 last:border-b-0"
+                  display="flex"
+                  alignX="spaceBetween"
+                  alignY="center"
+                  spacing="1u"
+                  paddingY="1.5u"
                 >
                   <TypographyP size="small" tone="content">
                     {field.label}
@@ -446,16 +456,18 @@ export function ProjectIssueColumnsSettings({
                   <Badge variant="outline">
                     <FormattedMessage {...messages.builtInBadge} />
                   </Badge>
-                </div>
+                </Box>
               ))}
-            </Box>
+            </Rows>
           </Rows>
 
           <Rows spacing="0.5u">
             <TypographyP size="small" weight="medium" tone="content">
               <FormattedMessage {...messages.builtInTitle} />
             </TypographyP>
-            <Box>{builtInColumns.map((column) => renderColumnRow(column, builtInColumns))}</Box>
+            <Rows tagName="ul" role="list" spacing="0" dividers>
+              {builtInColumns.map((column) => renderColumnRow(column, builtInColumns))}
+            </Rows>
           </Rows>
 
           <Box>
@@ -468,7 +480,9 @@ export function ProjectIssueColumnsSettings({
               </TypographyP>
             ) : (
               <Box paddingTop="0.5u">
-                {customColumns.map((column) => renderColumnRow(column, customColumns))}
+                <Rows tagName="ul" role="list" spacing="0" dividers>
+                  {customColumns.map((column) => renderColumnRow(column, customColumns))}
+                </Rows>
               </Box>
             )}
           </Box>

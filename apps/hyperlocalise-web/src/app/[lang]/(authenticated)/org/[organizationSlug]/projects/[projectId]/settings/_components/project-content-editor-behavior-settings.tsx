@@ -243,7 +243,17 @@ export function ProjectContentEditorBehaviorSettings({
           />
         )}
       </Box>
-      <div className="flex flex-col gap-3 rounded-md border border-border bg-background p-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+      <Box
+        display="flex"
+        alignX="spaceBetween"
+        alignY="start"
+        spacing="2u"
+        collapseBelow="small"
+        borderRadius="standard"
+        border="standard"
+        background="canvas"
+        padding="2u"
+      >
         <Box minWidth="0">
           <label htmlFor="approved-translations-on-source-change" className="text-sm font-medium">
             <FormattedMessage {...projectContentEditorBehaviorMessages.sourceChangeLabel} />
@@ -279,7 +289,7 @@ export function ProjectContentEditorBehaviorSettings({
             </SelectContent>
           </Select>
         )}
-      </div>
+      </Box>
       <Box
         display="flex"
         alignY="start"

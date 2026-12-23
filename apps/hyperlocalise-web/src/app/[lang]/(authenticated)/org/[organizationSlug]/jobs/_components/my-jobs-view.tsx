@@ -515,27 +515,29 @@ function MyJobsSectionCard({
         ) : null}
       </button>
       {collapsed ? null : (
-        <div className="divide-y divide-border-faint border-t border-border-faint">
-          {visibleItems.map((item) =>
-            item.jobs.length > 1 ? (
-              <RelatedJobsRow key={item.key} context={rowContext} item={item} />
-            ) : item.jobs[0] ? (
-              <MyJobRow key={item.key} context={rowContext} job={item.jobs[0]} />
-            ) : null,
-          )}
-          {hiddenCount > 0 ? (
-            <Box paddingX="1.5u" paddingY="1u">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setVisibleCount((current) => current + SECTION_PAGE_SIZE * 5)}
-              >
-                <FormattedMessage {...messages.showMore} values={{ count: hiddenCount }} />
-              </Button>
-            </Box>
-          ) : null}
-        </div>
+        <Box border="top" borderTone="faint">
+          <Rows spacing="0" dividers="faint">
+            {visibleItems.map((item) =>
+              item.jobs.length > 1 ? (
+                <RelatedJobsRow key={item.key} context={rowContext} item={item} />
+              ) : item.jobs[0] ? (
+                <MyJobRow key={item.key} context={rowContext} job={item.jobs[0]} />
+              ) : null,
+            )}
+            {hiddenCount > 0 ? (
+              <Box paddingX="1.5u" paddingY="1u">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setVisibleCount((current) => current + SECTION_PAGE_SIZE * 5)}
+                >
+                  <FormattedMessage {...messages.showMore} values={{ count: hiddenCount }} />
+                </Button>
+              </Box>
+            ) : null}
+          </Rows>
+        </Box>
       )}
     </section>
   );
@@ -756,7 +758,7 @@ function AvailableJobsCard({
           <FormattedMessage {...messages.availableDescription} />
         </Box>
       </Box>
-      <ul className="divide-y divide-border-faint">
+      <Rows tagName="ul" role="list" spacing="0" dividers="faint">
         {jobs.map((job) => {
           const detailHref = context.buildDetailHref(
             context.organizationSlug,
@@ -805,7 +807,7 @@ function AvailableJobsCard({
             </Box>
           );
         })}
-      </ul>
+      </Rows>
     </section>
   );
 }

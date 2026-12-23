@@ -388,7 +388,14 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
     onRevealChange: setReveal,
   };
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto bg-muted-faint scrollbar-gutter-both p-3 sm:p-6">
+    <Box
+      minHeight="0"
+      flexSize="grow"
+      overflow="scrollY"
+      scrollbarGutter="both"
+      background="faint"
+      padding={{ base: "1.5u", small: "3u" }}
+    >
       <div className="@container mx-auto flex max-w-[96rem] flex-col gap-4">
         <Row
           spacing="1.5u"
@@ -550,7 +557,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                 </Box>
                 <Box>
                   {showGenerationCard ? (
-                    <div className="bg-muted-faint p-4 sm:p-6">
+                    <Box background="faint" padding={{ base: "2u", small: "3u" }}>
                       <ImageGenerationLoadingCard
                         width={sourceSize?.width}
                         height={sourceSize?.height}
@@ -559,7 +566,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                         revealAlt={intl.formatMessage(messages.targetAlt)}
                         onRevealComplete={generationReveal.onRevealComplete}
                       />
-                    </div>
+                    </Box>
                   ) : props.isLoading ? (
                     <div className="flex min-h-72 items-center justify-center">
                       <Spinner />
@@ -850,6 +857,6 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
           if (drawing) void runEdit(drawing, true);
         }}
       />
-    </div>
+    </Box>
   );
 });

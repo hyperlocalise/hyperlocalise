@@ -143,10 +143,82 @@ export type BoxBorder = keyof typeof borderClassNames;
 export type BoxBorderTone = keyof typeof borderToneClassNames;
 export type BoxBorderRadius = keyof typeof borderRadiusClassNames;
 
+/** One space at every width, or a base with the breakpoints where it grows. */
+export type ResponsiveLayoutSpace =
+  | LayoutSpace
+  | ({ base: LayoutSpace } & Partial<Record<LayoutBreakpoint, LayoutSpace>>);
+
+type ResponsivePaddingProp = "padding" | "paddingX" | "paddingY";
+
+/** Padding above a breakpoint goes through a CSS variable, because Tailwind can't see runtime values. */
+const responsivePadding = {
+  padding: {
+    small: { className: "sm:p-(--box-p-small)", variable: "--box-p-small" },
+    medium: { className: "md:p-(--box-p-medium)", variable: "--box-p-medium" },
+    large: { className: "lg:p-(--box-p-large)", variable: "--box-p-large" },
+  },
+  paddingX: {
+    small: { className: "sm:px-(--box-px-small)", variable: "--box-px-small" },
+    medium: { className: "md:px-(--box-px-medium)", variable: "--box-px-medium" },
+    large: { className: "lg:px-(--box-px-large)", variable: "--box-px-large" },
+  },
+  paddingY: {
+    small: { className: "sm:py-(--box-py-small)", variable: "--box-py-small" },
+    medium: { className: "md:py-(--box-py-medium)", variable: "--box-py-medium" },
+    large: { className: "lg:py-(--box-py-large)", variable: "--box-py-large" },
+  },
+} as const satisfies Record<
+  ResponsivePaddingProp,
+  Record<LayoutBreakpoint, { className: string; variable: `--${string}` }>
+>;
+
+const BREAKPOINTS = ["small", "medium", "large"] as const satisfies readonly LayoutBreakpoint[];
+
+const paddingBaseClassNames = {
+  padding: paddingClassNames,
+  paddingX: paddingXClassNames,
+  paddingY: paddingYClassNames,
+} as const;
+
+/** One `u` is 8px, which is two steps of the spacing scale. */
+function spaceLength(space: LayoutSpace) {
+  return `calc(var(--spacing) * ${Number.parseFloat(space) * 2})`;
+}
+
+function getPaddingStyles(
+  values: Record<ResponsivePaddingProp, ResponsiveLayoutSpace | undefined>,
+) {
+  const classNames: string[] = [];
+  const variables: Record<`--${string}`, string> = {};
+
+  for (const prop of ["padding", "paddingX", "paddingY"] as const) {
+    const value = values[prop];
+    if (value === undefined) continue;
+    if (typeof value === "string") {
+      classNames.push(paddingBaseClassNames[prop][value]);
+      continue;
+    }
+    classNames.push(paddingBaseClassNames[prop][value.base]);
+    for (const breakpoint of BREAKPOINTS) {
+      const space = value[breakpoint];
+      if (space === undefined) continue;
+      const { className, variable } = responsivePadding[prop][breakpoint];
+      classNames.push(className);
+      variables[variable] = spaceLength(space);
+    }
+  }
+
+  return {
+    classNames,
+    style: Object.keys(variables).length > 0 ? variables : undefined,
+  };
+}
+
 export type BoxProps = LayoutProps & {
-  padding?: LayoutSpace;
-  paddingX?: LayoutSpace;
-  paddingY?: LayoutSpace;
+  /** Give a base and breakpoints for page edges, such as `{ base: "2u", small: "3u" }`. */
+  padding?: ResponsiveLayoutSpace;
+  paddingX?: ResponsiveLayoutSpace;
+  paddingY?: ResponsiveLayoutSpace;
   paddingTop?: LayoutSpace;
   paddingBottom?: LayoutSpace;
   paddingStart?: LayoutSpace;
@@ -251,10 +323,12 @@ function Box({
   const horizontalAlignment = alignX ?? justifyContent;
   const verticalAlignment = alignY ?? alignItems;
   const resolvedSpacing = spacing ?? gap;
+  const paddingStyles = getPaddingStyles({ padding, paddingX, paddingY });
 
   return React.createElement(tagName, {
     ...withoutLayoutOverrides(props),
     "data-slot": "box",
+    ...(paddingStyles.style && { style: paddingStyles.style }),
     className: cn(
       position === "relative" && "relative",
       display ? displayClassNames[display] : undefined,
@@ -271,9 +345,7 @@ function Box({
       verticalAlignment ? alignItemsClassNames[verticalAlignment] : undefined,
       horizontalAlignment ? justifyContentClassNames[horizontalAlignment] : undefined,
       resolvedSpacing ? gapClassNames[resolvedSpacing] : undefined,
-      padding ? paddingClassNames[padding] : undefined,
-      paddingX ? paddingXClassNames[paddingX] : undefined,
-      paddingY ? paddingYClassNames[paddingY] : undefined,
+      paddingStyles.classNames,
       paddingTop ? paddingTopClassNames[paddingTop] : undefined,
       paddingBottom ? paddingBottomClassNames[paddingBottom] : undefined,
       paddingStart ? paddingStartClassNames[paddingStart] : undefined,

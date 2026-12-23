@@ -120,7 +120,7 @@ export function VisualWorkflowExecutionsPanel({
                 <FormattedMessage {...messages.executionsEmpty} />
               </Box>
             ) : (
-              <ul className="divide-y divide-border">
+              <Rows tagName="ul" role="list" spacing="0" dividers>
                 {runs.map((run) => (
                   <Box tagName="li" key={run.id}>
                     <Button
@@ -150,7 +150,7 @@ export function VisualWorkflowExecutionsPanel({
                     </Button>
                   </Box>
                 ))}
-              </ul>
+              </Rows>
             )}
           </Box>
         </ScrollArea>

@@ -578,7 +578,7 @@ function EventInspector({
           <Title tagName="h4" size="xxsmall" weight="medium">
             <FormattedMessage {...messages.failureBreakdown} />
           </Title>
-          <ul className="space-y-1 text-xs leading-5">
+          <List spacing="1u" size="xsmall">
             {reasons.map(({ cause, count, message }) => (
               <Box tagName="li" key={cause}>
                 <Text tagName="span" weight="medium" numeric="tabular" size="inherit">
@@ -587,11 +587,19 @@ function EventInspector({
                 · {message ? <FormattedMessage {...message} /> : <code>{cause}</code>}
               </Box>
             ))}
-          </ul>
+          </List>
         </Box>
       )}
       {context.length > 0 && (
-        <div className="space-y-1 border-t pt-3 text-xs leading-5 text-muted-foreground">
+        <Box
+          display="flex"
+          flexDirection="column"
+          spacing="1u"
+          border="top"
+          paddingTop="1.5u"
+          textSize="xsmall"
+          textTone="subtle"
+        >
           {context.map((event) => {
             if (event.type !== "guideline_context")
               return (
@@ -607,16 +615,16 @@ function EventInspector({
                     <FormattedMessage {...messages.retrieval} /> ·{" "}
                     <FormattedMessage {...messages.retrieved} />
                   </Text>
-                  <h4 className="mt-2 font-medium text-foreground">
+                  <Title tagName="h4" size="xxsmall" weight="medium">
                     <FormattedMessage {...messages.included} />
-                  </h4>
-                  <ol className="list-inside list-decimal">
+                  </Title>
+                  <List ordered marker="decimal" spacing="0">
                     {payload.titles.map((title, i) => (
                       <Box tagName="li" key={i}>
                         {title}
                       </Box>
                     ))}
-                  </ol>
+                  </List>
                 </Box>
               );
             }
@@ -639,7 +647,7 @@ function EventInspector({
               </Box>
             );
           })}
-        </div>
+        </Box>
       )}
       {reuse.length > 1 && (
         <List spacing="0">
@@ -814,23 +822,25 @@ export function JobRunTimeline({
         />
         <FormattedMessage {...(open ? messages.timeline : messages.showTimeline)} />
         {open && (
-          <span className="ms-auto text-xs font-normal text-muted-foreground tabular-nums">
-            {start && last ? (
-              <>
-                {intl.formatDate(start, { dateStyle: "medium", timeZone: "UTC" })} UTC ·{" "}
-                <FormattedMessage
-                  {...(run.endedAt ? messages.duration : messages.elapsedTime)}
-                  values={{ duration: elapsed(start, last) }}
-                />
-              </>
-            ) : (
-              <FormattedMessage {...messages.unavailable} />
-            )}
-          </span>
+          <Box tagName="span" pushToEnd>
+            <Text tagName="span" size="xsmall" weight="regular" tone="subtle" numeric="tabular">
+              {start && last ? (
+                <>
+                  {intl.formatDate(start, { dateStyle: "medium", timeZone: "UTC" })} UTC ·{" "}
+                  <FormattedMessage
+                    {...(run.endedAt ? messages.duration : messages.elapsedTime)}
+                    values={{ duration: elapsed(start, last) }}
+                  />
+                </>
+              ) : (
+                <FormattedMessage {...messages.unavailable} />
+              )}
+            </Text>
+          </Box>
         )}
       </CollapsibleTrigger>
       <CollapsibleContent>
-        <ol className="mt-2">
+        <Box tagName="ol" paddingTop="1u">
           {groups.map(({ step, context, reuse }) => {
             const active =
               !!selected &&
@@ -932,11 +942,11 @@ export function JobRunTimeline({
                     )}
                   >
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm wrap-anywhere">
-                      <span
-                        className={cn(
-                          "font-medium",
-                          error ? "text-destructive" : (active || pending) && "text-primary",
-                        )}
+                      <Text
+                        tagName="span"
+                        size="inherit"
+                        weight="medium"
+                        tone={error ? "critical" : active || pending ? "info" : "inherit"}
                       >
                         {reuse.length > 1 ? (
                           <FormattedMessage
@@ -962,7 +972,7 @@ export function JobRunTimeline({
                         ) : (
                           stepMessage(step)
                         )}
-                      </span>
+                      </Text>
                       {detail && (
                         <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
                           {detail}
@@ -982,7 +992,7 @@ export function JobRunTimeline({
               </li>
             );
           })}
-        </ol>
+        </Box>
         {selected && !current && placed(selected.step.id)}
       </CollapsibleContent>
     </Collapsible>
