@@ -129,12 +129,12 @@ See [`docs/adr/2026-08-04-workos-emulator-e2e-auth-design.md`](../../docs/adr/20
 
 ### Production-mode stack in Docker
 
-[`docker-compose.e2e.yml`](../../docker-compose.e2e.yml) runs the web app (`next start`), go-svc and public-api with emulated WorkOS, AWS, AI, Autumn, Crowdin, Linear, Resend, Slack, Vercel Sandbox, Vercel Blob and turbopuffer. The full guide is [`docs/contributing/e2e-testing.mdx`](../../docs/contributing/e2e-testing.mdx): what each stand-in can do, settings, writing a Playwright test, adding a service, and common problems. Update that page when the stack changes.
+[`docker-compose.e2e.yml`](../../docker-compose.e2e.yml) runs the web app (`next start`), go-svc and public-api with emulated WorkOS, AWS, AI, Autumn, Crowdin, GitLab, Linear, Resend, Slack, Vercel Sandbox, Vercel Blob and turbopuffer. The full guide is [`docs/contributing/e2e-testing.mdx`](../../docs/contributing/e2e-testing.mdx): what each stand-in can do, settings, writing a Playwright test, adding a service, and common problems. Update that page when the stack changes.
 
 From the repository root:
 
 ```bash
-docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api workers
+docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock gitlab-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api workers
 docker compose -f docker-compose.e2e.yml build web
 docker compose -f docker-compose.e2e.yml up --detach --wait
 ```
