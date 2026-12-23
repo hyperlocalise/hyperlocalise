@@ -25,11 +25,6 @@ export const issuesPageViewMessages = defineMessages({
     id: "PF5J5zLlad",
     description: "Error state when the workspace Queries page fails to load",
   },
-  empty: {
-    defaultMessage: "No issues match this view.",
-    id: "rWc6Iosb8n",
-    description: "Empty state when the filtered workspace issues list has no rows",
-  },
   loadingMore: {
     defaultMessage: "Loading...",
     id: "aaZ+fOJPdY",

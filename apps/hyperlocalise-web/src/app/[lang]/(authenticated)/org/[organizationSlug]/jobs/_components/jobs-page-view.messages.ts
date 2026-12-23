@@ -206,36 +206,6 @@ export const jobsPageViewMessages = defineMessages({
     id: "1e/ZaE2rH7",
     description: "Description under the TMS jobs section for workspace scope",
   },
-  emptyNativeProject: {
-    defaultMessage: "No Hyperlocalise jobs found for this project yet.",
-    id: "SusA/f3CfU",
-    description: "Empty state for native jobs in a project",
-  },
-  emptyNativePersonal: {
-    defaultMessage: "No Hyperlocalise work items found for your account.",
-    id: "TtcvnbdV7R",
-    description: "Empty state for native jobs in personal workspace scope",
-  },
-  emptyNativeWorkspace: {
-    defaultMessage: "No Hyperlocalise jobs found for this workspace.",
-    id: "V/nJMxzENN",
-    description: "Empty state for native jobs in workspace scope",
-  },
-  emptyTmsProject: {
-    defaultMessage: "No TMS jobs found for this project.",
-    id: "SKW9qV8rtN",
-    description: "Empty state for TMS jobs in a project",
-  },
-  emptyTmsPersonal: {
-    defaultMessage: "No TMS jobs assigned to you were returned from the live provider API.",
-    id: "t3RhAFC8NZ",
-    description: "Empty state for TMS jobs in personal workspace scope",
-  },
-  emptyTmsWorkspace: {
-    defaultMessage: "No TMS jobs were returned from the live provider API.",
-    id: "D6uFQeF0q1",
-    description: "Empty state for TMS jobs in workspace scope",
-  },
   projectSectionLabel: {
     defaultMessage: "Jobs",
     id: "q4g35VNiZ5",
@@ -330,6 +300,32 @@ export const jobsPageViewMessages = defineMessages({
     defaultMessage: "{kind} · {taskId}",
     id: "Ckw9uq26zb",
     description: "Job kind and task identifier shown under the job name",
+  },
+  emptyTitle: {
+    defaultMessage: "No jobs yet",
+    id: "4WItMAgow3",
+    description: "Title of an empty jobs list",
+  },
+  emptyDescription: {
+    defaultMessage:
+      "Jobs are pieces of translation work for people and agents. They show up here once they are created.",
+    id: "xQ2CQ5bUpf",
+    description: "Description of an empty jobs list",
+  },
+  emptyTmsTitle: {
+    defaultMessage: "No TMS jobs yet",
+    id: "ND6iHFulSn",
+    description: "Title of an empty list of jobs from the connected TMS",
+  },
+  emptyTmsDescription: {
+    defaultMessage: "Jobs from your connected TMS show up here.",
+    id: "lIiqPuUhzd",
+    description: "Description of an empty list of jobs from the connected TMS",
+  },
+  noMatches: {
+    defaultMessage: "No jobs match your search or filters.",
+    id: "35PqJF9Yr8",
+    description: "Shown when a search or filter hides every job",
   },
 });
 

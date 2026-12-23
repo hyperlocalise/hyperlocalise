@@ -57,6 +57,7 @@ export const DomainPromptsView = observer(function DomainPromptsView({
   if (catalog.promptResults.length === 0) {
     return (
       <DomainResearchEmpty
+        firstUse
         title={<FormattedMessage {...messages.emptyTitle} />}
         description={<FormattedMessage {...messages.emptyDescription} />}
       />

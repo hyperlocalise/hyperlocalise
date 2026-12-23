@@ -2387,6 +2387,19 @@ describe("starting the workflow of work go-svc recorded", () => {
     expect(enqueueJob).toHaveBeenCalledTimes(1);
   });
 
+  it("starts a retry of the languages left with only those", async () => {
+    const { job, payload } = await setUpJob();
+    const response = await postGoSvcJobAction(startApp, "translation_job_start", {
+      ...payload,
+      jobId: job.id,
+      targetLocales: ["de-DE"],
+    });
+    expect(response.status).toBe(200);
+    expect(enqueueJob).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ jobId: job.id, targetLocales: ["de-DE"] }),
+    );
+  });
+
   it("leaves a job that has moved on alone", async () => {
     const { job, payload } = await setUpJob("running");
     const response = await postGoSvcJobAction(startApp, "translation_job_start", {

@@ -26,6 +26,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { EmptyScene } from "@/components/ui/empty-scene";
 import { LoadError } from "@/components/ui/load-error";
 import { useJobTemplateAssigneeOptions } from "@/components/job-templates/job-template-assignment-fields";
 import { Badge } from "@/components/ui/badge";
@@ -219,6 +220,7 @@ export function JobTemplatesPageContent({
       ) : templates.length === 0 ? (
         <Empty frame="dashed">
           <EmptyHeader>
+            <EmptyScene scene="memory" />
             <EmptyDescription>
               <FormattedMessage {...(canManage ? messages.emptyManager : messages.emptyMember)} />
             </EmptyDescription>

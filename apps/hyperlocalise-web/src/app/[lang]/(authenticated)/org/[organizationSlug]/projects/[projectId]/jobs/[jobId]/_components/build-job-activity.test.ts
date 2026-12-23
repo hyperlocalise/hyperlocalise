@@ -143,6 +143,21 @@ describe("buildJobActivity", () => {
     expect(items[2]).toMatchObject({ id: "run-2", stage: "preparing", stringCount: 42 });
   });
 
+  it("names the languages a retry covered", () => {
+    const [retry] = buildJobActivity(
+      jobEventsFixture([
+        {
+          type: "job_retried",
+          workflowRunId: null,
+          actorUserId: "user-1",
+          payload: { targetLocales: ["de-DE", "es-ES"] },
+        },
+      ]),
+      { jobStatus: "queued" },
+    );
+    expect(retry).toMatchObject({ type: "job_retried", locales: ["de-DE", "es-ES"] });
+  });
+
   it("marks unfinished runs as stopped once the job is cancelled", () => {
     const events = jobEventsFixture([
       { type: "job_started", payload: { targetLocales: ["fr-FR"] } },

@@ -704,12 +704,21 @@ export async function completeFileTranslationJobStep(input: {
   const { db, schema } = await import("@/lib/database/client");
   const { updateJobs } = await import("@/lib/job-change-events/job-writes");
 
+  const { loadEarlierOutputFiles } = await import("@/lib/translation/earlier-output-files");
+
   const didSucceed = await db.transaction(async (tx) => {
+    const earlierOutputFiles = await loadEarlierOutputFiles(tx, {
+      jobId: input.jobId,
+      coveredLocales: [
+        ...input.outputFiles.map((file) => file.locale),
+        ...(input.failedLocales ?? []),
+      ],
+    });
     const [updatedJob] = await updateJobs(tx, {
       set: {
         status: "succeeded",
         outcomePayload: {
-          outputFiles: input.outputFiles,
+          outputFiles: [...earlierOutputFiles, ...input.outputFiles],
           ...(input.failedLocales && input.failedLocales.length > 0
             ? { failedLocales: input.failedLocales }
             : {}),

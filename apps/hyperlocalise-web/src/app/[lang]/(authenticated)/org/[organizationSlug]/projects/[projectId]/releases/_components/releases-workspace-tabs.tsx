@@ -60,6 +60,7 @@ import { paginate } from "./releases-overview-model";
 import {
   ReleasesAccessDenied,
   ReleasesEmpty,
+  ReleasesFirstUse,
   ReleasesLoadError,
   ReleasesLoadingRows,
   ReleasesNoMatches,
@@ -179,8 +180,7 @@ function WorkspaceResourceList<T extends { id: string }>({
   const items = listQuery.data;
   if (items.length === 0) {
     return (
-      <ReleasesEmpty
-        icon={icon}
+      <ReleasesFirstUse
         title={<FormattedMessage {...emptyTitle} />}
         description={<FormattedMessage {...emptyDescription} />}
         action={

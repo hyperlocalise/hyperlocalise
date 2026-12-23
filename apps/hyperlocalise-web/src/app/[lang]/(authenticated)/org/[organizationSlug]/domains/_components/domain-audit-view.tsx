@@ -337,6 +337,7 @@ export function DomainAuditView({
 
       {runs.length === 0 ? (
         <DomainResearchEmpty
+          firstUse
           title={<FormattedMessage {...messages.emptyTitle} />}
           description={<FormattedMessage {...messages.emptyDescription} />}
           action={runButton}

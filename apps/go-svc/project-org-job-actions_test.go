@@ -401,6 +401,58 @@ func TestRetryJob(t *testing.T) {
 		require.Equal(t, job, payload["jobId"])
 		require.Equal(t, scope.ProjectID, payload["projectId"])
 		require.Equal(t, false, payload["created"])
+		require.NotContains(t, payload, "targetLocales")
+	})
+
+	const threeLanguages = `{"targetLocales":["fr-FR","de-DE","es-ES"]}`
+	localeEvent := func(job, eventType, locale string) {
+		_, err := scope.Pool.Exec(t.Context(), `insert into job_events (job_id, organization_id, workflow_run_id, type, locale)
+            values ($1, $2, 'run_1', $3, $4)`, job, scope.OrganizationID, eventType, locale)
+		require.NoError(t, err)
+	}
+	retriedPayload := func(job string) string {
+		var payload string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(),
+			`select payload::text from job_events where job_id = $1 and type = 'job_retried'`, job).Scan(&payload))
+		return payload
+	}
+
+	t.Run("retries only the languages that did not finish", func(t *testing.T) {
+		calls := captureJobActions(t, nil)
+		job := mustProjectJob(t, scope, projectJobSeed{status: "failed", jobType: "file", inputPayload: threeLanguages})
+		localeEvent(job, "locale_completed", "fr-FR")
+		// German finished once, then failed when the whole job ran again.
+		localeEvent(job, "locale_completed", "de-DE")
+		localeEvent(job, "locale_failed", "de-DE")
+		body, _, err := api.orgJobRetryHandler(orgJobRequest(job, "scope=remaining"), actor)
+		require.NoError(t, err)
+		require.Equal(t, []string{"de-DE", "es-ES"}, body.(map[string]any)["retriedLocales"])
+		require.Len(t, calls.all(), 1)
+		require.Equal(t, []any{"de-DE", "es-ES"}, jobActionPayload(t, calls.all()[0])["targetLocales"])
+		require.JSONEq(t, `{"targetLocales":["de-DE","es-ES"]}`, retriedPayload(job))
+	})
+
+	t.Run("runs every language again without a scope", func(t *testing.T) {
+		calls := captureJobActions(t, nil)
+		job := mustProjectJob(t, scope, projectJobSeed{status: "failed", jobType: "file", inputPayload: threeLanguages})
+		localeEvent(job, "locale_completed", "fr-FR")
+		body, _, err := api.orgJobRetryHandler(orgJobRequest(job, ""), actor)
+		require.NoError(t, err)
+		require.Equal(t, []string{"fr-FR", "de-DE", "es-ES"}, body.(map[string]any)["retriedLocales"])
+		require.NotContains(t, jobActionPayload(t, calls.all()[0]), "targetLocales")
+		require.JSONEq(t, `{}`, retriedPayload(job))
+	})
+
+	t.Run("refuses the remaining languages when all finished, and an unknown scope", func(t *testing.T) {
+		calls := captureJobActions(t, nil)
+		job := mustProjectJob(t, scope, projectJobSeed{status: "failed", jobType: "file", inputPayload: `{"targetLocales":["fr-FR"]}`})
+		localeEvent(job, "locale_completed", "fr-FR")
+		_, _, err := api.orgJobRetryHandler(orgJobRequest(job, "scope=remaining"), actor)
+		requireWorkflowFailure(t, err, http.StatusConflict, "job_languages_finished")
+		_, _, err = api.orgJobRetryHandler(orgJobRequest(job, "scope=some"), actor)
+		requireWorkflowFailure(t, err, http.StatusBadRequest, "invalid_retry_scope")
+		require.Equal(t, "failed", jobStatusOf(t, scope, job))
+		require.Empty(t, calls.all())
 	})
 
 	t.Run("fails the job again when its workflow did not start", func(t *testing.T) {

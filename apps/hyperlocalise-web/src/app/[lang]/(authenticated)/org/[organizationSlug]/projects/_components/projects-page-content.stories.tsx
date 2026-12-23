@@ -117,6 +117,35 @@ type Story = StoryObj<typeof meta>;
 export const Mixed: Story = {};
 /** A translator, reviewer or member: no create button and no project menus. */
 export const ReadOnly: Story = { args: { canEditProjects: false } };
+const nothingYet = {
+  msw: {
+    handlers: [
+      http.get("*/v1/orgs/:organizationSlug/projects", () => HttpResponse.json({ projects: [] })),
+      http.get("*/api/orgs/:organizationSlug/tms-provider/connection", () =>
+        HttpResponse.json({ connection: null }),
+      ),
+    ],
+  },
+};
+export const FirstVisit: Story = {
+  parameters: nothingYet,
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("heading", { name: "Create your first localization project" }),
+    ).toBeInTheDocument();
+    await expect(canvas.getAllByRole("button", { name: "Create project" })).toHaveLength(1);
+    await expect(canvas.queryByRole("table")).not.toBeInTheDocument();
+  },
+};
+export const FirstVisitReadOnly: Story = {
+  args: { canEditProjects: false },
+  parameters: nothingYet,
+  play: async ({ canvas }) => {
+    await expect(
+      await canvas.findByRole("heading", { name: "No projects yet" }),
+    ).toBeInTheDocument();
+  },
+};
 export const SearchAndFilter: Story = {
   play: async ({ canvas, userEvent }) => {
     const table = within(await canvas.findByRole("table", { name: "Projects" }));

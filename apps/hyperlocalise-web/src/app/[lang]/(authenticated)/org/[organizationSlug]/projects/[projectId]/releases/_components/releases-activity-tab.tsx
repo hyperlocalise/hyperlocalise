@@ -19,7 +19,6 @@ import {
   ArrowsLeftRightIcon,
   BroadcastIcon,
   CaretRightIcon,
-  ClockCounterClockwiseIcon,
   FlaskIcon,
   GearSixIcon,
   KeyIcon,
@@ -69,7 +68,7 @@ import {
 } from "./releases-overview-model";
 import {
   ReleasesAccessDenied,
-  ReleasesEmpty,
+  ReleasesFirstUse,
   ReleasesLoadError,
   ReleasesLoadingRows,
   ReleasesNoMatches,
@@ -203,8 +202,7 @@ export function ReleasesActivityTab({ organizationSlug, projectId }: Distributio
 
   if (entries.length === 0 && !isFiltered) {
     return (
-      <ReleasesEmpty
-        icon={ClockCounterClockwiseIcon}
+      <ReleasesFirstUse
         title={<FormattedMessage {...overviewMessages.activityEmptyTitle} />}
         description={<FormattedMessage {...overviewMessages.activityEmptyDescription} />}
       />

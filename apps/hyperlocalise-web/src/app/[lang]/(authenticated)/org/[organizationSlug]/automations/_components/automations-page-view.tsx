@@ -15,7 +15,6 @@
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import {
-  ArrowRightIcon,
   ArrowsClockwiseIcon,
   ChatTextIcon,
   ClockIcon,
@@ -69,6 +68,7 @@ import {
   type AutomationsLinkRenderer,
 } from "./automation-template-card";
 import type { GithubAutoReviewSettingsDto, GithubAutoReviewSettingsWrite } from "./automations-api";
+import { AutomationsEmptyState } from "./automations-empty-state";
 import { automationsPageViewMessages } from "./automations-page-view.messages";
 import {
   filterAutomationListItems,
@@ -343,57 +343,6 @@ function resolveAutomationItemHref(
 }
 
 /** When, Do, Using: the three parts every automation has, shown to a workspace with none yet. */
-function AutomationConcept() {
-  const parts = [
-    {
-      title: automationsPageViewMessages.conceptWhen,
-      example: automationsPageViewMessages.conceptWhenExample,
-    },
-    {
-      title: automationsPageViewMessages.conceptDo,
-      example: automationsPageViewMessages.conceptDoExample,
-    },
-    {
-      title: automationsPageViewMessages.conceptUsing,
-      example: automationsPageViewMessages.conceptUsingExample,
-    },
-  ];
-
-  return (
-    <ol className="grid gap-2 sm:grid-cols-[1fr_auto_1fr_auto_1fr] sm:items-center">
-      {parts.map((part, index) => (
-        <Fragment key={part.title.id}>
-          {index > 0 ? (
-            <ArrowRightIcon
-              aria-hidden
-              className="mx-auto hidden size-4 text-muted-foreground sm:block"
-            />
-          ) : null}
-          <Box
-            tagName="li"
-            display="flex"
-            height="full"
-            flexDirection="column"
-            spacing="0.5u"
-            borderRadius="medium"
-            border="standard"
-            background="faint"
-            paddingX="2u"
-            paddingY="1.5u"
-          >
-            <Text tagName="span" size="small" weight="medium" tone="content">
-              <FormattedMessage {...part.title} />
-            </Text>
-            <Text tagName="span" size="xsmall" wrapStyle="pretty" tone="subtle">
-              <FormattedMessage {...part.example} />
-            </Text>
-          </Box>
-        </Fragment>
-      ))}
-    </ol>
-  );
-}
-
 /**
  * What the page needs to offer the setup assistant. With it, a workspace with no automations can
  * describe its first one right on this page.
@@ -549,38 +498,23 @@ export function AutomationsPageView({
       )}
 
       {isEmpty ? (
-        <section
-          aria-labelledby="automations-empty-title"
-          className="flex flex-col gap-6 rounded-xl border border-border px-5 py-6 sm:px-8 sm:py-8"
-        >
-          <Rows spacing="0.5u">
-            <h2
-              id="automations-empty-title"
-              className="font-sans text-lg font-medium text-balance text-foreground"
-            >
-              <FormattedMessage {...automationsPageViewMessages.emptyTitle} />
-            </h2>
-            <TypographyP tone="subtle">
-              <FormattedMessage {...automationsPageViewMessages.emptyDescription} />
-            </TypographyP>
-          </Rows>
-          <AutomationConcept />
-          {assistant ? (
-            <AutomationAssistantPrompt
-              aiFeaturesStatus={assistant.aiFeaturesStatus}
-              onSubmitPrompt={assistant.onSubmitPrompt}
-              organizationSlug={organizationSlug}
-              pending={assistant.pending}
-            />
-          ) : null}
-          <div>
-            {renderActionLink({
-              href: createHref,
-              kind: "secondary",
-              children: <FormattedMessage {...automationsPageViewMessages.browseWaysToStart} />,
-            })}
-          </div>
-        </section>
+        <AutomationsEmptyState
+          assistantPrompt={
+            assistant ? (
+              <AutomationAssistantPrompt
+                aiFeaturesStatus={assistant.aiFeaturesStatus}
+                onSubmitPrompt={assistant.onSubmitPrompt}
+                organizationSlug={organizationSlug}
+                pending={assistant.pending}
+              />
+            ) : null
+          }
+          browseLink={renderActionLink({
+            href: createHref,
+            kind: "secondary",
+            children: <FormattedMessage {...automationsPageViewMessages.browseWaysToStart} />,
+          })}
+        />
       ) : (
         <Rows tagName="section" spacing="1.5u">
           {isLoading || error ? null : (

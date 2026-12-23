@@ -168,6 +168,15 @@ export function clearIssueListFilters(state: IssueListUrlState): IssueListUrlSta
   };
 }
 
+/** Whether the list shows less than all open queries, so an empty list says nothing about them. */
+export function isIssueListFiltered(state: IssueListUrlState): boolean {
+  return (
+    state.view !== DEFAULT_STATE.view ||
+    Boolean(state.qaCheckType) ||
+    getActiveIssueFilterChips(state, { includeProject: true }).length > 0
+  );
+}
+
 export type IssueFilterChip =
   | { key: "status"; value: IssueStatusFilter }
   | { key: "issueType"; value: IssueTypeFilter }

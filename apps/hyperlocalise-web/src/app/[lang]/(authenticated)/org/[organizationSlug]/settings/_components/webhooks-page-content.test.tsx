@@ -129,7 +129,7 @@ describe("WebhooksSettingsPageContent", () => {
     mocks.list.mockResolvedValue([]);
     renderPage();
     expect(
-      await screen.findByText("Give your localization workflow a live event feed."),
+      await screen.findByText("Send localization events to your own tools"),
     ).toBeInTheDocument();
   });
 

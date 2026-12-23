@@ -73,6 +73,8 @@ export type JobActivityAction = {
   createdAt: string;
   /** The field a `job_details_changed` row names. */
   field?: JobDetailField;
+  /** The languages a `job_retried` row covered, when it was not the whole job. */
+  locales?: string[];
 };
 
 export type JobActivityItem = JobActivityRun | JobActivityAction;
@@ -289,6 +291,9 @@ export function buildJobActivity(
         type: event.type,
         actorUserId: event.actorUserId,
         createdAt: event.createdAt,
+        ...(event.type === "job_retried" && event.payload.targetLocales?.length
+          ? { locales: event.payload.targetLocales }
+          : {}),
       });
       continue;
     }
