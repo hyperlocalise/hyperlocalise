@@ -35,6 +35,7 @@ import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { db, schema } from "@/lib/database/client";
 import {
   completeFileTranslationJobStep,
+  failTranslationJobStep,
   markEmailTranslationJobSucceeded,
 } from "@/workflows/steps/translation-job";
 
@@ -529,5 +530,66 @@ describe("translation job workflow billing", () => {
       jobId: job.id,
     });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("records what Lara translated, once per language, also when the job fails", async () => {
+    stubAutumnFetch();
+    const { project, user } = await projectFixture.createStoredProjectFixture();
+    const newJob = async () => {
+      const workflowRunId = `run_${randomUUID()}`;
+      const { job } = await insertRunningTranslationJob({
+        organizationId: project.organizationId,
+        projectId: project.id,
+        createdByUserId: user.id,
+        workflowRunId,
+        type: "file",
+        usageSource: "translation_job_create",
+      });
+      return { jobId: job.id, workflowRunId };
+    };
+    const recorded = async ({ jobId, workflowRunId }: { jobId: string; workflowRunId: string }) => {
+      const rows = await db
+        .select({ key: schema.usageOutbox.operationKey })
+        .from(schema.usageOutbox)
+        .where(eq(schema.usageOutbox.organizationId, project.organizationId));
+      return rows
+        .map(({ key }) => key)
+        .filter((key) => key.startsWith(`job:${jobId}:run:${workflowRunId}:lara:`))
+        .toSorted();
+    };
+
+    const completed = await newJob();
+    const completion = {
+      ...completed,
+      projectId: project.id,
+      outputFiles: [],
+      laraCharacters: { "fr-FR": 10, "de-DE": 3 },
+    };
+    await completeFileTranslationJobStep(completion);
+    await completeFileTranslationJobStep(completion);
+    expect(await recorded(completed)).toEqual([
+      expect.stringMatching(/:lara:de-DE$/),
+      expect.stringMatching(/:lara:fr-FR$/),
+    ]);
+
+    const failed = await newJob();
+    await failTranslationJobStep({
+      ...failed,
+      projectId: project.id,
+      code: "file_translation_failed",
+      message: "stopped",
+      laraCharacters: { "fr-FR": 4 },
+    });
+    expect(await recorded(failed)).toHaveLength(1);
+
+    const email = await newJob();
+    await markEmailTranslationJobSucceeded({
+      ...email,
+      sourceFilename: "welcome.html",
+      outputFilename: "welcome.fr.html",
+      targetLocale: "fr-FR",
+      laraCharacters: { "fr-FR": 7 },
+    });
+    expect(await recorded(email)).toHaveLength(1);
   });
 });

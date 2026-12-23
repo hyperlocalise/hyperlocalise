@@ -60,4 +60,13 @@ describe("fileTranslationAnswerOutcome", () => {
       }),
     ).toBe("retry");
   });
+
+  it("never asks a machine translation engine again", () => {
+    const final = { ...base, finalAnswer: true };
+    expect(fileTranslationAnswerOutcome({ ...final, placeholderMismatch: true })).toBe("reject");
+    expect(fileTranslationAnswerOutcome({ ...final, glossaryFailureCount: 1 })).toBe("review");
+    expect(
+      fileTranslationAnswerOutcome({ ...final, glossaryFailureCount: 1, strictTerminology: true }),
+    ).toBe("hold");
+  });
 });

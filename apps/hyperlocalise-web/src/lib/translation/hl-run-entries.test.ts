@@ -18,6 +18,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   hlRunWrittenEntries,
+  hlRunWrittenEntriesOfSource,
   parseHlRunEntries,
   type HlRunEntries,
 } from "@/lib/translation/hl-run-entries";
@@ -213,5 +214,31 @@ describe("readSandboxHlRunWrittenEntries", () => {
     const { readSandboxHlRunWrittenEntries } = await import("@/lib/translation/hl-run-entries");
     const result = await readSandboxHlRunWrittenEntries("sbx", "/tmp/e.json", async () => "{");
     expect(result).toEqual({ ok: false, reason: "unreadable" });
+  });
+});
+
+describe("strings sent to the engine", () => {
+  it("leaves out reused, copied and failed strings, and keeps files apart", () => {
+    const run = document([
+      { key: "sent", status: "translated", value: "Envoyé" },
+      { key: "memory", status: "reused", value: "Mémoire" },
+      { key: "number", status: "copied", value: "2026" },
+      { key: "broken", status: "failed", error: { code: "validation_failed" } },
+      { key: "split#srx.0", status: "translated", value: "Un." },
+      { key: "split#srx.1", status: "translated", value: "Deux." },
+    ]);
+    run.files.push({
+      source: "en/other.html",
+      target: "fr/other.html",
+      locale: "fr",
+      entries: [{ key: "memory", status: "translated", value: "Autre" }],
+    });
+
+    expect(hlRunWrittenEntriesOfSource(run, "en/page.html").translatedKeysByLocale).toEqual({
+      fr: ["sent", "split"],
+    });
+    expect(hlRunWrittenEntriesOfSource(run, "en/other.html").translatedKeysByLocale).toEqual({
+      fr: ["memory"],
+    });
   });
 });
