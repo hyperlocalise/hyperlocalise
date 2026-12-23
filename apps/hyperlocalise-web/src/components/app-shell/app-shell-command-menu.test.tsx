@@ -243,19 +243,36 @@ describe("AppShellCommandMenu", () => {
         { issueId: "issue_1", projectId: "proj_1", title: "Checkout tone", status: "in_progress" },
       ],
     });
-    clientMock.memory.list.mockResolvedValue({
-      memories: [
-        { id: "tm_1", name: "Checkout memory" },
-        { id: "tm_2", name: "Legal" },
+    clientMock.job.list.mockResolvedValue({
+      jobs: [
+        {
+          id: "job_1",
+          projectId: "proj_1",
+          kind: "translation",
+          inputPayload: { metadata: { title: "Checkout launch" } },
+        },
       ],
-      total: 2,
+    });
+    clientMock.memory.list.mockResolvedValue({
+      memories: [{ id: "tm_1", name: "Checkout memory" }],
+      total: 1,
+    });
+    clientMock.dictionary.list.mockResolvedValue({
+      dictionaries: [{ id: "dict_1", name: "Checkout words" }],
+      total: 1,
     });
     listAutomationsMock.mockImplementation(() =>
-      Response.json({ automations: [{ id: "auto_1", name: "Checkout sync" }] }),
+      Response.json({
+        automations: [
+          { id: "auto_1", name: "Checkout sync" },
+          { id: "auto_2", name: "Legal" },
+        ],
+      }),
     );
     const user = renderMenu({ flags: ALL_FEATURES, capabilities: ["integrations:write"] });
     await user.keyboard("{Control>}k{/Control}");
     expect(clientMock.memory.list).not.toHaveBeenCalled();
+    expect(listAutomationsMock).not.toHaveBeenCalled();
 
     const input = screen.getByRole("combobox");
     await user.type(input, "checkout");
@@ -265,6 +282,17 @@ describe("AppShellCommandMenu", () => {
     expect(
       (await screen.findByRole("option", { name: "Checkout memory" })).getAttribute("href"),
     ).toBe("/en/org/acme/translation-memories/tm_1");
+    expect(await screen.findByRole("option", { name: /^Checkout launch/ })).toBeTruthy();
+    expect(
+      (await screen.findByRole("option", { name: "Checkout words" })).getAttribute("href"),
+    ).toBe("/en/org/acme/dictionaries/dict_1");
+    for (const { list } of [clientMock.job, clientMock.memory, clientMock.dictionary]) {
+      expect(list).toHaveBeenLastCalledWith(
+        "acme",
+        expect.objectContaining({ search: "checkout" }),
+        expect.anything(),
+      );
+    }
     expect(
       (await screen.findByRole("option", { name: "Checkout sync" })).getAttribute("href"),
     ).toBe("/en/org/acme/automations/auto_1");
@@ -273,7 +301,7 @@ describe("AppShellCommandMenu", () => {
     await user.clear(input);
     await user.type(input, "legal");
     expect(await screen.findByRole("option", { name: "Legal" })).toBeTruthy();
-    expect(clientMock.memory.list).toHaveBeenCalledTimes(1);
+    expect(listAutomationsMock).toHaveBeenCalledTimes(1);
   });
 
   it("does not search content whose page this person only has a preview of", async () => {

@@ -27,7 +27,7 @@ import { createAutomationsApi } from "@/app/[lang]/(authenticated)/org/[organiza
 import { createVisualWorkflowsApi } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/automations/_components/visual-workflows-api";
 import { getJobName } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/job-row";
 import { buildJobDetailHref } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/jobs-view-helpers";
-import { fetchNativeWorkspaceJobs } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/workspace-jobs-query";
+import type { JobListResponse } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/jobs/_components/workspace-jobs-query";
 import { useCommandMenuSection } from "@/components/ui/command-menu/command-menu-context";
 import { matchCommands } from "@/components/ui/command-menu/command-menu-search";
 import type {
@@ -49,7 +49,6 @@ import {
 
 /** Few enough that one kind of content does not push the others out of sight. */
 const MAX_RESULTS = 8;
-const LIST_LIMIT = 100;
 /** Typing on filters the loaded list, so only the first letters wait for the network. */
 const LIST_STALE_MS = 60_000;
 
@@ -77,7 +76,7 @@ type ContentSource = {
       ) => Promise<CommandMenuCommand[]>;
     }
   | {
-      /** For lists without a server search: loads one page of it and matches here. */
+      /** For a list the server returns whole and cannot search: loads it and matches here. */
       load: (context: ContentContext) => Promise<CommandMenuCommand[]>;
     }
 );
@@ -108,8 +107,12 @@ const SOURCES: readonly ContentSource[] = [
   {
     page: "my-work",
     label: (intl) => intl.formatMessage(messages.jobs),
-    load: async ({ client, intl, organizationSlug }) => {
-      const jobs = await fetchNativeWorkspaceJobs(client.job, organizationSlug, "all");
+    find: async ({ client, intl, organizationSlug }, query, signal) => {
+      const { jobs } = await client.job.list<JobListResponse>(
+        organizationSlug,
+        { search: query, limit: MAX_RESULTS },
+        { signal },
+      );
       return jobs.flatMap((job) => {
         const href = buildJobDetailHref(organizationSlug, job.projectId, job.id);
         return href
@@ -140,8 +143,12 @@ const SOURCES: readonly ContentSource[] = [
   },
   {
     page: "translation-memories",
-    load: async ({ client, organizationSlug }) => {
-      const { memories } = await client.memory.list(organizationSlug, { limit: LIST_LIMIT });
+    find: async ({ client, organizationSlug }, query, signal) => {
+      const { memories } = await client.memory.list(
+        organizationSlug,
+        { search: query, limit: MAX_RESULTS },
+        { signal },
+      );
       return memories.map(({ id, name }) => ({
         id: `translation-memory:${id}`,
         label: name,
@@ -154,10 +161,12 @@ const SOURCES: readonly ContentSource[] = [
   },
   {
     page: "dictionaries",
-    load: async ({ client, organizationSlug }) => {
-      const { dictionaries } = await client.dictionary.list(organizationSlug, {
-        limit: LIST_LIMIT,
-      });
+    find: async ({ client, organizationSlug }, query, signal) => {
+      const { dictionaries } = await client.dictionary.list(
+        organizationSlug,
+        { search: query, limit: MAX_RESULTS },
+        { signal },
+      );
       return dictionaries.map(({ id, name }) => ({
         id: `dictionary:${id}`,
         label: name,
