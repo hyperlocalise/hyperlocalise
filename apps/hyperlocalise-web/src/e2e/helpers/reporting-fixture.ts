@@ -294,6 +294,44 @@ export async function captureWork() {
   expect(results.summary).not.toHaveProperty("error");
 }
 
+/** Where finished text came from. Unknown would be a bug: a job always knows. */
+export type WorkSource = CompletionSource | "unknown";
+
+/**
+ * A job's work in Reports: each of its strings by language and key, and where the finished text came
+ * from. Null for a string it has not finished.
+ */
+export type JobWork = Record<string, Record<string, WorkSource | null>>;
+
+/** Reads the strings Reports holds as this job's work from the records the job wrote. */
+export async function readJobWork(jobId: string): Promise<JobWork> {
+  const rows = await db
+    .select({
+      locale: schema.reportingAnalyses.targetLocale,
+      key: schema.reportingAnalyses.segmentId,
+      completionId: schema.reportingActivity.id,
+      source: schema.reportingActivity.source,
+    })
+    .from(schema.reportingAnalyses)
+    .leftJoin(
+      schema.reportingActivity,
+      and(
+        eq(schema.reportingActivity.analysisId, schema.reportingAnalyses.id),
+        eq(schema.reportingActivity.kind, "completion"),
+      ),
+    )
+    .where(
+      and(eq(schema.reportingAnalyses.jobId, jobId), eq(schema.reportingAnalyses.isCurrent, true)),
+    );
+  const work: JobWork = {};
+  for (const { locale, key, completionId, source } of rows) {
+    // A second completion of a string would show up here as a second row.
+    expect(work[locale]?.[key], `${locale} ${key} is recorded once`).toBeUndefined();
+    (work[locale] ??= {})[key] = completionId ? (source ?? "unknown") : null;
+  }
+  return work;
+}
+
 // ---------------------------------------------------------------------------------------------
 // The numbers, in one shape for the page, its CSV and the API
 // ---------------------------------------------------------------------------------------------
