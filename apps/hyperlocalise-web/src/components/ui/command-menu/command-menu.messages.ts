@@ -91,6 +91,27 @@ export const commandMenuMessages = defineMessages({
     id: "9D4hv4MGOD",
     description: "Hint beside the Enter key when the highlighted command goes to a page",
   },
+  actionOpenInNewTab: {
+    defaultMessage: "New tab",
+    id: "HQOXyh7cFb",
+    description:
+      "Hint beside the Command or Control and Enter keys, which open the highlighted page in a new browser tab",
+  },
+  keyMove: {
+    defaultMessage: "Move",
+    id: "duaq03VWVC",
+    description: "Hint beside the arrow keys, which move through the command menu's list",
+  },
+  keyClear: {
+    defaultMessage: "Clear",
+    id: "AQu5s7l84r",
+    description: "Hint beside the Escape key when it empties the command menu's search field",
+  },
+  keyClose: {
+    defaultMessage: "Close",
+    id: "m8CApQGais",
+    description: "Hint beside the Escape key when it closes the command menu",
+  },
   actionRun: {
     defaultMessage: "Run",
     id: "btVLWoWvEe",

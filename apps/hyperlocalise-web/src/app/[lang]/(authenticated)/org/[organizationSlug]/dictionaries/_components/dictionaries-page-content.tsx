@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
@@ -57,6 +58,7 @@ const DictionariesPageContentView = observer(function DictionariesPageContentVie
   const pageStore = useDictionariesPageStore();
   const { client: goSvcClient } = useGoSvcClient();
   const dictionaryClient = useMemo(() => createDictionaryClient(goSvcClient), [goSvcClient]);
+  useOpenCreateFromUrl(() => pageStore.setCreateDialogOpen(true), { ready: canWriteDictionaries });
 
   const dictionariesQuery = useInfiniteQuery({
     queryKey: ["spellcheck-dictionaries", pageStore.organizationSlug],

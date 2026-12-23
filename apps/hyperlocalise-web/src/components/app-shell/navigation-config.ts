@@ -92,6 +92,18 @@ export type NavigationGroup = {
   items: readonly NavigationItem[];
 };
 
+/** The workspace page's item, unless this person has only a preview of it. */
+export function findNavigationPage(
+  groups: readonly NavigationGroup[],
+  organizationSlug: string,
+  page: string,
+) {
+  const href = buildOrganizationPath(organizationSlug, page);
+  return groups
+    .flatMap((group) => group.items)
+    .find((item) => item.href === href && !item.preview && !item.disabled);
+}
+
 export function buildOrganizationPath(organizationSlug: string, section: string) {
   return `/org/${organizationSlug}/${section}`;
 }

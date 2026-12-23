@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { useEffect, useMemo } from "react";
 import { observer } from "mobx-react-lite";
 import { useSearchParams } from "next/navigation";
@@ -141,6 +142,7 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   const { data: activeTmsProvider } = useActiveTmsProvider(organizationSlug);
   const useLiveProviderMemories = Boolean(activeTmsProvider);
   const allowCreateMemories = canCreateMemories;
+  useOpenCreateFromUrl(() => pageStore.setCreateDialogOpen(true), { ready: allowCreateMemories });
   const searchQuery = pageStore.searchQuery;
   const sourceFilter = pageStore.sourceFilter;
   const providerFilter = pageStore.providerFilter;

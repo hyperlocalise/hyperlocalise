@@ -234,6 +234,24 @@ describe("CommandMenuController", () => {
     expect(visible(store)).toEqual([]);
   });
 
+  it("puts late results below rows that match as well, and above worse ones", async () => {
+    store.registerSection(goTo);
+    store.registerSection({
+      id: "content",
+      label: "Content",
+      priority: COMMAND_MENU_PRIORITY.page,
+      search: async () => [command("found", "Inbox"), command("exact", "Box")],
+    });
+    store.open();
+    store.setQuery("inbox");
+    await vi.advanceTimersByTimeAsync(200);
+    expect(visible(store).map(([id]) => id)).toEqual(["go-to", "content"]);
+
+    store.setQuery("box");
+    await vi.advanceTimersByTimeAsync(200);
+    expect(visible(store).map(([id]) => id)).toEqual(["content", "go-to"]);
+  });
+
   it("drops an answer that arrives after a newer search", async () => {
     const answers = new Map<string, (commands: CommandMenuCommand[]) => void>();
     store.registerSection({

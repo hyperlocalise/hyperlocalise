@@ -11,7 +11,8 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { http, HttpResponse } from "msw";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { autumnMswHandlers } from "@/components/billing/autumn-msw-handlers";
 
@@ -172,5 +173,63 @@ export const AccountMenuOpen: Story = {
     await expect(menu.getByRole("radio", { name: "Light" })).toBeInTheDocument();
     await expect(menu.getByRole("radio", { name: "Dark" })).toBeInTheDocument();
     await expect(menu.getByRole("radio", { name: "System" })).toBeInTheDocument();
+  },
+};
+
+const commandMenuHandlers = [
+  http.get("*/v1/orgs/:organizationSlug/issue-sheet/search", () =>
+    HttpResponse.json({
+      issues: [
+        {
+          issueId: "issue_1",
+          projectId: APP_SHELL_STORY_PROJECT_ID,
+          title: "Is the checkout tone formal?",
+          status: "open",
+        },
+      ],
+    }),
+  ),
+  http.get("*/v1/orgs/:organizationSlug/projects", () =>
+    HttpResponse.json({ projects: [{ id: APP_SHELL_STORY_PROJECT_ID, name: "Checkout website" }] }),
+  ),
+  http.get("*/v1/orgs/:organizationSlug/jobs", () => HttpResponse.json({ jobs: [] })),
+  http.get("*/v1/orgs/:organizationSlug/glossaries", () =>
+    HttpResponse.json({ glossaries: [{ id: "glossary_1", name: "Checkout terms" }], total: 1 }),
+  ),
+  http.get("*/v1/orgs/:organizationSlug/translation-memories", () =>
+    HttpResponse.json({
+      memories: [
+        { id: "memory_1", name: "Checkout and payments" },
+        { id: "memory_2", name: "Legal" },
+      ],
+      total: 2,
+    }),
+  ),
+  http.get("*/v1/orgs/:organizationSlug/dictionaries", () =>
+    HttpResponse.json({ dictionaries: [], total: 0 }),
+  ),
+  http.get("*/api/orgs/:organizationSlug/automations", () =>
+    HttpResponse.json({ automations: [] }),
+  ),
+  http.get("*/api/orgs/:organizationSlug/visual-workflows", () =>
+    HttpResponse.json({ visualWorkflows: [] }),
+  ),
+  http.get("*/api/orgs/:organizationSlug/tms-provider/connection", () =>
+    HttpResponse.json({ connection: null }),
+  ),
+];
+
+export const CommandMenuFindsContent: Story = {
+  parameters: { msw: { handlers: [...commandMenuHandlers, ...autumnMswHandlers()] } },
+  beforeEach: () => localStorage.clear(),
+  play: async () => {
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await userEvent.type(await screen.findByRole("combobox"), "checkout");
+    await waitFor(() =>
+      expect(screen.getByRole("option", { name: "Checkout and payments" })).toBeVisible(),
+    );
+    await expect(screen.getByRole("option", { name: "Checkout terms" })).toBeVisible();
+    await expect(screen.getByRole("option", { name: /checkout tone/ })).toBeVisible();
+    await expect(screen.queryByRole("option", { name: "Legal" })).not.toBeInTheDocument();
   },
 };

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
@@ -307,14 +308,8 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
     pageStore.syncRecentProjects(allProjects);
   }, [allProjects, pageStore]);
 
-  // "Create project" on a new workspace's overview links here with the dialog open.
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    if (url.searchParams.get("create") !== "1") return;
-    url.searchParams.delete("create");
-    window.history.replaceState(null, "", url.toString());
-    pageStore.openCreateProjectDialog();
-  }, [pageStore]);
+  // The command menu and a new workspace's overview link here with the dialog open.
+  useOpenCreateFromUrl(() => pageStore.openCreateProjectDialog(), { ready: canEditProjects });
 
   const isSavingProject = createProject.isPending || updateProject.isPending;
   const projectDialogTitle =

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { useOpenCreateFromUrl } from "@/hooks/use-open-create-from-url";
 import { useState } from "react";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -57,6 +58,7 @@ export function IssuesActions({
   });
 
   const projects = projectsQuery.data ?? [];
+  useOpenCreateFromUrl(() => setCreateOpen(true), { ready: !projectsQuery.isLoading });
 
   return (
     <>

@@ -32,11 +32,19 @@ import {
   MagnifyingGlassIcon,
 } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
-import { useEffect, useRef, useState, type ComponentProps, type RefObject } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Kbd } from "@/components/ui/kbd";
+import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Spinner } from "@/components/ui/spinner";
@@ -52,6 +60,7 @@ import {
 } from "./command-menu-store";
 
 export const COMMAND_MENU_SHORTCUT = "mod+k";
+const COMMAND_MENU_NEW_TAB_SHORTCUT = "mod+enter";
 
 type CommandMenuProps = {
   /** Goes to a command's `href`. */
@@ -165,6 +174,17 @@ const CommandMenuBody = observer(function CommandMenuBody({
   const sections = store.visibleSections;
   const label = page?.placeholder ?? page?.title ?? placeholder;
 
+  /** Opens the highlighted link in a new tab, as a click with the same keys does. */
+  function openInNewTab(event: ReactKeyboardEvent<HTMLInputElement>) {
+    const command = store.highlightedCommand;
+    if (!matchesShortcut(event.nativeEvent, COMMAND_MENU_NEW_TAB_SHORTCUT)) return;
+    event.preventDefault();
+    if (event.repeat || !command || !("href" in command)) return;
+    store.rememberCommand(command.id);
+    window.open(resolveHref(command.href), "_blank", "noopener");
+    store.close();
+  }
+
   function retry() {
     store.retry();
     // The button goes away, and typing should carry on in the field.
@@ -233,6 +253,7 @@ const CommandMenuBody = observer(function CommandMenuBody({
         <CommandInput
           aria-label={label}
           placeholder={label}
+          onKeyDown={openInNewTab}
           className="h-full min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-subtle-foreground"
         />
         {store.isSearching ? (
@@ -355,6 +376,19 @@ function CommandMenuRow({
   );
 }
 
+function KeyHint({ keys, children }: { keys: readonly string[]; children: ReactNode }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      {children}
+      <KbdGroup>
+        {keys.map((key) => (
+          <Kbd key={key}>{key}</Kbd>
+        ))}
+      </KbdGroup>
+    </span>
+  );
+}
+
 const CommandMenuFooter = observer(function CommandMenuFooter({
   store,
   onRetry,
@@ -363,31 +397,51 @@ const CommandMenuFooter = observer(function CommandMenuFooter({
   onRetry: () => void;
 }) {
   const command = store.highlightedCommand;
-  if (!command && !store.hasSearchError) {
-    return null;
-  }
+  const escapeAction = store.query
+    ? messages.keyClear
+    : store.currentPageId
+      ? messages.back
+      : messages.keyClose;
   return (
     <div className="flex h-9 shrink-0 items-center justify-between gap-3 border-t border-border px-4 text-xs text-muted-foreground">
       <div className="flex min-w-0 items-center gap-1.5">
-        <span role="status" className="min-w-0 truncate">
+        <span role="status" className="min-w-0 truncate empty:hidden">
           {store.hasSearchError ? <FormattedMessage {...messages.searchError} /> : null}
         </span>
         {store.hasSearchError ? (
           <Button variant="link" size="xs" onClick={onRetry}>
             <FormattedMessage {...messages.retry} />
           </Button>
-        ) : null}
+        ) : (
+          <span aria-hidden className="flex items-center gap-4 max-sm:hidden">
+            {command ? (
+              <KeyHint keys={["↑", "↓"]}>
+                <FormattedMessage {...messages.keyMove} />
+              </KeyHint>
+            ) : null}
+            <KeyHint keys={["Esc"]}>
+              <FormattedMessage {...escapeAction} />
+            </KeyHint>
+          </span>
+        )}
       </div>
       {command ? (
-        <span aria-hidden className="flex shrink-0 items-center gap-1.5">
-          <FormattedMessage
-            {...("href" in command
-              ? messages.actionOpen
-              : "opens" in command
-                ? messages.actionShowMore
-                : messages.actionRun)}
-          />
-          <Kbd>↵</Kbd>
+        <span aria-hidden className="flex shrink-0 items-center gap-4">
+          {"href" in command ? (
+            <span className="flex items-center gap-1.5 max-sm:hidden">
+              <FormattedMessage {...messages.actionOpenInNewTab} />
+              <Shortcut keys={COMMAND_MENU_NEW_TAB_SHORTCUT} />
+            </span>
+          ) : null}
+          <KeyHint keys={["↵"]}>
+            <FormattedMessage
+              {...("href" in command
+                ? messages.actionOpen
+                : "opens" in command
+                  ? messages.actionShowMore
+                  : messages.actionRun)}
+            />
+          </KeyHint>
         </span>
       ) : null}
     </div>
