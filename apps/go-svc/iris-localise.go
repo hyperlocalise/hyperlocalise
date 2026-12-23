@@ -359,6 +359,7 @@ join glossaries g on g.id = st.glossary_id
 left join lateral (
     select t.term, t.forbidden, t.note, t.pronunciation from glossary_terms t
     where t.concept_id = st.concept_id and t.archived_at is null and `+glossaryUsableTermSQL("t")+`
+      and `+glossaryTermReadPredicate("g", "t", 1, 2, 3)+`
       and lower(replace(t.locale, '_', '-')) in (lower($6), lower($7))
     order by (lower(replace(t.locale, '_', '-')) = lower($6)) desc, coalesce(t.forbidden, false) asc
     limit 1
@@ -366,6 +367,7 @@ left join lateral (
 where `+glossaryAccessPredicate("g", 1, 2, 3)+`
   and g.source = 'native' and g.status <> 'archived'
   and st.archived_at is null and coalesce(st.forbidden, false) = false and `+glossaryUsableTermSQL("st")+`
+  and `+glossaryTermReadPredicate("g", "st", 1, 2, 3)+`
   and lower(replace(st.locale, '_', '-')) in (lower($4), lower($5))
   and char_length(st.term) >= 2
   and (case when coalesce(st.case_sensitive, false) then strpos($8, st.term) else strpos(lower($8), lower(st.term)) end) > 0
@@ -411,6 +413,7 @@ func (api *irisGenerationAPI) memoryMatches(ctx context.Context, scope irisOrgSc
 from memory_entries e
 join memories m on m.id = e.memory_id
 where `+memoryAccessPredicate("m", 1, 2, 3)+`
+  and `+memoryEntryReadPredicate("m", "e", 1, 2, 3)+`
   and m.status <> 'archived'
   and lower(e.source_locale) in (lower($4), lower($5))
   and lower(e.target_locale) in (lower($6), lower($7))

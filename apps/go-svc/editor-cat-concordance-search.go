@@ -213,7 +213,7 @@ func (api *editorCatAPI) searchConcordanceGlossaryText(ctx context.Context, acto
         from project_glossaries pg
         join glossaries g on g.id = pg.glossary_id
         join glossary_terms st on st.glossary_id = g.id and st.locale=$3 and st.archived_at is null
-            and st.review_status='approved'
+            and st.review_status='approved' and ($7::boolean or st.locale=g.source_locale)
         left join glossary_terms tt on tt.glossary_id = g.id and tt.concept_id = st.concept_id
             and tt.locale=$4 and tt.archived_at is null and tt.review_status='approved'
         where pg.project_id=$2 and g.organization_id=$1 and g.status='active' and g.source='native'
@@ -221,7 +221,7 @@ func (api *editorCatAPI) searchConcordanceGlossaryText(ctx context.Context, acto
           and `+editorCatGlossarySearchScopeSQL[input.scope]+`
         order by pg.priority, st.term
         limit $6`,
-		actor.OrganizationID, project.ID, input.sourceLocale, input.targetLocale, input.pattern, editorCatGlossarySearchLimit)
+		actor.OrganizationID, project.ID, input.sourceLocale, input.targetLocale, input.pattern, editorCatGlossarySearchLimit, grantReadsSource(actor, project, input.sourceLocale))
 	if err != nil {
 		return nil, err
 	}

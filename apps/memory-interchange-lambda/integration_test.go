@@ -712,6 +712,24 @@ func TestMemoryExportNamesOnlyVisibleProjects(t *testing.T) {
 	require.NotContains(t, export(`{"metadata":"keys","visibleProjects":"all"}`), "Secret launch")
 }
 
+func TestMemoryExportHoldsOnlyTheExportersLanguages(t *testing.T) {
+	f := newMemoryFixture(t)
+	f.seedEntry(t, "en", "ja", "Discount", "割引")
+	f.seedEntry(t, "en", "de", "Discount", "Rabatt")
+
+	attemptID := f.attempt(t, "export", "export", "csv", "", `{"readLocales":["ja"]}`)
+	require.NoError(t, f.run(t, attemptID, "export"))
+	body := f.readResult(t, *f.state(t, attemptID).ResultKey)
+	require.Contains(t, body, "割引")
+	require.NotContains(t, body, "Rabatt")
+
+	for _, options := range []string{`{"readLocales":"ja"}`, `{"readLocales":null}`, `{"readLocales":[1]}`} {
+		attemptID = f.attempt(t, "export", "export", "csv", "", options)
+		require.Error(t, f.run(t, attemptID, "export"))
+		require.Equal(t, "failed", f.state(t, attemptID).Status)
+	}
+}
+
 func TestMemoryImportUpdatesFileJobEntriesFromEveryFormat(t *testing.T) {
 	for _, format := range []string{"csv", "xlsx", "xliff"} {
 		t.Run(format, func(t *testing.T) {

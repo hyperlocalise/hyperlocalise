@@ -365,7 +365,7 @@ func (api *glossaryAPI) listConcepts(ctx context.Context, g glossaryRecord) (any
 }
 
 func (api *glossaryAPI) listConceptTerms(ctx context.Context, db dictionaryDB, g glossaryRecord, conceptID string) ([]glossaryConceptTermRecord, error) {
-	rows, err := db.Query(ctx, `select `+glossaryTermColumns+` from glossary_terms t where t.glossary_id=$1 and t.concept_id=$2 and t.archived_at is null order by t.locale, t.term`, g.ID, conceptID)
+	rows, err := db.Query(ctx, `select `+glossaryTermColumns+` from glossary_terms t where t.glossary_id=$1 and t.concept_id=$2 and t.archived_at is null and ($3::text[] is null or t.locale=any($3)) order by t.locale, t.term`, g.ID, conceptID, g.readLocales)
 	if err != nil {
 		return nil, err
 	}

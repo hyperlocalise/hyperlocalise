@@ -86,8 +86,8 @@ func (api *glossaryAPI) listGlossaryInterchangeRunsHandler(r *http.Request, _ gl
 			"createdAt":           formatGlossaryTime(row.CreatedAt),
 			"processingStartedAt": formatGlossaryTimePtr(row.ProcessingStartedAt),
 			"completedAt":         formatGlossaryTimePtr(row.CompletedAt),
-			"resultReady":         row.ResultObjectKey != nil && strings.TrimSpace(*row.ResultObjectKey) != "",
-			"backupReady":         row.BackupObjectKey != nil && strings.TrimSpace(*row.BackupObjectKey) != "",
+			"resultReady":         g.readLocales == nil && row.ResultObjectKey != nil && strings.TrimSpace(*row.ResultObjectKey) != "",
+			"backupReady":         g.readLocales == nil && row.BackupObjectKey != nil && strings.TrimSpace(*row.BackupObjectKey) != "",
 		})
 	}
 	if err := rows.Err(); err != nil {

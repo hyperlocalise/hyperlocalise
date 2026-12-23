@@ -299,6 +299,10 @@ func (api *editorCatAPI) loadEditorCatTmEntries(ctx context.Context, db dictiona
 		if err != nil {
 			return nil, err
 		}
+		// A grant on some languages opens only their translations of the segment.
+		if !grantReadsLocale(actor, entry.TargetLocale) {
+			continue
+		}
 		entries = append(entries, editorCatTmEntryRow{memoryEntryRecord: entry, normalized: normalizedText})
 	}
 	return entries, rows.Err()

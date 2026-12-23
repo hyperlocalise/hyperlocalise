@@ -232,9 +232,9 @@ func (filters glossaryConceptPageFilters) hasTermPredicate() bool {
 		filters.ImportBatchID != ""
 }
 
-func glossaryConceptPageWhere(glossaryID string, filters glossaryConceptPageFilters) (string, []any) {
+func glossaryConceptPageWhere(g glossaryRecord, filters glossaryConceptPageFilters) (string, []any) {
 	where := `c.glossary_id=$1`
-	args := []any{glossaryID}
+	args := []any{g.ID}
 	add := func(clause string, value any) {
 		args = append(args, value)
 		where += ` and ` + strings.ReplaceAll(clause, "?", "$"+itoa(len(args)))
@@ -251,13 +251,19 @@ func glossaryConceptPageWhere(glossaryID string, filters glossaryConceptPageFilt
 	if filters.ModifiedTo != "" {
 		add(`c.updated_at<=?::timestamptz`, filters.ModifiedTo)
 	}
+	// Filters and search look only at terms the reader may see, so neither gives away the others.
+	termLimit := ""
+	if g.readLocales != nil && (filters.hasTermPredicate() || filters.Search != "") {
+		args = append(args, g.readLocales)
+		termLimit = ` and t.locale=any($` + itoa(len(args)) + `::text[])`
+	}
 	if filters.hasTermPredicate() {
 		termWhere, termArgs := glossaryConceptTermExists(filters, len(args))
-		where += ` and exists (select 1 from glossary_terms t where ` + termWhere + `)`
+		where += ` and exists (select 1 from glossary_terms t where ` + termWhere + termLimit + `)`
 		args = append(args, termArgs...)
 	}
 	if filters.Search != "" {
-		searchWhere, searchArgs := glossaryConceptSearchWhere(filters.Search, len(args))
+		searchWhere, searchArgs := glossaryConceptSearchWhere(filters.Search, termLimit, len(args))
 		if searchWhere != "" {
 			where += ` and (` + searchWhere + `)`
 			args = append(args, searchArgs...)
@@ -333,7 +339,7 @@ func glossaryTermUsageStatusClause(status string) (string, any) {
 	}
 }
 
-func glossaryConceptSearchWhere(search string, argOffset int) (string, []any) {
+func glossaryConceptSearchWhere(search, termLimit string, argOffset int) (string, []any) {
 	clauses := []string{}
 	args := []any{}
 	add := func(clause string, value any) {
@@ -354,7 +360,7 @@ func glossaryConceptSearchWhere(search string, argOffset int) (string, []any) {
 		termClauses = append(termClauses, `t.search_vector @@ to_tsquery('simple', ?)`)
 		termArgs = append(termArgs, tsQuery)
 	}
-	rewritten := `t.concept_id=c.id and (` + strings.Join(termClauses, " or ") + `)`
+	rewritten := `t.concept_id=c.id` + termLimit + ` and (` + strings.Join(termClauses, " or ") + `)`
 	for _, value := range termArgs {
 		args = append(args, value)
 		rewritten = strings.Replace(rewritten, "?", "$"+itoa(argOffset+len(args)), 1)
