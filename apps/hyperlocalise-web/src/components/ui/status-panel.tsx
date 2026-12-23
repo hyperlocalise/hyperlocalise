@@ -11,10 +11,17 @@
  * Version 2.0 or later.
  */
 import { useId, useState, type ComponentProps, type ReactNode, type Ref } from "react";
-import { CheckIcon, CircleIcon, type Icon, ProhibitIcon, XIcon } from "@phosphor-icons/react";
+import {
+  CaretDownIcon,
+  CheckIcon,
+  CircleIcon,
+  type Icon,
+  ProhibitIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 
 import { AgentLoader } from "@/components/ui/agent-progress";
-import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Rows } from "@/components/ui/layout/rows";
 import { cn } from "@/lib/primitives/cn";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -224,6 +231,63 @@ export function StatusPanelRow({
           >
             {children ?? lastChildren}
           </ul>
+        </CollapsibleContent>
+      </Collapsible>
+    </li>
+  );
+}
+
+/**
+ * One line of a group that holds text too long for the panel. It shows how the text starts, and
+ * opens to all of it, set in line with the label.
+ */
+export function StatusPanelDisclosure({
+  icon: RowIcon,
+  label,
+  preview,
+  action,
+  children,
+}: {
+  icon: Icon;
+  label: ReactNode;
+  /** The start of the text, as plain text. It is cut to one line and hidden while the row is open. */
+  preview?: string;
+  /** As on a `StatusPanelRow`. */
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <li data-slot="status-panel-disclosure" className="text-sm">
+      <Collapsible>
+        <div className="group/line relative flex min-h-7 items-center">
+          <CollapsibleTrigger className="group/disclosure flex min-h-7 w-full min-w-0 items-center gap-2 rounded-sm text-start focus-visible:outline-2 focus-visible:outline-ring">
+            <RowIcon aria-hidden className="size-3.5 shrink-0 text-subtle-foreground" />
+            <span className={cn(preview ? "max-w-[60%] shrink-0 truncate" : "min-w-0 truncate")}>
+              {label}
+            </span>
+            {preview ? (
+              <span
+                aria-hidden
+                dir="auto"
+                className="min-w-0 flex-1 truncate text-subtle-foreground group-aria-expanded/disclosure:invisible"
+              >
+                {preview}
+              </span>
+            ) : null}
+            <CaretDownIcon
+              aria-hidden
+              className="ms-auto size-3 shrink-0 text-subtle-foreground transition-transform group-aria-expanded/disclosure:rotate-180 motion-reduce:transition-none"
+            />
+          </CollapsibleTrigger>
+          {action ? (
+            // Over the end of the preview, so the text has the whole line while it is hidden.
+            <span className="absolute end-6 bg-background opacity-0 group-hover/line:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
+              <LineAction>{action}</LineAction>
+            </span>
+          ) : null}
+        </div>
+        <CollapsibleContent className="ps-5.5 pt-0.5 pb-2 wrap-anywhere">
+          {children}
         </CollapsibleContent>
       </Collapsible>
     </li>

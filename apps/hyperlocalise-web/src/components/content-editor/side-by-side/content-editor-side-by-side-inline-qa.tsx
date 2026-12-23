@@ -18,14 +18,12 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { cn } from "@/lib/primitives/cn";
 
 import { ContentEditorFormatCheckStatusIcon } from "@/components/content-editor/editor/content-editor-format-check-status-icon";
-import {
-  formatCheckRowBackgroundClass,
-  formatCheckStatusClass,
-} from "@/components/content-editor/segment/content-editor-tone";
 import { contentEditorGuidelineCheckMessages } from "@/components/content-editor/project-file/content-editor-guideline-checks.messages";
 import { guidelineCheckNeedsExplain } from "@/components/content-editor/project-file/content-editor-guideline-checks";
 import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
@@ -124,33 +122,44 @@ export function ContentEditorSideBySideInlineQa({
       </Row>
     ) : null;
 
+  const text = (
+    <>
+      <VisuallyHidden>{presented.label}</VisuallyHidden> {presented.message}
+      {presented.suggestion ? (
+        <>
+          {" · "}
+          <FormattedMessage
+            {...contentEditorSideBySidePanelMessages.qaIssueSuggested}
+            values={{ suggestion: presented.suggestion }}
+          />
+        </>
+      ) : null}
+    </>
+  );
+  // The QA panel says it in full, so here only the icon is coloured.
   const issue = (
     <Row spacing="1u" alignY="start" width="auto">
       <ContentEditorFormatCheckStatusIcon
         status={presented.status}
         className="mt-0.5 size-3.5 shrink-0"
       />
-      <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="0.25u">
-        <Text
-          size="xsmall"
-          weight="medium"
-          lineClamp={1}
-          className={formatCheckStatusClass(presented.status)}
-        >
-          {presented.label}
-        </Text>
-        <Text size="xsmall" wrapStyle="pretty" lineClamp={2}>
-          {presented.message}
-          {presented.suggestion ? (
-            <>
-              {" · "}
-              <FormattedMessage
-                {...contentEditorSideBySidePanelMessages.qaIssueSuggested}
-                values={{ suggestion: presented.suggestion }}
+      <Box minWidth="0" flexSize="grow">
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={
+              <Text
+                size="xsmall"
+                wrapStyle="pretty"
+                lineClamp={2}
+                breakBehavior="anywhere"
+                tone="subtle"
               />
-            </>
-          ) : null}
-        </Text>
+            }
+          >
+            {text}
+          </TooltipTrigger>
+          <TooltipContent>{text}</TooltipContent>
+        </Tooltip>
       </Box>
       {actions ? <div className="-my-0.5 shrink-0">{actions}</div> : null}
     </Row>
@@ -160,29 +169,19 @@ export function ContentEditorSideBySideInlineQa({
     // Re-checking keeps the box exactly as tall as the issue it replaces, so the rows
     // below do not move on every check. The stale issue and its Fix are hidden.
     return (
-      <Box
-        data-testid="content-editor-inline-qa"
-        position="relative"
-        borderRadius="standard"
-        background="faint"
-        paddingX="1.25u"
-        paddingY="1u"
-      >
+      <Box data-testid="content-editor-inline-qa" position="relative" paddingY="0.5u">
         <div className="invisible" aria-hidden inert>
           {issue}
         </div>
-        <ContentEditorSideBySideQaChecking className="absolute inset-0 px-2.5" />
+        <ContentEditorSideBySideQaChecking className="absolute inset-0" />
       </Box>
     );
   }
 
   return (
-    <div
-      data-testid="content-editor-inline-qa"
-      className={cn("rounded-md px-2.5 py-2", formatCheckRowBackgroundClass(presented.status))}
-    >
+    <Box data-testid="content-editor-inline-qa" paddingY="0.5u">
       {issue}
-    </div>
+    </Box>
   );
 }
 

@@ -24,19 +24,12 @@ import {
   untranslatableGlossaryConceptFixture,
 } from "./content-editor-glossary-concept-card.fixture";
 
-function ConceptCardStoryHost({
-  concept,
-  teamName,
-}: {
-  concept: ContentEditorGlossaryConcept;
-  teamName?: string;
-}) {
+function ConceptCardStoryHost({ concept }: { concept: ContentEditorGlossaryConcept }) {
   const [expanded, setExpanded] = useState(false);
 
   return (
     <ContentEditorGlossaryConceptCard
       concept={concept}
-      teamName={teamName}
       expanded={expanded}
       onToggle={() => setExpanded((current) => !current)}
     />
@@ -58,7 +51,6 @@ const meta = {
   ],
   args: {
     concept: matchedGlossaryConceptFixture,
-    teamName: "Product",
   },
 } satisfies Meta<typeof ConceptCardStoryHost>;
 
@@ -72,7 +64,6 @@ export const MatchedConcept: Story = {
   play: async ({ canvas }) => {
     await expect((await canvas.findAllByText("Reseller")).length).toBeGreaterThan(0);
     await expect((await canvas.findAllByText("Partner Program")).length).toBeGreaterThan(0);
-    await expect((await canvas.findAllByText("Product")).length).toBeGreaterThan(0);
     await expect((await canvas.findAllByText("Đại lý")).length).toBeGreaterThan(0);
     await expect((await canvas.findAllByText("Preferred")).length).toBeGreaterThan(0);
     await expect(canvas.queryByText("Untranslatable")).not.toBeInTheDocument();
