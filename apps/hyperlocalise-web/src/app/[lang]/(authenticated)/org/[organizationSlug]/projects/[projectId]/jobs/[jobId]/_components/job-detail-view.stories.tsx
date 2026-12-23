@@ -533,12 +533,13 @@ export const AgentTimeline: Story = {
       <>
         <JobFailureNotice
           details={readJobFailureDetails(timeoutJob)}
-          run={failedRun?.kind === "run" ? failedRun : undefined}
+          showDetails={false}
           variant="failed"
           action={<Button size="sm">Retry job</Button>}
         />
         <JobActivityView
           items={timedOutActivity}
+          explainedRunId={failedRun?.id}
           createdAt={new Date(JOB_ACTIVITY_FIXTURE_START - 120000).toISOString()}
           createdByName="Alex Morgan"
           resolveActorName={() => null}

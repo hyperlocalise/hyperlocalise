@@ -23,7 +23,7 @@ import {
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 import { isJobStatusActive, latestWorkItem, type JobActivityRun } from "./build-job-activity";
-import { liveStatus, localeStatus, runStatus, STAGE_LABEL } from "./job-activity-view";
+import { isRunActive, liveStatus, localeStatus, runStatus, STAGE_LABEL } from "./job-activity-view";
 import { jobActivityViewMessages } from "./job-activity-view.messages";
 import { jobAgentStatusPanelMessages as messages } from "./job-agent-status-panel.messages";
 import type { JobActivity } from "./use-job-activity";
@@ -188,6 +188,7 @@ export function JobAgentStatusPanel({
         : (activity.items?.findLast((item) => item.kind === "run") ?? null);
   const live = !activity.loadFailed;
   const agentStatus = run ? runStatus(run, live) : "waiting";
+  const settled = run !== null && !isRunActive(run.stage);
   const preparing = run?.stage === "preparing";
 
   return (
@@ -202,9 +203,11 @@ export function JobAgentStatusPanel({
       <StatusPanelGroup title={intl.formatMessage(messages.people)}>
         <StatusPanelRow
           status={agentStatus}
+          // Text only while the agent is at work or about to start. After that the icon says it.
+          statusLabel={settled ? intl.formatMessage(STATUS_LABEL[agentStatus]) : undefined}
           label={<FormattedMessage {...messages.agents} />}
           detail={
-            run ? (
+            settled ? null : run ? (
               <FormattedMessage {...STAGE_LABEL[run.stage]} />
             ) : isJobStatusActive(jobStatus) ? (
               <FormattedMessage {...messages.waitingToStart} />

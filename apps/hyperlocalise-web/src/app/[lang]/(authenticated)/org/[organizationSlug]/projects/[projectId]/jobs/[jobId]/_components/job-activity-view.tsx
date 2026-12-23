@@ -54,6 +54,8 @@ import { JobRunTimeline } from "./job-run-timeline";
 export type JobActivityViewProps = {
   /** `null` while the first load is in flight. */
   items: JobActivityItem[] | null;
+  /** The failed run whose reason a notice above the feed already gives. */
+  explainedRunId?: string | null;
   createdAt: string;
   createdByName: string | null;
   resolveActorName: (userId: string | null) => string | null;
@@ -172,7 +174,7 @@ function runFailureMessage(run: JobActivityRun) {
   return jobFailureCodeMessage(run.failureCause) ?? jobFailureCodeMessage(run.failureCode);
 }
 
-function RunSummary({ run }: { run: JobActivityRun }) {
+function RunSummary({ run, explained }: { run: JobActivityRun; explained: boolean }) {
   const intl = useIntl();
   const total = run.locales.length;
   const done = run.locales.filter((locale) => locale.status === "completed").length;
@@ -187,7 +189,7 @@ function RunSummary({ run }: { run: JobActivityRun }) {
       locale.translatedCount < locale.totalCount
     ) {
       // An earlier failed attempt has no failure notice of its own, so keep its reason.
-      const reason = run.stage === "failed" ? runFailureMessage(run) : null;
+      const reason = run.stage === "failed" && !explained ? runFailureMessage(run) : null;
       return (
         <>
           {reason && (
@@ -222,7 +224,7 @@ function RunSummary({ run }: { run: JobActivityRun }) {
     case "succeeded":
       return <FormattedMessage {...messages.summarySucceeded} values={{ done, total }} />;
     case "failed": {
-      const reason = runFailureMessage(run);
+      const reason = explained ? null : runFailureMessage(run);
       if (reason) return <FormattedMessage {...reason} />;
       return done > 0 ? (
         <FormattedMessage {...messages.summaryFailed} values={{ done, total }} />
@@ -360,6 +362,7 @@ function RunCard({
   selectedId,
   onSelect,
   buildJobHref,
+  explained,
   stale,
   now,
 }: {
@@ -367,6 +370,8 @@ function RunCard({
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   buildJobHref: (jobId: string) => string | null;
+  /** A notice above the feed says why this run failed. */
+  explained: boolean;
   /** The last refresh failed, so this may be old news and must not look live. */
   stale: boolean;
   now: number;
@@ -419,7 +424,7 @@ function RunCard({
         </Row>
 
         <Text size="small" tone="subtle">
-          <RunSummary run={run} />
+          <RunSummary run={run} explained={explained} />
         </Text>
 
         {live && run.stage === "preparing" ? (
@@ -470,6 +475,7 @@ function RunCard({
 
 export function JobActivityView({
   items,
+  explainedRunId = null,
   createdAt,
   createdByName,
   resolveActorName,
@@ -519,6 +525,7 @@ export function JobActivityView({
               key={item.id}
               run={item}
               buildJobHref={buildJobHref}
+              explained={item.id === explainedRunId}
               stale={loadFailed}
               now={now}
             />

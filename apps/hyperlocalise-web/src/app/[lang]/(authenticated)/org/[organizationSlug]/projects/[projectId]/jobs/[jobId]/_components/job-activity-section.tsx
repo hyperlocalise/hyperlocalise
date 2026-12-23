@@ -67,9 +67,16 @@ export function JobActivitySection({
       : undefined;
   return (
     <>
-      {failureNotice && <JobFailureNotice {...failureNotice} run={failedRun} />}
+      {failureNotice && (
+        // While the run loads, its details are left out too, so the notice doesn't shrink later.
+        <JobFailureNotice
+          {...failureNotice}
+          showDetails={(items !== null || activity.loadFailed) && !failedRun}
+        />
+      )}
       <JobActivityView
         items={items}
+        explainedRunId={failureNotice && failedRun ? failedRun.id : null}
         createdAt={job.createdAt}
         createdByName={resolveActorName(job.createdByUserId)}
         resolveActorName={resolveActorName}

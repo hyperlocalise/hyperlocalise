@@ -403,7 +403,7 @@ describe("agent job detail", () => {
       metadata: { title: "Checkout", workflowTaskStep: "translate" },
     },
   };
-  it("shows the matching attempt in the timeout notice and keeps retry next to it", async () => {
+  it("says once why the job timed out and keeps retry next to it", async () => {
     mocks.getJob.mockResolvedValue({
       job: {
         ...agent,
@@ -413,7 +413,10 @@ describe("agent job detail", () => {
     });
     mocks.listEvents.mockResolvedValue({ events: timedOutJobEvents });
     renderPage({ canEditJobFields: true, canManageAnyJobs: true });
-    expect(await screen.findByText(/Last progress/)).toHaveTextContent("Retry started");
+    // The run holds the locales and the code, so the notice only gives the reason.
+    expect(await screen.findByText(/37 strings remaining/)).toBeVisible();
+    expect(screen.getAllByText(/took too long/)).toHaveLength(1);
+    expect(screen.queryByText("Technical details")).toBeNull();
     expect(screen.getByRole("button", { name: "Retry job" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "More job actions" })).toBeNull();
     expect(screen.getByRole("tab", { name: "Report" })).toBeVisible();
@@ -431,7 +434,7 @@ describe("agent job detail", () => {
     mocks.listEvents.mockResolvedValue({ events: [] });
     renderPage({ canEditJobFields: true, canManageAnyJobs: true });
     expect(await screen.findByText("Some locales still need translation")).toBeVisible();
-    expect(screen.getByText("Unfinished locales: de-DE")).toBeVisible();
+    expect(await screen.findByText("Unfinished locales: de-DE")).toBeVisible();
     expect(screen.getByRole("link", { name: "Open retry job" })).toHaveAttribute(
       "href",
       expect.stringContaining("job_retry"),
