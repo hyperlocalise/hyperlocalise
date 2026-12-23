@@ -36,7 +36,7 @@ import {
   pickMarkdownEditorImageFile,
   type MarkdownEditorUploadImageFiles,
 } from "./image-upload";
-import { markdownEditorMessages } from "../markdown-editor.messages";
+import { addingImagesMessages } from "./adding-images.messages";
 import { PlusIcon } from "@phosphor-icons/react";
 
 export type MarkdownEditorImageSourceResult = { kind: "upload" } | { kind: "url"; src: string };
@@ -57,13 +57,13 @@ export function getMarkdownEditorImageSourceLabels(
   intl: IntlShape,
 ): MarkdownEditorImageSourceLabels {
   return {
-    title: intl.formatMessage(markdownEditorMessages.imageSourceDialogTitle),
-    upload: intl.formatMessage(markdownEditorMessages.imageSourceUpload),
-    enterUrl: intl.formatMessage(markdownEditorMessages.imageSourceEnterUrl),
-    urlLabel: intl.formatMessage(markdownEditorMessages.imagePrompt),
-    urlPlaceholder: intl.formatMessage(markdownEditorMessages.imageSourceUrlPlaceholder),
-    insert: intl.formatMessage(markdownEditorMessages.imageSourceInsert),
-    cancel: intl.formatMessage(markdownEditorMessages.imageSourceCancel),
+    title: intl.formatMessage(addingImagesMessages.imageSourceDialogTitle),
+    upload: intl.formatMessage(addingImagesMessages.imageSourceUpload),
+    enterUrl: intl.formatMessage(addingImagesMessages.imageSourceEnterUrl),
+    urlLabel: intl.formatMessage(addingImagesMessages.imagePrompt),
+    urlPlaceholder: intl.formatMessage(addingImagesMessages.imageSourceUrlPlaceholder),
+    insert: intl.formatMessage(addingImagesMessages.imageSourceInsert),
+    cancel: intl.formatMessage(addingImagesMessages.imageSourceCancel),
   };
 }
 

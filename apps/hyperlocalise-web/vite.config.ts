@@ -17,6 +17,7 @@ import { config as loadDotenv } from "dotenv";
 import { defineConfig } from "vite-plus";
 import type { DummyRuleMap } from "vite-plus/lint";
 
+import packageImports from "./oxlint-plugin/package-imports.json" with { type: "json" };
 import pageImports from "./oxlint-plugin/page-imports.json" with { type: "json" };
 import rawHtmlCounts from "./oxlint-plugin/raw-html-counts.json" with { type: "json" };
 
@@ -183,6 +184,8 @@ export default defineConfig({
       ],
       // Pages use shared code, never the other way round. Older files keep the imports they had.
       "hyperlocalise/no-page-imports": ["error", { allowed: pageImports, root: rootDir }],
+      // A feature in src/packages gets its data from the app, and keeps its folders to itself.
+      "hyperlocalise/package-boundaries": ["error", { allowed: packageImports, root: rootDir }],
       // Older files keep the raw tags they had. scripts/lower-raw-html-counts.ts sets the variable
       // to have every one of them reported.
       "hyperlocalise/no-raw-html": [
@@ -207,6 +210,11 @@ export default defineConfig({
         // Nobody reads these in the app, and tests need text as people write it.
         files: ["**/*.{stories,test,browser,fixture}.{ts,tsx}", "**/evals/**"],
         rules: { "hyperlocalise/no-em-dash-copy": "off" },
+      },
+      {
+        // The end-to-end tests look for text by its message.
+        files: ["src/e2e/**"],
+        rules: { "hyperlocalise/package-boundaries": "off" },
       },
       {
         // Tests, stories and sample data may borrow a page's sample data.

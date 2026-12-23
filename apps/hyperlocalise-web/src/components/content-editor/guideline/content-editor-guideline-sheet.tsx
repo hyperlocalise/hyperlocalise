@@ -25,7 +25,7 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { LoadError } from "@/components/ui/load-error";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { LocaleNameList } from "@/components/locale-name/locale-name";
-import { MarkdownPreview } from "@/packages/editing-markdown/markdown-editor";
+import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

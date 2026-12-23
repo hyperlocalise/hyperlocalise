@@ -14,6 +14,7 @@
  */
 import { forwardRef, useImperativeHandle, useMemo } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import type { IntlShape } from "react-intl";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
 
 import { Box } from "@/components/ui/layout/box";
@@ -28,6 +29,7 @@ import { cn } from "@/lib/primitives/cn";
 import type { MarkdownMentionSuggestion } from "../mention-links";
 import { floatingHost } from "../suggesting/floating-host";
 import { useSuggestionHighlight } from "../suggesting/use-suggestion-highlight";
+import { mentioningMessages } from "./mentioning.messages";
 
 const MENTION_SKELETON_ROW_COUNT = 5;
 
@@ -44,6 +46,16 @@ export type MentionListLabels = {
   /** Badge on people who are agents. */
   agent: string;
 };
+
+export function getMentionListLabels(intl: IntlShape): MentionListLabels {
+  return {
+    name: intl.formatMessage(mentioningMessages.mentionListName),
+    empty: intl.formatMessage(mentioningMessages.mentionEmpty),
+    users: intl.formatMessage(mentioningMessages.mentionUsersSection),
+    issues: intl.formatMessage(mentioningMessages.mentionIssuesSection),
+    agent: intl.formatMessage(mentioningMessages.mentionAgent),
+  };
+}
 
 type MentionListProps = {
   items: MarkdownMentionSuggestion[];

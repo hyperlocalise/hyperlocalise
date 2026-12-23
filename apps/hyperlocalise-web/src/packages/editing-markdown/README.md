@@ -2,7 +2,8 @@
 
 Write markdown with a visual editor, and show it.
 
-- `markdown-editor.tsx`: `MarkdownEditor` to write, `MarkdownContent` and `MarkdownPreview` to read
+- `markdown-editor.tsx`: `MarkdownEditor`, to write
+- `markdown-content.tsx`: `MarkdownContent` and `MarkdownPreview`, to read
 - `markdown-editor.types.ts`: the settings for images and for rewriting text with AI
 - `mention-links.ts`: the settings for mentions, and how to read mentions out of saved markdown
 
@@ -20,7 +21,7 @@ The app passes in the text and what each feature needs. Leave a setting out to t
 off. In the web app, `organizationImages` in `src/lib/files` stores the images.
 
 Files at the top of this folder are for the app to use. Each subfolder is one thing a person does
-in the editor, and is private to this package.
+in the editor, with its own text, and is private to this package.
 
-The document editor still imports from `linking`, `inserting-blocks` and `rewriting-with-ai`. That
-ends when it becomes a package too.
+The document editor still imports from `linking`, `inserting-blocks` and `rewriting-with-ai`. Those
+imports are listed in `oxlint-plugin/package-imports.json`, and end when it becomes a package too.

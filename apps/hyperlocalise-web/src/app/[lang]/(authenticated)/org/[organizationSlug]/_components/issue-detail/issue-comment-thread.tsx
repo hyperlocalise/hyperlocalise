@@ -18,13 +18,13 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 
+import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
+import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
 import {
   extractMentionIdsFromMarkdown,
-  MarkdownEditor,
-  MarkdownPreview,
   type MarkdownMentions,
   type ParsedMarkdownMention,
-} from "@/packages/editing-markdown/markdown-editor";
+} from "@/packages/editing-markdown/mention-links";
 import { organizationImages } from "@/lib/files/organization-images";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";

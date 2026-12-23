@@ -17,11 +17,11 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { useAuth } from "@workos-inc/authkit-nextjs/components";
 import { PaperPlaneTiltIcon } from "@phosphor-icons/react";
 
+import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
 import {
   extractMentionIdsFromMarkdown,
-  MarkdownEditor,
   type ParsedMarkdownMention,
-} from "@/packages/editing-markdown/markdown-editor";
+} from "@/packages/editing-markdown/mention-links";
 import { organizationImages } from "@/lib/files/organization-images";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";

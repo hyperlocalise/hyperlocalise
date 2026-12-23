@@ -1,0 +1,13 @@
+{
+  "src/components/document-editor/document-editor-block-types.ts": [
+    "src/packages/editing-markdown/inserting-blocks/slash-menu-items"
+  ],
+  "src/components/document-editor/document-editor-bubble-toolbar.tsx": [
+    "src/packages/editing-markdown/linking/link-dialog",
+    "src/packages/editing-markdown/rewriting-with-ai/rewrite-popover"
+  ],
+  "src/components/document-editor/document-editor.tsx": [
+    "src/packages/editing-markdown/inserting-blocks/slash-menu-extension",
+    "src/packages/editing-markdown/inserting-blocks/slash-menu-items"
+  ]
+}
