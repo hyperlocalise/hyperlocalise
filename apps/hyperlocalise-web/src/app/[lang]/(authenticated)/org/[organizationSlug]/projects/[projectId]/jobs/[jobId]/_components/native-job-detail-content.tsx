@@ -911,7 +911,7 @@ export function NativeJobDetailContent({
           >
             <DotsThreeIcon />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-auto">
+          <DropdownMenuContent align="end">
             {showCancel ? (
               <DropdownMenuItem onClick={() => setCancelDialogOpen(true)}>
                 <ProhibitIcon />

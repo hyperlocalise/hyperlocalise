@@ -1123,18 +1123,14 @@ export const PromptInputActionMenuTrigger = ({
 );
 
 export type PromptInputActionMenuContentProps = ComponentProps<typeof DropdownMenuContent>;
-export const PromptInputActionMenuContent = ({
-  className,
-  ...props
-}: PromptInputActionMenuContentProps) => (
-  <DropdownMenuContent align="start" className={cn(className)} {...props} />
+export const PromptInputActionMenuContent = (props: PromptInputActionMenuContentProps) => (
+  <DropdownMenuContent align="start" {...props} />
 );
 
 export type PromptInputActionMenuItemProps = ComponentProps<typeof DropdownMenuItem>;
-export const PromptInputActionMenuItem = ({
-  className,
-  ...props
-}: PromptInputActionMenuItemProps) => <DropdownMenuItem className={cn(className)} {...props} />;
+export const PromptInputActionMenuItem = (props: PromptInputActionMenuItemProps) => (
+  <DropdownMenuItem {...props} />
+);
 
 // Note: Actions that perform side-effects (like opening a file dialog)
 // are provided in opt-in modules (e.g., prompt-input-attachments).

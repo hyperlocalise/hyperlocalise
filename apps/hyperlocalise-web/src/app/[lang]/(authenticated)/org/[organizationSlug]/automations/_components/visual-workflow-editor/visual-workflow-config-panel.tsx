@@ -159,11 +159,15 @@ import {
 } from "@/lib/visual-workflows/catalog/ai-agent-tools";
 import { WORKFLOW_LIMITS } from "@/lib/visual-workflows/runtime/limits";
 import { cn } from "@/lib/primitives/cn";
+import { modelMessages } from "@/components/model-picker/model-picker.messages";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { llmProviderContentEditoralog } from "@/lib/providers/shared/catalog";
 import {
   choiceProviderLabel,
   isMachineTranslationChoice,
+  type MachineTranslationChoice,
+  type MachineTranslationProvider,
+  type ModelChoice,
 } from "@/lib/providers/shared/model-preferences";
 import {
   visualWorkflowNodeHintMessage,
@@ -3673,6 +3677,8 @@ export function VisualWorkflowConfigPanel({
             value={config.model}
             modelKeys={resources.modelKeys}
             defaultModelKey={resources.defaultModelKey}
+            engines={resources.machineTranslationEngines}
+            defaultChoice={resources.defaultTranslationChoice}
             known={resources.modelKeysKnown}
             onChange={(model) => {
               const { model: _previous, ...rest } = config;
@@ -6377,28 +6383,44 @@ function TranslationModelField({
   value,
   modelKeys,
   defaultModelKey,
+  engines,
+  defaultChoice,
   known,
   onChange,
 }: {
   value: VisualTranslationModel | undefined;
   modelKeys: readonly VisualWorkflowModelKeyOption[];
   defaultModelKey: VisualWorkflowModelKeyOption | null;
+  /** The machine translation engines the workspace can choose. */
+  engines: readonly { provider: MachineTranslationProvider; id: MachineTranslationChoice["id"] }[];
+  /** The workspace's translation default; null when unknown. */
+  defaultChoice: ModelChoice | null;
   /** False while loading, or when this person cannot see the workspace's keys. */
   known: boolean;
   onChange: (model: VisualTranslationModel | undefined) => void;
 }) {
   const intl = useIntl();
   const modelLabel = (model: VisualTranslationModel) =>
-    intl.formatMessage(messages.translationModelOption, {
-      model: formatModelName(model.id),
-      provider: choiceProviderLabel(model.provider),
-    });
-  const keyedModels = modelKeys.flatMap((key) =>
-    (llmProviderContentEditoralog[key.provider]?.models ?? []).map((id) => ({
-      provider: key.provider,
-      id,
-    })),
-  );
+    isMachineTranslationChoice(model)
+      ? intl.formatMessage(messages.translationModelEngine, {
+          engine: choiceProviderLabel(model.provider),
+        })
+      : intl.formatMessage(messages.translationModelOption, {
+          model: formatModelName(model.id),
+          provider: choiceProviderLabel(model.provider),
+        });
+  const choosableModels: VisualTranslationModel[] = [
+    ...engines.map((engine) => ({ ...engine, source: "managed" as const })),
+    ...modelKeys.flatMap((key) =>
+      (llmProviderContentEditoralog[key.provider]?.models ?? []).map((id) => ({
+        provider: key.provider,
+        id,
+      })),
+    ),
+  ];
+  const defaultEngine =
+    defaultChoice && isMachineTranslationChoice(defaultChoice) ? defaultChoice : null;
+  const runsOnEngine = value ? isMachineTranslationChoice(value) : defaultEngine !== null;
   const keyMissing =
     value !== undefined &&
     !isMachineTranslationChoice(value) &&
@@ -6407,21 +6429,25 @@ function TranslationModelField({
   const items = [
     {
       value: WORKSPACE_DEFAULT_MODEL_VALUE,
-      label: !known
-        ? intl.formatMessage(messages.translationModelWorkspaceDefaultUnknown)
-        : intl.formatMessage(messages.translationModelWorkspaceDefault, {
-            model: defaultModelKey
-              ? formatModelName(defaultModelKey.defaultModel)
-              : intl.formatMessage(messages.translationModelHyperlocalise),
-          }),
+      label: defaultEngine
+        ? intl.formatMessage(messages.translationModelWorkspaceDefault, {
+            model: choiceProviderLabel(defaultEngine.provider),
+          })
+        : !known
+          ? intl.formatMessage(messages.translationModelWorkspaceDefaultUnknown)
+          : intl.formatMessage(messages.translationModelWorkspaceDefault, {
+              model: defaultModelKey
+                ? formatModelName(defaultModelKey.defaultModel)
+                : intl.formatMessage(messages.translationModelHyperlocalise),
+            }),
     },
-    ...keyedModels.map((model) => ({
+    ...choosableModels.map((model) => ({
       value: translationModelValue(model),
       label: modelLabel(model),
     })),
     // A chosen model stays listed when its key is gone or unknown here, so the box still names it.
     ...(value &&
-    !keyedModels.some((model) => translationModelValue(model) === translationModelValue(value))
+    !choosableModels.some((model) => translationModelValue(model) === translationModelValue(value))
       ? [{ value: translationModelValue(value), label: modelLabel(value) }]
       : []),
   ];
@@ -6438,9 +6464,11 @@ function TranslationModelField({
           keyMissing
             ? undefined
             : intl.formatMessage(
-                !known || modelKeys.length > 0
-                  ? messages.translationModelHint
-                  : messages.translationModelNoKeysHint,
+                runsOnEngine
+                  ? modelMessages.laraLimits
+                  : !known || modelKeys.length > 0
+                    ? messages.translationModelHint
+                    : messages.translationModelNoKeysHint,
               )
         }
         onValueChange={(next) => {
@@ -6448,7 +6476,7 @@ function TranslationModelField({
             onChange(undefined);
             return;
           }
-          const model = keyedModels.find((entry) => translationModelValue(entry) === next);
+          const model = choosableModels.find((entry) => translationModelValue(entry) === next);
           if (model) onChange(model);
         }}
       />

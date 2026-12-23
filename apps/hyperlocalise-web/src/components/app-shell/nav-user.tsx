@@ -119,23 +119,10 @@ export function NavUser({
             <FormattedMessage {...navUserMessages.accountTooltip} />
           </TooltipContent>
         </Tooltip>
-        <DropdownMenuContent
-          className="min-w-64 rounded-lg"
-          side="bottom"
-          align="end"
-          sideOffset={4}
-        >
+        <DropdownMenuContent minWidth="sm" side="bottom" align="end" sideOffset={4}>
           <DropdownMenuGroup>
-            <DropdownMenuLabel className="p-0 font-normal">
-              <Box
-                display="flex"
-                alignY="center"
-                spacing="1u"
-                paddingX="0.5u"
-                paddingY="0.75u"
-                textAlign="start"
-                textSize="small"
-              >
+            <DropdownMenuLabel>
+              <Box display="flex" alignY="center" spacing="1u" textAlign="start" textSize="small">
                 <Avatar>
                   <AvatarImage src={user.avatar} alt={user.name} />
                   <AvatarFallback>{initials}</AvatarFallback>

@@ -540,7 +540,7 @@ const IssueDetailPanelView = observer(
                     >
                       <DotsThreeCircleIcon className="size-4" />
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="min-w-40">
+                    <DropdownMenuContent align="end" minWidth="3xs">
                       <DropdownMenuItem
                         variant="destructive"
                         disabled={isSaving}

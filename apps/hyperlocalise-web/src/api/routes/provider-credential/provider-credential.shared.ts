@@ -30,6 +30,17 @@ export function invalidProviderModelResponse(c: { json: JsonContext["json"] }) {
   return c.json({ error: "invalid_provider_model" }, 400);
 }
 
+/** The workspace cannot choose a machine translation engine yet. */
+export function machineTranslationUnavailableResponse(c: { json: JsonContext["json"] }) {
+  return c.json(
+    {
+      error: "machine_translation_unavailable",
+      message: "Machine translation is not available in this workspace",
+    },
+    403,
+  );
+}
+
 export function providerValidationFailedResponse(
   c: { json: JsonContext["json"] },
   message: string,

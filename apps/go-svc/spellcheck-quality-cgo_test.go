@@ -257,7 +257,7 @@ func mostFlaggedWords(counts map[string]int) []string {
 }
 
 // ownQualityPairs reads the web app's own translations.
-func ownQualityPairs(t *testing.T, locale string) []qualityPair {
+func ownQualityPairs(t testing.TB, locale string) []qualityPair {
 	t.Helper()
 	read := func(locale string) map[string]struct{ DefaultMessage string } {
 		data, err := os.ReadFile(filepath.Join("..", "hyperlocalise-web", "lang", locale+".json"))
@@ -277,7 +277,7 @@ func ownQualityPairs(t *testing.T, locale string) []qualityPair {
 	return sampleQualityPairs(pairs)
 }
 
-func homeAssistantQualityPairs(t *testing.T, archive *zip.ReadCloser, name string) []qualityPair {
+func homeAssistantQualityPairs(t testing.TB, archive *zip.ReadCloser, name string) []qualityPair {
 	t.Helper()
 	if name == "" {
 		return nil
@@ -302,7 +302,7 @@ func homeAssistantQualityPairs(t *testing.T, archive *zip.ReadCloser, name strin
 	return sampleQualityPairs(pairs)
 }
 
-func djangoQualityPairs(t *testing.T, archive *zip.ReadCloser, name string) []qualityPair {
+func djangoQualityPairs(t testing.TB, archive *zip.ReadCloser, name string) []qualityPair {
 	t.Helper()
 	var pairs []qualityPair
 	for _, file := range archive.File {
@@ -335,7 +335,7 @@ func sampleQualityPairs(pairs []qualityPair) []qualityPair {
 	return pairs[:min(len(pairs), qualityMaxPerSet)]
 }
 
-func openQualityArchive(t *testing.T, name string) *zip.ReadCloser {
+func openQualityArchive(t testing.TB, name string) *zip.ReadCloser {
 	t.Helper()
 	archive, err := zip.OpenReader(name)
 	require.NoError(t, err)
@@ -343,7 +343,7 @@ func openQualityArchive(t *testing.T, name string) *zip.ReadCloser {
 	return archive
 }
 
-func readQualityFile(t *testing.T, file *zip.File) []byte {
+func readQualityFile(t testing.TB, file *zip.File) []byte {
 	t.Helper()
 	reader, err := file.Open()
 	require.NoError(t, err)

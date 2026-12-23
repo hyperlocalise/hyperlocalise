@@ -21,6 +21,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { app } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { db, schema } from "@/lib/database/client";
+import { WORKSPACE_LARA_TRANSLATION_FLAG } from "@/lib/flags/workos-flag-entities";
 
 import { createProviderCredentialTestFixture } from "./provider-credential.fixture";
 
@@ -50,6 +51,21 @@ vi.mock("@/api/auth/workos-session", async (importOriginal) => {
   };
 });
 
+const laraFlag = vi.hoisted(() => ({ enabled: false }));
+
+vi.mock("@/api/middleware/workspace-feature-flag", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/api/middleware/workspace-feature-flag")>();
+  return {
+    ...actual,
+    isWorkspaceFeatureFlagEnabled: async (
+      ...args: Parameters<typeof actual.isWorkspaceFeatureFlagEnabled>
+    ) =>
+      args[0].key === WORKSPACE_LARA_TRANSLATION_FLAG
+        ? laraFlag.enabled
+        : actual.isWorkspaceFeatureFlagEnabled(...args),
+  };
+});
+
 const client = testClient<AppType>(app);
 const fixture = createProviderCredentialTestFixture(client);
 
@@ -61,6 +77,7 @@ describe("providerCredentialRoutes", () => {
   afterEach(async () => {
     vi.clearAllMocks();
     vi.unstubAllGlobals();
+    laraFlag.enabled = false;
     await fixture.cleanup();
   });
 
@@ -123,10 +140,23 @@ describe("providerCredentialRoutes", () => {
     const models = client.api.orgs[":organizationSlug"]["provider-credential"].models;
     const lara = { source: "managed", provider: "lara", id: "lara" } as const;
 
-    const saved = await models.$put(
-      { param, json: { capability: "translation", choice: lara } },
-      { headers },
-    );
+    const save = () =>
+      models.$put({ param, json: { capability: "translation", choice: lara } }, { headers });
+
+    const unavailable = await save();
+    expect(unavailable.status).toBe(403);
+    await expect(unavailable.json()).resolves.toMatchObject({
+      error: "machine_translation_unavailable",
+    });
+    await expect((await models.$get({ param }, { headers })).json()).resolves.toMatchObject({
+      models: {
+        machineTranslationEngines: [],
+        preferences: { translation: { provider: "openai" } },
+      },
+    });
+
+    laraFlag.enabled = true;
+    const saved = await save();
     expect(saved.status).toBe(200);
     for (const capability of ["ask", "coding", "proofreading"] as const) {
       const refused = await models.$put(
@@ -136,7 +166,10 @@ describe("providerCredentialRoutes", () => {
       expect(refused.status).toBe(400);
     }
     await expect((await models.$get({ param }, { headers })).json()).resolves.toMatchObject({
-      models: { preferences: { translation: lara, ask: { provider: "openai" } } },
+      models: {
+        machineTranslationEngines: [{ provider: "lara", id: "lara" }],
+        preferences: { translation: lara, ask: { provider: "openai" } },
+      },
     });
 
     const id = globalThis.__testApiAuthContext!.organization.localOrganizationId;

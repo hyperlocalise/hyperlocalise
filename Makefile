@@ -95,6 +95,10 @@ check-build-go-svc-cgo: ## check go-svc build+tests with the real cgo_hunspell p
 spellcheck-quality: ## measure spell check on published translations, by hand (requires libhunspell-dev + pkg-config; UPDATE=1 saves the results)
 	@UPDATE=$(UPDATE) bash apps/go-svc/build/spellcheck-quality.sh
 
+.PHONY: bench-spellcheck
+bench-spellcheck: ## time spell check in a page of a QA scan, for every language (requires hunspell, libhunspell-dev + pkg-config)
+	@BENCH=1 bash apps/go-svc/build/spellcheck-quality.sh
+
 .PHONY: docker-build-go-svc
 docker-build-go-svc: ## build go-svc container image locally
 	docker build -f apps/go-svc/Dockerfile.ecs .

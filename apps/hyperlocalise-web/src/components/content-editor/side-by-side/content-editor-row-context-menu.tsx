@@ -132,8 +132,6 @@ export function ContentEditorRowMenuArea({
         if (wantsNativeMenu(event)) event.stopPropagation();
       }}
       onContextMenu={() => onOpen(segmentId)}
-      // Marks the row the menu acts on. An outline takes no space, so nothing moves.
-      className="data-open:outline-2 data-open:-outline-offset-2 data-open:outline-primary/50"
     >
       {children}
     </DropdownMenuContextTrigger>

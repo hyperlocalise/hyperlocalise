@@ -150,7 +150,7 @@ export type KeyTranslationJobPlan = {
  * Whether a job may write a translation in this state. A Needs review copy of the source is no
  * translation, so it counts as missing, as in the file job's prefill.
  */
-function isWritable(
+export function isWritable(
   existing: { text: string; status: string } | undefined,
   overwriteUnapproved: boolean,
   copy: { sourceText: string; sourceLocale: string; targetLocale: string },

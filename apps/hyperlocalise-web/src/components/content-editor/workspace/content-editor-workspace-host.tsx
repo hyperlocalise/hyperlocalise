@@ -329,13 +329,7 @@ const ContentEditorWorkspaceSidebarHeader = observer(function ContentEditorWorks
           <CollapseIcon className="size-3.5 rtl:-scale-x-100" aria-hidden />
         </Button>
       ) : null}
-      {tabset ? (
-        <ContentEditorLayoutPanelMenu
-          view={view}
-          tabsetId={tabset.id}
-          triggerClassName={HEADER_BUTTON_CLASS_NAME}
-        />
-      ) : null}
+      {tabset ? <ContentEditorLayoutPanelMenu view={view} tabsetId={tabset.id} /> : null}
     </div>
   );
 });
@@ -387,7 +381,6 @@ const ContentEditorWorkspaceTabsetPanelMenu = observer(
       <ContentEditorLayoutPanelMenu
         view={getContentEditorView(selected.data.view)}
         tabsetId={tabset.id}
-        triggerClassName={HEADER_BUTTON_CLASS_NAME}
       />
     );
   },

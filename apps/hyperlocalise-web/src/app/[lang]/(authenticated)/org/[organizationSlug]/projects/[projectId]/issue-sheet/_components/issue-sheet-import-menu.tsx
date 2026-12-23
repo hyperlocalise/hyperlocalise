@@ -51,7 +51,7 @@ export function IssueSheetImportMenu({
         <FormattedMessage {...messages.import} />
         <CaretDownIcon className="size-3.5" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-36">
+      <DropdownMenuContent align="start" minWidth="3xs">
         {importFormats.map((item) => (
           <DropdownMenuItem key={item.format} onClick={() => onSelectFormat(item.format)}>
             <FormattedMessage {...item.message} />

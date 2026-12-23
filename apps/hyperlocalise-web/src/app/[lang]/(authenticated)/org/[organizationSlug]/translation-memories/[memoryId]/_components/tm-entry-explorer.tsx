@@ -920,7 +920,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                       >
                         <DotsThreeIcon className="size-4" />
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="min-w-36">
+                      <DropdownMenuContent align="end" minWidth="3xs">
                         <DropdownMenuItem onClick={() => openEntry(entry, { edit: true })}>
                           <FormattedMessage {...messages.editEntry} />
                         </DropdownMenuItem>

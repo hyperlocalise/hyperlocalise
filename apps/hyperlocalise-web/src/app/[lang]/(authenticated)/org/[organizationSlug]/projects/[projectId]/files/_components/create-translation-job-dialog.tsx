@@ -263,18 +263,36 @@ export function CreateTranslationJobDialog({
     }
   }, [open, targetLocales]);
 
+  const storedFileId = file?.storedFileId;
+  const fileFormat = file ? inferSupportedTranslationFileFormat(file.sourcePath) : null;
+  const fileInput =
+    storedFileId && fileFormat && selectedLocales.length > 0
+      ? {
+          sourceFileId: storedFileId,
+          fileFormat,
+          sourceLocale,
+          targetLocales: selectedLocales,
+          ignoreTranslationMemory,
+          ...(!ignoreTranslationMemory &&
+          overridePretranslation &&
+          Object.keys(pretranslationOverride).length > 0
+            ? { pretranslation: pretranslationOverride }
+            : {}),
+          ...(branch?.trim() ? { branch: branch.trim() } : {}),
+        }
+      : null;
+
   const createJob = useMutation({
     mutationFn: async () => {
-      if (!file?.storedFileId) {
+      if (!storedFileId) {
         throw new Error(intl.formatMessage(messages.uploadSourceRequired));
       }
 
-      const fileFormat = inferSupportedTranslationFileFormat(file.sourcePath);
       if (!fileFormat) {
         throw new Error(intl.formatMessage(messages.unsupportedFormat));
       }
 
-      if (selectedLocales.length === 0) {
+      if (!fileInput) {
         throw new Error(intl.formatMessage(messages.localesRequired));
       }
 
@@ -286,19 +304,7 @@ export function CreateTranslationJobDialog({
           type: "file",
           assignToAgent: true,
           ...(model ? { model } : {}),
-          fileInput: {
-            sourceFileId: file.storedFileId,
-            fileFormat,
-            sourceLocale,
-            targetLocales: selectedLocales,
-            ignoreTranslationMemory,
-            ...(!ignoreTranslationMemory &&
-            overridePretranslation &&
-            Object.keys(pretranslationOverride).length > 0
-              ? { pretranslation: pretranslationOverride }
-              : {}),
-            ...(branch?.trim() ? { branch: branch.trim() } : {}),
-          },
+          fileInput,
         },
       });
 
@@ -436,6 +442,8 @@ export function CreateTranslationJobDialog({
         {targetLocales.length > 0 && (
           <JobModelField
             organizationSlug={organizationSlug}
+            projectId={projectId}
+            estimateJobs={fileInput ? [{ type: "file", fileInput }] : []}
             value={model}
             onChange={setModel}
             disabled={createJob.isPending}

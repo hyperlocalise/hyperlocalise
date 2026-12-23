@@ -9,6 +9,7 @@ go_library(
         "//internal/glossarymatch",
         "//internal/i18n/segmentvalidate",
         "//internal/i18n/spellcheck",
+        "@org_golang_x_sync//errgroup",
     ],
 )
 

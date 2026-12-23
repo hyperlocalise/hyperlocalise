@@ -1098,7 +1098,7 @@ function QaMqmActionsMenu({
       >
         <DotsThreeIcon />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-auto">
+      <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={onReclassify}>
           {intl.formatMessage(mqmMessages.reclassify)}
         </DropdownMenuItem>
@@ -1142,7 +1142,7 @@ function QaIgnoreMenu({
         {label}
         <CaretDownIcon data-icon="inline-end" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-auto">
+      <DropdownMenuContent align="end">
         <DropdownMenuGroup>
           <DropdownMenuLabel>{intl.formatMessage(m.ignoreBecause)}</DropdownMenuLabel>
           {IGNORE_REASONS.map((descriptor) => (

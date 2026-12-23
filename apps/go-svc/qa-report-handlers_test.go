@@ -76,7 +76,7 @@ func TestParseWorkspaceFindingsQuery(t *testing.T) {
 		"/qa-reports/findings?checkType=unknown_check",
 		"/qa-reports/findings?severity=info",
 		"/qa-reports/findings?limit=0",
-		"/qa-reports/findings?limit=101",
+		"/qa-reports/findings?limit=1001",
 		"/qa-reports/findings?offset=-1",
 	} {
 		_, _, _, _, _, _, err = parseWorkspaceFindingsQuery(httptest.NewRequest("GET", raw, nil))
@@ -157,7 +157,7 @@ func TestParseProjectFindingsQueryHappyPathAndValidation(t *testing.T) {
 		"/projects/p1/qa-reports/r1?checkType=unknown_check",
 		"/projects/p1/qa-reports/r1?severity=info",
 		"/projects/p1/qa-reports/r1?limit=0",
-		"/projects/p1/qa-reports/r1?limit=101",
+		"/projects/p1/qa-reports/r1?limit=1001",
 		"/projects/p1/qa-reports/r1?offset=-1",
 	} {
 		_, _, _, _, _, err = parseProjectFindingsQuery(httptest.NewRequest("GET", raw, nil))
