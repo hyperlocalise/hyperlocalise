@@ -61,6 +61,7 @@ func (api *editorCatAPI) getOfflineSize(r *http.Request, actor editorCatActor, p
 }
 
 // The sizes cover every row a Harmonia snapshot of the file sends, unlisted strings too.
+// A file without strings is there with zeros: Iris takes the file's ID from here.
 var editorCatOfflineSizeSQL = `
     with keys as (
         select k.id, k.repository_source_file_id as file_id,
@@ -84,7 +85,9 @@ var editorCatOfflineSizeSQL = `
         from keys k join project_translation_comments c on c.translation_key_id = k.id and c.target_locale = $4
         group by k.file_id
     )
-    select f.id::text, f.source_path, f.branch_name, sum(s.strings)::bigint, sum(s.bytes)::bigint
-    from sizes s join repository_source_files f on f.id = s.file_id
+    select f.id::text, f.source_path, f.branch_name, coalesce(sum(s.strings), 0)::bigint, coalesce(sum(s.bytes), 0)::bigint
+    from repository_source_files f left join sizes s on s.file_id = f.id
+    where f.organization_id = $1 and f.project_id = $2 and f.branch_name = $3
+        and ($5::uuid is null or f.id = $5::uuid)
     group by f.id, f.source_path, f.branch_name
     order by f.source_path, f.id`

@@ -41,6 +41,10 @@ func TestEditorCatOfflineSize(t *testing.T) {
 	require.Equal(t, sourceOnly, read("sourcePath=a.json&targetLocale=de")[0].EstimatedBytes, "another language's rows do not count")
 	require.Empty(t, read("sourcePath=*&targetLocale=fr&branch=release"))
 
+	empty := editorCatOfflineFile{mustEditorCatSourceFile(t, scope, "c.json"), "c.json", "main", 0, 0}
+	require.Equal(t, []editorCatOfflineFile{empty}, read("sourcePath=c.json&targetLocale=fr"))
+	require.Contains(t, read("sourcePath=*&targetLocale=fr"), empty)
+
 	for _, query := range []string{"sourcePath=a.json", "targetLocale=fr", "sourcePath=none.json&targetLocale=fr"} {
 		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/offline-size?"+query), "")
 		require.Equal(t, http.StatusBadRequest, rec.Code, query)
