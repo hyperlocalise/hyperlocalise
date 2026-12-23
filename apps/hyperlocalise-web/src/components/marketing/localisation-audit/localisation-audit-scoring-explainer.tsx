@@ -10,7 +10,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CheckIcon, SparkleIcon, WarningIcon, XIcon } from "@phosphor-icons/react/ssr";
+import { CheckIcon, WarningIcon, XIcon } from "@phosphor-icons/react/ssr";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 import { TypographyH2, TypographyP } from "@/components/ui/typography";
 import {
@@ -62,7 +63,7 @@ export function LocalisationAuditThresholdLegend({
     },
     {
       key: "ai",
-      icon: <SparkleIcon className="size-3.5" />,
+      icon: <UnicornIcon className="size-3.5" />,
       tone: "neutral",
       label: copy.thresholdAiLabel,
       range: copy.thresholdNotScored,

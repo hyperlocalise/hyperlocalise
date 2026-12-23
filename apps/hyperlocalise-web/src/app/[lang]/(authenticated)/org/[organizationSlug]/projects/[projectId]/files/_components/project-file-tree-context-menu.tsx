@@ -34,11 +34,11 @@ import {
   PaperPlaneRightIcon,
   PencilSimpleIcon,
   ScissorsIcon,
-  SparkleIcon,
   TranslateIcon,
   TrashIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
@@ -332,7 +332,7 @@ export function ProjectFileTreeContextMenu({
         >
           <MenuItem
             icon={<TranslateIcon />}
-            hint={<SparkleIcon aria-hidden />}
+            hint={<UnicornIcon aria-hidden />}
             disabled={!capabilities.canTranslateWithAgent}
             title={capabilities.translateDisabledTitle}
             onSelect={closeThen(() => fileActions.onTranslateFile?.(file))}

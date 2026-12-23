@@ -18,11 +18,11 @@ import {
   ImageIcon,
   MagnifyingGlassIcon,
   PlusIcon,
-  SparkleIcon,
   TrashIcon,
   WarningCircleIcon,
   XIcon,
 } from "@phosphor-icons/react";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import {
@@ -242,7 +242,7 @@ export function ProjectScreenshotEditModeView({
                   pendingLabel={<FormattedMessage {...messages.matching} />}
                   onClick={onMatchAgain}
                 >
-                  <SparkleIcon data-icon="inline-start" />
+                  <UnicornIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.matchAgain} />
                 </Button>
                 <input

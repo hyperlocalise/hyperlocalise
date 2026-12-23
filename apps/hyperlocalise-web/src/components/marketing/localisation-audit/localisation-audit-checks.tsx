@@ -12,7 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CaretDownIcon, CheckIcon, SparkleIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, CheckIcon, WarningIcon, XIcon } from "@phosphor-icons/react";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 
@@ -251,7 +252,7 @@ function CheckRow({
             <span className="sr-only">{statusLabel}</span>
             {criterion.scored ? null : (
               <span className="inline-flex items-center gap-1">
-                <SparkleIcon className="size-3" aria-hidden />
+                <UnicornIcon className="size-3" aria-hidden />
                 {copy.checkAiBadge}
               </span>
             )}

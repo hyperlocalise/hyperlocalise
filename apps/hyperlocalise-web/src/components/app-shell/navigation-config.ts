@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Icon } from "@phosphor-icons/react";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import type { IntlShape } from "react-intl";
 
 import { normalizeAppLocale } from "@/lib/app-i18n/locales";
@@ -53,7 +54,6 @@ import {
   QuestionIcon,
   ScrollIcon,
   SealCheckIcon,
-  SparkleIcon,
   SquaresFourIcon,
   TextAaIcon,
   TrayIcon,
@@ -570,7 +570,7 @@ export function buildDomainNavigationItems(
         description: "Domain sidebar navigation item for AI visibility",
       }),
       href: buildDomainPath(organizationSlug, linkedDomainId, "brand"),
-      icon: SparkleIcon,
+      icon: UnicornIcon,
     },
     {
       label: intl.formatMessage({
