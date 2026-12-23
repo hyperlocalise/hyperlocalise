@@ -233,7 +233,7 @@ function PickerBody({
       return (
         <li key={`${node.kind}:${node.path}`} role="none">
           <div
-            className="flex min-h-8 items-center gap-1.5 rounded-md pe-2 hover:bg-muted/60"
+            className="flex min-h-8 items-center gap-1.5 rounded-md pe-2 hover:bg-accent-muted"
             style={{ paddingInlineStart: `${depth * 16 + 4}px` }}
           >
             {node.kind === "folder" ? (

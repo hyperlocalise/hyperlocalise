@@ -153,7 +153,12 @@ const DomainsPageView = observer(function DomainsPageView({
           <ul className="divide-y divide-border">
             {store.domains.map((domain) => (
               <li key={domain.id}>
-                <div className={cn(LIST_GRID_CLASS, "hover:bg-accent focus-within:bg-accent")}>
+                <div
+                  className={cn(
+                    LIST_GRID_CLASS,
+                    "hover:bg-accent-muted focus-within:bg-accent-muted",
+                  )}
+                >
                   <Box minWidth="0">
                     <OrgNavLink
                       href={buildDomainPath(store.organizationSlug, domain.id, "overview")}

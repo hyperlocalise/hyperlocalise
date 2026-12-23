@@ -136,10 +136,10 @@ export function termTypeMark(value: string) {
 }
 
 export const termPropertyTriggerClassName =
-  "h-8 w-[100px] shrink-0 border-transparent bg-transparent px-2.5 text-sm font-normal shadow-none hover:bg-muted/60 focus-visible:bg-muted/60";
+  "h-8 w-[100px] shrink-0 border-transparent bg-transparent px-2.5 text-sm font-normal shadow-none hover:bg-accent-muted focus-visible:bg-accent-muted";
 
 export function statusPickerTriggerClass() {
-  return "h-8 w-[140px] shrink-0 justify-end rounded-md border-transparent bg-transparent px-1.5 shadow-none hover:bg-muted/60 focus-visible:border-ring";
+  return "h-8 w-[140px] shrink-0 justify-end rounded-md border-transparent bg-transparent px-1.5 shadow-none hover:bg-accent-muted focus-visible:border-ring";
 }
 
 export function statusPickerItemClass(_status: GlossaryTermStatus) {

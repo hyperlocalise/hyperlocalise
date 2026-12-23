@@ -171,7 +171,7 @@ export function WorkspaceGroupedTable<T>({
               <Row spacing="1u" alignY="center" collapseBelow="small">
                 <button
                   type="button"
-                  className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-start text-sm font-medium text-foreground hover:bg-muted/40"
+                  className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2.5 text-start text-sm font-medium text-foreground hover:bg-accent-muted"
                   aria-expanded={!isCollapsed}
                   aria-label={intl.formatMessage(
                     isCollapsed ? messages.expandGroupAria : messages.collapseGroupAria,

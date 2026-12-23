@@ -47,7 +47,7 @@ export type CreateJobFileTreeMeta = {
 };
 
 const ROW_CLASS =
-  "flex min-h-7 w-full items-center gap-1.5 rounded-md px-1.5 text-xs hover:bg-muted/60";
+  "flex min-h-7 w-full items-center gap-1.5 rounded-md px-1.5 text-xs hover:bg-accent-muted";
 
 function toggleIds(selectedIds: string[], ids: string[], shouldSelect: boolean) {
   if (shouldSelect) {

@@ -115,7 +115,7 @@ const CREATE_EXCLUDED_COLUMN_KEYS = new Set(["priority", "owner_note"]);
 const NO_TEMPLATE_VALUE = "__no_template__";
 
 const propertyTriggerClassName =
-  "h-7 gap-1.5 rounded-md border-0 bg-transparent px-1.5 text-xs font-normal text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground";
+  "h-7 gap-1.5 rounded-md border-0 bg-transparent px-1.5 text-xs font-normal text-muted-foreground shadow-none hover:bg-accent-muted hover:text-foreground";
 
 function isCreateCompactCustomColumn(column: IssueSheetColumn) {
   return (

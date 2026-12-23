@@ -124,7 +124,7 @@ function List({
             frame === "none" ? "[--list-item-px:0px]" : "[--list-item-px:--spacing(4)]",
             // Around a list that scrolls, the frame stays put.
             !scrolls && frameClassName,
-            itemHover && "[&>li]:relative [&>li]:hover:bg-muted/40",
+            itemHover && "[&>li]:relative [&>li]:hover:bg-accent-muted",
             itemHover &&
               frame !== "none" &&
               "[&>li:first-child]:rounded-t-xl [&>li:last-child]:rounded-b-xl",

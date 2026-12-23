@@ -75,15 +75,18 @@ Use those three levels only. Don't make text lighter with `opacity-*` or `text-f
 
 | Token                                | Use for                                                             | Light                      | Dark                       |
 | ------------------------------------ | ------------------------------------------------------------------- | -------------------------- | -------------------------- |
-| `accent` / `accent-foreground`       | Hover and selected fill: list rows, menu items, ghost buttons, tabs | gray-alpha-200 / gray-1000 | gray-alpha-200 / gray-1000 |
+| `accent` / `accent-foreground`       | Selected or open fill, and the highlighted item in a menu           | gray-alpha-200 / gray-1000 | gray-alpha-200 / gray-1000 |
 | `secondary` / `secondary-foreground` | Resting fill of secondary buttons and segmented controls            | gray-100 / gray-1000       | gray-100 / gray-1000       |
 | `border`                             | Dividers, card and table borders                                    | gray-alpha-400             | gray-alpha-400             |
 | `border-faint`                       | Quieter dividers and cards inside an area that already has a border | `border` at 60%            | `border` at 60%            |
 | `input`                              | Form field borders (`border-input`)                                 | gray-alpha-500             | gray-alpha-500             |
 | `ring`                               | Focus ring, and only the focus ring                                 | blue-900                   | blue-900                   |
-| `accent-muted`                       | Hover on controls whose selected or open state is `accent`          | gray-alpha-100             | gray-alpha-100             |
+| `accent-muted`                       | Hover on list rows, menu-like items and ghost buttons               | gray-alpha-100             | gray-alpha-100             |
 | `secondary-hover`                    | Hover on a `secondary` fill                                         | gray-100, 6% darker        | gray-100, 6% lighter       |
 | `skeleton`                           | Loading placeholders                                                | gray-200                   | gray-300                   |
+
+Every neutral hover is `hover:bg-accent-muted`. Don't write `hover:bg-muted/40` or `hover:bg-accent/50`: there is one hover
+shade, and it stays weaker than the `accent` of a selected row.
 
 Write the faint line as `border-border-faint` or `divide-border-faint`, not `border-border/60`.
 
@@ -293,7 +296,7 @@ lighter background.
 - The shadcn names are aliases of these levels: `background` is `surface`, `card` is
   `surface-raised`, `popover` is `surface-floating`. Use whichever reads better in the
   component. The `bg-surface-*` names say how high it sits.
-- `accent` (hover and selected fill) is a translucent overlay (`gray-alpha-200`), so it shows
+- `accent` (selected fill) is a translucent overlay (`gray-alpha-200`), so it shows
   on every level.
 - Don't use `shadow-sm`, `shadow-lg`, `shadow-2xl` or arbitrary `shadow-[…rgba…]` values for
   elevation. A raised surface uses `shadow-raised`, a floating one `shadow-floating`.

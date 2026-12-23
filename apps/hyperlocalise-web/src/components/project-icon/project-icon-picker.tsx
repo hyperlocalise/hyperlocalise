@@ -274,7 +274,7 @@ export function ProjectIconPicker({
                           onClick={() => onChange(cell.icon)}
                           style={projectIconSwatchStyle(value.color)}
                           className={cn(
-                            "flex aspect-square items-center justify-center rounded-lg text-(--project-icon-fg) outline-none transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-(--project-icon-fg-dark)",
+                            "flex aspect-square items-center justify-center rounded-lg text-(--project-icon-fg) outline-none transition-colors hover:bg-accent-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-(--project-icon-fg-dark)",
                             selected &&
                               "bg-(--project-icon-bg) hover:bg-(--project-icon-bg) dark:bg-(--project-icon-bg-dark) dark:hover:bg-(--project-icon-bg-dark)",
                           )}

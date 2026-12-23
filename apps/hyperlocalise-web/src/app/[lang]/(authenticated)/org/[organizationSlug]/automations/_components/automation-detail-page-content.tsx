@@ -837,7 +837,7 @@ export function AutomationDetailPageContent({
                     return (
                       <label
                         key={file.sourcePath}
-                        className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-muted/50"
+                        className="flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-accent-muted"
                       >
                         <Checkbox
                           checked={checked}

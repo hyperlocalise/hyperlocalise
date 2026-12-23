@@ -117,7 +117,7 @@ function CheckRow({
   children: ReactNode;
 }) {
   return (
-    <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-muted">
+    <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm hover:bg-accent-muted">
       <Checkbox checked={checked} onCheckedChange={(next) => onCheckedChange(next === true)} />
       <Box tagName="span" display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u">
         {children}
@@ -221,7 +221,7 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
               <button
                 type="button"
                 onClick={() => store.addCustomLocale(customLocale)}
-                className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start text-sm hover:bg-muted"
+                className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start text-sm hover:bg-accent-muted"
               >
                 <PlusIcon className="size-4 text-muted-foreground" />
                 <FormattedMessage {...messages.addCustomLocale} values={{ locale: customLocale }} />

@@ -196,7 +196,7 @@ export function ContentEditorFilesSidebar({
               "flex h-7 w-full shrink-0 items-center gap-2 rounded-md px-2 text-start text-sm outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring",
               allFilesSelected
                 ? "bg-muted font-medium text-foreground"
-                : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                : "text-muted-foreground hover:bg-accent-muted hover:text-foreground",
             )}
             onClick={handleSelectAllFiles}
           >

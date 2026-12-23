@@ -409,7 +409,7 @@ export function CrowdinJobAssigneesField({
             title={fullLabel || undefined}
             width="full"
             align="between"
-            className="h-auto min-w-0 max-w-full shrink gap-2 overflow-hidden px-2 py-1.5 font-normal hover:bg-muted/60"
+            className="h-auto min-w-0 max-w-full shrink gap-2 overflow-hidden px-2 py-1.5 font-normal hover:bg-accent-muted"
           />
         }
       >

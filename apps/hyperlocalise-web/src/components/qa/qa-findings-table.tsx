@@ -824,7 +824,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
               {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The expand button in the row does the same. */}
               <div
                 className={cn(
-                  "group flex cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors hover:bg-muted/40",
+                  "group flex cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors hover:bg-accent-muted",
                   !rowOpen && "text-muted-foreground",
                 )}
                 onClick={(event) => {

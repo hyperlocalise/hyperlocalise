@@ -57,7 +57,7 @@ export const ChatDockTabBar = observer(function ChatDockTabBar({
                 "group relative flex max-w-40 shrink-0 items-center gap-1 rounded-md border pe-1 text-xs transition-colors duration-feedback",
                 selected
                   ? "border-border bg-muted text-foreground"
-                  : "border-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground",
+                  : "border-transparent text-muted-foreground hover:bg-accent-muted hover:text-foreground",
               )}
             >
               <button

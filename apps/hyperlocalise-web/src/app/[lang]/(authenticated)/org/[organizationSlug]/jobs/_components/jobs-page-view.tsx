@@ -77,7 +77,7 @@ function defaultRenderJobLink({
         render={<a href={href} />}
         variant="ghost"
         align="start"
-        className="-mx-2 h-auto max-w-full min-w-0 px-2 py-1 hover:bg-muted"
+        className="-mx-2 h-auto max-w-full min-w-0 px-2 py-1 hover:bg-accent-muted"
       >
         {children}
       </Button>

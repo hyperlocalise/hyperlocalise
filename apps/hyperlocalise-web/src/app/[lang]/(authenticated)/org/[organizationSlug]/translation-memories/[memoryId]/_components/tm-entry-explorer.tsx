@@ -828,7 +828,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   sourceText: entry.sourceText,
                 })}
                 className={cn(
-                  "grid cursor-pointer gap-x-4 gap-y-1 border-b border-border px-4 py-3 last:border-b-0 hover:bg-muted/40 md:items-center",
+                  "grid cursor-pointer gap-x-4 gap-y-1 border-b border-border px-4 py-3 last:border-b-0 hover:bg-accent-muted md:items-center",
                   canSelectEntries
                     ? "grid-cols-[1rem_minmax(0,1fr)] md:grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)_7rem_2rem]"
                     : "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem_2rem]",

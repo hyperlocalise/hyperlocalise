@@ -356,7 +356,7 @@ function MessageAttachments({
     : "border-border text-muted-foreground group-hover:text-foreground";
   const fileLinkClassName = inverted
     ? "border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/15"
-    : "border-border bg-muted-faint text-foreground hover:bg-muted";
+    : "border-border bg-muted-faint text-foreground hover:bg-accent-muted";
   const iconClassName = inverted ? "text-primary-foreground/80" : "text-muted-foreground";
 
   return (

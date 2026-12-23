@@ -1032,7 +1032,7 @@ function OverviewListRow({
             href,
             onClick,
             className:
-              "block rounded-[inherit] hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+              "block rounded-[inherit] hover:bg-accent-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
             children: row,
           })
         : row}
@@ -1162,7 +1162,7 @@ function OverviewBoardRow({
   return renderLink({
     href: issue.href,
     className:
-      "flex items-center gap-2.5 rounded-xl border border-border px-3 py-2.5 hover:bg-muted/40",
+      "flex items-center gap-2.5 rounded-xl border border-border px-3 py-2.5 hover:bg-accent-muted",
     children: (
       <>
         <IssuePriorityIcon

@@ -661,7 +661,7 @@ export function AutomationsPageView({
                     href: resolveAutomationItemHref(item, organizationSlug, automationsBasePath),
                     className: cn(
                       listGridClass,
-                      "border-b border-border px-4 py-4 transition-colors last:border-b-0 hover:bg-muted",
+                      "border-b border-border px-4 py-4 transition-colors last:border-b-0 hover:bg-accent-muted",
                     ),
                     children: (
                       <>

@@ -77,7 +77,7 @@ function UnicodeCharacterButton({
             onClick={() => onInsert(character.char)}
             className={cn(
               "flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-center transition-colors",
-              "hover:bg-muted focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+              "hover:bg-accent-muted focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
               "disabled:pointer-events-none disabled:opacity-50",
             )}
           />
@@ -199,7 +199,7 @@ export function ContentEditorUnicodePanel({
         background="canvas"
       >
         <CollapsibleTrigger
-          className="flex w-full items-center gap-2 px-3.5 py-(--editor-item-py) text-start outline-hidden transition-colors hover:bg-muted/40 focus-visible:bg-muted/40"
+          className="flex w-full items-center gap-2 px-3.5 py-(--editor-item-py) text-start outline-hidden transition-colors hover:bg-accent-muted focus-visible:bg-accent-muted"
           aria-label={intl.formatMessage(
             open
               ? contentEditorUnicodePanelMessages.collapseAria

@@ -101,7 +101,7 @@ const sectionStyles: Record<MyJobsIntent, SectionStyle> = {
     icon: ClockCounterClockwiseIcon,
     iconClassName: "text-subtle-foreground",
     borderClassName: "border-border",
-    headerClassName: "bg-muted-faint hover:bg-muted/60",
+    headerClassName: "bg-muted-faint hover:bg-accent-muted",
     countClassName: "bg-neutral-muted text-neutral",
   },
   completed: {
@@ -280,7 +280,7 @@ function MyJobRow({ context, job }: { context: RowContext; job: JobRow }) {
   return (
     <div
       className={cn(
-        "flex items-center gap-3 border-s-2 px-3 py-2 text-sm hover:bg-muted/30",
+        "flex items-center gap-3 border-s-2 px-3 py-2 text-sm hover:bg-accent-muted",
         rowAccentClassName(job),
       )}
       data-job-id={job.id}
@@ -329,7 +329,7 @@ function RelatedJobChildRow({ context, job }: { context: RowContext; job: JobRow
 
   return (
     <div
-      className="flex items-center gap-3 py-1.5 ps-10 pe-3 text-sm hover:bg-muted/30"
+      className="flex items-center gap-3 py-1.5 ps-10 pe-3 text-sm hover:bg-accent-muted"
       data-job-id={job.id}
     >
       <JobStatusIcon job={job} />
@@ -360,14 +360,14 @@ function RelatedJobsRow({ context, item }: { context: RowContext; item: MyJobsIt
     <div>
       <div
         className={cn(
-          "flex items-center gap-3 border-s-2 px-3 py-2 text-sm hover:bg-muted/30",
+          "flex items-center gap-3 border-s-2 px-3 py-2 text-sm hover:bg-accent-muted",
           rowAccentClassName(first),
         )}
       >
         <JobStatusIcon job={first} />
         <button
           type="button"
-          className="-mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-start hover:bg-muted"
+          className="-mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1 text-start hover:bg-accent-muted"
           aria-expanded={expanded}
           aria-label={intl.formatMessage(
             expanded ? messages.collapseRelatedAria : messages.expandRelatedAria,

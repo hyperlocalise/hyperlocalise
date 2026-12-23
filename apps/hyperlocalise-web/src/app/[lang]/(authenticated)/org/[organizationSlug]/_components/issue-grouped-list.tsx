@@ -85,7 +85,7 @@ function StatusGroupHeader({
   return (
     <button
       type="button"
-      className="flex h-8 w-full items-center gap-2 bg-muted-faint px-3 text-start text-xs font-medium text-foreground hover:bg-muted/60"
+      className="flex h-8 w-full items-center gap-2 bg-muted-faint px-3 text-start text-xs font-medium text-foreground hover:bg-accent-muted"
       aria-expanded={!collapsed}
       aria-label={intl.formatMessage(
         collapsed ? messages.expandGroupAria : messages.collapseGroupAria,
@@ -137,7 +137,7 @@ export function IssueListRow({
   };
 
   return (
-    <div className="flex h-9 items-center gap-2.5 border-t border-border-faint px-3 text-sm first:border-t-0 hover:bg-muted/40">
+    <div className="flex h-9 items-center gap-2.5 border-t border-border-faint px-3 text-sm first:border-t-0 hover:bg-accent-muted">
       {selectionEnabled ? (
         <Checkbox
           checked={selected}

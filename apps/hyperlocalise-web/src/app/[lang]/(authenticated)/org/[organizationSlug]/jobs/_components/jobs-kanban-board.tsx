@@ -477,7 +477,7 @@ function CollapsedColumnRail({
       onClick={onExpand}
       aria-label={intl.formatMessage(jobsKanbanBoardMessages.expandColumn, { status: label })}
       className={cn(
-        "flex h-full w-11 shrink-0 flex-col items-center gap-3 rounded-xl border border-t-2 border-border py-3 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "flex h-full w-11 shrink-0 flex-col items-center gap-3 rounded-xl border border-t-2 border-border py-3 transition-colors hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         style.accentClassName,
         style.surfaceClassName,
       )}

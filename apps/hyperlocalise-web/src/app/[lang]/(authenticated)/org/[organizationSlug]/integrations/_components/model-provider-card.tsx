@@ -51,7 +51,7 @@ export function ModelProviderCard({
 }: ModelProviderCardProps) {
   const cardClassName = cn(
     "group relative flex min-h-44 w-full flex-col rounded-lg border border-border bg-card p-5 text-start text-card-foreground transition-colors",
-    interactive && "hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60",
+    interactive && "hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-60",
   );
 
   const content = (

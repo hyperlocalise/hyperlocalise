@@ -301,7 +301,7 @@ export function ReplyComposerView({
           <PromptInputFooter className="min-h-10 flex-wrap gap-2 border-0 bg-transparent px-2 pb-2">
             <PromptInputTools className="gap-2 text-sm text-muted-foreground">
               <PromptInputButton
-                className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent/20 hover:text-foreground"
+                className="inline-flex size-8 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent-muted hover:text-foreground"
                 size="icon-sm"
                 aria-label={addAttachmentsLabel}
                 tooltip={addAttachmentsLabel}

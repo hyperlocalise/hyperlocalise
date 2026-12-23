@@ -409,7 +409,7 @@ const TranslationCell = observer(function TranslationCell({
       disabled={!editable && !openTranslation}
       data-status={status}
       className={cn(
-        "relative row-span-full grid w-full grid-cols-[minmax(0,1fr)_auto] grid-rows-subgrid gap-x-2 ps-4 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        "relative row-span-full grid w-full grid-cols-[minmax(0,1fr)_auto] grid-rows-subgrid gap-x-2 ps-4 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-accent-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         !text && "text-muted-foreground",
         dimmed && "opacity-35",
       )}
@@ -941,7 +941,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                 key={row.key}
                 className={cn(
                   "group/row absolute start-0 grid grid-cols-1 grid-rows-[1fr_auto_1fr] border-b border-border-faint transition-colors",
-                  isSelected ? "bg-accent/40" : "hover:bg-muted/30",
+                  isSelected ? "bg-accent" : "hover:bg-accent-muted",
                 )}
                 style={{ top: row.start, height: row.size, width }}
               >
@@ -963,8 +963,8 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                     className={cn(
                       "pointer-events-none absolute inset-0 -z-10 transition-opacity",
                       isSelected
-                        ? "bg-accent/40"
-                        : "bg-muted/30 opacity-0 group-hover/row:opacity-100",
+                        ? "bg-accent"
+                        : "bg-accent-muted opacity-0 group-hover/row:opacity-100",
                     )}
                   />
                   {showSelection && onToggleSegmentChecked ? (

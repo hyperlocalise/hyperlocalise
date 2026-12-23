@@ -153,8 +153,8 @@ export function RepositorySelector({
       : "rounded-full px-2.5 text-muted-foreground";
   const interactiveTriggerClassName =
     triggerStyle === "prompt-input"
-      ? "inline-flex h-8 max-w-56 items-center gap-1 rounded-full px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/20 hover:text-foreground"
-      : "rounded-full px-2.5 text-muted-foreground hover:bg-accent/20 hover:text-foreground";
+      ? "inline-flex h-8 max-w-56 items-center gap-1 rounded-full px-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent-muted hover:text-foreground"
+      : "rounded-full px-2.5 text-muted-foreground hover:bg-accent-muted hover:text-foreground";
   const singleRepositoryTriggerClassName =
     triggerStyle === "prompt-input"
       ? "inline-flex h-8 max-w-56 items-center gap-1 rounded-full px-2.5 text-sm font-medium text-muted-foreground"

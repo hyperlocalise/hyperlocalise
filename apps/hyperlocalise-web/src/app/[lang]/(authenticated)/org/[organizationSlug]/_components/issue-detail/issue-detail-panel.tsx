@@ -146,7 +146,7 @@ function PropertyRow({
     <div
       className={cn(
         "-mx-1 flex min-h-9 items-center gap-2 rounded-md px-1",
-        interactive && "hover:bg-accent",
+        interactive && "hover:bg-accent-muted",
       )}
     >
       <dt className="flex w-[7.5rem] shrink-0 items-center gap-2 text-sm text-muted-foreground">
@@ -220,7 +220,7 @@ function IssueDetailSkeleton() {
 }
 
 const iconRailSelectTriggerClassName =
-  "size-8 justify-center border-transparent bg-transparent p-0 shadow-none hover:bg-accent focus-visible:border-ring";
+  "size-8 justify-center border-transparent bg-transparent p-0 shadow-none hover:bg-accent-muted focus-visible:border-ring";
 
 type IssueDetailPanelProps = {
   organizationSlug: string;

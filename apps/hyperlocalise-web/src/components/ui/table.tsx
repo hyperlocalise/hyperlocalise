@@ -261,7 +261,7 @@ function Table({
               : "[--table-head-white-space:nowrap]",
             MIN_WIDTH_CLASS_NAMES[minWidth],
             rowHover
-              ? "[--table-row-hover:color-mix(in_oklab,var(--muted)_40%,transparent)]"
+              ? "[--table-row-hover:var(--accent-muted)]"
               : "[--table-row-hover:transparent]",
             // Collapsed borders scroll away with the rows, so a sticky header draws its own line.
             stickyHeader &&

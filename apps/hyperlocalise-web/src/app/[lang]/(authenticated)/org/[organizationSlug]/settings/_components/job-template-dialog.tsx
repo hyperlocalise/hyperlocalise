@@ -240,7 +240,7 @@ export function JobTemplateDialog({
                         aria-pressed={preset === choice.value}
                         disabled={isSaving}
                         className={cn(
-                          "grid gap-0.5 rounded-lg border border-border px-3 py-2 text-start text-sm transition-colors hover:bg-muted/60",
+                          "grid gap-0.5 rounded-lg border border-border px-3 py-2 text-start text-sm transition-colors hover:bg-accent-muted",
                           preset === choice.value && "border-primary bg-primary-muted",
                         )}
                         onClick={() => {

@@ -271,7 +271,7 @@ export function ContentEditorSegmentSplitDialog({
                     onClick={index > 0 ? () => setChoice(index - 1) : undefined}
                     className={cn(
                       "rounded-sm whitespace-pre-wrap",
-                      index > 0 && "cursor-pointer hover:bg-muted",
+                      index > 0 && "cursor-pointer hover:bg-accent-muted",
                       second ? "text-foreground" : "text-muted-foreground",
                       joined && index > 0 && "block",
                     )}
