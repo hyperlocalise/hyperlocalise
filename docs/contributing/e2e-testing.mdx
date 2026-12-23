@@ -24,6 +24,16 @@ make e2e E2E_ARGS="--no-build src/e2e/flows/public-api.e2e.ts"
 
 `--no-build` reuses the last images. `--keep` leaves the stack running so you can look around. The script also cleans up what `docker compose down` misses: the containers and code volumes Floci creates for the Lambda functions, and the untagged images a rebuild leaves behind. It does not touch Docker's build cache. Test paths are relative to `apps/hyperlocalise-web`. The rest of this page does the same steps by hand.
 
+### Billing tests
+
+`make e2e` also runs the [billing tests](/contributing/usage-metering#test-the-whole-way), which follow usage to the charge. They need Go and a checkout of our private billing service. Set its path once, for example in your shell profile:
+
+```bash
+export E2E_BILLING_REPO=<path to the checkout>
+```
+
+Without it, the script says that it skips them. It also leaves them out when you name test files.
+
 ### Keep builds fast
 
 A build from nothing takes 12 minutes or more. Later builds can reuse Docker's build cache: the installed packages, the Go build cache and the Turbopack cache in `.next/cache`. When you change only tests (`src/e2e/flows`, `helpers`, `fixtures`, `*.test.ts`, stories), Docker can reuse the whole `web` image, because those files are not in it. Neither are `test-results` and log files, so a test run does not cause the next build either.
@@ -68,7 +78,7 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4566, 8080, 8081, 8082, 55432 and 56432 free.
+You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4566, 8080, 8081, 8082, 55432, 56379 and 56432 free.
 
 1. From the repository root, build the images:
 

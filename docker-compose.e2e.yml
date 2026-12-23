@@ -176,6 +176,9 @@ services:
 
   valkey:
     image: valkey/valkey:9
+    # For the billing tests, which scripts/e2e.sh runs outside the stack.
+    ports:
+      - "127.0.0.1:56379:6379"
     healthcheck:
       test: ["CMD", "valkey-cli", "ping"]
       interval: 2s
