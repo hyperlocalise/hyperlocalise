@@ -42,6 +42,7 @@ go_integration_test(
     name = "joblifecycle_test",
     srcs = [
         "aigate_test.go",
+        "billing-end-to-end_test.go",
         "cause_test.go",
         "lifecycle_integration_test.go",
         "lifecycle_test.go",
@@ -53,6 +54,7 @@ go_integration_test(
         "//internal/objectstore",
         "//internal/objectstore/memory",
         "//internal/storedfile",
+        "//internal/testenv",
         "//proto/billing/v1:billing",
         "@com_github_google_uuid//:uuid",
         "@com_github_jackc_pgx_v5//:pgx",
