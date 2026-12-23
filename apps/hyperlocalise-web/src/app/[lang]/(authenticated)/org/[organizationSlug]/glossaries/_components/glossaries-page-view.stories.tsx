@@ -195,12 +195,12 @@ export const NoProviderConnected: Story = {
     connectedProviderKinds: [],
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("Hyperlocalise")).toBeInTheDocument();
-    await expect(canvas.getByText("TMS")).toBeInTheDocument();
-    await expect(canvas.getByText("No Hyperlocalise glossaries")).toBeInTheDocument();
-    await expect(canvas.getByText("Connect a TMS provider")).toBeInTheDocument();
+    await expect(await canvas.findByText("Hyperlocalise")).toBeInTheDocument();
+    await expect(await canvas.findByText("TMS")).toBeInTheDocument();
+    await expect(await canvas.findByText("No Hyperlocalise glossaries")).toBeInTheDocument();
+    await expect(await canvas.findByText("Connect a TMS provider")).toBeInTheDocument();
     await expect(
-      canvas.getAllByRole("button", { name: "Connect a provider" }).length,
+      (await canvas.findAllByRole("link", { name: "Connect a provider" })).length,
     ).toBeGreaterThan(0);
   },
 };
@@ -219,9 +219,11 @@ export const CanCreateWithoutProvider: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole("heading", { name: "Keep your brand terms the same in every language" }),
+      await canvas.findByRole("heading", {
+        name: "Keep your brand terms the same in every language",
+      }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Connect a provider" })).toHaveAttribute(
+    await expect(await canvas.findByRole("link", { name: "Connect a provider" })).toHaveAttribute(
       "href",
       "/org/acme/integrations",
     );
@@ -249,16 +251,18 @@ export const CreateDialogOpen: Story = {
   },
   play: async ({ canvasElement, userEvent }) => {
     const body = within(canvasElement.ownerDocument.body);
-    await expect(body.getByRole("dialog", { name: "Create glossary" })).toBeInTheDocument();
+    await expect(await body.findByRole("dialog", { name: "Create glossary" })).toBeInTheDocument();
     await expect(body.queryByRole("combobox", { name: "Control" })).not.toBeInTheDocument();
     await expect(
-      body.getByText("Optional. You can attach projects from the glossary detail page later."),
+      await body.findByText(
+        "Optional. You can attach projects from the glossary detail page later.",
+      ),
     ).toBeInTheDocument();
     await userEvent.click(
-      body.getByRole("button", { name: "Assign glossary to the following projects:" }),
+      await body.findByRole("button", { name: /^Assign glossary to the following projects:/ }),
     );
-    await expect(body.getByText("Product app")).toBeInTheDocument();
-    await expect(body.getByText("Marketing site")).toBeInTheDocument();
+    await expect(await body.findByText("Product app")).toBeInTheDocument();
+    await expect(await body.findByText("Marketing site")).toBeInTheDocument();
   },
 };
 

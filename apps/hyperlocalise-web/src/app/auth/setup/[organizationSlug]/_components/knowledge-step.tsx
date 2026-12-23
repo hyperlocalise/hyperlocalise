@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import { Box } from "@/components/ui/layout/box";
 import { formatFileSize } from "@/components/ui/format-file-size";
 import { useRef, type ReactNode } from "react";
@@ -81,9 +82,7 @@ export function KnowledgeFileSlot({
           error ? "border-destructive" : null,
         )}
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
-          {icon}
-        </span>
+        <IconTile tone="content">{icon}</IconTile>
         <Box display="flex" flexDirection="column" spacing="0.25u" flexSize="fill">
           <Text size="small" weight="medium">
             {label}

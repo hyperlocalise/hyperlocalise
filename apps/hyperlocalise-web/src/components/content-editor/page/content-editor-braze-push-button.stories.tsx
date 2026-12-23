@@ -83,7 +83,9 @@ export const SingleAutomationEnabled: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("button", { name: "Push to Braze" })).toBeEnabled();
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Push to Braze" })).toBeEnabled(),
+    );
   },
 };
 
@@ -109,27 +111,37 @@ export const DefaultsToOpenTemplate: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Push to Braze" }));
+    const pushButton = await canvas.findByRole("button", { name: "Push to Braze" });
+    // It stays off until the automation has loaded.
+    await waitFor(() => expect(pushButton).toBeEnabled());
+    await userEvent.click(pushButton);
     const dialog = await within(document.body).findByRole("dialog", {
       name: "Push to Braze",
     });
     const dialogCanvas = within(dialog);
-    await expect(
-      dialogCanvas.getByText(
-        "Choose which mapped templates to write as locale-suffixed Braze copies. This does not change the source or publish.",
-      ),
-    ).toBeVisible();
-    await expect(dialogCanvas.getByText("Push policy")).toBeVisible();
-    await expect(
-      dialogCanvas.getByText("Overwrite Braze copies when the remote copy is newer."),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        dialogCanvas.getByText(
+          "Choose which mapped templates to write as locale-suffixed Braze copies. This does not change the source or publish.",
+        ),
+      ).toBeVisible(),
+    );
+    await expect(dialog).toHaveTextContent(
+      "Push policy: Overwrite Braze copies when the remote copy is newer.",
+    );
     const openTemplate = await dialogCanvas.findByRole("checkbox", {
       name: /welcome-email/i,
     });
     await expect(openTemplate).toBeChecked();
-    await expect(dialogCanvas.getByRole("checkbox", { name: /password-reset/i })).not.toBeChecked();
-    await expect(dialogCanvas.getByRole("checkbox", { name: /hero-promo/i })).not.toBeChecked();
-    await expect(dialogCanvas.getByRole("button", { name: "Push 1 template" })).toBeEnabled();
+    await expect(
+      await dialogCanvas.findByRole("checkbox", { name: /password-reset/i }),
+    ).not.toBeChecked();
+    await expect(
+      await dialogCanvas.findByRole("checkbox", { name: /hero-promo/i }),
+    ).not.toBeChecked();
+    await expect(
+      await dialogCanvas.findByRole("button", { name: "Push 1 template" }),
+    ).toBeEnabled();
   },
 };
 
@@ -150,12 +162,18 @@ export const MultipleAutomationsPicker: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Push to Braze" }));
+    const pushButton = await canvas.findByRole("button", { name: "Push to Braze" });
+    // It stays off until the automation has loaded.
+    await waitFor(() => expect(pushButton).toBeEnabled());
+    await userEvent.click(pushButton);
     const dialog = await within(document.body).findByRole("dialog", {
       name: "Push to Braze",
     });
-    await expect(within(dialog).getByLabelText("Automation")).toBeVisible();
-    await expect(within(dialog).getByText("Translate Braze email templates")).toBeVisible();
+    await waitFor(() =>
+      expect(within(dialog).getByRole("combobox", { name: "Automation" })).toHaveTextContent(
+        "Translate Braze email templates",
+      ),
+    );
   },
 };
 
@@ -174,18 +192,21 @@ export const ConfirmQueuesSelectedTemplates: Story = {
   play: async ({ canvasElement }) => {
     queuedPushBodies.length = 0;
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Push to Braze" }));
+    const pushButton = await canvas.findByRole("button", { name: "Push to Braze" });
+    // It stays off until the automation has loaded.
+    await waitFor(() => expect(pushButton).toBeEnabled());
+    await userEvent.click(pushButton);
     const dialog = await within(document.body).findByRole("dialog", {
       name: "Push to Braze",
     });
     const dialogCanvas = within(dialog);
     await dialogCanvas.findByRole("checkbox", { name: /welcome-email/i });
-    await userEvent.click(dialogCanvas.getByRole("checkbox", { name: /password-reset/i }));
-    await userEvent.click(dialogCanvas.getByRole("button", { name: "Push 2 templates" }));
+    await userEvent.click(await dialogCanvas.findByRole("checkbox", { name: /hero-promo/i }));
+    await userEvent.click(await dialogCanvas.findByRole("button", { name: "Push 2 templates" }));
     await waitFor(() => {
       void expect(queuedPushBodies[0]?.inputSnapshot).toEqual({
         operation: "push_approved",
-        sourcePaths: ["braze/templates/welcome-email.html", "braze/templates/password-reset.html"],
+        sourcePaths: ["braze/templates/welcome-email.html", "braze/content-blocks/hero-promo.html"],
       });
     });
   },

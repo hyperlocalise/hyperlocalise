@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
+import { StatusDot } from "@/components/ui/status-dot";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { ArrowRightIcon, CaretDownIcon, ImageSquareIcon } from "@phosphor-icons/react";
@@ -200,7 +202,7 @@ export function ContextCoverageCardView({
                 href={href("without")}
                 className="inline-flex items-center gap-1.5 text-primary hover:underline"
               >
-                <span className="size-2 rounded-full bg-muted-foreground/40" />
+                <StatusDot />
                 <FormattedMessage
                   {...messages.uncoveredLink}
                   values={{ count: coverage.uncoveredStrings }}
@@ -212,9 +214,9 @@ export function ContextCoverageCardView({
         </>
       ) : (
         <Row spacing="1.5u" alignY="start" width="auto">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+          <IconTile>
             <ImageSquareIcon className="size-4" />
-          </span>
+          </IconTile>
           <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="0.75u">
             <Title tagName="h2" id={titleId} size="xxsmall" weight="medium" tone="content">
               <FormattedMessage {...messages.title} />

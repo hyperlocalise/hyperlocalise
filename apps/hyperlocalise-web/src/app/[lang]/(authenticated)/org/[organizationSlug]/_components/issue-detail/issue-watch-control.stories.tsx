@@ -10,10 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, within } from "storybook/test";
 
 import {
+  issueSheetIssuesFixture,
   issueSheetOrganizationSlug,
   issueSheetProjectId,
 } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet.fixture";
@@ -22,8 +24,9 @@ import {
   issueSheetMswHandlers,
 } from "../../projects/[projectId]/issue-sheet/_components/issue-sheet-msw-handlers";
 import { IssueWatchControl } from "./issue-watch-control";
+import { useIssueDetailQuery } from "./use-issue-detail-query";
 
-const issueId = "issue_001";
+const issueId = issueSheetIssuesFixture[0]!.id;
 
 function CommentSectionPreview() {
   return (
@@ -31,6 +34,12 @@ function CommentSectionPreview() {
       Comment thread appears below the subscribe row.
     </div>
   );
+}
+
+/** Reads the subscription from the issue, as the query page does, so the button can change. */
+function IssueWatchControlForIssue(props: ComponentProps<typeof IssueWatchControl>) {
+  const issueQuery = useIssueDetailQuery(props);
+  return <IssueWatchControl {...props} isWatching={issueQuery.data?.isWatching ?? false} />;
 }
 
 const meta = {
@@ -68,8 +77,8 @@ export const Subscribed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByRole("button", { name: "Unsubscribe" })).toBeInTheDocument();
-    await expect(canvas.getByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
-    await expect(canvas.getByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
   },
 };
 
@@ -80,8 +89,8 @@ export const NotSubscribed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByRole("button", { name: "Subscribe" })).toBeInTheDocument();
-    await expect(canvas.getByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
-    await expect(canvas.getByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
   },
 };
 
@@ -97,14 +106,15 @@ export const ManySubscribers: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByRole("button", { name: "Unsubscribe" })).toBeInTheDocument();
-    await expect(canvas.getByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
-    await expect(canvas.getByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
-    await expect(canvas.getByRole("img", { name: "Aiko Tanaka" })).toBeInTheDocument();
-    await expect(canvas.getByText("+2")).toBeInTheDocument();
+    await expect(await canvas.findByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("img", { name: "Aiko Tanaka" })).toBeInTheDocument();
+    await expect(await canvas.findByText("+2")).toBeInTheDocument();
   },
 };
 
 export const ToggleSubscription: Story = {
+  render: (args) => <IssueWatchControlForIssue {...args} />,
   args: {
     isWatching: true,
   },
@@ -112,9 +122,9 @@ export const ToggleSubscription: Story = {
     const canvas = within(canvasElement);
     const button = await canvas.findByRole("button", { name: "Unsubscribe" });
     await userEvent.click(button);
-    await expect(canvas.getByRole("button", { name: "Subscribe" })).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Subscribe" }));
-    await expect(canvas.getByRole("button", { name: "Unsubscribe" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Subscribe" })).toBeInTheDocument();
+    await userEvent.click(await canvas.findByRole("button", { name: "Subscribe" }));
+    await expect(await canvas.findByRole("button", { name: "Unsubscribe" })).toBeInTheDocument();
   },
 };
 

@@ -137,12 +137,12 @@ async function checkNestedPopups() {
   await waitFor(() => expect(isOnTop(item)).toBe(true));
   await userEvent.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("menuitem")).not.toBeInTheDocument());
-  await expect(popover).toBeVisible();
+  await waitFor(() => expect(popover).toBeVisible());
 
   await userEvent.hover(screen.getByRole("button", { name: "Reset" }));
   const tooltip = await screen.findByText("Clears every filter");
   await waitFor(() => expect(tooltip).toBeVisible());
-  await expect(popover).toBeVisible();
+  await waitFor(() => expect(popover).toBeVisible());
 
   await userEvent.click(screen.getByRole("textbox", { name: "Search files" }));
   await userEvent.keyboard("{Enter}{Escape}");
@@ -192,7 +192,7 @@ export const InDialogForm: Story = {
     await userEvent.click(screen.getByRole("button", { name: "New report" }));
     await checkNestedPopups();
     await expect(submitDialogForm).not.toHaveBeenCalled();
-    await expect(screen.getByRole("dialog", { name: "New report" })).toBeVisible();
+    await waitFor(() => expect(screen.getByRole("dialog", { name: "New report" })).toBeVisible());
   },
 };
 

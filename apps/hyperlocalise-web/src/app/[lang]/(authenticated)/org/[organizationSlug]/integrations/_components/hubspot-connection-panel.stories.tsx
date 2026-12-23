@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { delay, http, HttpResponse } from "msw";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 
 import { HubspotConnectionPanel } from "./hubspot-connection-panel";
 import { integrationsOrganizationSlug } from "./integrations.fixture";
@@ -49,7 +49,7 @@ type Story = StoryObj<typeof meta>;
 export const Disconnected: Story = {
   parameters: { msw: { handlers: pipeHandlers() } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("button", { name: "Connect" })).toBeVisible();
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Connect" })).toBeVisible());
   },
 };
 
@@ -57,7 +57,7 @@ export const Connected: Story = {
   parameters: { msw: { handlers: pipeHandlers({ connected: true }) } },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
-    await expect(await canvas.findByRole("button", { name: "Disconnect" })).toBeVisible();
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Disconnect" })).toBeVisible());
   },
 };
 
@@ -69,7 +69,7 @@ export const ReadOnly: Story = {
   args: { disabled: true },
   parameters: { msw: { handlers: pipeHandlers({ connected: true }) } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Admins can connect")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Admins can connect")).toBeVisible());
   },
 };
 

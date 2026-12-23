@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
 import { createElement, useId, useState } from "react";
 import Link from "next/link";
 import { useIntl, type MessageDescriptor } from "react-intl";
@@ -203,54 +204,54 @@ const eventActions = {
 export const activityLogEventActions = eventActions;
 
 type ActivityVisual = {
-  className: string;
+  tone: IconTileTone;
   icon: typeof UsersThreeIcon;
 };
 
 function activityVisual(eventType: ImplementedActivityEventType): ActivityVisual {
   if (eventType.startsWith("member_")) {
-    return { icon: UsersThreeIcon, className: "bg-info-muted text-info" };
+    return { icon: UsersThreeIcon, tone: "info" };
   }
   if (eventType.startsWith("workspace_")) {
-    return { icon: BuildingOfficeIcon, className: "bg-primary-muted text-primary" };
+    return { icon: BuildingOfficeIcon, tone: "primary" };
   }
   if (
     eventType.startsWith("personal_access_token_") ||
     eventType.startsWith("organization_api_key_")
   ) {
-    return { icon: KeyIcon, className: "bg-warning-muted text-warning" };
+    return { icon: KeyIcon, tone: "warning" };
   }
   if (eventType.startsWith("integration_")) {
-    return { icon: PuzzlePieceIcon, className: "bg-success-muted text-success" };
+    return { icon: PuzzlePieceIcon, tone: "success" };
   }
   if (eventType.startsWith("project_")) {
-    return { icon: FoldersIcon, className: "bg-primary-muted text-primary" };
+    return { icon: FoldersIcon, tone: "primary" };
   }
   if (eventType.startsWith("glossary_")) {
-    return { icon: BookOpenTextIcon, className: "bg-warning-muted text-warning" };
+    return { icon: BookOpenTextIcon, tone: "warning" };
   }
   if (eventType.startsWith("automation_")) {
-    return { icon: PuzzlePieceIcon, className: "bg-success-muted text-success" };
+    return { icon: PuzzlePieceIcon, tone: "success" };
   }
   if (eventType.startsWith("visual_workflow_")) {
-    return { icon: GitBranchIcon, className: "bg-primary-muted text-primary" };
+    return { icon: GitBranchIcon, tone: "primary" };
   }
   if (eventType.startsWith("query_")) {
-    return { icon: ChatCircleIcon, className: "bg-info-muted text-info" };
+    return { icon: ChatCircleIcon, tone: "info" };
   }
   if (eventType.startsWith("file_")) {
-    return { icon: FileIcon, className: "bg-primary-muted text-primary" };
+    return { icon: FileIcon, tone: "primary" };
   }
   if (eventType.startsWith("string_segment_")) {
-    return { icon: TextTIcon, className: "bg-warning-muted text-warning" };
+    return { icon: TextTIcon, tone: "warning" };
   }
   if (eventType.startsWith("dictionary_")) {
-    return { icon: BookOpenTextIcon, className: "bg-warning-muted text-warning" };
+    return { icon: BookOpenTextIcon, tone: "warning" };
   }
   if (eventType.startsWith("linked_domain_")) {
-    return { icon: GlobeIcon, className: "bg-success-muted text-success" };
+    return { icon: GlobeIcon, tone: "success" };
   }
-  return { icon: DatabaseIcon, className: "bg-info-muted text-info" };
+  return { icon: DatabaseIcon, tone: "info" };
 }
 
 function targetDisplayName(item: ActivityLogItem): string | null {
@@ -414,16 +415,14 @@ function ActivityLogRow({
   return (
     <ListItem>
       <div className={cn("flex gap-3", variant === "plain" ? "px-1" : "px-4 md:px-6")}>
-        <div
-          className={cn(
-            "mt-0.5 grid shrink-0 place-content-center rounded-full",
-            density === "compact" ? "size-6" : "size-7",
-            visual.className,
-          )}
-          aria-hidden="true"
+        <IconTile
+          tone={visual.tone}
+          size={density === "compact" ? "xs" : "sm"}
+          shape="circle"
+          align="text"
         >
           {createElement(visual.icon, { size: density === "compact" ? 12 : 14 })}
-        </div>
+        </IconTile>
         <Box minWidth="0" flexSize="grow">
           <Row spacing="1.5u" alignY="start">
             <Text minWidth="0" flexSize="grow" size="small" breakBehavior="word" tone="subtle">

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import type { Icon } from "@phosphor-icons/react";
 import { useId, type ReactNode } from "react";
 import { useIntl } from "react-intl";
@@ -30,13 +31,6 @@ export type OverviewLinkRenderer = (props: {
 }) => ReactNode;
 
 export type OverviewRowTone = "primary" | "warning" | "destructive" | "neutral";
-
-const TILE_CLASSES: Record<OverviewRowTone, string> = {
-  primary: "bg-primary-muted text-primary",
-  warning: "bg-warning-muted text-warning",
-  destructive: "bg-destructive-muted text-destructive",
-  neutral: "bg-muted text-muted-foreground",
-};
 
 const STATUS_CLASSES: Record<OverviewRowTone, string> = {
   primary: "text-primary",
@@ -93,14 +87,9 @@ export function OverviewActionRow({
       className="flex flex-col gap-3 rounded-xl border border-border bg-card px-3.5 py-3 sm:flex-row sm:items-center sm:gap-3.5"
     >
       <div className="flex min-w-0 flex-1 items-center gap-3.5">
-        <span
-          className={cn(
-            "flex size-[34px] shrink-0 items-center justify-center rounded-xl",
-            TILE_CLASSES[tone],
-          )}
-        >
+        <IconTile tone={tone === "neutral" ? "subtle" : tone}>
           <RowIcon className="size-[18px]" aria-hidden />
-        </span>
+        </IconTile>
         <Rows spacing="0.25u" minWidth="0">
           <Title
             tagName="h2"

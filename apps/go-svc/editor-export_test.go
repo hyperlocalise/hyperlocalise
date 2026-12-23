@@ -101,6 +101,16 @@ func TestSerializeEditorFilteredExportAllFormats(t *testing.T) {
 	}
 }
 
+func TestSerializeEditorFilteredExportProtectsSpreadsheets(t *testing.T) {
+	mux := http.NewServeMux()
+	registerRoutes(mux, newHandler(), stubSessionVerifier{claims: AuthClaims{UserID: "user_123"}})
+
+	rec := postEditorFilteredExport(mux, `{"format":"csv","rows":[{"key":"total","sourceText":"Total","targetText":"=SUM(A1:A3)","sourceLocale":"en","targetLocale":"fr","sourcePath":"en.json"}]}`)
+
+	require.Equal(t, http.StatusOK, rec.Code)
+	require.Contains(t, rec.Body.String(), "total,en,fr,Total,'=SUM(A1:A3),en.json,target_text\n")
+}
+
 func TestSerializeEditorFilteredExportValidation(t *testing.T) {
 	h := newHandler()
 	mux := http.NewServeMux()

@@ -13,7 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
-import { expect, fn, within } from "storybook/test";
+import { expect, fn, within, waitFor } from "storybook/test";
 
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { CatGroupOccurrence, CatGroupVariant } from "@/lib/go-svc/go-svc-cat-groups.types";
@@ -168,7 +168,9 @@ export const ManyCopies: Story = {
   args: { response: manyCopies, occurrenceCount: 14 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findAllByText("Used by 7 copies")).toHaveLength(2);
+    await waitFor(async () =>
+      expect(await canvas.findAllByText("Used by 7 copies")).toHaveLength(2),
+    );
   },
 };
 

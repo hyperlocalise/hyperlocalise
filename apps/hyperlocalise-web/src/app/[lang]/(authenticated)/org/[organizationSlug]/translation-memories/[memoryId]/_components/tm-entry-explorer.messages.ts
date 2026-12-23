@@ -460,11 +460,6 @@ export const tmEntryExplorerMessages = defineMessages({
     id: "xj2EXXNNqx",
     description: "Locale pair shown on a translation memory entry row",
   },
-  openEntryAria: {
-    defaultMessage: "Open entry {sourceText}",
-    id: "Aslv6sgV4o",
-    description: "Accessible label for opening a translation memory entry",
-  },
   filterByCreator: {
     defaultMessage: "Filter by creator",
     id: "IiixLmh3Z0",

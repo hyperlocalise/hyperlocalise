@@ -83,7 +83,9 @@ export const SingleAutomationEnabled: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("button", { name: "Push to Intercom" })).toBeEnabled();
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Push to Intercom" })).toBeEnabled(),
+    );
   },
 };
 
@@ -109,31 +111,33 @@ export const DefaultsToOpenArticle: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Push to Intercom" }));
+    const pushButton = await canvas.findByRole("button", { name: "Push to Intercom" });
+    // It stays off until the automation has loaded.
+    await waitFor(() => expect(pushButton).toBeEnabled());
+    await userEvent.click(pushButton);
     const dialog = await within(document.body).findByRole("dialog", {
       name: "Push to Intercom",
     });
     const dialogCanvas = within(dialog);
-    await expect(
-      dialogCanvas.getByText(
-        "Choose which mapped articles to write as Intercom drafts. This does not publish.",
-      ),
-    ).toBeVisible();
-    await expect(dialogCanvas.getByText("Push policy")).toBeVisible();
-    await expect(
-      dialogCanvas.getByText(
-        "Keep Intercom drafts that teammates edited after the last push. Unchanged approved text is skipped.",
-      ),
-    ).toBeVisible();
+    await waitFor(() =>
+      expect(
+        dialogCanvas.getByText(
+          "Choose which mapped articles to write as Intercom drafts. This does not publish.",
+        ),
+      ).toBeVisible(),
+    );
+    await expect(dialog).toHaveTextContent(
+      "Push policy: Keep Intercom drafts that teammates edited after the last push. Unchanged approved text is skipped.",
+    );
     const openArticle = await dialogCanvas.findByRole("checkbox", {
       name: /reset-your-password/i,
     });
     await expect(openArticle).toBeChecked();
     await expect(
-      dialogCanvas.getByRole("checkbox", { name: /getting-started/i }),
+      await dialogCanvas.findByRole("checkbox", { name: /getting-started/i }),
     ).not.toBeChecked();
-    await expect(dialogCanvas.getByRole("checkbox", { name: /billing/i })).not.toBeChecked();
-    await expect(dialogCanvas.getByRole("button", { name: "Push 1 article" })).toBeEnabled();
+    await expect(await dialogCanvas.findByRole("checkbox", { name: /billing/i })).not.toBeChecked();
+    await expect(await dialogCanvas.findByRole("button", { name: "Push 1 article" })).toBeEnabled();
   },
 };
 
@@ -154,12 +158,18 @@ export const MultipleAutomationsPicker: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Push to Intercom" }));
+    const pushButton = await canvas.findByRole("button", { name: "Push to Intercom" });
+    // It stays off until the automation has loaded.
+    await waitFor(() => expect(pushButton).toBeEnabled());
+    await userEvent.click(pushButton);
     const dialog = await within(document.body).findByRole("dialog", {
       name: "Push to Intercom",
     });
-    await expect(within(dialog).getByLabelText("Automation")).toBeVisible();
-    await expect(within(dialog).getByText("Translate Intercom Help Center articles")).toBeVisible();
+    await waitFor(() =>
+      expect(within(dialog).getByRole("combobox", { name: "Automation" })).toHaveTextContent(
+        "Translate Intercom Help Center articles",
+      ),
+    );
   },
 };
 
@@ -178,20 +188,23 @@ export const ConfirmQueuesSelectedArticles: Story = {
   play: async ({ canvasElement }) => {
     queuedPushBodies.length = 0;
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Push to Intercom" }));
+    const pushButton = await canvas.findByRole("button", { name: "Push to Intercom" });
+    // It stays off until the automation has loaded.
+    await waitFor(() => expect(pushButton).toBeEnabled());
+    await userEvent.click(pushButton);
     const dialog = await within(document.body).findByRole("dialog", {
       name: "Push to Intercom",
     });
     const dialogCanvas = within(dialog);
     await dialogCanvas.findByRole("checkbox", { name: /reset-your-password/i });
-    await userEvent.click(dialogCanvas.getByRole("checkbox", { name: /getting-started/i }));
-    await userEvent.click(dialogCanvas.getByRole("button", { name: "Push 2 articles" }));
+    await userEvent.click(await dialogCanvas.findByRole("checkbox", { name: /billing/i }));
+    await userEvent.click(await dialogCanvas.findByRole("button", { name: "Push 2 articles" }));
     await waitFor(() => {
       void expect(queuedPushBodies[0]?.inputSnapshot).toEqual({
         operation: "push_approved",
         sourcePaths: [
           "intercom/customer-support/reset-your-password.md",
-          "intercom/customer-support/getting-started.md",
+          "intercom/customer-support/billing.md",
         ],
       });
     });

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusDot } from "@/components/ui/status-dot";
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import {
   CaretDownIcon,
@@ -133,17 +134,17 @@ function actionLabel(action: LanguageRowAction, mode: LanguagesMode, intl: IntlS
 function statusTone(status: LanguageStatus) {
   switch (status.kind) {
     case "failed":
-      return { dot: "bg-destructive-solid", text: "text-destructive" };
+      return { dot: "destructive" as const, text: "text-destructive" };
     case "retry-queued":
     case "translating":
     case "review-job":
     case "needs-review":
-      return { dot: "bg-primary-solid", text: "text-primary" };
+      return { dot: "primary" as const, text: "text-primary" };
     case "approved":
-      return { dot: "bg-success-solid", text: "text-success" };
+      return { dot: "success" as const, text: "text-success" };
     case "not-started":
     case "words-left":
-      return { dot: "bg-muted-foreground", text: "text-muted-foreground" };
+      return { dot: "neutral" as const, text: "text-muted-foreground" };
     default:
       return assertNever(status);
   }
@@ -411,7 +412,7 @@ function LanguageRow({
           <FormattedMessage {...messages.percent} values={{ percent: row.approvalProgress }} />
         </Text>
         <span role="cell" className={cn("flex min-w-0 items-center gap-2 text-sm", tone.text)}>
-          <span className={cn("size-1.5 shrink-0 rounded-full", tone.dot)} aria-hidden />
+          <StatusDot tone={tone.dot} size="small" />
           <Text tagName="span" lineClamp={1} size="inherit">
             {languageStatusLabel(status, mode, intl)}
           </Text>

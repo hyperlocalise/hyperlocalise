@@ -12,7 +12,7 @@
  */
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { Field, FieldDescription, FieldLabel } from "./field";
 import { Box } from "./layout/box";
@@ -52,7 +52,7 @@ export const Overview: Story = {
     const [hour] = canvas.getAllByRole("spinbutton");
     await userEvent.click(hour);
     await userEvent.keyboard("{ArrowUp}");
-    await expect(canvas.getByText("Files are sent at 15:30.")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Files are sent at 15:30.")).toBeVisible());
   },
 };
 

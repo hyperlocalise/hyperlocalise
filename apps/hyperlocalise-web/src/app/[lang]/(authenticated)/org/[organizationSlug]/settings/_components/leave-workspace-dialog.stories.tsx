@@ -132,7 +132,7 @@ export const KeysAndAutomationsStopWorking: Story = {
   play: async () => {
     const body = within(document.body);
     await eventually(() => expect(body.getByText("Marketing site exporter")).toBeVisible());
-    await expect(body.getByText("Weekly QA report")).toBeVisible();
+    await waitFor(() => expect(body.getByText("Weekly QA report")).toBeVisible());
   },
 };
 
@@ -145,7 +145,7 @@ export const Checking: Story = {
   parameters: { msw: { handlers: leaveHandlers({ previewDelayMs: "infinite" }) } },
   play: async () => {
     const body = within(document.body);
-    await eventually(() => expect(body.getByRole("status")).toBeInTheDocument());
+    await eventually(() => expect(body.getByText(/^Checking what changes/)).toBeInTheDocument());
     await expect(leaveButton()).toBeDisabled();
   },
 };

@@ -1,5 +1,3 @@
-"use client";
-
 /*
  * Copyright (c) 2026 Hyperlocalise Pty Ltd
  *
@@ -12,19 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { defineMessages } from "react-intl";
 
-export const codeBlockMessages = defineMessages({
-  copied: {
-    id: "FcsO6dYpho",
-
-    defaultMessage: "Copied!",
-    description: "Tooltip after code is copied to the clipboard",
-  },
-  copyCode: {
-    id: "TnzQT7gNHf",
-
-    defaultMessage: "Copy code",
-    description: "Tooltip and aria label for the copy code button",
-  },
-});
+/**
+ * Matches a string key wherever it shows. A key is split into two elements so that it can be cut
+ * in the middle, and a plain text query only sees one of them.
+ */
+export function segmentKeyText(segmentKey: string) {
+  return (_content: string, element: Element | null) =>
+    element?.textContent === segmentKey &&
+    Array.from(element.children).every((child) => child.textContent !== segmentKey);
+}

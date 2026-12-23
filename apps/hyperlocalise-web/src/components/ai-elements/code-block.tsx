@@ -12,27 +12,11 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CopyIcon, CheckIcon } from "@phosphor-icons/react";
-import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
-import type { ComponentProps, CSSProperties, HTMLAttributes } from "react";
-import {
-  createElement,
-  createContext,
-  memo,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { useIntl } from "react-intl";
+import type { CSSProperties, HTMLAttributes } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { BundledLanguage, BundledTheme, HighlighterGeneric, ThemedToken } from "shiki";
 import { createHighlighter } from "shiki";
-
-import { codeBlockMessages } from "./code-block.messages";
 
 // Shiki uses bitflags for font styles: 1=italic, 2=bold, 4=underline
 const isItalic = (fontStyle: number | undefined) => fontStyle && fontStyle & 1;
@@ -121,15 +105,6 @@ interface TokenizedCode {
   fg: string;
   bg: string;
 }
-
-interface CodeBlockContextType {
-  code: string;
-}
-
-// Context
-const CodeBlockContext = createContext<CodeBlockContextType>({
-  code: "",
-});
 
 // Highlighter cache (singleton per language)
 const highlighterCache = new Map<
@@ -317,52 +292,6 @@ export const CodeBlockContainer = ({
   />
 );
 
-export const CodeBlockHeader = ({
-  children,
-  className,
-  ...props
-}: HTMLAttributes<HTMLDivElement>) => (
-  <div
-    className={cn(
-      "flex items-center justify-between border-b bg-muted-faint px-3 py-2 text-muted-foreground text-xs",
-      className,
-    )}
-    {...props}
-  >
-    {children}
-  </div>
-);
-
-export const CodeBlockTitle = ({
-  children,
-  className,
-  ...props
-}: HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex items-center gap-2", className)} {...props}>
-    {children}
-  </div>
-);
-
-export const CodeBlockFilename = ({
-  children,
-  className,
-  ...props
-}: HTMLAttributes<HTMLSpanElement>) => (
-  <span className={cn("font-mono", className)} {...props}>
-    {children}
-  </span>
-);
-
-export const CodeBlockActions = ({
-  children,
-  className,
-  ...props
-}: HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("-my-1 -me-1 flex items-center gap-2", className)} {...props}>
-    {children}
-  </div>
-);
-
 export const CodeBlockContent = ({
   code,
   language,
@@ -425,84 +354,11 @@ export const CodeBlock = ({
   ...props
 }: CodeBlockProps) => {
   const safeCode = normalizeCodeBlockSource(code);
-  const contextValue = useMemo(() => ({ code: safeCode }), [safeCode]);
 
   return (
-    <CodeBlockContext.Provider value={contextValue}>
-      <CodeBlockContainer className={className} language={language} {...props}>
-        {children}
-        <CodeBlockContent code={safeCode} language={language} showLineNumbers={showLineNumbers} />
-      </CodeBlockContainer>
-    </CodeBlockContext.Provider>
-  );
-};
-
-export type CodeBlockCopyButtonProps = ComponentProps<typeof Button> & {
-  onCopy?: () => void;
-  onError?: (error: Error) => void;
-  timeout?: number;
-};
-
-export const CodeBlockCopyButton = ({
-  onCopy,
-  onError,
-  timeout = 2000,
-  children,
-  className,
-  ...props
-}: CodeBlockCopyButtonProps) => {
-  const [isCopied, setIsCopied] = useState(false);
-  const timeoutRef = useRef<number>(0);
-  const { code } = useContext(CodeBlockContext);
-  const intl = useIntl();
-
-  const copyToClipboard = useCallback(async () => {
-    if (typeof window === "undefined" || !navigator?.clipboard?.writeText) {
-      onError?.(new Error("Clipboard API not available"));
-      return;
-    }
-
-    try {
-      if (!isCopied) {
-        await navigator.clipboard.writeText(code);
-        setIsCopied(true);
-        onCopy?.();
-        timeoutRef.current = window.setTimeout(() => setIsCopied(false), timeout);
-      }
-    } catch (error) {
-      onError?.(error as Error);
-    }
-  }, [code, onCopy, onError, timeout, isCopied]);
-
-  useEffect(
-    () => () => {
-      window.clearTimeout(timeoutRef.current);
-    },
-    [],
-  );
-
-  const Icon = isCopied ? CheckIcon : CopyIcon;
-  const tooltipText = isCopied
-    ? intl.formatMessage(codeBlockMessages.copied)
-    : intl.formatMessage(codeBlockMessages.copyCode);
-
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            aria-label={tooltipText}
-            className={cn("shrink-0", className)}
-            onClick={copyToClipboard}
-            size="icon"
-            variant="ghost"
-            {...props}
-          >
-            {children ?? createElement(Icon, { size: 14 })}
-          </Button>
-        }
-      />
-      <TooltipContent>{tooltipText}</TooltipContent>
-    </Tooltip>
+    <CodeBlockContainer className={className} language={language} {...props}>
+      {children}
+      <CodeBlockContent code={safeCode} language={language} showLineNumbers={showLineNumbers} />
+    </CodeBlockContainer>
   );
 };

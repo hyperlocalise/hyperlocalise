@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import { engineNote } from "@/components/model-picker/engine-note";
 import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
@@ -151,9 +152,9 @@ export function AiEnginePageContent({
                     paddingY="1.5u"
                     data-testid={`ai-provider-${p}`}
                   >
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
+                    <IconTile tone="content" size="lg">
                       <ProviderLogo provider={p} large />
-                    </span>
+                    </IconTile>
                     <Text tagName="div" minWidth="0" flexSize="grow" size="small">
                       <Text tagName="div" weight="medium" size="inherit">
                         {name}

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusDot, type StatusDotTone } from "@/components/ui/status-dot";
 import type { MouseEvent, ReactNode } from "react";
 import { CaretRightIcon, DotsThreeIcon, TranslateIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -83,11 +84,11 @@ export const usageStatusMessages: Record<GlossaryTermUsageStatus, MessageDescrip
   forbidden: messages.statusForbidden,
 };
 
-const usageStatusDotClass: Record<GlossaryTermUsageStatus, string> = {
-  preferred: "bg-success",
-  admitted: "bg-primary",
-  deprecated: "bg-warning",
-  forbidden: "bg-destructive",
+const USAGE_STATUS_DOT_TONE: Record<GlossaryTermUsageStatus, StatusDotTone> = {
+  preferred: "success",
+  admitted: "primary",
+  deprecated: "warning",
+  forbidden: "destructive",
 };
 
 /** Deprecated and forbidden terms are the ones QA flags, so they stand out. */
@@ -103,17 +104,12 @@ const flaggedTermClass: Partial<Record<GlossaryTermUsageStatus, string>> = {
 
 export function TermUsageDot({
   status,
-  className,
+  size = "small",
 }: {
   status: GlossaryTermUsageStatus;
-  className?: string;
+  size?: "small" | "medium";
 }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn("size-1.5 shrink-0 rounded-full", usageStatusDotClass[status], className)}
-    />
-  );
+  return <StatusDot tone={USAGE_STATUS_DOT_TONE[status]} size={size} />;
 }
 
 export function GlossaryTermStatusChips({
@@ -159,7 +155,7 @@ export function GlossaryTermStatusChips({
           onClick={() => onSelect(active === status ? "" : status)}
           count={counts[status] ?? 0}
         >
-          <TermUsageDot status={status} className="size-2" />
+          <TermUsageDot status={status} size="medium" />
           {intl.formatMessage(usageStatusMessages[status])}
         </StatusChip>
       ))}
@@ -658,7 +654,7 @@ export function GlossaryConceptBulkBar({
                         variant={status === "forbidden" ? "destructive" : "default"}
                         onClick={() => onChangeStatus(language.locale, status)}
                       >
-                        <TermUsageDot status={status} className="size-2" />
+                        <TermUsageDot status={status} size="medium" />
                         {intl.formatMessage(usageStatusMessages[status])}
                       </DropdownMenuItem>
                     ))}

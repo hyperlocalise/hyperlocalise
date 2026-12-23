@@ -12,7 +12,7 @@
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { delay, http, HttpResponse } from "msw";
-import { expect, fn, screen } from "storybook/test";
+import { expect, fn, screen, waitFor } from "storybook/test";
 
 import {
   initialPreferences,
@@ -50,25 +50,31 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("dialog", { name: "New job" })).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Title")).toBeInTheDocument();
-    await expect(canvas.getByLabelText("Description")).toBeInTheDocument();
-    await expect(canvas.queryByLabelText("Source locale")).not.toBeInTheDocument();
-    await expect(canvas.getByLabelText("Task type")).toHaveTextContent("Translation");
-    await expect(canvas.getByLabelText(/^Target locales:/)).toHaveTextContent("All locales");
-    await expect(canvas.getByLabelText("Assignee")).toHaveTextContent("Unassigned");
-    await expect(canvas.getByRole("button", { name: "Create job" })).toBeInTheDocument();
+  play: async () => {
+    await expect(await screen.findByRole("dialog", { name: "New job" })).toBeInTheDocument();
+    await expect(await screen.findByLabelText("Title")).toBeInTheDocument();
+    await expect(await screen.findByLabelText("Description")).toBeInTheDocument();
+    await expect(screen.queryByLabelText("Source locale")).not.toBeInTheDocument();
+    await expect(await screen.findByLabelText("Task type")).toHaveTextContent("Translation");
+    await expect(await screen.findByLabelText(/^Target locales:/)).toHaveTextContent("All locales");
+    await expect(await screen.findByLabelText(/^Assignees:/)).toHaveTextContent(
+      "Hyperlocalise agent",
+    );
+    await expect(await screen.findByRole("button", { name: "Create job" })).toBeInTheDocument();
 
-    const files = await canvas.findByRole("group", { name: "Files" });
+    const files = await screen.findByRole("group", { name: "Files" });
     await expect(files).toBeInTheDocument();
-    await expect(canvas.getByRole("checkbox", { name: "marketing/home.json" })).not.toBeChecked();
     await expect(
-      canvas.getByRole("checkbox", { name: "marketing/pricing.json" }),
+      await screen.findByRole("checkbox", { name: "marketing/home.json" }),
     ).not.toBeChecked();
-    await expect(canvas.getByRole("button", { name: "Collapse marketing" })).toBeInTheDocument();
     await expect(
-      canvas.queryByRole("checkbox", { name: "marketing/campaigns/spring.json" }),
+      await screen.findByRole("checkbox", { name: "marketing/pricing.json" }),
+    ).not.toBeChecked();
+    await expect(
+      await screen.findByRole("button", { name: "Collapse marketing" }),
+    ).toBeInTheDocument();
+    await expect(
+      screen.queryByRole("checkbox", { name: "marketing/campaigns/spring.json" }),
     ).not.toBeInTheDocument();
   },
 };
@@ -109,8 +115,10 @@ export const LaraSelected: Story = {
     await userEvent.click(await screen.findByRole("checkbox", { name: "marketing/home.json" }));
     await userEvent.click(await screen.findByRole("combobox", { name: /Model for this job/ }));
     await userEvent.click(await screen.findByRole("option", { name: "Lara" }));
-    await expect(await screen.findByText("Estimated cost: $12.30")).toBeVisible();
-    await expect(screen.getByText(/20,500 words/)).toBeVisible();
+    await waitFor(async () =>
+      expect(await screen.findByText("Estimated cost: $12.30")).toBeVisible(),
+    );
+    await waitFor(() => expect(screen.getByText(/20,500 words/)).toBeVisible());
   },
 };
 

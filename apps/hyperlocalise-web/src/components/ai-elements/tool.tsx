@@ -12,25 +12,17 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import type { DynamicToolUIPart, ToolUIPart } from "ai";
-import {
-  ArrowRightIcon,
-  CheckCircleIcon,
-  CircleIcon,
-  ClockIcon,
-  XCircleIcon,
-} from "@phosphor-icons/react";
+import { ArrowRightIcon } from "@phosphor-icons/react";
 import type { ComponentProps, ReactNode } from "react";
 import { isValidElement } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { AgentPulse } from "./agent-pulse";
 import { CodeBlock } from "./code-block";
 import { AiElementErrorBoundary } from "./ai-element-error-boundary";
 import { toolMessages } from "./tool.messages";
@@ -70,16 +62,6 @@ const statusMessageKeys: Record<ToolPart["state"], keyof typeof toolMessages> = 
   "output-available": "statusOutputAvailable",
   "output-denied": "statusOutputDenied",
   "output-error": "statusOutputError",
-};
-
-const statusIcons: Record<ToolPart["state"], ReactNode> = {
-  "approval-requested": <ClockIcon className="size-4 text-warning" />,
-  "approval-responded": <CheckCircleIcon className="size-4 text-info" />,
-  "input-available": <AgentPulse />,
-  "input-streaming": <CircleIcon className="size-4" />,
-  "output-available": <CheckCircleIcon className="size-4 text-success" />,
-  "output-denied": <XCircleIcon className="size-4 text-warning" />,
-  "output-error": <XCircleIcon className="size-4 text-destructive" />,
 };
 
 const INPUT_DETAIL_KEYS = [
@@ -133,20 +115,6 @@ function truncateDetail(value: string, max = 64): string {
   }
   return `${value.slice(0, max - 1)}…`;
 }
-
-export const ToolStatusBadge = ({ status }: { status: ToolPart["state"] }) => {
-  const intl = useIntl();
-
-  return (
-    <Badge variant="secondary">
-      {statusIcons[status]}
-      {intl.formatMessage(toolMessages[statusMessageKeys[status]])}
-    </Badge>
-  );
-};
-
-/** @deprecated Use `ToolStatusBadge` instead. */
-export const getStatusBadge = (status: ToolPart["state"]) => <ToolStatusBadge status={status} />;
 
 export const ToolHeader = ({
   className,
