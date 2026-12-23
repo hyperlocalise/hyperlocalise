@@ -32,6 +32,7 @@ import type { AppLocale } from "@/lib/app-i18n/locales";
 import { brandLogotypoDarkModeSvgSrc } from "@/lib/brand/brand-assets";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
+import { Text } from "@/components/ui/typography";
 
 const FOOTER_IMAGE_SRC = "/images/nasa-yZygONrUBe8-unsplash.jpg";
 
@@ -149,7 +150,7 @@ export function MarketingFooter({ columns }: MarketingFooterProps) {
       >
         {columns.map((column) => (
           <div key={column.titleKey ?? column.title}>
-            <p className="text-sm font-semibold text-foreground">
+            <Text size="small" weight="semibold" tone="content">
               {column.titleHref ? (
                 <Link
                   href={rewriteAppLocalePath(column.titleHref, locale)}
@@ -161,7 +162,7 @@ export function MarketingFooter({ columns }: MarketingFooterProps) {
               ) : (
                 <FooterLinkLabel labelKey={column.titleKey} label={column.title} />
               )}
-            </p>
+            </Text>
             <FooterLinkList links={column.links} isExternalHref={isExternalHref} locale={locale} />
           </div>
         ))}

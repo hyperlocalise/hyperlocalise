@@ -28,6 +28,7 @@ import {
 } from "@/components/marketing/hero-frame-mesh-stage";
 import { DotGrid } from "@/components/marketing/use-case/use-case-backdrops";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 export const COMPARE_BRAND_NAME = "Hyperlocalise";
 
@@ -264,7 +265,9 @@ export function CompareHeroShell({ meshSrc, children }: { meshSrc: string; child
         aria-hidden
         className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-gradient-to-b from-transparent to-background"
       />
-      <div className="mx-auto max-w-7xl">{children}</div>
+      <Box centered maxWidth="page">
+        {children}
+      </Box>
     </section>
   );
 }

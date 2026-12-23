@@ -28,6 +28,9 @@ import { Tool, ToolHeader } from "@/components/ai-elements/tool";
 import { IntegrationLogoMark } from "@/components/marketing/integrations/integration-logo-mark";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, Title } from "@/components/ui/typography";
 
 import { guidelinesBoardMockMessages as messages } from "./guidelines-board-mock.messages";
 
@@ -94,7 +97,7 @@ function SourceFileButton({
       onClick={onSelect}
       aria-pressed={selected}
       className={cn(
-        "flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors",
+        "flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-start transition-colors",
         selected
           ? "border-primary-border bg-primary-muted"
           : "border-border/70 bg-background hover:border-border hover:bg-muted/40",
@@ -107,9 +110,16 @@ function SourceFileButton({
         size="sm"
       />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-medium text-foreground">
+        <Text
+          tagName="span"
+          display="block"
+          lineClamp={1}
+          size="small"
+          weight="medium"
+          tone="content"
+        >
           <FormattedMessage {...messages[file.fileKey]} />
-        </span>
+        </Text>
         <span className="block truncate text-[11px] text-muted-foreground">
           <FormattedMessage {...messages[file.metaKey]} />
         </span>
@@ -122,12 +132,12 @@ function ClaimsPdf({ highlightedClause }: { highlightedClause: ClauseId | null }
   return (
     <div className="overflow-hidden rounded-lg border border-border/70 bg-[#f7f4ee] text-[#1d1a16] shadow-resting">
       <div className="flex items-center justify-between border-b border-[#d9d2c3] px-4 py-2.5">
-        <div className="flex items-center gap-2">
+        <Row spacing="1u" alignY="center" width="auto">
           <FileIcon className="size-4 text-[#8a3b2a]" />
           <p className="text-xs font-semibold tracking-wide uppercase">
             <FormattedMessage {...messages.pdfTitle} />
           </p>
-        </div>
+        </Row>
         <p className="text-[10px] text-[#6f675c]">
           <FormattedMessage {...messages.pdfMeta} />
         </p>
@@ -246,19 +256,26 @@ function GuidelinesChat({
           </Button>
         </header>
 
-        <div ref={transcriptRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <Box
+          ref={transcriptRef}
+          display="flex"
+          minHeight="0"
+          flexSize="grow"
+          flexDirection="column"
+          overflow="scrollY"
+        >
           {phase === "idle" ? (
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 px-5 py-8 text-center">
               <div className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                 <ChatCircleIcon className="size-5" />
               </div>
               <div className="max-w-sm space-y-1">
-                <h3 className="text-balance text-sm font-semibold text-foreground">
+                <Title tagName="h3" wrapStyle="balance" size="xxsmall" tone="content">
                   <FormattedMessage {...messages.chatEmptyTitle} />
-                </h3>
-                <p className="text-pretty text-sm text-muted-foreground">
+                </Title>
+                <Text wrapStyle="pretty" size="small" tone="subtle">
                   <FormattedMessage {...messages.chatEmptySubtitle} />
-                </p>
+                </Text>
               </div>
               <Button
                 type="button"
@@ -273,7 +290,7 @@ function GuidelinesChat({
               </Button>
             </div>
           ) : (
-            <div className="flex flex-col gap-4 px-4 py-5">
+            <Box display="flex" flexDirection="column" spacing="2u" paddingX="2u" paddingY="2.5u">
               <div className="ms-auto max-w-[90%] rounded-2xl bg-muted px-3.5 py-2.5 text-pretty text-sm leading-6 text-foreground">
                 {prompt}
               </div>
@@ -309,9 +326,9 @@ function GuidelinesChat({
                     transition={{ duration: shouldReduceMotion ? 0 : 0.35, ease: EASE_OUT }}
                     className="space-y-3 text-sm leading-6 text-foreground"
                   >
-                    <p className="text-pretty text-muted-foreground">
+                    <Text wrapStyle="pretty" tone="subtle" size="inherit">
                       <FormattedMessage {...messages.replyIntro} />
-                    </p>
+                    </Text>
                     <div className="space-y-2">
                       {FLAGS.map((flag) => {
                         const selected = activeFlag === flag.id;
@@ -322,15 +339,21 @@ function GuidelinesChat({
                             aria-pressed={selected}
                             onClick={() => onSelectFlag(flag.id)}
                             className={cn(
-                              "w-full rounded-lg border px-3 py-2.5 text-left transition-colors",
+                              "w-full rounded-lg border px-3 py-2.5 text-start transition-colors",
                               selected
                                 ? "border-destructive-border bg-destructive-muted"
                                 : "border-border/70 bg-background hover:bg-muted/40",
                             )}
                           >
-                            <span className="block text-xs font-semibold text-destructive">
+                            <Text
+                              tagName="span"
+                              display="block"
+                              size="xsmall"
+                              weight="semibold"
+                              tone="critical"
+                            >
                               <FormattedMessage {...messages[flag.titleKey]} />
-                            </span>
+                            </Text>
                             <span className="mt-1 block text-xs leading-5 text-muted-foreground">
                               <FormattedMessage {...messages[flag.bodyKey]} />
                             </span>
@@ -341,9 +364,9 @@ function GuidelinesChat({
                   </motion.div>
                 ) : null}
               </div>
-            </div>
+            </Box>
           )}
-        </div>
+        </Box>
 
         <form
           className="shrink-0 border-t border-border bg-background p-3"
@@ -357,7 +380,7 @@ function GuidelinesChat({
           }}
         >
           <div className="overflow-hidden rounded-xl border border-border bg-muted/30 shadow-resting">
-            <div className="flex flex-wrap gap-1.5 px-3 pt-3">
+            <Box display="flex" flexWrap="wrap" spacing="0.75u" paddingX="1.5u" paddingTop="1.5u">
               <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-[0.7rem] text-muted-foreground">
                 {MENTION_GLYPH}
               </span>
@@ -365,15 +388,15 @@ function GuidelinesChat({
                 <FileIcon className="size-3" />
                 <FormattedMessage {...messages.contextPill} />
               </span>
-            </div>
-            <div className="flex items-end gap-2 px-3 py-3">
+            </Box>
+            <Box display="flex" alignY="end" spacing="1u" paddingX="1.5u" paddingY="1.5u">
               <p className="min-w-0 flex-1 text-pretty text-sm leading-5 text-foreground">
                 {phase === "idle" ? (
                   prompt
                 ) : (
-                  <span className="text-muted-foreground">
+                  <Text tagName="span" tone="subtle" size="inherit">
                     <FormattedMessage {...messages.composerPlaceholder} />
-                  </span>
+                  </Text>
                 )}
               </p>
               {phase === "done" ? (
@@ -393,7 +416,7 @@ function GuidelinesChat({
                   <FormattedMessage {...messages.send} />
                 </Button>
               )}
-            </div>
+            </Box>
           </div>
         </form>
       </div>
@@ -487,7 +510,7 @@ export function GuidelinesBoardMock({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background lg:grid lg:grid-cols-[1.05fr_0.95fr]">
-      <div className="flex min-h-0 max-h-80 flex-col overflow-y-auto border-b border-border/50 lg:max-h-none lg:border-b-0 lg:border-r">
+      <div className="flex min-h-0 max-h-80 flex-col overflow-y-auto border-b border-border/50 lg:max-h-none lg:border-b-0 lg:border-e">
         <div className="border-b border-border/50 px-5 py-4">
           <p className="text-base font-semibold text-foreground">
             <FormattedMessage {...messages.boardTitle} />

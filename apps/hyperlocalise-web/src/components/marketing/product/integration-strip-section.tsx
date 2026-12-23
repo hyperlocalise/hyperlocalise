@@ -15,6 +15,7 @@ import Image from "next/image";
 import { FormattedMessage, defineMessages, useIntl } from "react-intl";
 
 import { TRUSTED_BY_LOGOS } from "@/components/marketing/trusted-by-logos";
+import { Row } from "@/components/ui/layout/row";
 
 const messages = defineMessages({
   label: {
@@ -32,7 +33,7 @@ export function IntegrationStripSection() {
       <p className="shrink-0 whitespace-nowrap text-[0.68rem] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
         <FormattedMessage {...messages.label} />
       </p>
-      <div className="flex flex-wrap items-center gap-6">
+      <Row spacing="3u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         {TRUSTED_BY_LOGOS.map((logo) => (
           <a
             key={logo.id}
@@ -51,7 +52,7 @@ export function IntegrationStripSection() {
             />
           </a>
         ))}
-      </div>
+      </Row>
     </div>
   );
 }

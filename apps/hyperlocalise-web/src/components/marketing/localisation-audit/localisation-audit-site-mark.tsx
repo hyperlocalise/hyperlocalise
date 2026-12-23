@@ -15,6 +15,7 @@
 import { useState } from "react";
 
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 
 const MARK_TONES = [
   "bg-category-6-muted text-category-6",
@@ -75,7 +76,9 @@ export function LocalisationAuditSiteMark({
           onError={() => setLogoFailed(true)}
         />
       ) : (
-        <span className="text-sm font-semibold">{companyMonogram(companyName, domainKey)}</span>
+        <Text tagName="span" size="small" weight="semibold">
+          {companyMonogram(companyName, domainKey)}
+        </Text>
       )}
     </span>
   );

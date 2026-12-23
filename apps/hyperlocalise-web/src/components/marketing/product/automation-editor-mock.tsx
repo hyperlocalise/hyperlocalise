@@ -31,6 +31,10 @@ import {
 } from "@/components/marketing/hero-frame-mesh-stage";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 
 import { automationEditorMockMessages } from "./automation-editor-mock.messages";
 
@@ -89,12 +93,12 @@ function MockRow({
       <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center text-muted-foreground">
         {icon}
       </span>
-      <div className="min-w-0 flex-1">
+      <Column alignY="start">
         <div className="text-[0.8rem] font-medium text-foreground">{title}</div>
         {description ? (
           <div className="mt-0.5 text-[0.7rem] leading-4 text-muted-foreground">{description}</div>
         ) : null}
-      </div>
+      </Column>
       {trailing ? <div className="shrink-0 self-center">{trailing}</div> : null}
     </div>
   );
@@ -116,25 +120,25 @@ function MockEditorPreview({
   isDone: boolean;
 }) {
   return (
-    <div className="flex flex-col">
+    <Rows spacing="0">
       <div
         className={cn(
           "flex items-center justify-between gap-3 border-b border-border px-4 py-3 transition-colors duration-500",
           highlight === "name" && "bg-primary-muted",
         )}
       >
-        <div className="min-w-0">
+        <Box minWidth="0">
           <p className="truncate text-[0.85rem] font-semibold tracking-[-0.02em] text-foreground">
             <FormattedMessage {...automationEditorMockMessages.automationName} />
           </p>
           <p className="mt-0.5 text-[0.68rem] font-medium tracking-[0.12em] text-muted-foreground uppercase">
             Settings
           </p>
-        </div>
+        </Box>
         <span className="inline-flex size-2 shrink-0 rounded-full bg-primary-solid" aria-hidden />
       </div>
 
-      <div className="flex flex-col gap-3 overflow-y-auto p-3">
+      <Box display="flex" flexDirection="column" spacing="1.5u" overflow="scrollY" padding="1.5u">
         <MockSection
           highlighted={highlight === "trigger"}
           title={<FormattedMessage {...automationEditorMockMessages.triggersLabel} />}
@@ -144,11 +148,17 @@ function MockEditorPreview({
               icon={<GitBranchIcon className="size-4" />}
               title={<FormattedMessage {...automationEditorMockMessages.triggerName} />}
               trailing={
-                <div className="flex flex-wrap items-center gap-1.5">
+                <Row
+                  spacing="0.75u"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  width="auto"
+                >
                   <Pill>
                     <FormattedMessage {...automationEditorMockMessages.branchName} />
                   </Pill>
-                </div>
+                </Row>
               }
             />
           </MockPanel>
@@ -198,8 +208,8 @@ function MockEditorPreview({
             </div>
           </MockPanel>
         </MockSection>
-      </div>
-    </div>
+      </Box>
+    </Rows>
   );
 }
 
@@ -219,15 +229,15 @@ function VerticalStepper({
   const isLastStep = current === steps.length - 1;
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="flex flex-1 flex-col">
+    <Box display="flex" height="full" flexDirection="column">
+      <Box display="flex" flexSize="grow" flexDirection="column">
         {steps.map((step, i) => {
           const isDone = i < current;
           const isActive = i === current;
 
           return (
             <div key={step.id} className="flex gap-3 sm:gap-4">
-              <div className="flex flex-col items-center">
+              <Rows spacing="0" alignX="center">
                 <button
                   type="button"
                   onClick={() => onSelect(i)}
@@ -249,7 +259,7 @@ function VerticalStepper({
                     style={{ minHeight: "1.5rem" }}
                   />
                 )}
-              </div>
+              </Rows>
 
               <div className={cn("min-w-0 pb-4", i === steps.length - 1 && "pb-0")}>
                 <p
@@ -275,7 +285,7 @@ function VerticalStepper({
             </div>
           );
         })}
-      </div>
+      </Box>
 
       {isLastStep && (
         <div className="mt-4">
@@ -292,7 +302,7 @@ function VerticalStepper({
           </Button>
         </div>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -374,7 +384,7 @@ export function AutomationEditorMock() {
 
   return (
     <div ref={containerRef} className="space-y-10">
-      <div className="max-w-xl">
+      <Box maxWidth="form">
         <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-primary uppercase">
           <FormattedMessage {...automationEditorMockMessages.sectionEyebrow} />
         </p>
@@ -384,7 +394,7 @@ export function AutomationEditorMock() {
         <p className="mt-6 text-lg leading-8 text-muted-foreground">
           <FormattedMessage {...automationEditorMockMessages.sectionDescription} />
         </p>
-      </div>
+      </Box>
 
       <MeshStage
         meshSrc={LAVENDER_MESH_GRADIENT_SRC}
@@ -393,7 +403,7 @@ export function AutomationEditorMock() {
       >
         <div className="overflow-hidden rounded-xl border border-border/80 bg-background/95 shadow-raised">
           <div className="grid md:grid-cols-[1.4fr_1fr]">
-            <div className="border-b border-border/60 bg-background/80 md:border-b-0 md:border-r">
+            <div className="border-b border-border/60 bg-background/80 md:border-b-0 md:border-e">
               <MockEditorPreview highlight={steps[currentStep]!.highlightSection} isDone={isDone} />
               <div className="border-t border-border/60 px-4 py-3">
                 <div className="h-0.5 w-full overflow-hidden rounded-full bg-border/40">

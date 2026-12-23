@@ -18,6 +18,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { acceptInvitationAction, type AcceptInvitationActionState } from "../actions";
 import { acceptInvitationFormMessages as messages } from "./accept-invitation-form.messages";
@@ -73,14 +75,14 @@ export function AcceptInvitationForm({
       className="flex flex-col gap-2 rounded-lg border border-border px-3 py-2"
     >
       <input type="hidden" name="organizationSlug" value={organizationSlug} />
-      <div className="flex items-center justify-between gap-3">
+      <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
         <span className="min-w-0 truncate text-sm">{organizationName}</span>
         <AcceptButton organizationName={organizationName} />
-      </div>
+      </Row>
       {state.error ? (
-        <p role="alert" className="text-sm text-destructive">
+        <Text role="alert" size="small" tone="critical">
           <FormattedMessage {...errorMessage(state.error)} />
-        </p>
+        </Text>
       ) : null}
     </form>
   );

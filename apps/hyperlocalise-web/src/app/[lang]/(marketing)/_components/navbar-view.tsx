@@ -13,6 +13,10 @@
  * Version 2.0 or later.
  */
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -186,7 +190,7 @@ function MegaMenuLink({ link, locale }: { link: NavLink; locale: AppLocale }) {
         <span>
           <NavLinkLabel link={link} />
         </span>
-        <span className="sr-only">{intl.formatMessage(navbarMessages.externalLinkAriaLabel)}</span>
+        <VisuallyHidden>{intl.formatMessage(navbarMessages.externalLinkAriaLabel)}</VisuallyHidden>
         <ExternalLinkIcon />
       </NavigationMenuLink>
     );
@@ -318,9 +322,9 @@ function MobileNavSection({
             <NavLinkLabel link={link} />
             {link.external ? (
               <>
-                <span className="sr-only">
+                <VisuallyHidden>
                   {intl.formatMessage(navbarMessages.externalLinkAriaLabel)}
-                </span>
+                </VisuallyHidden>
                 <ExternalLinkIcon />
               </>
             ) : null}
@@ -368,9 +372,9 @@ function MobileNavigation({ auth, locale }: { auth: NavbarAuthState; locale: App
           />
         }
       >
-        <span className="sr-only">
+        <VisuallyHidden>
           <FormattedMessage {...navbarMessages.openNavigationMenu} />
-        </span>
+        </VisuallyHidden>
         <svg
           aria-hidden="true"
           className="pointer-events-none"
@@ -390,21 +394,32 @@ function MobileNavigation({ auth, locale }: { auth: NavbarAuthState; locale: App
         </svg>
       </SheetTrigger>
       <SheetContent className="w-[min(90vw,22rem)] border-s border-border bg-background/98 px-0">
-        <SheetHeader className="gap-4 border-b border-border px-5 pb-5 pt-6 text-left">
+        <SheetHeader className="gap-4 border-b border-border px-5 pb-5 pt-6 text-start">
           <SheetTitle className="sr-only">
             <FormattedMessage {...navbarMessages.navigationMenuTitle} />
           </SheetTitle>
           <div className="text-xs font-medium tracking-[0.18em] text-muted-foreground uppercase">
             <FormattedMessage {...navbarMessages.navigationHeading} />
           </div>
-          <div className="pr-10">
+          <div className="pe-10">
             <Logo locale={locale} />
           </div>
         </SheetHeader>
-        <div className="flex flex-1 flex-col overflow-y-auto px-3 py-2">
-          <nav
+        <Box
+          display="flex"
+          flexSize="grow"
+          flexDirection="column"
+          overflow="scrollY"
+          paddingX="1.5u"
+          paddingY="1u"
+        >
+          <Box
+            tagName="nav"
             aria-label={intl.formatMessage(navbarMessages.mobileNavAriaLabel)}
-            className="flex flex-col gap-2 pb-4"
+            display="flex"
+            flexDirection="column"
+            spacing="1u"
+            paddingBottom="2u"
           >
             <MobileNavSection
               headingKey="navPlatformHeading"
@@ -436,15 +451,15 @@ function MobileNavigation({ auth, locale }: { auth: NavbarAuthState; locale: App
                 <NavLinkLabel link={companyPageLink} />
               </SheetClose>
             </div>
-          </nav>
-        </div>
+          </Box>
+        </Box>
         <SheetFooter className="gap-3 border-t border-border px-5 py-5">
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-sm text-muted-foreground">
+          <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
+            <Text tagName="span" size="small" tone="subtle">
               <FormattedMessage {...themeToggleMessages.changeTheme} />
-            </span>
+            </Text>
             <ThemeToggle />
-          </div>
+          </Row>
           <NavbarMobileAuthFooter auth={auth} locale={locale} />
         </SheetFooter>
       </SheetContent>

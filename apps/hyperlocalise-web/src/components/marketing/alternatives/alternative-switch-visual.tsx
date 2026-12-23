@@ -28,6 +28,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { AppWindow, MockWindow } from "@/components/marketing/use-case/use-case-mock-kit";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Grid } from "@/components/ui/layout/grid";
+import { Text } from "@/components/ui/typography";
 
 import { alternativeSharedMessages as shared } from "./alternative-shared.copy";
 import type { AlternativeStory } from "./alternative-types";
@@ -180,9 +183,9 @@ export function AlternativeSwitchVisual({
                       transition={{ duration: STEP_MS / 1000 }}
                     />
                   ) : null}
-                  <span className="truncate text-muted-foreground">
+                  <Text tagName="span" lineClamp={1} tone="subtle" size="inherit">
                     <FormattedMessage {...asset.label} />
-                  </span>
+                  </Text>
                   <span className="flex shrink-0 items-center gap-1.5 font-mono font-medium tabular-nums">
                     {asset.value}
                     {isDone ? <CheckIcon weight="bold" className="size-3 text-success" /> : null}
@@ -197,15 +200,17 @@ export function AlternativeSwitchVisual({
 
         <div className="sm:translate-y-3 lg:ms-auto lg:w-[88%] lg:translate-y-0 xl:w-auto xl:translate-y-3">
           <AppWindow>
-            <div className="flex flex-col gap-3 p-3">
-              <div className="flex flex-col gap-1.5 px-1">
+            <Box display="flex" flexDirection="column" spacing="1.5u" padding="1.5u">
+              <Box display="flex" flexDirection="column" spacing="0.75u" paddingX="0.5u">
                 <div className="flex items-center justify-between text-[0.6875rem] font-medium text-muted-foreground">
                   <span>
                     <FormattedMessage
                       {...(progress === 100 ? shared.switchDone : shared.switchProgress)}
                     />
                   </span>
-                  <span className="font-mono tabular-nums">{progress}%</span>
+                  <Text tagName="span" font="mono" numeric="tabular" size="inherit">
+                    {progress}%
+                  </Text>
                 </div>
                 <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                   <motion.div
@@ -215,7 +220,7 @@ export function AlternativeSwitchVisual({
                     transition={{ duration: 0.6, ease: EASE_OUT }}
                   />
                 </div>
-              </div>
+              </Box>
 
               <ul className="flex flex-col gap-1">
                 {assets.map((asset, index) => {
@@ -232,9 +237,9 @@ export function AlternativeSwitchVisual({
                         <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-success-solid text-white">
                           <CheckIcon weight="bold" className="size-2.5" />
                         </span>
-                        <span className="truncate">
+                        <Text tagName="span" lineClamp={1} size="inherit">
                           <FormattedMessage {...asset.label} />
-                        </span>
+                        </Text>
                       </span>
                       <span className="shrink-0 font-mono font-medium tabular-nums">
                         {asset.value}
@@ -248,7 +253,7 @@ export function AlternativeSwitchVisual({
                 <span className="text-[0.6875rem] font-semibold tracking-[0.12em] text-primary uppercase">
                   <FormattedMessage {...shared.switchUnlocked} />
                 </span>
-                <div className="grid grid-cols-2 gap-1.5">
+                <Grid columns={2} spacing="0.75u">
                   {UNLOCKS.map((unlock, index) => {
                     const UnlockIcon = unlock.icon;
                     const on = index < unlocked;
@@ -269,15 +274,15 @@ export function AlternativeSwitchVisual({
                           weight="duotone"
                           className={cn("size-3.5 shrink-0", on ? "text-primary" : "opacity-50")}
                         />
-                        <span className="truncate">
+                        <Text tagName="span" lineClamp={1} size="inherit">
                           <FormattedMessage {...unlock.label} />
-                        </span>
+                        </Text>
                       </motion.span>
                     );
                   })}
-                </div>
+                </Grid>
               </div>
-            </div>
+            </Box>
           </AppWindow>
         </div>
       </div>

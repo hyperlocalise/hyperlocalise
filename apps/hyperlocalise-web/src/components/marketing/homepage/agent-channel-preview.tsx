@@ -14,6 +14,10 @@
  */
 import Image from "next/image";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
@@ -33,7 +37,7 @@ function Conversation({ channel }: { channel: ChannelId }) {
   const isGitHub = channel === "github";
   return (
     <div className="flex flex-col gap-6 p-5 sm:p-6">
-      <div className="flex gap-3">
+      <Row spacing="1.5u">
         <span aria-hidden className="relative size-9 shrink-0 overflow-hidden rounded-lg">
           <Image
             src="/images/profile/michael.png"
@@ -43,21 +47,21 @@ function Conversation({ channel }: { channel: ChannelId }) {
             className="object-cover"
           />
         </span>
-        <div className="min-w-0">
+        <Box minWidth="0">
           <p className="mb-1.5 text-xs font-semibold">Jamie</p>
           <p className="text-sm leading-6 text-pretty">
             <FormattedMessage {...m.agentRequest} />
           </p>
-        </div>
-      </div>
-      <div className="flex gap-3">
+        </Box>
+      </Row>
+      <Row spacing="1.5u">
         <span
           aria-hidden
           className="relative size-9 shrink-0 overflow-hidden rounded-lg bg-[#123c3b]"
         >
           <Image src={brandLogomarkSrc} alt="" fill sizes="36px" className="object-cover" />
         </span>
-        <div className="min-w-0 flex-1">
+        <Column>
           <p className="mb-1.5 text-xs font-semibold">Hyperlocalise</p>
           <p className="text-sm leading-6 text-pretty">
             <FormattedMessage {...m.agentReply} />
@@ -83,8 +87,8 @@ function Conversation({ channel }: { channel: ChannelId }) {
           <Badge variant="secondary">
             <FormattedMessage {...m.agentResult} />
           </Badge>
-        </div>
-      </div>
+        </Column>
+      </Row>
     </div>
   );
 }
@@ -94,7 +98,9 @@ function SlackChrome() {
     <div className="light flex min-h-[28rem] overflow-hidden rounded-xl border border-[#3f0e40]/40 bg-white text-[#1d1c1d] shadow-raised">
       <aside className="hidden w-[11.5rem] shrink-0 flex-col bg-[#3f0e40] text-white sm:flex">
         <div className="border-b border-white/10 px-4 py-4">
-          <p className="text-sm font-bold">Acme</p>
+          <Text size="small" weight="bold">
+            Acme
+          </Text>
           <p className="mt-1 text-[0.65rem] text-white/55">Workspace</p>
         </div>
         <div className="flex flex-col gap-1 px-2 py-3 text-[0.8rem]">
@@ -103,13 +109,15 @@ function SlackChrome() {
           <span className="px-2 py-1.5 text-white/55"># reviews</span>
         </div>
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column">
         <div className="flex items-center gap-3 border-b border-[#e8e8e8] px-5 py-3.5">
           <Image src="/images/slack-logo.svg" alt="Slack logo" width={18} height={18} />
-          <span className="text-sm font-bold"># content-ops</span>
+          <Text tagName="span" size="small" weight="bold">
+            # content-ops
+          </Text>
         </div>
         <Conversation channel="slack" />
-      </div>
+      </Box>
     </div>
   );
 }
@@ -129,7 +137,9 @@ function TeamsChrome() {
       </aside>
       <aside className="hidden w-[11.5rem] shrink-0 flex-col bg-[#ebebeb] sm:flex">
         <div className="border-b border-black/5 px-4 py-4">
-          <p className="text-sm font-bold">Content ops</p>
+          <Text size="small" weight="bold">
+            Content ops
+          </Text>
           <p className="mt-1 text-[0.65rem] text-[#616161]">Team</p>
         </div>
         <div className="flex flex-col gap-1 px-2 py-3 text-[0.8rem]">
@@ -142,7 +152,9 @@ function TeamsChrome() {
       </aside>
       <div className="flex min-w-0 flex-1 flex-col bg-white">
         <div className="flex items-center gap-3 border-b border-[#e0e0e0] px-5 py-3.5">
-          <span className="text-sm font-bold">General</span>
+          <Text tagName="span" size="small" weight="bold">
+            General
+          </Text>
         </div>
         <Conversation channel="teams" />
       </div>
@@ -164,9 +176,9 @@ function GitHubChrome() {
         <span className="truncate text-sm text-[#8b949e]">acme / launch-copy</span>
       </div>
       <div className="border-b border-[#30363d] px-5 py-4">
-        <p className="text-sm font-semibold">
+        <Text size="small" weight="semibold">
           <FormattedMessage {...m.githubPrTitle} />
-        </p>
+        </Text>
         <p className="mt-2 text-xs text-[#3fb950]">
           <FormattedMessage {...m.githubPrMeta} />
         </p>

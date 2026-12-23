@@ -27,6 +27,10 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { AppWindow, StatusChip } from "@/components/marketing/use-case/use-case-mock-kit";
 import type { MockStatus } from "@/components/marketing/use-case/use-case-story-types";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 import { integrationSyncVisualMessages as messages } from "./integration-sync-visual.messages";
 
@@ -202,28 +206,35 @@ export function IntegrationSyncVisual({
   const pushing = !reduceMotion && pushed;
 
   return (
-    <div ref={containerRef} className="flex w-full flex-col gap-4" aria-hidden>
-      <div className="flex items-center">
+    <Box
+      ref={containerRef}
+      display="flex"
+      width="full"
+      flexDirection="column"
+      spacing="2u"
+      aria-hidden
+    >
+      <Row spacing="0" alignY="center">
         <Endpoint label={integrationName}>{logo}</Endpoint>
         <Connector importing={importing} pushing={pushing} />
         <Endpoint label="Hyperlocalise">
           <HyperlocaliseMark />
         </Endpoint>
-      </div>
+      </Row>
 
       <AppWindow>
         <div className="flex flex-col gap-3 p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-col gap-0.5">
+          <Row spacing="1.5u" alignX="spaceBetween" alignY="start">
+            <Rows spacing="0.25u" minWidth="0">
               <p className="truncate text-sm font-semibold tracking-[-0.01em]">{jobTitle}</p>
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 {integrationName} ·{" "}
                 <FormattedMessage
                   {...messages.localeCount}
                   values={{ count: SAMPLE_LOCALES.length }}
                 />
-              </p>
-            </div>
+              </Text>
+            </Rows>
             <AnimatePresence mode="wait">
               {pushed ? (
                 <motion.span
@@ -239,7 +250,7 @@ export function IntegrationSyncVisual({
                 </motion.span>
               ) : null}
             </AnimatePresence>
-          </div>
+          </Row>
 
           <ul className="flex flex-col divide-y divide-border/70">
             {SAMPLE_LOCALES.map((code, index) => {
@@ -286,6 +297,6 @@ export function IntegrationSyncVisual({
           </p>
         </div>
       </AppWindow>
-    </div>
+    </Box>
   );
 }

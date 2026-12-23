@@ -34,6 +34,9 @@ import { Button } from "@/components/ui/button";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { DomainsAuditDashboard, DomainsMockUI, type DomainsAuditFocus } from "./domains-mock-ui";
 import { domainsPageMessages as messages } from "./domains-page.messages";
@@ -122,7 +125,11 @@ const issues: Array<{
 ];
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
-  return <p className="text-xs font-medium text-muted-foreground">{children}</p>;
+  return (
+    <Text size="xsmall" weight="medium" tone="subtle">
+      {children}
+    </Text>
+  );
 }
 
 function DomainsPreview() {
@@ -151,7 +158,7 @@ function DomainsSolutions() {
 
   return (
     <section className="px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
-      <div className="mx-auto max-w-7xl">
+      <Box centered maxWidth="page">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div>
             <Eyebrow>
@@ -215,7 +222,7 @@ function DomainsSolutions() {
             </div>
           </div>
         </div>
-      </div>
+      </Box>
     </section>
   );
 }
@@ -260,7 +267,15 @@ function LiveSiteSection() {
                 </span>
               </div>
               <div className="p-5 sm:p-8">
-                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
+                <Box
+                  display="flex"
+                  flexWrap="wrap"
+                  alignY="center"
+                  alignX="spaceBetween"
+                  spacing="2u"
+                  border="bottom"
+                  paddingBottom="2.5u"
+                >
                   <span className="font-heading text-xl">Daylight</span>
                   <label className="flex items-center gap-2 text-xs text-muted-foreground">
                     <FormattedMessage {...messages.languageLabel} />
@@ -283,8 +298,15 @@ function LiveSiteSection() {
                       ))}
                     </select>
                   </label>
-                </div>
-                <article lang={language} className="mx-auto max-w-3xl py-8" aria-live="polite">
+                </Box>
+                <Box
+                  tagName="article"
+                  lang={language}
+                  centered
+                  maxWidth="article"
+                  paddingY="4u"
+                  aria-live="polite"
+                >
                   <p className="text-xs font-medium text-primary">
                     <FormattedMessage {...messages.articleCategory} />
                   </p>
@@ -329,13 +351,13 @@ function LiveSiteSection() {
                       className="aspect-[2/1] w-full rounded-lg object-cover"
                     />
                   </figure>
-                </article>
+                </Box>
               </div>
             </div>
             <div className="rounded-xl border border-border bg-card p-5 text-card-foreground">
-              <p className="text-sm font-semibold">
+              <Text size="small" weight="semibold">
                 <FormattedMessage {...messages.issuesHeading} />
-              </p>
+              </Text>
               <ul className="mt-4 space-y-2">
                 {issues.map((item) => (
                   <li key={item.id}>
@@ -346,7 +368,7 @@ function LiveSiteSection() {
                         setLanguage(item.language);
                       }}
                       className={cn(
-                        "w-full rounded-md px-3 py-2 text-left text-xs leading-5",
+                        "w-full rounded-md px-3 py-2 text-start text-xs leading-5",
                         issue === item.id
                           ? "border border-destructive-border bg-destructive-muted text-destructive"
                           : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
@@ -400,17 +422,17 @@ function SearchSnippetSection() {
         <div className="relative isolate overflow-hidden rounded-xl p-4 sm:p-5">
           <SectionMeshBackground src={SAGE_MESH_GRADIENT_SRC} className="opacity-80" />
           <div className="relative rounded-xl border border-border bg-card p-6 text-card-foreground sm:p-8">
-            <p className="text-xs text-muted-foreground">
+            <Text size="xsmall" tone="subtle">
               <FormattedMessage {...messages.searchUrl} />
-            </p>
+            </Text>
             <p className="mt-2 text-lg text-[#1a0dab] dark:text-primary">
               <FormattedMessage {...messages[article.title]} />
             </p>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">
               {missing ? (
-                <span className="text-destructive">
+                <Text tagName="span" tone="critical" size="inherit">
                   <FormattedMessage {...messages.searchMissing} />
-                </span>
+                </Text>
               ) : (
                 <FormattedMessage {...messages[article.intro]} />
               )}
@@ -431,10 +453,10 @@ export function DomainsPage() {
   }));
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <Box minHeight="screen" background="canvas" textColor="foreground">
       <div>
         <section className="bg-background px-5 py-20 text-center text-foreground sm:px-8 sm:py-24 lg:px-10">
-          <div className="mx-auto flex max-w-3xl flex-col items-center">
+          <Box centered display="flex" maxWidth="article" flexDirection="column" alignY="center">
             <Eyebrow>
               <FormattedMessage {...messages.heroEyebrow} />
             </Eyebrow>
@@ -455,7 +477,7 @@ export function DomainsPage() {
                 <FormattedMessage {...messages.exploreDomains} /> ↓
               </Button>
             </div>
-          </div>
+          </Box>
         </section>
 
         <section className="px-3 pb-0 sm:px-6 lg:px-8">
@@ -497,7 +519,7 @@ export function DomainsPage() {
                 <FormattedMessage {...messages.connectedBody} />
               </p>
             </div>
-            <div className="flex flex-wrap gap-6">
+            <Row spacing="3u" wrap="wrap" constrainChildren={false} width="auto">
               <Link
                 href={rewriteAppLocalePath("/product/multilingual-content-studio", locale)}
                 className="text-sm font-medium text-foreground underline-offset-4 hover:underline"
@@ -510,7 +532,7 @@ export function DomainsPage() {
               >
                 <FormattedMessage {...messages.hyperlab} /> ↗
               </Link>
-            </div>
+            </Row>
           </div>
         </section>
 
@@ -563,6 +585,6 @@ export function DomainsPage() {
           <MarketingFooter columns={footerColumns} />
         </section>
       </div>
-    </div>
+    </Box>
   );
 }

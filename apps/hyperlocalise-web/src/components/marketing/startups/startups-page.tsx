@@ -18,7 +18,8 @@ import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
-import { TypographyH1, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Text, TypographyH1, TypographyH2, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import type { AppLocale } from "@/lib/app-i18n/locales";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
@@ -58,7 +59,7 @@ export function StartupsPage({ locale }: StartupsPageProps) {
   } as const;
 
   return (
-    <div className="min-h-screen bg-background text-foreground" data-testid="page-startups">
+    <Box minHeight="screen" background="canvas" textColor="foreground" data-testid="page-startups">
       <section className="relative left-1/2 -mt-16 w-screen min-h-[100svh] -translate-x-1/2 overflow-hidden">
         <Image
           src={startupsHeroImageSrc}
@@ -98,8 +99,8 @@ export function StartupsPage({ locale }: StartupsPageProps) {
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl">
-        <section className="border-t border-border" aria-labelledby="startups-why-heading">
+      <Box centered maxWidth="page">
+        <Box tagName="section" border="top" aria-labelledby="startups-why-heading">
           <div className="px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
             <div className="max-w-3xl space-y-4">
               <TypographyH2
@@ -151,9 +152,9 @@ export function StartupsPage({ locale }: StartupsPageProps) {
               })}
             </ol>
           </div>
-        </section>
+        </Box>
 
-        <section className="border-t border-border" aria-labelledby="startups-proof-heading">
+        <Box tagName="section" border="top" aria-labelledby="startups-proof-heading">
           <div className="px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
             <TypographyH2
               id="startups-proof-heading"
@@ -212,9 +213,9 @@ export function StartupsPage({ locale }: StartupsPageProps) {
                       unoptimized
                       className="h-9 w-auto opacity-60 brightness-0 dark:invert sm:h-10"
                     />
-                    <span className="text-sm text-muted-foreground">
+                    <Text tagName="span" size="small" tone="subtle">
                       {copy.startmateDescription}
-                    </span>
+                    </Text>
                   </a>
                 </li>
                 <li>
@@ -232,17 +233,20 @@ export function StartupsPage({ locale }: StartupsPageProps) {
                       unoptimized
                       className="h-9 w-auto opacity-60 brightness-0 dark:invert sm:h-10"
                     />
-                    <span className="text-sm text-muted-foreground">{copy.slatorDescription}</span>
+                    <Text tagName="span" size="small" tone="subtle">
+                      {copy.slatorDescription}
+                    </Text>
                   </a>
                 </li>
               </ul>
             </div>
           </div>
-        </section>
+        </Box>
 
-        <section
+        <Box
+          tagName="section"
           id="startup-program"
-          className="border-t border-border"
+          border="top"
           aria-labelledby="startups-program-heading"
         >
           <div className="grid gap-12 px-5 py-20 sm:px-8 sm:py-24 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-start lg:gap-16 lg:px-10">
@@ -256,14 +260,14 @@ export function StartupsPage({ locale }: StartupsPageProps) {
               <TypographyP className="max-w-xl" size="large" tone="subtle">
                 {copy.programSubcopy}
               </TypographyP>
-              <div className="pt-2">
+              <Box paddingTop="1u">
                 <Button
                   size="lg"
                   render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}
                 >
                   {copy.applyCta}
                 </Button>
-              </div>
+              </Box>
             </div>
             <div className="rounded-2xl border border-border bg-muted/40 px-6 py-8 sm:px-8">
               <h3 className="font-heading text-lg font-semibold tracking-tight text-foreground sm:text-xl">
@@ -285,7 +289,7 @@ export function StartupsPage({ locale }: StartupsPageProps) {
               </ul>
             </div>
           </div>
-        </section>
+        </Box>
 
         <section className="border-t border-border scroll-mt-24">
           <div className="px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
@@ -293,7 +297,7 @@ export function StartupsPage({ locale }: StartupsPageProps) {
           </div>
         </section>
 
-        <section className="border-t border-border" aria-labelledby="startups-final-cta-heading">
+        <Box tagName="section" border="top" aria-labelledby="startups-final-cta-heading">
           <div className="px-5 py-20 text-center sm:px-8 sm:py-24 lg:px-10">
             <TypographyH2
               id="startups-final-cta-heading"
@@ -314,14 +318,14 @@ export function StartupsPage({ locale }: StartupsPageProps) {
               </Button>
             </div>
           </div>
-        </section>
+        </Box>
 
-        <section className="border-t border-border">
+        <Box tagName="section" border="top">
           <div className="px-5 pt-20 sm:px-8 sm:pt-24 lg:px-10">
             <MarketingFooter columns={footerColumns} />
           </div>
-        </section>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

@@ -20,6 +20,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { HeroFrameLoadingShell } from "@/components/marketing/hero-frame-mesh-stage";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
 
 import {
   CONTENT_OPS_EDITOR_WORKSPACE_CLASSNAME,
@@ -91,14 +92,14 @@ function EditorIssuesOverlay() {
       <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
         {issues.map((issue) => (
           <li key={issue.id} className="rounded-lg border border-border/70 bg-muted/20 px-3 py-2.5">
-            <div className="flex items-start justify-between gap-2">
+            <Row spacing="1u" alignX="spaceBetween" alignY="start">
               <span className="font-mono text-[10px] font-medium text-muted-foreground">
                 {issue.identifier}
               </span>
               <span className="shrink-0 rounded-full bg-warning-muted px-2 py-0.5 text-[10px] font-medium text-warning">
                 {issue.status}
               </span>
-            </div>
+            </Row>
             <p className="mt-1 text-xs font-medium text-foreground">{issue.title}</p>
             <p className="mt-0.5 text-[11px] text-muted-foreground">{issue.detail}</p>
           </li>
