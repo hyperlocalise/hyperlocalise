@@ -18,7 +18,7 @@ import type { ComponentProps } from "react";
 import { useIntl } from "react-intl";
 import { Text, TypographyH3, TypographyP } from "@/components/ui/typography";
 
-import { conversationMessages } from "./conversation.messages";
+import { conversationMessages } from "./conversation-empty-state.messages";
 
 export type ConversationEmptyStateProps = ComponentProps<"div"> & {
   title?: string;

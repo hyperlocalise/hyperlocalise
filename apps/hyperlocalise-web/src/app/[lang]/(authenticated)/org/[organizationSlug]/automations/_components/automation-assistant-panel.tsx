@@ -19,14 +19,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { FormattedMessage, useIntl } from "react-intl";
 import type { Components } from "@pierre/words/react";
 
-import { MessageResponse } from "@/components/ai-elements/message";
+import { MessageResponse } from "@/packages/chatting-with-ai/message-response";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Rows } from "@/components/ui/layout/rows";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { AgentPulse } from "@/components/ai-elements/agent-pulse";
+import { AgentPulse } from "@/packages/chatting-with-ai/agent-pulse";
 import { Spinner } from "@/components/ui/spinner";
 import { Text, TypographyMuted } from "@/components/ui/typography";
 import {

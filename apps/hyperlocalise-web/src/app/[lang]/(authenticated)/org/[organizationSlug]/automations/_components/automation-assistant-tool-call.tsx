@@ -18,7 +18,7 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { AUTOMATION_WEEKDAY_MESSAGE_BY_VALUE } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/github-repository-automation-view-model.messages";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { AgentPulse } from "@/components/ai-elements/agent-pulse";
+import { AgentPulse } from "@/packages/chatting-with-ai/agent-pulse";
 import type {
   AutomationAssistantCallSummary,
   AutomationAssistantChangeLine,

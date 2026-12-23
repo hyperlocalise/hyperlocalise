@@ -18,7 +18,7 @@ import { useReducedMotion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
-import { Task, TaskContent, TaskTrigger } from "@/components/ai-elements/task";
+import { Task, TaskContent, TaskTrigger } from "./showing-activity/task";
 import { Text } from "@/components/ui/typography";
 import {
   getExploreRollupStats,

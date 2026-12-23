@@ -23,7 +23,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { isValidElement } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { CodeBlock } from "./code-block";
+import { CodeBlock } from "./showing-code/code-block";
 import { AiElementErrorBoundary } from "./ai-element-error-boundary";
 import { toolMessages } from "./tool.messages";
 
@@ -182,6 +182,8 @@ export type ToolInputProps = ComponentProps<"div"> & {
   input: ToolPart["input"];
   /** When false, keep the JSON parameters collapsed (preferred for image tools). */
   defaultOpen?: boolean;
+  /** Called when the code can't be drawn, so the app can report it. */
+  onRenderError: (error: unknown) => void;
 };
 
 /** `JSON.stringify(undefined)` returns `undefined`, which crashes CodeBlock's `.split`. */
@@ -203,11 +205,13 @@ function ToolJsonSection({
   code,
   defaultOpen = false,
   className,
+  onRenderError,
 }: {
   label: ReactNode;
   code: string;
   defaultOpen?: boolean;
   className?: string;
+  onRenderError: (error: unknown) => void;
 }) {
   return (
     <Collapsible defaultOpen={defaultOpen} className={cn("overflow-hidden", className)}>
@@ -219,7 +223,7 @@ function ToolJsonSection({
       </CollapsibleTrigger>
       <CollapsibleContent className="pt-2">
         <Box borderRadius="standard" background="faint">
-          <AiElementErrorBoundary scope="code-block" resetKeys={[code]}>
+          <AiElementErrorBoundary scope="code-block" resetKeys={[code]} onError={onRenderError}>
             <CodeBlock code={code} language="json" />
           </AiElementErrorBoundary>
         </Box>
@@ -228,7 +232,13 @@ function ToolJsonSection({
   );
 }
 
-export const ToolInput = ({ className, input, defaultOpen = true, ...props }: ToolInputProps) => {
+export const ToolInput = ({
+  className,
+  input,
+  defaultOpen = true,
+  onRenderError,
+  ...props
+}: ToolInputProps) => {
   const serializedInput = serializeToolJson(input);
 
   return (
@@ -237,6 +247,7 @@ export const ToolInput = ({ className, input, defaultOpen = true, ...props }: To
         label={<FormattedMessage {...toolMessages.parameters} />}
         code={serializedInput}
         defaultOpen={defaultOpen}
+        onRenderError={onRenderError}
       />
     </div>
   );
@@ -247,6 +258,8 @@ export type ToolOutputProps = ComponentProps<"div"> & {
   errorText: ToolPart["errorText"];
   /** When false, keep the JSON result collapsed (preferred when an image is shown). */
   defaultOpen?: boolean;
+  /** Called when the code can't be drawn, so the app can report it. */
+  onRenderError: (error: unknown) => void;
 };
 
 type ImageToolOutput = {
@@ -287,6 +300,7 @@ export const ToolOutput = ({
   output,
   errorText,
   defaultOpen,
+  onRenderError,
   ...props
 }: ToolOutputProps) => {
   const intl = useIntl();
@@ -342,6 +356,7 @@ export const ToolOutput = ({
           label={<FormattedMessage {...toolMessages.result} />}
           code={serializedOutput}
           defaultOpen={jsonDefaultOpen}
+          onRenderError={onRenderError}
         />
       ) : null}
 

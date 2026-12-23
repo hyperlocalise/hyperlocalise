@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
+import { Badge } from "@/components/ui/badge";
 import { StatusDot, type StatusDotTone } from "@/components/ui/status-dot";
 import type { MouseEvent, ReactNode } from "react";
 import { CaretRightIcon, DotsThreeIcon, TranslateIcon, WarningIcon } from "@phosphor-icons/react";
@@ -298,14 +300,13 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
               >
                 {term.term}
               </span>
-              <span
-                className={cn(
-                  "shrink-0 rounded-full px-1.5 text-2xs leading-4 font-semibold",
-                  flagged,
-                )}
+              <Badge
+                intent={status === "forbidden" ? "destructive" : "warning"}
+                appearance="muted"
+                size="xs"
               >
                 {intl.formatMessage(usageStatusMessages[status])}
-              </span>
+              </Badge>
             </Row>
           );
         }
@@ -343,27 +344,22 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
   );
 }
 
-const reviewBadge: Record<string, { message: MessageDescriptor; className: string }> = {
-  approved: { message: messages.reviewApproved, className: "bg-success-muted text-success" },
-  proposed: { message: messages.reviewDraft, className: "bg-warning-muted text-warning" },
+const reviewBadge: Record<string, { message: MessageDescriptor; intent: SemanticIntent }> = {
+  approved: { message: messages.reviewApproved, intent: "success" },
+  proposed: { message: messages.reviewDraft, intent: "warning" },
   rejected: {
     message: messages.reviewRejected,
-    className: "bg-destructive-muted text-destructive",
+    intent: "destructive",
   },
-  superseded: { message: messages.reviewSuperseded, className: "bg-muted text-muted-foreground" },
+  superseded: { message: messages.reviewSuperseded, intent: "neutral" },
 };
 
 function ReviewBadge({ status }: { status: string }) {
   const badge = reviewBadge[status] ?? reviewBadge.approved!;
   return (
-    <span
-      className={cn(
-        "inline-flex rounded-full px-2 py-0.5 text-xs leading-[18px] font-semibold",
-        badge.className,
-      )}
-    >
+    <Badge intent={badge.intent} appearance="muted">
       <FormattedMessage {...badge.message} />
-    </span>
+    </Badge>
   );
 }
 

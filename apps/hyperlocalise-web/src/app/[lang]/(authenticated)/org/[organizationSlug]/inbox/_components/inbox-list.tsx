@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Badge } from "@/components/ui/badge";
 import { IconTile } from "@/components/ui/icon-tile";
 import { StatusDot } from "@/components/ui/status-dot";
 import { createElement, memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -51,8 +52,10 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import {
   getConversationListItemVisual,
   getNotificationListItemVisual,
+  INBOX_BADGE_INTENTS,
   INBOX_ICON_TILE_TONES,
   INBOX_TONE_CLASS_NAMES,
+  type InboxTone,
   type InboxListItemVisual,
 } from "./inbox-list-item-visuals";
 import {
@@ -918,16 +921,11 @@ function InboxListItemContent({
   );
 }
 
-function InboxListChip({ className, children }: { className?: string; children: ReactNode }) {
+function InboxListChip({ tone = "neutral", children }: { tone?: InboxTone; children: ReactNode }) {
   return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center rounded-full px-1.5 py-px text-2xs leading-4 font-medium whitespace-nowrap",
-        className ?? INBOX_TONE_CLASS_NAMES.neutral.chip,
-      )}
-    >
+    <Badge intent={INBOX_BADGE_INTENTS[tone]} appearance="muted" size="xs">
       {children}
-    </span>
+    </Badge>
   );
 }
 
@@ -962,10 +960,7 @@ function ConversationListSkeleton() {
   return (
     <Rows spacing="1u">
       {Array.from({ length: 5 }).map((_, index) => (
-        <div
-          key={index}
-          className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-md px-2 py-2.5"
-        >
+        <Box key={index} display="flex" spacing="1.5u" paddingX="1u" paddingY="1.25u">
           <Skeleton shape="round" size={8} fixed />
           <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="1u">
             <Row spacing="1u" alignX="spaceBetween" alignY="center">
@@ -974,7 +969,7 @@ function ConversationListSkeleton() {
             </Row>
             <Skeleton height={3} width="full" />
           </Box>
-        </div>
+        </Box>
       ))}
     </Rows>
   );
@@ -1104,11 +1099,7 @@ const NotificationListItem = memo(function NotificationListItem({
                 <InboxLocaleChip key={locale} locale={locale} />
               ))}
               {locales.length > 2 ? <InboxListChip>+{locales.length - 2}</InboxListChip> : null}
-              {due ? (
-                <InboxListChip className={INBOX_TONE_CLASS_NAMES[due.tone].chip}>
-                  {due.label}
-                </InboxListChip>
-              ) : null}
+              {due ? <InboxListChip tone={due.tone}>{due.label}</InboxListChip> : null}
             </>
           ) : null
         }
