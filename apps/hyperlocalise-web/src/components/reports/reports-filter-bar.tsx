@@ -690,7 +690,9 @@ function TasksPicker({
                     />
                   }
                 >
-                  <span className="max-w-40 truncate">{task.title}</span>
+                  <Text tagName="span" maxWidth="10rem" lineClamp={1} size="inherit">
+                    {task.title}
+                  </Text>
                 </TooltipTrigger>
                 <TooltipContent>{task.title}</TooltipContent>
               </Tooltip>

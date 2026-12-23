@@ -64,7 +64,8 @@ Box's `borderRadius` is `none`, `standard` (6px), `medium` (8px), `panel` (`roun
 `borderTone="critical"` marks a group with invalid input. `background` also takes the tints behind a
 status (`info`, `positive`, `warn`, `critical`) and `primary` for a selection.
 
-`hideBelow` leaves a box out on narrow screens and `hideAbove` on wide ones. `minHeight="section"`
+`hideBelow` leaves a box out on narrow screens and `hideAbove` on wide ones. `minHeight="bar"`
+(40px) and `minHeight="header"` (48px) are for the strips at the edge of a panel. `minHeight="section"`
 keeps room for a loading, empty or error state, and `minHeight="frame"` for one that stands in for a
 file or picture, usually with `borderStyle="dashed"`. In a flex row, `pushToEnd` on Box or Row moves
 the last group to the far side and keeps it there when the row wraps.
@@ -78,8 +79,13 @@ Column fractions account for the parent Columns gap. When Columns collapses,
 children use full width and automatic flex basis, including in full-height
 editor layouts. Fluid and content widths retain their horizontal behavior.
 
+Column also takes a length in rem. Use `width="4rem"` for a label, number or meter that lines up
+from row to row, and `minWidth="12rem"` on a fluid Column in a wrapping Row, so the items after it
+move to the next line instead of squeezing it. For a label that is cut off, use
+`<Text maxWidth="10rem" lineClamp={1}>`.
+
 All primitives render `div` by default. `tagName` accepts `div`, `main`, `article`,
-`section`, `nav`, `aside`, `header`, `footer`, `li`, and `span`, with the selected tag's
+`section`, `nav`, `aside`, `header`, `footer`, `li`, `ul`, `ol`, and `span`, with the selected tag's
 native attributes and refs. Use `span` inside a button, label or paragraph, where a `div` is
 not valid HTML, and give it a flex or grid layout. Use `li` for a list item that lays out its
 own content, and `p` for a line of text with an icon beside it. Preserve `aria-label`, `aria-labelledby`, and heading IDs

@@ -177,9 +177,9 @@ function ColumnTargetPicker({
           {text}
         </Text>
         {usedBy !== null ? (
-          <span className="max-w-32 truncate text-xs text-muted-foreground">
+          <Text tagName="span" maxWidth="8rem" lineClamp={1} size="xsmall" tone="subtle">
             <FormattedMessage {...messages.targetInUse} values={{ column: usedBy }} />
-          </span>
+          </Text>
         ) : null}
       </CommandItem>
     );

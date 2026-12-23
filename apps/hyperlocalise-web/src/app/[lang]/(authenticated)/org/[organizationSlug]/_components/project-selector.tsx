@@ -180,7 +180,9 @@ export function ProjectSelector({
             className={interactiveTriggerClassName}
           >
             <FoldersIcon className="size-4 shrink-0" />
-            <span className="max-w-44 truncate">{selectedLabel}</span>
+            <Text tagName="span" maxWidth="11rem" lineClamp={1} size="inherit">
+              {selectedLabel}
+            </Text>
             <CaretDownIcon className="size-3.5 shrink-0" />
           </ProjectSelectorTrigger>
         }

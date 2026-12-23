@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import {
   WarningIcon,
   WarningCircleIcon,
@@ -180,7 +181,7 @@ export function ContentEditorCharacterMeter({
         aria-label={ariaLabel}
       >
         {hasLimit ? (
-          <span className="w-10 shrink-0">
+          <Column tagName="span" width="2.5rem" alignY="center">
             <CharacterMeterBar
               label={ariaLabel}
               state={state}
@@ -188,7 +189,7 @@ export function ContentEditorCharacterMeter({
               maxLength={maxLength}
               size="small"
             />
-          </span>
+          </Column>
         ) : null}
         <Text
           tagName="span"
@@ -216,7 +217,7 @@ export function ContentEditorCharacterMeter({
         aria-label={ariaLabel}
       >
         {hasLimit ? (
-          <span className="w-14 shrink-0">
+          <Column tagName="span" width="3.5rem" alignY="center">
             <CharacterMeterBar
               label={ariaLabel}
               state={state}
@@ -224,7 +225,7 @@ export function ContentEditorCharacterMeter({
               maxLength={maxLength}
               size="small"
             />
-          </span>
+          </Column>
         ) : null}
         <Text
           tagName="span"

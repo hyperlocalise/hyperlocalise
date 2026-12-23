@@ -514,9 +514,9 @@ function ChoiceRow({
   if (options.length < 2) return null;
   return (
     <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-      <span className="w-16 shrink-0 text-xs text-muted-foreground">
+      <Column tagName="span" width="4rem" alignY="center" textSize="xsmall" textTone="subtle">
         <FormattedMessage {...label} />
-      </span>
+      </Column>
       <ToggleGroup
         size="sm"
         aria-label={intl.formatMessage(label)}

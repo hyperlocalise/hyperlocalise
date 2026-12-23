@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { createElement } from "react";
 import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
@@ -152,9 +153,11 @@ function ConceptTermRow({
         alignY="center"
         spacing="0.75u"
       >
-        <p className="min-w-24 flex-1 break-words text-sm font-medium leading-tight text-foreground">
-          {term.text}
-        </p>
+        <Column minWidth="6rem" alignY="center">
+          <Text size="small" weight="medium" lineHeight="snug" breakBehavior="word" tone="content">
+            {term.text}
+          </Text>
+        </Column>
         <Row spacing="0.5u" wrap="wrap" constrainChildren={false} width="auto">
           {showUntranslatableBadge ? (
             <UntranslatableBadge intl={intl} />

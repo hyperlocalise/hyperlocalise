@@ -200,9 +200,9 @@ function TranslationMemoryRow({
                 </Text>
               ) : null}
               {match.contextLabel ? (
-                <span className="max-w-36 truncate text-xs text-subtle-foreground">
+                <Text tagName="span" maxWidth="9rem" lineClamp={1} size="xsmall" tone="subtlest">
                   {match.contextLabel}
-                </span>
+                </Text>
               ) : null}
             </Row>
           </Column>

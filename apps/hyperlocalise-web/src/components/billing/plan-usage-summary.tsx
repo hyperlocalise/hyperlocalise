@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowUpRightIcon, CaretUpIcon } from "@phosphor-icons/react";
@@ -182,9 +183,9 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
             {isLoading ? (
               <Skeleton height={1} width={14} />
             ) : meter && !hasError ? (
-              <span className="w-14 shrink-0">
+              <Column tagName="span" width="3.5rem" alignY="center">
                 <AiCreditMeterBar meter={meter} size="small" />
-              </span>
+              </Column>
             ) : null}
             {triggerValue ? (
               <span

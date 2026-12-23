@@ -364,7 +364,16 @@ function IssuePanelHeader({
   const intl = useIntl();
 
   return (
-    <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
+    <Box
+      tagName="header"
+      display="flex"
+      flexSize="fixed"
+      minHeight="header"
+      alignY="center"
+      spacing="1u"
+      border="bottom"
+      paddingX="1.5u"
+    >
       <Title
         tagName="h2"
         minWidth="0"
@@ -391,6 +400,6 @@ function IssuePanelHeader({
       >
         <XIcon className="size-3.5" />
       </Button>
-    </header>
+    </Box>
   );
 }

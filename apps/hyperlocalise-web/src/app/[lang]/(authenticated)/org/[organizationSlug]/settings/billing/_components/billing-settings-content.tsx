@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { PageHeader } from "@/components/ui/page-header";
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowUpRightIcon } from "@phosphor-icons/react";
@@ -632,16 +633,30 @@ function ConfiguredBillingSettingsPanel({
 function InvoiceStatus({ status }: { status: string }) {
   if (status === "paid") {
     return (
-      <span className="w-12 shrink-0 text-end font-medium text-success">
+      <Column
+        tagName="span"
+        width="3rem"
+        alignY="center"
+        textAlign="end"
+        textWeight="medium"
+        textTone="positive"
+      >
         <FormattedMessage {...billingSettingsContentMessages.invoicePaid} />
-      </span>
+      </Column>
     );
   }
   if (status === "open") {
     return (
-      <span className="w-12 shrink-0 text-end font-medium text-warning">
+      <Column
+        tagName="span"
+        width="3rem"
+        alignY="center"
+        textAlign="end"
+        textWeight="medium"
+        textTone="warn"
+      >
         <FormattedMessage {...billingSettingsContentMessages.invoiceOpen} />
-      </span>
+      </Column>
     );
   }
   return (

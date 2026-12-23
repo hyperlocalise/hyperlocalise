@@ -440,3 +440,22 @@ export const FaintLinesAndFills: Story = {
     </Box>
   ),
 };
+
+/** Labels line up at 4rem. The buttons move under the field when it would get narrower than 12rem. */
+export const ColumnLengths: Story = {
+  render: () => (
+    <Rows spacing="1u">
+      {["Viewport", "Text"].map((label) => (
+        <Row key={label} spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+          <Column width="4rem" alignY="center" textSize="xsmall" textTone="subtle">
+            {label}
+          </Column>
+          <Column minWidth="12rem">
+            <Cell>At least 12rem wide</Cell>
+          </Column>
+          <Cell>Moves down when space runs out</Cell>
+        </Row>
+      ))}
+    </Rows>
+  ),
+};

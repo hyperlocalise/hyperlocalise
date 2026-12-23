@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { Alert } from "@/components/ui/alert";
 import { ArrowClockwiseIcon, WarningIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -131,13 +132,13 @@ export function ContentEditorPushLocaleProgressRows({
           <Text tagName="span" flexSize="fixed" font="mono" size="inherit">
             {row.locale}
           </Text>
-          <span className="min-w-10 flex-1">
+          <Column tagName="span" minWidth="2.5rem" alignY="center">
             <ContentEditorPushProgressBar
               locale={row.locale}
               translationProgress={row.translationProgress}
               approvalProgress={row.approvalProgress}
             />
-          </span>
+          </Column>
           <Box tagName="span" flexSize="fixed">
             <ContentEditorPushProgressPercents
               translationProgress={row.translationProgress}

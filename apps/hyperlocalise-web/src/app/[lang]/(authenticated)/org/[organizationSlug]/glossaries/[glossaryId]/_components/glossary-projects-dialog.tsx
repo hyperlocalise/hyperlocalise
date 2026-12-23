@@ -402,9 +402,17 @@ function GlossaryOrderItem({
         </TooltipTrigger>
         <TooltipContent>{intl.formatMessage(messages.drag, { name })}</TooltipContent>
       </Tooltip>
-      <span className="w-4 text-center text-xs text-muted-foreground tabular-nums">
+      <Column
+        tagName="span"
+        width="1rem"
+        alignY="center"
+        textAlign="center"
+        textNumeric="tabular"
+        textSize="xsmall"
+        textTone="subtle"
+      >
         {intl.formatNumber(rank)}
-      </span>
+      </Column>
       <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
         {name}
       </Text>

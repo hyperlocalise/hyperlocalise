@@ -646,7 +646,19 @@ export const ContentEditorMultilingualImageGallery = observer(
           )}
         </div>
         {runningCount > 0 || hasMore ? (
-          <div className="flex min-h-10 shrink-0 items-center justify-between gap-3 border-t px-3 py-1 text-xs text-muted-foreground">
+          <Box
+            display="flex"
+            flexSize="fixed"
+            minHeight="bar"
+            alignX="spaceBetween"
+            alignY="center"
+            spacing="1.5u"
+            border="top"
+            paddingX="1.5u"
+            paddingY="0.5u"
+            textSize="xsmall"
+            textTone="subtle"
+          >
             <Text tagName="span" size="inherit" role="status">
               {runningCount > 0
                 ? intl.formatMessage(messages.generatingCount, { count: runningCount })
@@ -664,7 +676,7 @@ export const ContentEditorMultilingualImageGallery = observer(
                 {intl.formatMessage(multilingualMessages.more)}
               </Button>
             ) : null}
-          </div>
+          </Box>
         ) : null}
       </Box>
     );

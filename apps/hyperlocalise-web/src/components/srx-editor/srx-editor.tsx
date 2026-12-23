@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 
+import { Column } from "@/components/ui/layout/column";
 import { useState } from "react";
 import { PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -166,7 +167,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
             padding="1.5u"
           >
             <Row spacing="1u" alignY="end" wrap="wrap" constrainChildren={false}>
-              <div className="min-w-48 flex-1">
+              <Column minWidth="12rem" alignY="end">
                 <Label htmlFor={`srx-lang-name-${languageRule.id}`}>
                   <FormattedMessage {...messages.languageNameLabel} />
                 </Label>
@@ -184,7 +185,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
                     updateModel({ ...model, languageRules });
                   }}
                 />
-              </div>
+              </Column>
               {model.languageRules.length > 1 ? (
                 <Button
                   type="button"

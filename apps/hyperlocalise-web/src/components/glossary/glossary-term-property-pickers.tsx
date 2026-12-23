@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { useMemo, useState } from "react";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { useIntl, type MessageDescriptor } from "react-intl";
@@ -175,9 +176,11 @@ export function PartOfSpeechDisplay({ value }: { value: string | null | undefine
 
   return (
     <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
-      <span className="flex w-10 shrink-0 items-center">
-        <PartOfSpeechMark value={value} />
-      </span>
+      <Column tagName="span" width="2.5rem" alignY="center">
+        <Row tagName="span" spacing="0" alignY="center">
+          <PartOfSpeechMark value={value} />
+        </Row>
+      </Column>
       <Text tagName="span" lineClamp={1} size="inherit">
         {readableEnumLabel(value)}
       </Text>
@@ -196,9 +199,11 @@ export function GenderDisplay({ value }: { value: string | null | undefined }) {
 
   return (
     <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
-      <span className="flex w-10 shrink-0 items-center">
-        <GenderMark value={value} />
-      </span>
+      <Column tagName="span" width="2.5rem" alignY="center">
+        <Row tagName="span" spacing="0" alignY="center">
+          <GenderMark value={value} />
+        </Row>
+      </Column>
       <Text tagName="span" lineClamp={1} size="inherit">
         {readableEnumLabel(value)}
       </Text>
@@ -217,9 +222,11 @@ export function TermTypeDisplay({ value }: { value: string | null | undefined })
 
   return (
     <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
-      <span className="flex w-10 shrink-0 items-center">
-        <TermMark mark={termTypeMark(value)} />
-      </span>
+      <Column tagName="span" width="2.5rem" alignY="center">
+        <Row tagName="span" spacing="0" alignY="center">
+          <TermMark mark={termTypeMark(value)} />
+        </Row>
+      </Column>
       <Text tagName="span" lineClamp={1} size="inherit">
         {readableEnumLabel(value)}
       </Text>
