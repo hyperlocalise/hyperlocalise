@@ -40,6 +40,9 @@ type issueSheetAPI struct {
 	membership  func(context.Context, string) (*workos.UserOrganizationMembership, error)
 	autumn      autumnChecker
 	activityLog activityLogPublisher
+	flags       workspaceFlagChecker
+	// checkAIAllowed refuses a workspace whose plan or credits do not cover AI work.
+	checkAIAllowed func(ctx context.Context, organizationID string) error
 
 	testForceBulkActionError func() error
 	testAfterBulkCommit      func()
@@ -160,6 +163,7 @@ func (api *issueSheetAPI) register(mux *http.ServeMux, verifier SessionVerifier)
 	route("DELETE "+s+"/{first}/{second}", api.deleteTwoSegmentHandler)
 	route("PATCH "+s+"/{issueId}/comments/{commentId}", api.updateCommentHandler)
 	route("DELETE "+s+"/{issueId}/comments/{commentId}", api.deleteCommentHandler)
+	route("POST "+s+"/{issueId}/comments/{commentId}/agent-reply/retry", api.retryAgentReplyHandler)
 	route("GET "+s+"/{issueId}/relationships", api.listRelationshipsHandler)
 	route("POST "+s+"/{issueId}/relationships", api.createRelationshipHandler)
 	route("DELETE "+s+"/{issueId}/relationships/{relationshipId}", api.deleteRelationshipHandler)

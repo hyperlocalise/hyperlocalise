@@ -48,6 +48,11 @@ export const WORKSPACE_FILE_TRANSLATION_PIPELINE_FLAG = "workspace-file-translat
  * reading them again. Off until the gateway runs in production.
  */
 export const WORKSPACE_HARMONIA_READS_FLAG = "workspace-harmonia-reads";
+/**
+ * People can mention the Hyperlocalise agent in a query, and it replies with the string's context
+ * from the project's repositories. go-svc checks it too (`issue-comment-agent-reply.go`).
+ */
+export const WORKSPACE_QUERY_AGENT_REPLIES_FLAG = "workspace-query-agent-replies";
 export const WORKSPACE_FEATURE_UNAVAILABLE_REASON = "feature-unavailable";
 
 export type WorkosFlagEntities = {

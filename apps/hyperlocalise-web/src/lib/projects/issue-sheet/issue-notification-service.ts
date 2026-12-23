@@ -244,7 +244,8 @@ export class IssueNotificationService extends ProjectServiceBase {
     organizationId: string;
     projectId: string;
     issueId: string;
-    actorUserId: string;
+    /** Null when the Hyperlocalise agent did it. */
+    actorUserId: string | null;
     issueTitle: string;
     recipientUserIds: Iterable<string>;
     type: IssueNotificationType;
@@ -515,6 +516,36 @@ export class IssueNotificationService extends ProjectServiceBase {
         commentExcerpt: excerpt,
       },
       database,
+    });
+  }
+
+  /** Tells only the person who asked that the Hyperlocalise agent has replied. */
+  async notifyAgentReplied(input: {
+    organizationId: string;
+    projectId: string;
+    issueId: string;
+    commentId: string;
+    commentBody: string;
+    recipientUserId: string;
+  }): Promise<void> {
+    const issue = await this.loadIssueContext(input);
+    if (!issue) {
+      return;
+    }
+    await this.notifyRecipients({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
+      issueId: input.issueId,
+      actorUserId: null,
+      issueTitle: issue.title,
+      recipientUserIds: [input.recipientUserId],
+      type: ISSUE_NOTIFICATION_COMMENT,
+      dedupeKeyFor: (recipientUserId) => `comment:${input.commentId}:${recipientUserId}`,
+      payloadExtra: {
+        commentId: input.commentId,
+        commentExcerpt: commentExcerpt(input.commentBody),
+        actorKind: "agent",
+      },
     });
   }
 

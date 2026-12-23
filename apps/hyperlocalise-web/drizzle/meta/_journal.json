@@ -2101,6 +2101,13 @@
       "when": 1798000743459,
       "tag": "0299_adorable_doctor_spectrum",
       "breakpoints": true
+    },
+    {
+      "idx": 300,
+      "version": "7",
+      "when": 1798018789618,
+      "tag": "0300_silly_namora",
+      "breakpoints": true
     }
   ]
 }
