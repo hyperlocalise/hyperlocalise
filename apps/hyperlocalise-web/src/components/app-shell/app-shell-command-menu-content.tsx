@@ -57,12 +57,14 @@ type ContentContext = {
   organizationSlug: string;
   client: GoSvcClient;
   intl: IntlShape;
-  canOpenVisualWorkflows: boolean;
+  visualWorkflowsEnabled: boolean;
 };
 
 type ContentSource = {
   /** The workspace page that lists this content. Without it, the source is left out. */
   page: string;
+  /** What the endpoint asks for, when that is more than opening the page. */
+  capability?: OrganizationCapability;
   /** The page's own name, unless the menu needs another. */
   label?: (intl: IntlShape) => string;
 } & (
@@ -165,10 +167,11 @@ const SOURCES: readonly ContentSource[] = [
   },
   {
     page: "automations",
-    load: async ({ canOpenVisualWorkflows, organizationSlug }) => {
+    capability: "integrations:write",
+    load: async ({ visualWorkflowsEnabled, organizationSlug }) => {
       const [automations, workflows] = await Promise.all([
         createAutomationsApi(apiClient).listAutomations(organizationSlug),
-        canOpenVisualWorkflows
+        visualWorkflowsEnabled
           ? createVisualWorkflowsApi().listVisualWorkflows(organizationSlug)
           : [],
       ]);
@@ -206,16 +209,14 @@ export function CommandMenuContent({
 }) {
   return SOURCES.map((source) => {
     const item = findNavigationPage(navigationGroups, organizationSlug, source.page);
-    return item ? (
+    const isAllowed = !source.capability || capabilities.includes(source.capability);
+    return item && isAllowed ? (
       <ContentSection
         key={source.page}
         source={source}
         item={item}
         organizationSlug={organizationSlug}
-        // The service answers only the people who may manage integrations.
-        canOpenVisualWorkflows={
-          visualWorkflowsEnabled && capabilities.includes("integrations:write")
-        }
+        visualWorkflowsEnabled={visualWorkflowsEnabled}
       />
     ) : null;
   });
@@ -225,12 +226,12 @@ function ContentSection({
   source,
   item,
   organizationSlug,
-  canOpenVisualWorkflows,
+  visualWorkflowsEnabled,
 }: {
   source: ContentSource;
   item: NavigationItem;
   organizationSlug: string;
-  canOpenVisualWorkflows: boolean;
+  visualWorkflowsEnabled: boolean;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -238,7 +239,7 @@ function ContentSection({
   const label = source.label?.(intl) ?? item.label;
 
   const section = useMemo<CommandMenuSection>(() => {
-    const context = { organizationSlug, client, intl, canOpenVisualWorkflows };
+    const context = { organizationSlug, client, intl, visualWorkflowsEnabled };
     return {
       id: `content.${source.page}`,
       label,
@@ -259,7 +260,7 @@ function ContentSection({
       },
     };
   }, [
-    canOpenVisualWorkflows,
+    visualWorkflowsEnabled,
     client,
     intl,
     item.icon,

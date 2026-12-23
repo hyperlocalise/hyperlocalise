@@ -253,7 +253,7 @@ describe("AppShellCommandMenu", () => {
     listAutomationsMock.mockImplementation(() =>
       Response.json({ automations: [{ id: "auto_1", name: "Checkout sync" }] }),
     );
-    const user = renderMenu({ flags: ALL_FEATURES });
+    const user = renderMenu({ flags: ALL_FEATURES, capabilities: ["integrations:write"] });
     await user.keyboard("{Control>}k{/Control}");
     expect(clientMock.memory.list).not.toHaveBeenCalled();
 
@@ -282,6 +282,14 @@ describe("AppShellCommandMenu", () => {
     await user.type(screen.getByRole("combobox"), "checkout");
     await waitFor(() => expect(clientMock.glossary.list).toHaveBeenCalled());
     expect(clientMock.issueSheet.searchOrg).not.toHaveBeenCalled();
+    expect(listAutomationsMock).not.toHaveBeenCalled();
+  });
+
+  it("leaves automations out for people whose role can't load them", async () => {
+    const user = renderMenu({ flags: ALL_FEATURES, capabilities: ["projects:write"] });
+    await user.keyboard("{Control>}k{/Control}");
+    await user.type(screen.getByRole("combobox"), "checkout");
+    await waitFor(() => expect(clientMock.issueSheet.searchOrg).toHaveBeenCalled());
     expect(listAutomationsMock).not.toHaveBeenCalled();
   });
 
