@@ -701,7 +701,7 @@ go_integration_test(
         "project-file-actions_test.go",
         "project-file-hidden_test.go",
         "project-file-progress_test.go",
-        "project-file-readiness_benchmark_test.go",
+        "project-file-readiness-benchmark_test.go",
         "project-file-readiness_test.go",
         "project-file-settings_test.go",
         "project-file-uploads_test.go",
