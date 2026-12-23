@@ -28,7 +28,8 @@ export function DomainResearchQueryBridge() {
         store.setLoadStatus("loading");
         return;
       }
-      if (liveResearch.isError) {
+      // A failed refresh keeps the loaded research on screen; only a failed first load has none.
+      if (liveResearch.isError && !liveResearch.data) {
         store.setLoadStatus("error");
         return;
       }
@@ -38,13 +39,7 @@ export function DomainResearchQueryBridge() {
       });
       store.setLoadStatus("success");
     });
-  }, [
-    liveResearch.data?.catalog,
-    liveResearch.data?.linkedDomain,
-    liveResearch.isError,
-    liveResearch.isPending,
-    store,
-  ]);
+  }, [liveResearch.data, liveResearch.isError, liveResearch.isPending, store]);
 
   return null;
 }

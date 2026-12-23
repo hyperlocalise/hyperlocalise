@@ -14,11 +14,12 @@
 // @vitest-environment happy-dom
 import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { IntlProvider } from "react-intl";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { listResearchPrototypeDomains } from "@/lib/domains/research-prototype";
+import { linkedDomainsQueryKey } from "../store/domains-page-query-bridge";
 import { DomainsPageContent } from "./domains-page-content";
 
 const listLinkedDomains = vi.fn();
@@ -53,13 +54,14 @@ function renderPage({ allowLinkDomains = true }: { allowLinkDomains?: boolean } 
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return render(
+  render(
     <IntlProvider locale="en">
       <QueryClientProvider client={queryClient}>
         <DomainsPageContent organizationSlug="acme" allowLinkDomains={allowLinkDomains} />
       </QueryClientProvider>
     </IntlProvider>,
   );
+  return queryClient;
 }
 
 describe("domains page content", () => {
@@ -103,6 +105,39 @@ describe("domains page content", () => {
     });
     renderPage();
     expect(await screen.findByText("hyperlocalise.com")).toBeInTheDocument();
+  });
+
+  it("keeps the loaded domains when a later refresh fails", async () => {
+    const domain = listResearchPrototypeDomains()[0]!;
+    listLinkedDomains.mockResolvedValueOnce({
+      linkedDomains: [
+        {
+          id: domain.id,
+          domainKey: domain.domainKey,
+          domainSlug: domain.id,
+          sourceUrl: domain.sourceUrl,
+          status: domain.status,
+          auditScore: domain.score,
+        },
+      ],
+    });
+    const queryClient = renderPage();
+    expect(await screen.findByText("hyperlocalise.com")).toBeInTheDocument();
+
+    listLinkedDomains.mockRejectedValueOnce(new Error("offline"));
+    await act(() => queryClient.refetchQueries({ queryKey: linkedDomainsQueryKey("acme") }));
+    await waitFor(() =>
+      expect(queryClient.getQueryState(linkedDomainsQueryKey("acme"))?.status).toBe("error"),
+    );
+
+    expect(screen.getByText("hyperlocalise.com")).toBeInTheDocument();
+    expect(screen.queryByText("Could not load linked domains.")).not.toBeInTheDocument();
+  });
+
+  it("shows the error when the first load fails", async () => {
+    listLinkedDomains.mockRejectedValue(new Error("offline"));
+    renderPage();
+    expect(await screen.findByText("Could not load linked domains.")).toBeInTheDocument();
   });
 
   it("shows no locale badges when marketIds is an empty array", async () => {

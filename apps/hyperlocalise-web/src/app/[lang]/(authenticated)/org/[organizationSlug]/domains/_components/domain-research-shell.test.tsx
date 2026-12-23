@@ -31,6 +31,7 @@ const mocks = vi.hoisted(() => ({
   search: "locale=france-fr",
   catalog: null as DomainResearchCatalog | null,
   linkedDomain: undefined as LinkedDomainPublic | undefined,
+  hasData: true,
   isPending: false,
   isError: false,
 }));
@@ -50,9 +51,7 @@ vi.mock("@/lib/navigation/use-org-router", () => ({
 vi.mock("./use-live-domain-research", () => ({
   useLiveDomainResearch: () => ({
     live: true,
-    data: mocks.catalog
-      ? { catalog: mocks.catalog, linkedDomain: mocks.linkedDomain }
-      : { catalog: null, linkedDomain: mocks.linkedDomain },
+    data: mocks.hasData ? { catalog: mocks.catalog, linkedDomain: mocks.linkedDomain } : undefined,
     isPending: mocks.isPending,
     isError: mocks.isError,
   }),
@@ -77,6 +76,7 @@ describe("domain research locale URL", () => {
   beforeEach(() => {
     mocks.replace.mockReset();
     mocks.search = "locale=france-fr";
+    mocks.hasData = true;
     mocks.isPending = false;
     mocks.isError = false;
     mocks.linkedDomain = undefined;
@@ -115,6 +115,36 @@ describe("domain research locale URL", () => {
       </DomainResearchShell>,
     );
     expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it("keeps the loaded research when a later refresh fails", () => {
+    mocks.isError = true;
+    renderShell(
+      <DomainResearchShell
+        organizationSlug="acme"
+        linkedDomainId="hyperlocalise-com"
+        surface="overview"
+      >
+        research
+      </DomainResearchShell>,
+    );
+    expect(screen.getByText("research")).toBeInTheDocument();
+  });
+
+  it("shows the error when the first load fails", () => {
+    mocks.hasData = false;
+    mocks.isError = true;
+    renderShell(
+      <DomainResearchShell
+        organizationSlug="acme"
+        linkedDomainId="hyperlocalise-com"
+        surface="overview"
+      >
+        research
+      </DomainResearchShell>,
+    );
+    expect(screen.queryByText("research")).not.toBeInTheDocument();
+    expect(screen.getByText("Could not load domain research.")).toBeInTheDocument();
   });
 
   it("does not fall back to prototype catalogs when research is missing", () => {
