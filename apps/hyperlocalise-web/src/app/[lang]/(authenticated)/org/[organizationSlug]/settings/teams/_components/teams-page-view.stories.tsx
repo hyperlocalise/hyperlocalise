@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn } from "storybook/test";
+import { expect, fn, screen } from "storybook/test";
 
 import { teamsFixture } from "./teams.fixture";
 import { TeamsPageView } from "./teams-page-view";
@@ -80,8 +80,8 @@ export const CreateDialogOpen: Story = {
   args: {
     isCreateOpen: true,
   },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("dialog", { name: "Create team" })).toBeInTheDocument();
+  play: async () => {
+    await expect(await screen.findByRole("dialog", { name: "Create team" })).toBeInTheDocument();
   },
 };
 
@@ -89,8 +89,8 @@ export const EditDialogOpen: Story = {
   args: {
     editingTeam: teamsFixture[0],
   },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("dialog", { name: "Edit team" })).toBeInTheDocument();
+  play: async () => {
+    await expect(await screen.findByRole("dialog", { name: "Edit team" })).toBeInTheDocument();
   },
 };
 
@@ -98,8 +98,8 @@ export const DeleteDialogOpen: Story = {
   args: {
     deletingTeam: teamsFixture[0],
   },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("dialog", { name: "Delete team" })).toBeInTheDocument();
+  play: async () => {
+    await expect(await screen.findByRole("dialog", { name: "Delete team" })).toBeInTheDocument();
   },
 };
 

@@ -12,7 +12,7 @@
  */
 
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, waitFor } from "storybook/test";
 
 import { createWebflowMswHandlers } from "./cms-msw-handlers";
 import { webflowConnectionFixture } from "./cms.fixture";
@@ -35,16 +35,18 @@ export const NotConnected: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Connect" }));
     await userEvent.type(await canvas.findByLabelText("Site API token"), "example-token");
     await userEvent.click(canvas.getByRole("button", { name: "Test token" }));
-    await expect(await canvas.findByRole("button", { name: "Save connection" })).toBeVisible();
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Save connection" })).toBeVisible(),
+    );
   },
 };
 
 export const Connected: Story = {
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Manage" }));
-    await expect(await canvas.findByText("Token …wxyz")).toBeVisible();
-    await userEvent.click(canvas.getByRole("button", { name: "Test token" }));
-    await expect(await canvas.findByRole("checkbox", { name: /Blog posts/ })).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Token …wxyz")).toBeVisible());
+    await userEvent.click(await canvas.findByRole("button", { name: "Test token" }));
+    await waitFor(() => expect(canvas.getByRole("checkbox", { name: /Blog posts/ })).toBeVisible());
   },
 };
 
@@ -64,7 +66,7 @@ export const InvalidToken: Story = {
   },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Connect" }));
-    await expect(await canvas.findByText(/Invalid or expired/)).toBeVisible();
+    await waitFor(() => expect(canvas.getByText(/Invalid or expired/)).toBeVisible());
   },
 };
 
@@ -80,6 +82,6 @@ export const ReadOnly: Story = {
   args: { disabled: true },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "View only" }));
-    await expect(await canvas.findByText("Token …wxyz")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Token …wxyz")).toBeVisible());
   },
 };

@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { hyperlabOrganizationSlug } from "./hyperlab.fixture";
 import {
@@ -47,10 +47,12 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvas }) => {
     await expect(await canvas.findByRole("heading", { name: "Hyperlab" })).toBeInTheDocument();
-    await expect(await canvas.findAllByText("2 set up")).toHaveLength(3);
-    await expect(canvas.getByText("Experiments", { selector: "a" })).toBeInTheDocument();
-    await expect(canvas.getByText("How a test usually goes")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "For your developer" })).toBeInTheDocument();
+    await waitFor(async () => expect(await canvas.findAllByText("2 set up")).toHaveLength(3));
+    await expect((await canvas.findAllByRole("link", { name: "Open" }))[0]).toBeInTheDocument();
+    await expect(await canvas.findByText("How a test usually goes")).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("button", { name: "For your developer" }),
+    ).toBeInTheDocument();
   },
 };
 
@@ -61,8 +63,7 @@ export const Empty: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("None yet")).toBeInTheDocument();
-    await expect(canvas.getAllByText("None yet")).toHaveLength(3);
+    await waitFor(async () => expect(await canvas.findAllByText("None yet")).toHaveLength(3));
   },
 };
 
@@ -76,7 +77,7 @@ export const LoadError: Story = {
     await expect(
       await canvas.findByText("We could not load this page. Try again."),
     ).toBeInTheDocument();
-    await expect(await canvas.findAllByText("Could not load")).toHaveLength(3);
-    await expect(canvas.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    await waitFor(async () => expect(await canvas.findAllByText("Could not load")).toHaveLength(3));
+    await expect(await canvas.findByRole("button", { name: "Try again" })).toBeInTheDocument();
   },
 };

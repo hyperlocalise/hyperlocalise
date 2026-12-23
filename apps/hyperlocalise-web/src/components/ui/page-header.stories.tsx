@@ -12,7 +12,7 @@
  */
 import { FlaskIcon, TrayIcon } from "@phosphor-icons/react/ssr";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -60,7 +60,9 @@ export const ShellOwnedTitle: Story = {
   play: async ({ canvas }) => {
     const heading = canvas.getByRole("heading", { level: 1, name: "Projects" });
     await expect(heading).toHaveClass("sr-only");
-    await expect(canvas.getByRole("button", { name: "Create project" })).toBeVisible();
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Create project" })).toBeVisible(),
+    );
   },
 };
 
@@ -111,12 +113,14 @@ export const VisibleTitleWithNestedHeadings: Story = {
       level: 1,
       name: "Pricing page headline test",
     });
-    await expect(pageTitle).toBeVisible();
+    await waitFor(() => expect(pageTitle).toBeVisible());
     await expect(pageTitle).toHaveAccessibleName("Pricing page headline test");
-    await expect(canvas.getByRole("heading", { level: 2, name: "Details" })).toBeVisible();
+    await waitFor(() =>
+      expect(canvas.getByRole("heading", { level: 2, name: "Details" })).toBeVisible(),
+    );
     const emptyTitle = canvas.getByRole("heading", { level: 3, name: "No variants yet" });
     await expect(emptyTitle).toHaveAttribute("data-typography-role", "card-title");
-    await expect(canvas.getByText("Running")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Running")).toBeVisible());
   },
 };
 
@@ -142,7 +146,7 @@ export const LongLocalizedTitleNarrow: Story = {
   ),
   play: async ({ canvas, canvasElement }) => {
     const heading = canvas.getByRole("heading", { level: 1, name: LONG_LOCALIZED_TITLE });
-    await expect(heading).toBeVisible();
+    await waitFor(() => expect(heading).toBeVisible());
     await expect(heading.scrollWidth).toBeLessThanOrEqual(heading.clientWidth + 1);
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth + 1);
   },

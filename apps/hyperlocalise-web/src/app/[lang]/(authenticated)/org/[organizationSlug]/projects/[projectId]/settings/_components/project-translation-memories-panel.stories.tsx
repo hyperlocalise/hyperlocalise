@@ -139,9 +139,9 @@ type Story = StoryObj<typeof meta>;
 export const Roles: Story = {
   parameters: { msw: { handlers: memoryHandlers(attachments) } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Brand master TM")).toBeVisible();
-    await expect(canvas.getByText("12 approved translations waiting")).toBeVisible();
-    await expect(canvas.getByText("Connected TMS")).toBeVisible();
+    await waitFor(async () => expect(await canvas.findByText("Brand master TM")).toBeVisible());
+    await waitFor(() => expect(canvas.getByText("12 approved translations waiting")).toBeVisible());
+    await waitFor(() => expect(canvas.getByText("Connected TMS")).toBeVisible());
   },
 };
 
@@ -154,7 +154,7 @@ export const PromoteNow: Story = {
       expect(within(dialog).getByText(/1 other project uses this memory/)).toBeVisible(),
     );
     await userEvent.click(within(dialog).getByRole("button", { name: "Promote now" }));
-    await expect(await canvas.findByText("Up to date")).toBeVisible();
+    await waitFor(async () => expect(await canvas.findByText("Up to date")).toBeVisible());
   },
 };
 
@@ -165,7 +165,9 @@ export const NoWorkingMemory: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText(/No memory is set to Working/)).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByText(/No memory is set to Working/)).toBeVisible(),
+    );
   },
 };
 
@@ -173,7 +175,7 @@ export const ReadOnly: Story = {
   args: { canManage: false },
   parameters: { msw: { handlers: memoryHandlers(attachments) } },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Brand master TM")).toBeVisible();
+    await waitFor(async () => expect(await canvas.findByText("Brand master TM")).toBeVisible());
     await expect(canvas.queryByRole("button", { name: "Promote now" })).toBeNull();
   },
 };

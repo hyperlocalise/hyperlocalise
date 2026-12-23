@@ -39,7 +39,7 @@ async function readIssueSheetCreateBody(request: Request) {
   return parsed.success ? parsed.data : undefined;
 }
 
-const issueSheetBasePath = "/api/orgs/:organizationSlug/projects/:projectId/issue-sheet";
+const issueSheetBasePath = "*/v1/orgs/:organizationSlug/projects/:projectId/issue-sheet";
 
 // The nested create-issue dialog (opened via the "Create issue" button) always fetches this when
 // open — without a handler the request goes unhandled and the project-default-template

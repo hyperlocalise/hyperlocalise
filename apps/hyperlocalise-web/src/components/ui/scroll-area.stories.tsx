@@ -102,7 +102,7 @@ export const LongText: Story = {
 
     viewport.scrollTop = 120;
     await waitFor(() => expect(edgeOf(long, "y-start")).toBeVisible());
-    await expect(edgeOf(long, "y-end")).toBeVisible();
+    await waitFor(() => expect(edgeOf(long, "y-end")).toBeVisible());
 
     viewport.scrollTop = viewport.scrollHeight;
     await waitFor(() => expect(edgeOf(long, "y-end")).not.toBeVisible());

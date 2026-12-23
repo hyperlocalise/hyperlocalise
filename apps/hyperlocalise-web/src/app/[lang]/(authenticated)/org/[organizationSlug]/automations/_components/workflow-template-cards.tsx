@@ -264,7 +264,7 @@ export function WorkflowTemplateCards({
                   />
                 </button>
               ) : (
-                <div className={cn(CARD_CLASS, "opacity-70")}>
+                <div className={cn(CARD_CLASS, "bg-muted-faint")}>
                   <WorkflowTemplateCardBody templateId={templateId} />
                 </div>
               )}

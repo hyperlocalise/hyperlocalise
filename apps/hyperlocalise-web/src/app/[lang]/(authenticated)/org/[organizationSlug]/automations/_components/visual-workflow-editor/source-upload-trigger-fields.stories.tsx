@@ -131,22 +131,24 @@ export const BrowseFiles: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const body = within(document.body);
-    await userEvent.click(canvas.getByRole("button", { name: "Browse files" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Browse files" }));
     const dialog = within(await body.findByRole("dialog"));
     await userEvent.click(await dialog.findByRole("button", { name: "Open locales" }));
-    await userEvent.click(dialog.getByRole("checkbox", { name: "locales/en" }));
-    await expect(dialog.getByText("Whole folder")).toBeInTheDocument();
+    await userEvent.click(await dialog.findByRole("checkbox", { name: "locales/en" }));
+    await expect(await dialog.findByText("Whole folder")).toBeInTheDocument();
 
     // Picks stay with their project: another project starts empty, and coming back restores them.
-    await userEvent.click(dialog.getByRole("combobox", { name: "Project" }));
+    await userEvent.click(await dialog.findByRole("combobox", { name: "Project" }));
     await userEvent.click(await body.findByRole("option", { name: "Docs site" }));
     await expect(await dialog.findByRole("checkbox", { name: "docs" })).toBeInTheDocument();
     await expect(dialog.queryByRole("button", { name: "Remove README.md" })).toBeNull();
-    await userEvent.click(dialog.getByRole("combobox", { name: "Project" }));
+    await userEvent.click(await dialog.findByRole("combobox", { name: "Project" }));
     await userEvent.click(await body.findByRole("option", { name: "Web app" }));
     await expect(
       await dialog.findByRole("button", { name: "Remove README.md" }),
     ).toBeInTheDocument();
-    await expect(dialog.getByRole("button", { name: "Remove locales/en/" })).toBeInTheDocument();
+    await expect(
+      await dialog.findByRole("button", { name: "Remove locales/en/" }),
+    ).toBeInTheDocument();
   },
 };

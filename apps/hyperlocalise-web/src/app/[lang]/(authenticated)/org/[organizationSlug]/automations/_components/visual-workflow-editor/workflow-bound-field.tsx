@@ -242,7 +242,7 @@ export function WorkflowBoundField({
   };
 
   return (
-    <Box display="grid" spacing="0.75u" data-slot="bound-field">
+    <Box display="grid" spacing="0.75u">
       <Row spacing="0.75u" alignY="center" width="auto">
         <PortMark type={port.type} filled={port.source !== undefined} />
         <Label

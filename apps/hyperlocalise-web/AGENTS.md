@@ -21,6 +21,8 @@ Every component in `src/components/ui` has a story that covers its variants, siz
 invalid states. After changing one, run its story in Chromium in light, dark and right-to-left, with
 accessibility checks: `vp test run --config vite.ui-stories.config.ts src/components/ui/<name>`.
 `vp run test:ui-stories` runs them all. It doesn't run in CI, so run it before you open a pull request.
+`vp run test:stories` runs every story in the app once, in light mode (about 10 minutes).
+After changing a feature, run its own: add `--project light <path>` to the first command.
 Install the browser once with `vp run e2e:install`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
 
 # Client state

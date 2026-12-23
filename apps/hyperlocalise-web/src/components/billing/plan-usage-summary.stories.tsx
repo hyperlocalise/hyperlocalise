@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, within } from "storybook/test";
+import { expect, within, waitFor } from "storybook/test";
 
 import type { ResolvedPlanUsageSummary } from "@/lib/billing/plan-usage";
 
@@ -52,8 +52,8 @@ type Story = StoryObj<typeof meta>;
 export const Active: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByText("Growth")).toBeVisible();
-    await expect(canvas.getByRole("progressbar")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Growth")).toBeVisible());
+    await waitFor(() => expect(canvas.getByRole("progressbar")).toBeVisible());
   },
 };
 

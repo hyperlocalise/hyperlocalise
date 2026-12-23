@@ -77,26 +77,28 @@ export const Default: Story = {
     await expect(
       await canvas.findByDisplayValue("Source string needs context"),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("Linked context")).toBeInTheDocument();
-    await expect(canvas.getByText("Owner note")).toBeInTheDocument();
+    await expect(await canvas.findByText("Linked string")).toBeInTheDocument();
+    await expect(await canvas.findByText("Owner note")).toBeInTheDocument();
     const unsubscribe = await canvas.findByRole("button", { name: "Unsubscribe" });
     await expect(unsubscribe).toBeInTheDocument();
-    await expect(canvas.getByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
-    await expect(canvas.getByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
-    const commentsEmptyState = canvas.getByText(
+    await expect(await canvas.findByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
+    const commentsEmptyState = await canvas.findByText(
       "No comments or activity yet. Start the discussion.",
     );
-    await expect(commentsEmptyState).toBeVisible();
+    await waitFor(() => expect(commentsEmptyState).toBeVisible());
     await expect(
       unsubscribe.compareDocumentPosition(commentsEmptyState) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     const openInContentEditor = await canvas.findByRole("link", { name: "Open in editor" });
     await expect(openInContentEditor).toHaveAttribute("target", "_blank");
-    await expect(canvas.getAllByRole("link", { name: "Open in editor" })).toHaveLength(1);
+    await waitFor(async () =>
+      expect(await canvas.findAllByRole("link", { name: "Open in editor" })).toHaveLength(1),
+    );
     await expect(
       await canvas.findByRole("button", { name: "Collapse properties" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Query actions" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Query actions" })).toBeInTheDocument();
   },
 };
 
@@ -130,7 +132,7 @@ export const Blocked: Story = {
     viewport: desktopViewport,
   },
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText("Blocked by 1")).toBeVisible();
+    await waitFor(async () => expect(await canvas.findByText("Blocked by 1")).toBeVisible());
   },
 };
 
@@ -226,7 +228,9 @@ export const AgentReplied: Story = {
     ],
   ),
   play: async ({ canvas }) => {
-    await expect(await canvas.findByText(/main button in the checkout form/)).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByText(/main button in the checkout form/)).toBeVisible(),
+    );
   },
 };
 
@@ -238,8 +242,10 @@ export const AgentReplyFailed: Story = {
     replyCommentId: null,
   }),
   play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("link", { name: "Repository settings" })).toBeVisible();
-    await expect(canvas.getByRole("button", { name: "Try again" })).toBeVisible();
+    await waitFor(async () =>
+      expect(await canvas.findByRole("link", { name: "Repository settings" })).toBeVisible(),
+    );
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Try again" })).toBeVisible());
   },
 };
 
@@ -316,8 +322,8 @@ export const NotSubscribed: Story = {
       await canvas.findByDisplayValue("Source string needs context"),
     ).toBeInTheDocument();
     await expect(await canvas.findByRole("button", { name: "Subscribe" })).toBeInTheDocument();
-    await expect(canvas.getByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
-    await expect(canvas.getByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Notifications" })).not.toBeInTheDocument();
   },
 };
@@ -392,7 +398,7 @@ export const ColumnsLoadError: Story = {
       await canvas.findByDisplayValue("Source string needs context"),
     ).toBeInTheDocument();
     await expect(await canvas.findByText("Custom fields could not be loaded.")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Try again" })).toBeInTheDocument();
     await expect(canvas.queryByText("Sprint")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Context")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Acceptance criteria")).not.toBeInTheDocument();

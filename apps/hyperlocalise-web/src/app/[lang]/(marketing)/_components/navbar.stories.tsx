@@ -52,11 +52,13 @@ export const SignedOut: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    await expect(canvas.getByRole("link", { name: /Hyperlocalise/i })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Product" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Resources" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Request a Demo" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("link", { name: /Hyperlocalise/i })).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Product" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("button", { name: "Resources" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("link", { name: "Sign in" })).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("link", { name: /^Download for Mac/ }),
+    ).toBeInTheDocument();
   },
 };
 
@@ -70,9 +72,8 @@ export const SignedIn: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    await expect(canvas.getByRole("button", { name: "Dashboard" })).toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: "Request a Demo" })).not.toBeInTheDocument();
+    await expect(await canvas.findByRole("link", { name: "Dashboard" })).toBeInTheDocument();
+    await expect(canvas.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
   },
 };
 
@@ -86,9 +87,8 @@ export const AuthLoading: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
 
-    await expect(canvas.queryByRole("button", { name: "Sign in" })).not.toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: "Request a Demo" })).not.toBeInTheDocument();
-    await expect(canvas.queryByRole("button", { name: "Dashboard" })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
   },
 };
 
@@ -97,13 +97,17 @@ export const ProductMenuOpen: Story = {
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
 
-    await userEvent.click(canvas.getByRole("button", { name: "Product" }));
+    await userEvent.click(await canvas.findByRole("button", { name: "Product" }));
 
-    await expect(body.getByText("Platform")).toBeInTheDocument();
-    await expect(body.getByText("Use cases")).toBeInTheDocument();
-    await expect(body.getByRole("link", { name: "Agent Automation" })).toBeInTheDocument();
-    await expect(body.getByRole("link", { name: "Hyperlocalise for Mac" })).toBeInTheDocument();
-    await expect(body.getByRole("link", { name: "Product localisation" })).toBeInTheDocument();
+    await expect(await body.findByText("Platform")).toBeInTheDocument();
+    await expect(await body.findByText("Use cases")).toBeInTheDocument();
+    await expect(await body.findByRole("link", { name: /^Agent Automation/ })).toBeInTheDocument();
+    await expect(
+      await body.findByRole("link", { name: /^Hyperlocalise for Mac/ }),
+    ).toBeInTheDocument();
+    await expect(
+      await body.findByRole("link", { name: /^Localisation operations/ }),
+    ).toBeInTheDocument();
   },
 };
 

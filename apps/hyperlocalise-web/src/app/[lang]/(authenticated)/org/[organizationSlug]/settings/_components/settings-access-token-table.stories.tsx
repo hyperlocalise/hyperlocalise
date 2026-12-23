@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, within, waitFor } from "storybook/test";
 
 import type { AccessTokenSummary } from "./access-token-lifecycle";
 import { SettingsAccessTokenTable } from "./settings-access-token-table";
@@ -80,7 +80,7 @@ export const Default: Story = {
     // Revoked keys have no Revoke action.
     const revokeButtons = canvas.getAllByRole("button", { name: "Revoke" });
     await expect(revokeButtons).toHaveLength(2);
-    await expect(canvas.getByText("Never used")).toBeVisible();
+    await waitFor(() => expect(canvas.getByText("Never used")).toBeVisible());
     await userEvent.click(revokeButtons[0]);
     await expect(args.onRevoke).toHaveBeenCalledWith(tokens[0]);
   },

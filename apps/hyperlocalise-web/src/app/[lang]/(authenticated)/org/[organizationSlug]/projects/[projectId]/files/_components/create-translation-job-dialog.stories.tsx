@@ -55,24 +55,24 @@ type Story = StoryObj<typeof meta>;
 export const ManyLocales: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
-    const dialog = body.getByRole("dialog", { name: "Translate with agent" });
+    const dialog = await body.findByRole("dialog", { name: "Translate with agent" });
 
     await expect(dialog).toBeInTheDocument();
-    await expect(body.getByText("en-US")).toBeInTheDocument();
-    await expect(body.getByLabelText("Target locales")).toBeInTheDocument();
+    await expect(await body.findByText("en-US")).toBeInTheDocument();
+    await expect(await body.findByRole("combobox", { name: "Target locales" })).toBeInTheDocument();
     await expect(body.queryByRole("checkbox", { name: "da-DK" })).not.toBeInTheDocument();
     await expect(
-      body.getByRole("checkbox", { name: /Force translate untranslated strings/i }),
+      await body.findByRole("checkbox", { name: /Force translate untranslated strings/i }),
     ).not.toBeChecked();
 
-    await userEvent.click(body.getByRole("button", { name: "Clear" }));
-    await expect(body.getByRole("button", { name: "Translate with agent" })).toBeDisabled();
+    await userEvent.click(await body.findByRole("button", { name: "Clear" }));
+    await expect(await body.findByRole("button", { name: "Translate with agent" })).toBeDisabled();
 
-    const localeSearch = body.getByPlaceholderText("Search locales…");
+    const localeSearch = await body.findByPlaceholderText("Search locales…");
     await userEvent.click(localeSearch);
     await userEvent.type(localeSearch, "japan");
     await userEvent.click(await body.findByRole("option", { name: /Japanese \(Japan\)/i }));
-    await expect(body.getByRole("button", { name: "Remove ja-JP" })).toBeInTheDocument();
-    await expect(body.getByRole("button", { name: "Select all" })).toBeInTheDocument();
+    await expect(await body.findByRole("button", { name: "Remove ja-JP" })).toBeInTheDocument();
+    await expect(await body.findByRole("button", { name: "Select all" })).toBeInTheDocument();
   },
 };

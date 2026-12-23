@@ -487,8 +487,8 @@ export const LockedStringAddConcept: Story = {
       requestCatGlossaryGuidance();
       void expect(canvas.getByRole("region", { name: "Glossary guidance" })).toBeInTheDocument();
     });
-    const addButton = canvas.getByRole("button", { name: "Add concept" });
-    await expect(addButton).toBeDisabled();
+    const addButton = await canvas.findByRole("button", { name: "Add concept" });
+    await expect(addButton).toHaveAttribute("aria-disabled", "true");
     await userEvent.hover(addButton.parentElement ?? addButton);
     const body = within(canvasElement.ownerDocument.body);
     await expect(

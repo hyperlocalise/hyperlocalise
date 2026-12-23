@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, userEvent } from "storybook/test";
+import { expect, userEvent, screen } from "storybook/test";
 import { DomainsPageContent } from "./domains-page-content";
 import {
   domainResearchMswHandlers,
@@ -55,9 +55,9 @@ export const LinkNewDomainFromOrganization: Story = {
   },
   play: async ({ canvas }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Add a domain" }));
-    await expect(canvas.getByRole("dialog")).toBeInTheDocument();
+    await expect(await screen.findByRole("dialog")).toBeInTheDocument();
 
-    await userEvent.type(canvas.getByRole("textbox", { name: "Domain" }), "docs.acme.com");
-    await expect(canvas.getByRole("button", { name: "Continue" })).toBeEnabled();
+    await userEvent.type(await screen.findByRole("textbox", { name: "Domain" }), "docs.acme.com");
+    await expect(await screen.findByRole("button", { name: "Continue" })).toBeEnabled();
   },
 };

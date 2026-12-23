@@ -137,7 +137,7 @@ export const RefusesSwipe: Story = {
     await waitFor(() => expect(distanceFromEdge(sheet)).toBe(0));
     await swipeOut(screen.getByText("Saving rates"));
     await waitFor(() => expect(distanceFromEdge(sheet)).toBe(0));
-    await expect(sheet).toBeVisible();
+    await waitFor(() => expect(sheet).toBeVisible());
   },
 };
 
@@ -172,6 +172,10 @@ export const ScrollingBody: Story = {
       );
     });
     await expect(download.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+    // The body becomes reachable with the keyboard once it knows that it scrolls.
+    await waitFor(() =>
+      expect(last.closest('[data-slot="scroll-area-viewport"]')).toHaveAttribute("tabindex", "0"),
+    );
   },
 };
 

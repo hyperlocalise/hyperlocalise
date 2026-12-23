@@ -12,7 +12,7 @@
  */
 import { delay, http, HttpResponse } from "msw";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, fn, userEvent } from "storybook/test";
+import { expect, fn, userEvent, screen, waitFor } from "storybook/test";
 
 import { AddDomainDialog } from "./add-domain-dialog";
 
@@ -144,10 +144,12 @@ type Story = StoryObj<typeof meta>;
 export const Empty: Story = {};
 
 export const DetailsStep: Story = {
-  play: async ({ canvas }) => {
-    await userEvent.type(canvas.getByRole("textbox", { name: "Domain" }), "acme.com");
-    await userEvent.click(canvas.getByRole("button", { name: "Continue" }));
-    await expect(canvas.getByRole("heading", { name: "Verify acme.com" })).toBeInTheDocument();
+  play: async () => {
+    await userEvent.type(screen.getByRole("textbox", { name: "Domain" }), "acme.com");
+    await userEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await expect(
+      await screen.findByRole("heading", { name: "Verify acme.com" }),
+    ).toBeInTheDocument();
   },
 };
 
@@ -217,24 +219,34 @@ export const NoMarketsSelected: Story = {
     initialRecommendations: [],
     initialSelectedMarketIds: [],
   },
-  play: async ({ canvas }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Continue to project" }));
-    await expect(canvas.getByRole("heading", { name: "Choose a project" })).toBeInTheDocument();
+  play: async () => {
+    await expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Select at least one market to continue.",
+    );
+    await expect(screen.getByRole("button", { name: "Continue to project" })).toBeDisabled();
   },
 };
 
 export const FullJourney: Story = {
-  play: async ({ canvas }) => {
-    await userEvent.type(canvas.getByRole("textbox", { name: "Domain" }), "acme.com");
-    await userEvent.click(canvas.getByRole("button", { name: "Continue" }));
-    await userEvent.click(canvas.getByRole("button", { name: "I’ve added it, verify now" }));
+  play: async ({ args }) => {
+    await userEvent.type(await screen.findByRole("textbox", { name: "Domain" }), "acme.com");
+    await userEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    await waitFor(async () =>
+      expect(await screen.findByRole("heading", { name: "Verify acme.com" })).toBeVisible(),
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Continue" }));
     await expect(
-      await canvas.findByRole("heading", { name: "Choose research markets" }),
+      await screen.findByRole("heading", { name: "Choose research markets" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByText(/france fr/)).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Continue to project" }));
-    await userEvent.click(canvas.getByRole("button", { name: "Add selected markets" }));
-    await expect(canvas.queryByRole("dialog")).not.toBeInTheDocument();
+    await expect(await screen.findByText("French (France)")).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Continue to project" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Add selected markets" }));
+    await waitFor(() =>
+      expect(args.onComplete).toHaveBeenCalledWith(
+        expect.objectContaining({ status: "verified", projectId: "project_acme" }),
+      ),
+    );
+    await expect(args.onOpenChange).toHaveBeenCalledWith(false);
   },
 };
 
@@ -254,13 +266,16 @@ export const MarketResearchLoading: Story = {
       ],
     },
   },
-  play: async ({ canvas }) => {
-    await userEvent.type(canvas.getByRole("textbox", { name: "Domain" }), "acme.com");
-    await userEvent.click(canvas.getByRole("button", { name: "Continue" }));
-    await userEvent.click(canvas.getByRole("button", { name: "I’ve added it, verify now" }));
-    await expect(await canvas.findByRole("status")).toHaveTextContent(
-      "Finding recommended markets…",
+  play: async () => {
+    await userEvent.type(await screen.findByRole("textbox", { name: "Domain" }), "acme.com");
+    await userEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    await waitFor(async () =>
+      expect(await screen.findByRole("heading", { name: "Verify acme.com" })).toBeVisible(),
     );
+    await userEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    await expect(
+      await screen.findByRole("button", { name: "Finding recommended markets…" }),
+    ).toHaveAttribute("aria-busy", "true");
   },
 };
 
@@ -281,24 +296,29 @@ export const MarketResearchFailed: Story = {
       ],
     },
   },
-  play: async ({ canvas }) => {
-    await userEvent.type(canvas.getByRole("textbox", { name: "Domain" }), "acme.com");
-    await userEvent.click(canvas.getByRole("button", { name: "Continue" }));
-    await userEvent.click(canvas.getByRole("button", { name: "I’ve added it, verify now" }));
+  play: async () => {
+    await userEvent.type(await screen.findByRole("textbox", { name: "Domain" }), "acme.com");
+    await userEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    await waitFor(async () =>
+      expect(await screen.findByRole("heading", { name: "Verify acme.com" })).toBeVisible(),
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Continue" }));
     await expect(
-      await canvas.findByText("Market research is temporarily unavailable."),
+      await screen.findByText("Market research is temporarily unavailable."),
     ).toBeInTheDocument();
   },
 };
 
 export const DuplicateDomain: Story = {
-  args: { existingDomains: [{ ...domain, domainKey: "acme.com" } as never] },
-  play: async ({ canvas }) => {
-    await userEvent.type(canvas.getByRole("textbox", { name: "Domain" }), "acme.com");
-    await userEvent.click(canvas.getByRole("button", { name: "Continue" }));
+  args: { existingDomains: [{ ...domain, status: "verified" } as never] },
+  play: async () => {
+    await userEvent.type(await screen.findByRole("textbox", { name: "Domain" }), "acme.com");
+    await userEvent.click(await screen.findByRole("button", { name: "Continue" }));
     await expect(
-      canvas.getByText("This domain is already linked. Edit its research markets instead."),
-    ).toBeInTheDocument();
+      await screen.findAllByText(
+        "This domain is already linked. Edit its research markets instead.",
+      ),
+    ).not.toHaveLength(0);
   },
 };
 
@@ -307,14 +327,17 @@ export const StartClaimError: Story = {
     msw: {
       handlers: [
         http.post("*/v1/orgs/:organizationSlug/domains/linked-domains", () =>
-          HttpResponse.json({ error: "domain_already_claimed" }, { status: 409 }),
+          HttpResponse.json(
+            { error: "domain_already_claimed", message: "This domain is already claimed." },
+            { status: 409 },
+          ),
         ),
       ],
     },
   },
-  play: async ({ canvas }) => {
-    await userEvent.type(canvas.getByRole("textbox", { name: "Domain" }), "acme.com");
-    await userEvent.click(canvas.getByRole("button", { name: "Continue" }));
-    await expect(canvas.getByText("domain_already_claimed")).toBeInTheDocument();
+  play: async () => {
+    await userEvent.type(await screen.findByRole("textbox", { name: "Domain" }), "acme.com");
+    await userEvent.click(await screen.findByRole("button", { name: "Continue" }));
+    await expect(await screen.findAllByText("This domain is already claimed.")).not.toHaveLength(0);
   },
 };

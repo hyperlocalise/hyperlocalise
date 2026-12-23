@@ -64,12 +64,15 @@ export const SelectedEventTypes: Story = {
     initialValue: ["member_invited", "project_settings_changed", "translation_memory_exported"],
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getByText("3 event types")).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Remove Member Invited" })).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: /^Event types/ }));
+    await expect(await canvas.findByText("3 event types")).toBeInTheDocument();
+    await expect(
+      await canvas.findByRole("button", { name: "Remove Member Invited" }),
+    ).toBeInTheDocument();
+    await userEvent.click(await canvas.findByRole("button", { name: /^Event types/ }));
     const body = within(canvasElement.ownerDocument.body);
-    await expect(body.getByRole("option", { name: "Project Settings Changed" })).toBeChecked();
-    await expect(body.getByText("Project Settings Changed")).toBeInTheDocument();
+    await expect(
+      await body.findByRole("option", { name: "Project Settings Changed" }),
+    ).toBeChecked();
   },
 };
 

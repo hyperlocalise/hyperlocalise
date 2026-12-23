@@ -75,14 +75,14 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getByRole("heading", { name: "Queries" })).toBeInTheDocument();
+    await expect(await canvas.findByRole("heading", { name: "Queries" })).toBeInTheDocument();
     await expect(
-      canvas.getByRole("button", { name: "All open", pressed: true }),
+      await canvas.findByRole("button", { name: "All open", pressed: true }),
     ).toBeInTheDocument();
-    await expect(canvas.getByText("Source string needs context")).toBeInTheDocument();
-    await expect(canvas.getByText("Website localization")).toBeInTheDocument();
-    await expect(canvas.getByText("Open")).toBeInTheDocument();
-    await expect(canvas.getByText("In progress")).toBeInTheDocument();
+    await expect(await canvas.findByText("Source string needs context")).toBeInTheDocument();
+    await expect((await canvas.findAllByText("Website localization")).length).toBeGreaterThan(0);
+    await expect((await canvas.findAllByText("Open")).length).toBeGreaterThan(0);
+    await expect(await canvas.findByText("In progress")).toBeInTheDocument();
     await expect(canvasElement.querySelector("table")).toBeNull();
     await expect(canvas.queryByText("4 total")).not.toBeInTheDocument();
   },
@@ -114,7 +114,7 @@ export const Empty: Story = {
     },
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByText("No issues match this view.")).toBeInTheDocument();
+    await expect(await canvas.findByText("No open queries")).toBeInTheDocument();
   },
 };
 

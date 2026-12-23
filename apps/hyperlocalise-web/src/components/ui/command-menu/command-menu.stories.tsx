@@ -221,7 +221,7 @@ export const Overview: Story = {
     const input = await openWithKeyboard();
     await expect(input).toHaveFocus();
     await expect(highlighted()).toHaveTextContent("Upload files");
-    await expect(screen.getByText("Run")).toBeVisible();
+    await waitFor(() => expect(screen.getByText("Run")).toBeVisible());
     await expect(screen.queryByText("Marketing website")).not.toBeInTheDocument();
   },
 };
@@ -290,7 +290,7 @@ export const FailedSearch: Story = {
     const input = await openWithKeyboard();
     await userEvent.keyboard("offline");
     const retry = await screen.findByRole("button", { name: "Try again" });
-    await expect(screen.getByText("Some results couldn’t load.")).toBeVisible();
+    await waitFor(() => expect(screen.getByText("Some results couldn’t load.")).toBeVisible());
     await userEvent.click(retry);
     await waitFor(() => expect(retry).not.toBeInTheDocument());
     await expect(input).toHaveFocus();
