@@ -59,10 +59,10 @@ export function InviteRow({
           aria-hidden
           className={cn("size-6 shrink-0 rounded-full", identityTintClass(invite.email))}
         />
-        <Text tagName="span" size="small" lineClamp={1} className="min-w-0 grow">
+        <Text tagName="span" size="small" lineClamp={1} minWidth="0" className="grow">
           {invite.email}
         </Text>
-        <Text tagName="span" size="small" tone="subtle" className="shrink-0">
+        <Text tagName="span" size="small" tone="subtle" flexSize="fixed">
           {getRoleLabel(invite.role, intl)}
         </Text>
         {invite.status === "sending" ? (

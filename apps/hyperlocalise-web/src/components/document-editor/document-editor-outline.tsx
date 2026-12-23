@@ -19,6 +19,7 @@ import { useIntl } from "react-intl";
 
 import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 
 import { documentEditorMessages as messages } from "./document-editor.messages";
 
@@ -215,7 +216,9 @@ export function DocumentEditorOutline({
                     onMouseEnter={() => setHoveredPos(entry.pos)}
                     onClick={() => scrollTo(entry.pos)}
                   >
-                    <span className="min-w-0 flex-1 truncate">{entry.text}</span>
+                    <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+                      {entry.text}
+                    </Text>
                     {entry.flagged ? (
                       <span
                         className="size-1.5 shrink-0 rounded-full bg-warning-solid"

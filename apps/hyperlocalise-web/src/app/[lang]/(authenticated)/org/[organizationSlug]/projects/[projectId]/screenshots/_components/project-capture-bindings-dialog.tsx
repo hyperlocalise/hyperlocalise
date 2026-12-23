@@ -169,9 +169,17 @@ function NodeRow({
     <ListItem>
       <Rows spacing="1u">
         <Row spacing="1u" alignY="center">
-          <span className="min-w-0 flex-1 truncate font-mono text-xs" title={node.key}>
+          <Text
+            tagName="span"
+            minWidth="0"
+            flexSize="grow"
+            lineClamp={1}
+            font="mono"
+            size="xsmall"
+            title={node.key}
+          >
             {node.key}
-          </span>
+          </Text>
           <Text tagName="span" font="mono" size="xsmall" tone="subtle">
             #{node.nodeId}
           </Text>

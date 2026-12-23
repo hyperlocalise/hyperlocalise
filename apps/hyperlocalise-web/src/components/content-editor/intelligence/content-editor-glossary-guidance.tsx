@@ -17,6 +17,7 @@ import { ArrowLeftIcon, BookOpenTextIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
@@ -482,7 +483,7 @@ export function ContentEditorGlossaryGuidance({
               ) : (
                 <>
                   {orgGlossaryConcepts.length > 0 ? (
-                    <div className="space-y-3">
+                    <Rows spacing="1.5u">
                       {orgGlossaryConcepts.map((concept) => (
                         <ContentEditorGlossaryConceptCard
                           key={concept.id}
@@ -491,10 +492,10 @@ export function ContentEditorGlossaryGuidance({
                           onToggle={() => toggleGlossaryConcept(concept.id)}
                         />
                       ))}
-                    </div>
+                    </Rows>
                   ) : null}
                   {hasTeamSections ? (
-                    <div className="space-y-4">
+                    <Rows spacing="2u">
                       {orderedContributorTeams.map((team) => {
                         const teamConcepts = conceptsByTeamId.get(team.id) ?? [];
                         const hasAttachedGlossary =
@@ -502,7 +503,7 @@ export function ContentEditorGlossaryGuidance({
                           0;
 
                         return (
-                          <section key={team.id} className="space-y-3">
+                          <Rows tagName="section" key={team.id} spacing="1.5u">
                             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                               <Box minWidth="0" flexSize="grow">
                                 {team.name ? (
@@ -533,7 +534,7 @@ export function ContentEditorGlossaryGuidance({
                               ) : null}
                             </div>
                             {teamConcepts.length > 0 ? (
-                              <div className="space-y-3">
+                              <Rows spacing="1.5u">
                                 {teamConcepts.map((concept) => (
                                   <ContentEditorGlossaryConceptCard
                                     key={concept.id}
@@ -543,7 +544,7 @@ export function ContentEditorGlossaryGuidance({
                                     onToggle={() => toggleGlossaryConcept(concept.id)}
                                   />
                                 ))}
-                              </div>
+                              </Rows>
                             ) : (
                               <p className="rounded-xl border border-border bg-muted/20 px-3 py-2.5 text-sm text-muted-foreground">
                                 <FormattedMessage
@@ -552,10 +553,10 @@ export function ContentEditorGlossaryGuidance({
                                 />
                               </p>
                             )}
-                          </section>
+                          </Rows>
                         );
                       })}
-                    </div>
+                    </Rows>
                   ) : null}
                 </>
               )}

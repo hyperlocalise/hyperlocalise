@@ -392,7 +392,9 @@ function GlossaryOrderItem({
       <span className="w-4 text-center text-xs text-muted-foreground tabular-nums">
         {intl.formatNumber(rank)}
       </span>
-      <span className="min-w-0 flex-1 truncate">{name}</span>
+      <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+        {name}
+      </Text>
       {isCurrent ? (
         <span className="shrink-0 text-xs text-primary">
           <FormattedMessage {...messages.thisGlossary} />

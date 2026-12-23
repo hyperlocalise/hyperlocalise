@@ -19,6 +19,8 @@ import { useIntl } from "react-intl";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import {
   Select,
@@ -185,8 +187,15 @@ export function WorkspaceAutomationWebflowSettings({
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-border p-4">
-      <div className="space-y-2">
+    <Box
+      borderRadius="medium"
+      border="standard"
+      padding="2u"
+      display="flex"
+      flexDirection="column"
+      spacing="2u"
+    >
+      <Rows spacing="1u">
         <Label htmlFor="webflow-connection">Connection</Label>
         {connections.length === 0 ? (
           <Text size="small" tone="subtle">
@@ -234,9 +243,9 @@ export function WorkspaceAutomationWebflowSettings({
             {errors.webflowConnectionId}
           </p>
         ) : null}
-      </div>
+      </Rows>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label>Collections</Label>
         {!form.webflowConnectionId ? (
           <Text size="small" tone="subtle">
@@ -286,9 +295,9 @@ export function WorkspaceAutomationWebflowSettings({
             imported.
           </Text>
         )}
-      </div>
+      </Rows>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="webflow-source-locale">Webflow source locale</Label>
         {!form.webflowConnectionId ? (
           <Text size="small" tone="subtle">
@@ -336,9 +345,9 @@ export function WorkspaceAutomationWebflowSettings({
             ))}
           </ul>
         ) : null}
-      </div>
+      </Rows>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="webflow-existing-translation-policy">Existing Webflow translations</Label>
         <Select
           value={form.webflowExistingTranslationPolicy}
@@ -371,7 +380,7 @@ export function WorkspaceAutomationWebflowSettings({
           When a secondary locale already has content, import it into the project. The default never
           overwrites work already in Hyperlocalise.
         </Text>
-      </div>
+      </Rows>
 
       <div className="space-y-2">
         <label className="flex items-center gap-2 text-sm">
@@ -389,6 +398,6 @@ export function WorkspaceAutomationWebflowSettings({
           pushed locales go live immediately.
         </Text>
       </div>
-    </div>
+    </Box>
   );
 }

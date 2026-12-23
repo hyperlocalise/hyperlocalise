@@ -462,13 +462,13 @@ export function UseTranslationAsSourceDialog({
             }}
           >
             <PaperPlaneRightIcon data-icon="inline-start" />
-            <span className="min-w-0 truncate">
+            <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
               {destination && replacing ? (
                 <FormattedMessage {...messages.replaceIn} values={{ project: destination.name }} />
               ) : (
                 <FormattedMessage {...messages.send} />
               )}
-            </span>
+            </Text>
           </Button>
         </DialogFooter>
       </DialogContent>

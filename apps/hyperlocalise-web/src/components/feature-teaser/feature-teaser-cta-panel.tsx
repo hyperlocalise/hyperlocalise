@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { TypographyH2, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
@@ -46,14 +47,14 @@ export function FeatureTeaserCtaPanel({
 
   return (
     <div className={cn("flex flex-col gap-6", className)}>
-      <div className="space-y-3">
+      <Rows spacing="1.5u">
         <TypographyH2 className="md:text-2xl" size="xlarge" weight="medium" tone="content">
           <FormattedMessage {...title} />
         </TypographyH2>
         <TypographyP className="leading-6 sm:text-base" size="small" tone="subtle">
           <FormattedMessage {...description} />
         </TypographyP>
-      </div>
+      </Rows>
 
       <FeatureTeaserBenefits benefits={benefits} />
 

@@ -78,7 +78,9 @@ export function IssueSourcePathPicker({
           />
         }
       >
-        <span className="min-w-0 truncate text-start">{triggerLabel}</span>
+        <Text tagName="span" minWidth="0" lineClamp={1} alignment="start" size="inherit">
+          {triggerLabel}
+        </Text>
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>
@@ -114,7 +116,13 @@ export function IssueSourcePathPicker({
                         setOpen(false);
                       }}
                     >
-                      <span className="min-w-0 flex-1 truncate">
+                      <Text
+                        tagName="span"
+                        minWidth="0"
+                        flexSize="grow"
+                        lineClamp={1}
+                        size="inherit"
+                      >
                         <Text tagName="span" display="block" lineClamp={1} size="inherit">
                           {file.filename}
                         </Text>
@@ -130,7 +138,7 @@ export function IssueSourcePathPicker({
                             {file.sourcePath}
                           </Text>
                         ) : null}
-                      </span>
+                      </Text>
                     </CommandItem>
                   )}
                 </CommandItems>

@@ -15,6 +15,7 @@
 import type { ReactNode } from "react";
 
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 
 export function ContentEditorSegmentKeyMeta({
@@ -49,7 +50,11 @@ export function ContentEditorSegmentKeyMeta({
           <span className={cn("truncate", keyTail ? "min-w-4 shrink-[1000]" : "min-w-0")}>
             {keyHead}
           </span>
-          {keyTail ? <span className="min-w-0 truncate">{keyTail}</span> : null}
+          {keyTail ? (
+            <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+              {keyTail}
+            </Text>
+          ) : null}
         </span>
         {sourcePath ? (
           <span

@@ -397,7 +397,9 @@ function MessageAttachments({
           )}
         >
           <FileIcon className={cn("size-4 shrink-0", iconClassName)} />
-          <span className="min-w-0 flex-1 truncate">{attachment.filename}</span>
+          <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+            {attachment.filename}
+          </Text>
           <DownloadSimpleIcon className={cn("size-4 shrink-0", iconClassName)} />
         </a>
       ))}

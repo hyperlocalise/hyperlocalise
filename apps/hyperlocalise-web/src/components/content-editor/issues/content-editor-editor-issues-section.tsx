@@ -30,7 +30,7 @@ import {
 import { isOpenIssueStatus } from "@/components/content-editor/queue/content-editor-queue-filter";
 import { emptyStateSourceLabel } from "@/components/content-editor/shared/empty-state-source-label";
 import { Box } from "@/components/ui/layout/box";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -357,9 +357,17 @@ function IssuePanelHeader({
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
-      <h2 className="min-w-0 flex-1 truncate text-base font-medium text-foreground">
+      <Title
+        tagName="h2"
+        minWidth="0"
+        flexSize="grow"
+        lineClamp={1}
+        typographyRole="card-title"
+        weight="medium"
+        tone="content"
+      >
         <FormattedMessage {...messages.title} />
-      </h2>
+      </Title>
       {canCreate && onCreate ? (
         <Button type="button" variant="ghost" size="sm" onClick={onCreate}>
           <PlusIcon data-icon="inline-start" />

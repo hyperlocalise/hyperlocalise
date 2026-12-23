@@ -38,13 +38,13 @@ function FormatChecksSkeleton() {
             paddingY="1.5u"
           >
             <Skeleton shape="round" size={4} fixed />
-            <div className="min-w-0 flex-1 space-y-2">
+            <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="1u">
               <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
                 <Skeleton shape="round" height={4} width={36} />
                 <Skeleton shape="round" height={3} width={12} />
               </Row>
               <Skeleton shape="round" height={3} width="10/12" />
-            </div>
+            </Box>
           </Box>
         ))}
       </div>

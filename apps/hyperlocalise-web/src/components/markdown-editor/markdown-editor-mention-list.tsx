@@ -150,14 +150,14 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
                 {item.avatarUrl ? <AvatarImage src={item.avatarUrl} alt="" /> : null}
                 <AvatarFallback className="text-2xs">{initials(item.displayName)}</AvatarFallback>
               </Avatar>
-              <span className="min-w-0 flex-1 truncate">
+              <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                 <span className="block truncate font-medium leading-5">{item.displayName}</span>
                 {item.displayName.trim() !== item.email ? (
                   <Text tagName="span" display="block" lineClamp={1} size="xsmall" tone="subtle">
                     {item.email}
                   </Text>
                 ) : null}
-              </span>
+              </Text>
               {item.isAgent ? (
                 <Badge variant="secondary" size="sm">
                   Agent
@@ -169,9 +169,9 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
               <span className="flex size-6 shrink-0 items-center justify-center">
                 <IssueStatusIcon status={item.status} className="size-3.5" />
               </span>
-              <span className="shrink-0 font-mono text-xs text-muted-foreground">
+              <Text tagName="span" flexSize="fixed" font="mono" size="xsmall" tone="subtle">
                 {item.displayKey}
-              </span>
+              </Text>
               <span className="min-w-0 flex-1 truncate leading-5">{item.title}</span>
             </>
           )}

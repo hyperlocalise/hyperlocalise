@@ -19,6 +19,8 @@ import { SEAFOAM_MESH_GRADIENT_SRC } from "@/components/marketing/hero-frame-mes
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 
 import { domainsMockMessages } from "./domains-mock-ui.messages";
@@ -89,7 +91,7 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
             <FormattedMessage {...domainsMockMessages.lastRunLabel} />
           </div>
         </div>
-        <div className="text-end">
+        <Text tagName="div" alignment="end" size="inherit">
           <div className="text-[10px] font-medium tracking-wide uppercase text-muted-foreground">
             <FormattedMessage {...domainsMockMessages.overallScore} />
           </div>
@@ -97,11 +99,11 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
           <Text tagName="div" size="xsmall" tone="subtle">
             <FormattedMessage {...domainsMockMessages.scoreDelta} />
           </Text>
-        </div>
+        </Text>
       </div>
 
-      <div className="space-y-4 px-4 py-4">
-        <div className="space-y-3">
+      <Box paddingX="2u" paddingY="2u" display="flex" flexDirection="column" spacing="2u">
+        <Rows spacing="1.5u">
           {dimensions.map((dimension) => {
             const isFocused = dimension.id === focus;
             return (
@@ -137,7 +139,7 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
               </div>
             );
           })}
-        </div>
+        </Rows>
 
         <div className="border-t border-border/50 pt-3">
           <div className="mb-2 text-xs font-semibold text-foreground">
@@ -159,7 +161,7 @@ export function DomainsAuditDashboard({ focus }: { focus: AuditFocus }) {
             ))}
           </ul>
         </div>
-      </div>
+      </Box>
     </div>
   );
 }

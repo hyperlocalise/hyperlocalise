@@ -17,6 +17,7 @@ import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text, TypographyH1, TypographyH2, TypographyP } from "@/components/ui/typography";
 
@@ -106,7 +107,7 @@ export function CompanyPage({ locale }: CompanyPageProps) {
             >
               {copy.foundersNoteHeading}
             </TypographyH2>
-            <div className="space-y-5">
+            <Rows spacing="2.5u">
               {copy.foundersNoteParagraphs.map((paragraph) => (
                 <TypographyP key={paragraph} className="sm:text-lg" tone="subtle">
                   {paragraph}
@@ -122,7 +123,7 @@ export function CompanyPage({ locale }: CompanyPageProps) {
                   </span>
                 ))}
               </div>
-            </div>
+            </Rows>
           </div>
         </Box>
 

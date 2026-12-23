@@ -457,7 +457,7 @@ export function GitHubIntegrationRow({
 
           <Rows spacing="1.5u">
             <Row spacing="1u" collapseBelow="medium">
-              <div className="min-w-0 flex-1">
+              <Box minWidth="0" flexSize="grow">
                 <SearchField
                   value={query}
                   onValueChange={setQuery}
@@ -468,7 +468,7 @@ export function GitHubIntegrationRow({
                     githubIntegrationRowMessages.searchRepositoriesPlaceholder,
                   )}
                 />
-              </div>
+              </Box>
               {selectionChanged ? (
                 <Button
                   variant="outline"

@@ -302,11 +302,11 @@ export const ContentEditorImageEditOverlay = observer(function ContentEditorImag
                     </Text>
                   ) : null}
                   {(pin.references?.length ?? 0) > 1 ? (
-                    <span className="shrink-0 text-muted-foreground">
+                    <Text tagName="span" flexSize="fixed" tone="subtle" size="inherit">
                       {intl.formatMessage(messages.moreReferences, {
                         count: (pin.references?.length ?? 0) - 1,
                       })}
-                    </span>
+                    </Text>
                   ) : null}
                 </span>
               ) : null}

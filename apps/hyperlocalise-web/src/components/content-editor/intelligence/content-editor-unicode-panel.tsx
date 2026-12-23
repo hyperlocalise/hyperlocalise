@@ -206,9 +206,9 @@ export function ContentEditorUnicodePanel({
           </h3>
           {open ? null : (
             // In a narrow panel the category hint shortens first, so the title stays whole.
-            <span className="min-w-0 truncate text-xs text-muted-foreground">
+            <Text tagName="span" minWidth="0" lineClamp={1} size="xsmall" tone="subtle">
               <FormattedMessage {...contentEditorUnicodePanelMessages.category} />
-            </span>
+            </Text>
           )}
           <CaretDownIcon
             className={cn(

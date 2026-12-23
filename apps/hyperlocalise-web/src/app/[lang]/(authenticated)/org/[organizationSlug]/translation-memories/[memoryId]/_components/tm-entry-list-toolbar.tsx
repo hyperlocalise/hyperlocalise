@@ -444,9 +444,9 @@ export function TmEntryListToolbar({
             </ToolbarTool>
             <PopoverContent align="end" spacing="1.5u" className="w-84">
               <div className="flex items-center gap-2 text-sm">
-                <span className="flex-1 text-muted-foreground">
+                <Text tagName="span" flexSize="grow" tone="subtle" size="inherit">
                   <FormattedMessage {...messages.sortByLabel} />
-                </span>
+                </Text>
                 <Select
                   value={state.sort}
                   items={sortOptions}

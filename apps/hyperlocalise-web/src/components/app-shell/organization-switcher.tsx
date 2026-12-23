@@ -34,6 +34,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Text } from "@/components/ui/typography";
 import { SidebarMenu, SidebarMenuItem, useSidebar } from "@/components/ui/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { buildOrganizationSwitchHref } from "@/components/team-switcher";
@@ -144,7 +145,9 @@ export function OrganizationSwitcher({
                     }
                   >
                     <OrganizationAvatar name={organization.name} size="sm" />
-                    <span className="min-w-0 flex-1 truncate">{organization.name}</span>
+                    <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+                      {organization.name}
+                    </Text>
                     {isActive ? (
                       <CheckIcon
                         className="size-4 text-foreground"

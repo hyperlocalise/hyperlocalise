@@ -16,6 +16,7 @@ import { useEffect, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text } from "@/components/ui/typography";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -319,7 +320,7 @@ export function DownloadTranslationsDialog({
           </Text>
         ) : (
           <div className="space-y-4">
-            <div className="space-y-2">
+            <Rows spacing="1u">
               <Text size="small" weight="medium" tone="content">
                 <FormattedMessage {...messages.sourceFilesLabel} />
               </Text>
@@ -341,13 +342,21 @@ export function DownloadTranslationsDialog({
                           checked={checked}
                           onChange={() => toggleSourcePath(sourcePath)}
                         />
-                        <span className="min-w-0 font-mono text-xs break-all">{sourcePath}</span>
+                        <Text
+                          tagName="span"
+                          minWidth="0"
+                          font="mono"
+                          size="xsmall"
+                          breakBehavior="all"
+                        >
+                          {sourcePath}
+                        </Text>
                       </label>
                     );
                   })}
                 </div>
               </ScrollArea>
-            </div>
+            </Rows>
 
             <RadioGroup
               label={<FormattedMessage {...messages.targetLocaleLabel} />}

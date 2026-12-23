@@ -142,7 +142,7 @@ function ClaimsPdf({ highlightedClause }: { highlightedClause: ClauseId | null }
           <FormattedMessage {...messages.pdfMeta} />
         </p>
       </div>
-      <div className="space-y-3 p-4">
+      <Box padding="2u" display="flex" flexDirection="column" spacing="1.5u">
         <p className="text-[11px] leading-5 text-[#5c564c]">
           <FormattedMessage {...messages.pdfIntro} />
         </p>
@@ -167,7 +167,7 @@ function ClaimsPdf({ highlightedClause }: { highlightedClause: ClauseId | null }
             </div>
           );
         })}
-      </div>
+      </Box>
     </div>
   );
 }
@@ -231,9 +231,16 @@ function GuidelinesChat({
     >
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating">
         <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
-          <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+          <Text
+            minWidth="0"
+            flexSize="grow"
+            lineClamp={1}
+            size="small"
+            weight="medium"
+            tone="content"
+          >
             <FormattedMessage {...messages.chatTitle} />
-          </p>
+          </Text>
           <Button
             type="button"
             variant="ghost"

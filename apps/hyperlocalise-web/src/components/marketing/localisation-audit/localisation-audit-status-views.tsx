@@ -380,7 +380,7 @@ export function ReportEmailForm({
   return (
     <>
       <form onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="min-w-0 flex-1 space-y-2">
+        <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="1u">
           <Label htmlFor={id}>{copy.emailLabel}</Label>
           <Input
             id={id}
@@ -391,7 +391,7 @@ export function ReportEmailForm({
             value={email}
             onChange={(event) => onEmailChange(event.target.value)}
           />
-        </div>
+        </Box>
         <Button type="submit" variant="outline" pending={pending} pendingLabel={pendingLabel}>
           {submitLabel}
         </Button>

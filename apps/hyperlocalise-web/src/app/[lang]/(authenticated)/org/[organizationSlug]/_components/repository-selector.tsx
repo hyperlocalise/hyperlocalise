@@ -262,11 +262,13 @@ export function RepositorySelector({
                 }
               >
                 <ProviderIcon provider={repository.provider} className="size-4" />
-                <span className="min-w-0 flex-1 truncate">{repository.fullName}</span>
+                <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+                  {repository.fullName}
+                </Text>
                 {checked && selectedRepositoryKeys[0] === repository.selectionKey ? (
-                  <span className="shrink-0 text-xs text-muted-foreground">
+                  <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
                     <FormattedMessage {...messages.mainRepository} />
-                  </span>
+                  </Text>
                 ) : null}
               </DropdownMenuCheckboxItem>
             );

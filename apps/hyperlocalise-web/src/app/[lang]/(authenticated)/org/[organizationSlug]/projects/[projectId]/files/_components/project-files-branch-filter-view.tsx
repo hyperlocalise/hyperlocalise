@@ -63,7 +63,7 @@ export function ProjectFilesBranchFilterView({
 
   return (
     <Row spacing="1u" alignY="center" width="auto">
-      <TypographyP className="shrink-0" size="xsmall" tone="subtle">
+      <TypographyP flexSize="fixed" size="xsmall" tone="subtle">
         <FormattedMessage {...messages.branchLabel} />
       </TypographyP>
       <Select

@@ -25,6 +25,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -138,7 +139,9 @@ export function IssueRelationshipPicker({
                   }}
                 >
                   <IssueStatusIcon status={issue.status} />
-                  <span className="min-w-0 flex-1 truncate">{issue.title}</span>
+                  <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+                    {issue.title}
+                  </Text>
                 </CommandItem>
               ))}
             </CommandGroup>

@@ -188,10 +188,12 @@ export function GlossarySettingsTab({
             {projects.map((project) => (
               <ListItem key={project.projectId}>
                 <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
-                  <span className="min-w-0 truncate">{project.projectName}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">
+                  <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+                    {project.projectName}
+                  </Text>
+                  <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
                     {projectPriorityLabel(project.glossaries ?? [], glossary.id, intl)}
-                  </span>
+                  </Text>
                 </Row>
               </ListItem>
             ))}

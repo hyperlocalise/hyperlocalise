@@ -218,7 +218,9 @@ export function DictionaryWordsPanel({
               key={word.id}
               className="flex min-h-11 min-w-0 items-center justify-between gap-1 bg-background px-3 text-sm font-medium text-foreground"
             >
-              <span className="min-w-0 wrap-break-word">{entry(word)}</span>
+              <Text tagName="span" minWidth="0" breakBehavior="word" size="inherit">
+                {entry(word)}
+              </Text>
               {removeButton(word)}
             </li>
           ))}

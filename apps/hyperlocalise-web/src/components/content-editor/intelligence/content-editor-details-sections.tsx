@@ -162,7 +162,17 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
             onClick={() => sections.store.toggle(sectionId)}
           >
             {iconNode}
-            <h3 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{title}</h3>
+            <Title
+              tagName="h3"
+              minWidth="0"
+              flexSize="grow"
+              lineClamp={1}
+              size="xxsmall"
+              weight="medium"
+              tone="content"
+            >
+              {title}
+            </Title>
             <CaretDownIcon
               aria-hidden
               className={cn(
@@ -174,7 +184,17 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
         ) : (
           <>
             {iconNode}
-            <h3 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{title}</h3>
+            <Title
+              tagName="h3"
+              minWidth="0"
+              flexSize="grow"
+              lineClamp={1}
+              size="xxsmall"
+              weight="medium"
+              tone="content"
+            >
+              {title}
+            </Title>
           </>
         )}
         {badge}

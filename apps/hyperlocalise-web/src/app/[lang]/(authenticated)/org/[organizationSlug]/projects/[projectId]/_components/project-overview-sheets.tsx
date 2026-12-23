@@ -835,7 +835,7 @@ export function LanguageRowDetails({
                     size="xsmall"
                     tone="subtle"
                     numeric="tabular"
-                    className="shrink-0"
+                    flexSize="fixed"
                   >
                     <FormattedMessage
                       {...messages.fileStrings}

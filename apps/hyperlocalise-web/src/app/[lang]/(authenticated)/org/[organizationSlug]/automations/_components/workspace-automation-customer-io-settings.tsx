@@ -14,6 +14,7 @@
  */
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import {
   Select,
@@ -101,7 +102,7 @@ export function WorkspaceAutomationCustomerIoSettings({
         </Text>
       </div>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="customer-io-existing-translation-policy">Existing translations</Label>
         <Select
           value={form.customerIoExistingTranslationPolicy}
@@ -133,7 +134,7 @@ export function WorkspaceAutomationCustomerIoSettings({
           When Customer.io already has a locale, import it into the project. The default never
           overwrites work already in Hyperlocalise.
         </Text>
-      </div>
+      </Rows>
 
       <label className="flex items-center gap-2 text-sm">
         <Checkbox

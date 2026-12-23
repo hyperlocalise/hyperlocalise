@@ -615,7 +615,16 @@ function UploadQueue({
                 ) : row.status === "failed" ? (
                   <WarningCircleIcon className="size-4 text-destructive" />
                 ) : null}
-                <span className="min-w-0 flex-1 truncate font-mono text-xs">{row.name}</span>
+                <Text
+                  tagName="span"
+                  minWidth="0"
+                  flexSize="grow"
+                  lineClamp={1}
+                  font="mono"
+                  size="xsmall"
+                >
+                  {row.name}
+                </Text>
                 <span
                   className={cn(
                     "text-xs text-muted-foreground",

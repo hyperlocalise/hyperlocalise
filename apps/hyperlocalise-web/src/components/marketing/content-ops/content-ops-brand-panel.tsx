@@ -28,6 +28,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Tool, ToolHeader } from "@/components/ai-elements/tool";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
@@ -191,14 +192,14 @@ export function ContentOpsBrandPanel({
 
           <div className="space-y-4 rounded-xl border border-border/60 bg-muted/20 p-4">
             {guidelineSections.map((section) => (
-              <div key={section.title} className="space-y-1">
+              <Rows key={section.title} spacing="0.5u">
                 <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {section.title}
                 </h4>
                 <p className="text-pretty text-sm leading-relaxed text-foreground">
                   {section.body}
                 </p>
-              </div>
+              </Rows>
             ))}
           </div>
 
@@ -243,9 +244,16 @@ export function ContentOpsBrandPanel({
           aria-label={intl.formatMessage(contentOpsMockStageMessages.brandChatTitle)}
         >
           <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
-            <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+            <Text
+              minWidth="0"
+              flexSize="grow"
+              lineClamp={1}
+              size="small"
+              weight="medium"
+              tone="content"
+            >
               <FormattedMessage {...contentOpsMockStageMessages.brandChatTitle} />
-            </p>
+            </Text>
             <Button
               type="button"
               variant="ghost"
@@ -342,30 +350,30 @@ export function ContentOpsBrandPanel({
                       transition={{ duration: shouldReduceMotion ? 0 : 0.35, ease: EASE_OUT }}
                       className="space-y-4 text-sm leading-6 text-foreground"
                     >
-                      <div className="space-y-1">
+                      <Rows spacing="0.5u">
                         <Text weight="medium" tone="content" size="inherit">
                           <FormattedMessage {...contentOpsMockStageMessages.brandVerdictLabel} />
                         </Text>
                         <Text wrapStyle="pretty" tone="subtle" size="inherit">
                           <FormattedMessage {...contentOpsMockStageMessages.brandVerdictBody} />
                         </Text>
-                      </div>
-                      <div className="space-y-1">
+                      </Rows>
+                      <Rows spacing="0.5u">
                         <Text weight="medium" tone="content" size="inherit">
                           <FormattedMessage {...contentOpsMockStageMessages.brandGuidelineLabel} />
                         </Text>
                         <Text wrapStyle="pretty" tone="subtle" size="inherit">
                           <FormattedMessage {...contentOpsMockStageMessages.brandGuidelineBody} />
                         </Text>
-                      </div>
-                      <div className="space-y-1">
+                      </Rows>
+                      <Rows spacing="0.5u">
                         <Text weight="medium" tone="content" size="inherit">
                           <FormattedMessage {...contentOpsMockStageMessages.brandSuggestLabel} />
                         </Text>
                         <Text wrapStyle="pretty" tone="subtle" size="inherit">
                           <FormattedMessage {...contentOpsMockStageMessages.brandSuggestBody} />
                         </Text>
-                      </div>
+                      </Rows>
                     </motion.div>
                   ) : null}
                 </div>

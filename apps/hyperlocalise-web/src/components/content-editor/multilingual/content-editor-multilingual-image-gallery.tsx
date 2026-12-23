@@ -31,6 +31,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
@@ -393,7 +394,7 @@ const SegmentImageGallery = observer(function SegmentImageGallery({
   const canEditImage = Boolean(onEdit) && config.canEdit !== false && !segment.isLocked;
 
   return (
-    <section className="space-y-3">
+    <Rows tagName="section" spacing="1.5u">
       {showKey ? (
         <ContentEditorSegmentKeyMeta segmentKey={segment.key} sourcePath={segment.sourcePath} />
       ) : null}
@@ -450,7 +451,7 @@ const SegmentImageGallery = observer(function SegmentImageGallery({
           </li>
         ))}
       </ul>
-    </section>
+    </Rows>
   );
 });
 

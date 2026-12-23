@@ -680,10 +680,12 @@ export function DeleteConceptsDialog({
           {listed.map((concept) => (
             <ListItem key={concept.id}>
               <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
-                <span className="min-w-0 truncate font-medium">{concept.primaryTerm}</span>
-                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                <Text tagName="span" minWidth="0" lineClamp={1} weight="medium" size="inherit">
+                  {concept.primaryTerm}
+                </Text>
+                <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle" numeric="tabular">
                   {intl.formatMessage(messages.deleteDialogTermCount, { count: concept.termCount })}
-                </span>
+                </Text>
               </Row>
             </ListItem>
           ))}

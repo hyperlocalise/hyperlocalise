@@ -29,6 +29,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import type { JobEventPayloads, JobEventRecord } from "@/lib/job-events/job-events-contract";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
 import type { JobActivityRun } from "./build-job-activity";
@@ -509,7 +510,7 @@ function EventInspector({
         )}
       </dl>
       {reasons.length > 0 && (
-        <div className="space-y-2 border-t pt-3">
+        <Box border="top" paddingTop="1.5u" display="flex" flexDirection="column" spacing="1u">
           <h4 className="font-medium">
             <FormattedMessage {...messages.failureBreakdown} />
           </h4>
@@ -523,7 +524,7 @@ function EventInspector({
               </li>
             ))}
           </ul>
-        </div>
+        </Box>
       )}
       {context.length > 0 && (
         <div className="space-y-1 border-t pt-3 text-xs leading-5 text-muted-foreground">
@@ -576,7 +577,7 @@ function EventInspector({
         </ul>
       )}
       {failed(step) && progress.length + retries.length > 0 && (
-        <div className="space-y-2 border-t pt-3">
+        <Box border="top" paddingTop="1.5u" display="flex" flexDirection="column" spacing="1u">
           <h4 className="font-medium">
             <FormattedMessage {...messages.lastProgress} />
           </h4>
@@ -603,7 +604,7 @@ function EventInspector({
               )}
             </Text>
           ))}
-        </div>
+        </Box>
       )}
       <details
         open={payloadOpen}

@@ -580,7 +580,9 @@ function LabeledNavigationSection({
     <Collapsible defaultOpen className={cn(offset && "mt-2")}>
       <SidebarGroup className="p-0">
         <CollapsibleTrigger className="group/collapsible-trigger flex h-7 w-full items-center gap-2 rounded-md px-3 text-start text-xs font-medium tracking-wider text-subtle-foreground uppercase outline-hidden transition-[margin,opacity,color] duration-move motion-reduce:transition-[opacity,color] hover:text-sidebar-foreground focus-visible:text-sidebar-foreground group-data-[collapsible=icon]:-mt-8 group-data-[collapsible=icon]:opacity-0">
-          <span className="min-w-0 flex-1 truncate">{label}</span>
+          <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+            {label}
+          </Text>
           <CaretDownIcon className="size-3.5 shrink-0 transition-transform group-aria-expanded/collapsible-trigger:rotate-180" />
         </CollapsibleTrigger>
         <CollapsibleContent hiddenUntilFound>{children}</CollapsibleContent>
@@ -678,7 +680,9 @@ function NavigationGroupItems({
                   ),
                   weight: !item.disabled && isActive ? "fill" : "regular",
                 })}
-                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+                  {item.label}
+                </Text>
                 {badge && !dynamicBadge ? (
                   <span className="ms-auto inline-flex shrink-0 items-center rounded-full border border-sidebar-border bg-sidebar px-1.5 py-0.5 text-2xs leading-none font-medium tracking-normal text-muted-foreground group-data-[collapsible=icon]:hidden">
                     {badge}

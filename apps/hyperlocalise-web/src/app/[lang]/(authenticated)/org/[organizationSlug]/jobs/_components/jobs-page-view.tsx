@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Title, TypographyP } from "@/components/ui/typography";
@@ -525,7 +526,7 @@ function JobsCollection({
 
 function JobsSectionHeader({ title, description }: { title: string; description?: string }) {
   return (
-    <div className="space-y-1">
+    <Rows spacing="0.5u">
       <TypographyP size="small" weight="medium" tone="content">
         {title}
       </TypographyP>
@@ -534,7 +535,7 @@ function JobsSectionHeader({ title, description }: { title: string; description?
           {description}
         </TypographyP>
       ) : null}
-    </div>
+    </Rows>
   );
 }
 

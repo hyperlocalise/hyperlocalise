@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
 import type { HubspotLibrary, MarketingLibraryItem } from "@/lib/go-svc/go-svc-marketing-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -110,10 +110,12 @@ function HubspotTreeGroup({
           <CaretRightIcon className={cn("size-4 transition-transform", expanded && "rotate-90")} />
         </Button>
         <FolderIcon className={TREE_ICON_CLASS} weight="fill" />
-        <span className="min-w-0 truncate text-sm font-medium">{group.label}</span>
-        <span className="shrink-0 text-xs text-muted-foreground">
+        <Text tagName="span" minWidth="0" lineClamp={1} size="small" weight="medium">
+          {group.label}
+        </Text>
+        <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
           {selectedCount > 0 ? `${selectedCount} selected` : `${resources.length}`}
-        </span>
+        </Text>
       </Box>
       {expanded ? (
         <Box paddingStart="2u">
@@ -140,7 +142,9 @@ function HubspotTreeGroup({
                     aria-label={`Select ${resource.name}`}
                   />
                   <FileIcon className={cn(TREE_ICON_CLASS, "text-muted-foreground")} />
-                  <span className="min-w-0 truncate text-sm">{resource.name}</span>
+                  <Text tagName="span" minWidth="0" lineClamp={1} size="small">
+                    {resource.name}
+                  </Text>
                 </Box>
               );
             })

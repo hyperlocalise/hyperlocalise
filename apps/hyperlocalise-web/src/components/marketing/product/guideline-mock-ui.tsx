@@ -20,6 +20,7 @@ import { SAGE_MESH_GRADIENT_SRC } from "@/components/marketing/hero-frame-mesh-s
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
@@ -76,7 +77,7 @@ export function StyleGuidePanel({ activeRuleIndex }: { activeRuleIndex: number }
         </Text>
       </div>
 
-      <div className="space-y-4 p-4">
+      <Box padding="2u" display="flex" flexDirection="column" spacing="2u">
         <Row spacing="1u" wrap="wrap" constrainChildren={false}>
           {rules.map((rule, index) => (
             <motion.span
@@ -142,7 +143,7 @@ export function StyleGuidePanel({ activeRuleIndex }: { activeRuleIndex: number }
             </motion.div>
           </AnimatePresence>
         </div>
-      </div>
+      </Box>
     </div>
   );
 }
@@ -280,7 +281,7 @@ export function CompliancePanel({ checkedCount }: { checkedCount: number }) {
         )}
       </div>
 
-      <div className="space-y-4 px-4 py-4">
+      <Box paddingX="2u" paddingY="2u" display="flex" flexDirection="column" spacing="2u">
         <div>
           <div className="mb-2 flex items-center justify-between text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
             <span>
@@ -342,7 +343,7 @@ export function CompliancePanel({ checkedCount }: { checkedCount: number }) {
             );
           })}
         </div>
-      </div>
+      </Box>
     </div>
   );
 }

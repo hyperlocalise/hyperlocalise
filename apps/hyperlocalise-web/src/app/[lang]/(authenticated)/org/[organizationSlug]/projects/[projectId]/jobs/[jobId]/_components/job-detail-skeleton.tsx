@@ -40,7 +40,7 @@ export function JobDetailSkeleton() {
       aria-label={intl.formatMessage(messages.loadingJobAriaLabel)}
     >
       <Row spacing="2u" alignY="start" alignX="spaceBetween" collapseBelow="small">
-        <div className="min-w-0 space-y-4">
+        <Rows spacing="2u" minWidth="0">
           <Skeleton height={4} width={14} />
           <Skeleton height={8} width="full" maxWidth={112} />
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -48,7 +48,7 @@ export function JobDetailSkeleton() {
             <Skeleton height={5} width={28} />
             <Skeleton height={5} width={36} />
           </div>
-        </div>
+        </Rows>
         <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           <Skeleton height={8} width={32} />
           <Skeleton height={8} width={24} />

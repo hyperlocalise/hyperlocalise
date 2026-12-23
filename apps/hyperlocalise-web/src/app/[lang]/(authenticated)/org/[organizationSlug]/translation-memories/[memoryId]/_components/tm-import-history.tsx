@@ -16,6 +16,7 @@ import { useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
@@ -186,7 +187,7 @@ export function TmImportHistory({
           </Empty>
         ) : (
           <ScrollArea className="max-h-[60vh]">
-            <div className="space-y-3 pe-1">
+            <Box paddingEnd="0.5u" display="flex" flexDirection="column" spacing="1.5u">
               {attempts.map((attempt) => {
                 const filename = memoryInterchangeHistoryFilename(attempt);
                 const summary = memoryInterchangeHistorySummary(attempt);
@@ -195,7 +196,7 @@ export function TmImportHistory({
                     key={attempt.id}
                     className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <div className="min-w-0 space-y-1">
+                    <Rows spacing="0.5u" minWidth="0">
                       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                         <TypographyP className="truncate" weight="medium">
                           {filename ||
@@ -236,7 +237,7 @@ export function TmImportHistory({
                           <FormattedMessage {...messages.exportCounts} values={summary} />
                         </TypographyP>
                       ) : null}
-                    </div>
+                    </Rows>
                     <Button
                       size="sm"
                       variant="outline"
@@ -263,7 +264,7 @@ export function TmImportHistory({
                   </Button>
                 </Box>
               ) : null}
-            </div>
+            </Box>
           </ScrollArea>
         )}
       </DialogContent>

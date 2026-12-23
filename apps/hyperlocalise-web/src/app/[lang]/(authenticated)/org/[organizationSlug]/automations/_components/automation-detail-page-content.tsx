@@ -842,9 +842,9 @@ export function AutomationDetailPageContent({
                             );
                           }}
                         />
-                        <span className="min-w-0 truncate font-mono text-xs">
+                        <Text tagName="span" minWidth="0" lineClamp={1} font="mono" size="xsmall">
                           {file.sourcePath}
-                        </span>
+                        </Text>
                       </label>
                     );
                   })}

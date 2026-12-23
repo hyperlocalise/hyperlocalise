@@ -79,7 +79,9 @@ function ScopePill({
       <Text tagName="span" tone="subtle" size="inherit">
         {label}
       </Text>
-      <span className="min-w-0 truncate font-medium text-foreground">{value}</span>
+      <Text tagName="span" minWidth="0" lineClamp={1} weight="medium" tone="content" size="inherit">
+        {value}
+      </Text>
       <CaretDownIcon className="size-3.5 text-muted-foreground" />
     </PopoverTrigger>
   );
@@ -198,7 +200,9 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
                     {option.flag}
                   </span>
                 ) : null}
-                <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+                  {option.label}
+                </Text>
                 <Text tagName="span" size="xsmall" tone="subtle">
                   {option.id}
                 </Text>
@@ -304,7 +308,15 @@ const ProjectsPill = observer(function ProjectsPill({
                         checked={selectedProjectIds.includes(project.id)}
                         onCheckedChange={(checked) => store.toggleProject(project.id, checked)}
                       >
-                        <span className="min-w-0 flex-1 truncate">{project.name}</span>
+                        <Text
+                          tagName="span"
+                          minWidth="0"
+                          flexSize="grow"
+                          lineClamp={1}
+                          size="inherit"
+                        >
+                          {project.name}
+                        </Text>
                       </CheckRow>
                     ))}
                     {visible.length === 0 ? (

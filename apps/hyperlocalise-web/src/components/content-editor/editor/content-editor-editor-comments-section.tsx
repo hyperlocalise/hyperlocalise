@@ -87,7 +87,7 @@ function ContentEditorEditorCommentItem({
     <li className="space-y-1 rounded-lg border border-border bg-background p-3">
       <Row spacing="1.25u">
         <ContentEditorCommentAvatar author={comment.author} authorUserId={comment.authorUserId} />
-        <div className="min-w-0 flex-1 space-y-1">
+        <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="0.5u">
           <div className="flex flex-wrap items-center gap-2 text-xs text-subtle-foreground">
             {comment.type === "issue" ? (
               <Badge
@@ -108,7 +108,7 @@ function ContentEditorEditorCommentItem({
             {comment.status ? <span className="capitalize">{comment.status}</span> : null}
           </div>
           <p className="text-sm leading-relaxed text-foreground">{comment.text}</p>
-        </div>
+        </Box>
       </Row>
       {comment.type === "issue" && isOpenIssueStatus(comment.status) && onResolveComment ? (
         <Box display="flex" alignX="end" paddingTop="0.5u">

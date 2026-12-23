@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { MarkdownContent } from "@/components/markdown-editor/markdown-editor";
 import { Badge } from "@/components/ui/badge";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -74,10 +75,10 @@ function MergedRowContextBody(props: MergedRowContextProps) {
       {props.note}
       {groups ? <ContentEditorGroupCopyNotes groups={groups} showNotes={false} /> : null}
       {isLoading ? (
-        <div className="space-y-1.5" aria-hidden>
+        <Rows spacing="0.75u" aria-hidden>
           <Skeleton shape="round" height={3} width={24} />
           <Skeleton shape="round" height={3} width={40} />
-        </div>
+        </Rows>
       ) : null}
       {isError ? (
         <Text size="xsmall" tone="critical">

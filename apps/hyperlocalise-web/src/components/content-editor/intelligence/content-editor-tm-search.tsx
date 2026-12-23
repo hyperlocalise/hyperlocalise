@@ -27,6 +27,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { InputGroupButton } from "@/components/ui/input-group";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -124,7 +125,7 @@ function SearchResultRow({
 
   return (
     <li className="space-y-2 px-3 py-3" data-testid="tm-search-result">
-      <div className="space-y-1">
+      <Rows spacing="0.5u">
         {hasTarget ? (
           <p className="text-pretty text-sm leading-relaxed text-foreground">
             {scope === "source" ? displayTarget : highlightPhrase(displayTarget, query)}
@@ -138,7 +139,7 @@ function SearchResultRow({
         <p className="text-pretty text-xs leading-relaxed text-subtle-foreground">
           {scope === "target" ? displaySource : highlightPhrase(displaySource, query)}
         </p>
-      </div>
+      </Rows>
       <Row spacing="1u" alignX="spaceBetween" alignY="end">
         <div className="min-w-0 space-y-0.5 text-xs text-subtle-foreground">{meta}</div>
         {hasTarget ? (

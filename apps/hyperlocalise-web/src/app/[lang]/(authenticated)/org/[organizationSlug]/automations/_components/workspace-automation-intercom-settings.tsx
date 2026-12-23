@@ -28,6 +28,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -291,7 +292,7 @@ export function WorkspaceAutomationIntercomSettings({
         </Text>
       ) : null}
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="intercom-help-center">Help Center</Label>
         {canLoad && helpCentersQuery.isPending ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -344,9 +345,9 @@ export function WorkspaceAutomationIntercomSettings({
             {errors.intercomHelpCenterId}
           </p>
         ) : null}
-      </div>
+      </Rows>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="intercom-source-locale">Intercom source locale</Label>
         <Select
           value={form.intercomSourceLocale || undefined}
@@ -401,7 +402,7 @@ export function WorkspaceAutomationIntercomSettings({
             ))}
           </ul>
         ) : null}
-      </div>
+      </Rows>
 
       <div className="space-y-2">
         <Label htmlFor="intercom-collections">Collections (optional)</Label>
@@ -489,7 +490,7 @@ export function WorkspaceAutomationIntercomSettings({
         Include draft articles on import
       </label>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="intercom-existing-translation-policy">Existing Intercom translations</Label>
         <Select
           value={form.intercomExistingTranslationPolicy}
@@ -525,7 +526,7 @@ export function WorkspaceAutomationIntercomSettings({
           When an Intercom article already has a translation, import it into the project. The
           default never overwrites work already in Hyperlocalise.
         </Text>
-      </div>
+      </Rows>
 
       <label className="flex items-center gap-2 text-sm">
         <Checkbox

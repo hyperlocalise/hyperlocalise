@@ -49,6 +49,7 @@ import type {
   VisualWorkflowRfNode,
 } from "@/lib/visual-workflows/schema/types";
 import { cn } from "@/lib/primitives/cn";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -403,8 +404,12 @@ function DataPortLabel({
         />
       ) : null}
 
-      <span className="min-w-0 truncate font-medium">{port.label}</span>
-      <span className="shrink-0 text-muted-foreground">{port.type}</span>
+      <Text tagName="span" minWidth="0" lineClamp={1} weight="medium" size="inherit">
+        {port.label}
+      </Text>
+      <Text tagName="span" flexSize="fixed" tone="subtle" size="inherit">
+        {port.type}
+      </Text>
 
       {direction === "output" ? (
         <>
@@ -809,7 +814,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
               />
             </p>
 
-            <div className="space-y-0.5">
+            <Rows spacing="0.25u">
               {dataPorts.inputs.map((port) => (
                 <DataPortLabel
                   key={`data-input-${port.id}`}
@@ -818,7 +823,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
                   value={readWorkflowPath(data.lastInput?.config, port.id.split("."))}
                 />
               ))}
-            </div>
+            </Rows>
           </Box>
 
           <Box minWidth="0">
@@ -830,7 +835,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
               />
             </p>
 
-            <div className="space-y-0.5">
+            <Rows spacing="0.25u">
               {dataPorts.outputs.map((port) => (
                 <DataPortLabel
                   key={`data-output-${port.id}`}
@@ -845,7 +850,7 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
                   onAdd={showAddButtons ? addFromHandle : undefined}
                 />
               ))}
-            </div>
+            </Rows>
           </Box>
         </div>
       ) : null}

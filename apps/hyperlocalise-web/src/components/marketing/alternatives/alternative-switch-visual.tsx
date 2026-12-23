@@ -241,9 +241,16 @@ export function AlternativeSwitchVisual({
                           <FormattedMessage {...asset.label} />
                         </Text>
                       </span>
-                      <span className="shrink-0 font-mono font-medium tabular-nums">
+                      <Text
+                        tagName="span"
+                        flexSize="fixed"
+                        font="mono"
+                        weight="medium"
+                        numeric="tabular"
+                        size="inherit"
+                      >
                         {asset.value}
-                      </span>
+                      </Text>
                     </motion.li>
                   );
                 })}

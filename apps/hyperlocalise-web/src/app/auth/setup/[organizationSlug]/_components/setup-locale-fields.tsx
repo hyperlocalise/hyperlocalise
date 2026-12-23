@@ -85,7 +85,7 @@ function LocaleOptionRow({ option }: { option: SetupLocaleOption }) {
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2.5">
       <LocaleFlag flag={option.flag} />
-      <Text tagName="span" size="small" lineClamp={1} className="min-w-0 flex-1">
+      <Text tagName="span" size="small" lineClamp={1} minWidth="0" flexSize="grow">
         {option.label}
       </Text>
       <Text tagName="span" size="xsmall" tone="subtlest" font="mono">
