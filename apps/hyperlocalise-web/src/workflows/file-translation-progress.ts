@@ -11,6 +11,10 @@
  * Version 2.0 or later.
  */
 import type { CliImportSettings } from "@/lib/projects/files/import-settings-cli";
+import {
+  INLINE_TAG_PLACEHOLDER,
+  inlineTagsMatch,
+} from "@/lib/projects/translations/inline-tag-match";
 import { z } from "zod";
 
 export const fileTranslationReportSchema = z.object({
@@ -59,6 +63,46 @@ export function collectCompletedTranslationPageEntries(input: {
   // A translation may rightly equal its source on a whole page (brand names, en → en-GB). The
   // Excel reader reads mapped target columns for a target locale, so no source-echo check here.
   return collected;
+}
+
+/** Whether `text` is `tagged` with each inline-tag placeholder written out as markup. */
+function isTaggedTextWrittenOut(tagged: string, text: string) {
+  let from = 0;
+  const pieces = tagged.split(INLINE_TAG_PLACEHOLDER);
+  if (!text.startsWith(pieces[0]!) || !text.endsWith(pieces.at(-1)!)) {
+    return false;
+  }
+  for (const piece of pieces) {
+    const at = text.indexOf(piece, from);
+    if (at === -1) return false;
+    from = at + piece.length;
+  }
+  return true;
+}
+
+/**
+ * `hl entries --source` lines a Markdown or AsciiDoc output up with its source, but writes links
+ * and other inline markup out as text, while the source's strings hold placeholders for it.
+ * `tagged` is the same file read on its own, with placeholders. A string takes its text from there
+ * when that is the same translation and has the source's placeholders, so the editor shows tags.
+ */
+export function restoreInlineTagPlaceholders(input: {
+  sourceEntries: Record<string, string>;
+  aligned: Record<string, string>;
+  tagged: Record<string, string>;
+}): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(input.aligned).map(([key, text]) => {
+      const source = input.sourceEntries[key] ?? "";
+      const tagged = input.tagged[key];
+      const restores =
+        tagged !== undefined &&
+        !inlineTagsMatch(source, text) &&
+        inlineTagsMatch(source, tagged) &&
+        isTaggedTextWrittenOut(tagged, text);
+      return [key, restores ? tagged : text];
+    }),
+  );
 }
 
 /**
@@ -160,16 +204,29 @@ export async function collectFileTranslationPageStep(input: {
       (key) => input.sourceEntries[key]?.trim() && !(key in confirmed),
     );
     if (keys.length === 0) continue;
-    const extracted = await extractSandboxEntries(input.sandboxId, filename, {
-      sourcePath: input.inputFilename,
+    const entriesOptions = {
       ...sandboxEntriesLocaleOptions(filename, input.sourceLocale, locale),
       ...(importSettingsPath ? { importSettingsPath } : {}),
+    };
+    const extracted = await extractSandboxEntries(input.sandboxId, filename, {
+      sourcePath: input.inputFilename,
+      ...entriesOptions,
     });
     if (!extracted.ok) throw new Error("failed to extract completed translations");
-    const collected = collectCompletedTranslationPageEntries({
+    let collected = collectCompletedTranslationPageEntries({
       keys,
       extracted: hlEntriesPayloadToStringMap(extracted.entries),
     });
+    if (keys.some((key) => !inlineTagsMatch(input.sourceEntries[key]!, collected[key]!))) {
+      const tagged = await extractSandboxEntries(input.sandboxId, filename, entriesOptions);
+      if (tagged.ok) {
+        collected = restoreInlineTagPlaceholders({
+          sourceEntries: input.sourceEntries,
+          aligned: collected,
+          tagged: hlEntriesPayloadToStringMap(tagged.entries),
+        });
+      }
+    }
     if (Object.keys(collected).length > 0) {
       delta[locale] = collected;
     }
