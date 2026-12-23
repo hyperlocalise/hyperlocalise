@@ -168,6 +168,100 @@ async function syncInTransaction<T>(
 }
 
 /**
+ * Saves a user as WorkOS has them. Every sign-in check runs this, and almost none find a change, so
+ * it reads first and writes only when something differs. The upsert locks the row even when it sets
+ * the same values, so requests of one person would wait for each other's open transactions.
+ */
+async function saveWorkosUser(
+  database: DatabaseClient,
+  user: WorkosUserSync,
+  now: Date,
+): Promise<{ id: string; workosUserId: string; email: string }> {
+  const profile = {
+    email: user.email,
+    firstName: user.firstName ?? null,
+    lastName: user.lastName ?? null,
+    avatarUrl: user.avatarUrl ?? null,
+  };
+
+  const [saved] = await database
+    .select({
+      id: schema.users.id,
+      workosUserId: schema.users.workosUserId,
+      email: schema.users.email,
+      firstName: schema.users.firstName,
+      lastName: schema.users.lastName,
+      avatarUrl: schema.users.avatarUrl,
+    })
+    .from(schema.users)
+    .where(eq(schema.users.workosUserId, user.workosUserId))
+    .limit(1);
+  if (
+    saved &&
+    saved.email === profile.email &&
+    saved.firstName === profile.firstName &&
+    saved.lastName === profile.lastName &&
+    saved.avatarUrl === profile.avatarUrl
+  ) {
+    return { id: saved.id, workosUserId: saved.workosUserId, email: saved.email };
+  }
+
+  const [written] = await database
+    .insert(schema.users)
+    .values({ workosUserId: user.workosUserId, ...profile })
+    .onConflictDoUpdate({
+      target: schema.users.workosUserId,
+      set: { ...profile, updatedAt: now },
+    })
+    .returning({
+      id: schema.users.id,
+      workosUserId: schema.users.workosUserId,
+      email: schema.users.email,
+    });
+
+  return written;
+}
+
+/**
+ * Saves an organization as WorkOS has it, and like `saveWorkosUser` writes only a change. Here the
+ * lock matters most: the upsert sets the unique slug, so it waits for every open transaction that
+ * added a row pointing at the organization, such as a Reports summary that runs for a minute.
+ */
+async function saveWorkosOrganization(
+  database: DatabaseClient,
+  organization: WorkosOrganizationSync,
+  now: Date,
+): Promise<{ id: string; workosOrganizationId: string; name: string; slug: string | null }> {
+  const details = { name: organization.name, slug: organization.slug ?? null };
+  const columns = {
+    id: schema.organizations.id,
+    workosOrganizationId: schema.organizations.workosOrganizationId,
+    name: schema.organizations.name,
+    slug: schema.organizations.slug,
+  };
+
+  const [saved] = await database
+    .select(columns)
+    .from(schema.organizations)
+    .where(eq(schema.organizations.workosOrganizationId, organization.workosOrganizationId))
+    .limit(1);
+  if (saved && saved.name === details.name && saved.slug === details.slug) {
+    return saved;
+  }
+
+  const [written] = await database
+    .insert(schema.organizations)
+    .values({ workosOrganizationId: organization.workosOrganizationId, ...details })
+    .onConflictDoUpdate({
+      target: schema.organizations.workosOrganizationId,
+      set: { ...details, updatedAt: now },
+    })
+    .returning(columns);
+
+  return written;
+}
+
+/**
  * Pass `recordActivity` from paths that mirror WorkOS state (webhook, login reconcile)
  * so joins and WorkOS-side role changes reach the activity log. In-app role changes
  * update the local row before WorkOS, so they never look like a change here.
@@ -181,52 +275,8 @@ export async function syncWorkosIdentity(
   const result = await syncInTransaction(database, async (tx) => {
     const now = new Date();
 
-    const [user] = await tx
-      .insert(schema.users)
-      .values({
-        workosUserId: identity.user.workosUserId,
-        email: identity.user.email,
-        firstName: identity.user.firstName ?? null,
-        lastName: identity.user.lastName ?? null,
-        avatarUrl: identity.user.avatarUrl ?? null,
-      })
-      .onConflictDoUpdate({
-        target: schema.users.workosUserId,
-        set: {
-          email: identity.user.email,
-          firstName: identity.user.firstName ?? null,
-          lastName: identity.user.lastName ?? null,
-          avatarUrl: identity.user.avatarUrl ?? null,
-          updatedAt: now,
-        },
-      })
-      .returning({
-        id: schema.users.id,
-        email: schema.users.email,
-        workosUserId: schema.users.workosUserId,
-      });
-
-    const [organization] = await tx
-      .insert(schema.organizations)
-      .values({
-        workosOrganizationId: identity.organization.workosOrganizationId,
-        name: identity.organization.name,
-        slug: identity.organization.slug ?? null,
-      })
-      .onConflictDoUpdate({
-        target: schema.organizations.workosOrganizationId,
-        set: {
-          name: identity.organization.name,
-          slug: identity.organization.slug ?? null,
-          updatedAt: now,
-        },
-      })
-      .returning({
-        id: schema.organizations.id,
-        name: schema.organizations.name,
-        slug: schema.organizations.slug,
-        workosOrganizationId: schema.organizations.workosOrganizationId,
-      });
+    const user = await saveWorkosUser(tx, identity.user, now);
+    const organization = await saveWorkosOrganization(tx, identity.organization, now);
 
     const [previousMembership] = options.recordActivity
       ? await tx
@@ -336,67 +386,14 @@ export async function syncWorkosUser(
   database: DatabaseClient,
   user: WorkosUserSync,
 ): Promise<{ id: string; workosUserId: string; email: string }> {
-  const now = new Date();
-
-  const [createdUser] = await syncInTransaction(database, (tx) =>
-    tx
-      .insert(schema.users)
-      .values({
-        workosUserId: user.workosUserId,
-        email: user.email,
-        firstName: user.firstName ?? null,
-        lastName: user.lastName ?? null,
-        avatarUrl: user.avatarUrl ?? null,
-      })
-      .onConflictDoUpdate({
-        target: schema.users.workosUserId,
-        set: {
-          email: user.email,
-          firstName: user.firstName ?? null,
-          lastName: user.lastName ?? null,
-          avatarUrl: user.avatarUrl ?? null,
-          updatedAt: now,
-        },
-      })
-      .returning({
-        id: schema.users.id,
-        workosUserId: schema.users.workosUserId,
-        email: schema.users.email,
-      }),
-  );
-
-  return createdUser;
+  return syncInTransaction(database, (tx) => saveWorkosUser(tx, user, new Date()));
 }
 
 export async function syncWorkosOrganization(
   database: DatabaseClient,
   organization: WorkosOrganizationSync,
 ): Promise<{ id: string; workosOrganizationId: string; name: string; slug: string | null }> {
-  const now = new Date();
-
-  const [createdOrganization] = await database
-    .insert(schema.organizations)
-    .values({
-      workosOrganizationId: organization.workosOrganizationId,
-      name: organization.name,
-      slug: organization.slug ?? null,
-    })
-    .onConflictDoUpdate({
-      target: schema.organizations.workosOrganizationId,
-      set: {
-        name: organization.name,
-        slug: organization.slug ?? null,
-        updatedAt: now,
-      },
-    })
-    .returning({
-      id: schema.organizations.id,
-      workosOrganizationId: schema.organizations.workosOrganizationId,
-      name: schema.organizations.name,
-      slug: schema.organizations.slug,
-    });
-
-  return createdOrganization;
+  return saveWorkosOrganization(database, organization, new Date());
 }
 
 type RevocationTarget = {
