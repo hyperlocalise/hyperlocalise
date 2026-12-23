@@ -25,8 +25,6 @@ import {
   compactAdvancedQueueFilter,
   countAdvancedQueueFilterFields,
   hasInvalidAdvancedQueueFilterDateRange,
-  croqlDateRangePredicate,
-  croqlLabelPredicates,
   isAdvancedQueueFilterSupportedForProvider,
   nextAdvancedQueueFilterLabelIds,
   parseAdvancedQueueFilter,
@@ -130,31 +128,7 @@ describe("isAdvancedQueueFilterSupportedForProvider", () => {
   });
 });
 
-describe("croql helpers", () => {
-  it("builds date range predicates", () => {
-    expect(croqlDateRangePredicate("added", "2026-01-01", "2026-01-31")).toBe(
-      "added between '2026-01-01 00:00:00' and '2026-01-31 23:59:59'",
-    );
-    expect(croqlDateRangePredicate("updated", "2026-02-01", undefined)).toBe(
-      "updated >= '2026-02-01 00:00:00'",
-    );
-  });
-
-  it("builds include-all and exclude-any label predicates", () => {
-    expect(
-      croqlLabelPredicates({
-        includeLabelMode: "include_all",
-        includeLabelIds: ["3", "7"],
-        excludeLabelMode: "exclude_any",
-        excludeLabelIds: ["9"],
-      }),
-    ).toEqual([
-      "count of labels where (id = 3) > 0",
-      "count of labels where (id = 7) > 0",
-      "count of labels where (id = 9) = 0",
-    ]);
-  });
-
+describe("label selections", () => {
   it("keeps label selections within the parser limit", () => {
     const ids = Array.from({ length: 51 }, (_, index) => `label_${index}`);
     expect(nextAdvancedQueueFilterLabelIds(ids.slice(0, 50), "label_50", true)).toEqual(
@@ -293,10 +267,6 @@ describe("strings with no labels", () => {
       withoutLabels: true,
     });
     expect(countAdvancedQueueFilterFields({ withoutLabels: true, stringType: "icu" })).toBe(2);
-  });
-
-  it("asks Crowdin for strings with no label", () => {
-    expect(croqlLabelPredicates({ withoutLabels: true })).toEqual(["count of labels = 0"]);
   });
 });
 

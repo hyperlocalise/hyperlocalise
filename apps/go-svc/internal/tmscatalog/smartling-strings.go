@@ -133,32 +133,39 @@ func smartlingIssuesPath(projectID string) string {
 	return smartlingIssuesAPI + "/projects/" + url.PathEscape(projectID) + "/issues"
 }
 
-func (s *smartling) StringComments(ctx context.Context, ref StringRef) ([]StringComment, error) {
-	comments := []StringComment{}
-	hashcode, err := smartlingHashcode(ref)
-	if err != nil {
-		return comments, nil
-	}
+// issues lists every issue filter matches.
+func (s *smartling) issues(ctx context.Context, projectID string, filter map[string]any) ([]smartlingIssue, error) {
+	issues := []smartlingIssue{}
+	filter["limit"] = smartlingPageLimit
 	for offset := 0; ; offset += smartlingPageLimit {
+		filter["offset"] = offset
 		var page smartlingPage[smartlingIssue]
-		err := s.doData(ctx, http.MethodPost, smartlingIssuesPath(ref.ProjectID)+"/list", map[string]any{
-			"stringFilter": map[string]any{"hashcodes": []string{hashcode}, "localeIds": []string{ref.Locale}},
-			"limit":        smartlingPageLimit,
-			"offset":       offset,
-		}, &page)
-		if notFound(err) {
-			return comments, nil
-		}
-		if err != nil {
+		if err := s.doData(ctx, http.MethodPost, smartlingIssuesPath(projectID)+"/list", filter, &page); err != nil {
 			return nil, err
 		}
-		for _, issue := range page.Items {
-			comments = append(comments, mapSmartlingIssue(issue))
-		}
+		issues = append(issues, page.Items...)
 		if len(page.Items) < smartlingPageLimit {
-			return comments, nil
+			return issues, nil
 		}
 	}
+}
+
+func (s *smartling) StringComments(ctx context.Context, ref StringRef) ([]StringComment, error) {
+	hashcode, err := smartlingHashcode(ref)
+	if err != nil {
+		return []StringComment{}, nil
+	}
+	issues, err := s.issues(ctx, ref.ProjectID, map[string]any{
+		"stringFilter": map[string]any{"hashcodes": []string{hashcode}, "localeIds": []string{ref.Locale}},
+	})
+	if err != nil && !notFound(err) {
+		return nil, err
+	}
+	comments := make([]StringComment, len(issues))
+	for i, issue := range issues {
+		comments[i] = mapSmartlingIssue(issue)
+	}
+	return comments, nil
 }
 
 func (s *smartling) AddStringComment(ctx context.Context, ref StringRef, comment NewStringComment) (*StringComment, error) {

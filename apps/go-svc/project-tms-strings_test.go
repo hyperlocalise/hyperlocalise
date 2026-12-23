@@ -22,7 +22,11 @@ func TestTMSStringRoutes(t *testing.T) {
 		switch r.URL.Path {
 		case "/projects/1/languages/fr/translations":
 			_, _ = w.Write([]byte(`{"data":[{"data":{"translationId":10,"text":"Bonjour","createdAt":"2026-12-01T10:00:00+00:00"}}]}`))
-		case "/projects/1/approvals", "/projects/1/comments", "/projects/1/strings":
+		case "/projects/1/strings":
+			_, _ = w.Write([]byte(`{"data":[{"data":{"id":5,"fileId":7,"identifier":"title","text":"Hello","type":"text"}},{"data":{"id":6,"fileId":7,"identifier":"body","text":"Read","type":"text"}}]}`))
+		case "/projects/1/labels":
+			_, _ = w.Write([]byte(`{"data":[{"data":{"id":3,"title":"Legal"}}]}`))
+		case "/projects/1/approvals", "/projects/1/comments":
 			_, _ = w.Write([]byte(`{"data":[]}`))
 		default:
 			http.NotFound(w, r)
@@ -57,12 +61,23 @@ func TestTMSStringRoutes(t *testing.T) {
 	require.JSONEq(t, `{"comments":[]}`, send(serverCallToken(), "comments", "crowdin", fields).Body.String())
 	require.JSONEq(t, `{"updatedCount":2}`, send(serverCallToken(), "set-hidden", "crowdin", `"externalStringIds":["5","6"],"isHidden":true`).Body.String())
 
+	const list = `"targetLocale":"fr","sourcePath":"app/home.json","externalResourceId":"7","list":{"offset":0,"limit":1}`
+	listed := send(serverCallToken(), "list", "crowdin", list)
+	require.Equal(t, http.StatusOK, listed.Code, listed.Body.String())
+	require.JSONEq(t, `{"sourcePath":"app/home.json","filename":"home.json","targetLocale":"fr","truncated":true,
+		"provider":{"kind":"crowdin","resourceType":"file","externalProjectId":"1","externalResourceId":"7","externalUrl":null,"syncState":"synced","sourceLocale":null,"targetLocales":[],"localeReadiness":{},"revision":null,"format":null,"lastSyncedAt":null},
+		"pagination":{"offset":0,"limit":1,"returnedCount":1,"totalCount":2,"hasMore":true},
+		"segments":[{"externalStringId":"5","key":"title","sourceText":"Hello","context":null,"type":"text"}]}`, listed.Body.String())
+	require.Equal(t, http.StatusBadRequest, send(serverCallToken(), "list", "crowdin", strings.Replace(list, `"limit":1`, `"limit":0`, 1)).Code)
+	require.JSONEq(t, `{"labels":[{"id":"3","title":"Legal"}]}`, send(serverCallToken(), "labels", "crowdin", `"targetLocale":""`).Body.String())
+
 	for _, test := range []struct {
 		refusal              int
 		action, kind, fields string
 		status               int
 		code                 string
 	}{
+		{0, "list-project", "phrase", `"targetLocale":"fr","list":{"limit":1}`, http.StatusNotImplemented, "provider_cat_unsupported"},
 		{0, "resolve-comment", "crowdin", `"externalCommentId":"x"`, http.StatusBadRequest, "invalid_crowdin_project_or_comment_id"},
 		{0, "translation", "crowdin", fields + `,"sourcePath":"k","externalResourceId":"7","resourceType":"key"`, http.StatusNotImplemented, "provider_cat_unsupported"},
 		{0, "resolve-comment", "lokalise", `"externalCommentId":"1"`, http.StatusNotImplemented, "provider_cat_unsupported"},

@@ -143,13 +143,13 @@ vi.mock("@/lib/providers/jobs/tms-provider-live", async (importOriginal) => {
   return {
     ...actual,
     getTmsProviderConnection: (...args: unknown[]) => getTmsProviderConnectionMock(...args),
-    getTmsProviderLiveCatFile: (...args: unknown[]) => getTmsProviderLiveCatFileMock(...args),
-    getTmsProviderLiveContentEditorAllFiles: (...args: unknown[]) =>
-      getTmsProviderLiveContentEditorAllFilesMock(...args),
   };
 });
 
 vi.mock("@/lib/providers/jobs/tms-provider-live-strings", () => ({
+  getTmsProviderLiveCatFile: (...args: unknown[]) => getTmsProviderLiveCatFileMock(...args),
+  getTmsProviderLiveContentEditorAllFiles: (...args: unknown[]) =>
+    getTmsProviderLiveContentEditorAllFilesMock(...args),
   getTmsProviderLiveCatSegmentTarget: vi.fn(),
   getTmsProviderLiveCatSegmentComments: vi.fn(),
   saveTmsProviderLiveCatTranslation: (...args: unknown[]) =>
@@ -233,46 +233,48 @@ describe("project file CAT routes", () => {
       validationMessage: null,
     });
     isReleaseContentEditorAllFilesEnabledMock.mockResolvedValue(true);
-    getTmsProviderLiveContentEditorAllFilesMock.mockResolvedValue({
-      sourcePath: "*",
-      filename: "All Files",
-      provider: {
-        kind: "crowdin",
-        resourceType: "file",
-        externalProjectId: "42",
-        externalResourceId: "101",
-        externalUrl: null,
-        syncState: "synced",
-        sourceLocale: "en",
-        targetLocales: ["fr"],
-        localeReadiness: {},
-        revision: "1",
-        format: "json",
-        lastSyncedAt: null,
-      },
-      targetLocale: "fr",
-      canEditTranslations: true,
-      truncated: false,
-      pagination: {
-        offset: 0,
-        limit: 50,
-        returnedCount: 1,
-        totalCount: 1,
-        hasMore: false,
-      },
-      segments: [
-        {
-          externalStringId: "1001",
-          key: "hello",
-          sourceText: "Hello",
-          context: null,
-          type: "text",
-          sourcePath: "crowdin/home.json",
-          externalResourceId: "101",
+    getTmsProviderLiveContentEditorAllFilesMock.mockResolvedValue(
+      ok({
+        sourcePath: "*",
+        filename: "All Files",
+        provider: {
+          kind: "crowdin",
           resourceType: "file",
+          externalProjectId: "42",
+          externalResourceId: "101",
+          externalUrl: null,
+          syncState: "synced",
+          sourceLocale: "en",
+          targetLocales: ["fr"],
+          localeReadiness: {},
+          revision: "1",
+          format: "json",
+          lastSyncedAt: null,
         },
-      ],
-    });
+        targetLocale: "fr",
+        canEditTranslations: true,
+        truncated: false,
+        pagination: {
+          offset: 0,
+          limit: 50,
+          returnedCount: 1,
+          totalCount: 1,
+          hasMore: false,
+        },
+        segments: [
+          {
+            externalStringId: "1001",
+            key: "hello",
+            sourceText: "Hello",
+            context: null,
+            type: "text",
+            sourcePath: "crowdin/home.json",
+            externalResourceId: "101",
+            resourceType: "file",
+          },
+        ],
+      }),
+    );
 
     const response = await client.api.orgs[":organizationSlug"].projects[
       ":projectId"
@@ -351,10 +353,12 @@ describe("project file CAT routes", () => {
       validationMessage: null,
     });
     isReleaseContentEditorAllFilesEnabledMock.mockResolvedValue(true);
-    getTmsProviderLiveContentEditorAllFilesMock.mockRejectedValue(
-      new TmsProviderLiveError(
-        "provider_cat_all_files_unsupported",
-        "All Files CAT is not available for this provider yet.",
+    getTmsProviderLiveContentEditorAllFilesMock.mockResolvedValue(
+      err(
+        new TmsProviderLiveError(
+          "provider_cat_all_files_unsupported",
+          "All Files CAT is not available for this provider yet.",
+        ),
       ),
     );
 
@@ -391,10 +395,12 @@ describe("project file CAT routes", () => {
       validationMessage: null,
     });
     isReleaseContentEditorAllFilesEnabledMock.mockResolvedValue(true);
-    getTmsProviderLiveContentEditorAllFilesMock.mockRejectedValue(
-      new TmsProviderLiveError(
-        "crowdin_cat_all_files_query_too_large",
-        "This Crowdin project has too many files to open All Files at once. Select a single file to view strings instead.",
+    getTmsProviderLiveContentEditorAllFilesMock.mockResolvedValue(
+      err(
+        new TmsProviderLiveError(
+          "crowdin_cat_all_files_query_too_large",
+          "This Crowdin project has too many files to open All Files at once. Select a single file to view strings instead.",
+        ),
       ),
     );
 
@@ -1144,44 +1150,46 @@ describe("project file CAT routes", () => {
       validationStatus: "valid",
       validationMessage: null,
     });
-    getTmsProviderLiveCatFileMock.mockResolvedValue({
-      sourcePath: "crowdin/home.json",
-      filename: "home.json",
-      provider: {
-        kind: "crowdin",
-        resourceType: "file",
-        externalProjectId: "42",
-        externalResourceId: "101",
-        externalUrl: null,
-        syncState: "synced",
-        sourceLocale: "en",
-        targetLocales: ["fr"],
-        localeReadiness: {},
-        revision: "1",
-        format: "json",
-        lastSyncedAt: null,
-      },
-      targetLocale: "fr",
-      canEditTranslations: true,
-      truncated: false,
-      pagination: {
-        offset: 0,
-        limit: 50,
-        returnedCount: 1,
-        totalCount: 1,
-        hasMore: false,
-      },
-      segments: [
-        {
-          externalStringId: "1001",
-          key: "banner.url",
-          sourceText: "https://cdn.example.com/banner.png",
-          context: null,
-          type: null,
+    getTmsProviderLiveCatFileMock.mockResolvedValue(
+      ok({
+        sourcePath: "crowdin/home.json",
+        filename: "home.json",
+        provider: {
+          kind: "crowdin",
+          resourceType: "file",
+          externalProjectId: "42",
+          externalResourceId: "101",
+          externalUrl: null,
+          syncState: "synced",
+          sourceLocale: "en",
+          targetLocales: ["fr"],
+          localeReadiness: {},
+          revision: "1",
+          format: "json",
+          lastSyncedAt: null,
         },
-      ],
-      targetsByExternalStringId: {},
-    });
+        targetLocale: "fr",
+        canEditTranslations: true,
+        truncated: false,
+        pagination: {
+          offset: 0,
+          limit: 50,
+          returnedCount: 1,
+          totalCount: 1,
+          hasMore: false,
+        },
+        segments: [
+          {
+            externalStringId: "1001",
+            key: "banner.url",
+            sourceText: "https://cdn.example.com/banner.png",
+            context: null,
+            type: null,
+          },
+        ],
+        targetsByExternalStringId: {},
+      }),
+    );
 
     const treatResponse = await client.api.orgs[":organizationSlug"].projects[
       ":projectId"
@@ -1556,43 +1564,45 @@ describe("project file CAT routes", () => {
       validationStatus: "valid",
       validationMessage: null,
     });
-    getTmsProviderLiveCatFileMock.mockResolvedValue({
-      sourcePath: "crowdin/home.json",
-      filename: "home.json",
-      provider: {
-        kind: "crowdin",
-        resourceType: "file",
-        externalProjectId: "42",
-        externalResourceId: "101",
-        externalUrl: null,
-        syncState: "synced",
-        sourceLocale: "en",
-        targetLocales: ["fr"],
-        localeReadiness: {},
-        revision: "1",
-        format: "json",
-        lastSyncedAt: null,
-      },
-      targetLocale: "fr",
-      canEditTranslations: true,
-      truncated: false,
-      pagination: {
-        offset: 25,
-        limit: 25,
-        returnedCount: 1,
-        totalCount: 26,
-        hasMore: false,
-      },
-      segments: [
-        {
-          externalStringId: "1002",
-          key: "goodbye",
-          sourceText: "Goodbye",
-          context: null,
-          type: "text",
+    getTmsProviderLiveCatFileMock.mockResolvedValue(
+      ok({
+        sourcePath: "crowdin/home.json",
+        filename: "home.json",
+        provider: {
+          kind: "crowdin",
+          resourceType: "file",
+          externalProjectId: "42",
+          externalResourceId: "101",
+          externalUrl: null,
+          syncState: "synced",
+          sourceLocale: "en",
+          targetLocales: ["fr"],
+          localeReadiness: {},
+          revision: "1",
+          format: "json",
+          lastSyncedAt: null,
         },
-      ],
-    });
+        targetLocale: "fr",
+        canEditTranslations: true,
+        truncated: false,
+        pagination: {
+          offset: 25,
+          limit: 25,
+          returnedCount: 1,
+          totalCount: 26,
+          hasMore: false,
+        },
+        segments: [
+          {
+            externalStringId: "1002",
+            key: "goodbye",
+            sourceText: "Goodbye",
+            context: null,
+            type: "text",
+          },
+        ],
+      }),
+    );
 
     const response = await client.api.orgs[":organizationSlug"].projects[
       ":projectId"
@@ -2331,44 +2341,46 @@ describe("project file CAT routes", () => {
       validationStatus: "valid",
       validationMessage: null,
     });
-    getTmsProviderLiveCatFileMock.mockResolvedValue({
-      sourcePath: "crowdin/home.json",
-      filename: "home.json",
-      provider: {
-        kind: "crowdin",
-        resourceType: "file",
-        externalProjectId: "42",
-        externalResourceId: "101",
-        externalUrl: null,
-        syncState: "synced",
-        sourceLocale: "en",
-        targetLocales: ["fr"],
-        localeReadiness: {},
-        revision: "1",
-        format: "json",
-        lastSyncedAt: null,
-      },
-      targetLocale: "fr",
-      canEditTranslations: true,
-      truncated: false,
-      pagination: {
-        offset: 0,
-        limit: 50,
-        returnedCount: 1,
-        totalCount: 1,
-        hasMore: false,
-      },
-      segments: [
-        {
-          externalStringId: "1001",
-          key: "home.title",
-          sourceText: "Home",
-          context: null,
-          type: null,
+    getTmsProviderLiveCatFileMock.mockResolvedValue(
+      ok({
+        sourcePath: "crowdin/home.json",
+        filename: "home.json",
+        provider: {
+          kind: "crowdin",
+          resourceType: "file",
+          externalProjectId: "42",
+          externalResourceId: "101",
+          externalUrl: null,
+          syncState: "synced",
+          sourceLocale: "en",
+          targetLocales: ["fr"],
+          localeReadiness: {},
+          revision: "1",
+          format: "json",
+          lastSyncedAt: null,
         },
-      ],
-      targetsByExternalStringId: {},
-    });
+        targetLocale: "fr",
+        canEditTranslations: true,
+        truncated: false,
+        pagination: {
+          offset: 0,
+          limit: 50,
+          returnedCount: 1,
+          totalCount: 1,
+          hasMore: false,
+        },
+        segments: [
+          {
+            externalStringId: "1001",
+            key: "home.title",
+            sourceText: "Home",
+            context: null,
+            type: null,
+          },
+        ],
+        targetsByExternalStringId: {},
+      }),
+    );
 
     const lockResponse = await client.api.orgs[":organizationSlug"].projects[
       ":projectId"

@@ -421,7 +421,7 @@ func TestStringRefResolveFile(t *testing.T) {
 		"GET /projects/1/directories": crowdinEmptyList,
 	})
 	got, err := StringRef{ProjectID: "1", SourcePath: "app.json"}.ResolveFile(t.Context(), "crowdin", editor)
-	if err != nil || got.ResourceID != "7" || got.ResourceType != "file" {
+	if err != nil || got.ExternalResourceID != "7" || got.ResourceType != "file" {
 		t.Fatalf("ref, err = %+v, %v", got, err)
 	}
 	if _, err := (StringRef{ProjectID: "1", SourcePath: "gone.json"}).ResolveFile(t.Context(), "crowdin", editor); !errors.Is(err, ErrFileNotFound) {

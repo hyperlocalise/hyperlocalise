@@ -66,6 +66,13 @@ type NewStringComment struct {
 // content editor. Work the TMS has no API for answers ErrUnsupported.
 type StringEditor interface {
 	ProjectReader
+	// ListStrings lists one page of a file's strings.
+	ListStrings(ctx context.Context, projectID string, file File, query StringListQuery) (StringListPage, error)
+	// ListProjectStrings lists strings across the files at paths, or across every
+	// file when there are none. It also answers the first of those files.
+	ListProjectStrings(ctx context.Context, projectID string, paths []string, query StringListQuery) (StringListPage, *File, error)
+	// StringLabels are the labels strings can be filtered by; empty where the TMS has none.
+	StringLabels(ctx context.Context, projectID string) ([]StringLabel, error)
 	// StringTranslation is nil when the string has no translation yet.
 	StringTranslation(ctx context.Context, ref StringRef) (*StringTranslation, error)
 	StringComments(ctx context.Context, ref StringRef) ([]StringComment, error)
@@ -89,38 +96,39 @@ func NewStringEditor(providerKind string, credentials Credentials, httpClient HT
 	return editor, nil
 }
 
-// ResolveFile fills in the file a string belongs to: by its path when ref has no
-// resource id, and with the provider's usual resource type when ref has none.
+// ResolveFile is the file a string belongs to: found by its path when ref has no
+// resource id, and of the provider's usual resource type when ref has none.
 // It answers ErrFileNotFound when no file has that path.
-func (ref StringRef) ResolveFile(ctx context.Context, providerKind string, editor StringEditor) (StringRef, error) {
+func (ref StringRef) ResolveFile(ctx context.Context, providerKind string, editor StringEditor) (File, error) {
+	file := File{ExternalResourceID: ref.ResourceID, ResourceType: ref.ResourceType, SourcePath: ref.SourcePath}
 	if blank(ref.ResourceID) {
 		project, err := editor.GetProject(ctx, ref.ProjectID)
 		if err != nil {
-			return ref, err
+			return File{}, err
 		}
 		if project == nil {
-			return ref, ErrFileNotFound
+			return File{}, ErrFileNotFound
 		}
 		files, err := editor.ListFiles(ctx, *project, "", stringFilesLimit)
 		if err != nil {
-			return ref, err
+			return File{}, err
 		}
 		index := slices.IndexFunc(files, func(file File) bool { return file.SourcePath == ref.SourcePath })
 		if index < 0 {
-			return ref, ErrFileNotFound
+			return File{}, ErrFileNotFound
 		}
-		ref.ResourceID, ref.ResourceType = files[index].ExternalResourceID, files[index].ResourceType
+		file = files[index]
 	}
-	if ref.ResourceType == "" {
-		ref.ResourceType = "file"
-		if providerKind == "phrase" || providerKind == "lokalise" {
-			ref.ResourceType = "key"
+	if file.ResourceType == "" {
+		file.ResourceType = "file"
+		if providerKind == "phrase" || (providerKind == "lokalise" && !strings.Contains(file.ExternalResourceID, "::")) {
+			file.ResourceType = "key"
 		}
 	}
-	if providerKind == "crowdin" && ref.ResourceType != "file" {
-		return ref, ErrUnsupported
+	if providerKind == "crowdin" && file.ResourceType != "file" {
+		return File{}, ErrUnsupported
 	}
-	return ref, nil
+	return file, nil
 }
 
 func stringInputError(code, message string) error {
