@@ -183,7 +183,7 @@ Error: Failed to collect configuration for /[lang]/blog
 
 ## Message catalogs (`lang/*.json`)
 
-Text that people see belongs in a messages file. `hyperlocalise/no-hard-coded-text` fails `vp check` when it is written straight into JSX or into props such as `placeholder` and `aria-label`. For text that is the same in every language, add the word to the rule's `allow` list in `vite.config.ts`, or disable the rule on that line and say why. Automations is not covered until its text is translated. Marketing, legal pages and emails are left out on purpose.
+Text that people see belongs in a messages file. `hyperlocalise/no-hard-coded-text` fails `vp check` when it is written straight into JSX or into props such as `placeholder` and `aria-label`. For text that is the same in every language, add the word to the rule's `allow` list in `vite.config.ts`, or disable the rule on that line and say why. Marketing, legal pages and emails are left out on purpose.
 
 Do not edit `lang/en-US.json` (or any other `lang/*.json`) when you add or change messages. The Hyperlocalise Web localize workflow ([`.github/workflows/hyperlocalise-web-localize.yml`](../../.github/workflows/hyperlocalise-web-localize.yml)) extracts `lang/en-US.json` from source and syncs translations after merge. Hand edits only cause merge conflicts.
 

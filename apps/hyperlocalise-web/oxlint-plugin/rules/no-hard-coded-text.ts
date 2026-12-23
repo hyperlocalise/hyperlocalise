@@ -19,7 +19,20 @@ const CODE_ELEMENTS = new Set(["code", "kbd", "Kbd", "pre", "samp"]);
 // Shorter runs of letters are mostly units, keys and symbols.
 const WORDS = /\p{L}{3,}/gu;
 // Web addresses, email addresses and identifiers, such as `name@company.com` or `checkout-cta`.
-const CODE_TEXT = /^(?:https?:\/\/\S*|[a-z0-9]+(?:[-_./:@]+[a-z0-9]+)+\/?)$/u;
+const CODE_TEXT = /^(?:https?:\/\/\S*|[a-z0-9*]+(?:[-_./:@]+[a-z0-9*…]+)+\/?)$/u;
+const LIST_ITEM = /^[a-z0-9]+$/u;
+// References in a workflow, such as `{{ trigger.jobId }}`.
+const WORKFLOW_REFERENCE = /\{\{[^{}]*\}\}/gu;
+
+/** Whether `text` is code, or a list with code in it, such as `main, release/*`. */
+function isCode(text: string) {
+  if (/^\{\s*"[^]*\}$/u.test(text)) return true;
+  const items = text.split(/\s*[,\n]\s*/u);
+  return (
+    items.some((item) => CODE_TEXT.test(item)) &&
+    items.every((item) => CODE_TEXT.test(item) || LIST_ITEM.test(item))
+  );
+}
 
 const MESSAGE =
   "People see this text in English in every language. Put it in the component's .messages.ts file and use FormattedMessage or intl.formatMessage.";
@@ -59,8 +72,11 @@ export default defineRule({
     const allowed = new Set(options?.allow);
 
     function isText(value: string) {
-      if (CODE_TEXT.test(value.trim())) return false;
-      return (value.match(WORDS) ?? []).some((word) => !allowed.has(word));
+      const text = value.trim();
+      if (isCode(text)) return false;
+      return (text.replace(WORKFLOW_REFERENCE, " ").match(WORDS) ?? []).some(
+        (word) => !allowed.has(word),
+      );
     }
 
     /** The parts of `node` that are written in the code and shown as text. */
@@ -71,7 +87,7 @@ export default defineRule({
         case "TemplateLiteral":
           return isText(node.quasis.map((quasi) => quasi.value.cooked ?? "").join("0"))
             ? [node]
-            : [];
+            : node.expressions.flatMap(hardCodedText);
         case "JSXExpressionContainer":
           return hardCodedText(node.expression);
         case "ConditionalExpression":

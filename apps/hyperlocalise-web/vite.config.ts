@@ -155,8 +155,9 @@ export default defineConfig({
       "formatjs/no-literal-string-in-jsx": "off",
       "hyperlocalise/no-hard-coded-text": [
         "error",
-        // The same in every language. "Acme" is the brand in the visual editor's sample page.
-        { allow: ["Acme", "HTTPS", "TXT", "UTC"] },
+        // The same in every language. "Acme" is the brand in the visual editor's sample page,
+        // and "octocat" and "hubot" are example GitHub names.
+        { allow: ["Acme", "HTTPS", "TXT", "UTC", "hubot", "main", "octocat"] },
       ],
       "hyperlocalise/no-sparkles-icon": "error",
       "hyperlocalise/require-centered-scroll-gutter": "error",
@@ -172,8 +173,6 @@ export default defineConfig({
         files: [
           "**/*.{stories,test,browser,fixture}.tsx",
           ".storybook/**",
-          // Not translated yet.
-          "**/automations/_components/**",
           // English on purpose: marketing and legal pages, emails and share images.
           "**/(marketing)/**",
           "src/components/marketing/**",

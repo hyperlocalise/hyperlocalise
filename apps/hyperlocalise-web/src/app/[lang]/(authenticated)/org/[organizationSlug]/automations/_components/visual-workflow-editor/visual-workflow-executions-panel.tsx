@@ -179,7 +179,8 @@ export function VisualWorkflowExecutionsPanel({
                   {selectedRunQuery.data.status}
                 </Badge>
                 <Text tagName="span" size="small" tone="subtle">
-                  {selectedRunQuery.data.triggerSource} · {selectedRunQuery.data.mode ?? "live"} · v
+                  {selectedRunQuery.data.triggerSource} ·{" "}
+                  {selectedRunQuery.data.mode ?? intl.formatMessage(messages.runModeLive)} · v
                   {selectedRunQuery.data.definitionVersion}
                   {selectedRunQuery.data.realNodeIds?.length ? (
                     <>

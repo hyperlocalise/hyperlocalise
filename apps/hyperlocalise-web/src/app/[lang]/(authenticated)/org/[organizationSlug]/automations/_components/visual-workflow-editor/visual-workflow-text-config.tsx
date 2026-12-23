@@ -177,7 +177,7 @@ export function TextTemplateConfig({
         <Textarea
           id="vw-text-template"
           value={config.template}
-          placeholder="Hello, {{name}}!"
+          placeholder={intl.formatMessage(messages.templatePlaceholder, { token: "{{name}}" })}
           onChange={(event) => onChange({ ...config, template: event.target.value })}
         />
         <Text size="xsmall" tone="subtle">
@@ -471,7 +471,11 @@ export function ConcatenateConfig({
               index={index}
               count={config.segments.length}
               canRemove={config.segments.length > 1}
-              label={segment.kind === "literal" ? `Literal ${index + 1}` : segment.name}
+              label={
+                segment.kind === "literal"
+                  ? intl.formatMessage(messages.literalSegment, { number: index + 1 })
+                  : segment.name
+              }
               onMove={(direction) => {
                 const segments = [...config.segments];
                 [segments[index], segments[index + direction]] = [

@@ -14,7 +14,7 @@
  */
 import { useEffect, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
@@ -37,11 +37,12 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { resolveStoryblokLanguage } from "@/lib/storyblok/storyblok-locale";
 import type { StoryblokConnectionSummary } from "@/lib/storyblok/types";
+import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
 
 const STORYBLOK_EXISTING_TRANSLATION_POLICY_LABELS = {
-  seed_empty: "Only empty locales",
-  refresh_imported: "Refresh imported locales",
-  overwrite_all: "Overwrite all locales",
+  seed_empty: connectorSettingsMessages.policySeedEmpty,
+  refresh_imported: connectorSettingsMessages.policyRefreshImported,
+  overwrite_all: connectorSettingsMessages.policyOverwriteAll,
 } as const;
 
 type StoryblokExistingTranslationPolicy = keyof typeof STORYBLOK_EXISTING_TRANSLATION_POLICY_LABELS;
@@ -135,10 +136,12 @@ export function WorkspaceAutomationStoryblokSettings({
       spacing="2u"
     >
       <Rows spacing="1u">
-        <Label htmlFor="storyblok-connection">Connection</Label>
+        <Label htmlFor="storyblok-connection">
+          <FormattedMessage {...connectorSettingsMessages.connection} />
+        </Label>
         {connections.length === 0 ? (
           <Text size="small" tone="subtle">
-            Connect Storyblok in Integrations first, then pick the space to import from.
+            <FormattedMessage {...connectorSettingsMessages.connectStoryblokFirst} />
           </Text>
         ) : (
           <Select
@@ -156,7 +159,11 @@ export function WorkspaceAutomationStoryblokSettings({
               width="full"
               aria-invalid={Boolean(errors.storyblokConnectionId)}
             >
-              <SelectValue placeholder="Select a Storyblok connection">
+              <SelectValue
+                placeholder={intl.formatMessage(
+                  connectorSettingsMessages.selectStoryblokConnection,
+                )}
+              >
                 {selectedConnection?.displayName}
               </SelectValue>
             </SelectTrigger>
@@ -181,23 +188,25 @@ export function WorkspaceAutomationStoryblokSettings({
       </Rows>
 
       <Rows spacing="1u">
-        <Label>Folders</Label>
+        <Label>
+          <FormattedMessage {...connectorSettingsMessages.folders} />
+        </Label>
         {!selectedConnection ? (
           <Text size="small" tone="subtle">
-            Select a connection first.
+            <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
           </Text>
         ) : isDiscovering ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
-            Loading folders…
+            <FormattedMessage {...connectorSettingsMessages.loadingFolders} />
           </div>
         ) : discoverQuery.isError ? (
           <Text size="small" tone="critical">
-            Failed to load the Storyblok space.
+            <FormattedMessage {...connectorSettingsMessages.storyblokSpaceLoadError} />
           </Text>
         ) : folders.length === 0 ? (
           <Text size="small" tone="subtle">
-            This space has no folders. Every story is imported.
+            <FormattedMessage {...connectorSettingsMessages.noFolders} />
           </Text>
         ) : (
           <ul className="space-y-1.5">
@@ -221,26 +230,26 @@ export function WorkspaceAutomationStoryblokSettings({
           </ul>
         )}
         <Text size="xsmall" tone="subtle">
-          Leave all unticked to use the connection's folders, or every story when the connection has
-          none. Only fields marked Translatable in Storyblok are imported.
+          <FormattedMessage {...connectorSettingsMessages.foldersHint} />
         </Text>
       </Rows>
 
       <Rows spacing="1u">
-        <Label>Languages</Label>
+        <Label>
+          <FormattedMessage {...connectorSettingsMessages.languages} />
+        </Label>
         {!selectedConnection ? (
           <Text size="small" tone="subtle">
-            Select a connection first.
+            <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
           </Text>
         ) : isDiscovering ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Spinner />
-            Loading languages…
+            <FormattedMessage {...connectorSettingsMessages.loadingLanguages} />
           </div>
         ) : languages.length === 0 ? (
           <Text size="small" tone="critical">
-            This space has no translation languages. Add them in Storyblok under Settings →
-            Internationalization.
+            <FormattedMessage {...connectorSettingsMessages.noStoryblokLanguages} />
           </Text>
         ) : localeMappingRows.length > 0 ? (
           <ul className="space-y-1 text-xs text-muted-foreground">
@@ -250,23 +259,23 @@ export function WorkspaceAutomationStoryblokSettings({
                 {" → "}
                 {row.language
                   ? `${row.language.name || row.language.code} (${row.language.code})`
-                  : "No matching Storyblok language, skipped"}
+                  : intl.formatMessage(connectorSettingsMessages.noMatchingStoryblokLanguage)}
               </li>
             ))}
           </ul>
         ) : (
           <Text size="small" tone="subtle">
-            Pick a project with target languages to see how they map.
+            <FormattedMessage {...connectorSettingsMessages.pickProjectWithTargets} />
           </Text>
         )}
         <Text size="xsmall" tone="subtle">
-          The space's default language is the source. It should be the project's source language.
+          <FormattedMessage {...connectorSettingsMessages.storyblokSourceHint} />
         </Text>
       </Rows>
 
       <Rows spacing="1u">
         <Label htmlFor="storyblok-existing-translation-policy">
-          Existing Storyblok translations
+          <FormattedMessage {...connectorSettingsMessages.existingStoryblokTranslations} />
         </Label>
         <Select
           value={form.storyblokExistingTranslationPolicy}
@@ -280,34 +289,32 @@ export function WorkspaceAutomationStoryblokSettings({
         >
           <SelectTrigger id="storyblok-existing-translation-policy" width="full">
             <SelectValue>
-              {
+              {intl.formatMessage(
                 STORYBLOK_EXISTING_TRANSLATION_POLICY_LABELS[
                   form.storyblokExistingTranslationPolicy
-                ]
-              }
+                ],
+              )}
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {(
               Object.entries(STORYBLOK_EXISTING_TRANSLATION_POLICY_LABELS) as Array<
-                [StoryblokExistingTranslationPolicy, string]
+                [StoryblokExistingTranslationPolicy, MessageDescriptor]
               >
             ).map(([policy, label]) => (
-              <SelectItem key={policy} value={policy} label={label}>
-                {label}
+              <SelectItem key={policy} value={policy} label={intl.formatMessage(label)}>
+                {intl.formatMessage(label)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <Text size="xsmall" tone="subtle">
-          When a language already has translations in Storyblok, import them into the project. The
-          default never overwrites work already in Hyperlocalise.
+          <FormattedMessage {...connectorSettingsMessages.existingStoryblokTranslationsHint} />
         </Text>
       </Rows>
 
       <Text size="xsmall" tone="subtle">
-        Push writes approved translations onto each story as field-level translations. It doesn't
-        publish the story.
+        <FormattedMessage {...connectorSettingsMessages.storyblokPushHint} />
       </Text>
     </Box>
   );

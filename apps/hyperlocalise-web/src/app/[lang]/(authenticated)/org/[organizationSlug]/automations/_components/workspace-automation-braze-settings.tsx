@@ -14,7 +14,7 @@
  */
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useIntl } from "react-intl";
+import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -46,11 +46,15 @@ import type {
 import type { BrazeExistingTranslationPolicy } from "@/lib/braze/existing-translation-policy";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
+import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
 
-const BRAZE_EXISTING_TRANSLATION_POLICY_LABELS: Record<BrazeExistingTranslationPolicy, string> = {
-  seed_empty: "Only empty locales",
-  refresh_imported: "Refresh imported locales",
-  overwrite_all: "Overwrite all locales",
+const BRAZE_EXISTING_TRANSLATION_POLICY_LABELS: Record<
+  BrazeExistingTranslationPolicy,
+  MessageDescriptor
+> = {
+  seed_empty: connectorSettingsMessages.policySeedEmpty,
+  refresh_imported: connectorSettingsMessages.policyRefreshImported,
+  overwrite_all: connectorSettingsMessages.policyOverwriteAll,
 };
 
 type LibraryItem = { id: string; name: string };
@@ -138,7 +142,9 @@ export function WorkspaceAutomationBrazeSettings({
   return (
     <div className="space-y-4">
       <Rows spacing="1u">
-        <Label htmlFor="braze-source-locale">Source locale</Label>
+        <Label htmlFor="braze-source-locale">
+          <FormattedMessage {...connectorSettingsMessages.sourceLocale} />
+        </Label>
         <Select
           value={form.brazeSourceLocale}
           onValueChange={(locale) => {
@@ -151,7 +157,7 @@ export function WorkspaceAutomationBrazeSettings({
             <SelectValue>
               {form.brazeSourceLocale
                 ? formatLocaleOptionLabel(intl, form.brazeSourceLocale)
-                : "Choose a source locale"}
+                : intl.formatMessage(connectorSettingsMessages.chooseSourceLocale)}
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
@@ -171,7 +177,7 @@ export function WorkspaceAutomationBrazeSettings({
 
       <LibraryPicker
         id="braze-templates"
-        label="Email templates (optional)"
+        label={intl.formatMessage(connectorSettingsMessages.brazeEmailTemplates)}
         hint="Leave empty to import every template that is not a locale copy."
         open={templatePickerOpen}
         onOpenChange={setTemplatePickerOpen}
@@ -181,7 +187,7 @@ export function WorkspaceAutomationBrazeSettings({
         items={templates}
         selectedIds={form.brazeTemplateIds}
         selectedNames={selectedTemplateNames}
-        emptyLabel="All email templates"
+        emptyLabel={intl.formatMessage(connectorSettingsMessages.allEmailTemplates)}
         onToggle={(id) =>
           onChange({ ...form, brazeTemplateIds: toggleId(form.brazeTemplateIds, id) })
         }
@@ -189,7 +195,7 @@ export function WorkspaceAutomationBrazeSettings({
 
       <LibraryPicker
         id="braze-content-blocks"
-        label="Content Blocks (optional)"
+        label={intl.formatMessage(connectorSettingsMessages.brazeContentBlocks)}
         hint="Leave empty to import every Content Block that is not a locale copy."
         open={blockPickerOpen}
         onOpenChange={setBlockPickerOpen}
@@ -199,14 +205,16 @@ export function WorkspaceAutomationBrazeSettings({
         items={contentBlocks}
         selectedIds={form.brazeContentBlockIds}
         selectedNames={selectedBlockNames}
-        emptyLabel="All Content Blocks"
+        emptyLabel={intl.formatMessage(connectorSettingsMessages.allContentBlocks)}
         onToggle={(id) =>
           onChange({ ...form, brazeContentBlockIds: toggleId(form.brazeContentBlockIds, id) })
         }
       />
 
       <Rows spacing="1u">
-        <Label htmlFor="braze-existing-translation-policy">Existing Braze translations</Label>
+        <Label htmlFor="braze-existing-translation-policy">
+          <FormattedMessage {...connectorSettingsMessages.existingBrazeTranslations} />
+        </Label>
         <Select
           value={form.brazeExistingTranslationPolicy}
           onValueChange={(policy) => {
@@ -222,24 +230,25 @@ export function WorkspaceAutomationBrazeSettings({
         >
           <SelectTrigger id="braze-existing-translation-policy" width="full">
             <SelectValue>
-              {BRAZE_EXISTING_TRANSLATION_POLICY_LABELS[form.brazeExistingTranslationPolicy]}
+              {intl.formatMessage(
+                BRAZE_EXISTING_TRANSLATION_POLICY_LABELS[form.brazeExistingTranslationPolicy],
+              )}
             </SelectValue>
           </SelectTrigger>
           <SelectContent>
             {(
               Object.entries(BRAZE_EXISTING_TRANSLATION_POLICY_LABELS) as Array<
-                [BrazeExistingTranslationPolicy, string]
+                [BrazeExistingTranslationPolicy, MessageDescriptor]
               >
             ).map(([policy, label]) => (
-              <SelectItem key={policy} value={policy} label={label}>
-                {label}
+              <SelectItem key={policy} value={policy} label={intl.formatMessage(label)}>
+                {intl.formatMessage(label)}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <Text size="xsmall" tone="subtle">
-          When a locale-suffixed Braze copy already exists, import it into the project. The default
-          never overwrites work already in Hyperlocalise.
+          <FormattedMessage {...connectorSettingsMessages.existingBrazeCopiesHint} />
         </Text>
       </Rows>
 
@@ -250,7 +259,7 @@ export function WorkspaceAutomationBrazeSettings({
             onChange({ ...form, brazeOverwriteWhenRemoteNewer: checked === true })
           }
         />
-        Overwrite Braze copies when the remote copy is newer
+        <FormattedMessage {...connectorSettingsMessages.overwriteBrazeCopies} />
       </label>
     </div>
   );
@@ -285,17 +294,18 @@ function LibraryPicker({
   emptyLabel: string;
   onToggle: (id: string) => void;
 }) {
+  const intl = useIntl();
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>{label}</Label>
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
           <Spinner />
-          Loading library…
+          <FormattedMessage {...connectorSettingsMessages.loadingLibrary} />
         </div>
       ) : error ? (
         <Text size="small" tone="critical">
-          Failed to load Braze library.
+          <FormattedMessage {...connectorSettingsMessages.brazeLibraryLoadError} />
         </Text>
       ) : (
         <Popover open={open} onOpenChange={onOpenChange}>
@@ -318,7 +328,7 @@ function LibraryPicker({
           </PopoverTrigger>
           <PopoverContent align="start" width="anchor" padding="0">
             <Command>
-              <CommandInput placeholder="Search" />
+              <CommandInput placeholder={intl.formatMessage(connectorSettingsMessages.search)} />
               <CommandList aria-label={label} aria-multiselectable={true}>
                 <CommandGroup>
                   <CommandItems
@@ -343,7 +353,9 @@ function LibraryPicker({
                   </CommandItems>
                 </CommandGroup>
               </CommandList>
-              <CommandEmpty>No items found.</CommandEmpty>
+              <CommandEmpty>
+                <FormattedMessage {...connectorSettingsMessages.noItemsFound} />
+              </CommandEmpty>
             </Command>
           </PopoverContent>
         </Popover>

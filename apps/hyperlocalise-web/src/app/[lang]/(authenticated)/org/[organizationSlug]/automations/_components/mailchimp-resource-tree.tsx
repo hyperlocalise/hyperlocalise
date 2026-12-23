@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useQuery } from "@tanstack/react-query";
+import { FormattedMessage, type MessageDescriptor } from "react-intl";
 import { useEffect, useState } from "react";
 import { CaretRightIcon, FileIcon, FolderIcon } from "@phosphor-icons/react";
 
@@ -30,6 +31,7 @@ import type {
   MailchimpLibraryUnsupportedItem,
 } from "@/lib/mailchimp/list-library";
 import { cn } from "@/lib/primitives/cn";
+import { connectorSettingsMessages } from "./workspace-automation-connector-settings.messages";
 
 export type MailchimpResourceKind = "campaign" | "template";
 
@@ -39,11 +41,22 @@ const TREE_ICON_CLASS = "size-4 shrink-0";
 
 const GROUPS: Array<{
   kind: MailchimpResourceKind;
-  label: string;
+  label: MessageDescriptor;
+  empty: MessageDescriptor;
   itemsKey: keyof Omit<MailchimpLibrary, "warnings" | "unsupportedTemplates">;
 }> = [
-  { kind: "campaign", label: "Campaigns", itemsKey: "campaigns" },
-  { kind: "template", label: "Templates", itemsKey: "templates" },
+  {
+    kind: "campaign",
+    label: connectorSettingsMessages.groupCampaigns,
+    empty: connectorSettingsMessages.noMailchimpCampaigns,
+    itemsKey: "campaigns",
+  },
+  {
+    kind: "template",
+    label: connectorSettingsMessages.groupTemplates,
+    empty: connectorSettingsMessages.noMailchimpTemplates,
+    itemsKey: "templates",
+  },
 ];
 
 export const MAILCHIMP_TREE_FIELDS: Record<
@@ -127,7 +140,9 @@ function MailchimpTreeGroup({
       >
         <CaretRightIcon className={cn(TREE_ICON_CLASS, open ? "rotate-90" : "")} />
         <FolderIcon className={cn(TREE_ICON_CLASS, "text-muted-foreground")} />
-        <span>{group.label}</span>
+        <span>
+          <FormattedMessage {...group.label} />
+        </span>
         <Text tagName="span" tone="subtle" size="inherit">
           ({rowCount})
         </Text>
@@ -136,7 +151,7 @@ function MailchimpTreeGroup({
         <div className="ms-6 border-s ps-2">
           {visible.length === 0 && rowCount === 0 ? (
             <TypographyP size="small" tone="subtle" className="px-2 py-1">
-              No importable {group.label.toLowerCase()} found.
+              <FormattedMessage {...group.empty} />
             </TypographyP>
           ) : (
             visible.map((resource) => {
@@ -176,7 +191,9 @@ function MailchimpTreeGroup({
                 <Text tagName="span" display="block" lineClamp={1} size="inherit">
                   {resource.name}
                 </Text>
-                <span className="block text-xs leading-snug">Drag-and-drop</span>
+                <span className="block text-xs leading-snug">
+                  <FormattedMessage {...connectorSettingsMessages.dragAndDrop} />
+                </span>
               </Text>
             </div>
           ))}
@@ -230,7 +247,7 @@ export function MailchimpResourceTree({
   if (!connected) {
     return (
       <TypographyP size="small" tone="subtle">
-        Connect Mailchimp in Integrations before choosing content.
+        <FormattedMessage {...connectorSettingsMessages.connectMailchimpFirst} />
       </TypographyP>
     );
   }
@@ -242,7 +259,7 @@ export function MailchimpResourceTree({
   if (libraryQuery.isError || !libraryQuery.data) {
     return (
       <TypographyP size="small" tone="subtle">
-        Could not load Mailchimp content.
+        <FormattedMessage {...connectorSettingsMessages.mailchimpContentLoadError} />
       </TypographyP>
     );
   }
