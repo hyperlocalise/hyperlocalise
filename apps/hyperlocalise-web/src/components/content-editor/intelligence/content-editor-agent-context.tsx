@@ -16,7 +16,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CodeIcon, FileIcon, MapPinIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { MarkdownContent } from "@/packages/editing-markdown/markdown-editor";
+import { MarkdownContent } from "@/packages/editing-markdown/markdown-content";
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
 import { AgentProgress } from "@/components/ui/agent-progress";

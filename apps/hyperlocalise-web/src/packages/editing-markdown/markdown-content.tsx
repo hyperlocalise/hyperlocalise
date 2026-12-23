@@ -1,0 +1,136 @@
+"use client";
+
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import { useCallback, useRef } from "react";
+import { EditorContent, useEditor } from "@tiptap/react";
+import { useIntl } from "react-intl";
+
+import { cn } from "@/lib/primitives/cn";
+
+import { markdownEditorMessages } from "./markdown-editor.messages";
+import type { ParsedMarkdownMention } from "./mention-links";
+import { isMentionClick, useMentionClicks } from "./mentioning/open-mention";
+import { markdownBaseExtensions } from "./showing-markdown/markdown-extensions";
+import { markdownTextStyles } from "./showing-markdown/markdown-styles";
+import { useMarkdownValue } from "./showing-markdown/use-markdown-value";
+
+/** Shows markdown as formatted text. */
+export function MarkdownContent({
+  value,
+  className,
+  contentClassName,
+  ariaLabel,
+  onOpenMention,
+}: {
+  value: string;
+  className?: string;
+  contentClassName?: string;
+  ariaLabel?: string;
+  onOpenMention?: (mention: ParsedMarkdownMention) => void;
+}) {
+  const intl = useIntl();
+  const resolvedAriaLabel =
+    ariaLabel ?? intl.formatMessage(markdownEditorMessages.markdownContentAria);
+  const onOpenMentionRef = useRef(onOpenMention);
+  onOpenMentionRef.current = onOpenMention;
+  const openMention = useCallback((mention: ParsedMarkdownMention) => {
+    onOpenMentionRef.current?.(mention);
+  }, []);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  const editor = useEditor({
+    extensions: markdownBaseExtensions,
+    content: value,
+    contentType: "markdown",
+    editable: false,
+    immediatelyRender: false,
+    editorProps: {
+      attributes: {
+        class: cn(markdownTextStyles, contentClassName),
+        "aria-label": resolvedAriaLabel,
+      },
+      handleClick: (_view, _pos, event) => isMentionClick(event),
+    },
+  });
+
+  useMarkdownValue(editor, value);
+  useMentionClicks(rootRef, editor, openMention);
+
+  if (!editor) {
+    return (
+      <div
+        className={cn(className, contentClassName)}
+        aria-busy="true"
+        aria-label={resolvedAriaLabel}
+      />
+    );
+  }
+
+  return (
+    <div ref={rootRef} className={className}>
+      <EditorContent editor={editor} />
+    </div>
+  );
+}
+
+/** Shows a saved description in a box, or says that there is none. */
+export function MarkdownPreview({
+  value,
+  className,
+  contentClassName,
+  emptyMessage,
+  variant = "default",
+  onOpenMention,
+}: {
+  value: string;
+  className?: string;
+  contentClassName?: string;
+  emptyMessage?: string;
+  variant?: "default" | "minimal";
+  onOpenMention?: (mention: ParsedMarkdownMention) => void;
+}) {
+  const intl = useIntl();
+  const resolvedEmptyMessage =
+    emptyMessage ?? intl.formatMessage(markdownEditorMessages.noDescription);
+  const previewAriaLabel = intl.formatMessage(markdownEditorMessages.taskDescriptionPreviewAria);
+  const isMinimal = variant === "minimal";
+
+  if (!value.trim()) {
+    return (
+      <div
+        className={cn(
+          isMinimal
+            ? "px-0 py-1 text-sm text-muted-foreground"
+            : "rounded-lg border border-border bg-muted px-3 py-2 text-sm text-muted-foreground",
+          className,
+        )}
+      >
+        {resolvedEmptyMessage}
+      </div>
+    );
+  }
+
+  return (
+    <MarkdownContent
+      value={value}
+      className={cn(isMinimal ? undefined : "rounded-lg border border-border bg-muted", className)}
+      contentClassName={cn(
+        isMinimal ? "px-0 py-1 text-foreground" : "min-h-[5rem]",
+        contentClassName,
+      )}
+      ariaLabel={previewAriaLabel}
+      onOpenMention={onOpenMention}
+    />
+  );
+}

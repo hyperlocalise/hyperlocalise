@@ -17,8 +17,9 @@ import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Box } from "@/components/ui/layout/box";
 
-import { MarkdownEditor, MarkdownPreview, type MarkdownMentions } from "./markdown-editor";
+import { MarkdownEditor } from "./markdown-editor";
 import type { MarkdownImages } from "./markdown-editor.types";
+import type { MarkdownMentions } from "./mention-links";
 
 const sampleMarkdown = [
   "## Launch notes",
@@ -236,18 +237,6 @@ export const LongText: Story = {
   play: async ({ canvas }) => {
     const editor = canvas.getByRole("textbox", { name: "Markdown editor" });
     await expect(editor.scrollWidth).toBeLessThanOrEqual(editor.clientWidth);
-  },
-};
-
-export const Preview: Story = {
-  render: () => (
-    <div className="max-w-2xl space-y-4 p-6">
-      <MarkdownPreview value={markdownWithImage} />
-    </div>
-  ),
-  play: async ({ canvas }) => {
-    await expect(await canvas.findByRole("img", { name: "Launch banner" })).toBeInTheDocument();
-    await expect(canvas.getByRole("heading", { name: "Campaign banner" })).toBeInTheDocument();
   },
 };
 

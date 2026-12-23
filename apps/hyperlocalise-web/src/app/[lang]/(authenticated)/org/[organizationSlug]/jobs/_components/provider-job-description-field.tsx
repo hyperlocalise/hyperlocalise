@@ -18,7 +18,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { MarkdownEditor, MarkdownPreview } from "@/packages/editing-markdown/markdown-editor";
+import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
+import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
 import { organizationImages } from "@/lib/files/organization-images";
 import { Button } from "@/components/ui/button";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";

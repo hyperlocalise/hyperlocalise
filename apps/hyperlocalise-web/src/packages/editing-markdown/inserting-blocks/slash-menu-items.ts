@@ -34,7 +34,7 @@ import {
   insertMarkdownEditorImageViaSourceDialog,
 } from "../adding-images/image-source-dialog";
 import { getMarkdownEditorLinkLabels, promptMarkdownEditorLink } from "../linking/link-dialog";
-import { markdownEditorMessages as messages } from "../markdown-editor.messages";
+import { insertingBlocksMessages as messages } from "./inserting-blocks.messages";
 
 export type MarkdownSlashShortcutPart = "mod" | "alt" | "shift" | (string & {});
 

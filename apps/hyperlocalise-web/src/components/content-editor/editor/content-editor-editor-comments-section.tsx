@@ -18,10 +18,8 @@ import { useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { toast } from "sonner";
 
-import {
-  extractMentionIdsFromMarkdown,
-  MarkdownPreview,
-} from "@/packages/editing-markdown/markdown-editor";
+import { MarkdownPreview } from "@/packages/editing-markdown/markdown-content";
+import { extractMentionIdsFromMarkdown } from "@/packages/editing-markdown/mention-links";
 
 import {
   IssueTypePicker,

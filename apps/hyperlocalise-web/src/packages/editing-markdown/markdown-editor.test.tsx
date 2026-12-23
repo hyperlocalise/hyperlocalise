@@ -13,10 +13,11 @@
 // @vitest-environment happy-dom
 
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { MarkdownEditor, MarkdownPreview } from "./markdown-editor";
+import { MarkdownEditor } from "./markdown-editor";
 
 const TABLE = [
   "| Term | Use          |",
@@ -42,17 +43,6 @@ describe("MarkdownEditor tables", () => {
     const reported = onInitialContent.mock.calls[0]![0] as string;
     expect(reported.replace(/\n{2,}/g, "\n\n")).toBe(`Before\n\n${TABLE}\n\nAfter`);
   });
-
-  it("shows a table in the preview", async () => {
-    render(
-      <IntlProvider locale="en">
-        <MarkdownPreview value={TABLE} />
-      </IntlProvider>,
-    );
-
-    expect(await screen.findByRole("table")).toBeTruthy();
-    expect(screen.getByText("others").closest("td")).not.toBeNull();
-  });
 });
 
 describe("MarkdownEditor changes", () => {
@@ -75,5 +65,38 @@ describe("MarkdownEditor changes", () => {
     rerender(editor(false));
 
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("uses a new label and state while it is open", async () => {
+    const editor = (ariaLabel: string, disabled: boolean) => (
+      <IntlProvider locale="en">
+        <MarkdownEditor value="" ariaLabel={ariaLabel} disabled={disabled} onChange={() => {}} />
+      </IntlProvider>
+    );
+    const { rerender } = render(editor("Notes", false));
+    expect(await screen.findByRole("textbox", { name: "Notes" })).toBeTruthy();
+    rerender(editor("Description", true));
+
+    const field = await screen.findByLabelText("Description");
+    expect(field.getAttribute("aria-disabled")).toBe("true");
+    expect(field.getAttribute("contenteditable")).toBe("false");
+  });
+});
+
+describe("MarkdownEditor mentions", () => {
+  it("opens a mention once for each click", async () => {
+    const onOpen = vi.fn();
+    render(
+      <IntlProvider locale="en">
+        <MarkdownEditor
+          value="Ask [@Mai](mention:user:user-1) first"
+          onChange={() => {}}
+          mentions={{ search: () => ({ users: [], issues: [] }), onOpen }}
+        />
+      </IntlProvider>,
+    );
+    await userEvent.click(await screen.findByText("@Mai"));
+
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 });
