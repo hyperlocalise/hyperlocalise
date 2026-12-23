@@ -96,9 +96,9 @@ export function DictionaryWordPopover({
         {word.matchCase ? " " : null}
         {word.matchCase ? (
           <Badge variant="outline">
-            <span aria-hidden>
+            <Text tagName="span" size="inherit" aria-hidden>
               <FormattedMessage {...messages.matchCaseBadge} />
-            </span>
+            </Text>
             <VisuallyHidden>
               <FormattedMessage {...messages.matchCaseBadgeLabel} />
             </VisuallyHidden>

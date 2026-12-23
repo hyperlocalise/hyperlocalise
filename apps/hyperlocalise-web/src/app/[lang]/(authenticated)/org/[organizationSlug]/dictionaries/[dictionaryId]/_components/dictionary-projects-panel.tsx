@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { List } from "@/components/ui/list";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode } from "react";
 import { CaretDownIcon, FolderSimpleIcon, PlusCircleIcon, XIcon } from "@phosphor-icons/react";
@@ -115,7 +116,7 @@ export function DictionaryProjectsPanel({
           ))}
         </div>
       ) : projects.length > 0 ? (
-        <ul className="grid divide-y divide-border rounded-lg border border-border">
+        <List variant="divided" frame="outline">
           {projects.map((project) => (
             <Box
               tagName="li"
@@ -129,7 +130,7 @@ export function DictionaryProjectsPanel({
               textSize="small"
             >
               <ProjectIconTile icon={resolveProjectIcon(project.icon, project.id)} size="xs" />
-              <span className="grid min-w-0 flex-1">
+              <Box tagName="span" display="grid" minWidth="0" flexSize="grow">
                 <OrgNavLink
                   href={`/org/${organizationSlug}/projects/${project.id}`}
                   className="font-medium wrap-break-word text-foreground hover:underline"
@@ -144,7 +145,7 @@ export function DictionaryProjectsPanel({
                     />
                   </Text>
                 ) : null}
-              </span>
+              </Box>
               {canManage ? (
                 <Button
                   type="button"
@@ -160,7 +161,7 @@ export function DictionaryProjectsPanel({
               ) : null}
             </Box>
           ))}
-        </ul>
+        </List>
       ) : (
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.empty} />

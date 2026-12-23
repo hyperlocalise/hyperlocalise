@@ -342,19 +342,28 @@ export function TmsProviderCredentialPanel({
       }}
     >
       {isOAuthProvider && isOAuthConnected ? (
-        <div className="space-y-2 rounded-lg border border-border bg-muted-faint p-4 text-sm">
+        <Box
+          borderRadius="medium"
+          border="standard"
+          background="faint"
+          padding="2u"
+          textSize="small"
+          display="flex"
+          flexDirection="column"
+          spacing="1u"
+        >
           <Text weight="medium" tone="content" size="inherit">
             <FormattedMessage
               {...tmsProviderCredentialPanelMessages.oauthConnectedTitle}
               values={{ providerName }}
             />
           </Text>
-          <p className="leading-6 text-muted-foreground">
+          <Text size="small" tone="subtle" lineHeight="loose">
             <FormattedMessage
               {...tmsProviderCredentialPanelMessages.oauthConnectedDescription}
               values={{ providerName }}
             />
-          </p>
+          </Text>
           {credential.oauthExpiresAt ? (
             <Text size="xsmall" tone="subtle">
               {intl.formatMessage(tmsProviderCredentialPanelMessages.accessTokenExpires, {
@@ -362,21 +371,30 @@ export function TmsProviderCredentialPanel({
               })}
             </Text>
           ) : null}
-        </div>
+        </Box>
       ) : null}
 
       {isPatConnected ? (
-        <div className="space-y-2 rounded-lg border border-border bg-muted-faint p-4 text-sm">
+        <Box
+          borderRadius="medium"
+          border="standard"
+          background="faint"
+          padding="2u"
+          textSize="small"
+          display="flex"
+          flexDirection="column"
+          spacing="1u"
+        >
           <Text weight="medium" tone="content" size="inherit">
             <FormattedMessage
               {...tmsProviderCredentialPanelMessages.patConnectedTitle}
               values={{ providerName }}
             />
           </Text>
-          <p className="leading-6 text-muted-foreground">
+          <Text size="small" tone="subtle" lineHeight="loose">
             <FormattedMessage {...tmsProviderCredentialPanelMessages.patConnectedDescription} />
-          </p>
-        </div>
+          </Text>
+        </Box>
       ) : null}
 
       {isCrowdin && onCrowdinAuthModeChange && crowdinAuthModeFieldId ? (
@@ -601,7 +619,7 @@ export function TmsProviderCredentialPanel({
             {intl.formatMessage(tmsProviderCredentialPanelMessages.disconnect)}
           </Button>
         ) : (
-          <div />
+          <Box />
         )}
         <Button
           type="submit"

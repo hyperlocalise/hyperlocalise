@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import type { PricedBy } from "@/lib/go-svc/go-svc-reports-api";
 import { REPORT_STEPS, type RateBasis } from "@/lib/reporting/report-units";
 import { MATCH_BUCKETS, type MatchBucket } from "@/lib/reporting/word-analysis";
-import { List } from "@/components/ui/list";
+import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -362,16 +362,16 @@ function EstimateBody({
           </Text>
           <List tone="subtle" spacing="0.25u">
             {data.fixedFees.map((fee) => (
-              <li key={`${fee.jobId}:${fee.step}`}>
+              <ListItem key={`${fee.jobId}:${fee.step}`}>
                 {fee.jobTitle} · {stepLabel(intl, fee.step)} · {formatUsd(intl, fee.amountUsd)}
-              </li>
+              </ListItem>
             ))}
           </List>
         </Rows>
       ) : null}
       <Rows spacing="0.5u" textSize="small" textTone="subtle">
         {unrated.map(({ card, languages }) => (
-          <p key={card === null ? "none" : `card:${card}`}>
+          <Text size="inherit" key={card === null ? "none" : `card:${card}`}>
             {card
               ? intl.formatMessage(messages.noRateNote, {
                   languages: intl.formatList(languages),
@@ -382,21 +382,25 @@ function EstimateBody({
                   languages: intl.formatList(languages),
                   count: languages.length,
                 })}
-          </p>
+          </Text>
         ))}
         {data.fixedFeesLeftOut > 0 ? (
-          <p>{intl.formatMessage(messages.fixedFeesLeftOut, { count: data.fixedFeesLeftOut })}</p>
+          <Text size="inherit">
+            {intl.formatMessage(messages.fixedFeesLeftOut, { count: data.fixedFeesLeftOut })}
+          </Text>
         ) : null}
         {data.rows.some((row) => row.unestimated) ? (
-          <p>{intl.formatMessage(messages.unestimatedNote)}</p>
+          <Text size="inherit">{intl.formatMessage(messages.unestimatedNote)}</Text>
         ) : null}
         {totals.uncounted > 0 ? (
-          <p>{intl.formatMessage(messages.uncountedNote, { count: totals.uncounted })}</p>
+          <Text size="inherit">
+            {intl.formatMessage(messages.uncountedNote, { count: totals.uncounted })}
+          </Text>
         ) : null}
         {data.rows.some((row) => row.ratePricing === "post_edit") ? (
-          <p>{intl.formatMessage(messages.postEditNote)}</p>
+          <Text size="inherit">{intl.formatMessage(messages.postEditNote)}</Text>
         ) : null}
-        <p>{intl.formatMessage(messages.pricingOrder)}</p>
+        <Text size="inherit">{intl.formatMessage(messages.pricingOrder)}</Text>
       </Rows>
     </>
   );

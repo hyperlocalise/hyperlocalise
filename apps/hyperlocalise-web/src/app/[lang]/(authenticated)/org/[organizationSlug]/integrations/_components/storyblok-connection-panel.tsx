@@ -442,12 +442,12 @@ export function StoryblokConnectionPanel({
                           );
                         }}
                       />
-                      <span>
+                      <Text tagName="span" size="inherit">
                         {folder.name}{" "}
                         <Text tagName="span" tone="subtle" size="inherit">
                           ({folder.fullSlug})
                         </Text>
-                      </span>
+                      </Text>
                     </label>
                   );
                 })}

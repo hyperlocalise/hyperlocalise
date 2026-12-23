@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { TypographyP } from "@/components/ui/typography";
 import { BITBUCKET_PIPES_SLUG } from "@/lib/bitbucket/constants";
@@ -241,7 +242,7 @@ export function BitbucketConnectionPanel({
           <FormattedMessage {...messages.sharedHint} />
         </TypographyP>
         {userCanManage ? (
-          <div>
+          <Box>
             <Button
               type="button"
               variant="outline"
@@ -252,7 +253,7 @@ export function BitbucketConnectionPanel({
             >
               <FormattedMessage {...messages.disconnect} />
             </Button>
-          </div>
+          </Box>
         ) : null}
       </Rows>
     </IntegrationRow>
