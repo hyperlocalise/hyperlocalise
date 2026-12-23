@@ -155,7 +155,7 @@ export function IssueAssigneeMenu({
   return (
     <PropertyMenu
       name={intl.formatMessage(pickerMessages.triggerAria)}
-      value={label ?? noAssignee}
+      value={label ?? unassignedLabel ?? intl.formatMessage(messages.assign)}
       empty={!label}
       icon={
         selected ? (
@@ -181,8 +181,6 @@ export function IssueAssigneeMenu({
       disabled={disabled}
       open={openProp ?? ownOpen}
       onOpenChange={onOpenChange ?? setOwnOpen}
-    >
-      {label ?? unassignedLabel ?? intl.formatMessage(messages.assign)}
-    </PropertyMenu>
+    />
   );
 }

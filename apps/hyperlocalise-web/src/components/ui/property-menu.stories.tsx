@@ -30,7 +30,7 @@ function StatusField({ initial }: { initial: string | null }) {
   return (
     <PropertyMenu
       name="Status"
-      value={status?.label ?? "None"}
+      value={status?.label ?? "Set status"}
       icon={(status ?? STATUSES[0]!).icon}
       empty={!status}
       searchPlaceholder="Change status…"
@@ -46,9 +46,7 @@ function StatusField({ initial }: { initial: string | null }) {
           })),
         },
       ]}
-    >
-      {status?.label ?? "Set status"}
-    </PropertyMenu>
+    />
   );
 }
 
