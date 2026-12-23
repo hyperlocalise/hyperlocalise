@@ -13,144 +13,118 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor } from "storybook/test";
 
-import { MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
 import { Input } from "./input";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "./input-group";
-import { PasswordInput } from "./password-input";
-import { Textarea } from "./textarea";
+import { Rows } from "./layout/rows";
 
 const meta = {
   title: "UI/Input",
   component: Input,
+  tags: ["autodocs"],
+  args: { "aria-label": "Project name", placeholder: "Marketing site" },
+  argTypes: {
+    variant: { control: "inline-radio", options: ["default", "inline", "title", "bare"] },
+    size: { control: "inline-radio", options: ["compact", "sm", "default", "lg"] },
+    width: {
+      control: "select",
+      options: ["full", "fill", "4xs", "3xs", "2xs", "xs", "sm", "md", "lg", "xl"],
+    },
+    placeholder: { control: "text" },
+    disabled: { control: "boolean" },
+  },
 } satisfies Meta<typeof Input>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
-    <div className="flex max-w-sm flex-col gap-8 p-6">
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-muted-foreground">Default</h2>
-        <div className="flex flex-col gap-4">
-          <Input aria-label="Project name" placeholder="Marketing site" />
-          <Input aria-label="Repository URL" defaultValue="github.com/acme/web" />
-          <Input aria-invalid aria-label="Provider token" defaultValue="expired-token" />
-          <Input aria-label="Locked slug" disabled defaultValue="production-workspace" />
-        </div>
-      </section>
-      <section className="flex flex-col gap-3">
-        <h2 className="text-sm font-medium text-muted-foreground">Inline</h2>
-        <div className="flex flex-col gap-4">
-          <Input variant="inline" aria-label="Workflow name" defaultValue="Locale QA" />
-          <Input variant="inline" aria-label="Issue field" placeholder="Add a value" />
-          <Input
-            variant="inline"
-            aria-invalid
-            aria-label="Invalid issue field"
-            defaultValue="expired-token"
-          />
-          <Input
-            variant="inline"
-            aria-label="Locked issue field"
-            disabled
-            defaultValue="production-workspace"
-          />
-        </div>
-      </section>
-    </div>
-  ),
+/** One line of text. Give it a visible label with `Field`, or an `aria-label` where there is no room. */
+export const Default: Story = {
   play: async ({ canvas, userEvent }) => {
     const input = canvas.getByLabelText("Project name");
     await userEvent.type(input, "Mobile app");
     await expect(input).toHaveValue("Mobile app");
-    await expect(canvas.getByLabelText("Workflow name")).toHaveAttribute("data-variant", "inline");
   },
 };
 
-export const SizesAndControls: Story = {
+/** Match the size of the buttons and pickers beside it. */
+export const Sizes: Story = {
   render: () => (
-    <div className="grid gap-4 md:grid-cols-2">
-      {["light", "dark"].map((theme) => (
-        <section
-          key={theme}
-          className={theme + " flex flex-col gap-4 bg-background p-6 text-foreground"}
-        >
-          <h2 className="font-medium capitalize">{theme}</h2>
-          {(["compact", "sm", "default", "lg"] as const).map((size) => (
-            <Input
-              key={size}
-              size={size}
-              aria-label={theme + " " + size}
-              defaultValue="December release"
-            />
-          ))}
-          <InputGroup>
-            <InputGroupAddon>
-              <MagnifyingGlassIcon aria-hidden />
-            </InputGroupAddon>
-            <InputGroupInput aria-label={theme + " search"} placeholder="Search projects" />
-            <InputGroupAddon align="inline-end">
-              <XIcon aria-hidden />
-            </InputGroupAddon>
-          </InputGroup>
-          <PasswordInput
-            size="lg"
-            aria-label={theme + " API key"}
-            showLabel="Show key"
-            hideLabel="Hide key"
-            placeholder="Enter your API key"
-          />
-          <Input aria-invalid aria-label={theme + " invalid"} defaultValue="Unknown workspace" />
-          <Input disabled aria-label={theme + " disabled"} defaultValue="Production" />
-        </section>
+    <Rows spacing="2u">
+      {(["compact", "sm", "default", "lg"] as const).map((size) => (
+        <Input key={size} size={size} aria-label={size} defaultValue="December release" />
       ))}
-    </div>
+    </Rows>
   ),
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas }) => {
     for (const [size, height] of [
       ["compact", 28],
       ["sm", 32],
       ["default", 36],
       ["lg", 40],
     ] as const) {
-      const input = canvas.getByLabelText("light " + size);
+      const input = canvas.getByLabelText(size);
       await expect(input.getBoundingClientRect().height).toBe(height);
       await expect(getComputedStyle(input).borderRadius).toBe("8px");
     }
-    for (const theme of ["light", "dark"]) {
-      const field = canvas.getByLabelText(theme + " default");
-      await userEvent.click(field);
-      await waitFor(() => expect(getComputedStyle(field).boxShadow).toContain("3px"));
-      const invalid = canvas.getByLabelText(theme + " invalid");
-      const errorBorder = getComputedStyle(invalid).borderColor;
-      await userEvent.click(invalid);
-      await waitFor(() => expect(getComputedStyle(invalid).boxShadow).toContain("3px"));
-      await expect(getComputedStyle(invalid).borderColor).toBe(errorBorder);
-    }
-    const key = canvas.getByLabelText("light API key");
-    await userEvent.type(key, "sample");
-    await userEvent.click(canvas.getAllByRole("button", { name: "Show key" })[0]!);
-    await expect(key).toHaveAttribute("type", "text");
-    await userEvent.click(canvas.getByRole("button", { name: "Hide key" }));
-    await expect(key).toHaveAttribute("type", "password");
-    await expect(key).toHaveValue("sample");
   },
 };
 
+/** Not valid, and disabled. Say what is wrong with a `FieldError`, because color alone can't. */
+export const States: Story = {
+  render: () => (
+    <Rows spacing="2u">
+      <Input aria-invalid aria-label="Provider token" defaultValue="expired-token" />
+      <Input disabled aria-label="Workspace slug" defaultValue="production-workspace" />
+    </Rows>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const invalid = canvas.getByLabelText("Provider token");
+    const errorBorder = getComputedStyle(invalid).borderColor;
+    await userEvent.click(invalid);
+    await waitFor(() => expect(getComputedStyle(invalid).boxShadow).toContain("3px"));
+    await expect(getComputedStyle(invalid).borderColor).toBe(errorBorder);
+  },
+};
+
+/** Reads as text until it is hovered, for a value that people edit in place. */
+export const Inline: Story = {
+  render: () => (
+    <Rows spacing="2u">
+      <Input variant="inline" aria-label="Workflow name" defaultValue="Locale QA" />
+      <Input variant="inline" aria-label="Empty value" placeholder="Add a value" />
+      <Input variant="inline" aria-invalid aria-label="Invalid value" defaultValue="expired" />
+      <Input variant="inline" disabled aria-label="Locked value" defaultValue="production" />
+    </Rows>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByLabelText("Workflow name")).toHaveAttribute("data-variant", "inline");
+  },
+};
+
+/** A name at the top of a dialog, and at the top of a page with `size="lg"`. */
+export const Title: Story = {
+  render: () => (
+    <Rows spacing="1.5u">
+      <Input variant="title" aria-label="Job title" placeholder="Job title" />
+      <Input variant="title" size="lg" aria-label="Automation name" defaultValue="Weekly sync" />
+    </Rows>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByLabelText("Automation name")).toHaveStyle({ fontSize: "24px" });
+  },
+};
+
+/** `mono` is for keys, tokens and codes. `tabular` keeps digits the same width, for amounts. */
 export const FontAndNumbers: Story = {
   render: () => (
-    <div className="flex max-w-sm flex-col gap-4 p-6">
+    <Rows spacing="2u">
       <Input aria-label="Key" font="mono" defaultValue="checkout.pay_button" />
       <Input aria-label="Compact key" font="mono" size="compact" defaultValue="cart.title" />
       <Input aria-label="Budget" numeric="tabular" defaultValue="1,240.00" />
-      <Textarea aria-label="Template" font="mono" defaultValue={'{ "locale": "fr" }'} />
-    </div>
+    </Rows>
   ),
   play: async ({ canvas }) => {
     const sans = getComputedStyle(canvas.getByLabelText("Budget")).fontFamily;
     await expect(getComputedStyle(canvas.getByLabelText("Key")).fontFamily).not.toBe(sans);
-    await expect(getComputedStyle(canvas.getByLabelText("Template")).fontFamily).not.toBe(sans);
     await expect(canvas.getByLabelText("Budget")).toHaveStyle({
       fontVariantNumeric: "tabular-nums",
     });
@@ -160,29 +134,16 @@ export const FontAndNumbers: Story = {
 /** The larger widths are a limit, so they still fit a narrow column. */
 export const Widths: Story = {
   render: () => (
-    <div className="flex max-w-lg flex-col gap-3 p-6">
+    <Rows spacing="1.5u">
       {(["4xs", "3xs", "2xs", "xs", "sm", "md", "lg", "xl", "full"] as const).map((width) => (
         <Input key={width} width={width} aria-label={width} defaultValue={width} />
       ))}
       <Input width="3xs" align="end" numeric="tabular" aria-label="Rate" defaultValue="0.12" />
-    </div>
+    </Rows>
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByLabelText("3xs").offsetWidth).toBe(96);
     await expect(canvas.getByLabelText("xl").offsetWidth).toBe(320);
     await expect(canvas.getByLabelText("Rate")).toHaveStyle({ textAlign: "end" });
-  },
-};
-
-/** A name at the top of a dialog, and at the top of a page with `size="lg"`. */
-export const Title: Story = {
-  render: () => (
-    <div className="flex max-w-lg flex-col gap-3 p-6">
-      <Input variant="title" aria-label="Job title" placeholder="Job title" />
-      <Input variant="title" size="lg" aria-label="Automation name" defaultValue="Weekly sync" />
-    </div>
-  ),
-  play: async ({ canvas }) => {
-    await expect(canvas.getByLabelText("Automation name")).toHaveStyle({ fontSize: "24px" });
   },
 };

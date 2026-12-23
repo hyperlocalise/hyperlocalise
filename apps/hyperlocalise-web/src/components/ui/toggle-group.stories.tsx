@@ -18,28 +18,46 @@ import { ToggleGroup, ToggleGroupItem } from "./toggle-group";
 const meta = {
   title: "UI/Toggle Group",
   component: ToggleGroup,
+  tags: ["autodocs"],
+  args: { "aria-label": "Locales", multiple: true, size: "default", disabled: false },
+  argTypes: {
+    size: { control: "inline-radio", options: ["xs", "compact", "sm", "default", "lg"] },
+    value: { control: false },
+    defaultValue: { control: false },
+    children: { control: false },
+  },
 } satisfies Meta<typeof ToggleGroup>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
+/** Related options that can be on together. Name the group with `aria-label`. */
+export const Default: Story = {
+  render: (args) => (
+    <ToggleGroup {...args} defaultValue={["fr", "de"]}>
+      <ToggleGroupItem value="fr">French</ToggleGroupItem>
+      <ToggleGroupItem value="de">German</ToggleGroupItem>
+      <ToggleGroupItem value="ja">Japanese</ToggleGroupItem>
+    </ToggleGroup>
+  ),
+  play: async ({ canvas }) => {
+    const japanese = canvas.getByRole("button", { name: "Japanese" });
+    await userEvent.click(japanese);
+    await expect(japanese).toHaveAttribute("aria-pressed", "true");
+    await expect(canvas.getByRole("button", { name: "French" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  },
+};
+
+/** One option at most, and a second press turns it off. If one is always chosen, use `SegmentedControl`. */
+export const Single: Story = {
   render: () => (
-    <div className="flex flex-col gap-6 p-6">
-      <ToggleGroup aria-label="Import as" size="sm" defaultValue={["approved"]}>
-        <ToggleGroupItem value="approved">Approved</ToggleGroupItem>
-        <ToggleGroupItem value="translated">Translated</ToggleGroupItem>
-      </ToggleGroup>
-      <ToggleGroup aria-label="Locales" multiple defaultValue={["fr", "de"]}>
-        <ToggleGroupItem value="fr">French</ToggleGroupItem>
-        <ToggleGroupItem value="de">German</ToggleGroupItem>
-        <ToggleGroupItem value="ja">Japanese</ToggleGroupItem>
-      </ToggleGroup>
-      <ToggleGroup aria-label="Disabled" disabled defaultValue={["on"]}>
-        <ToggleGroupItem value="on">On</ToggleGroupItem>
-        <ToggleGroupItem value="off">Off</ToggleGroupItem>
-      </ToggleGroup>
-    </div>
+    <ToggleGroup aria-label="Import as" size="sm" defaultValue={["approved"]}>
+      <ToggleGroupItem value="approved">Approved</ToggleGroupItem>
+      <ToggleGroupItem value="translated">Translated</ToggleGroupItem>
+    </ToggleGroup>
   ),
   play: async ({ canvas }) => {
     const approved = canvas.getByRole("button", { name: "Approved" });
@@ -50,4 +68,14 @@ export const Overview: Story = {
     await expect(translated).toHaveAttribute("aria-pressed", "true");
     await expect(approved).toHaveAttribute("aria-pressed", "false");
   },
+};
+
+/** Can't be changed for now. What is on stays visible. */
+export const Disabled: Story = {
+  render: () => (
+    <ToggleGroup aria-label="Locales" disabled defaultValue={["fr"]}>
+      <ToggleGroupItem value="fr">French</ToggleGroupItem>
+      <ToggleGroupItem value="de">German</ToggleGroupItem>
+    </ToggleGroup>
+  ),
 };

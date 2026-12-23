@@ -21,7 +21,10 @@ import { cn } from "@/lib/primitives/cn";
 
 type CheckedState = SDK.CheckedState;
 
-/** It takes no `className` or `style`. Space around it belongs to the parent. */
+/**
+ * Ticks an item in a list or form. To turn a setting on at once use `Switch`. It takes no
+ * `className` or `style`: space around it belongs to the parent.
+ */
 function Checkbox({
   align = "center",
   decorative = false,

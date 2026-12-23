@@ -69,6 +69,7 @@ type TextareaProps = WithoutStyling<Omit<React.ComponentProps<"textarea">, "onSu
   "data-slot"?: string;
 };
 
+/** Several lines of text. It takes no `className` or `style`: `minHeight` and `maxHeight` size it. */
 function Textarea({
   variant = "default",
   titleSize = "md",

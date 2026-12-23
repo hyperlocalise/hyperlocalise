@@ -44,7 +44,7 @@ const googleSans = Google_Sans({
 });
 
 // Props that feature code shouldn't reach for, or that only help while debugging ui-sdk.
-const HIDDEN_PROPS = ["className", "style", "data-slot", "debug"];
+const HIDDEN_PROPS = ["className", "style", "data-slot", "debug", "controller"];
 
 const preview: Preview = {
   globalTypes: {
