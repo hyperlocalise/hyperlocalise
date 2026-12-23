@@ -29,10 +29,6 @@ import {
   ArrowSquareOutIcon,
   SidebarSimpleIcon,
   DotsThreeCircleIcon,
-  FlagIcon,
-  LayoutIcon,
-  TagIcon,
-  TranslateIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -49,13 +45,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   StatusPanelProperties,
@@ -69,9 +58,7 @@ import {
   IssueColumnIcon,
   resolveIssueSheetColumnIcon,
 } from "@/components/issue-column-icon/issue-column-icon";
-import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { AGENT_DISPLAY_NAME } from "@/lib/projects/issue-sheet/issue-comment-agent";
-import { issueSheetTemplateLabel } from "@/lib/projects/issue-sheet/issue-sheet-templates";
 import { AGENT_MENTION_HREF } from "@/packages/editing-markdown/mention-links";
 import { cn } from "@/lib/primitives/cn";
 
@@ -80,16 +67,14 @@ import { IssueMarkdownField } from "./issue-markdown-field";
 import { issueMarkdownFieldMessages as markdownFieldMessages } from "./issue-markdown-field.messages";
 import { IssueCommentThread } from "./issue-comment-thread";
 import { IssueDuplicateBanner } from "./issue-duplicate-banner";
-import {
-  buildIssueCatHref,
-  issuePriorityValues,
-  issueTypeLabel,
-  linkKindLabel,
-} from "./issue-detail-utils";
-import { IssueLocalePicker } from "./issue-locale-picker";
-import { IssuePriorityIcon } from "./issue-priority-icon";
+import { buildIssueCatHref, linkKindLabel } from "./issue-detail-utils";
 import { IssueRelationshipRows } from "./issue-relationship-rows";
-import { currentAgentReply, feedComments, useIssueFeedQuery } from "./use-issue-feed";
+import {
+  currentAgentReply,
+  currentStatusSince,
+  feedComments,
+  useIssueFeedQuery,
+} from "./use-issue-feed";
 import { IssueStatusPanel } from "./issue-status-panel";
 import { issueStatusPanelMessages as statusPanelMessages } from "./issue-status-panel.messages";
 import { useIssueCommentMutations } from "./use-issue-comments";
@@ -105,7 +90,6 @@ import {
   IssueDetailDraftStoreProvider,
   useIssueDetailDraftStore,
 } from "./store/issue-detail-draft-store-context";
-import { IssueTypePicker, type IssueTypeValue } from "./issue-type-picker";
 import { IssueWatchControl } from "./issue-watch-control";
 import { useAssignableIssueMembersQuery } from "./use-assignable-issue-members";
 import { useIssueDetailMutations } from "./use-issue-detail-mutations";
@@ -251,6 +235,7 @@ const IssueDetailPanelView = observer(
       issueId: issueQuery.data?.id ?? "",
     });
     const agentReply = currentAgentReply(feedComments(feedQuery.data?.pages ?? []));
+    const statusSince = currentStatusSince(issueQuery.data, feedQuery.data?.pages ?? []);
     const canAskAgent = useOptionalAppShellSession()?.canAskAgentInQueries ?? false;
     const { createComment, retryAgentReply } = useIssueCommentMutations({
       organizationSlug,
@@ -378,11 +363,6 @@ const IssueDetailPanelView = observer(
         }
       },
     }));
-
-    const priorityItems = useMemo(
-      () => issuePriorityValues.map((value) => ({ value, label: value })),
-      [],
-    );
 
     const sidebarCustomColumns = useMemo(
       () => detailColumns.filter(isSidebarCustomColumn),
@@ -765,6 +745,11 @@ const IssueDetailPanelView = observer(
                     canEdit={canEdit}
                   />
                 }
+                statusSince={statusSince}
+                priority={showPriorityField ? priority : undefined}
+                projectLocales={projectQuery.data?.targetLocales ?? []}
+                shortcutsEnabled={sidebarOpen}
+                onPriorityChange={(value) => setValue.mutate({ columnKey: "priority", value })}
                 agentReply={agentReply}
                 askingAgent={createComment.isPending || retryAgentReply.isPending}
                 onAskAgent={canAskAgent ? askAgent : undefined}
@@ -775,173 +760,41 @@ const IssueDetailPanelView = observer(
                 onChange={(changes) => updateIssue.mutate(changes)}
               />
 
-              <Box>
-                <StatusPanelTitle>
-                  <FormattedMessage {...messages.properties} />
-                </StatusPanelTitle>
-                <StatusPanelProperties>
-                  <StatusPanelProperty
-                    inset
-                    icon={TagIcon}
-                    label={<FormattedMessage {...messages.fieldType} />}
-                  >
-                    {canEdit ? (
-                      <IssueTypePicker
-                        value={issue.issueType as IssueTypeValue}
-                        onValueChange={(value) => {
-                          updateIssue.mutate({ issueType: value });
-                        }}
-                        disabled={isSaving}
-                        appearance="plain"
-                        aria-label={intl.formatMessage(messages.fieldType)}
-                        variant="ghost"
-                      />
-                    ) : (
-                      <ReadOnlyValue
-                        value={issueTypeLabel(intl, issue.issueType)}
-                        empty={emptyValue}
-                        className="truncate px-2"
-                      />
-                    )}
-                  </StatusPanelProperty>
-
-                  {showPriorityField ? (
-                    <StatusPanelProperty
-                      inset
-                      icon={FlagIcon}
-                      label={<FormattedMessage {...messages.fieldPriority} />}
-                    >
-                      {canEdit ? (
-                        <Select
-                          value={priority || null}
-                          items={priorityItems}
-                          onValueChange={(value) => {
-                            if (value) {
-                              setValue.mutate({ columnKey: "priority", value });
-                            }
-                          }}
+              {showCustomColumns && sidebarCustomColumns.length > 0 ? (
+                <Box>
+                  <StatusPanelTitle>
+                    <FormattedMessage {...messages.customFields} />
+                  </StatusPanelTitle>
+                  <StatusPanelProperties>
+                    {sidebarCustomColumns.map((column) => (
+                      <StatusPanelProperty
+                        inset
+                        key={column.id}
+                        icon={resolveIssueSheetColumnIcon(column.icon)}
+                        label={column.label}
+                      >
+                        <IssueCustomColumnField
+                          column={column}
+                          value={issue.values[column.key]}
+                          draft={customColumnDrafts[column.key] ?? ""}
+                          emptyValue={emptyValue}
                           disabled={isSaving}
-                        >
-                          <SelectTrigger
-                            aria-label={intl.formatMessage(messages.fieldPriority)}
-                            variant="ghost"
-                            size="sm"
-                            width="full"
-                          >
-                            {priority ? (
-                              <Row
-                                tagName="span"
-                                spacing="1u"
-                                alignY="center"
-                                width="auto"
-                                minWidth="0"
-                              >
-                                <IssuePriorityIcon priority={priority} size="sm" />
-                                <Text tagName="span" lineClamp={1} size="inherit">
-                                  {priorityItems.find((item) => item.value === priority)?.label ??
-                                    priority}
-                                </Text>
-                              </Row>
-                            ) : (
-                              <SelectValue placeholder={emptyValue} />
-                            )}
-                          </SelectTrigger>
-                          <SelectContent>
-                            {priorityItems.map((item) => (
-                              <SelectItem key={item.value} value={item.value} label={item.label}>
-                                <Row tagName="span" spacing="1u" alignY="center" width="auto">
-                                  <IssuePriorityIcon priority={item.value} size="sm" />
-                                  {item.label}
-                                </Row>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <ReadOnlyValue
-                          value={priority}
-                          empty={emptyValue}
-                          className="truncate px-2"
+                          readOnly={!canEdit}
+                          variant="sidebar"
+                          members={assignableMembersQuery.data?.members ?? []}
+                          membersLoading={assignableMembersQuery.isLoading}
+                          imageUpload={{ organizationSlug, projectId }}
+                          onDraftChange={(value) =>
+                            draftStore.setCustomColumnDraft(column.key, value)
+                          }
+                          onCommit={() => saveCustomColumnDraft(column.key)}
+                          onChange={(value) => saveCustomColumnValue(column.key, value)}
                         />
-                      )}
-                    </StatusPanelProperty>
-                  ) : null}
-
-                  {issue.templateKey ? (
-                    <StatusPanelProperty
-                      inset
-                      icon={LayoutIcon}
-                      label={<FormattedMessage {...messages.fieldTemplate} />}
-                    >
-                      <ReadOnlyValue
-                        value={issueSheetTemplateLabel(intl, issue.templateKey)}
-                        empty={emptyValue}
-                        className="truncate px-2"
-                      />
-                    </StatusPanelProperty>
-                  ) : null}
-
-                  <StatusPanelProperty
-                    inset
-                    icon={TranslateIcon}
-                    label={<FormattedMessage {...messages.fieldLocale} />}
-                  >
-                    {canEdit ? (
-                      <IssueLocalePicker
-                        value={issue.targetLocale}
-                        locales={projectQuery.data?.targetLocales ?? []}
-                        allowClear
-                        disabled={isSaving}
-                        size="sm"
-                        variant="ghost"
-                        aria-label={intl.formatMessage(messages.fieldLocale)}
-                        onValueChange={(targetLocale) => {
-                          updateIssue.mutate({ targetLocale });
-                        }}
-                      />
-                    ) : (
-                      <ReadOnlyValue
-                        value={
-                          issue.targetLocale
-                            ? formatLocaleOptionLabel(intl, issue.targetLocale)
-                            : null
-                        }
-                        empty={emptyValue}
-                        className="truncate px-2"
-                      />
-                    )}
-                  </StatusPanelProperty>
-
-                  {showCustomColumns
-                    ? sidebarCustomColumns.map((column) => (
-                        <StatusPanelProperty
-                          inset
-                          key={column.id}
-                          icon={resolveIssueSheetColumnIcon(column.icon)}
-                          label={column.label}
-                        >
-                          <IssueCustomColumnField
-                            column={column}
-                            value={issue.values[column.key]}
-                            draft={customColumnDrafts[column.key] ?? ""}
-                            emptyValue={emptyValue}
-                            disabled={isSaving}
-                            readOnly={!canEdit}
-                            variant="sidebar"
-                            members={assignableMembersQuery.data?.members ?? []}
-                            membersLoading={assignableMembersQuery.isLoading}
-                            imageUpload={{ organizationSlug, projectId }}
-                            onDraftChange={(value) =>
-                              draftStore.setCustomColumnDraft(column.key, value)
-                            }
-                            onCommit={() => saveCustomColumnDraft(column.key)}
-                            onChange={(value) => saveCustomColumnValue(column.key, value)}
-                          />
-                        </StatusPanelProperty>
-                      ))
-                    : null}
-                </StatusPanelProperties>
-              </Box>
+                      </StatusPanelProperty>
+                    ))}
+                  </StatusPanelProperties>
+                </Box>
+              ) : null}
             </Rows>
           </aside>
         </div>

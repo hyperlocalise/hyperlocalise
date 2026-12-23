@@ -103,7 +103,7 @@ describe("IssueDetailPanel", () => {
     renderPanel(undefined);
 
     expect(await screen.findByDisplayValue(issue.title)).toBeInTheDocument();
-    await waitFor(() => expect(screen.getAllByRole("combobox").length).toBeGreaterThan(0));
+    expect(screen.getByRole("button", { name: /^Status: / })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Query actions" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add relationship" })).toBeInTheDocument();
   });
@@ -118,7 +118,11 @@ describe("IssueDetailPanel", () => {
     );
     renderPanel(true, { canAskAgent: true });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Ask for context" }));
+    // A custom field for a person has the same name, further down.
+    const [assignee] = await screen.findAllByRole("button", { name: /^Select assignee/ });
+    await waitFor(() => expect(assignee!).toBeEnabled());
+    await userEvent.click(assignee!);
+    await userEvent.click(await screen.findByRole("option", { name: /Hyperlocalise/ }));
     await waitFor(() =>
       expect(sent).toHaveBeenCalledWith({
         body: "[@Hyperlocalise](mention:agent:hyperlocalise) Can you find context for this query?",

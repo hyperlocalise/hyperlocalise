@@ -124,6 +124,13 @@ async function expectReadOnlyQuery(page: Page, query: Query) {
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
   const content = page.getByTestId("page-issue-detail");
   expect(await content.getByRole("combobox").count()).toBe(0);
+  for (const field of [
+    issueDetailPanelMessages.fieldStatus,
+    issueDetailPanelMessages.fieldPriority,
+    issueDetailPanelMessages.fieldType,
+  ]) {
+    expect(await queryField(page, field).count(), uiText(field)).toBe(0);
+  }
   expect(await assigneeButton(page).count()).toBe(0);
   for (const message of [
     issueDetailPanelMessages.queryActions,
@@ -255,9 +262,7 @@ describe("query workflow", () => {
       await openQuery(page, project, own);
       const response = await saveQuery(page, async () => {
         await assigneeButton(page).click();
-        await page
-          .getByRole("option", { name: uiText(issueAssigneePickerMessages.assignToMe) })
-          .click();
+        await assigneeOption(page, admin).click();
       });
       expect(response.status()).toBe(200);
       expect((await readQuery(own.id)).assigneeUserId).toBe(admin.userId);

@@ -12,10 +12,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { CalendarBlankIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { DatePickerButton } from "@/components/ui/date-input";
+import { PropertyPill } from "@/components/ui/property-menu";
 import { Text } from "@/components/ui/typography";
 import { calendarDay, displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
@@ -35,12 +37,15 @@ export function JobDueDateInput({
   disabled,
   onSave,
   onClear,
+  appearance = "text",
 }: {
   dueAt: string | null | undefined;
   disabled?: boolean;
   onSave: (nextDueAt: string) => void;
   /** Left out where the date can be changed but not removed. */
   onClear?: () => void;
+  /** `pill` is for a side panel, where the date stands without a label. */
+  appearance?: "text" | "pill";
 }) {
   const intl = useIntl();
   const timeZone = displayTimeZone(intl);
@@ -56,16 +61,22 @@ export function JobDueDateInput({
         else onClear?.();
       }}
       trigger={
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="-ms-2 -my-1 h-auto px-2 py-1 font-normal"
-        />
+        appearance === "pill" ? (
+          <PropertyPill icon={<CalendarBlankIcon aria-hidden />} empty={!dueAt} />
+        ) : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="-ms-2 -my-1 h-auto px-2 py-1 font-normal"
+          />
+        )
       }
     >
       {dueAt ? (
         intl.formatDate(dueAt, { dateStyle: "medium" })
+      ) : appearance === "pill" ? (
+        intl.formatMessage(messages.setDueDate)
       ) : (
         <Text tagName="span" tone="subtle" size="inherit">
           {intl.formatMessage(messages.noDueDate)}

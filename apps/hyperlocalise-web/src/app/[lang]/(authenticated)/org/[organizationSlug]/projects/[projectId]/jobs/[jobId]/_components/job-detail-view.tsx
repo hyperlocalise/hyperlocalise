@@ -131,7 +131,7 @@ function PropertiesCard({
         </TypographyH4>
       ) : (
         <StatusPanelTitle>
-          <FormattedMessage {...messages.propertiesHeading} />
+          <FormattedMessage {...messages.detailsHeading} />
         </StatusPanelTitle>
       )}
       {hasSecondary ? (

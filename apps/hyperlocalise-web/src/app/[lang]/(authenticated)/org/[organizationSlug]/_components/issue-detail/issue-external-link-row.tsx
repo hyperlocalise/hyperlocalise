@@ -20,11 +20,11 @@ import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { PropertyPill } from "@/components/ui/property-menu";
 import { StatusPanelControl, StatusPanelRow } from "@/components/ui/status-panel";
 
 import { isExternalHttpUrl, isHttpOrHttpsUrl } from "./issue-detail-utils";
 import { issueExternalLinkRowMessages as messages } from "./issue-external-link-row.messages";
-import { issuePropertyControlClassName } from "./issue-property-control";
 import { IssuePanelLink } from "./issue-panel-link";
 
 export type IssueExternalLink = { url: string; label: string | null };
@@ -147,20 +147,9 @@ export function IssueExternalLinkRow({
       <StatusPanelControl>
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger
-            render={
-              <Button
-                type="button"
-                variant="ghost"
-                tone="muted"
-                disabled={disabled}
-                className={issuePropertyControlClassName}
-              />
-            }
+            render={<PropertyPill icon={<PlusIcon aria-hidden />} empty disabled={disabled} />}
           >
-            <Row tagName="span" spacing="1u" alignY="center" width="auto">
-              <PlusIcon aria-hidden className="size-3.5" />
-              <FormattedMessage {...messages.add} />
-            </Row>
+            <FormattedMessage {...messages.add} />
           </PopoverTrigger>
           {form}
         </Popover>

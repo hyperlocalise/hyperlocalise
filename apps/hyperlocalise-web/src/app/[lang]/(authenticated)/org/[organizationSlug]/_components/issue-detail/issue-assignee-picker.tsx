@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { CaretDownIcon, UserIcon } from "@phosphor-icons/react";
 
@@ -40,7 +40,7 @@ import { VisuallyHidden } from "@/components/ui/visually-hidden";
 const UNASSIGNED_VALUE = "__unassigned__";
 const ASSIGN_TO_ME_VALUE = "__assign_to_me__";
 
-function memberPrimaryLabel(member: Pick<AssignableIssueMember, "displayName" | "email">) {
+export function memberPrimaryLabel(member: Pick<AssignableIssueMember, "displayName" | "email">) {
   const name = member.displayName.trim();
   return name.length > 0 ? name : member.email;
 }
@@ -54,7 +54,7 @@ function initials(name: string) {
     .join("");
 }
 
-function AssigneeAvatar({
+export function AssigneeAvatar({
   label,
   avatarUrl,
   seed,
@@ -90,8 +90,6 @@ export type IssueAssigneePickerProps = {
   onChange: (userId: string | null) => void;
   members: AssignableIssueMember[];
   currentLabel?: string | null;
-  /** Stands in for the avatar when `value` is not one of `members`, such as an agent. */
-  currentMedia?: ReactNode;
   disabled?: boolean;
   isLoading?: boolean;
   className?: string;
@@ -112,7 +110,6 @@ export function IssueAssigneePicker({
   onChange,
   members,
   currentLabel,
-  currentMedia,
   disabled = false,
   isLoading = false,
   className,
@@ -150,8 +147,6 @@ export function IssueAssigneePicker({
     <AssigneeAvatar label={selectedTeam.name} seed={selectedTeam.id} />
   ) : value == null ? (
     <UnassignedAvatar />
-  ) : currentMedia && !selectedMember ? (
-    currentMedia
   ) : (
     <AssigneeAvatar
       label={triggerLabel}

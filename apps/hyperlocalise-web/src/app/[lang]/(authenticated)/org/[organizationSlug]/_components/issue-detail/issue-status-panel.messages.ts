@@ -18,27 +18,6 @@ export const issueStatusPanelMessages = defineMessages({
     id: "TrdL0VP7iK",
     description: "Accessible name of the panel that shows where a query stands",
   },
-  people: {
-    defaultMessage: "People",
-    id: "7j4kIgT9gP",
-    description: "Heading of the query status panel group with who works on the query",
-  },
-  agent: {
-    defaultMessage: "Agent",
-    id: "TLMp+FQjp/",
-    description: "Query status panel row for the AI agent someone asked in the comments",
-  },
-  askAgent: {
-    defaultMessage: "Ask for context",
-    id: "RUpu0Br1TN",
-    description:
-      "Button in the query side panel that asks the AI agent to find context for the query",
-  },
-  askAgentAgain: {
-    defaultMessage: "Ask again",
-    id: "pF0jBVsI3a",
-    description: "Button in the query side panel that asks the AI agent for context once more",
-  },
   askAgentComment: {
     defaultMessage: "Can you find context for this query?",
     id: "4fBFHt6Acj",
@@ -55,6 +34,72 @@ export const issueStatusPanelMessages = defineMessages({
     id: "uPNENlyAXS",
     description: "Button in the query side panel that links a source file to the query",
   },
+  related: {
+    defaultMessage: "Related",
+    id: "J4msimm340",
+    description: "Heading of the query side panel group with the queries it is linked to",
+  },
+  timeInStatus: {
+    defaultMessage: "Time in status",
+    id: "sQ1HIjeHDA",
+    description: "Heading of the card with how long a query has had its status",
+  },
+  changeStatus: {
+    defaultMessage: "Change status",
+    id: "Te+jG8aTW2",
+    description: "Keyboard shortcut and hint for changing a query's status",
+  },
+  changePriority: {
+    defaultMessage: "Change priority",
+    id: "qieM5lxLqr",
+    description: "Keyboard shortcut and hint for changing a query's priority",
+  },
+  changeAssignee: {
+    defaultMessage: "Change assignee",
+    id: "nDamXsYArH",
+    description: "Keyboard shortcut and hint for giving a query to someone",
+  },
+  searchStatus: {
+    defaultMessage: "Change status…",
+    id: "Y1PksH7mJv",
+    description: "Placeholder of the search over query statuses",
+  },
+  searchPriority: {
+    defaultMessage: "Change priority…",
+    id: "oAT3Gx8XQ8",
+    description: "Placeholder of the search over query priorities",
+  },
+  searchType: {
+    defaultMessage: "Change type…",
+    id: "GW0Rj0Ea6m",
+    description: "Placeholder of the search over query types",
+  },
+  searchLocale: {
+    defaultMessage: "Change locale…",
+    id: "m0rd2oc+2E",
+    description: "Placeholder of the search over a query's target locales",
+  },
+  setPriority: {
+    defaultMessage: "Set priority",
+    id: "va6mPqcEgz",
+    description: "Shown in grey where a query's priority would be. Opens the list of priorities",
+  },
+  addLocale: {
+    defaultMessage: "Add locale",
+    id: "la/4b3XRFX",
+    description: "Shown in grey where a query's target locale would be. Opens the list of locales",
+  },
+  noLocale: {
+    defaultMessage: "No locale",
+    id: "2MknFGh21L",
+    description: "Row in the list of locales that clears a query's target locale",
+  },
+  fromTemplate: {
+    defaultMessage: "{template} template",
+    id: "BdVPP7eAha",
+    description:
+      "Query side panel: the template a query was made from, for example Context request template",
+  },
   agentDone: {
     defaultMessage: "Replied in the comments",
     id: "38QzPeQPH9",
@@ -70,21 +115,6 @@ export const issueStatusPanelMessages = defineMessages({
     id: "6lRh39bWgE",
     description:
       "Heading of the query status panel group with the string and queries it is linked to",
-  },
-  assigneeWaiting: {
-    defaultMessage: "Waiting for an answer",
-    id: "7GfUa7SCYI",
-    description: "Accessible label: the query is still open for its assignee",
-  },
-  assigneeNone: {
-    defaultMessage: "Nobody is assigned",
-    id: "CM2t0QwRJ4",
-    description: "Accessible label: the query is open and has no assignee",
-  },
-  assigneeDone: {
-    defaultMessage: "Finished",
-    id: "/2dM87I4ZA",
-    description: "Accessible label: the query is closed, so its assignee is done",
   },
   stringLinked: {
     defaultMessage: "String linked",

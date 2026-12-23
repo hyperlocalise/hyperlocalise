@@ -15,6 +15,11 @@
 import { defineMessages } from "react-intl";
 
 export const issueDetailPanelMessages = defineMessages({
+  customFields: {
+    defaultMessage: "Fields",
+    id: "cDkzx9mRfm",
+    description: "Heading over the fields a project added to its queries, in the query side panel",
+  },
   sheetTitle: {
     defaultMessage: "Issue details",
     id: "l2pq2plLde",

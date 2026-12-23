@@ -18,7 +18,7 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { IssueAssigneePicker } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-picker";
+import { IssueAssigneeMenu } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-assignee-menu";
 import type { AssignableIssueMember } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/use-assignable-issue-members";
 import { Button } from "@/components/ui/button";
 import {
@@ -66,7 +66,6 @@ export function NativeJobOwnerField({
   assigneeType,
   queryKey,
   disabled = false,
-  triggerClassName,
 }: {
   organizationSlug: string;
   projectId: string;
@@ -77,7 +76,6 @@ export function NativeJobOwnerField({
   assigneeType?: "user" | "agent" | null;
   queryKey: readonly unknown[];
   disabled?: boolean;
-  triggerClassName?: string;
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
@@ -156,7 +154,7 @@ export function NativeJobOwnerField({
   });
 
   return (
-    <IssueAssigneePicker
+    <IssueAssigneeMenu
       value={assigneeType === "agent" ? "agent" : ownerUserId}
       members={members}
       onChange={(next) => saveOwner.mutate({ ownerUserId: next })}
@@ -169,9 +167,7 @@ export function NativeJobOwnerField({
       onSelectTeam={(teamId) => saveOwner.mutate({ ownerTeamId: teamId })}
       disabled={disabled || saveOwner.isPending}
       isLoading={membersQuery.isLoading}
-      size="ghost"
-      triggerClassName={triggerClassName}
-      currentMedia={assigneeType === "agent" ? <UnicornIcon className="size-4" /> : undefined}
+      currentIcon={assigneeType === "agent" ? <UnicornIcon className="size-4" /> : undefined}
       currentLabel={
         assigneeType === "agent"
           ? intl.formatMessage(jobActivityViewMessages.agentName)
@@ -244,13 +240,12 @@ export function TeamTaskHandOutField({
   });
 
   return (
-    <IssueAssigneePicker
+    <IssueAssigneeMenu
       value={ownerUserId}
       members={membersQuery.data?.members ?? []}
       onChange={(next) => handOut.mutate(next)}
       disabled={disabled || handOut.isPending}
       isLoading={membersQuery.isLoading}
-      size="ghost"
       unassignedLabel={intl.formatMessage(messages.notHandedOut)}
       currentLabel={intl.formatMessage(
         membersQuery.isLoading ? messages.loading : messages.outsideTeam,

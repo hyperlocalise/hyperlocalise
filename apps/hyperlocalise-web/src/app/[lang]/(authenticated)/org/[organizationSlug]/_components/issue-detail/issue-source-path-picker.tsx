@@ -14,12 +14,11 @@
  */
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
-import { CaretDownIcon, FileIcon } from "@phosphor-icons/react";
+import { FileIcon } from "@phosphor-icons/react";
 
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
+import { PropertyPill } from "@/components/ui/property-menu";
 import { LoadError } from "@/components/ui/load-error";
-import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandEmpty,
@@ -32,7 +31,6 @@ import {
 } from "@/components/ui/command";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { cn } from "@/lib/primitives/cn";
 
 import { issueSourcePathPickerMessages as messages } from "./issue-source-path-picker.messages";
 import { buildIssueSourcePathOptions } from "./issue-source-path-options";
@@ -46,7 +44,6 @@ export function IssueSourcePathPicker({
   value,
   emptyValue,
   disabled = false,
-  triggerClassName,
   onChange,
 }: {
   organizationSlug: string;
@@ -54,7 +51,6 @@ export function IssueSourcePathPicker({
   value: string | null;
   emptyValue: string;
   disabled?: boolean;
-  triggerClassName?: string;
   onChange: (sourcePath: string | null) => void;
 }) {
   const intl = useIntl();
@@ -71,30 +67,16 @@ export function IssueSourcePathPicker({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
-          <Button
-            type="button"
-            variant="ghost"
+          <PropertyPill
+            // The name tells files apart in a slim panel. The list and the label have the path.
+            icon={<FileIcon aria-hidden className="text-subtle-foreground" />}
+            empty={!linked}
             disabled={disabled}
             aria-label={`${intl.formatMessage(messages.triggerAria)}: ${triggerLabel}`}
-            className={cn("justify-between gap-2 font-normal", triggerClassName)}
           />
         }
       >
-        <Row tagName="span" spacing="1u" alignY="center" minWidth="0">
-          <FileIcon aria-hidden className="size-3.5 shrink-0 text-subtle-foreground" />
-          {/* The name tells files apart in a slim panel. The list and the label have the path. */}
-          <Text
-            tagName="span"
-            minWidth="0"
-            lineClamp={1}
-            alignment="start"
-            size="inherit"
-            tone={linked ? undefined : "subtle"}
-          >
-            {linked ? triggerLabel.split("/").at(-1) : triggerLabel}
-          </Text>
-        </Row>
-        <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
+        {linked ? triggerLabel.split("/").at(-1) : triggerLabel}
       </PopoverTrigger>
       <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>
         <Command>

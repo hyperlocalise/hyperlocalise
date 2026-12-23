@@ -13,7 +13,7 @@
 // @vitest-environment happy-dom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
@@ -43,6 +43,7 @@ function renderPanel(
   props: Partial<ComponentProps<typeof IssueStatusPanel>> = {},
 ) {
   const onChange = vi.fn();
+  const onPriorityChange = vi.fn();
   render(
     <IntlProvider locale="en" messages={{}} onError={() => {}}>
       <QueryClientProvider client={new QueryClient()}>
@@ -57,6 +58,7 @@ function renderPanel(
           canEdit={false}
           disabled={false}
           onChange={onChange}
+          onPriorityChange={onPriorityChange}
           {...props}
         />
       </QueryClientProvider>
@@ -64,21 +66,16 @@ function renderPanel(
   );
   const row = (label: string) =>
     screen.getByText(label).closest<HTMLElement>("[data-slot=status-panel-row]")!;
-  return { row, onChange };
+  return { row, onChange, onPriorityChange };
 }
 
 const NOT_LINKED = { key: null, segmentId: null, translationKeyId: null, sourcePath: null };
 const REPLY = { errorCode: null, replyCommentId: null, askedInCommentId: "comment_1" };
 
 describe("the status panel of a query", () => {
-  it("settles the assignee once the query is closed", () => {
-    const { row } = renderPanel({ status: "resolved" });
-    expect(row("Assignee").dataset.status).toBe("finished");
-  });
-
   it("says when nobody is assigned and no string is linked", () => {
     const { row } = renderPanel({ assignee: null, assigneeUserId: null, ...NOT_LINKED });
-    expect(within(row("Assignee")).getByRole("img", { name: "Nobody is assigned" })).toBeTruthy();
+    expect(row("Unassigned")).toBeTruthy();
     expect(row("No string linked").dataset.status).toBe("waiting");
   });
 
@@ -97,43 +94,93 @@ describe("the status panel of a query", () => {
     expect(within(row("home.json")).getByRole("link", { name: "Open in editor" })).toBeTruthy();
   });
 
-  it("shows the agent only when someone asked it or may ask it", async () => {
+  it("asks the agent from the list of people, and shows how it is going", async () => {
     const user = userEvent.setup();
-    renderPanel();
-    expect(screen.queryByText("Agent")).toBeNull();
-    cleanup();
-
     const onAskAgent = vi.fn();
-    renderPanel({}, { onAskAgent });
-    await user.click(screen.getByRole("button", { name: "Ask for context" }));
+    renderPanel({}, { canEdit: true, onAskAgent });
+    expect(screen.queryByText("Hyperlocalise")).toBeNull();
+    await user.click(screen.getByRole("button", { name: /^Select assignee/ }));
+    await user.click(await screen.findByRole("option", { name: /Hyperlocalise/ }));
     expect(onAskAgent).toHaveBeenCalledOnce();
     cleanup();
 
     const working = renderPanel({}, { onAskAgent, agentReply: { ...REPLY, status: "running" } });
-    expect(working.row("Agent").dataset.status).toBe("working");
-    expect(working.row("Agent").textContent).toContain("Finding context");
-    expect(within(working.row("Agent")).queryByRole("button")).toBeNull();
+    expect(working.row("Hyperlocalise").dataset.status).toBe("working");
+    expect(working.row("Hyperlocalise").textContent).toContain("Finding context");
     cleanup();
 
     const done = renderPanel(
       {},
       { onAskAgent, agentReply: { ...REPLY, status: "done", replyCommentId: "comment_2" } },
     );
-    expect(done.row("Agent").dataset.status).toBe("finished");
-    expect(
-      within(done.row("Agent")).getByRole("img", { name: "Replied in the comments" }),
-    ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Ask again" })).toBeTruthy();
+    expect(done.row("Hyperlocalise").dataset.status).toBe("finished");
+    expect(done.row("Hyperlocalise").textContent).toContain("Replied in the comments");
     cleanup();
 
     renderPanel({}, { onAskAgent, agentReply: { ...REPLY, status: "failed" } });
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
   });
 
-  it("offers every row's control to someone who may change them", async () => {
-    const { onChange } = renderPanel({ segmentId: "segment_1" }, { canEdit: true });
-    expect(screen.getByRole("combobox", { name: "Status" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /assignee/i })).toBeTruthy();
+  it("tells people with the same name apart by their address", async () => {
+    const member = (userId: string, displayName: string) => ({
+      userId,
+      displayName,
+      workosUserId: userId,
+      firstName: null,
+      lastName: null,
+      email: `${userId}@example.com`,
+      avatarUrl: null,
+      isCurrentUser: false,
+    });
+    renderPanel(
+      {},
+      {
+        canEdit: true,
+        members: [member("a", "Sam Lee"), member("b", "Sam Lee"), member("c", "Ana Roy")],
+      },
+    );
+    await userEvent.click(screen.getByRole("button", { name: /^Select assignee/ }));
+    expect((await screen.findByRole("option", { name: /Ana Roy/ })).textContent).not.toContain("@");
+    expect(screen.getByRole("option", { name: /b@example.com/ })).toBeTruthy();
+  });
+
+  it("changes the status with the keyboard alone", async () => {
+    const user = userEvent.setup();
+    const { onChange } = renderPanel({ status: "open" }, { canEdit: true });
+    await user.keyboard("s");
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Change status…" })).toHaveFocus(),
+    );
+    expect(screen.getByRole("combobox", { name: "Change status…" })).toHaveValue("");
+    await user.keyboard("2");
+    expect(onChange).toHaveBeenCalledWith({ status: "in_progress" });
+  });
+
+  it("searches for a number once something is typed", async () => {
+    const user = userEvent.setup();
+    const { onPriorityChange } = renderPanel({}, { canEdit: true, priority: "" });
+    expect(screen.getByText("Set priority")).toBeTruthy();
+    await user.keyboard("p");
+    const search = await screen.findByRole("combobox", { name: "Change priority…" });
+    await waitFor(() => expect(search).toHaveFocus());
+    await user.keyboard("p2");
+    expect(search).toHaveValue("p2");
+    expect(onPriorityChange).not.toHaveBeenCalled();
+    await user.keyboard("{Enter}");
+    expect(onPriorityChange).toHaveBeenCalledWith("P2");
+  });
+
+  it("leaves the keys alone while the panel is out of sight", async () => {
+    renderPanel({}, { canEdit: true, shortcutsEnabled: false });
+    await userEvent.keyboard("s");
+    expect(screen.queryByRole("combobox")).toBeNull();
+  });
+
+  it("offers every field's control to someone who may change them", async () => {
+    const { onChange } = renderPanel({ segmentId: "segment_1" }, { canEdit: true, priority: "P1" });
+    for (const name of [/^Status: /, /^Priority: P1/, /^Type: /, /^Locale: /, /^Select assignee/]) {
+      expect(screen.getByRole("button", { name })).toBeTruthy();
+    }
     expect(screen.getByRole("button", { name: /^Select source file/ })).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Unlink string" }));
     expect(onChange).toHaveBeenCalledWith({ translationKeyId: null, segmentId: null });

@@ -13,8 +13,8 @@
  * Version 2.0 or later.
  */
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { issuePropertyControlClassName } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/issue-detail/issue-property-control";
-import { cn } from "@/lib/primitives/cn";
+import { StatusPanel } from "@/components/ui/status-panel";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { modelMessages } from "@/components/model-picker/model-picker.messages";
 import { ProviderLogo } from "@/components/model-picker/provider-logo";
 import { formatModelName } from "@/lib/models/format-model-name";
@@ -82,8 +82,19 @@ import { buildJobDetailHref } from "../../../../../jobs/_components/jobs-view-he
 
 import { isJobStatusActive } from "./build-job-activity";
 import { hasJobActivityFeed, JobActivitySection } from "./job-activity-section";
-import { JobStatusControl, type JobStatusAction } from "./job-status-control";
-import { JobAgentStatusPanel, STATUS_PANEL_PROPERTY_IDS } from "./job-agent-status-panel";
+import type { JobStatusAction } from "./job-status-control";
+import {
+  AGENT_JOB_PANEL_PROPERTY_IDS,
+  JobAgentStatusPanel,
+  jobStatusIcon,
+} from "./job-agent-status-panel";
+import { jobActivityViewMessages } from "./job-activity-view.messages";
+import { jobAgentStatusPanelMessages } from "./job-agent-status-panel.messages";
+import {
+  JOB_PANEL_PROPERTY_IDS,
+  JobPropertiesGroup,
+  type JobPanelField,
+} from "./job-properties-group";
 import { NativeJobOwnerField, TeamTaskHandOutField } from "./job-detail-assignee-field";
 import { JobDetailEditableTitle } from "./job-detail-editable-title";
 import {
@@ -479,7 +490,7 @@ export function NativeJobDetailContent({
   const layout = job ? jobDetailTaskLayoutFromRecord(job, intl) : null;
   const hasActivity = Boolean(job && !taskOwnerOnly && hasJobActivityFeed(job));
   const activity = useJobActivity({ organizationSlug, job: job && hasActivity ? job : null });
-  const showStatusPanel = Boolean(job && hasActivity && isAgentAssignedJob(job));
+  const showAgentPanel = Boolean(job && hasActivity && isAgentAssignedJob(job));
   const claimTask = useMutation({
     mutationFn: async (action: "claim" | "release") => {
       try {
@@ -856,27 +867,34 @@ export function NativeJobDetailContent({
         ]
       : []),
   ];
-  const jobStatusLabel = job ? intl.formatMessage(getJobDisplayStatusMessage(job)) : "";
-  const shownProperties = [...properties, ...modelProperties]
-    // The panel shows these and is where they change, so they are not repeated under it.
-    .filter(({ id }) => !showStatusPanel || !id || !STATUS_PANEL_PROPERTY_IDS.has(id))
-    .map((property) =>
-      property.id === "status" && statusActions.length > 0
+  const panelPropertyIds = isProviderBacked
+    ? []
+    : showAgentPanel
+      ? AGENT_JOB_PANEL_PROPERTY_IDS
+      : JOB_PANEL_PROPERTY_IDS;
+  const panelField = (id: string, editable: boolean): JobPanelField | null => {
+    const value = properties.find((property) => property.id === id)?.value;
+    if (!value) return null;
+    return editable ? { control: value } : { text: value };
+  };
+  const mayAssign = canHandOutTask || (isNativeEditable && !taskOwnerOnly);
+  const panelProperties = {
+    statusLabel: job ? intl.formatMessage(getJobDisplayStatusMessage(job)) : "",
+    statusActions,
+    assignee:
+      job?.assigneeType === "agent" && !mayAssign
         ? {
-            ...property,
-            value: (
-              <JobStatusControl
-                statusLabel={jobStatusLabel}
-                actions={statusActions}
-                disabled={jobActionPending}
-                placement="property"
-              >
-                {property.value}
-              </JobStatusControl>
-            ),
+            text: <FormattedMessage {...jobActivityViewMessages.agentName} />,
+            icon: <UnicornIcon className="size-4" />,
           }
-        : property,
-    );
+        : panelField("assignees", mayAssign),
+    dueDate: isNativeEditable
+      ? panelField("due-date", true)
+      : job?.dueAt
+        ? panelField("due-date", false)
+        : null,
+    disabled: jobActionPending,
+  };
   // A failed job's notice carries Retry next to the reason; the header keeps it otherwise.
   const retryInNotice = isFailed && showRetry && showFailureNotice;
   const retryInHeader = showRetry && !retryInNotice;
@@ -1032,34 +1050,23 @@ export function NativeJobDetailContent({
           />
         }
         metrics={layout?.metrics ?? []}
-        properties={shownProperties}
+        properties={[...properties, ...modelProperties].filter(
+          ({ id }) => !id || !panelPropertyIds.includes(id),
+        )}
         statusPanel={
-          job && showStatusPanel ? (
+          !job || isProviderBacked ? undefined : showAgentPanel ? (
             <JobAgentStatusPanel
               jobStatus={job.status}
-              jobStatusLabel={jobStatusLabel}
               targetLocales={readJobTargetLocales(job.inputPayload)}
               laterOpenJobCount={laterOpenJobCount}
               activity={activity}
-              statusActions={statusActions}
-              disabled={jobActionPending}
-              assigneeControl={
-                isNativeEditable ? (
-                  <NativeJobOwnerField
-                    organizationSlug={organizationSlug}
-                    projectId={projectId}
-                    jobId={jobId}
-                    ownerUserId={job.ownerUserId}
-                    ownerTeamId={job.ownerTeamId ?? null}
-                    assigneeType={job.assigneeType}
-                    queryKey={jobQueryKey}
-                    disabled={propertyEditDisabled}
-                    triggerClassName={cn(issuePropertyControlClassName, "ms-0 my-0")}
-                  />
-                ) : undefined
-              }
+              properties={panelProperties}
             />
-          ) : undefined
+          ) : (
+            <StatusPanel aria-label={intl.formatMessage(jobAgentStatusPanelMessages.panel)}>
+              <JobPropertiesGroup {...panelProperties} statusIcon={jobStatusIcon(job.status)} />
+            </StatusPanel>
+          )
         }
         secondaryProperties={layout?.secondaryProperties ?? []}
         headerActions={headerActions}

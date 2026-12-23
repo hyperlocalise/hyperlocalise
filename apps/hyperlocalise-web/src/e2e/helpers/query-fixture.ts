@@ -119,7 +119,9 @@ export async function setQueryField(page: Page, field: MessageDescriptor, option
 }
 
 export function queryField(page: Page, field: MessageDescriptor) {
-  return page.getByRole("combobox", { name: uiText(field), exact: true });
+  return page
+    .getByTestId("page-issue-detail")
+    .getByRole("button", { name: new RegExp(`^${uiText(field)}: `) });
 }
 
 /** The assignee button of the open query's page. */
@@ -129,9 +131,9 @@ export function assigneeButton(page: Page) {
     .getByRole("button", { name: uiText(issueAssigneePickerMessages.triggerAria) });
 }
 
-/** A person in an open assignee picker. "Assign to me" does not show an email address. */
+/** A person in an open assignee picker. */
 export function assigneeOption(page: Page, person: Teammate) {
-  return page.getByRole("option").filter({ hasText: person.identity.email });
+  return page.getByRole("option").filter({ hasText: person.displayName });
 }
 
 /** Gives the open query to a person. */

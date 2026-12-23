@@ -15,16 +15,13 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import {
-  StatusIcon,
   StatusPanel,
   StatusPanelBar,
-  StatusPanelControl,
   StatusPanelGroup,
   StatusPanelItem,
   StatusPanelRow,
   type StatusPanelStatus,
 } from "@/components/ui/status-panel";
-import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 import {
   isJobStatusActive,
@@ -32,19 +29,22 @@ import {
   remainingStrings,
   type JobActivityRun,
 } from "./build-job-activity";
-import { isRunActive, liveStatus, localeStatus, runStatus, STAGE_LABEL } from "./job-activity-view";
+import { isRunActive, liveStatus, localeStatus, STAGE_LABEL } from "./job-activity-view";
 import { jobActivityViewMessages } from "./job-activity-view.messages";
 import { jobAgentStatusPanelMessages as messages } from "./job-agent-status-panel.messages";
-import { JobStatusControl, type JobStatusAction } from "./job-status-control";
+import {
+  JOB_PANEL_PROPERTY_IDS,
+  JobPropertiesGroup,
+  type JobPropertiesGroupProps,
+} from "./job-properties-group";
 import type { JobActivity } from "./use-job-activity";
 
-/** Properties of the job that this panel shows, so the page leaves them out of Properties. */
-export const STATUS_PANEL_PROPERTY_IDS = new Set([
-  "status",
+/** Properties of an agent's job that this panel shows, so the page leaves them out of Details. */
+export const AGENT_JOB_PANEL_PROPERTY_IDS = [
+  ...JOB_PANEL_PROPERTY_IDS,
   "progress",
   "target-locales",
-  "assignees",
-]);
+];
 
 /** Locales listed under the Locales row before the rest wait behind a button. */
 const MAX_LISTED_LOCALES = 5;
@@ -59,7 +59,7 @@ const STATUS_LABEL = {
 } as const satisfies Record<StatusPanelStatus, unknown>;
 
 /** How the job stands as a whole. Its agent finished, so a good end stays grey, not green. */
-function jobStatusIcon(status: string): StatusPanelStatus {
+export function jobStatusIcon(status: string): StatusPanelStatus {
   if (status === "running") return "working";
   if (status === "succeeded") return "finished";
   if (status === "failed") return "failed";
@@ -194,25 +194,17 @@ function LoadedRow({
  */
 export function JobAgentStatusPanel({
   jobStatus,
-  jobStatusLabel,
   targetLocales,
   laterOpenJobCount,
   activity,
-  statusActions = [],
-  assigneeControl,
-  disabled = false,
+  properties,
 }: {
   jobStatus: string;
-  jobStatusLabel: string;
   targetLocales: readonly string[];
   /** Open tasks that start after this job. */
   laterOpenJobCount: number;
   activity: JobActivity;
-  /** What the person may do to change the status. Without any, it is plain text. */
-  statusActions?: readonly JobStatusAction[];
-  /** A picker for who has the job, for someone who may change it. */
-  assigneeControl?: ReactNode;
-  disabled?: boolean;
+  properties: Omit<JobPropertiesGroupProps, "statusIcon" | "assigneeDetail">;
 }) {
   const intl = useIntl();
   const latest = activity.items ? latestWorkItem(activity.items) : undefined;
@@ -224,64 +216,23 @@ export function JobAgentStatusPanel({
         ? null
         : (activity.items?.findLast((item) => item.kind === "run") ?? null);
   const live = !activity.loadFailed;
-  const statusIcon = liveStatus(jobStatusIcon(jobStatus), live);
-  const agentStatus = run ? runStatus(run, live) : "waiting";
   const settled = run !== null && !isRunActive(run.stage);
   const preparing = run?.stage === "preparing";
 
   return (
     <StatusPanel aria-label={intl.formatMessage(messages.panel)}>
-      <StatusPanelGroup title={intl.formatMessage(messages.status)}>
-        {statusActions.length > 0 ? (
-          <StatusPanelControl>
-            <JobStatusControl
-              statusLabel={jobStatusLabel}
-              actions={statusActions}
-              disabled={disabled}
-              placement="panel"
-            >
-              <StatusIcon status={statusIcon} size="small" />
-              {jobStatusLabel}
-            </JobStatusControl>
-          </StatusPanelControl>
-        ) : (
-          <StatusPanelRow status={statusIcon} label={jobStatusLabel} />
-        )}
-      </StatusPanelGroup>
-
-      <StatusPanelGroup title={intl.formatMessage(messages.people)}>
-        <StatusPanelRow
-          status={agentStatus}
-          // Text only while the agent is at work or about to start. After that the icon says it.
-          statusLabel={settled ? intl.formatMessage(STATUS_LABEL[agentStatus]) : undefined}
-          label={<FormattedMessage {...messages.agents} />}
-          detail={
-            settled ? null : run ? (
-              <FormattedMessage {...STAGE_LABEL[run.stage]} />
-            ) : isJobStatusActive(jobStatus) ? (
-              <FormattedMessage {...messages.waitingToStart} />
-            ) : null
-          }
-        >
-          {assigneeControl ? (
-            <StatusPanelControl>{assigneeControl}</StatusPanelControl>
-          ) : (
-            <StatusPanelItem media={<UnicornIcon />}>
-              <FormattedMessage {...jobActivityViewMessages.agentName} />
-            </StatusPanelItem>
-          )}
-        </StatusPanelRow>
-        {laterOpenJobCount > 0 ? (
-          <StatusPanelRow
-            status="waiting"
-            statusLabel={intl.formatMessage(messages.statusWaiting)}
-            label={<FormattedMessage {...messages.nextStep} />}
-            detail={
-              <FormattedMessage {...messages.nextStepCount} values={{ count: laterOpenJobCount }} />
-            }
-          />
-        ) : null}
-      </StatusPanelGroup>
+      <JobPropertiesGroup
+        {...properties}
+        statusIcon={liveStatus(jobStatusIcon(jobStatus), live)}
+        assigneeDetail={
+          // The status says how it ended.
+          settled ? null : run ? (
+            <FormattedMessage {...STAGE_LABEL[run.stage]} />
+          ) : isJobStatusActive(jobStatus) ? (
+            <FormattedMessage {...messages.waitingToStart} />
+          ) : null
+        }
+      />
 
       {run || targetLocales.length > 0 ? (
         <StatusPanelGroup title={intl.formatMessage(messages.translation)}>
@@ -304,6 +255,19 @@ export function JobAgentStatusPanel({
             loaded={run && run.stringCount !== null ? intl.formatNumber(run.stringCount) : null}
             preparing={preparing}
             live={live}
+          />
+        </StatusPanelGroup>
+      ) : null}
+
+      {laterOpenJobCount > 0 ? (
+        <StatusPanelGroup title={intl.formatMessage(messages.related)}>
+          <StatusPanelRow
+            status="waiting"
+            statusLabel={intl.formatMessage(messages.statusWaiting)}
+            label={<FormattedMessage {...messages.nextStep} />}
+            detail={
+              <FormattedMessage {...messages.nextStepCount} values={{ count: laterOpenJobCount }} />
+            }
           />
         </StatusPanelGroup>
       ) : null}

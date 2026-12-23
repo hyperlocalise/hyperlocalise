@@ -44,9 +44,13 @@ function renderPanel({
     <IntlProvider locale="en" messages={{}}>
       <JobAgentStatusPanel
         jobStatus={jobStatus}
-        jobStatusLabel={`Job ${jobStatus}`}
         targetLocales={targetLocales}
-        statusActions={statusActions}
+        properties={{
+          statusLabel: `Job ${jobStatus}`,
+          statusActions,
+          assignee: { text: "Hyperlocalise agent" },
+          dueDate: null,
+        }}
         laterOpenJobCount={laterOpenJobCount}
         activity={{
           items: events && buildJobActivity(events, { jobStatus }),
@@ -74,8 +78,8 @@ describe("the status panel of an agent's job", () => {
   it("shows the run, its locales and what the agent loaded while it works", () => {
     const { row } = renderPanel({ events: translating, laterOpenJobCount: 2 });
 
-    expect(row("Agents").textContent).toContain("Translating");
-    expect(row("Agents").dataset.status).toBe("working");
+    expect(row("Hyperlocalise agent").textContent).toContain("Translating");
+    expect(row("Job running").dataset.status).toBe("working");
     expect(row("Next step").textContent).toContain("2 tasks");
     expect(row("Locales").textContent).toContain("1 of 3");
     expect(
@@ -114,7 +118,7 @@ describe("the status panel of an agent's job", () => {
       jobStatus: "queued",
     });
 
-    expect(row("Agents").textContent).toContain("Waiting to start");
+    expect(row("Hyperlocalise agent").textContent).toContain("Waiting to start");
     expect(row("Locales").textContent).toContain("0 of 2");
     expect(screen.queryByText("Glossary")).toBeNull();
   });

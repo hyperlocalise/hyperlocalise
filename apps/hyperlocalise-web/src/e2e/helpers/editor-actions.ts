@@ -53,6 +53,7 @@ import {
   typeTranslation,
 } from "./content-editor-fixture";
 import type { PersonName } from "./emulator-identity";
+import { displayNameOfEmail } from "./job-page-fixture";
 import { uiPattern, uiText } from "./ui-text";
 
 const UI_TIMEOUT_MS = 30_000;
@@ -570,7 +571,10 @@ export async function handTaskTo(
   await page
     .getByRole("button", { name: uiText(issueAssigneePickerMessages.triggerAria) })
     .click({ timeout: UI_TIMEOUT_MS });
-  await page.getByRole("option").filter({ hasText: email }).click({ timeout: UI_TIMEOUT_MS });
+  await page
+    .getByRole("option")
+    .filter({ hasText: await displayNameOfEmail(email) })
+    .click({ timeout: UI_TIMEOUT_MS });
 }
 
 /** Opens a task's page and sets the task it comes after, picked by its title. */

@@ -16,7 +16,6 @@ import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { PlusIcon } from "@phosphor-icons/react";
 
-import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandEmpty,
@@ -27,7 +26,7 @@ import {
 } from "@/components/ui/command";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
-import { Row } from "@/components/ui/layout/row";
+import { PropertyPill } from "@/components/ui/property-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -37,7 +36,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { issuePropertyControlClassName } from "./issue-property-control";
 import { relationshipKindLabel } from "./issue-relationship-kind";
 import { issueRelationshipPickerMessages as messages } from "./issue-relationship-picker.messages";
 import { IssueStatusIcon } from "./issue-status-icon";
@@ -94,20 +92,9 @@ export function IssueRelationshipPicker({
       }}
     >
       <PopoverTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            tone="muted"
-            disabled={disabled}
-            className={issuePropertyControlClassName}
-          />
-        }
+        render={<PropertyPill icon={<PlusIcon aria-hidden />} empty disabled={disabled} />}
       >
-        <Row tagName="span" spacing="1u" alignY="center" width="auto">
-          <PlusIcon aria-hidden className="size-3.5" />
-          <FormattedMessage {...messages.addButton} />
-        </Row>
+        <FormattedMessage {...messages.addButton} />
       </PopoverTrigger>
       <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>
         <Box border="bottom" padding="1u">
