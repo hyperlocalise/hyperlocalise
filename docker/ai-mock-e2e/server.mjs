@@ -37,8 +37,9 @@
 // Controls, over plain HTTP on 4060:
 //
 // - GET /requests?contains=<text>: the requests with this text in their body, oldest first, as
-//   { service, key, model, status }. `service` is "gateway" or the provider's host name. Without
-//   `contains`, `?key=<key>` returns the requests sent with this key.
+//   { service, key, model, status }. `service` is "gateway" or the provider's host name. With
+//   several `contains`, the requests that have every one. Without any, `?key=<key>` returns the
+//   requests sent with this key.
 // - POST /rejected-keys { "key": "..." }: the providers refuse this key from now on, with 401
 import { copyFileSync, readFileSync } from "node:fs";
 import { createServer as createHttpServer, request as httpRequest } from "node:http";
@@ -648,14 +649,17 @@ async function handleProvider(req, res) {
 async function handleControl(req, res) {
   const url = new URL(req.url, "http://localhost");
   if (req.method === "GET" && url.pathname === "/requests") {
-    const text = url.searchParams.get("contains");
+    const texts = url.searchParams.getAll("contains").filter(Boolean);
     const key = url.searchParams.get("key");
-    if (!text && !key) {
+    if (texts.length === 0 && !key) {
       sendJson(res, 400, { error: "contains or key is required" });
       return;
     }
     const requests = recorded
-      .filter((entry) => (!text || entry.body.includes(text)) && (!key || entry.key === key))
+      .filter(
+        (entry) =>
+          texts.every((text) => entry.body.includes(text)) && (!key || entry.key === key),
+      )
       .map(({ body: _body, ...entry }) => entry);
     sendJson(res, 200, { requests });
     return;
