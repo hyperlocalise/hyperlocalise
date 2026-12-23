@@ -1119,7 +1119,6 @@ function ScreenshotCard({
             name,
           })}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={screenshot.imageUrl}
             alt=""

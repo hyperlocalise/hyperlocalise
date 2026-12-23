@@ -29,6 +29,8 @@ export function useAiFeaturesAccess(): { status: AiFeaturesAccessStatus } {
   const withoutCustomer = { status: planIncludesAi ? "allowed" : "denied" } as const;
 
   try {
+    // Throws where there is no billing provider, which never changes while a component is mounted.
+    // oxlint-disable-next-line react/rules-of-hooks
     const { check, isLoading, error, data } = useCustomer();
     if (isLoading) {
       return { status: "loading" };

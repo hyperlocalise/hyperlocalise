@@ -60,7 +60,7 @@ function ReferenceThumb({ image, className }: { image: Blob; className: string }
     setUrl(next);
     return () => URL.revokeObjectURL(next);
   }, [image]);
-  // eslint-disable-next-line @next/next/no-img-element -- Local object URL.
+  // Local object URL.
   return url ? <img src={url} alt="" className={cn("shrink-0 object-cover", className)} /> : null;
 }
 
@@ -152,7 +152,6 @@ const PinEditor = observer(function PinEditor({
           {references.map((reference, at) => (
             <li
               // References are only added at the end and removed by their own button.
-              // eslint-disable-next-line react/no-array-index-key
               key={at}
               className="group relative"
             >
@@ -270,7 +269,6 @@ export const ContentEditorImageEditOverlay = observer(function ContentEditorImag
         ? store.pins.map((pin, index) => (
             <div
               // Pins are only added at the end and removed by their own button.
-              // eslint-disable-next-line react/no-array-index-key
               key={index}
               className="absolute"
               style={{ left: `${pin.x * 100}%`, top: `${pin.y * 100}%` }}

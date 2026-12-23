@@ -83,7 +83,7 @@ export function WorkspaceAutomationGoogleDriveSettings({
     queryFn: ({ signal }) => client.googleDrive.listFolders(organizationSlug, { signal }),
   });
 
-  const folders = foldersQuery.data ?? [];
+  const folders = useMemo(() => foldersQuery.data ?? [], [foldersQuery.data]);
 
   const selectedDriveIds = useMemo(() => {
     const selectedRecords = new Set(form.googleDriveFolderIds);

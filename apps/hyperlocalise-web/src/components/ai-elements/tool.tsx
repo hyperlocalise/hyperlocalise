@@ -346,7 +346,7 @@ export const ToolOutput = ({
           title={imageOutput.filename}
           trigger={
             <div className="group overflow-hidden rounded-md border border-border bg-background">
-              {/* eslint-disable-next-line @next/next/no-img-element -- tool screenshot URLs are session-authenticated app proxy paths */}
+              {/* tool screenshot URLs are session-authenticated app proxy paths */}
               <img
                 src={imageOutput.url}
                 alt={imageAlt}

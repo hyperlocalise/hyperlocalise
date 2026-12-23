@@ -102,7 +102,7 @@ export function ContentEditorIntercomPushDialog({
     enabled: open && automationId.length > 0,
   });
 
-  const articles = articlesQuery.data ?? [];
+  const articles = useMemo(() => articlesQuery.data ?? [], [articlesQuery.data]);
   const visibleArticles = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) {

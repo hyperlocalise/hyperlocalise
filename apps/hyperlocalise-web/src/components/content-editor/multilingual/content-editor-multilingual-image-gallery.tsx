@@ -97,7 +97,7 @@ function PreviewFrame({
       triggerClassName="rounded-lg"
       trigger={
         <ImageFrame aspectRatio={aspectRatio}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- CAT asset URLs are session-authenticated API paths */}
+          {/* CAT asset URLs are session-authenticated API paths */}
           <img src={src} alt={alt} loading="lazy" className="size-full object-contain" />
         </ImageFrame>
       }
@@ -242,7 +242,7 @@ const LocaleImageCard = observer(function LocaleImageCard({
     const alt = intl.formatMessage(messages.imageAlt, { language });
     body = drawingTool ? (
       <ImageFrame aspectRatio={aspectRatio}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- CAT asset URLs are session-authenticated API paths */}
+        {/* CAT asset URLs are session-authenticated API paths */}
         <img src={targetSrc} alt={alt} className="size-full object-contain" draggable={false} />
         <ContentEditorImageEditOverlay store={editStore} tool={drawingTool} />
       </ImageFrame>

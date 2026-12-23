@@ -322,7 +322,6 @@ const VideoCapture = observer(function VideoCapture(
             </Button>
             {posterUrl ? (
               // Signed object-storage URL; next/image cannot optimize it.
-              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={posterUrl}
                 alt={intl.formatMessage(messages.posterAlt, { title })}

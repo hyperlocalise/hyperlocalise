@@ -187,6 +187,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
       controller.abort();
       mutationRef.current?.abort();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the props it reads are listed
   }, [props.sourceSrc, props.onDirtyChange, reload, intl]);
 
   async function persist(method: "POST" | "PATCH") {

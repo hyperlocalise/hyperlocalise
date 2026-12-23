@@ -326,7 +326,7 @@ export function useContentEditorSegmentTargets(input: {
       unique.push(segment);
     }
     return unique;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- callers memoize input.segments
+    // callers memoize input.segments
   }, [input.segments]);
 
   return useQueries({

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BookOpenTextIcon,
   XIcon,
@@ -86,10 +86,6 @@ export function ContentOpsBrandPanel({
     timersRef.current = [];
   };
 
-  const notifyPhaseChange = useEffectEvent((nextPhase: BrandPlaybackPhase) => {
-    onPhaseChange?.(nextPhase);
-  });
-
   const resetPlayback = () => {
     clearTimers();
     playingRef.current = false;
@@ -97,7 +93,7 @@ export function ContentOpsBrandPanel({
     setShowTool(false);
     setToolResolved(false);
     setShowAnswer(false);
-    notifyPhaseChange("idle");
+    onPhaseChange?.("idle");
   };
 
   const schedule = (fn: () => void, delay: number) => {
@@ -116,7 +112,7 @@ export function ContentOpsBrandPanel({
     setShowTool(false);
     setToolResolved(false);
     setShowAnswer(false);
-    notifyPhaseChange("playing");
+    onPhaseChange?.("playing");
 
     let elapsed = shouldReduceMotion ? 0 : 180;
 
@@ -128,9 +124,9 @@ export function ContentOpsBrandPanel({
       setShowAnswer(true);
       setPhase("done");
       playingRef.current = false;
-      notifyPhaseChange("done");
+      onPhaseChange?.("done");
     }, elapsed);
-  }, [shouldReduceMotion]);
+  }, [onPhaseChange, shouldReduceMotion]);
 
   useEffect(() => {
     if (!autoStart) {

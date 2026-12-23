@@ -124,6 +124,7 @@ export function ProjectScreenshotEditMode({
     (detail?.activeMatchProcess
       ? { processId: detail.activeMatchProcess.id, kind: "match" }
       : null);
+  const hasActiveRun = activeRun !== null;
 
   const processQuery = useQuery({
     queryKey: ["project-screenshot-match", organizationSlug, projectId, activeRun?.processId],
@@ -147,7 +148,7 @@ export function ProjectScreenshotEditMode({
 
   const handledRun = useRef<string | null>(null);
   useEffect(() => {
-    if (!activeRun || !process || !isRunFinished || handledRun.current === process.id) return;
+    if (!hasActiveRun || !process || !isRunFinished || handledRun.current === process.id) return;
     handledRun.current = process.id;
     if (tracked?.processId === process.id && tracked.kind === "relocate") {
       if (process.status === "completed") {
@@ -160,7 +161,7 @@ export function ProjectScreenshotEditMode({
     }
     setTracked(null);
     void refresh();
-  }, [activeRun, process, isRunFinished, tracked, intl, refresh]);
+  }, [hasActiveRun, process, isRunFinished, tracked, intl, refresh]);
 
   const isMatching = Boolean(activeRun) && !isRunFinished;
 

@@ -133,14 +133,15 @@ export function IssuesPageContent({
   );
 
   const selection = useIssueListSelection(listIssues);
+  const { resetSelectionForFilterChange } = selection;
   const filterKey = useMemo(() => JSON.stringify(apiQuery), [apiQuery]);
   const filterKeyRef = useRef(filterKey);
   useEffect(() => {
     if (filterKeyRef.current !== filterKey) {
       filterKeyRef.current = filterKey;
-      selection.resetSelectionForFilterChange();
+      resetSelectionForFilterChange();
     }
-  }, [filterKey, selection.resetSelectionForFilterChange]);
+  }, [filterKey, resetSelectionForFilterChange]);
 
   const { runBulkAction, isPending: isBulkPending } = useIssueBulkActions({
     organizationSlug,

@@ -217,7 +217,7 @@ export function WorkspaceAutomationSanitySettings({
     },
   });
 
-  const projects = projectsQuery.data ?? [];
+  const projects = useMemo(() => projectsQuery.data ?? [], [projectsQuery.data]);
   const selectedProject = projects.find((project) => project.id === form.sanityProjectId);
 
   useEffect(() => {
@@ -303,7 +303,10 @@ export function WorkspaceAutomationSanitySettings({
     },
   });
 
-  const translatableDocumentTypes = translatableDocumentTypesQuery.data ?? [];
+  const translatableDocumentTypes = useMemo(
+    () => translatableDocumentTypesQuery.data ?? [],
+    [translatableDocumentTypesQuery.data],
+  );
   const translatableTypeNames = useMemo(
     () => new Set(translatableDocumentTypes.map((type) => type.name)),
     [translatableDocumentTypes],
@@ -399,7 +402,6 @@ export function WorkspaceAutomationSanitySettings({
     return intl.formatMessage(connectorSettingsMessages.summaryNoLocales);
   }, [
     form,
-    form.sanityDataset,
     intl,
     localeCatalogFields.documentType,
     sanityLocalesQuery.data?.locales,

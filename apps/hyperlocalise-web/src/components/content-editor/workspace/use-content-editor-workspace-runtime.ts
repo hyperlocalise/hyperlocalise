@@ -139,6 +139,7 @@ export function useContentEditorWorkspaceRuntime({
   );
   const intelligenceController = useMemo(
     () => new ContentEditorIntelligenceController(store, intelligencePorts),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `configure` below passes later ports
     [store],
   );
 
@@ -153,6 +154,7 @@ export function useContentEditorWorkspaceRuntime({
   );
   const reviewController = useMemo(
     () => new ContentEditorReviewController(store, reviewPorts),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `configure` below passes later ports
     [store],
   );
 
@@ -219,6 +221,7 @@ export function useContentEditorWorkspaceRuntime({
   );
   const navigationController = useMemo(
     () => new ContentEditorNavigationController(store, navigationPorts),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `configure` below passes later ports
     [store],
   );
 
@@ -399,6 +402,7 @@ export function useContentEditorWorkspaceRuntime({
         runQaChecks,
       },
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the overrides it reads are listed
   }, [
     editingOverrides?.onRegenerateImage,
     editingOverrides?.onEditImage,

@@ -115,7 +115,7 @@ export function ContentEditorVisualEditorWorkspace({
 
   const activePage = resolveActivePage(initialState.pagesBySourcePath, selectedSourcePath);
   const activeFileState = fileStates[selectedSourcePath] ?? null;
-  const segments = activeFileState?.segments ?? [];
+  const segments = useMemo(() => activeFileState?.segments ?? [], [activeFileState?.segments]);
   const selectedSegmentId = activeFileState?.selectedSegmentId ?? null;
   const baselineTargets = activeFileState?.baselineTargets ?? {};
 
@@ -198,14 +198,14 @@ export function ContentEditorVisualEditorWorkspace({
     );
   }
 
-  const goToOffset = useEffectEvent((offset: number) => {
+  const goToOffset = (offset: number) => {
     if (segments.length === 0) {
       return;
     }
     const nextIndex =
       selectedIndex < 0 ? 0 : Math.min(segments.length - 1, Math.max(0, selectedIndex + offset));
     setSelectedSegmentId(segments[nextIndex]?.id ?? null);
-  });
+  };
 
   const goToNextOpen = useEffectEvent(() => {
     const fromIndex = selectedIndex < 0 ? -1 : selectedIndex;
@@ -312,7 +312,7 @@ export function ContentEditorVisualEditorWorkspace({
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [clearActiveSelection, goToNextOpen]);
+  }, []);
 
   const progress = activePage?.progress ?? {
     locale: "de-DE",

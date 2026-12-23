@@ -269,7 +269,6 @@ export function WebChatPage({
                   <div className="mt-2 flex flex-wrap gap-2">
                     {message.attachments.map((attachment) =>
                       attachment.contentType.startsWith("image/") ? (
-                        // eslint-disable-next-line @next/next/no-img-element
                         <img
                           key={attachment.id}
                           src={attachment.url}
@@ -302,7 +301,6 @@ export function WebChatPage({
               <Row spacing="1u" wrap="wrap" constrainChildren={false}>
                 {pendingPreviews.map((preview) => (
                   <div key={preview.file.name} className="relative">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={preview.url}
                       alt={preview.file.name}

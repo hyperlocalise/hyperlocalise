@@ -435,7 +435,7 @@ export function ProjectFilesTreePanel({
     staleTime: 0,
   });
 
-  const fetchedFiles = filesQuery.data ?? [];
+  const fetchedFiles = useMemo(() => filesQuery.data ?? [], [filesQuery.data]);
   const hasMoreFiles = fetchedFiles.length > fileLimit && fileLimit < PROJECT_FILES_MAX_LIMIT;
   const files = useMemo(
     () => sortFilesByPath(fetchedFiles.slice(0, fileLimit)),

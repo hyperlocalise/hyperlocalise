@@ -338,7 +338,6 @@ function CaptureGroupCard({
       <div className="relative flex aspect-video items-center justify-center overflow-hidden border-b bg-muted">
         {latest?.thumbnailUrl ? (
           // Signed object-storage URL; next/image cannot optimize it.
-          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={latest.thumbnailUrl}
             alt=""

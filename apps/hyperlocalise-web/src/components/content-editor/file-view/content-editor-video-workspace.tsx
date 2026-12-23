@@ -114,6 +114,7 @@ export function ContentEditorVideoWorkspace(props: {
   useEffect(() => {
     props.onDirtyChange(dirty || generating || extracting || props.isLoading || mediaErrors.target);
     return () => props.onDirtyChange(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the props it reads are listed
   }, [dirty, generating, extracting, props.isLoading, mediaErrors.target, props.onDirtyChange]);
   useEffect(() => {
     if (!dirty) return;

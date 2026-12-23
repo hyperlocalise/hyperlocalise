@@ -102,7 +102,7 @@ export function ContentEditorSanityPushDialog({
     enabled: open && automationId.length > 0,
   });
 
-  const documents = documentsQuery.data ?? [];
+  const documents = useMemo(() => documentsQuery.data ?? [], [documentsQuery.data]);
   const visibleDocuments = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) {

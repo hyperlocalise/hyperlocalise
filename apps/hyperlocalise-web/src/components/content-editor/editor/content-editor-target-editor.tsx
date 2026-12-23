@@ -942,6 +942,7 @@ export function ContentEditorTargetEditor({
     }
 
     editor.commands.setContent(editorContentFromValue(), { emitUpdate: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- what `editorContentFromValue` reads
   }, [editor, markdownMode, officeRunLines, officeRunMode, sourceText, value]);
 
   useEffect(() => {

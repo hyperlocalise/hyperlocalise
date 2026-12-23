@@ -103,7 +103,7 @@ export function WorkspaceAutomationWebflowSettings({
 
   const isDiscovering = canDiscover && discoverQuery.isPending;
   const discovery = discoverQuery.data ?? null;
-  const collections = discovery?.collections ?? [];
+  const collections = useMemo(() => discovery?.collections ?? [], [discovery?.collections]);
   const primaryTag = discovery?.locales?.primary.tag ?? null;
 
   // Default to every collection: an empty selection is invalid ("Choose at
