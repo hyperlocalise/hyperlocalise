@@ -430,6 +430,11 @@ function translationTextKey(row: { translationKeyId: string; targetLocale: strin
   return JSON.stringify([row.translationKeyId, row.targetLocale, row.text]);
 }
 
+/** The text with every line break as LF, which is how bilingual file readers return it. */
+function withLfLineBreaks(text: string) {
+  return text.replace(/\r\n?/g, "\n");
+}
+
 export class ProjectTranslationService extends ProjectServiceBase {
   constructor(database: typeof db = db) {
     super(database, "projects.translations");
@@ -1910,6 +1915,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
     sourceFileId: string;
     keys: ReadonlyArray<{ id: string; sourceText: string; maxLength: number | null }>;
     values: ReadonlyArray<{ translationKeyId: string; text: string }>;
+    comparable: (text: string) => string;
   }): Promise<Set<number>> {
     if (input.values.length === 0) return new Set();
     const [project] = await this.database
@@ -1967,7 +1973,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
     const keyById = new Map(input.keys.map((key) => [key.id, key]));
     const checked = input.values.flatMap((value, index) => {
       const key = keyById.get(value.translationKeyId);
-      if (!key || currentText.get(value.translationKeyId) === value.text) return [];
+      if (!key) return [];
+      const current = currentText.get(value.translationKeyId);
+      if (current !== undefined && input.comparable(current) === input.comparable(value.text)) {
+        return [];
+      }
       return [{ index, key, text: value.text }];
     });
     const violations = await findMustFixViolations({
@@ -2019,6 +2029,11 @@ export class ProjectTranslationService extends ProjectServiceBase {
      */
     requireMatchingInlineTags?: boolean;
     /**
+     * Treat texts that differ only in CR LF or LF line breaks as equal, and keep the stored line
+     * breaks. Bilingual imports set this: their readers return every line break as LF.
+     */
+    ignoreLineBreakStyle?: boolean;
+    /**
      * A file a person uploads (`ImportProtections`): skips hidden and locked strings, entries
      * equal to the source and approved translations unless the options allow them. Integrations
      * that mirror a CMS leave it out.
@@ -2034,6 +2049,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
       importStatus === "needs_review" ? "needs_review" : "approved";
     // Only "approve every entry" rewrites a translation whose text the file did not change.
     const keepUnchanged = importStatus !== "approved";
+    const comparable = input.ignoreLineBreakStyle ? withLfLineBreaks : (text: string) => text;
 
     const branchName = resolvedProjectBranchName(input.branchName);
     const [sourceFile] = await this.database
@@ -2149,7 +2165,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
           locked += 1;
           return [];
         }
-        if (!protections.allowEqualToSource && text.trim() === key.sourceText.trim()) {
+        if (
+          !protections.allowEqualToSource &&
+          comparable(text.trim()) === comparable(key.sourceText.trim())
+        ) {
           equalToSource += 1;
           return [];
         }
@@ -2187,6 +2206,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
           sourceFileId: sourceFile.id,
           keys,
           values: candidateValues,
+          comparable,
         })
       : new Set<number>();
     const qaMustFix = mustFixIndexes.size;
@@ -2250,6 +2270,18 @@ export class ProjectTranslationService extends ProjectServiceBase {
               .filter((row) => keepUnchangedInReview && row.status === "needs_review")
               .map((row) => translationTextKey(row)),
           );
+          // A translation whose line breaks the file format rewrote keeps its stored text.
+          const storedTexts = new Map(
+            input.ignoreLineBreakStyle
+              ? [...before.values()].map((row) => [row.translationKeyId, row.text] as const)
+              : [],
+          );
+          const batch = translationBatch.map((row) => {
+            const stored = storedTexts.get(row.translationKeyId);
+            return stored !== undefined && comparable(stored) === comparable(row.text)
+              ? { ...row, text: stored }
+              : row;
+          });
           // A person's import leaves a translation the file did not change as it was.
           const unchangedText = new Set(
             keepUnchanged ? [...before.values()].map((row) => translationTextKey(row)) : [],
@@ -2262,7 +2294,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
                   .map((row) => row.translationKeyId)
               : [],
           );
-          const values = translationBatch.filter((row) => {
+          const values = batch.filter((row) => {
             const textKey = translationTextKey(row);
             if (unchangedText.has(textKey)) {
               unchanged += 1;

@@ -40,4 +40,11 @@ export const projectFileCatApiMessages = defineMessages({
     id: "Vj/gZDKJUv",
     description: "Error when a filtered Content Editor export has no matching segments",
   },
+  filteredExportTruncated: {
+    defaultMessage:
+      "Only the first {count, plural, one {# string is} other {# strings are}} in the file. Filter the list to download the rest.",
+    id: "HpHsqDIX2B",
+    description:
+      "Warning after a filtered Content Editor download, when more strings match than one file can hold",
+  },
 });

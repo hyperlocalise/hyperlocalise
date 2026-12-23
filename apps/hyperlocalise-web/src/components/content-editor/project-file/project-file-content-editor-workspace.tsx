@@ -217,6 +217,7 @@ import { useContentEditorLinkedSegmentSeek } from "./use-content-editor-linked-s
 import { useContentEditorSegmentQuery } from "./use-content-editor-segment-query";
 import { useContentEditorWorkspaceQuerySync } from "./use-content-editor-workspace-query-sync";
 import { ContentEditorTaskScopeProvider } from "../shared/content-editor-task-scope-context";
+import { projectFileCatApiMessages } from "./project-file-content-editor-api.messages";
 import { downloadProjectFileContentEditorExport } from "./project-file-content-editor-export";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
 
@@ -656,7 +657,7 @@ export function ProjectFileContentEditorWorkspace({
 
       setIsExporting(true);
       try {
-        await downloadProjectFileContentEditorExport({
+        const { exported, truncated } = await downloadProjectFileContentEditorExport({
           goSvcClient,
           organizationSlug,
           projectId,
@@ -677,9 +678,20 @@ export function ProjectFileContentEditorWorkspace({
           onlySegment: linkedOnlySegment,
           intl,
         });
+        if (truncated) {
+          toast.warning(
+            intl.formatMessage(projectFileCatApiMessages.filteredExportTruncated, {
+              count: exported,
+            }),
+          );
+        }
       } catch (error) {
-        // Surface via console; queue UI already has empty/error states for load failures.
-        console.error(error);
+        // The dialog is closed by now, so nothing else says that no file came.
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : intl.formatMessage(projectFileCatApiMessages.failedToExportQueue),
+        );
       } finally {
         setIsExporting(false);
       }
