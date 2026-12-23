@@ -32,6 +32,11 @@ phone width, set `globals: { viewport: { value: "mobile1", isRotated: false } }`
 After changing a feature, run its own: add `--project light <path>` to the first command.
 Install the browser once with `vp run e2e:install`, or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
 
+A pull request that changes UI has screenshots in its description, taken from stories or sample data
+because the repository is public. To add them without keeping them on `main`: commit the images, remove
+them in the next commit, push both together, and link them by commit
+(`https://github.com/<owner>/<repo>/blob/<sha>/<path>.png?raw=true`).
+
 # Client state
 
 Follow [`MOBX.md`](./MOBX.md) when adding or changing MobX stores, controllers, or
