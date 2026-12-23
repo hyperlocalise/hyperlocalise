@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { useQueries } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
 import { useEffect, useRef, useState } from "react";
@@ -370,9 +371,17 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
                 width="auto"
                 minWidth="0"
               >
-                <span className="w-10 shrink-0 font-mono text-2xs text-muted-foreground">
-                  {form.pluralCategory}
-                </span>
+                <Column
+                  tagName="span"
+                  width="2.5rem"
+                  alignY="baseline"
+                  textSize="xxsmall"
+                  textTone="subtle"
+                >
+                  <Text tagName="span" font="mono" size="inherit">
+                    {form.pluralCategory}
+                  </Text>
+                </Column>
                 <span
                   dir="auto"
                   className={cn(

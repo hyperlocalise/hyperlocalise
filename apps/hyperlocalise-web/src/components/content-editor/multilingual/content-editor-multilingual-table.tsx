@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
 import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -543,7 +544,7 @@ function LocaleColumnHeader({
                 <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="0.75u" />
               }
             >
-              <span className="w-12">
+              <Column tagName="span" width="3rem" alignY="center">
                 <Meter
                   size="small"
                   label={progressLabel}
@@ -552,7 +553,7 @@ function LocaleColumnHeader({
                     { value: progress.translated - approved, tone: "primary" },
                   ]}
                 />
-              </span>
+              </Column>
               <Text
                 tagName="span"
                 aria-hidden
@@ -1153,7 +1154,19 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
           </Box>
         ) : null}
       </div>
-      <div className="flex min-h-10 shrink-0 items-center justify-between gap-3 border-t px-3 py-1 text-xs text-muted-foreground">
+      <Box
+        display="flex"
+        flexSize="fixed"
+        minHeight="bar"
+        alignX="spaceBetween"
+        alignY="center"
+        spacing="1.5u"
+        border="top"
+        paddingX="1.5u"
+        paddingY="0.5u"
+        textSize="xsmall"
+        textTone="subtle"
+      >
         <Text tagName="span" numeric="tabular" size="inherit">
           {intl.formatMessage(messages.count, { count: segments.length })}
         </Text>
@@ -1169,7 +1182,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
             {intl.formatMessage(messages.more)}
           </Button>
         ) : null}
-      </div>
+      </Box>
     </Box>
   );
 });

@@ -229,9 +229,9 @@ export function RepositorySelector({
               <FormattedMessage {...messages.repoSelectorAria} />:{" "}
             </VisuallyHidden>
             <ProviderIcon provider={triggerProvider} className="size-4 shrink-0" />
-            <span className="max-w-44 truncate">
+            <Text tagName="span" maxWidth="11rem" lineClamp={1} size="inherit">
               {selectedRepository?.fullName || intl.formatMessage(messages.repoPlaceholder)}
-            </span>
+            </Text>
             {extraSelectedCount > 0 ? (
               <Box
                 tagName="span"

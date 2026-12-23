@@ -484,9 +484,9 @@ export function ContentEditorVideoWorkspace(props: {
                       <Text tagName="span" numeric="tabular" size="inherit">
                         {videoTimecode(element.timestamp)}
                       </Text>
-                      <span className="max-w-32 truncate">
+                      <Text tagName="span" maxWidth="8rem" lineClamp={1} size="inherit">
                         {element.text || intl.formatMessage(messages.element, { index: index + 1 })}
-                      </span>
+                      </Text>
                     </Button>
                   ))
                 ) : (

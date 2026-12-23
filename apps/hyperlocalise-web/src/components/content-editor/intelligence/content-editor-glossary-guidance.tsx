@@ -352,7 +352,16 @@ export function ContentEditorGlossaryGuidance({
       aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.glossaryGuidance)}
       aria-busy={isLoading}
     >
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
+      <Box
+        tagName="header"
+        display="flex"
+        flexSize="fixed"
+        minHeight="header"
+        alignY="center"
+        spacing="1u"
+        border="bottom"
+        paddingX="1.5u"
+      >
         {addingConceptTeamId ? (
           <Button
             type="button"
@@ -401,7 +410,7 @@ export function ContentEditorGlossaryGuidance({
             <XIcon className="size-3.5" />
           </Button>
         )}
-      </header>
+      </Box>
 
       <ScrollArea height="fill">
         <Box padding="2u" display="flex" flexDirection="column" spacing="1.5u">

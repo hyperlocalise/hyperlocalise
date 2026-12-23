@@ -12,6 +12,7 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import {
   ArrowClockwiseIcon,
   CaretDownIcon,
@@ -435,28 +436,30 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
       aria-busy={ai.isLoading}
       className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-muted-faint px-2.5 py-1.5"
     >
-      <div className="flex min-w-24 flex-1 items-start gap-2">
-        {ai.isLoading && !suggestion ? (
-          <Box paddingTop="0.25u">
-            <Spinner size="sm" />
-          </Box>
-        ) : (
-          <UnicornIcon className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
-        )}
-        {ai.error ? (
-          <Text size="xsmall" tone="critical" lineClamp={1}>
-            {ai.error}
-          </Text>
-        ) : suggestion ? (
-          <Text lineClamp={2} wrapStyle="pretty" size="xsmall">
-            {suggestion}
-          </Text>
-        ) : (
-          <Text tone="subtle" size="xsmall">
-            <FormattedMessage {...contentEditorEditorPanelMessages.generatingAiSuggestion} />
-          </Text>
-        )}
-      </div>
+      <Column minWidth="6rem" alignY="center">
+        <Row spacing="1u" alignY="start">
+          {ai.isLoading && !suggestion ? (
+            <Box paddingTop="0.25u">
+              <Spinner size="sm" />
+            </Box>
+          ) : (
+            <UnicornIcon className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
+          )}
+          {ai.error ? (
+            <Text size="xsmall" tone="critical" lineClamp={1}>
+              {ai.error}
+            </Text>
+          ) : suggestion ? (
+            <Text lineClamp={2} wrapStyle="pretty" size="xsmall">
+              {suggestion}
+            </Text>
+          ) : (
+            <Text tone="subtle" size="xsmall">
+              <FormattedMessage {...contentEditorEditorPanelMessages.generatingAiSuggestion} />
+            </Text>
+          )}
+        </Row>
+      </Column>
       <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="0.25u">
         {suggestion && !ai.error && hasEditableVariant ? (
           <>

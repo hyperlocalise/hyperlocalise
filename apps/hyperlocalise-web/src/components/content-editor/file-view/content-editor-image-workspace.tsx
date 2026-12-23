@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
@@ -431,7 +432,9 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                 onChange={(event) => setZoom(Number(event.target.value))}
                 className="w-24 accent-primary"
               />
-              <span className="w-9 tabular-nums">{zoom}%</span>
+              <Column tagName="span" width="2.25rem" alignY="center" textNumeric="tabular">
+                {zoom}%
+              </Column>
             </label>
             <Button size="xs" variant="ghost" onClick={() => setZoom(100)}>
               {intl.formatMessage(messages.fit)}

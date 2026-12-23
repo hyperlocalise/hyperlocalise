@@ -35,7 +35,9 @@ export type LayoutTagName =
   | "footer"
   | "li"
   | "p"
-  | "span";
+  | "span"
+  | "ul"
+  | "ol";
 
 const textSizeClassNames = {
   small: "text-sm",

@@ -54,7 +54,7 @@ import {
 } from "react-resizable-panels";
 
 import { Button } from "@/components/ui/button";
-import { Title } from "@/components/ui/typography";
+import { Title, Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { PopoutDocumentContext } from "@/components/ui/popout-document";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -236,7 +236,9 @@ const ContentEditorWorkspaceTab = observer(function ContentEditorWorkspaceTab({
     const content = (
       <>
         <Icon className="size-4 shrink-0" aria-hidden />
-        <span className="max-w-40 truncate">{label}</span>
+        <Text tagName="span" maxWidth="10rem" lineClamp={1} size="inherit">
+          {label}
+        </Text>
         {/* The space keeps the name and the count two words for tools that read the text. */}
         {badge ? " " : null}
         {badge ? <ContentEditorViewBadge badge={badge} /> : null}
@@ -309,7 +311,16 @@ const ContentEditorWorkspaceSidebarHeader = observer(function ContentEditorWorks
   const canCollapse = Boolean(tabset && state?.isCollapsible && !state.isMaximized);
   const label = intl.formatMessage(messages.collapsePanel);
   return (
-    <div className="flex h-10 shrink-0 items-center gap-1 border-b border-border ps-3 pe-1">
+    <Box
+      display="flex"
+      flexSize="fixed"
+      minHeight="bar"
+      alignY="center"
+      spacing="0.5u"
+      border="bottom"
+      paddingStart="1.5u"
+      paddingEnd="0.5u"
+    >
       <Title
         tagName="h2"
         minWidth="0"
@@ -340,7 +351,7 @@ const ContentEditorWorkspaceSidebarHeader = observer(function ContentEditorWorks
         </Tooltip>
       ) : null}
       {tabset ? <ContentEditorLayoutPanelMenu view={view} tabsetId={tabset.id} /> : null}
-    </div>
+    </Box>
   );
 });
 

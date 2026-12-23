@@ -117,15 +117,32 @@ export function BillingAiUsageCard({
               return (
                 <ListItem key={row.key}>
                   <Row spacing="1.5u" alignY="center">
-                    <span className="w-37 shrink-0 truncate font-medium text-foreground">
-                      {row.label}
-                    </span>
+                    <Column tagName="span" width="9.25rem" alignY="center">
+                      <Text
+                        tagName="span"
+                        display="block"
+                        size="inherit"
+                        weight="medium"
+                        tone="content"
+                        lineClamp={1}
+                      >
+                        {row.label}
+                      </Text>
+                    </Column>
                     <Column tagName="span" alignY="center">
                       <Meter size="small" value={share} />
                     </Column>
-                    <span className="w-16.5 shrink-0 text-end font-semibold text-foreground tabular-nums">
+                    <Column
+                      tagName="span"
+                      width="4.125rem"
+                      alignY="center"
+                      textAlign="end"
+                      textWeight="semibold"
+                      textTone="content"
+                      textNumeric="tabular"
+                    >
                       {formatBillingUsd(intl, row.charge)}
-                    </span>
+                    </Column>
                   </Row>
                 </ListItem>
               );

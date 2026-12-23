@@ -356,6 +356,17 @@ describe("layout components", () => {
     expect(markup).not.toContain('style="flex-basis:');
   });
 
+  it("takes a fixed width, or a minimum for a fluid column, in rem", () => {
+    const fixed = renderToStaticMarkup(<Column width="4rem">Label</Column>);
+    const minimum = renderToStaticMarkup(<Column minWidth="12rem">Field</Column>);
+
+    expect(fixed).toContain("--layout-column-basis:4rem");
+    expect(fixed).toContain("shrink-0 grow-0 basis-(--layout-column-basis)");
+    expect(minimum).toContain("--layout-column-min-width:12rem");
+    expect(minimum).toContain("flex-1 min-w-(--layout-column-min-width)");
+    expect(minimum).not.toContain("min-w-0");
+  });
+
   it("supports fixed columns and responsive overrides with skipped breakpoints", () => {
     const fixed = renderToStaticMarkup(<Grid columns={3} />);
     const responsive = renderToStaticMarkup(

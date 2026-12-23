@@ -116,6 +116,8 @@ export type TextProps = Omit<SharedTypographyProps, "lineHeight"> & {
   display?: "block";
   /** `mono` is for code, keys, IDs and file paths. */
   font?: TypographyFont;
+  /** The widest a line gets before it is cut off, such as `"10rem"`. Set `lineClamp={1}` with it. */
+  maxWidth?: `${number}rem`;
   /** `italic` marks words that stand in for missing content, such as "No translation yet". */
   fontStyle?: "italic";
   size?: TextTypographySize;
@@ -373,6 +375,7 @@ function Text({
   flexSize,
   lineClamp,
   lineHeight,
+  maxWidth,
   minWidth,
   numeric,
   preserveWhitespace,
@@ -412,7 +415,7 @@ function Text({
         lineHeight === "loose" ? looseLineHeightClasses[size] : undefined,
         className,
       )}
-      style={lineClampStyle(lineClamp, style)}
+      style={lineClampStyle(lineClamp, maxWidth ? { ...style, maxWidth } : style)}
       {...props}
     />
   );

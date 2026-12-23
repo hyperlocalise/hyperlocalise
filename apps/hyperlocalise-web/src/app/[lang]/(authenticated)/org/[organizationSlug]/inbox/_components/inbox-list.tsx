@@ -335,7 +335,9 @@ function InboxListFiltersToolbar({
               }
             >
               <FunnelIcon className="size-3" />
-              <span className="max-w-24 truncate">{inboxTypeFilterLabel(filters.type, intl)}</span>
+              <Text tagName="span" maxWidth="6rem" lineClamp={1} size="inherit">
+                {inboxTypeFilterLabel(filters.type, intl)}
+              </Text>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" width="xs">
               <DropdownMenuRadioGroup
@@ -384,9 +386,9 @@ function InboxListFiltersToolbar({
                 />
               }
             >
-              <span className="max-w-20 truncate">
+              <Text tagName="span" maxWidth="5rem" lineClamp={1} size="inherit">
                 {inboxPriorityFilterLabel(filters.priority, intl)}
-              </span>
+              </Text>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" width="2xs">
               <DropdownMenuRadioGroup

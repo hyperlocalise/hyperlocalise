@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { ArrowBendUpLeftIcon, ChatTextIcon, CheckIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useState } from "react";
@@ -636,17 +637,19 @@ export const ContentEditorEditorCommentsSection = observer(
               </TabsList>
             </Tabs>
             {commentInputType === "issue" ? (
-              <div className="flex min-w-48 flex-1 items-center gap-2">
-                <Text tagName="span" size="xsmall" tone="subtlest">
-                  <FormattedMessage {...contentEditorEditorPanelMessages.issueTypeLabel} />
-                </Text>
-                <IssueTypePicker
-                  value={issueType}
-                  onValueChange={handleIssueTypeChange}
-                  disabled={!canAddComment || isPostingComment || isResolvingComment}
-                  aria-label={intl.formatMessage(contentEditorEditorPanelMessages.issueTypeLabel)}
-                />
-              </div>
+              <Column minWidth="12rem" alignY="center">
+                <Row spacing="1u" alignY="center">
+                  <Text tagName="span" size="xsmall" tone="subtlest">
+                    <FormattedMessage {...contentEditorEditorPanelMessages.issueTypeLabel} />
+                  </Text>
+                  <IssueTypePicker
+                    value={issueType}
+                    onValueChange={handleIssueTypeChange}
+                    disabled={!canAddComment || isPostingComment || isResolvingComment}
+                    aria-label={intl.formatMessage(contentEditorEditorPanelMessages.issueTypeLabel)}
+                  />
+                </Row>
+              </Column>
             ) : null}
           </Row>
         ) : null}

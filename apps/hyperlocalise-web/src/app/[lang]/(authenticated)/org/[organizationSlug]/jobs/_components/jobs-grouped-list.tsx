@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { Badge } from "@/components/ui/badge";
 import { createElement, useEffect, useMemo, useState } from "react";
 import { CaretDownIcon, ArrowRightIcon, WarningIcon } from "@phosphor-icons/react";
@@ -275,7 +276,7 @@ function JobListRow({
           onCheckedChange={() => selection.onToggle(job.id)}
         />
       ) : null}
-      <div className="min-w-32 flex-1">
+      <Column minWidth="8rem" alignY="center">
         {detailHref ? (
           renderJobLink({
             href: detailHref,
@@ -287,7 +288,7 @@ function JobListRow({
             <JobListItemTitle job={job} />
           </Box>
         )}
-      </div>
+      </Column>
       <Tooltip>
         <TooltipTrigger
           render={
@@ -322,7 +323,15 @@ function JobListRow({
       >
         {dueDate ? <DueChip job={job} now={now} /> : null}
       </span>
-      <span className="w-20 shrink-0 text-end text-xs text-muted-foreground tabular-nums">
+      <Column
+        tagName="span"
+        width="5rem"
+        alignY="center"
+        textAlign="end"
+        textNumeric="tabular"
+        textSize="xsmall"
+        textTone="subtle"
+      >
         {Number.isNaN(updated.getTime()) ? (
           "—"
         ) : (
@@ -345,7 +354,7 @@ function JobListRow({
             </TooltipContent>
           </Tooltip>
         )}
-      </span>
+      </Column>
       <Box pushToEnd flexSize="fixed">
         <JobRowActions
           buildJobDetailHref={buildDetailHref}

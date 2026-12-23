@@ -214,9 +214,9 @@ export const ContentEditorHtmlPreview = observer(function ContentEditorHtmlPrevi
 function ChoiceRow({ label, children }: { label: MessageDescriptor; children: ReactNode }) {
   return (
     <Row spacing="1u" alignY="center" width="auto" minWidth="0">
-      <span className="w-16 shrink-0 text-xs text-muted-foreground">
+      <Column tagName="span" width="4rem" alignY="center" textSize="xsmall" textTone="subtle">
         <FormattedMessage {...label} />
-      </span>
+      </Column>
       <Column alignY="center">{children}</Column>
     </Row>
   );

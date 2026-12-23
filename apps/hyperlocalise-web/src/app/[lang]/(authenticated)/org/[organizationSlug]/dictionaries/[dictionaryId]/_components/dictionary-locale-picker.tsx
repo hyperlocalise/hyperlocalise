@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { useState } from "react";
 import { CaretUpDownIcon, CheckCircleIcon, PlusCircleIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
@@ -177,7 +178,9 @@ function LocaleItem({
   const intl = useIntl();
   return (
     <CommandItem value={locale} onSelect={() => onSelect(locale)} className="gap-3">
-      <span className="w-14 shrink-0 font-semibold">{locale}</span>
+      <Column tagName="span" width="3.5rem" alignY="center" textWeight="semibold">
+        {locale}
+      </Column>
       <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
         {getLocaleLabel(locale)}
       </Text>

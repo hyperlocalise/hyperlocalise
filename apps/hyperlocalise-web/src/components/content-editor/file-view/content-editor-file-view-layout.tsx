@@ -21,11 +21,21 @@ import { contentEditorFileViewMessages } from "./content-editor-file-view.messag
 
 export function FileViewHeader({ children }: { children: ReactNode }) {
   return (
-    <header className="flex min-h-12 shrink-0 items-center border-b border-border-faint bg-background py-2">
+    <Box
+      tagName="header"
+      display="flex"
+      flexSize="fixed"
+      minHeight="header"
+      alignY="center"
+      border="bottom"
+      borderTone="faint"
+      background="canvas"
+      paddingY="1u"
+    >
       <Box display="flex" alignItems="center" height="full" paddingX="2u" width="full">
         {children}
       </Box>
-    </header>
+    </Box>
   );
 }
 

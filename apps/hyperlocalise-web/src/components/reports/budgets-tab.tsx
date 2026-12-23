@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { Column } from "@/components/ui/layout/column";
 import { useState } from "react";
 import { useIntl } from "react-intl";
 
@@ -149,9 +150,9 @@ export function BudgetsTab({
                         <TableCell numeric>{formatUsd(intl, row.remainingUsd)}</TableCell>
                         <TableCell>
                           <Row spacing="1.5u" alignY="center" width="auto">
-                            <span className="w-28">
+                            <Column tagName="span" width="7rem" alignY="center">
                               <Meter size="large" value={share} max={1} tone={style.bar} />
-                            </span>
+                            </Column>
                             <Badge variant={style.badge}>
                               {intl.formatMessage(STATUS_MESSAGES[row.status])}
                             </Badge>

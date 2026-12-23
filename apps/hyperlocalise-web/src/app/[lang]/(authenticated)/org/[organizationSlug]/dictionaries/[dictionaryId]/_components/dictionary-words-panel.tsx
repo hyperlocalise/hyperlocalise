@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { useState } from "react";
 import { CaretDownIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -259,7 +260,7 @@ export function DictionaryWordsPanel({
         paddingX="1.5u"
         paddingY="1.25u"
       >
-        <div className="min-w-48 flex-1">
+        <Column minWidth="12rem" alignY="center">
           <SearchField
             pageSearch
             value={query}
@@ -267,7 +268,7 @@ export function DictionaryWordsPanel({
             label={intl.formatMessage(messages.searchLabel)}
             placeholder={intl.formatMessage(messages.search, { count: localeTotal })}
           />
-        </div>
+        </Column>
         <DropdownMenu>
           <DropdownMenuTrigger render={<Button type="button" variant="outline" />}>
             <Text tagName="span" tone="subtle" size="inherit">

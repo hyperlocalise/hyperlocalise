@@ -1289,7 +1289,9 @@ function ScreenshotCard({
             <Tooltip whenTruncated>
               <TooltipTrigger render={<Badge variant="outline" />}>
                 <GitBranchIcon data-icon="inline-start" />
-                <span className="max-w-24 truncate">{screenshot.branchName}</span>
+                <Text tagName="span" maxWidth="6rem" lineClamp={1} size="inherit">
+                  {screenshot.branchName}
+                </Text>
               </TooltipTrigger>
               <TooltipContent>{screenshot.branchName}</TooltipContent>
             </Tooltip>

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { contentEditorPluralFormsMessages } from "@/components/content-editor/editor/content-editor-plural-forms.messages";
 import {
   CheckIcon,
@@ -1181,7 +1182,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           constrainChildren={false}
           width="auto"
         >
-          <div className="min-w-24 flex-1">
+          <Column minWidth="6rem" alignY="start">
             {pluralForms ? (
               isFocused && canEdit ? (
                 <Rows spacing="1u">
@@ -1540,7 +1541,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                 )}
               </button>
             )}
-          </div>
+          </Column>
           {showCompactEditActions && !pluralFooterActions ? compactEditActions : null}
           {showCollapsedQaStatus && !pluralFooterActions ? collapsedQaStatus : null}
         </Row>

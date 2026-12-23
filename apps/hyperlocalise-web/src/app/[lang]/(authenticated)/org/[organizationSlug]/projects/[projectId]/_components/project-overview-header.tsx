@@ -131,7 +131,9 @@ function BranchSwitcher({
         aria-label={intl.formatMessage(messages.switchBranchLabel, { branch: currentBranch })}
       >
         <GitBranchIcon className="size-3.5" />
-        <span className="max-w-40 truncate">{currentBranch}</span>
+        <Text tagName="span" maxWidth="10rem" lineClamp={1} size="inherit">
+          {currentBranch}
+        </Text>
         <CaretDownIcon className="size-3" />
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={6} padding="1u" spacing="0">

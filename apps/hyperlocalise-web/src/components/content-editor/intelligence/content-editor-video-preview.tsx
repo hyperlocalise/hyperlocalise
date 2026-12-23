@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Column } from "@/components/ui/layout/column";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
@@ -128,9 +129,9 @@ function captureTitle(capture: ContentEditorVisualContextAsset) {
 
 function RowLabel({ label }: { label: MessageDescriptor }) {
   return (
-    <span className="w-16 shrink-0 text-xs text-muted-foreground">
+    <Column tagName="span" width="4rem" alignY="center" textSize="xsmall" textTone="subtle">
       <FormattedMessage {...label} />
-    </span>
+    </Column>
   );
 }
 

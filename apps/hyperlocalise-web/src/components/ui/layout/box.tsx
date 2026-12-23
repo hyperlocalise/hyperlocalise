@@ -75,6 +75,8 @@ const maxWidthClassNames = {
 
 const minHeightClassNames = {
   "0": "min-h-0",
+  bar: "min-h-10",
+  header: "min-h-12",
   section: "min-h-48",
   frame: "min-h-56",
   screen: "min-h-screen",
@@ -173,7 +175,8 @@ export type BoxProps = LayoutProps & {
   scrollbarGutter?: "both";
   centered?: boolean;
   /**
-   * `0` lets a flex or grid child shrink, so its own content can scroll or truncate. `section`
+   * `0` lets a flex or grid child shrink, so its own content can scroll or truncate. `bar` and
+   * `header` are the strips at the edge of a panel, so panels side by side line up. `section`
    * keeps room for a loading, empty or error state, and `frame` for one that stands in for a file
    * or picture.
    */

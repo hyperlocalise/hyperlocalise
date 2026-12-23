@@ -686,7 +686,9 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
               className={cn(EXECUTION_LABEL_CLASS, "left-3")}
               style={spreadTop(index, mergeInputs.length)}
             >
-              <span className="max-w-14 truncate">{input.name}</span>
+              <Text tagName="span" maxWidth="3.5rem" lineClamp={1} size="inherit">
+                {input.name}
+              </Text>
             </div>
           </Fragment>
         ))
@@ -729,7 +731,9 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
                 />
               ) : null}
               {output.label !== null ? (
-                <span className="max-w-16 truncate">{output.label}</span>
+                <Text tagName="span" maxWidth="4rem" lineClamp={1} size="inherit">
+                  {output.label}
+                </Text>
               ) : null}
             </div>
           ) : null}
