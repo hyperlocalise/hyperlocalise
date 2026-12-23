@@ -65,6 +65,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { TypographyP } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { parseLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
@@ -402,9 +403,14 @@ const TranslationMemoryDetailPageContentView = observer(
                       <ul className="flex flex-wrap gap-1.5">
                         {memory.localeCoverage.map((locale) => (
                           <li key={locale}>
-                            <Badge intent="neutral" appearance="muted" title={locale}>
-                              {intl.formatDisplayName(locale, { type: "language" }) ?? locale}
-                            </Badge>
+                            <Tooltip>
+                              <TooltipTrigger
+                                render={<Badge intent="neutral" appearance="muted" />}
+                              >
+                                {intl.formatDisplayName(locale, { type: "language" }) ?? locale}
+                              </TooltipTrigger>
+                              <TooltipContent>{locale}</TooltipContent>
+                            </Tooltip>
                           </li>
                         ))}
                       </ul>

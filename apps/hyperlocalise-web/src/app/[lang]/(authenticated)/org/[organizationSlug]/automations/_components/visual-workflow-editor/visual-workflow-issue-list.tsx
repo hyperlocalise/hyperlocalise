@@ -25,6 +25,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 import { visualWorkflowNodeTitleMessage } from "./visual-workflow-node-picker";
@@ -239,17 +240,23 @@ export function VisualWorkflowIssueList({
             </Box>
           )}
           {onShowNode ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              className="mt-1"
-              aria-label={intl.formatMessage(messages.showStepOnCanvas)}
-              title={intl.formatMessage(messages.showStepOnCanvas)}
-              onClick={() => onShowNode(node.id)}
-            >
-              <CrosshairSimpleIcon />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    className="mt-1"
+                    aria-label={intl.formatMessage(messages.showStepOnCanvas)}
+                    onClick={() => onShowNode(node.id)}
+                  />
+                }
+              >
+                <CrosshairSimpleIcon />
+              </TooltipTrigger>
+              <TooltipContent>{intl.formatMessage(messages.showStepOnCanvas)}</TooltipContent>
+            </Tooltip>
           ) : null}
         </Row>
       )}

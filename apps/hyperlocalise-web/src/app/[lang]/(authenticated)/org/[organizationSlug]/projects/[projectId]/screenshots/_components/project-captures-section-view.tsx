@@ -376,9 +376,14 @@ function CaptureGroupCard({
               </TooltipTrigger>
               <TooltipContent>{group.title}</TooltipContent>
             </Tooltip>
-            <Text lineClamp={1} font="mono" size="xsmall" tone="subtle" title={group.screenId}>
-              {group.screenId}
-            </Text>
+            <Tooltip whenTruncated>
+              <TooltipTrigger
+                render={<Text lineClamp={1} font="mono" size="xsmall" tone="subtle" />}
+              >
+                {group.screenId}
+              </TooltipTrigger>
+              <TooltipContent>{group.screenId}</TooltipContent>
+            </Tooltip>
           </Column>
           <DropdownMenu>
             <DropdownMenuTrigger

@@ -27,6 +27,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { List, ListItem } from "@/components/ui/list";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { jobAgentRunGlossaryMessages as messages } from "./job-agent-run-glossary.messages";
 
@@ -62,23 +63,25 @@ export function GlossaryMatchBadges({
   return (
     <div className={cn("flex flex-wrap gap-1.5", className)}>
       {matches.map((match, index) => (
-        <Badge
-          key={`${match.glossaryId}:${match.targetLocale}:${index}`}
-          intent={matchSourceTone(match.matchSource)}
-          appearance="muted"
-          title={intl.formatMessage(messages.glossaryMatchTitle, {
-            glossaryName: match.glossaryName,
-            sourceTerm: match.sourceTerm,
-            targetTerm: match.targetTerm,
-            status: formatGlossaryTermStatusLabel(match),
-          })}
-        >
-          {intl.formatMessage(messages.glossaryBadgeLabel, {
-            source: formatGlossaryMatchSourceLabel(match),
-            glossaryName: match.glossaryName,
-            status: formatGlossaryTermStatusLabel(match),
-          })}
-        </Badge>
+        <Tooltip key={`${match.glossaryId}:${match.targetLocale}:${index}`}>
+          <TooltipTrigger
+            render={<Badge intent={matchSourceTone(match.matchSource)} appearance="muted" />}
+          >
+            {intl.formatMessage(messages.glossaryBadgeLabel, {
+              source: formatGlossaryMatchSourceLabel(match),
+              glossaryName: match.glossaryName,
+              status: formatGlossaryTermStatusLabel(match),
+            })}
+          </TooltipTrigger>
+          <TooltipContent>
+            {intl.formatMessage(messages.glossaryMatchTitle, {
+              glossaryName: match.glossaryName,
+              sourceTerm: match.sourceTerm,
+              targetTerm: match.targetTerm,
+              status: formatGlossaryTermStatusLabel(match),
+            })}
+          </TooltipContent>
+        </Tooltip>
       ))}
     </div>
   );

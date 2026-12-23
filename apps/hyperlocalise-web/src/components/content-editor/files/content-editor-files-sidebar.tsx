@@ -33,6 +33,7 @@ import { Row } from "@/components/ui/layout/row";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   CAT_PANEL_COLLAPSED_SIZE,
   useContentEditorCollapsiblePanel,
@@ -159,30 +160,38 @@ export function ContentEditorFilesSidebar({
             placeholder={intl.formatMessage(projectFilesTreeMessages.searchFiles)}
           />
           {onHiddenFilesHiddenChange ? (
-            <Button
-              type="button"
-              variant="quiet"
-              size="icon-sm"
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="quiet"
+                    size="icon-sm"
 
-              aria-pressed={hiddenFilesHidden}
-              aria-label={intl.formatMessage(
-                hiddenFilesHidden
-                  ? contentEditorFilesSidebarMessages.showHiddenFiles
-                  : contentEditorFilesSidebarMessages.hideHiddenFiles,
-              )}
-              title={intl.formatMessage(
-                hiddenFilesHidden
-                  ? contentEditorFilesSidebarMessages.showHiddenFiles
-                  : contentEditorFilesSidebarMessages.hideHiddenFiles,
-              )}
-              onClick={() => onHiddenFilesHiddenChange(!hiddenFilesHidden)}
-            >
-              {hiddenFilesHidden ? (
-                <EyeSlashIcon className="size-4" aria-hidden />
-              ) : (
-                <EyeIcon className="size-4" aria-hidden />
-              )}
-            </Button>
+                    aria-pressed={hiddenFilesHidden}
+                    aria-label={intl.formatMessage(
+                      hiddenFilesHidden
+                        ? contentEditorFilesSidebarMessages.showHiddenFiles
+                        : contentEditorFilesSidebarMessages.hideHiddenFiles,
+                    )}
+                    onClick={() => onHiddenFilesHiddenChange(!hiddenFilesHidden)}
+                  />
+                }
+              >
+                {hiddenFilesHidden ? (
+                  <EyeSlashIcon className="size-4" aria-hidden />
+                ) : (
+                  <EyeIcon className="size-4" aria-hidden />
+                )}
+              </TooltipTrigger>
+              <TooltipContent>
+                {intl.formatMessage(
+                  hiddenFilesHidden
+                    ? contentEditorFilesSidebarMessages.showHiddenFiles
+                    : contentEditorFilesSidebarMessages.hideHiddenFiles,
+                )}
+              </TooltipContent>
+            </Tooltip>
           ) : null}
         </Row>
       </Box>

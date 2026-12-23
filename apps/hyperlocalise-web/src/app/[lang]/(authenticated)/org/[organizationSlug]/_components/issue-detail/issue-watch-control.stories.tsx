@@ -68,8 +68,8 @@ export const Subscribed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByRole("button", { name: "Unsubscribe" })).toBeInTheDocument();
-    await expect(canvas.getByTitle("Mina Chen")).toBeInTheDocument();
-    await expect(canvas.getByTitle("Otto Klein")).toBeInTheDocument();
+    await expect(canvas.getByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
+    await expect(canvas.getByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
   },
 };
 
@@ -80,8 +80,8 @@ export const NotSubscribed: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByRole("button", { name: "Subscribe" })).toBeInTheDocument();
-    await expect(canvas.getByTitle("Mina Chen")).toBeInTheDocument();
-    await expect(canvas.getByTitle("Otto Klein")).toBeInTheDocument();
+    await expect(canvas.getByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
+    await expect(canvas.getByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
   },
 };
 
@@ -97,9 +97,9 @@ export const ManySubscribers: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(await canvas.findByRole("button", { name: "Unsubscribe" })).toBeInTheDocument();
-    await expect(canvas.getByTitle("Mina Chen")).toBeInTheDocument();
-    await expect(canvas.getByTitle("Otto Klein")).toBeInTheDocument();
-    await expect(canvas.getByTitle("Aiko Tanaka")).toBeInTheDocument();
+    await expect(canvas.getByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
+    await expect(canvas.getByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
+    await expect(canvas.getByRole("img", { name: "Aiko Tanaka" })).toBeInTheDocument();
     await expect(canvas.getByText("+2")).toBeInTheDocument();
   },
 };

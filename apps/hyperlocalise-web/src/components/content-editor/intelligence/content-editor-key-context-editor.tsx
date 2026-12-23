@@ -21,6 +21,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import { countRunes } from "@/lib/qa/count-runes";
 
@@ -209,29 +210,41 @@ export function ContentEditorKeyContextEditor({
         {title}
         {current ? (
           <span className={cn("flex shrink-0 items-center", isPending ? null : revealClassName)}>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label={intl.formatMessage(messages.editContext)}
-              title={intl.formatMessage(messages.editContext)}
-              disabled={isBusy}
-              onClick={startEditing}
-            >
-              <PencilSimpleIcon />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label={intl.formatMessage(messages.removeContext)}
-              title={intl.formatMessage(messages.removeContext)}
-              pending={isPending}
-              disabled={isBusy}
-              onClick={() => void save(null)}
-            >
-              <XIcon />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={intl.formatMessage(messages.editContext)}
+                    disabled={isBusy}
+                    onClick={startEditing}
+                  />
+                }
+              >
+                <PencilSimpleIcon />
+              </TooltipTrigger>
+              <TooltipContent>{intl.formatMessage(messages.editContext)}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={intl.formatMessage(messages.removeContext)}
+                    pending={isPending}
+                    disabled={isBusy}
+                    onClick={() => void save(null)}
+                  />
+                }
+              >
+                <XIcon />
+              </TooltipTrigger>
+              <TooltipContent>{intl.formatMessage(messages.removeContext)}</TooltipContent>
+            </Tooltip>
           </span>
         ) : (
           <Button

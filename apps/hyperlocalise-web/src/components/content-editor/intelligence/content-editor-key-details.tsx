@@ -304,18 +304,26 @@ function KeyTags({
             />
           </form>
         ) : editing ? (
-          <Button
-            variant="quiet"
-            size="xs"
-            className={tags.length > 0 ? "size-5 p-0" : addButtonClassName}
-            aria-label={intl.formatMessage(messages.addTag)}
-            title={tags.length > 0 ? intl.formatMessage(messages.addTag) : undefined}
-            disabled={isSaving}
-            onClick={startAdding}
-          >
-            <PlusIcon />
-            {tags.length > 0 ? null : <FormattedMessage {...messages.addTag} />}
-          </Button>
+          <Tooltip disabled={!(tags.length > 0)}>
+            <TooltipTrigger
+              render={
+                <Button
+                  variant="quiet"
+                  size="xs"
+                  className={tags.length > 0 ? "size-5 p-0" : addButtonClassName}
+                  aria-label={intl.formatMessage(messages.addTag)}
+                  disabled={isSaving}
+                  onClick={startAdding}
+                />
+              }
+            >
+              <PlusIcon />
+              {tags.length > 0 ? null : <FormattedMessage {...messages.addTag} />}
+            </TooltipTrigger>
+            <TooltipContent>
+              {tags.length > 0 ? intl.formatMessage(messages.addTag) : undefined}
+            </TooltipContent>
+          </Tooltip>
         ) : null}
         {isPending ? <Spinner size="xs" tone="subtle" /> : null}
       </Row>
@@ -519,29 +527,41 @@ function DesignLink({
               revealClassName,
             )}
           >
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label={intl.formatMessage(messages.editDesignUrl)}
-              title={intl.formatMessage(messages.editDesignUrl)}
-              disabled={isSaving}
-              onClick={startEditing}
-            >
-              <PencilSimpleIcon className="size-3" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              aria-label={intl.formatMessage(messages.removeDesignUrl)}
-              title={intl.formatMessage(messages.removeDesignUrl)}
-              pending={isPending}
-              disabled={isSaving}
-              onClick={() => void save(null)}
-            >
-              <XIcon className="size-3" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={intl.formatMessage(messages.editDesignUrl)}
+                    disabled={isSaving}
+                    onClick={startEditing}
+                  />
+                }
+              >
+                <PencilSimpleIcon className="size-3" />
+              </TooltipTrigger>
+              <TooltipContent>{intl.formatMessage(messages.editDesignUrl)}</TooltipContent>
+            </Tooltip>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={intl.formatMessage(messages.removeDesignUrl)}
+                    pending={isPending}
+                    disabled={isSaving}
+                    onClick={() => void save(null)}
+                  />
+                }
+              >
+                <XIcon className="size-3" />
+              </TooltipTrigger>
+              <TooltipContent>{intl.formatMessage(messages.removeDesignUrl)}</TooltipContent>
+            </Tooltip>
           </span>
         ) : null}
       </div>

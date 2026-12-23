@@ -24,6 +24,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type {
@@ -181,27 +182,32 @@ function MailchimpTreeGroup({
             })
           )}
           {(unsupportedItems ?? []).map((resource) => (
-            <Box
-              key={resource.id}
-              display="flex"
-              alignY="start"
-              spacing="1u"
-              paddingX="1u"
-              paddingY="0.5u"
-              textTone="subtle"
-              title={resource.reason}
-            >
-              <Checkbox checked={false} disabled aria-label={resource.name} />
-              <FileIcon className={cn(TREE_ICON_CLASS, "opacity-50")} />
-              <Text tagName="span" minWidth="0" size="small">
-                <Text tagName="span" display="block" lineClamp={1} size="inherit">
-                  {resource.name}
+            <Tooltip key={resource.id}>
+              <TooltipTrigger
+                render={
+                  <Box
+                    display="flex"
+                    alignY="start"
+                    spacing="1u"
+                    paddingX="1u"
+                    paddingY="0.5u"
+                    textTone="subtle"
+                  />
+                }
+              >
+                <Checkbox checked={false} disabled aria-label={resource.name} />
+                <FileIcon className={cn(TREE_ICON_CLASS, "opacity-50")} />
+                <Text tagName="span" minWidth="0" size="small">
+                  <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                    {resource.name}
+                  </Text>
+                  <Text tagName="span" display="block" size="xsmall" lineHeight="snug">
+                    <FormattedMessage {...connectorSettingsMessages.dragAndDrop} />
+                  </Text>
                 </Text>
-                <Text tagName="span" display="block" size="xsmall" lineHeight="snug">
-                  <FormattedMessage {...connectorSettingsMessages.dragAndDrop} />
-                </Text>
-              </Text>
-            </Box>
+              </TooltipTrigger>
+              <TooltipContent>{resource.reason}</TooltipContent>
+            </Tooltip>
           ))}
         </div>
       ) : null}

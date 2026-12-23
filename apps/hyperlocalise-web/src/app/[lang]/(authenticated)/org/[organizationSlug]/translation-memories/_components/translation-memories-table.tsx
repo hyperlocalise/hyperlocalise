@@ -74,14 +74,20 @@ function MemoryProjectsCell({
 }) {
   if (memory.projectLinkId) {
     return (
-      <OrgNavLink
-        href={`/org/${organizationSlug}/projects/${memory.projectLinkId}`}
-        prefetch
-        className="underline-offset-2 hover:text-foreground hover:underline"
-        title={label}
-      >
-        {label}
-      </OrgNavLink>
+      <Tooltip whenTruncated>
+        <TooltipTrigger
+          render={
+            <OrgNavLink
+              href={`/org/${organizationSlug}/projects/${memory.projectLinkId}`}
+              prefetch
+              className="underline-offset-2 hover:text-foreground hover:underline"
+            />
+          }
+        >
+          {label}
+        </TooltipTrigger>
+        <TooltipContent>{label}</TooltipContent>
+      </Tooltip>
     );
   }
 

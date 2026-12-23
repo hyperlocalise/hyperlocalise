@@ -621,17 +621,16 @@ const VariantEditor = observer(function VariantEditor({
       </div>
       {compact ? (
         // One line of keys; hover lists every occurrence.
-        <Text
-          lineClamp={1}
-          font="mono"
-          size="xxsmall"
-          tone="subtle"
-          title={occurrences
-            .map((occurrence) => `${occurrence.key} ${occurrence.sourcePath}`)
-            .join("\n")}
-        >
-          {occurrences.map((occurrence) => occurrence.key).join(", ")}
-        </Text>
+        <Tooltip>
+          <TooltipTrigger render={<Text lineClamp={1} font="mono" size="xxsmall" tone="subtle" />}>
+            {occurrences.map((occurrence) => occurrence.key).join(", ")}
+          </TooltipTrigger>
+          <TooltipContent className="whitespace-pre-line">
+            {occurrences
+              .map((occurrence) => `${occurrence.key} ${occurrence.sourcePath}`)
+              .join("\n")}
+          </TooltipContent>
+        </Tooltip>
       ) : (
         <List tone="subtle" size="xsmall" spacing="0.25u">
           {occurrences.slice(0, VISIBLE_OCCURRENCE_KEYS).map((occurrence) => (

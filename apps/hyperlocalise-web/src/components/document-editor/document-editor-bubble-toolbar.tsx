@@ -44,6 +44,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { activeDocumentBlockType, DOCUMENT_BLOCK_TYPES } from "./document-editor-block-types";
 import { documentEditorMessages as messages } from "./document-editor.messages";
@@ -64,22 +65,28 @@ function ToolbarButton({
   onClick: () => void;
 }) {
   return (
-    <Button
-      type="button"
-      size="xs"
-      variant="ghost"
-      aria-label={label}
-      title={label}
-      aria-pressed={active}
-      className={cn(
-        "size-7 rounded-md p-0 text-muted-foreground hover:text-foreground",
-        active && "bg-muted text-foreground",
-      )}
-      onMouseDown={keepSelection}
-      onClick={onClick}
-    >
-      {createElement(icon, { className: "size-3.5", weight: active ? "bold" : "regular" })}
-    </Button>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            aria-label={label}
+            aria-pressed={active}
+            className={cn(
+              "size-7 rounded-md p-0 text-muted-foreground hover:text-foreground",
+              active && "bg-muted text-foreground",
+            )}
+            onMouseDown={keepSelection}
+            onClick={onClick}
+          />
+        }
+      >
+        {createElement(icon, { className: "size-3.5", weight: active ? "bold" : "regular" })}
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
 

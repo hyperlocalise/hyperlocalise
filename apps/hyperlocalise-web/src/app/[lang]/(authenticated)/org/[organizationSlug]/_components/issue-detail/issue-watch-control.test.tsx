@@ -128,8 +128,8 @@ describe("IssueWatchControl", () => {
     mockFetch();
     renderWatchControl(true);
     await waitFor(() => {
-      expect(screen.getByTitle("Mina Chen")).toBeInTheDocument();
-      expect(screen.getByTitle("Otto Klein")).toBeInTheDocument();
+      expect(screen.getByRole("img", { name: "Mina Chen" })).toBeInTheDocument();
+      expect(screen.getByRole("img", { name: "Otto Klein" })).toBeInTheDocument();
     });
   });
 

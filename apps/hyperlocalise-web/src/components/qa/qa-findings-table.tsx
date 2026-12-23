@@ -888,19 +888,25 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                       })}
                     </Text>
                   ) : null}
-                  <Text
-                    tagName="span"
-                    minWidth="0"
-                    lineClamp={1}
-                    tone="subtle"
-                    size="inherit"
-                    title={`${first.sourceText} → ${first.targetText}`}
-                  >
-                    {intl.formatMessage(originalMessages.sourceToTarget, {
-                      source: qaDisplayText(first.sourceText, first.targetText),
-                      target: qaDisplayText(first.targetText, first.sourceText),
-                    })}
-                  </Text>
+                  <Tooltip whenTruncated>
+                    <TooltipTrigger
+                      render={
+                        <Text
+                          tagName="span"
+                          minWidth="0"
+                          lineClamp={1}
+                          tone="subtle"
+                          size="inherit"
+                        />
+                      }
+                    >
+                      {intl.formatMessage(originalMessages.sourceToTarget, {
+                        source: qaDisplayText(first.sourceText, first.targetText),
+                        target: qaDisplayText(first.targetText, first.sourceText),
+                      })}
+                    </TooltipTrigger>
+                    <TooltipContent>{`${first.sourceText} → ${first.targetText}`}</TooltipContent>
+                  </Tooltip>
                 </Box>
                 <Box
                   display="flex"

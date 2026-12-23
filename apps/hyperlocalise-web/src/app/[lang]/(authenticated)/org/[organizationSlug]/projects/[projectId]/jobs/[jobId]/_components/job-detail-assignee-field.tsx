@@ -406,7 +406,6 @@ export function CrowdinJobAssigneesField({
             size="default"
             disabled={disabled || saveAssignees.isPending || membersQuery.isLoading}
             aria-label={triggerAria}
-            title={fullLabel || undefined}
             width="full"
             align="between"
             className="h-auto min-w-0 max-w-full shrink gap-2 overflow-hidden px-2 py-1.5 font-normal hover:bg-accent-muted"

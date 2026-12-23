@@ -40,6 +40,7 @@ import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { projectCapturesSectionMessages as messages } from "./project-captures-section.messages";
 import type { ProjectScreenshotKeyOption } from "./project-screenshots-match-dialog";
@@ -143,9 +144,12 @@ export function ProjectCaptureBindingsDialog(props: ProjectCaptureBindingsDialog
 function StringLine({ value }: { value: ProjectCaptureNodeString }) {
   return (
     <Box minWidth="0" flexSize="grow">
-      <Text lineClamp={1} size="small" title={value.sourceText}>
-        {value.sourceText}
-      </Text>
+      <Tooltip whenTruncated>
+        <TooltipTrigger render={<Text lineClamp={1} size="small" />}>
+          {value.sourceText}
+        </TooltipTrigger>
+        <TooltipContent>{value.sourceText}</TooltipContent>
+      </Tooltip>
       <Text lineClamp={1} font="mono" size="xsmall" tone="subtle">
         {value.sourcePath ? `${value.sourcePath} · ` : ""}
         {value.key}
@@ -177,17 +181,23 @@ function NodeRow({
     <ListItem>
       <Rows spacing="1u">
         <Row spacing="1u" alignY="center">
-          <Text
-            tagName="span"
-            minWidth="0"
-            flexSize="grow"
-            lineClamp={1}
-            font="mono"
-            size="xsmall"
-            title={node.key}
-          >
-            {node.key}
-          </Text>
+          <Tooltip whenTruncated>
+            <TooltipTrigger
+              render={
+                <Text
+                  tagName="span"
+                  minWidth="0"
+                  flexSize="grow"
+                  lineClamp={1}
+                  font="mono"
+                  size="xsmall"
+                />
+              }
+            >
+              {node.key}
+            </TooltipTrigger>
+            <TooltipContent>{node.key}</TooltipContent>
+          </Tooltip>
           <Text tagName="span" font="mono" size="xsmall" tone="subtle">
             #{node.nodeId}
           </Text>

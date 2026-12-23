@@ -949,22 +949,30 @@ function HeaderModelSelector({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        disabled={disabled}
-        render={
-          <Button
-            type="button"
-            variant="quiet"
-            aria-label={intl.formatMessage(workspaceAutomationFormMessages.modelLabel)}
-            title={intl.formatMessage(workspaceAutomationFormMessages.modelDescription)}
-            className="h-auto gap-1 px-0 py-0 font-normal hover:bg-transparent disabled:opacity-50"
-          />
-        }
-      >
-        <BrainIcon className="size-4" />
-        <FormattedMessage {...AUTOMATION_MODEL_MESSAGES[form.model]} />
-        <CaretDownIcon className="size-3.5" />
-      </DropdownMenuTrigger>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <DropdownMenuTrigger
+              disabled={disabled}
+              render={
+                <Button
+                  type="button"
+                  variant="quiet"
+                  aria-label={intl.formatMessage(workspaceAutomationFormMessages.modelLabel)}
+                  className="h-auto gap-1 px-0 py-0 font-normal hover:bg-transparent disabled:opacity-50"
+                />
+              }
+            />
+          }
+        >
+          <BrainIcon className="size-4" />
+          <FormattedMessage {...AUTOMATION_MODEL_MESSAGES[form.model]} />
+          <CaretDownIcon className="size-3.5" />
+        </TooltipTrigger>
+        <TooltipContent>
+          {intl.formatMessage(workspaceAutomationFormMessages.modelDescription)}
+        </TooltipContent>
+      </Tooltip>
       <DropdownMenuContent minWidth="xs" align="start">
         <DropdownMenuGroup>
           <DropdownMenuLabel>

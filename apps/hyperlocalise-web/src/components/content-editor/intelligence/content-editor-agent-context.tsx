@@ -30,6 +30,7 @@ import {
   StatusPanelRow,
 } from "@/components/ui/status-panel";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { contentEditorAgentContextMessages as messages } from "./content-editor-agent-context.messages";
 import { ContentEditorExpandableContent } from "./content-editor-show-more-fade";
@@ -91,9 +92,12 @@ function AgentAnswer({ intelligence }: { intelligence: AgentContextIntelligence 
         <StatusPanelProperties labelWidth="narrow">
           {places.map(({ icon, label, value }) => (
             <StatusPanelProperty key={label.id} icon={icon} label={<FormattedMessage {...label} />}>
-              <Text tagName="span" size="inherit" title={value}>
-                {value}
-              </Text>
+              <Tooltip whenTruncated>
+                <TooltipTrigger render={<Text tagName="span" size="inherit" />}>
+                  {value}
+                </TooltipTrigger>
+                <TooltipContent>{value}</TooltipContent>
+              </Tooltip>
             </StatusPanelProperty>
           ))}
         </StatusPanelProperties>

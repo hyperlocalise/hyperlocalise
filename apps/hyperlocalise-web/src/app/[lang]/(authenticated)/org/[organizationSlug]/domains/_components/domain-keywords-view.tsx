@@ -45,6 +45,7 @@ import {
   TableRow,
   TableStateRow,
 } from "@/components/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   isLiveDomainResearchId,
   type DomainResearchCatalog,
@@ -478,21 +479,26 @@ const KeywordScreen = observer(function KeywordScreen({
                     />
                   </TableHead>
                   {columns.map((col) => (
-                    <TableHead
-                      key={col.field}
-                      numeric={col.field !== "keyword"}
-                      title={"help" in col ? t(col.help) : undefined}
-                      sort={
-                        store.sort.field === col.field
-                          ? store.sort.direction === "asc"
-                            ? "ascending"
-                            : "descending"
-                          : "none"
-                      }
-                      onSort={() => store.toggleSort(col.field)}
-                    >
-                      {t(col.label)}
-                    </TableHead>
+                    <Tooltip key={col.field} disabled={!("help" in col)}>
+                      <TooltipTrigger
+                        render={
+                          <TableHead
+                            numeric={col.field !== "keyword"}
+                            sort={
+                              store.sort.field === col.field
+                                ? store.sort.direction === "asc"
+                                  ? "ascending"
+                                  : "descending"
+                                : "none"
+                            }
+                            onSort={() => store.toggleSort(col.field)}
+                          />
+                        }
+                      >
+                        {t(col.label)}
+                      </TooltipTrigger>
+                      <TooltipContent>{"help" in col ? t(col.help) : undefined}</TooltipContent>
+                    </Tooltip>
                   ))}
                   <TableHead>{t(shared.columnIntent)}</TableHead>
                 </TableRow>
