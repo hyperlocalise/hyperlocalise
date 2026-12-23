@@ -83,13 +83,12 @@ import {
   untranslatedDocumentBlocks,
   type DocumentTranslateScope,
 } from "@/packages/editing-documents/document-translation-plan";
-import {
-  DocumentSuggestionBar,
-  DocumentTranslateDialog,
-  useDocumentTranslation,
-} from "@/packages/editing-documents/document-translation";
+import { DocumentSuggestionBar } from "@/packages/editing-documents/document-suggestion-bar";
+import { DocumentTranslateDialog } from "@/packages/editing-documents/document-translate-dialog";
+import { useDocumentTranslation } from "@/packages/editing-documents/use-document-translation";
+import { contentEditorDocumentPaneMessages as paneMessages } from "@/components/content-editor/file-view/content-editor-document-pane.messages";
 import { documentEditorMessages as messages } from "@/packages/editing-documents/document-editor.messages";
-import type { MarkdownSelectionAiConfig } from "@/packages/editing-markdown/markdown-editor.types";
+import type { MarkdownSelectionAiConfig } from "@/packages/rewriting-with-ai/rewriting-with-ai.types";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -340,7 +339,7 @@ export function ContentEditorDocumentEditorPane({
     restoreError: restoreSaveError,
     draftBase: documentSave.draftBase,
     onAbandonedSaveError: () => {
-      toast.error(intl.formatMessage(messages.saveAbandoned));
+      toast.error(intl.formatMessage(paneMessages.saveAbandoned));
     },
   });
   saveNowRef.current = autosave.saveNow;
@@ -454,7 +453,7 @@ export function ContentEditorDocumentEditorPane({
         (task) => task.targetIndex === blockIndex,
       );
       if (tasks.length === 0) {
-        toast.info(intl.formatMessage(messages.translateNothing));
+        toast.info(intl.formatMessage(paneMessages.translateNothing));
         return;
       }
       void translation.start(tasks);
@@ -624,7 +623,7 @@ export function ContentEditorDocumentEditorPane({
                   {intl.formatMessage(messages.assistant)}
                 </TooltipTrigger>
                 <TooltipContent>
-                  {intl.formatMessage(messages.shortcutHint, { shortcut: `${modShortcut}J` })}
+                  {intl.formatMessage(paneMessages.shortcutHint, { shortcut: `${modShortcut}J` })}
                 </TooltipContent>
               </Tooltip>
             ) : null}
@@ -640,7 +639,7 @@ export function ContentEditorDocumentEditorPane({
                 ) : (
                   <CodeSimpleIcon data-icon="inline-start" />
                 )}
-                {intl.formatMessage(codeMode ? messages.viewDocument : messages.viewCode)}
+                {intl.formatMessage(codeMode ? paneMessages.viewDocument : paneMessages.viewCode)}
               </Button>
             ) : null}
           </Row>
@@ -650,11 +649,11 @@ export function ContentEditorDocumentEditorPane({
           <div className="mx-auto mt-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-warning-border bg-warning-muted px-3 py-2 text-sm">
             <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" />
             <Text flexSize="grow" size="inherit">
-              {intl.formatMessage(messages.parseFallback)}
+              {intl.formatMessage(paneMessages.parseFallback)}
             </Text>
             {!codeMode ? (
               <Button size="xs" variant="outline" onClick={() => setCodeMode(true)}>
-                {intl.formatMessage(messages.viewCode)}
+                {intl.formatMessage(paneMessages.viewCode)}
               </Button>
             ) : null}
           </div>
@@ -663,7 +662,7 @@ export function ContentEditorDocumentEditorPane({
           <div className="mx-auto mt-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-category-2-border bg-category-2-muted px-3 py-2 text-sm">
             <WarningIcon className="mt-0.5 size-4 shrink-0 text-category-2" />
             <Text flexSize="grow" size="inherit">
-              {intl.formatMessage(messages.reviewPendingSuggestions)}
+              {intl.formatMessage(paneMessages.reviewPendingSuggestions)}
             </Text>
           </div>
         ) : null}
@@ -808,7 +807,7 @@ export function ContentEditorDocumentEditorPane({
                   <Textarea
                     value={body}
                     onChange={(event) => setBody(event.currentTarget.value)}
-                    aria-label={intl.formatMessage(messages.codeAria)}
+                    aria-label={intl.formatMessage(paneMessages.codeAria)}
                     spellCheck={false}
                     font="mono"
                     className="min-h-[40rem] resize-y leading-relaxed"
@@ -819,7 +818,7 @@ export function ContentEditorDocumentEditorPane({
                   <Textarea
                     value={body}
                     onChange={(event) => setBody(event.currentTarget.value)}
-                    aria-label={intl.formatMessage(messages.codeAria)}
+                    aria-label={intl.formatMessage(paneMessages.codeAria)}
                     spellCheck={false}
                     font="mono"
                     className="min-h-[40rem] resize-y leading-relaxed"
@@ -933,7 +932,7 @@ export function ContentEditorDocumentEditorPane({
           if (!editor || !sourceDoc) return;
           const tasks = planDocumentTranslation(sourceDoc, editor.state.doc, scope);
           if (tasks.length === 0) {
-            toast.info(intl.formatMessage(messages.translateNothing));
+            toast.info(intl.formatMessage(paneMessages.translateNothing));
             return;
           }
           void translation.start(tasks, instructions || undefined);

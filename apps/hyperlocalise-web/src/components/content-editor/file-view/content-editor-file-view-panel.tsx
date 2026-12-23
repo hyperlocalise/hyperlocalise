@@ -17,7 +17,7 @@ import { ContentEditorVideoWorkspace } from "./content-editor-video-workspace";
 import { imageViewerMessages } from "./content-editor-image-viewer.messages";
 import { ContentEditorImageWorkspace } from "./content-editor-image-workspace";
 
-import type { MarkdownSelectionAiConfig } from "@/packages/editing-markdown/markdown-editor.types";
+import type { MarkdownSelectionAiConfig } from "@/packages/rewriting-with-ai/rewriting-with-ai.types";
 import type { DocumentAssistantServices } from "@/packages/editing-documents/document-assistant.types";
 import { useCallback, useRef, useState } from "react";
 import dynamic from "next/dynamic";

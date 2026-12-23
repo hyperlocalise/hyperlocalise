@@ -51,6 +51,8 @@ export type DocumentAssistantServices = {
     targetMarkdown: string;
     instructions?: string;
   }) => Promise<{ suggestion: string; reasoning?: string }>;
+  /** Text for a failed AI draft that trying again can't fix, or null for the usual message. */
+  getErrorMessage?: (error: unknown) => string | null;
   /** Lets the editor add a selected term to the project glossary. */
   glossary?: DocumentGlossaryWriteContext;
 };

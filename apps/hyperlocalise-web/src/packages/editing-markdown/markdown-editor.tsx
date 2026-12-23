@@ -30,13 +30,14 @@ import { insertingBlocksMessages } from "./inserting-blocks/inserting-blocks.mes
 import {
   createMarkdownSlashCommandExtension,
   type MarkdownSlashCommandConfig,
-} from "./inserting-blocks/slash-menu-extension";
+} from "./slash-menu-extension";
 import {
   buildMarkdownSlashCommandItems,
   filterMarkdownSlashCommandItems,
-} from "./inserting-blocks/slash-menu-items";
+} from "./slash-menu-items";
 import { markdownEditorMessages } from "./markdown-editor.messages";
-import type { MarkdownImages, MarkdownSelectionAiConfig } from "./markdown-editor.types";
+import type { MarkdownImages } from "./markdown-editor.types";
+import type { MarkdownSelectionAiConfig } from "@/packages/rewriting-with-ai/rewriting-with-ai.types";
 import type { MarkdownMentions, ParsedMarkdownMention } from "./mention-links";
 import { createMarkdownMentionExtension } from "./mentioning/mention-extension";
 import { getMentionListLabels, type MentionListLabels } from "./mentioning/mention-list";

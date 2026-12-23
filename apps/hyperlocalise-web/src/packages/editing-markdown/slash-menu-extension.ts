@@ -17,7 +17,7 @@ import Suggestion from "@tiptap/suggestion";
 import { PluginKey } from "@tiptap/pm/state";
 
 import type { MarkdownSlashCommandItem } from "./slash-menu-items";
-import { createMarkdownSlashCommandSuggestionRender } from "./slash-menu";
+import { createMarkdownSlashCommandSuggestionRender } from "./inserting-blocks/slash-menu";
 
 export type MarkdownSlashCommandConfig = {
   resolveItems: (query: string) => MarkdownSlashCommandItem[];

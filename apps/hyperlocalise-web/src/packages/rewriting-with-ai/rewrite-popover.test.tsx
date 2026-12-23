@@ -20,7 +20,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { IntlProvider } from "react-intl";
 import { RewritePopover } from "./rewrite-popover";
-import type { MarkdownSelectionAiConfig } from "../markdown-editor.types";
+import type { MarkdownSelectionAiConfig } from "./rewriting-with-ai.types";
 
 let editor: Editor;
 afterEach(() => editor?.destroy());
