@@ -170,11 +170,11 @@ function IssueCommentBody({
   return (
     <IssueCommentRow testId="issue-comment" depth={comment.depth}>
       {comment.author?.kind === "agent" ? (
-        <AgentAvatar className="mt-0.5 size-6" />
+        <AgentAvatar />
       ) : (
-        <Avatar size="sm" className="mt-0.5 size-6">
+        <Avatar size="sm">
           {comment.author?.avatarUrl ? <AvatarImage src={comment.author.avatarUrl} alt="" /> : null}
-          <AvatarFallback className="text-2xs">{initials(authorName)}</AvatarFallback>
+          <AvatarFallback>{initials(authorName)}</AvatarFallback>
         </Avatar>
       )}
       <Column alignY="start">
@@ -414,19 +414,17 @@ function IssueFeedActivityRow({
           connectBelow ? "bottom-0" : "bottom-1",
         )}
       />
-      {icon ? (
-        <span
-          aria-hidden
-          className="relative z-10 flex size-4 shrink-0 items-center justify-center rounded-full bg-background ring-2 ring-background"
-        >
-          {icon}
-        </span>
-      ) : (
-        <Avatar className="relative z-10 size-4 ring-2 ring-background after:hidden">
-          {actorAvatar ? <AvatarImage src={actorAvatar} alt="" /> : null}
-          <AvatarFallback className="text-2xs leading-none">{initials(actorName)}</AvatarFallback>
-        </Avatar>
-      )}
+      <span
+        aria-hidden
+        className="relative z-10 flex size-4 shrink-0 items-center justify-center rounded-full bg-background ring-2 ring-background"
+      >
+        {icon ?? (
+          <Avatar size="2xs">
+            {actorAvatar ? <AvatarImage src={actorAvatar} alt="" /> : null}
+            <AvatarFallback>{initials(actorName)}</AvatarFallback>
+          </Avatar>
+        )}
+      </span>
       <Text minWidth="0" flexSize="grow" lineClamp={1} size="xsmall" tone="subtle">
         {children}
         {" · "}

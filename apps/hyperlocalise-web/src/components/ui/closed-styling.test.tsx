@@ -22,6 +22,14 @@ import {
   AlertDialogTrigger,
 } from "./alert-dialog";
 import {
+  Avatar,
+  AvatarBadge,
+  AvatarFallback,
+  AvatarGroup,
+  AvatarGroupCount,
+  AvatarImage,
+} from "./avatar";
+import {
   Dialog,
   DialogClose,
   DialogContent,
@@ -61,6 +69,32 @@ describe("components without className", () => {
     );
     expect(screen.getByTestId("class")).not.toHaveClass("w-24");
     expect(screen.getByTestId("style").style.color).toBe("");
+  });
+
+  it("ignores styling passed to the avatar parts", () => {
+    render(
+      <>
+        {/* @ts-expect-error className is not a prop */}
+        <AvatarGroup data-testid="group" className="p-9">
+          {/* @ts-expect-error className is not a prop */}
+          <Avatar data-testid="avatar" className="size-9">
+            {/* @ts-expect-error className is not a prop */}
+            <AvatarImage src="/logo.png" alt="" className="p-9" />
+            {/* @ts-expect-error className is not a prop */}
+            <AvatarFallback className="text-9xl">MC</AvatarFallback>
+            {/* @ts-expect-error className is not a prop */}
+            <AvatarBadge data-testid="badge" className="p-9" />
+          </Avatar>
+          {/* @ts-expect-error className is not a prop */}
+          <AvatarGroupCount className="p-9">+3</AvatarGroupCount>
+        </AvatarGroup>
+      </>,
+    );
+    expect(screen.getByTestId("group")).not.toHaveClass("p-9");
+    expect(screen.getByTestId("avatar")).not.toHaveClass("size-9");
+    expect(screen.getByText("MC")).not.toHaveClass("text-9xl");
+    expect(screen.getByTestId("badge")).not.toHaveClass("p-9");
+    expect(screen.getByText("+3")).not.toHaveClass("p-9");
   });
 
   it("ignores styling passed to a spinner", () => {
@@ -264,5 +298,26 @@ describe("Sheet", () => {
       </Sheet>,
     );
     expect(screen.getByRole("dialog")).not.toHaveClass("sm:max-w-lg");
+  });
+});
+
+describe("Avatar", () => {
+  it("gives a person the same color at every size", () => {
+    render(
+      <>
+        <Avatar size="xs">
+          <AvatarFallback identity="user-linh">LT</AvatarFallback>
+        </Avatar>
+        <Avatar size="lg">
+          <AvatarFallback identity="user-linh">Linh</AvatarFallback>
+        </Avatar>
+        <Avatar>
+          <AvatarFallback>MC</AvatarFallback>
+        </Avatar>
+      </>,
+    );
+    expect(screen.getByText("LT").className).toBe(screen.getByText("Linh").className);
+    expect(screen.getByText("LT")).not.toHaveClass("text-muted-foreground");
+    expect(screen.getByText("MC")).toHaveClass("text-muted-foreground");
   });
 });

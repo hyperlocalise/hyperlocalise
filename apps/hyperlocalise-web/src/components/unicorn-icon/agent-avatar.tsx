@@ -10,14 +10,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, type AvatarSize } from "@/components/ui/avatar";
 
 import { UnicornIcon } from "./unicorn-icon";
 
 /** The Hyperlocalise agent's picture beside its name, where a person has their own. */
-export function AgentAvatar({ className = "size-6" }: { className?: string }) {
+export function AgentAvatar({ size = "sm" }: { size?: AvatarSize }) {
   return (
-    <Avatar size="sm" className={className}>
+    <Avatar size={size}>
       <AvatarFallback>
         <UnicornIcon className="size-[70%]" />
       </AvatarFallback>

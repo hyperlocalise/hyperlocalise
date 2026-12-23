@@ -38,17 +38,6 @@ import type { AssignableIssueMember } from "./use-assignable-issue-members";
 const UNASSIGNED_VALUE = "__unassigned__";
 const ASSIGN_TO_ME_VALUE = "__assign_to_me__";
 
-const AVATAR_FALLBACK_COLORS = [
-  "bg-category-1-solid text-category-1-foreground",
-  "bg-category-2-solid text-category-2-foreground",
-  "bg-category-3-solid text-category-3-foreground",
-  "bg-category-4-solid text-category-4-foreground",
-  "bg-category-5-solid text-category-5-foreground",
-  "bg-category-6-solid text-category-6-foreground",
-  "bg-category-7-solid text-category-7-foreground",
-  "bg-category-8-solid text-category-8-foreground",
-] as const;
-
 function memberPrimaryLabel(member: Pick<AssignableIssueMember, "displayName" | "email">) {
   const name = member.displayName.trim();
   return name.length > 0 ? name : member.email;
@@ -63,39 +52,19 @@ function initials(name: string) {
     .join("");
 }
 
-function avatarFallbackClassName(seed: string) {
-  let hash = 0;
-  for (let index = 0; index < seed.length; index += 1) {
-    hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
-  }
-  return AVATAR_FALLBACK_COLORS[hash % AVATAR_FALLBACK_COLORS.length];
-}
-
 function AssigneeAvatar({
   label,
   avatarUrl,
   seed,
-  className,
-  fallbackClassName,
 }: {
   label: string;
   avatarUrl?: string | null;
   seed: string;
-  className?: string;
-  fallbackClassName?: string;
 }) {
   return (
-    <Avatar size="sm" className={cn("size-5", className)}>
+    <Avatar size="xs">
       {avatarUrl ? <AvatarImage src={avatarUrl} alt="" /> : null}
-      <AvatarFallback
-        className={cn(
-          "text-2xs font-medium leading-none",
-          avatarFallbackClassName(seed),
-          fallbackClassName,
-        )}
-      >
-        {initials(label) || "?"}
-      </AvatarFallback>
+      <AvatarFallback identity={seed}>{initials(label) || "?"}</AvatarFallback>
     </Avatar>
   );
 }

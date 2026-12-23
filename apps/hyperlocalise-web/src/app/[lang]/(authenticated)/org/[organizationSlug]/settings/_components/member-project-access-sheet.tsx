@@ -33,8 +33,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { MemberProjectAccess } from "@/lib/go-svc/go-svc-member-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { cn } from "@/lib/primitives/cn";
-import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { identityInitials } from "@/lib/primitives/identity-visuals";
 import { List, ListItem } from "@/components/ui/list";
 
 import {
@@ -83,16 +82,11 @@ export function MemberProjectAccessSheet({
           <>
             <SheetHeader divider>
               <Row spacing="1.5u" alignY="start">
-                <Avatar className="size-10 shrink-0 rounded-full border-0">
+                <Avatar size="lg">
                   {member.avatarUrl ? (
                     <AvatarImage src={member.avatarUrl} alt={member.displayName} />
                   ) : null}
-                  <AvatarFallback
-                    className={cn(
-                      "rounded-full text-sm font-semibold",
-                      identityTintClass(member.workosUserId),
-                    )}
-                  >
+                  <AvatarFallback identity={member.workosUserId}>
                     {identityInitials(member.displayName)}
                   </AvatarFallback>
                 </Avatar>

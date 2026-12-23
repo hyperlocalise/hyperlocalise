@@ -139,9 +139,9 @@ export function IssueCommentComposer({
   if (variant === "inline") {
     return (
       <div className={cn("flex items-start gap-2", disabled && "opacity-60")}>
-        <Avatar size="sm" className="mt-0.5 size-6">
+        <Avatar size="sm">
           {user?.profilePictureUrl ? <AvatarImage src={user.profilePictureUrl} alt="" /> : null}
-          <AvatarFallback className="text-2xs">{initials(displayName)}</AvatarFallback>
+          <AvatarFallback>{initials(displayName)}</AvatarFallback>
         </Avatar>
         <Box minWidth="0" flexSize="grow">
           <MarkdownEditor

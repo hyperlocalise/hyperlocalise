@@ -70,7 +70,7 @@ import { Text } from "@/components/ui/typography";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import type { MemberProjectAccessSummary } from "@/lib/go-svc/go-svc-member-api";
 import { cn } from "@/lib/primitives/cn";
-import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { identityInitials } from "@/lib/primitives/identity-visuals";
 
 import type { TeamSummaryRow } from "../teams/_components/teams-api";
 
@@ -97,13 +97,9 @@ function MemberAvatar({
   identity: string;
 }) {
   return (
-    <Avatar className="size-8 shrink-0 rounded-full border-0 bg-background/60">
+    <Avatar>
       {avatarUrl ? <AvatarImage src={avatarUrl} alt={displayName} /> : null}
-      <AvatarFallback
-        className={cn("rounded-full text-xs font-semibold", identityTintClass(identity))}
-      >
-        {identityInitials(displayName)}
-      </AvatarFallback>
+      <AvatarFallback identity={identity}>{identityInitials(displayName)}</AvatarFallback>
     </Avatar>
   );
 }

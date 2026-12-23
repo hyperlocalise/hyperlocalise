@@ -234,11 +234,9 @@ export function VendorShellClient({
                           shape="pill"
                           className="p-0 data-open:bg-accent"
                         >
-                          <Avatar className="size-7 rounded-full">
+                          <Avatar size="md">
                             <AvatarImage src={user.avatarUrl ?? ""} alt={user.name} />
-                            <AvatarFallback className="rounded-full text-xs">
-                              {initials}
-                            </AvatarFallback>
+                            <AvatarFallback>{initials}</AvatarFallback>
                           </Avatar>
                           <VisuallyHidden>
                             <FormattedMessage

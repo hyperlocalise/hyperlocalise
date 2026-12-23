@@ -848,7 +848,7 @@ function InboxListItemAvatar({
 }) {
   return (
     <Box position="relative" flexSize="fixed">
-      <Avatar className="bg-muted">{children}</Avatar>
+      <Avatar>{children}</Avatar>
       <span
         className={cn(
           "absolute -end-0.5 -bottom-0.5 z-10 flex size-[18px] items-center justify-center rounded-full ring-2 ring-background",
@@ -946,7 +946,7 @@ const NewRequestListItem = memo(function NewRequestListItem() {
   return (
     <div aria-current="page" className={listItemClassName(true)}>
       <InboxListItemAvatar visual={visual}>
-        <AvatarFallback className="bg-muted text-xs font-medium text-foreground">
+        <AvatarFallback>
           <ChatCircleIcon className="size-4" />
         </AvatarFallback>
       </InboxListItemAvatar>
@@ -1013,9 +1013,7 @@ const ConversationListItem = memo(function ConversationListItem({
         {participantAvatar.imageUrl ? (
           <AvatarImage src={participantAvatar.imageUrl} alt={participantAvatar.alt} />
         ) : null}
-        <AvatarFallback className="bg-muted text-xs font-medium text-foreground">
-          {participantAvatar.label}
-        </AvatarFallback>
+        <AvatarFallback>{participantAvatar.label}</AvatarFallback>
       </InboxListItemAvatar>
       <InboxListItemContent
         title={conversation.title}
@@ -1087,16 +1085,14 @@ const NotificationListItem = memo(function NotificationListItem({
     <>
       {notification.actor?.kind === "agent" ? (
         <InboxListItemAvatar visual={visual}>
-          <AgentAvatar className="size-full" />
+          <AgentAvatar size="default" />
         </InboxListItemAvatar>
       ) : notification.actor ? (
         <InboxListItemAvatar visual={visual}>
           {notification.actor.avatarUrl ? (
             <AvatarImage src={notification.actor.avatarUrl} alt={actorName} />
           ) : null}
-          <AvatarFallback className="bg-muted text-xs font-medium text-foreground">
-            {avatarLabel}
-          </AvatarFallback>
+          <AvatarFallback>{avatarLabel}</AvatarFallback>
         </InboxListItemAvatar>
       ) : (
         <InboxListItemToneAvatar visual={visual} />

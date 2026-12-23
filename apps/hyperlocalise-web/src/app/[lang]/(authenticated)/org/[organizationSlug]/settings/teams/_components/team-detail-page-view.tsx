@@ -58,8 +58,7 @@ import {
   TableRowHeader,
 } from "@/components/ui/table";
 import { Text, Title } from "@/components/ui/typography";
-import { cn } from "@/lib/primitives/cn";
-import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
+import { identityInitials } from "@/lib/primitives/identity-visuals";
 
 import { WorkspacePeopleNav } from "../../../_components/workspace-people-nav";
 import { PageHeader } from "@/components/ui/page-header";
@@ -461,17 +460,8 @@ export function TeamDetailPageView({
                   <TableRow key={member.workosUserId}>
                     <TableRowHeader>
                       <Row spacing="1.5u" alignY="center">
-                        <Avatar
-                          size="sm"
-                          aria-hidden
-                          className="size-8 shrink-0 rounded-full border-0"
-                        >
-                          <AvatarFallback
-                            className={cn(
-                              "rounded-full text-xs font-semibold",
-                              identityTintClass(member.workosUserId),
-                            )}
-                          >
+                        <Avatar aria-hidden>
+                          <AvatarFallback identity={member.workosUserId}>
                             {identityInitials(member.email)}
                           </AvatarFallback>
                         </Avatar>

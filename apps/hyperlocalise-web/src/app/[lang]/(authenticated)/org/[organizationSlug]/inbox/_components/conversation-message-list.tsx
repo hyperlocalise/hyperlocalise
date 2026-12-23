@@ -479,13 +479,11 @@ function MessageFrame({
   return (
     <Message align="end" className="max-w-[85%]">
       <MessageAvatar className="size-8 self-start">
-        <Avatar className="size-8 shrink-0 bg-muted">
+        <Avatar>
           {avatarImageUrl ? (
             <AvatarImage src={avatarImageUrl} alt={avatarAlt ?? avatarLabel} />
           ) : null}
-          <AvatarFallback className="bg-muted text-2xs font-medium text-foreground">
-            {avatarLabel}
-          </AvatarFallback>
+          <AvatarFallback>{avatarLabel}</AvatarFallback>
         </Avatar>
       </MessageAvatar>
       <MessageContent className="leading-6">

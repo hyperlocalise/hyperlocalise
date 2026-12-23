@@ -155,9 +155,9 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
         >
           {item.kind === "user" ? (
             <>
-              <Avatar size="sm" className="size-6">
+              <Avatar size="sm">
                 {item.avatarUrl ? <AvatarImage src={item.avatarUrl} alt="" /> : null}
-                <AvatarFallback className="text-2xs">{initials(item.displayName)}</AvatarFallback>
+                <AvatarFallback>{initials(item.displayName)}</AvatarFallback>
               </Avatar>
               <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                 <span className="block truncate font-medium leading-5">{item.displayName}</span>
