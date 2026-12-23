@@ -69,6 +69,18 @@ hyperlocalise phrase upload sources [--config <path>] [--project-id <id>] [--sou
 hyperlocalise phrase upload translations --target-locale <locale> --file <path> --format <format> [--config <path>] [--project-id <id>] [--branch <name>] [--tag <tag>] [--token-env <name>] [--api-base-url <url>] [--update-translations] [--skip-upload-tags] [--wait] [--wait-timeout <duration>] [--dry-run]
 hyperlocalise phrase download sources --project-id <id> --source-locale <locale> --format <format> [--output <path>] [--branch <name>] [--tag <tag>] [--token-env <name>] [--api-base-url <url>] [--force] [--dry-run]
 hyperlocalise phrase download translations [--config <path>] [--project-id <id>] [--target-locale <locale>] [--format <format>] [--output <path>] [--branch <name>] [--tag <tag>] [--token-env <name>] [--api-base-url <url>] [--force] [--dry-run]
+hyperlocalise phrase jobs list [--state draft|in_progress|completed] [--output text|json] [--config <path>] [--project-id <id>] [--branch <name>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise phrase jobs create --name <name> [--source-locale-id <id>] [--target-locale-id <id>] [--key-id <id>] [--tag <tag>] [--briefing <text>] [--due-date <time>] [--ticket-url <url>] [--autotranslate] [--config <path>] [--project-id <id>] [--branch <name>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise phrase jobs start --job-id <id> [--config <path>] [--project-id <id>] [--branch <name>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise phrase jobs complete --job-id <id> [--config <path>] [--project-id <id>] [--branch <name>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise phrase jobs delete --job-id <id> [--dry-run] [--config <path>] [--project-id <id>] [--branch <name>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise phrase screenshots list [--output text|json] [--config <path>] [--project-id <id>] [--branch <name>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise phrase screenshots upload --file <path> [--name <name>] [--description <text>] [--config <path>] [--project-id <id>] [--branch <name>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise phrase screenshots delete --screenshot-id <id> [--dry-run] [--config <path>] [--project-id <id>] [--branch <name>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise phrase comments list --key-id <id> [--output text|json] [--config <path>] [--project-id <id>] [--branch <name>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise phrase comments create --key-id <id> --text <text> [--locale-id <id>] [--config <path>] [--project-id <id>] [--branch <name>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise phrase comments delete --key-id <id> --comment-id <id> [--dry-run] [--config <path>] [--project-id <id>] [--branch <name>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise phrase pre-translate --id <id> [--type locale|job|translation_key|upload] [--wait] [--wait-timeout <duration>] [--poll-interval <duration>] [--config <path>] [--project-id <id>] [--token-env <name>] [--api-base-url <url>]
 hyperlocalise phrase glossary list --account-id <id> [--output text|json] [--token-env <name>] [--api-base-url <url>]
 hyperlocalise phrase glossary create --account-id <id> --name <name> [--project-id <id>] [--token-env <name>] [--api-base-url <url>]
 hyperlocalise phrase glossary upload --account-id <id> --glossary-id <id> --input <file.csv> [--token-env <name>] [--api-base-url <url>] [--dry-run]
@@ -96,6 +108,8 @@ Use them for:
 - translation progress, with a CI gate (`status`)
 - branch list, create, and delete (`branches`)
 - key listing with Phrase search syntax (`keys list`)
+- jobs, screenshots, and key comments (`jobs`, `screenshots`, `comments`)
+- machine translation of a locale, job, key, or upload (`pre-translate`)
 - import of a translated file for one locale (`upload translations`)
 - source download with explicit flags (no config-file mode)
 - glossary list, create, CSV upload, and CSV download
@@ -117,7 +131,7 @@ If `phrase.access_token` is an environment reference (`$VAR` / `${VAR}`), Hyperl
 
 Manual flag commands (and config mode when you pass `--token-env`) read `--token-env` (default `PHRASE_API_TOKEN`). If you set a custom `--token-env` and it is empty, Hyperlocalise then tries `PHRASE_API_TOKEN`. `--api-base-url` overrides `phrase.host`.
 
-`upload sources` and `download translations` use config mode when you pass `--config`, or when a config file resolves and you do not set `--project-id`, `--format`, or (for upload) `--file` / (for download) `--output`. `status`, `branches`, `keys list`, and `upload translations` read the project ID, token, and host from the config unless you set `--project-id` without `--config`. `projects list`, `download sources`, and the `glossary` and `tm` commands are flag-only.
+`upload sources` and `download translations` use config mode when you pass `--config`, or when a config file resolves and you do not set `--project-id`, `--format`, or (for upload) `--file` / (for download) `--output`. `status`, `branches`, `keys list`, `jobs`, `screenshots`, `comments`, `pre-translate`, and `upload translations` read the project ID, token, and host from the config unless you set `--project-id` without `--config`. `projects list`, `download sources`, and the `glossary` and `tm` commands are flag-only.
 
 ## Command notes
 
@@ -126,6 +140,12 @@ Manual flag commands (and config mode when you pass `--token-env`) read `--token
 `branches delete` needs the exact branch name. Phrase refuses to delete a branch that has open jobs. `--dry-run` finds the branch and does not delete it.
 
 `keys list --query` uses Phrase search syntax, such as `name:home.*` or `tags:web`.
+
+`jobs create` makes a draft. `jobs start` hands it to the translators, and `jobs complete` closes it. Add keys with `--key-id` or `--tag`.
+
+`pre-translate` starts pre-translation in Phrase and returns. Pass `--wait` to wait for the result. It runs with the pre-translation settings of the Phrase project.
+
+`comments` work on one key at a time, because Phrase has no list of all comments in a project. `jobs delete`, `screenshots delete`, and `comments delete` accept `--dry-run`, which checks that the item exists and does not delete it.
 
 `upload translations` takes the locale from `--target-locale`, not from the filename. It adds translations that are missing. Pass `--update-translations` to also replace translations that exist.
 
@@ -204,7 +224,8 @@ These `push.sources[].params` and `pull.targets[].params` values apply in **conf
 | `phrase keys list` | `keys list` |
 | Locale statistics | `status` |
 | Glossary and TM create, list, and upload | `glossary` and `tm` commands (glossary upload is CSV and adds only; TM upload is TMX) |
-| Rest of the API CLI (`keys create`, `translations`, `jobs`, `screenshots`, `locales create`) | Out of scope |
+| Jobs, screenshots, key comments, and pre-translations | `jobs`, `screenshots`, `comments`, and `pre-translate` (no edits, reviews, or per-locale job steps) |
+| Rest of the API CLI (`keys create`, `translations`, `locales create`) | Out of scope |
 
 ## Examples
 

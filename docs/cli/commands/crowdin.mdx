@@ -48,7 +48,8 @@ local AI translation and other TMS command families in the same executable.
 | Download translations | `crowdin download translations` | `hyperlocalise crowdin download translations` |
 | Inspect progress | `crowdin status` | `hyperlocalise crowdin status` |
 | Reuse configuration | `crowdin.yml` | Supported fields apply; some are accepted but ignored |
-| Manage screenshots, tasks, or distributions | Use the official tool for its supported operations | Not available in this command family |
+| Manage screenshots, tasks, and comments | `crowdin screenshot`, `task`, `comment` | `hyperlocalise crowdin screenshot`, `task`, `comment` |
+| Manage distributions | `crowdin distribution` | Not available in this command family |
 
 Compare your script with the supported fields and gaps below before switching.
 See the [official Crowdin CLI documentation](https://crowdin.github.io/crowdin-cli/)
@@ -73,7 +74,7 @@ hyperlocalise crowdin file download <crowdin-path> [--dest <path>] [--language <
 hyperlocalise crowdin file delete <crowdin-path> [--config <path>] [--identity <path>] [--branch <name>]
 hyperlocalise crowdin string list [--config <path>] [--identity <path>] [--branch <name>] [--file <crowdin-path>] [--filter <text>] [--output text|json]
 hyperlocalise crowdin language list [--config <path>] [--identity <path>] [--all] [--output text|json]
-hyperlocalise crowdin auto-translate --language <id> [--file <crowdin-path> | --branch <name> | --directory-id <id>] [--method tm] [--config <path>] [--identity <path>]
+hyperlocalise crowdin auto-translate --language <id> [--file <crowdin-path> | --branch <name> | --directory-id <id>] [--method tm|mt] [--engine-id <id>] [--config <path>] [--identity <path>]
 hyperlocalise crowdin upload sources [--config <path>] [--identity <path>] [--branch <name>]
 hyperlocalise crowdin upload translations [--config <path>] [--identity <path>] [--branch <name>] [--language <locale>]
 hyperlocalise crowdin download sources [--config <path>] [--identity <path>] [--branch <name>] [--file-id <id>] [--source <path>] [--output <path>] [--force]
@@ -86,6 +87,16 @@ hyperlocalise crowdin tm list [--config <path>] [--identity <path>] [--output te
 hyperlocalise crowdin tm create --name <name> --language <id> [--config <path>] [--identity <path>]
 hyperlocalise crowdin tm download --tm-id <id> --source-language <id> --target-language <id> [--format csv|tmx]
 hyperlocalise crowdin tm upload --tm-id <id> --input <file.tmx>
+hyperlocalise crowdin task list [--status <status>] [--output text|json] [--config <path>] [--identity <path>]
+hyperlocalise crowdin task create --title <title> --language <id> [--type translate|proofread] [--file <crowdin-path>] [--string-id <id>] [--branch <name>] [--description <text>] [--deadline <time>] [--config <path>] [--identity <path>]
+hyperlocalise crowdin task delete --id <id> [--dry-run] [--config <path>] [--identity <path>]
+hyperlocalise crowdin screenshot list [--output text|json] [--config <path>] [--identity <path>]
+hyperlocalise crowdin screenshot upload --image <path> [--name <name>] [--auto-tag] [--file <crowdin-path>] [--branch <name>] [--config <path>] [--identity <path>]
+hyperlocalise crowdin screenshot delete --id <id> [--dry-run] [--config <path>] [--identity <path>]
+hyperlocalise crowdin comment list [--string-id <id>] [--type comment|issue] [--issue-status unresolved|resolved] [--output text|json] [--config <path>] [--identity <path>]
+hyperlocalise crowdin comment create --string-id <id> --language <id> --text <text> [--type comment|issue] [--issue-type <type>] [--config <path>] [--identity <path>]
+hyperlocalise crowdin comment delete --id <id> [--dry-run] [--config <path>] [--identity <path>]
+hyperlocalise crowdin mt list [--output text|json] [--config <path>] [--identity <path>]
 ```
 
 ## What this command family does
@@ -106,7 +117,8 @@ Use them when you want Crowdin-compatible file mode:
 - project list, branch list/add/delete, file list, language list, and configured source/translation listing
 - path-based `file upload` / `file download` / `file delete` (distinct from batch `crowdin.yml` upload/download)
 - source string listing with `string list`
-- TM auto-translate (`auto-translate`, alias `pre-translate`)
+- auto-translate with translation memory or a machine translation engine (`auto-translate`, alias `pre-translate`), and the engine list (`mt list`)
+- tasks, screenshots, and string comments or issues (`task`, `screenshot`, `comment`)
 - glossary and translation-memory list, create, download, and upload
 - `--dry-run` on `upload` and `download`: reads `crowdin.yml` only, with no Crowdin calls and no token
 - strict YAML decoding: only keys Crowdin documents and `hl` recognizes may appear in `crowdin.yml` (unknown keys still error)
@@ -146,11 +158,12 @@ YAML keys not listed above still cause a decode error (`KnownFields`).
 
 This v1 file-mode implementation does not support:
 
-- screenshot, comment, task, distribution, or app commands
+- distribution or app commands
+- editing a task, screenshot, or comment, or resolving an issue
 - glossary CSV/TBX scheme mapping (upload accepts Crowdin-native TBX only)
 - TM CSV import (upload accepts Crowdin-native TMX only)
 - CroQL, labels, and directory filters on `string list`
-- MT/AI auto-translate (`--method mt` / `ai`)
+- AI auto-translate (`--method ai`)
 - niche `file upload` flags (`--xliff`, parser version, cleanup mode)
 - permissive "warn and ignore" compatibility mode
 - interactive Crowdin project bootstrap
@@ -217,6 +230,8 @@ Upload only French translations:
 ```bash
 hyperlocalise crowdin upload translations --language fr
 ```
+
+`upload translations` waits until Crowdin has imported each file, and fails when an import fails.
 
 Upload sources to a Crowdin branch:
 
@@ -307,11 +322,22 @@ hyperlocalise crowdin file delete /messages.json --branch feature/login
 
 `file download` without `--language` downloads the **source** file. Pass `--language` to build and download that file's translations. For a numeric file ID, keep using `download sources --file-id`.
 
-Pre-translate with translation memory (v1 is TM only). `pre-translate` is an alias of `auto-translate`. Provide exactly one of `--file`, `--branch`, or `--directory-id`. `--branch` may accompany `--file` to resolve a branch-relative path. Root `branch:` in `crowdin.yml` also scopes `--file` and branch-only runs; `--directory-id` ignores that config value unless you also pass `--branch`.
+Pre-translate with translation memory, or with `--method mt --engine-id <id>` for machine translation. `mt list` prints the engine IDs. `pre-translate` is an alias of `auto-translate`. Provide exactly one of `--file`, `--branch`, or `--directory-id`. `--branch` may accompany `--file` to resolve a branch-relative path. Root `branch:` in `crowdin.yml` also scopes `--file` and branch-only runs; `--directory-id` ignores that config value unless you also pass `--branch`.
 
 ```bash
 hyperlocalise crowdin auto-translate --language fr --file messages.json
 hyperlocalise crowdin pre-translate --language fr --branch feature/login
+hyperlocalise crowdin mt list
+hyperlocalise crowdin auto-translate --language fr --file messages.json --method mt --engine-id 12
+```
+
+Create a proofreading task, add a screenshot, and report an issue. `string list` prints the string IDs. The delete commands take one ID, and `--dry-run` checks that it exists without deleting it.
+
+```bash
+hyperlocalise crowdin task create --title "Review checkout" --language fr --type proofread --file messages.json
+hyperlocalise crowdin screenshot upload --image ./checkout.png --auto-tag --file messages.json
+hyperlocalise crowdin comment create --string-id 42 --language fr --text "Too long for the button" --type issue --issue-type translation_mistake
+hyperlocalise crowdin comment list --type issue --issue-status unresolved
 ```
 
 ## Related workflows

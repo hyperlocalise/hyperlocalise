@@ -68,6 +68,16 @@ hyperlocalise lokalise upload sources --project-id <id> --source-locale <locale>
 hyperlocalise lokalise upload translations [--config <path>] [--project-id <id>] --target-locale <locale> --file <path> [--format <format>] [--branch <name>] [--tag <tag>] [--token-env <name>] [--api-base-url <url>] [--convert-placeholders] [--replace-modified] [--distinguish-by-file] [--apply-tm] [--poll] [--poll-timeout <duration>] [--dry-run]
 hyperlocalise lokalise download sources --project-id <id> --source-locale <locale> [--format <format>] [--output <path>] [--all-platforms] [--force] [--dry-run]
 hyperlocalise lokalise download translations --project-id <id> --target-locale <locale> [--format <format>] [--output <path>] [--bundle-structure <pattern>] [--branch <name>] [--force] [--dry-run]
+hyperlocalise lokalise tasks list [--status <status>] [--title <title>] [--branch <name>] [--output text|json] [--config <path>] [--project-id <id>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise lokalise tasks create --title <title> --target-locale <locale> --key-id <id> [--type translation|automatic_translation|lqa_by_ai|review] [--engine ai|deepl|google] [--user-id <id>] [--group-id <id>] [--description <text>] [--due-date <time>] [--branch <name>] [--config <path>] [--project-id <id>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise lokalise tasks close --task-id <id> [--branch <name>] [--config <path>] [--project-id <id>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise lokalise tasks delete --task-id <id> [--branch <name>] [--dry-run] [--config <path>] [--project-id <id>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise lokalise screenshots list [--output text|json] [--config <path>] [--project-id <id>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise lokalise screenshots upload --file <path> [--title <title>] [--description <text>] [--key-id <id>] [--tag <tag>] [--ocr=false] [--config <path>] [--project-id <id>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise lokalise screenshots delete --screenshot-id <id> [--dry-run] [--config <path>] [--project-id <id>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise lokalise comments list [--key-id <id>] [--branch <name>] [--output text|json] [--config <path>] [--project-id <id>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise lokalise comments create --key-id <id> --text <text> [--branch <name>] [--config <path>] [--project-id <id>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise lokalise comments delete --key-id <id> --comment-id <id> [--branch <name>] [--dry-run] [--config <path>] [--project-id <id>] [--token-env <name>] [--api-base-url <url>]
 hyperlocalise lokalise glossary download --project-id <id> [--language <locale>] [--output <path>] [--token-env <name>] [--api-base-url <url>]
 hyperlocalise lokalise glossary upload --input <file.csv> [--config <path>] [--project-id <id>] [--dry-run]
 ```
@@ -76,7 +86,7 @@ These commands are flag-only. Hyperlocalise does not read a Lokalise YAML config
 
 ## What this command family does
 
-These commands talk to the Lokalise API v2 project, branch, key, file, language, queued-process, and glossary endpoints.
+These commands talk to the Lokalise API v2 project, branch, key, file, language, queued-process, glossary, task, screenshot, and comment endpoints.
 
 They are separate from Hyperlocalise native `i18n.yml` and `sync push` / `sync pull` workflows. Use shared TMS sync when you want Hyperlocalise-managed entry sync through the [Lokalise adapter](/cli/storage/lokalise). Use this surface when you want flag-driven file upload and download against a Lokalise project.
 
@@ -86,6 +96,8 @@ Use them for:
 - checking translation progress, with a CI gate (`status`)
 - listing, creating, and deleting branches (`branches`)
 - listing keys (`keys list`)
+- tasks, including machine translation tasks (`tasks`)
+- screenshots and key comments (`screenshots`, `comments`)
 - listing project locales (`locales list`; lokalise2 `language list`)
 - listing project files (`files list`; lokalise2 `file list`)
 - source-file upload (`upload sources`)
@@ -110,7 +122,11 @@ Do not put the API token in `i18n.yml`. Point `apiTokenEnv` at an environment va
 
 `branches delete` needs the exact branch name. `--dry-run` finds the branch and does not delete it.
 
-`keys list` filters are exact names, as Lokalise defines them. They are not substrings or globs. To search for filenames by substring, use `files list --filter-filename`.
+`keys list` filters are exact names, as Lokalise defines them. They are not substrings or globs. To search for filenames by substring, use `files list --filter-filename`. When a key has different names or filenames for its platforms, the line also shows each one, such as `key.ios=...`, and JSON output has `platform_key_names` and `platform_filenames`.
+
+`tasks create` assigns `--user-id` and `--group-id` to every locale. `translation` and `review` tasks need at least one. For machine translation, use `--type automatic_translation` with `--engine ai`, `deepl`, or `google`.
+
+`screenshots upload` lets Lokalise find keys by the text in the image. Pass `--ocr=false` to turn that off. `tasks delete`, `screenshots delete`, and `comments delete` accept `--dry-run`, which checks that the item exists and does not delete it.
 
 `glossary upload` reads the CSV that `glossary download` writes; `;` also works as the separator. Only `term` is required. It adds terms that the glossary does not have, and it never changes a term that exists. `--dry-run` counts the new terms and does not add them. A language column must be a language in the project.
 
@@ -151,7 +167,9 @@ Lokalise matches files by name. Use the same filename as the source file when yo
 | Crowdin `init` / `crowdin.yml` / lokalise2 config file | Unsupported (flag-only) |
 | Crowdin `file delete` | Unsupported (the Lokalise API cannot delete files in software projects) |
 | Crowdin `tm` list, download, upload | Unsupported (the Lokalise API has no TM export) |
-| Crowdin `auto-translate` / Lokalise tasks, orders, screenshots, and comments / key create, update, delete | Out of scope |
+| Crowdin `auto-translate` | `tasks create --type automatic_translation` |
+| lokalise2 tasks, screenshots, and comments | `tasks`, `screenshots`, `comments` (no updates) |
+| lokalise2 orders / key create, update, delete | Out of scope |
 
 ## Examples
 
