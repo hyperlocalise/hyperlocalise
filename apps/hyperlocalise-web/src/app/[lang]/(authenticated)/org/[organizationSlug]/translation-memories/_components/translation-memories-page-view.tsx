@@ -27,6 +27,8 @@ import {
 import { Empty, EmptyContent, EmptyDescription } from "@/components/ui/empty";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -269,7 +271,7 @@ export function TranslationMemoriesPageView({
         }
         filters={
           hasActiveFilters || (filtersReady && (hasMemories || projects.length > 0)) ? (
-            <div className="grid gap-3">
+            <Box display="grid" spacing="1.5u">
               {!useLiveProviderMemories && projects.length > 0 ? (
                 <WorkspaceFilterField
                   label={intl.formatMessage(translationMemoriesPageViewMessages.projectLabel)}
@@ -364,7 +366,7 @@ export function TranslationMemoriesPageView({
                   <FormattedMessage {...translationMemoriesPageViewMessages.clearFilters} />
                 </Button>
               ) : null}
-            </div>
+            </Box>
           ) : undefined
         }
       />
@@ -410,7 +412,13 @@ export function TranslationMemoriesPageView({
                     noResults: groupNoResults,
                     emptyDescription: nativeEmptyDescription,
                     emptyAction: allowCreateMemories ? (
-                      <div className="flex flex-wrap items-center gap-2">
+                      <Row
+                        spacing="1u"
+                        alignY="center"
+                        wrap="wrap"
+                        constrainChildren={false}
+                        width="auto"
+                      >
                         <Button
                           type="button"
                           size="sm"
@@ -421,7 +429,7 @@ export function TranslationMemoriesPageView({
                         <Button type="button" size="sm" variant="outline" onClick={onImportMemory}>
                           <FormattedMessage {...translationMemoriesPageViewMessages.importMemory} />
                         </Button>
-                      </div>
+                      </Row>
                     ) : !hasConnectedProvider ? (
                       <TranslationMemoriesEmptyAction organizationSlug={organizationSlug} />
                     ) : undefined,
@@ -497,7 +505,7 @@ export function TranslationMemoriesPageView({
               <FormattedMessage {...translationMemoriesPageViewMessages.createDialogDescription} />
             </DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4">
+          <Box display="grid" spacing="2u">
             <Field className="gap-1.5">
               <FieldLabel>
                 <FormattedMessage {...translationMemoriesPageViewMessages.nameLabel} />
@@ -566,7 +574,7 @@ export function TranslationMemoriesPageView({
                 }
               />
             </Field>
-          </div>
+          </Box>
           <DialogFooter>
             <Button
               variant="outline"

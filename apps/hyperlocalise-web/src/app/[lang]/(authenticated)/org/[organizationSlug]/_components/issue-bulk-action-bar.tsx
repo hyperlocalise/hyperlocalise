@@ -23,6 +23,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { OperationProgress, type OperationProgressProps } from "@/components/ui/operation-progress";
@@ -91,8 +92,16 @@ export function IssueBulkActionBar({
   }
 
   return (
-    <div
-      className="flex flex-wrap items-center gap-3 rounded-xl border bg-muted-faint px-3 py-2"
+    <Box
+      display="flex"
+      flexWrap="wrap"
+      alignY="center"
+      spacing="1.5u"
+      borderRadius="panel"
+      border="standard"
+      background="faint"
+      paddingX="1.5u"
+      paddingY="1u"
       aria-busy={isPending}
       aria-live="polite"
     >
@@ -222,6 +231,6 @@ export function IssueBulkActionBar({
           {...countedProgress}
         />
       ) : null}
-    </div>
+    </Box>
   );
 }

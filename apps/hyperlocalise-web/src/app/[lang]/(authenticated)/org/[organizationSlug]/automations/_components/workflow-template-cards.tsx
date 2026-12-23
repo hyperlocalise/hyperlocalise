@@ -234,7 +234,7 @@ export function WorkflowTemplateCards({
         {VISUAL_WORKFLOW_TEMPLATE_IDS.map((templateId) => {
           const creating = creatingTemplateId === templateId;
           return (
-            <li key={templateId}>
+            <Box tagName="li" key={templateId}>
               {available ? (
                 <button
                   type="button"
@@ -270,7 +270,7 @@ export function WorkflowTemplateCards({
                   <WorkflowTemplateCardBody templateId={templateId} />
                 </div>
               )}
-            </li>
+            </Box>
           );
         })}
       </ul>

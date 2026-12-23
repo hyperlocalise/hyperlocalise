@@ -57,7 +57,7 @@ export function WorkspaceAutomationCustomerIoSettings({
   const pickersEnabled = form.customerIoEnabled && customerIoConnected;
 
   return (
-    <div className="space-y-4">
+    <Rows spacing="2u">
       <Text size="xsmall" tone="subtle">
         <FormattedMessage {...connectorSettingsMessages.customerIoScope} />
       </Text>
@@ -147,6 +147,6 @@ export function WorkspaceAutomationCustomerIoSettings({
         />
         <FormattedMessage {...connectorSettingsMessages.overwriteCustomerIoTranslations} />
       </label>
-    </div>
+    </Rows>
   );
 }

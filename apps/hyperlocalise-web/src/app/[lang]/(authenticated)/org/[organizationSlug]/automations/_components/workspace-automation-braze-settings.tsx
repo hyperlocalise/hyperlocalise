@@ -141,7 +141,7 @@ export function WorkspaceAutomationBrazeSettings({
   ]);
 
   return (
-    <div className="space-y-4">
+    <Rows spacing="2u">
       <Rows spacing="1u">
         <Label htmlFor="braze-source-locale">
           <FormattedMessage {...connectorSettingsMessages.sourceLocale} />
@@ -262,7 +262,7 @@ export function WorkspaceAutomationBrazeSettings({
         />
         <FormattedMessage {...connectorSettingsMessages.overwriteBrazeCopies} />
       </label>
-    </div>
+    </Rows>
   );
 }
 
@@ -297,7 +297,7 @@ function LibraryPicker({
 }) {
   const intl = useIntl();
   return (
-    <div className="space-y-2">
+    <Rows spacing="1u">
       <Label htmlFor={id}>{label}</Label>
       {loading ? (
         <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
@@ -364,6 +364,6 @@ function LibraryPicker({
       <Text size="xsmall" tone="subtle">
         {hint}
       </Text>
-    </div>
+    </Rows>
   );
 }

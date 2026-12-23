@@ -14,9 +14,11 @@ import * as React from "react";
 
 import { cn } from "@/lib/primitives/cn";
 import {
+  type LayoutBreakpoint,
   type LayoutProps,
   type LayoutSpace,
   gapClassNames,
+  hideBelowClassNames,
   paddingBottomClassNames,
   paddingClassNames,
   paddingEndClassNames,
@@ -105,6 +107,7 @@ const borderClassNames = {
 const borderToneClassNames = {
   standard: "border-border",
   faint: "border-border-faint",
+  critical: "border-destructive",
 } as const;
 
 const borderRadiusClassNames = {
@@ -168,10 +171,12 @@ export type BoxProps = LayoutProps & {
   height?: BoxSize;
   background?: BoxBackground;
   border?: BoxBorder;
-  /** `faint` is for dividers and cards inside another bordered area. */
+  /** `faint` is for dividers and cards inside another bordered area, `critical` for invalid input. */
   borderTone?: BoxBorderTone;
   borderRadius?: BoxBorderRadius;
   shadow?: "resting";
+  /** Leaves the box out below this breakpoint. */
+  hideBelow?: LayoutBreakpoint;
 };
 
 function Box({
@@ -207,6 +212,7 @@ function Box({
   borderTone = "standard",
   borderRadius,
   shadow,
+  hideBelow,
   tagName = "div",
   ...props
 }: BoxProps) {
@@ -247,6 +253,7 @@ function Box({
       border && border !== "none" ? borderToneClassNames[borderTone] : undefined,
       borderRadius ? borderRadiusClassNames[borderRadius] : undefined,
       shadow === "resting" && "shadow-resting",
+      hideBelow && hideBelowClassNames[hideBelow],
       layoutTextClassNames(props),
     ),
   });

@@ -82,7 +82,7 @@ export function VisualWorkflowNodePicker({
         <Title tagName="h2" size="xxsmall" weight="medium" tone="content">
           <FormattedMessage {...(heading ?? messages.pickerTitle)} />
         </Title>
-        <div>
+        <Box>
           <SearchField
             value={query}
             onValueChange={setQuery}
@@ -90,14 +90,14 @@ export function VisualWorkflowNodePicker({
             autoFocus={autoFocusSearch}
             label={intl.formatMessage(messages.pickerSearch)}
           />
-        </div>
+        </Box>
       </Box>
       <ScrollArea className="min-h-0 flex-1">
         <Box display="flex" flexDirection="column" spacing="2u" padding="1.5u">
           {grouped.length === 0 ? (
-            <p className="px-1 text-sm text-muted-foreground">
+            <Box tagName="p" paddingX="0.5u" textSize="small" textTone="subtle">
               <FormattedMessage {...messages.pickerEmpty} />
-            </p>
+            </Box>
           ) : (
             grouped.map((group) => (
               <Box tagName="section" key={group.category} display="grid" spacing="0.75u">

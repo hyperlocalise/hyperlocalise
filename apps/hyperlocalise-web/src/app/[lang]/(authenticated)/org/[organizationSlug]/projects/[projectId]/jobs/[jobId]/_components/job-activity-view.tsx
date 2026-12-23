@@ -28,6 +28,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
 import { AgentProgress, AgentProgressFinish } from "@/components/ui/agent-progress";
+import { Column } from "@/components/ui/layout/column";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Progress } from "@/components/ui/progress";
@@ -471,9 +472,9 @@ function RunCard({
       <span className="flex size-5 shrink-0 items-center justify-center bg-background">
         <StatusIcon status={runStatus(run, live)} />
       </span>
-      <section
+      <Column
+        tagName="section"
         aria-label={intl.formatMessage(messages.agentName) + " · " + run.id}
-        className="min-w-0 flex-1"
       >
         <Row tagName="header" spacing="1u" alignY="center">
           <UnicornIcon className="size-4.5 shrink-0" />
@@ -496,7 +497,7 @@ function RunCard({
               }}
             />
           </Text>
-          <Text tagName="span" size="xsmall" tone="subtle" className="ms-auto shrink-0">
+          <Text tagName="span" size="xsmall" tone="subtle" flexSize="fixed" className="ms-auto">
             <FormattedMessage {...STAGE_LABEL[run.stage]} />
           </Text>
         </Row>
@@ -547,7 +548,7 @@ function RunCard({
           selectedId={selectedId}
           onSelect={onSelect}
         />
-      </section>
+      </Column>
     </Box>
   );
 }

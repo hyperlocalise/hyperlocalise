@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Grid } from "@/components/ui/layout/grid";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import {
@@ -452,7 +453,7 @@ function DecideQuestionCard({
           </Box>
           {branches ? (
             <>
-              <div className="grid grid-cols-2 gap-2">
+              <Grid columns={2} spacing="1u">
                 <Box display="grid" spacing="0.5u">
                   <Label htmlFor={`vw-decide-question-${index}-yes`} className="text-xs">
                     <FormattedMessage {...messages.yesThreshold} />
@@ -491,7 +492,7 @@ function DecideQuestionCard({
                     }
                   />
                 </Box>
-              </div>
+              </Grid>
               <Text size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.booleanThresholdHelp} />
               </Text>

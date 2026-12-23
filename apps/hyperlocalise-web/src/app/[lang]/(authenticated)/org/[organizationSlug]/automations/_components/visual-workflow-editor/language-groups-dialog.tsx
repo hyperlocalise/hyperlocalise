@@ -17,6 +17,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { List } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -261,9 +262,17 @@ function GroupsBody({
               <FormattedMessage {...messages.groupNone} />
             </Text>
           ) : (
-            <ul className="grid gap-2">
+            <List spacing="1u">
               {groups.map((group) => (
-                <li key={group.id} className="grid gap-2 rounded-lg border border-border p-3">
+                <Box
+                  tagName="li"
+                  key={group.id}
+                  display="grid"
+                  spacing="1u"
+                  borderRadius="medium"
+                  border="standard"
+                  padding="1.5u"
+                >
                   {editingId === group.id ? (
                     <GroupForm
                       idPrefix={`vw-language-group-${group.id}`}
@@ -368,9 +377,9 @@ function GroupsBody({
                       ) : null}
                     </>
                   )}
-                </li>
+                </Box>
               ))}
-            </ul>
+            </List>
           )}
           <Box tagName="section" display="grid" spacing="1u" border="top" paddingTop="2u">
             <Title tagName="h3" size="xxsmall" weight="medium">

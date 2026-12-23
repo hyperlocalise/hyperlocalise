@@ -477,11 +477,11 @@ export function GlossariesPageView({
                     />
                   }
                 >
-                  <span className="truncate text-start">
+                  <Text tagName="span" lineClamp={1} alignment="start" size="inherit">
                     {selectedProjectNames.length > 0
                       ? selectedProjectNames.join(", ")
                       : intl.formatMessage(glossariesPageViewMessages.projectPlaceholder)}
-                  </span>
+                  </Text>
                 </PopoverTrigger>
                 <PopoverContent align="start" width="xl" padding="0">
                   <Command>

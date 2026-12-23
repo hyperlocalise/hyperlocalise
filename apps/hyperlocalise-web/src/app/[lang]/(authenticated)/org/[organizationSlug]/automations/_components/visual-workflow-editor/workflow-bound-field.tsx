@@ -241,7 +241,7 @@ export function WorkflowBoundField({
   };
 
   return (
-    <div className="grid gap-1.5" data-slot="bound-field">
+    <Box display="grid" spacing="0.75u" data-slot="bound-field">
       <Row spacing="0.75u" alignY="center" width="auto">
         <PortMark type={port.type} filled={port.source !== undefined} />
         <Label
@@ -374,6 +374,6 @@ export function WorkflowBoundField({
           {description}
         </Text>
       ) : null}
-    </div>
+    </Box>
   );
 }

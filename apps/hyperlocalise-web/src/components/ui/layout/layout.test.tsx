@@ -164,6 +164,19 @@ describe("layout components", () => {
     );
   });
 
+  it("sets text weight, an invalid border and the breakpoint that hides a Box", () => {
+    const markup = renderToStaticMarkup(
+      <Box textWeight="medium" border="standard" borderTone="critical" hideBelow="small" />,
+    );
+    expect(markup).toContain("font-medium");
+    expect(markup).toContain("border border-destructive");
+    expect(markup).toContain("max-sm:hidden");
+    expect(markup).not.toContain("textWeight");
+    expect(renderToStaticMarkup(<Rows spacing="1u" textWeight="semibold" />)).toContain(
+      "font-semibold",
+    );
+  });
+
   it("stacks and stretches a Row below its collapse breakpoint", () => {
     const markup = renderToStaticMarkup(
       <Row spacing="0.75u" alignY="center" collapseBelow="medium">
