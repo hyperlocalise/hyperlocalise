@@ -442,6 +442,7 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                   <input
                     type="text"
                     value={ui.newViewName}
+                    aria-label={intl.formatMessage(viewToolbarMessages.viewNamePlaceholder)}
                     maxLength={maxSavedViewNameLength}
                     onChange={(event) => ui.setNewViewName(event.target.value)}
                     placeholder={
@@ -559,6 +560,9 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
           <MagnifyingGlassIcon className="size-3.5 shrink-0 text-subtle-foreground" aria-hidden />
           <input
             type="text"
+            aria-label={intl.formatMessage(viewToolbarMessages.filterOptionsPlaceholder, {
+              field: cat.label.toLowerCase(),
+            })}
             value={optionQuery}
             onChange={(event) => ui.setOptionQuery(event.target.value)}
             placeholder={intl.formatMessage(viewToolbarMessages.filterOptionsPlaceholder, {

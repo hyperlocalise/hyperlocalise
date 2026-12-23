@@ -155,6 +155,16 @@ export const issueSheetPageContentMessages = defineMessages({
     id: "7zCB6p8hxw",
     description: "Placeholder for the custom column label input",
   },
+  columnKeyName: {
+    defaultMessage: "Column key",
+    id: "PdQebKQiv7",
+    description: "Name for screen readers of the field for the key of a new query column",
+  },
+  columnOptionsName: {
+    defaultMessage: "Options, separated by commas",
+    id: "4XDQXweGHQ",
+    description: "Name for screen readers of the field for the choices of a new select column",
+  },
   columnKeyPlaceholder: {
     defaultMessage: "column_key",
     id: "a6hpjYmFM1",

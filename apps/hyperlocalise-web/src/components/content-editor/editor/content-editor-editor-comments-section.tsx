@@ -611,6 +611,7 @@ export const ContentEditorEditorCommentsSection = observer(
         ) : (
           <Box position="relative">
             <Textarea
+              aria-label={intl.formatMessage(contentEditorEditorPanelMessages.commentPlaceholder)}
               value={commentDraft}
               onChange={(event) => handleCommentDraftChange(event.currentTarget.value)}
               minHeight="medium"

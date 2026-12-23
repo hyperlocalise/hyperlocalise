@@ -766,6 +766,7 @@ export function VisualWorkflowConfigPanel({
               {config.cases.map((caseEntry, index) => (
                 <Row key={caseEntry.id} spacing="1u" alignY="center" width="auto">
                   <Input
+                    aria-label={intl.formatMessage(messages.switchCaseValue, { index: index + 1 })}
                     value={caseEntry.value}
                     onChange={(event) => {
                       const cases = config.cases.map((entry, caseIndex) =>
@@ -4469,6 +4470,8 @@ function KeyValueEditor({
   const intl = useIntl();
   const resolvedKeyLabel = keyLabel ?? intl.formatMessage(messages.keyValueKey);
   const resolvedValueLabel = valueLabel ?? intl.formatMessage(messages.keyValueValue);
+  const fieldName = (field: string, index: number) =>
+    intl.formatMessage(messages.keyValueFieldName, { list: label, field, row: index + 1 });
 
   return (
     <Box display="grid" spacing="1u">
@@ -4476,6 +4479,7 @@ function KeyValueEditor({
       {pairs.map((pair, index) => (
         <Box key={`kv-${index}`} display="grid" spacing="0.75u">
           <Input
+            aria-label={fieldName(resolvedKeyLabel, index)}
             value={pair.key}
             placeholder={resolvedKeyLabel}
             onChange={(event) => {
@@ -4488,6 +4492,7 @@ function KeyValueEditor({
           />
           <Row spacing="1u" alignY="center" width="auto">
             <Input
+              aria-label={fieldName(resolvedValueLabel, index)}
               value={pair.value}
               placeholder={resolvedValueLabel}
               onChange={(event) => {
@@ -5903,6 +5908,7 @@ function MemberPickerField({
             ))}
           </ComboboxValue>
           <ComboboxChipsInput
+            aria-label={placeholder ?? intl.formatMessage(messages.pickAssigneeSearchPeople)}
             placeholder={
               selected.length === 0
                 ? (placeholder ?? intl.formatMessage(messages.pickAssigneeSearchPeople))

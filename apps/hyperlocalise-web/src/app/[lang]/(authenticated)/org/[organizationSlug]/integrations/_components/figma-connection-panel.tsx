@@ -440,7 +440,11 @@ export function FigmaConnectionPanel({
               <FormattedMessage {...figmaConnectionPanelMessages.tokenDialogDescription} />
             </DialogDescription>
           </DialogHeader>
-          <Input readOnly value={revealedToken ?? ""} />
+          <Input
+            readOnly
+            aria-label={intl.formatMessage(figmaConnectionPanelMessages.tokenFieldName)}
+            value={revealedToken ?? ""}
+          />
           <DialogFooter>
             <CopyButton value={revealedToken ?? ""} size="default">
               <FormattedMessage {...figmaConnectionPanelMessages.copyToken} />
