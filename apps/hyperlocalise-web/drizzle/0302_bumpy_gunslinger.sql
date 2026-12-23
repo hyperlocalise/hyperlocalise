@@ -1,0 +1,1 @@
+CREATE INDEX "idx_usage_outbox_org_created_at" ON "usage_outbox" USING btree ("organization_id","created_at");

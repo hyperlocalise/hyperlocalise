@@ -269,9 +269,10 @@ func TestProjectJobReadsShape(t *testing.T) {
 	jobID := "job_" + uuid.NewString()
 	_, err := f.scope.Pool.Exec(t.Context(), `
         insert into jobs (id, organization_id, project_id, created_by_user_id, owner_user_id, assignee_type, kind, status,
-            input_payload, outcome_payload, last_error, workflow_run_id, context_snapshot, created_at, updated_at, completed_at)
+            input_payload, outcome_payload, last_error, workflow_run_id, context_snapshot, created_at, updated_at, completed_at, generation_provenance)
         values ($1, $2, $3, $4, $4, 'user', 'translation', 'failed', '{"sourceText": "Hi", "targetLocales": ["fr"]}',
-            '{"error": "x"}', 'boom', 'wrun_1', '{"k": [1, 2]}', $5, $5, $5)`,
+            '{"error": "x"}', 'boom', 'wrun_1', '{"k": [1, 2]}', $5, $5, $5,
+            '{"model": {"provider": "lara", "model": "lara", "credentialSource": "gateway"}, "customInstructions": false}')`,
 		jobID, f.scope.OrganizationID, f.scope.ProjectID, f.scope.UserID, created)
 	require.NoError(t, err)
 	for _, statement := range []string{
@@ -294,6 +295,7 @@ func TestProjectJobReadsShape(t *testing.T) {
         "externalDueDate":null,"externalTargetLocales":null,"externalAssignedUsers":null,"externalUrl":null,
         "externalSyncState":null,"externalProviderPayload":null,"linkedJobId":null,"afterJobId":null,"assignmentMode":"direct","audience":[],
         "createdAt":"2026-01-02T03:04:05.123Z","updatedAt":"2026-01-02T03:04:05.123Z","completedAt":"2026-01-02T03:04:05.123Z","dueAt":null,
+        "generationModel":{"provider":"lara","model":"lara","credentialSource":"gateway"},
         "sourceFilename":null,"sourcePath":null`
 
 	rec := f.get(t, f.projectPath(f.scope.ProjectID, "/"+jobID))
@@ -587,7 +589,7 @@ func TestOrgJobReadsShape(t *testing.T) {
 	require.Contains(t, detail.Job, "afterJobId")
 	require.Nil(t, detail.Job["afterJobId"])
 	require.Equal(t, float64(0), detail.Job["laterOpenJobCount"])
-	require.Len(t, detail.Job, 49)
+	require.Len(t, detail.Job, 50)
 
 	requireProjectJobsError(t, f.get(t, "/jobs/"+url.PathEscape(mirrorID)), http.StatusNotFound, "job_not_found", "Job not found")
 }

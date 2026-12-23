@@ -1456,3 +1456,13 @@ func TestVendorRefusedByEveryActorCheck(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "admin", actor.role)
 }
+
+func TestRedactJobForVendorHidesWhatGeneratedTheJob(t *testing.T) {
+	job := jobWithProjectRecord{jobRecord: jobRecord{
+		InputPayload:    json.RawMessage(`{"metadata": {"modelProvider": "lara", "title": "Release"}}`),
+		GenerationModel: json.RawMessage(`{"provider": "lara", "model": "lara", "credentialSource": "gateway"}`),
+	}}
+	redactJobForVendor(&job)
+	require.Nil(t, job.GenerationModel)
+	require.JSONEq(t, `{"metadata": {"title": "Release"}}`, string(job.InputPayload))
+}
