@@ -143,7 +143,7 @@ function MemberRowActions({
       >
         <DotsThreeIcon className="size-4" weight="bold" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-48">
+      <DropdownMenuContent align="end">
         {canUpdateRole ? (
           <DropdownMenuGroup>
             <DropdownMenuItem onClick={() => onChangeRole(member)} disabled={isBusy}>

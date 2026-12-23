@@ -204,7 +204,7 @@ export function IssueBulkActionBar({
               </Button>
             }
           />
-          <DropdownMenuContent align="start" className="max-h-72">
+          <DropdownMenuContent align="start" maxHeight="medium">
             {issueTypeValues.map((issueType) => (
               <DropdownMenuItem key={issueType} onClick={() => onSetIssueType(issueType)}>
                 {issueTypeLabel(intl, issueType)}

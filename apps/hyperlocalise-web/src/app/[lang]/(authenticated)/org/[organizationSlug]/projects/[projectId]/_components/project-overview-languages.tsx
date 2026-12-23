@@ -597,7 +597,7 @@ function SortMenu({
         {label(sort)}
         <CaretDownIcon data-icon="inline-end" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={6} className="min-w-36">
+      <DropdownMenuContent align="end" sideOffset={6} minWidth="3xs">
         <DropdownMenuRadioGroup
           value={sort}
           onValueChange={(value) => onChange(value as LanguageSort)}

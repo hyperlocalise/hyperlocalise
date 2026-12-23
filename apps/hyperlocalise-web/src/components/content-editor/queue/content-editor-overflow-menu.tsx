@@ -125,7 +125,7 @@ export const ContentEditorOverflowMenu = observer(function ContentEditorOverflow
           </TooltipTrigger>
           <TooltipContent side="bottom">{intl.formatMessage(messages.triggerAria)}</TooltipContent>
         </Tooltip>
-        <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuContent align="end" width="sm">
           {onDownloadFilteredView || onImportBilingualFile || activityScope || findReplace ? (
             <>
               <DropdownMenuGroup>
