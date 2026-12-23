@@ -81,6 +81,15 @@ export function excludedAsEarlierOwnerSql(input: { job: SQL; user: SQL }): SQL {
 }
 
 /**
+ * True when `user` may never own `job`: left out by `excluded_user_ids`, or the owner of an earlier
+ * job its setting rules out. For a task given to a named person, which has no audience to check.
+ * The same rule as `ExcludedOwnerSQLFor` in internal/taskaudience/taskaudience.go.
+ */
+export function excludedOwnerSql(input: { job: SQL; user: SQL }): SQL {
+  return sql`(${input.user} = any(${input.job}.excluded_user_ids) or ${excludedAsEarlierOwnerSql(input)})`;
+}
+
+/**
  * The people who may not own a task that comes after `afterJobId` with this setting: the owners
  * of the jobs before it, as `excludedAsEarlierOwnerSql` works them out. Used to refuse a named
  * assignee when the task is made.

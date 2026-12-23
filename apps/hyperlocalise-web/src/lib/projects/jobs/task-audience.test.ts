@@ -792,6 +792,41 @@ describe("assigning automatically", () => {
     expect(owners).toEqual([ana, ben]);
   });
 
+  it("keeps to the turn when an earlier task is edited or marked done", async () => {
+    const t = await setup();
+    const [ana, ben, chloe] = [
+      await t.member("reviewer"),
+      await t.member("reviewer"),
+      await t.member("reviewer"),
+    ].toSorted() as [string, string, string];
+    const team = await t.team([ana, ben, chloe]);
+    const give = async () => {
+      const jobId = await t.task([{ kind: "team", teamId: team }], auto("round_robin"));
+      const outcome = await autoAssignTask({ organizationId: t.organizationId, jobId });
+      return { jobId, owner: outcome.kind === "assigned" ? outcome.ownerUserId : null };
+    };
+    const first = await give();
+    const second = await give();
+    const third = await give();
+    expect([first.owner, second.owner, third.owner]).toEqual([ana, ben, chloe]);
+
+    // Ana finishes hers and Ben's gets a due date, both after Chloe was given the last one.
+    for (const [jobId, set] of [
+      [first.jobId, { status: "succeeded" as const }],
+      [second.jobId, { dueAt: new Date("2027-01-15T10:00:00Z") }],
+    ] as const) {
+      await updateJobs(db, {
+        set: { ...set, updatedAt: new Date() },
+        where: eq(schema.jobs.id, jobId),
+      });
+    }
+    expect([(await give()).owner, (await give()).owner, (await give()).owner]).toEqual([
+      ana,
+      ben,
+      chloe,
+    ]);
+  });
+
   it("gives a released task to someone else, and opens it to claim when nobody is left", async () => {
     const t = await setup();
     const ana = await t.member("reviewer");
@@ -1078,6 +1113,51 @@ describe("managers", () => {
         .from(schema.jobAudienceEntries)
         .where(eq(schema.jobAudienceEntries.jobId, jobId)),
     ).toEqual([]);
+  });
+
+  it("cannot give a task for one person to someone left out of it or who did an earlier step", async () => {
+    const t = await setup();
+    const ana = await t.member("reviewer");
+    const ben = await t.member("reviewer");
+    const chloe = await t.member("reviewer");
+    const owned = (ownerUserId: string) => ({
+      assignmentMode: "direct" as const,
+      ownerUserId,
+      assigneeType: "user" as const,
+    });
+    const translate = await t.task([], owned(ana));
+    const edit = await t.task([], { ...owned(ben), afterJobId: translate });
+    const proofread = await t.task([], {
+      assignmentMode: "direct",
+      status: "queued",
+      afterJobId: edit,
+      excludeAfterJobOwner: true,
+      excludedUserIds: [chloe],
+    });
+    const give = async (userId: string) => {
+      const result = await updateNativeJob({
+        organizationId: t.organizationId,
+        jobId: proofread,
+        accessWhere: eq(schema.jobs.organizationId, t.organizationId),
+        body: { ownerWorkosUserId: t.workosIdOf(userId) },
+      });
+      return isErr(result) ? result.error.code : "given";
+    };
+
+    expect(await give(ben)).toBe("assignee_same_as_previous_review");
+    expect(await give(chloe)).toBe("assignee_same_as_previous_review");
+    expect((await t.ownerOf(proofread))?.ownerUserId).toBeNull();
+    // Only the step right before is ruled out, so whoever did the first one may have it.
+    expect(await give(ana)).toBe("given");
+
+    // With every earlier step ruled out she may not be given it, but someone who has it keeps it.
+    await db
+      .update(schema.jobs)
+      .set({ excludeAllEarlierOwners: true })
+      .where(eq(schema.jobs.id, proofread));
+    expect(await give(ana)).toBe("given");
+    await db.update(schema.jobs).set({ ownerUserId: null }).where(eq(schema.jobs.id, proofread));
+    expect(await give(ana)).toBe("assignee_same_as_previous_review");
   });
 
   it("refuses an audience for a job that is not a task for people", async () => {
