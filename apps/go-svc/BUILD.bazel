@@ -468,6 +468,7 @@ go_integration_test(
         "automations_benchmark_test.go",
         "automations_test.go",
         "billing-customer_test.go",
+        "billing-end-to-end_test.go",
         "billing-meter_test.go",
         "billing-resource-usage-sync_test.go",
         "billing_test.go",

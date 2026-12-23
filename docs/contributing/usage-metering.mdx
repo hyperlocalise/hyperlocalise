@@ -98,3 +98,9 @@ Each request is signed like those to our other private services. `X-Billing-Time
 Once a minute, every go-svc process logs `usage_outbox_stats` with `pending`, `retrying`, `unknown`, `failed` and `lag_seconds`, the age of the oldest pending row. The counts cover the whole table, so a metric made from them must use the maximum and not the sum.
 
 A failed call logs `usage_outbox_send_failed`, and a refused record logs `usage_outbox_record_refused`. A record with a field go-svc does not know logs `usage_outbox_record_unreadable` and stays `pending` until a go-svc that knows the field is deployed. Deploy go-svc before code that sends a new field.
+
+## Test the whole way
+
+`TestBillingEndToEnd` in go-svc and in `internal/filetranslation/joblifecycle`, and `billing-end-to-end.test.ts` in the web app, follow usage to the charge and the ledger. They need the private billing service, so its repository starts everything and runs them. Without `BILLING_E2E_URL` they are skipped, as in this repository's CI.
+
+They check that each unit of work is charged once: with the flag off, on, and changed between two attempts, and when Autumn or the billing service fails. They compare the ledger with what the fake Autumn took, and never name a price. Use `testenv.NewBillingWorkspace` for a new Go test.
