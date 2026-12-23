@@ -12,7 +12,7 @@
  */
 // @vitest-environment happy-dom
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { IntlProvider } from "react-intl";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -24,6 +24,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "./dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 
 describe("Button", () => {
   it("keeps the link role when it renders a link", () => {
@@ -188,5 +189,110 @@ describe("Button", () => {
     const own = screen.getByRole("button", { name: "Own size" }).querySelector("svg");
     expect(own).toHaveClass("size-3.5");
     expect(own).not.toHaveClass("size-4");
+  });
+
+  describe("with a disabledReason", () => {
+    const REASON = "Disconnect Crowdin first";
+    const isOpen = () => screen.getByRole("tooltip", { hidden: true }).hasAttribute("data-open");
+
+    it("is disabled, reachable and described, and ignores presses", async () => {
+      const user = userEvent.setup();
+      const onClick = vi.fn();
+      const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+      render(
+        <form onSubmit={onSubmit}>
+          <Button type="submit" onClick={onClick} disabledReason={REASON}>
+            Connect
+          </Button>
+        </form>,
+      );
+
+      const button = screen.getByRole("button", { name: "Connect" });
+      expect(button).toHaveAttribute("aria-disabled", "true");
+      expect(button).toHaveAttribute("type", "submit");
+      expect(button).toHaveAccessibleDescription(REASON);
+      expect(isOpen()).toBe(false);
+
+      await user.tab();
+      expect(button).toHaveFocus();
+      await waitFor(() => expect(isOpen()).toBe(true));
+      await user.keyboard("{Enter}");
+      await user.click(button);
+      expect(onClick).not.toHaveBeenCalled();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it("shows the reason on hover, without hover looks", async () => {
+      render(<Button disabledReason={REASON}>Connect</Button>);
+      const button = screen.getByRole("button", { name: "Connect" });
+      expect(button.className).not.toMatch(/hover:|active:/);
+      expect(button).not.toHaveClass("data-disabled:pointer-events-none");
+
+      fireEvent.pointerEnter(button, { pointerType: "mouse" });
+      await waitFor(() => expect(isOpen()).toBe(true));
+    });
+
+    it("shows the reason on a press, for touch screens", async () => {
+      render(<Button disabledReason={REASON}>Connect</Button>);
+      fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+      await waitFor(() => expect(isOpen()).toBe(true));
+    });
+
+    it("keeps focus and works once the reason is gone", async () => {
+      const user = userEvent.setup();
+      const onClick = vi.fn();
+      const { rerender } = render(
+        <Button onClick={onClick} disabledReason={REASON}>
+          Connect
+        </Button>,
+      );
+      const button = screen.getByRole("button", { name: "Connect" });
+      act(() => button.focus());
+
+      rerender(
+        <Button onClick={onClick} disabledReason={undefined}>
+          Connect
+        </Button>,
+      );
+      expect(screen.getByRole("button", { name: "Connect" })).toBe(button);
+      expect(button).toHaveFocus();
+      expect(button).not.toHaveAttribute("aria-disabled");
+      expect(screen.queryByRole("tooltip", { hidden: true })).not.toBeInTheDocument();
+      await user.click(button);
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not follow a disabled link", () => {
+      render(
+        <Button disabledReason={REASON} render={<a href="#projects" />}>
+          Open projects
+        </Button>,
+      );
+      const link = screen.getByRole("link", { name: "Open projects" });
+      expect(fireEvent.click(link)).toBe(false);
+    });
+  });
+
+  it("shows the tooltip around it while disabled, with focusableWhenDisabled", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <Button disabled focusableWhenDisabled aria-label="Undo" onClick={onClick}>
+              <svg />
+            </Button>
+          }
+        />
+        <TooltipContent>Nothing to undo</TooltipContent>
+      </Tooltip>,
+    );
+
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Undo" })).toHaveFocus();
+    expect(await screen.findByText("Nothing to undo")).toBeInTheDocument();
+    await user.keyboard("{Enter}");
+    expect(onClick).not.toHaveBeenCalled();
   });
 });

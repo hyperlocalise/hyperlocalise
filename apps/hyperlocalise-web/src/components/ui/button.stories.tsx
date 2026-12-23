@@ -20,7 +20,7 @@ import {
   SlidersHorizontalIcon,
 } from "@phosphor-icons/react/ssr";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
 
 import { Button, ButtonChevron, ButtonCount, ButtonIndicator } from "./button";
 import { ButtonGroup, ButtonGroupSeparator } from "./button-group";
@@ -283,5 +283,33 @@ export const Pending: Story = {
     await expect(pending).toHaveAttribute("aria-busy", "true");
     await expect(pending!.offsetWidth).toBe(idle!.offsetWidth);
     await expect(pending!.offsetHeight).toBe(idle!.offsetHeight);
+  },
+};
+
+/** Unavailable, and here is why: on hover, on keyboard focus and on a tap. */
+export const DisabledReason: Story = {
+  render: () => (
+    <div className="flex flex-wrap items-center gap-3 p-16">
+      {buttonVariants.map((variant) => (
+        <Button key={variant} variant={variant} disabledReason="Disconnect the other TMS first.">
+          {variant}
+        </Button>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "default" });
+    const outline = canvas.getByRole("button", { name: "outline" });
+    const resting = getComputedStyle(outline).backgroundColor;
+
+    await userEvent.tab();
+    await expect(button).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole("tooltip")).toBeVisible());
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("tooltip")).not.toBeInTheDocument());
+
+    await userEvent.hover(outline);
+    await waitFor(() => expect(screen.getByRole("tooltip")).toBeVisible());
+    await expect(getComputedStyle(outline).backgroundColor).toBe(resting);
   },
 };

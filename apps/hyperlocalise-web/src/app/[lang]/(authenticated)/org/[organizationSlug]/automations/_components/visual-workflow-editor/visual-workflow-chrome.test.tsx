@@ -21,6 +21,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 
 import { AutomationShortcutRevealProvider } from "../automation-shortcut-hint";
 import { VisualWorkflowChrome } from "./visual-workflow-chrome";
+import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
 
 function renderChrome(
   props: Partial<ComponentProps<typeof VisualWorkflowChrome>> = {},
@@ -132,5 +133,21 @@ describe("VisualWorkflowChrome", () => {
 
     await user.click(deleteButton);
     expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("says in preview why the workflow can't be saved or turned on", async () => {
+    const user = userEvent.setup();
+    renderChrome({ previewMode: true });
+
+    const save = screen.getByRole("button", { name: "Save" });
+    const status = screen.getByRole("switch", { name: "Inactive" });
+    expect(save).toHaveAttribute("aria-disabled", "true");
+    expect(save).toHaveAccessibleDescription(messages.previewOnly.defaultMessage);
+    expect(status).toHaveAccessibleDescription(messages.previewOnly.defaultMessage);
+
+    await user.tab();
+    expect(status).toHaveFocus();
+    await user.click(status);
+    expect(status).not.toBeChecked();
   });
 });

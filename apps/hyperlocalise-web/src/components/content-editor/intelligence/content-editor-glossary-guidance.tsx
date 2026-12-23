@@ -23,7 +23,6 @@ import { Text, Title } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { emptyStateSourceLabel } from "@/components/content-editor/shared/empty-state-source-label";
 import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
@@ -106,33 +105,6 @@ function GlossaryGuidanceSkeleton() {
         </div>
       ))}
     </div>
-  );
-}
-
-function AddConceptButton({
-  disabled,
-  disabledReason,
-  onClick,
-}: {
-  disabled: boolean;
-  disabledReason?: string;
-  onClick: () => void;
-}) {
-  const button = (
-    <Button type="button" size="sm" disabled={disabled} onClick={onClick}>
-      <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryAction} />
-    </Button>
-  );
-
-  if (!disabled || !disabledReason) {
-    return button;
-  }
-
-  return (
-    <Tooltip>
-      <TooltipTrigger render={<span className="inline-flex" />}>{button}</TooltipTrigger>
-      <TooltipContent>{disabledReason}</TooltipContent>
-    </Tooltip>
   );
 }
 
@@ -519,8 +491,9 @@ export function ContentEditorGlossaryGuidance({
                                 )}
                               </Box>
                               {canContributeConcept ? (
-                                <AddConceptButton
-                                  disabled={isTranslationLocked}
+                                <Button
+                                  type="button"
+                                  size="sm"
                                   disabledReason={
                                     isTranslationLocked
                                       ? intl.formatMessage(
@@ -529,7 +502,11 @@ export function ContentEditorGlossaryGuidance({
                                       : undefined
                                   }
                                   onClick={() => startAddingConcept(team.id)}
-                                />
+                                >
+                                  <FormattedMessage
+                                    {...contentEditorIntelligencePanelMessages.addToGlossaryAction}
+                                  />
+                                </Button>
                               ) : null}
                             </div>
                             {teamConcepts.length > 0 ? (

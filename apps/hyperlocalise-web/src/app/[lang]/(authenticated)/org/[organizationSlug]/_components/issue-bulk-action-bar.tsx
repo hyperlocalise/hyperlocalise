@@ -26,7 +26,6 @@ import {
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { OperationProgress } from "@/components/ui/operation-progress";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 import { IssueAssigneePicker } from "./issue-detail/issue-assignee-picker";
@@ -126,20 +125,14 @@ export function IssueBulkActionBar({
 
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         {assignDisabled ? (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <span>
-                  <Button type="button" size="sm" variant="outline" disabled>
-                    <FormattedMessage {...messages.assign} />
-                  </Button>
-                </span>
-              }
-            />
-            <TooltipContent>
-              <FormattedMessage {...messages.assignDisabledMixedProjects} />
-            </TooltipContent>
-          </Tooltip>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabledReason={<FormattedMessage {...messages.assignDisabledMixedProjects} />}
+          >
+            <FormattedMessage {...messages.assign} />
+          </Button>
         ) : (
           <IssueAssigneePicker
             value={null}

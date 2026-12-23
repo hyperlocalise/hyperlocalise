@@ -129,6 +129,7 @@ export function VisualWorkflowUndoRedoButtons({
                 size="icon-sm"
                 aria-label={intl.formatMessage(automationUndoMessages.undo)}
                 disabled={disabled || !canUndo}
+                focusableWhenDisabled
                 onClick={onUndo}
               >
                 <ArrowUUpLeftIcon />
@@ -152,6 +153,7 @@ export function VisualWorkflowUndoRedoButtons({
                 size="icon-sm"
                 aria-label={intl.formatMessage(automationUndoMessages.redo)}
                 disabled={disabled || !canRedo}
+                focusableWhenDisabled
                 onClick={onRedo}
               >
                 <ArrowUUpRightIcon />
