@@ -34,11 +34,13 @@ go_test(
     srcs = [
         "adapter_test.go",
         "collaboration_test.go",
+        "config-params_test.go",
         "fileconfig_test.go",
         "glossary-admin_test.go",
         "http_client_test.go",
         "project-admin_test.go",
         "source_upload_status_test.go",
+        "sync_test.go",
         "translation-memory-admin_test.go",
         "upload_cleanup_test.go",
     ],

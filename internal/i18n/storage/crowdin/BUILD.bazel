@@ -47,6 +47,7 @@ go_test(
         "glossary_test.go",
         "http_client_test.go",
         "import_test.go",
+        "list-strings_test.go",
         "source_download_test.go",
         "status_test.go",
         "translation_memory_test.go",

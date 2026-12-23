@@ -50,11 +50,10 @@ type UpsertStringsInput struct {
 }
 
 type ExportFileInput struct {
-	ProjectID      string
-	APIToken       string
-	Locales        []string
-	SourceLanguage string
-	Format         string
+	ProjectID string
+	APIToken  string
+	Locales   []string
+	Format    string
 }
 
 type ImportFileInput struct {
@@ -160,13 +159,7 @@ func validateConfig(cfg Config) error {
 func (a *Adapter) Name() string { return AdapterName }
 
 func (a *Adapter) Capabilities() storage.Capabilities {
-	mode := strings.ToLower(strings.TrimSpace(a.cfg.Mode))
-	return storage.Capabilities{
-		SupportsContext:    mode == ModeStrings,
-		SupportsVersions:   false,
-		SupportsDeletes:    false,
-		SupportsNamespaces: false,
-	}
+	return storage.Capabilities{}
 }
 
 func (a *Adapter) Pull(ctx context.Context, req storage.PullRequest) (storage.PullResult, error) {
@@ -202,11 +195,10 @@ func (a *Adapter) pullFiles(ctx context.Context, req storage.PullRequest) (stora
 	}
 
 	entries, revision, err := a.client.ExportFile(ctx, ExportFileInput{
-		ProjectID:      a.cfg.ProjectID,
-		APIToken:       a.cfg.APIToken,
-		Locales:        locales,
-		SourceLanguage: a.cfg.SourceLanguage,
-		Format:         a.cfg.FileFormat,
+		ProjectID: a.cfg.ProjectID,
+		APIToken:  a.cfg.APIToken,
+		Locales:   locales,
+		Format:    a.cfg.FileFormat,
 	})
 	if err != nil {
 		return storage.PullResult{}, fmt.Errorf("phrase pull files: %w", err)
