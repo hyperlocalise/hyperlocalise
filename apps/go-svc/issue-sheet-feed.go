@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -22,8 +23,7 @@ func parseFeedCursor(raw string) (feedCursor, bool) {
 		return feedCursor{}, false
 	}
 	createdAt := parts[0]
-	// Accept Postgres timestamptz::text and RFC3339 forms; the query casts to timestamptz.
-	if createdAt == "" || !strings.ContainsAny(createdAt, "0123456789") {
+	if !isFeedCursorTime(createdAt) {
 		return feedCursor{}, false
 	}
 	if parts[1] != "0" && parts[1] != "1" {
@@ -42,6 +42,18 @@ func parseFeedCursor(raw string) (feedCursor, bool) {
 		cursor.issueID = parts[3]
 	}
 	return cursor, true
+}
+
+// feedCursorTimeLayouts are Postgres timestamptz::text, whose offset has minutes only when it
+// needs them, and RFC3339. Both parse with or without a fraction of a second.
+var feedCursorTimeLayouts = []string{"2006-01-02 15:04:05Z07", "2006-01-02 15:04:05Z07:00", time.RFC3339}
+
+// isFeedCursorTime reports whether the query can cast a cursor's time to timestamptz.
+func isFeedCursorTime(value string) bool {
+	return slices.ContainsFunc(feedCursorTimeLayouts, func(layout string) bool {
+		_, err := time.Parse(layout, value)
+		return err == nil
+	})
 }
 
 func encodeFeedCursor(c feedCursor) string {

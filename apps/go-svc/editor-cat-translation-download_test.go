@@ -3,8 +3,10 @@ package main
 import (
 	"bytes"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -354,5 +356,75 @@ func TestEditorCatTranslationDownloadMarkdown(t *testing.T) {
 		fileID := mustEditorCatStoredSource(t, api, scope, "docs/guide.md", source, "text/markdown")
 		mustEditorCatSavedTarget(t, api, scope, fileID, "docs/guide.md", "fr", saved, savedAt)
 		require.Equal(t, string(saved), download(api, scope))
+	})
+}
+
+func TestEditorCatPDFTranslationDownload(t *testing.T) {
+	const sourcePath = "docs/brochure.pdf"
+	pdf, err := translationfileparser.FixtureSingleBlockPDF()
+	require.NoError(t, err)
+	entries, err := translationfileparser.ReadPDFEntries(pdf)
+	require.NoError(t, err)
+	require.Len(t, entries, 1)
+	setup := func(t *testing.T) (*editorCatAPI, *testenv.Scope, string) {
+		api, scope := editorCatTestAPI(t, "translator")
+		fileID := mustEditorCatStoredSource(t, api, scope, sourcePath, pdf, "application/pdf")
+		return api, scope, mustEditorCatKey(t, scope, fileID, entries[0].Key, entries[0].Text)
+	}
+	download := func(api *editorCatAPI, scope *testenv.Scope) *httptest.ResponseRecorder {
+		return editorCatRequestScope(api, scope, http.MethodGet, editorCatTranslationDownloadPath(scope, sourcePath, "fr"), "")
+	}
+	text := func(t *testing.T, content []byte) string {
+		t.Helper()
+		read, err := translationfileparser.ReadPDFEntries(content)
+		require.NoError(t, err)
+		var out strings.Builder
+		for _, entry := range read {
+			out.WriteString(entry.Text + "\n")
+		}
+		return out.String()
+	}
+
+	t.Run("writes the translation into the PDF", func(t *testing.T) {
+		api, scope, keyID := setup(t)
+		mustEditorCatTranslation(t, scope, keyID, "fr", "Bloc de test", "approved")
+		rec := download(api, scope)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Equal(t, "application/pdf", rec.Header().Get("Content-Type"))
+		require.Contains(t, rec.Header().Get("Content-Disposition"), "brochure.pdf")
+		require.Empty(t, rec.Header().Get("X-Hyperlocalise-Overflow-Keys"))
+		require.Contains(t, text(t, rec.Body.Bytes()), "Bloc de test")
+		require.NotContains(t, text(t, rec.Body.Bytes()), entries[0].Text)
+	})
+
+	t.Run("keeps the source text of a rejected translation", func(t *testing.T) {
+		api, scope, keyID := setup(t)
+		mustEditorCatTranslation(t, scope, keyID, "fr", "Bloc de test", "rejected")
+		rec := download(api, scope)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Contains(t, text(t, rec.Body.Bytes()), entries[0].Text)
+	})
+
+	t.Run("names the text that does not fit", func(t *testing.T) {
+		api, scope, keyID := setup(t)
+		mustEditorCatTranslation(t, scope, keyID, "fr", strings.Repeat("anticonstitutionnellement ", 40), "approved")
+		rec := download(api, scope)
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		require.Equal(t, entries[0].Key, rec.Header().Get("X-Hyperlocalise-Overflow-Keys"))
+	})
+
+	t.Run("says when it cannot write the script", func(t *testing.T) {
+		api, scope, keyID := setup(t)
+		mustEditorCatTranslation(t, scope, keyID, "fr", "مرحبا", "approved")
+		requireEditorCatError(t, download(api, scope), http.StatusUnprocessableEntity, "pdf_script_unsupported")
+	})
+
+	t.Run("needs a file with strings and content", func(t *testing.T) {
+		api, scope := editorCatTestAPI(t, "translator")
+		requireEditorCatError(t, download(api, scope), http.StatusNotFound, "source_file_not_found")
+		fileID := mustEditorCatSourceFile(t, scope, sourcePath)
+		requireEditorCatError(t, download(api, scope), http.StatusNotFound, "source_file_not_found")
+		mustEditorCatKey(t, scope, fileID, entries[0].Key, entries[0].Text)
+		requireEditorCatError(t, download(api, scope), http.StatusNotFound, "source_content_not_found")
 	})
 }
