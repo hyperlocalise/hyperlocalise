@@ -79,6 +79,25 @@ describe("loadSandboxByokCredential", () => {
   });
 });
 
+describe("a translation set to Lara", () => {
+  it("is refused instead of running on an LLM", async () => {
+    loadLatestOrganizationProviderCredentialMock.mockReset();
+    await expect(
+      loadSandboxByokCredential("org_123", { source: "managed", provider: "lara", id: "lara" }),
+    ).rejects.toThrow("machine_translation_not_supported");
+    expect(loadLatestOrganizationProviderCredentialMock).not.toHaveBeenCalled();
+
+    loadLatestOrganizationProviderCredentialMock.mockResolvedValueOnce({
+      ok: false,
+      code: "machine_translation_not_supported",
+      message: "any wording",
+    });
+    await expect(loadSandboxByokCredential("org_123")).rejects.toThrow(
+      "machine_translation_not_supported",
+    );
+  });
+});
+
 describe("loadSandboxByokCredentialForJob", () => {
   beforeEach(() => {
     vi.clearAllMocks();

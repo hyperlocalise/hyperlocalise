@@ -35,8 +35,9 @@ import type { LlmProvider } from "@/lib/database/types";
 import { llmProviderContentEditoralog as catalog } from "@/lib/providers/shared/catalog";
 import {
   capabilities,
-  type ModelChoice,
+  isMachineTranslationChoice,
   type ModelCapability,
+  type ModelPreferenceUpdate,
 } from "@/lib/providers/shared/model-preferences";
 import {
   includedAgentCapabilityIds,
@@ -66,7 +67,7 @@ export function AiEnginePageContent({
   const query = useModelSettings(organizationSlug, canManageAiEngine);
   const settings = query.data;
   const save = useMutation({
-    mutationFn: async (json: { capability: ModelCapability; choice: ModelChoice }) => {
+    mutationFn: async (json: ModelPreferenceUpdate) => {
       const res = await apiClient.api.orgs[":organizationSlug"]["provider-credential"].models.$put({
         param: { organizationSlug },
         json,
@@ -119,7 +120,10 @@ export function AiEnginePageContent({
                   open={openPicker === capability}
                   onOpenChange={(open) => setOpenPicker(open ? capability : undefined)}
                   onChange={(choice) => {
-                    if (choice) save.mutate({ capability, choice });
+                    if (!choice) return;
+                    if (capability === "translation") save.mutate({ capability, choice });
+                    else if (!isMachineTranslationChoice(choice))
+                      save.mutate({ capability, choice });
                   }}
                 />
               </SettingsItem>

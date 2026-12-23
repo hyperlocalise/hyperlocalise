@@ -22,6 +22,15 @@ describe("AI translate configuration", () => {
     expect(visualNodeConfigSchema.safeParse(base).success).toBe(true);
   });
 
+  it("accepts Lara only with its managed source, and keeps the source", () => {
+    const model = { source: "managed", provider: "lara", id: "lara" };
+    expect(visualNodeConfigSchema.parse({ ...base, model })).toMatchObject({ model });
+    expect(
+      visualNodeConfigSchema.safeParse({ ...base, model: { provider: "lara", id: "lara" } })
+        .success,
+    ).toBe(false);
+  });
+
   it("accepts a model the provider's catalogue lists, and no other", () => {
     expect(
       visualNodeConfigSchema.safeParse({

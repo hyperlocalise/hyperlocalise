@@ -279,6 +279,19 @@ describe("ensureTranslationAiFeaturesAllowed", () => {
     expect(organizationHasOwnModelKeyMock).not.toHaveBeenCalled();
   });
 
+  it("refuses a Lara job when no AI credit is left, even with a workspace key", async () => {
+    organizationHasOwnModelKeyMock.mockResolvedValue(true);
+    mockAutumnChecks({ aiFeatures: true, aiCredit: false });
+
+    const result = await ensureTranslationAiFeaturesAllowed({
+      organizationId: "org_123",
+      autumnApiKey: "am_sk_test",
+      metadata: { modelSource: "managed", modelProvider: "lara", modelId: "lara" },
+    });
+
+    expect(result).toMatchObject({ ok: false, error: { code: AI_CREDIT_EXHAUSTED_CODE } });
+  });
+
   it("refuses a pinned model that no longer validates", async () => {
     const result = await ensureTranslationAiFeaturesAllowed({
       organizationId: "org_123",

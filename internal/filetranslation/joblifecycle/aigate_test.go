@@ -21,6 +21,7 @@ func TestModelSourceFromMetadata(t *testing.T) {
 		"no model":             {map[string]string{"instructions": "be brief"}, ""},
 		"pinned byok":          {map[string]string{"modelSource": "byok", "modelProvider": "openai", "modelId": "gpt-5"}, ModelSourceBYOK},
 		"pinned managed":       {map[string]string{"modelSource": "managed", "modelProvider": "openai", "modelId": "gpt-5"}, ModelSourceManaged},
+		"pinned Lara":          {map[string]string{"modelSource": "managed", "modelProvider": "lara", "modelId": "lara"}, ModelSourceManaged},
 		"legacy model is byok": {map[string]string{"modelProvider": "openai", "modelId": "gpt-5"}, ModelSourceBYOK},
 		"half a legacy model":  {map[string]string{"modelProvider": "openai"}, ""},
 		"unknown source":       {map[string]string{"modelSource": "free"}, ModelSourceManaged},
@@ -60,6 +61,7 @@ func TestCheckAIFeaturesCreditFollowsTranslationModel(t *testing.T) {
 	type setup struct {
 		key         bool
 		preferences string
+		lara        bool
 	}
 	for name, tc := range map[string]struct {
 		setup       setup
@@ -69,6 +71,7 @@ func TestCheckAIFeaturesCreditFollowsTranslationModel(t *testing.T) {
 		"no key, no preferences":                {setup{}, "", true},
 		"key, no preferences":                   {setup{key: true}, "", false},
 		"key, translation on managed model":     {setup{key: true, preferences: "managed"}, "", true},
+		"key, translation on Lara":              {setup{key: true, preferences: "managed", lara: true}, "", true},
 		"key, translation on own key":           {setup{key: true, preferences: "byok"}, "", false},
 		"job pins managed over byok preference": {setup{key: true, preferences: "byok"}, ModelSourceManaged, true},
 		"job pins byok over managed preference": {setup{key: true, preferences: "managed"}, ModelSourceBYOK, false},
@@ -83,7 +86,11 @@ func TestCheckAIFeaturesCreditFollowsTranslationModel(t *testing.T) {
 			}
 			if tc.setup.preferences != "" {
 				choice := map[string]string{"source": tc.setup.preferences, "provider": "openai", "id": "gpt-5"}
-				preferences, err := json.Marshal(map[string]any{"translation": choice, "ask": choice, "coding": choice, "proofreading": choice})
+				translation := choice
+				if tc.setup.lara {
+					translation = map[string]string{"source": tc.setup.preferences, "provider": "lara", "id": "lara"}
+				}
+				preferences, err := json.Marshal(map[string]any{"translation": translation, "ask": choice, "coding": choice, "proofreading": choice})
 				require.NoError(t, err)
 				_, err = pool.Exec(ctx, `insert into organization_model_preferences (organization_id, preferences) values ($1, $2::jsonb)`,
 					f.orgID, string(preferences))

@@ -134,6 +134,8 @@ import {
 } from "./file-translation-pdf";
 import {
   INVALID_TRANSLATION_MODEL_MESSAGE,
+  MACHINE_TRANSLATION_NOT_SUPPORTED,
+  MACHINE_TRANSLATION_NOT_SUPPORTED_MESSAGE,
   parseTranslationModelChoice,
   readTranslationModelChoice,
   translationModelSource,
@@ -371,6 +373,7 @@ const SELF_EXPLAINED_FAILURES: ReadonlySet<string> = new Set<FileTranslationWork
   "pdf_script_unsupported",
   "provider_key_rejected",
   "translation_model_key_missing",
+  "machine_translation_not_supported",
 ]);
 
 /** Why one language failed: its strings without a translation, by reason. */
@@ -459,6 +462,10 @@ function userFacingFailureReason(
 
   if (message.includes(TRANSLATION_MODEL_KEY_MISSING)) {
     return "the model this job asks for belongs to a provider whose key was removed. Add the key back in AI engine, or pick another model.";
+  }
+
+  if (message.includes(MACHINE_TRANSLATION_NOT_SUPPORTED)) {
+    return MACHINE_TRANSLATION_NOT_SUPPORTED_MESSAGE;
   }
 
   if (isSandboxDisconnectMessage(message)) {
@@ -621,6 +628,9 @@ async function runTranslationStep(
     } catch (error) {
       if (error instanceof Error && error.message === TRANSLATION_MODEL_KEY_MISSING) {
         return { ok: false as const, reason: TRANSLATION_MODEL_KEY_MISSING };
+      }
+      if (error instanceof Error && error.message === MACHINE_TRANSLATION_NOT_SUPPORTED) {
+        return { ok: false as const, reason: MACHINE_TRANSLATION_NOT_SUPPORTED };
       }
       throw error;
     }

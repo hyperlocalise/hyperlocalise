@@ -116,6 +116,38 @@ describe("providerCredentialRoutes", () => {
       loadSandboxByokCredential(id, { source: "byok", provider: "openai", id: "gpt-5.4-mini" }),
     ).rejects.toThrow("translation_model_key_missing");
   });
+  it("saves Lara as the translation default and refuses it for other capabilities", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const headers = await fixture.authHeadersFor(identity);
+    const param = { organizationSlug: identity.organization.slug ?? "missing-slug" };
+    const models = client.api.orgs[":organizationSlug"]["provider-credential"].models;
+    const lara = { source: "managed", provider: "lara", id: "lara" } as const;
+
+    const saved = await models.$put(
+      { param, json: { capability: "translation", choice: lara } },
+      { headers },
+    );
+    expect(saved.status).toBe(200);
+    for (const capability of ["ask", "coding", "proofreading"] as const) {
+      const refused = await models.$put(
+        { param, json: { capability, choice: lara as never } },
+        { headers },
+      );
+      expect(refused.status).toBe(400);
+    }
+    await expect((await models.$get({ param }, { headers })).json()).resolves.toMatchObject({
+      models: { preferences: { translation: lara, ask: { provider: "openai" } } },
+    });
+
+    const id = globalThis.__testApiAuthContext!.organization.localOrganizationId;
+    await expect(loadSandboxByokCredential(id)).rejects.toThrow(
+      "machine_translation_not_supported",
+    );
+    expect(await resolveHyperlocaliseAgentLanguageModel({ organizationId: id })).toMatchObject({
+      modelId: "openai/gpt-6-luna",
+    });
+  });
+
   it("stores an encrypted provider credential for org admins", async () => {
     vi.stubGlobal(
       "fetch",

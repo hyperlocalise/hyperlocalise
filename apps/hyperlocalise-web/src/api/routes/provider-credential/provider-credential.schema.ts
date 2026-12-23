@@ -10,7 +10,12 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { capabilities, modelChoiceSchema } from "@/lib/providers/shared/model-preferences";
+import {
+  llmCapabilities,
+  llmModelChoiceSchema,
+  modelChoiceSchema,
+  type ModelPreferenceUpdate,
+} from "@/lib/providers/shared/model-preferences";
 import { z } from "zod";
 
 import {
@@ -19,10 +24,11 @@ import {
   llmProviderContentEditoralog,
 } from "@/lib/providers/shared/catalog";
 
-export const preferenceSchema = z.object({
-  capability: z.enum(capabilities),
-  choice: modelChoiceSchema,
-});
+/** Only translation can be set to a machine translation engine. */
+export const preferenceSchema = z.discriminatedUnion("capability", [
+  z.object({ capability: z.literal("translation"), choice: modelChoiceSchema }),
+  z.object({ capability: z.enum(llmCapabilities), choice: llmModelChoiceSchema }),
+]) satisfies z.ZodType<ModelPreferenceUpdate>;
 export const updateProviderCredentialBodySchema = z
   .object({
     provider: llmProviderSchema,

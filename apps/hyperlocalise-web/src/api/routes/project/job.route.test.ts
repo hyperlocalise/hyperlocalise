@@ -987,6 +987,58 @@ describe("project job create", () => {
     expect(reserved).toHaveLength(1);
   });
 
+  it("pins Lara on a job, and refuses the job when no AI credit is left", async () => {
+    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
+    const headers = await createFixture.authHeadersFor(identity);
+    const sourceFile = await insertStoredSourceFile({
+      organizationId: organization.id,
+      projectId: project.id,
+      filename: "messages.json",
+      contentType: "application/json",
+    });
+    const create = () =>
+      createClient.api.orgs[":organizationSlug"].projects[":projectId"].jobs.$post(
+        {
+          param: {
+            organizationSlug: identity.organization.slug ?? "missing-slug",
+            projectId: project.id,
+          },
+          json: {
+            type: "file",
+            assignToAgent: true,
+            model: { source: "managed", provider: "lara", id: "lara" },
+            fileInput: {
+              sourceFileId: sourceFile.id,
+              fileFormat: "json",
+              sourceLocale: "en-US",
+              targetLocales: ["fr-FR"],
+            },
+          },
+        },
+        { headers },
+      );
+
+    const response = await create();
+    expect(response.status).toBe(201);
+    const body = (await response.json()) as { job: { id: string } };
+    const [stored] = await db
+      .select({ inputPayload: schema.jobs.inputPayload })
+      .from(schema.jobs)
+      .where(eq(schema.jobs.id, body.job.id));
+    expect(stored?.inputPayload).toMatchObject({
+      metadata: { modelSource: "managed", modelProvider: "lara", modelId: "lara" },
+    });
+
+    ensureAiFeaturesAllowedMock.mockResolvedValueOnce(
+      err({ code: "ai_credit_exhausted", message: "No AI credit left." }),
+    );
+    expect((await create()).status).toBe(402);
+    expect(ensureAiFeaturesAllowedMock).toHaveBeenLastCalledWith({
+      organizationId: organization.id,
+      modelSource: "managed",
+    });
+  });
+
   it("defaults file job metadata.title from filename and UTC time", async () => {
     const { identity, organization, project } = await createFixture.createStoredProjectFixture();
     const headers = await createFixture.authHeadersFor(identity);

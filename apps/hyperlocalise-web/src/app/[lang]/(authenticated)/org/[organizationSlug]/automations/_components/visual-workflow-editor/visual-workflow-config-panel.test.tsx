@@ -2589,4 +2589,11 @@ describe("AI translate model", () => {
 
     expect(screen.getByText(/The OpenAI key was removed/)).toBeInTheDocument();
   });
+
+  it("shows Lara, which needs no key", () => {
+    renderStepPanel(aiTranslate({ source: "managed", provider: "lara", id: "lara" }));
+
+    expect(document.getElementById("vw-machine-translate-model")).toHaveTextContent("Lara");
+    expect(screen.queryByText(/key was removed/)).not.toBeInTheDocument();
+  });
 });

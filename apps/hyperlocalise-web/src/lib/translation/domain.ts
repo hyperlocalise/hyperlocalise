@@ -186,6 +186,7 @@ export type ContentEditorAiRecommendationError = {
     | "translation_project_not_found"
     | "provider_credential_invalid"
     | "provider_credential_missing"
+    | "machine_translation_not_supported"
     | "translation_context_assembly_failed"
     | "ai_recommendation_failed"
     | "ai_features_required"
