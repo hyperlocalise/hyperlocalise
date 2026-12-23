@@ -52,7 +52,8 @@ import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
 import { WorkspacePeopleNav } from "../../../_components/workspace-people-nav";
-import { PageHeader, WorkspacePageShell } from "../../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../../_components/workspace-resource-shared";
 
 import { TeamDialog } from "./team-dialog";
 import type { TeamSummaryRow } from "./teams-api";

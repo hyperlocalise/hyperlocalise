@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CheckIcon, CopyIcon, PlusIcon, ProhibitIcon } from "@phosphor-icons/react";
@@ -53,7 +54,7 @@ import { type AccessTokenSummary } from "./access-token-lifecycle";
 import { AllApiKeysTable } from "./all-api-keys-table";
 import { apiKeysPageContentMessages } from "./api-keys-page-content.messages";
 import { SettingsAccessTokenTable } from "./settings-access-token-table";
-import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
+import { SettingsPageBody } from "./settings-page-chrome";
 
 const apiKeysQueryKey = (organizationSlug: string) => ["api-keys", organizationSlug];
 
@@ -288,14 +289,14 @@ export function ApiKeySettingsPageContent({
   return (
     <SettingsPageBody width="settings" data-testid="page-api-keys">
       <Rows spacing="3u">
-        <SettingsPageHeader
+        <PageHeader
+          titleVisibility="visible"
           title={intl.formatMessage(apiKeysPageContentMessages.pageTitle)}
           description={intl.formatMessage(
             hyperlab
               ? apiKeysPageContentMessages.pageDescriptionWithHyperlab
               : apiKeysPageContentMessages.pageDescription,
           )}
-          visible
         />
         <Row spacing="2u" align="spaceBetween" alignY="center">
           {hyperlab ? (

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -31,7 +32,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Text, TypographyH1, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
@@ -388,30 +389,25 @@ export function TmImportAttemptDetail({
       className="mx-auto flex w-full max-w-5xl flex-col gap-6"
       data-testid="page-translation-memory-import"
     >
-      <Row tagName="header" spacing="2u" alignY="start" alignX="spaceBetween" collapseBelow="small">
-        <div className="space-y-1">
-          <OrgNavLink
-            href={`/org/${organizationSlug}/translation-memories/${memoryId}`}
-            className="text-sm text-muted-foreground hover:text-foreground"
-          >
-            <FormattedMessage {...messages.back} />
-          </OrgNavLink>
-          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-            <TypographyH1 className="text-2xl" weight="medium">
-              <FormattedMessage
-                {...(attempt.operation === "export" ? messages.exportTitle : messages.title)}
-              />
-            </TypographyH1>
-            <StatusBadge status={attempt.status} />
-          </Row>
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage
-              {...(attempt.operation === "export" ? messages.exportSubtitle : messages.subtitle)}
-            />
-          </TypographyP>
-        </div>
-        <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-          {attempt.operation === "import" ? (
+      <PageHeader
+        titleVisibility="visible"
+        back={{
+          label: <FormattedMessage {...messages.back} />,
+          link: <OrgNavLink href={`/org/${organizationSlug}/translation-memories/${memoryId}`} />,
+        }}
+        title={
+          <FormattedMessage
+            {...(attempt.operation === "export" ? messages.exportTitle : messages.title)}
+          />
+        }
+        badge={<StatusBadge status={attempt.status} />}
+        description={
+          <FormattedMessage
+            {...(attempt.operation === "export" ? messages.exportSubtitle : messages.subtitle)}
+          />
+        }
+        actions={
+          attempt.operation === "import" ? (
             <>
               <Button
                 type="button"
@@ -431,9 +427,9 @@ export function TmImportAttemptDetail({
             <Button type="button" disabled={downloadPending} onClick={() => void downloadExport()}>
               <FormattedMessage {...messages.downloadExport} />
             </Button>
-          ) : null}
-        </Row>
-      </Row>
+          ) : null
+        }
+      />
 
       {attempt.operation === "import" &&
       (attempt.status === "failed" || attempt.status === "partially_successful") ? (

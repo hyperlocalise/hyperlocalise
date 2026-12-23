@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Fragment, useEffect } from "react";
@@ -46,7 +47,6 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import {
@@ -67,7 +67,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Text, TypographyH1 } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import {
   GenderDisplay,
   GenderPicker,
@@ -469,51 +469,47 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
       className="mx-auto flex w-full max-w-7xl flex-col gap-6"
       data-testid="page-glossary-concept"
     >
-      <Row spacing="1.5u" alignX="spaceBetween" alignY="end" wrap="wrap" constrainChildren={false}>
-        <Rows spacing="0.25u" minWidth="0">
-          {!isCreatingConcept ? (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...messages.editTermPageTitle} />
-            </Text>
-          ) : null}
-          <TypographyH1 size="small" breakBehavior="word">
-            {isCreatingConcept ? (
-              <FormattedMessage {...messages.addTermPageTitle} />
-            ) : (
-              sourceTermText
-            )}
-          </TypographyH1>
-        </Rows>
-        <Row spacing="1u" alignY="center" width="auto">
-          {!isCreatingConcept && isNative ? (
-            <Button
-              variant="outline"
-              render={<OrgNavLink href={`${store.conceptHref(conceptId)}/history`} />}
-            >
-              <ClockCounterClockwiseIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.conceptHistory} />
-            </Button>
-          ) : null}
-          {canContribute ? (
-            <>
-              <Button type="button" variant="outline" onClick={goBack}>
-                <FormattedMessage {...messages.cancelTermAction} />
-              </Button>
+      <PageHeader
+        titleVisibility="visible"
+        title={
+          isCreatingConcept ? <FormattedMessage {...messages.addTermPageTitle} /> : sourceTermText
+        }
+        description={
+          isCreatingConcept ? null : <FormattedMessage {...messages.editTermPageTitle} />
+        }
+        actions={
+          <>
+            {" "}
+            {!isCreatingConcept && isNative ? (
               <Button
-                type="button"
-
-                pending={saveConcept.isPending}
-                disabled={!store.canSave}
-                onClick={() => saveConcept.mutate()}
+                variant="outline"
+                render={<OrgNavLink href={`${store.conceptHref(conceptId)}/history`} />}
               >
-                <FormattedMessage
-                  {...(isCreatingConcept ? messages.saveTerm : messages.saveChanges)}
-                />
+                <ClockCounterClockwiseIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.conceptHistory} />
               </Button>
-            </>
-          ) : null}
-        </Row>
-      </Row>
+            ) : null}
+            {canContribute ? (
+              <>
+                <Button type="button" variant="outline" onClick={goBack}>
+                  <FormattedMessage {...messages.cancelTermAction} />
+                </Button>
+                <Button
+                  type="button"
+
+                  pending={saveConcept.isPending}
+                  disabled={!store.canSave}
+                  onClick={() => saveConcept.mutate()}
+                >
+                  <FormattedMessage
+                    {...(isCreatingConcept ? messages.saveTerm : messages.saveChanges)}
+                  />
+                </Button>
+              </>
+            ) : null}
+          </>
+        }
+      />
       <Box
         tagName="section"
         display="grid"

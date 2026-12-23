@@ -20,7 +20,7 @@ import { useIntl } from "react-intl";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { PageHeaderTitle } from "@/components/ui/page-header";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 
@@ -90,7 +90,7 @@ export function ReportsPage({
   if (settings.isPending)
     return (
       <Box display="flex" width="full" flexDirection="column" spacing="3u">
-        <VisuallyHidden tagName="h1">{intl.formatMessage(messages.title)}</VisuallyHidden>
+        <PageHeaderTitle visibility="shell">{intl.formatMessage(messages.title)}</PageHeaderTitle>
         <Skeleton shape="control" height={9} width="full" maxWidth={112} />
         <Skeleton shape="round" height={7} width="full" maxWidth={168} />
         <Skeleton shape="control" height={21} width="full" />
@@ -101,7 +101,7 @@ export function ReportsPage({
   if (!settings.data || (settings.isError && isRefusedRead(settings.error)))
     return (
       <Box display="flex" width="full" flexDirection="column" spacing="2u">
-        <VisuallyHidden tagName="h1">{intl.formatMessage(messages.title)}</VisuallyHidden>
+        <PageHeaderTitle visibility="shell">{intl.formatMessage(messages.title)}</PageHeaderTitle>
         <ReportLoadFailed error={settings.error} retry={settings.refetch} />
       </Box>
     );
@@ -151,7 +151,7 @@ export function ReportsPage({
 
   return (
     <Box display="flex" width="full" flexDirection="column" spacing="3u" data-testid="page-reports">
-      <VisuallyHidden tagName="h1">{intl.formatMessage(messages.title)}</VisuallyHidden>
+      <PageHeaderTitle visibility="shell">{intl.formatMessage(messages.title)}</PageHeaderTitle>
       {settings.isError ? <ReportLoadFailed kept retry={settings.refetch} /> : null}
       <Tabs
         value={group}

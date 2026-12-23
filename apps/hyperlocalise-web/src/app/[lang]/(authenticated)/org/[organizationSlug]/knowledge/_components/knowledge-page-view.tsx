@@ -19,7 +19,7 @@ import { PlusIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
 
-import { PageHeader } from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
 import { knowledgePageViewMessages } from "./knowledge-page-view.messages";
 
 export function KnowledgePageHeader({

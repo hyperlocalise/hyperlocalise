@@ -32,7 +32,8 @@ import {
 import { cn } from "@/lib/primitives/cn";
 import type { VisualWorkflowTemplateId } from "@/lib/visual-workflows/templates/visual-workflow-templates";
 
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import { AutomationAssistantPrompt } from "./automation-assistant-prompt";
 import { AutomationIconTile } from "./automation-icon-tile";
 import {

@@ -46,7 +46,8 @@ import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import type { VendorTeamMember, VendorTeamRole } from "@/lib/go-svc/go-svc-member-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import { vendorTeamPageContentMessages as messages } from "./vendor-team-page-content.messages";
 
 const VENDOR_TEAM_ROLES: VendorTeamRole[] = ["translator", "reviewer"];

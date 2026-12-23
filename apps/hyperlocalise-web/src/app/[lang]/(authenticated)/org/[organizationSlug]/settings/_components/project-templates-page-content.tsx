@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { PageHeader } from "@/components/ui/page-header";
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -43,7 +44,7 @@ import {
   type ProjectTemplateFormValues,
 } from "./project-template-form";
 import { projectTemplatesPageContentMessages as messages } from "./project-templates-page-content.messages";
-import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
+import { SettingsPageBody } from "./settings-page-chrome";
 
 const RESOURCE_PAGE_SIZE = 100;
 const EMPTY_FORM = createEmptyProjectTemplateForm();
@@ -188,27 +189,19 @@ export function ProjectTemplatesPageContent({
 
   return (
     <SettingsPageBody data-testid="page-project-templates">
-      <Row
-        spacing="2u"
-        alignX="spaceBetween"
-        alignY="start"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-      >
-        <div>
-          <SettingsPageHeader title={intl.formatMessage(messages.pageTitle)} />
-          <Text className="mt-1 max-w-2xl" size="small" tone="subtle">
-            <FormattedMessage {...messages.pageDescription} />
-          </Text>
-        </div>
-        {canManage ? (
-          <Button type="button" disabled={!resources} onClick={openCreate}>
-            <PlusIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.addButton} />
-          </Button>
-        ) : null}
-      </Row>
+      <PageHeader
+        titleVisibility="visible"
+        title={<FormattedMessage {...messages.pageTitle} />}
+        description={<FormattedMessage {...messages.pageDescription} />}
+        actions={
+          canManage ? (
+            <Button type="button" disabled={!resources} onClick={openCreate}>
+              <PlusIcon data-icon="inline-start" />
+              <FormattedMessage {...messages.addButton} />
+            </Button>
+          ) : null
+        }
+      />
 
       {canManage && resourcesQuery.isError ? (
         <Text size="small" tone="subtle">

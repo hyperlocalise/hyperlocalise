@@ -15,10 +15,8 @@
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
-import {
-  PageHeader,
-  WorkspacePageShell,
-} from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-resource-shared";
 import { AutomationsMockUI } from "@/components/marketing/product/automations-mock-ui";
 import { DomainsMockUI } from "@/components/marketing/product/domains-mock-ui";
 import { GuidelineMockUI } from "@/components/marketing/product/guideline-mock-ui";

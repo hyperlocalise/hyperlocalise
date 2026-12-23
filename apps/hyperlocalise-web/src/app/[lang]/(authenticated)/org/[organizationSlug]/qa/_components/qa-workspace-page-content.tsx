@@ -45,7 +45,8 @@ import {
   type QaExportFormat,
 } from "@/lib/qa/qa-scorecard";
 import { useWorkspaceQaReports } from "@/lib/qa/use-workspace-qa-reports";
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import { QA_FILTER_ALL } from "@/components/qa/qa-filters-store";
 import {
   QaWorkspaceUiStoreProvider,

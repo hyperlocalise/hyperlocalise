@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
@@ -104,19 +105,11 @@ const DomainsPageView = observer(function DomainsPageView({
   return (
     <WorkspacePageShell>
       <div className={styles.header}>
-        <Row
-          spacing="1.5u"
-          alignX="spaceBetween"
-          alignY="center"
-          wrap="wrap"
-          constrainChildren={false}
-          width="auto"
-        >
-          <h1 className="text-2xl font-medium tracking-tight text-foreground">
-            <FormattedMessage {...messages.pageTitle} />
-          </h1>
-          {store.hasDomains ? addDomainAction : null}
-        </Row>
+        <PageHeader
+          titleVisibility="visible"
+          title={<FormattedMessage {...messages.pageTitle} />}
+          actions={store.hasDomains ? addDomainAction : null}
+        />
       </div>
 
       <Box overflow="hidden" borderRadius="medium" border="standard" background="surface">

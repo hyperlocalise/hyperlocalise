@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
 import {
   ArrowRightIcon,
@@ -41,7 +42,6 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Column } from "@/components/ui/layout/column";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -63,7 +63,7 @@ import type { WebhookDeliverySummary } from "@/lib/outbound-webhooks/webhook-end
 import type { WebhookEventType } from "@/lib/outbound-webhooks/webhook-event-types";
 import { List, ListItem } from "@/components/ui/list";
 
-import { SettingsPageBody, SettingsPageHeader } from "./settings-page-chrome";
+import { SettingsPageBody } from "./settings-page-chrome";
 import { webhooksPageContentMessages as messages } from "./webhooks-page-content.messages";
 
 const endpointsQueryKey = (organizationSlug: string) => ["webhook-endpoints", organizationSlug];
@@ -210,20 +210,19 @@ export function WebhooksSettingsPageContent({ organizationSlug }: { organization
   return (
     <SettingsPageBody width="wide" data-testid="page-webhooks">
       <Rows spacing="4u">
-        <Row spacing="2u" align="spaceBetween" alignY="start">
-          <Column alignY="start">
-            <SettingsPageHeader title={intl.formatMessage(messages.pageTitle)} />
-            <Text className="mt-1 max-w-2xl" size="small" tone="subtle">
-              <FormattedMessage {...messages.pageDescription} />
-            </Text>
-          </Column>
-          {!isEmpty ? (
-            <Button type="button" onClick={() => setIsCreateOpen(true)}>
-              <PlusIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.addButton} />
-            </Button>
-          ) : null}
-        </Row>
+        <PageHeader
+          titleVisibility="visible"
+          title={<FormattedMessage {...messages.pageTitle} />}
+          description={<FormattedMessage {...messages.pageDescription} />}
+          actions={
+            !isEmpty ? (
+              <Button type="button" onClick={() => setIsCreateOpen(true)}>
+                <PlusIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.addButton} />
+              </Button>
+            ) : null
+          }
+        />
 
         <section aria-label={intl.formatMessage(messages.sectionAriaLabel)}>
           {endpointsQuery.isPending ? (
