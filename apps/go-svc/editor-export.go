@@ -61,7 +61,7 @@ func (h *handler) serializeEditorFilteredExport(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	result, err := editor_export.Serialize(format, req.Rows)
+	result, err := editor_export.SerializeForPerson(format, req.Rows)
 	if err != nil {
 		writeBadRequest(w, r, err.Error())
 		return
