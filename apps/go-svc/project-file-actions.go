@@ -34,14 +34,24 @@ func (api *projectAPI) managedWorkflowProject(r *http.Request, actor projectActo
 	if err != nil {
 		return "", nil, err
 	}
-	grants, err := api.projectGrants(r.Context(), actor, projectID)
+	grants, err := api.requireProjectManagement(r.Context(), actor, projectID)
 	if err != nil {
 		return "", nil, err
 	}
-	if grants != nil && !grants.AllowsAllLocales(projectGrantManage) {
-		return "", nil, projectGrantForbidden()
-	}
 	return projectID, grants, nil
+}
+
+// requireProjectManagement refuses someone whose grants on a project they can read do not let
+// them manage it on every language.
+func (api *projectAPI) requireProjectManagement(ctx context.Context, actor projectActor, projectID string) (*projectGrantScope, error) {
+	grants, err := api.projectGrants(ctx, actor, projectID)
+	if err != nil {
+		return nil, err
+	}
+	if grants != nil && !grants.AllowsAllLocales(projectGrantManage) {
+		return nil, projectGrantForbidden()
+	}
+	return grants, nil
 }
 
 // projectGrants is what the actor's grants allow on a project, or nil when they have all of it.

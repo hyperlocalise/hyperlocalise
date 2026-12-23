@@ -128,7 +128,7 @@ export async function findAccessiblePublicJob(
   auth: ApiAuthContext,
   jobId: string,
 ): Promise<AccessiblePublicJob | null> {
-  const accessibleJobsWhere = await buildAccessibleJobsWhere(auth);
+  const accessibleJobsWhere = await buildAccessibleJobsWhere(auth, { includeGrants: true });
 
   const [job] = await db
     .select({
@@ -212,13 +212,15 @@ export async function listAccessiblePublicJobs(
   query: ListAccessiblePublicJobsQuery,
 ): Promise<Result<{ jobs: CompactPublicJob[]; total: number }, { code: "project_not_found" }>> {
   if (query.projectId) {
-    const project = await canAccessProject(auth, query.projectId);
+    const project = await canAccessProject(auth, query.projectId, {
+      includeGrants: true,
+    });
     if (!project) {
       return err({ code: "project_not_found" });
     }
   }
 
-  const accessibleJobsWhere = await buildAccessibleJobsWhere(auth);
+  const accessibleJobsWhere = await buildAccessibleJobsWhere(auth, { includeGrants: true });
   const sourcePath = query.sourcePath ? normalizeSourcePath(query.sourcePath) : undefined;
 
   const compactSelect = {

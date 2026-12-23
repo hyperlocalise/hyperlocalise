@@ -82,10 +82,14 @@ export async function ensureOrganizationProjectTeamsBackfilled(organizationId: s
 
 /**
  * Options for the project gate. `includeGrants` also opens it to project access grants
- * (`lib/projects/access/project-grant-scope.ts`). Only read paths pass it: a grant only narrows,
- * and what a grant-only person may change is checked where they change it.
+ * (`lib/projects/access/project-grant-scope.ts`). A grant only narrows, so a caller that passes it
+ * also checks the languages and changes the grant allows (`resolveCallerProjectAccessLevel`).
  */
-export type ProjectAccessOptions = { includeGrants?: boolean };
+export type ProjectAccessOptions = {
+  includeGrants?: boolean;
+  /** With `includeGrants`, counts only grants that cover this language. */
+  grantLocale?: string;
+};
 
 export async function buildAccessibleProjectsWhere(
   auth: ApiAuthContext,
@@ -115,6 +119,7 @@ export async function buildAccessibleProjectsWhere(
   const grantVisibility = projectGrantVisibilitySql({
     organizationId,
     userId: auth.user.localUserId,
+    locale: options.grantLocale,
   });
   return and(organizationScope, or(teamVisibility, grantVisibility))!;
 }
@@ -190,16 +195,22 @@ export async function canAccessProject(
   return { id: liveProject.id };
 }
 
-export async function getAccessibleProjectIds(auth: ApiAuthContext) {
+export async function getAccessibleProjectIds(
+  auth: ApiAuthContext,
+  options: ProjectAccessOptions = {},
+) {
   const projects = await db
     .select({ id: schema.projects.id })
     .from(schema.projects)
-    .where(await buildAccessibleProjectsWhere(auth));
+    .where(await buildAccessibleProjectsWhere(auth, options));
 
   return projects.map((project) => project.id);
 }
 
-export async function buildAccessibleJobsWhere(auth: ApiAuthContext): Promise<SQL> {
+export async function buildAccessibleJobsWhere(
+  auth: ApiAuthContext,
+  options: ProjectAccessOptions = {},
+): Promise<SQL> {
   const organizationId = auth.organization.localOrganizationId;
   const organizationScope = eq(schema.jobs.organizationId, organizationId);
 
@@ -207,7 +218,7 @@ export async function buildAccessibleJobsWhere(auth: ApiAuthContext): Promise<SQ
     return organizationScope;
   }
 
-  const accessibleProjectIds = await getAccessibleProjectIds(auth);
+  const accessibleProjectIds = await getAccessibleProjectIds(auth, options);
 
   if (accessibleProjectIds.length === 0) {
     return sql`false`;
@@ -216,7 +227,10 @@ export async function buildAccessibleJobsWhere(auth: ApiAuthContext): Promise<SQ
   return and(organizationScope, inArray(schema.jobs.projectId, accessibleProjectIds))!;
 }
 
-export async function buildProjectLinkedGlossaryWhere(auth: ApiAuthContext): Promise<SQL> {
+export async function buildProjectLinkedGlossaryWhere(
+  auth: ApiAuthContext,
+  options: ProjectAccessOptions = {},
+): Promise<SQL> {
   const organizationId = auth.organization.localOrganizationId;
   const organizationScope = eq(schema.glossaries.organizationId, organizationId);
 
@@ -224,7 +238,7 @@ export async function buildProjectLinkedGlossaryWhere(auth: ApiAuthContext): Pro
     return organizationScope;
   }
 
-  const accessibleProjectIds = await getAccessibleProjectIds(auth);
+  const accessibleProjectIds = await getAccessibleProjectIds(auth, options);
   const orgGlossaryScope = eq(schema.glossaries.controlLevel, "org");
   if (accessibleProjectIds.length === 0) {
     return and(
@@ -248,7 +262,35 @@ export async function buildProjectLinkedGlossaryWhere(auth: ApiAuthContext): Pro
   )!;
 }
 
-export async function buildProjectLinkedMemoryWhere(auth: ApiAuthContext): Promise<SQL> {
+/**
+ * The terms of a glossary that someone who reaches it only through grants may read: its source
+ * language, and the languages their grants cover on a project it is linked to.
+ */
+export function glossaryTermsWithinGrantsWhere(auth: ApiAuthContext): SQL {
+  const organizationId = auth.organization.localOrganizationId;
+  return sql`(
+    ${schema.glossaryTerms.locale} = (
+      select source_glossary.source_locale from ${schema.glossaries} source_glossary
+      where source_glossary.id = ${schema.glossaryTerms.glossaryId}
+    )
+    or exists (
+      select 1 from ${schema.projectGlossaries} pg
+      where pg.glossary_id = ${schema.glossaryTerms.glossaryId}
+        and pg.organization_id = ${organizationId}
+        and ${projectGrantVisibilitySql({
+          organizationId,
+          userId: auth.user.localUserId,
+          projectIdColumn: sql`pg.project_id`,
+          locale: schema.glossaryTerms.locale,
+        })}
+    )
+  )`;
+}
+
+export async function buildProjectLinkedMemoryWhere(
+  auth: ApiAuthContext,
+  options: ProjectAccessOptions = {},
+): Promise<SQL> {
   const organizationId = auth.organization.localOrganizationId;
   const organizationScope = eq(schema.memories.organizationId, organizationId);
 
@@ -256,7 +298,7 @@ export async function buildProjectLinkedMemoryWhere(auth: ApiAuthContext): Promi
     return organizationScope;
   }
 
-  const accessibleProjectIds = await getAccessibleProjectIds(auth);
+  const accessibleProjectIds = await getAccessibleProjectIds(auth, options);
   if (accessibleProjectIds.length === 0) {
     return sql`false`;
   }
@@ -346,7 +388,11 @@ export async function canAccessInteraction(auth: ApiAuthContext, interactionId: 
   return interaction ?? null;
 }
 
-export async function canAccessGlossary(auth: ApiAuthContext, glossaryId: string) {
+export async function canAccessGlossary(
+  auth: ApiAuthContext,
+  glossaryId: string,
+  options: ProjectAccessOptions = {},
+) {
   if (isLiveProviderGlossaryId(glossaryId)) {
     return null;
   }
@@ -366,7 +412,7 @@ export async function canAccessGlossary(auth: ApiAuthContext, glossaryId: string
     return glossary ?? null;
   }
 
-  const accessibleProjectIds = await getAccessibleProjectIds(auth);
+  const accessibleProjectIds = await getAccessibleProjectIds(auth, options);
   const orgGlossaryScope = eq(schema.glossaries.controlLevel, "org");
   if (accessibleProjectIds.length === 0) {
     const [glossary] = await db
@@ -480,7 +526,11 @@ export async function storedFileConversationAccess(
   return isPrivate ? "hidden" : "none";
 }
 
-export async function canAccessStoredFile(auth: ApiAuthContext, input: StoredFileAccessInput) {
+export async function canAccessStoredFile(
+  auth: ApiAuthContext,
+  input: StoredFileAccessInput,
+  options: ProjectAccessOptions = {},
+) {
   if (input.organizationId !== auth.organization.localOrganizationId) {
     return false;
   }
@@ -492,7 +542,7 @@ export async function canAccessStoredFile(auth: ApiAuthContext, input: StoredFil
 
   const projectId = input.projectId ?? input.viaProjectId;
   if (projectId) {
-    const project = await canAccessProject(auth, projectId);
+    const project = await canAccessProject(auth, projectId, options);
     return Boolean(project);
   }
 
@@ -530,7 +580,11 @@ export function canUseUnscopedStoredFileAsJobSource(input: {
   return uploaderId === (input.actorUserId ?? null);
 }
 
-export async function canAccessMemory(auth: ApiAuthContext, memoryId: string) {
+export async function canAccessMemory(
+  auth: ApiAuthContext,
+  memoryId: string,
+  options: ProjectAccessOptions = {},
+) {
   if (isLiveProviderMemoryId(memoryId)) {
     return null;
   }
@@ -550,7 +604,7 @@ export async function canAccessMemory(auth: ApiAuthContext, memoryId: string) {
     return memory ?? null;
   }
 
-  const accessibleProjectIds = await getAccessibleProjectIds(auth);
+  const accessibleProjectIds = await getAccessibleProjectIds(auth, options);
   if (accessibleProjectIds.length === 0) {
     return null;
   }
