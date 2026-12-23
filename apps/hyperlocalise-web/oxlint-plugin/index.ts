@@ -13,11 +13,13 @@
 import { definePlugin } from "@oxlint/plugins";
 
 import noSparklesIcon from "./rules/no-sparkles-icon.ts";
+import requireCenteredScrollGutter from "./rules/require-centered-scroll-gutter.ts";
 
 // Our own UI rules, shared in spirit with Iris's tools/oxlint-plugin-iris.
 export default definePlugin({
   meta: { name: "hyperlocalise" },
   rules: {
     "no-sparkles-icon": noSparklesIcon,
+    "require-centered-scroll-gutter": requireCenteredScrollGutter,
   },
 });

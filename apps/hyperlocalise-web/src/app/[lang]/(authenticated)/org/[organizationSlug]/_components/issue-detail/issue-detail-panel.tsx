@@ -774,6 +774,7 @@ const IssueDetailPanelView = observer(
             onOpenChange={setSidebarOpen}
             className="flex min-h-0 flex-col overflow-hidden border-t border-border bg-muted/20 md:border-t-0 md:border-s"
           >
+            {/* oxlint-disable-next-line hyperlocalise/require-centered-scroll-gutter -- only the collapsed 3rem rail is centred, and it holds a few buttons that do not scroll */}
             <aside
               className={cn(
                 "flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto",
