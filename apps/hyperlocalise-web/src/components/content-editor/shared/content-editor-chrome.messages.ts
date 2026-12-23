@@ -461,6 +461,11 @@ export const contentEditorSegmentActionsMessages = defineMessages({
 });
 
 export const contentEditorFindContextMessages = defineMessages({
+  retryContext: {
+    defaultMessage: "Try again",
+    id: "42CwR6mz/A",
+    description: "Runs the repository context lookup again after it failed",
+  },
   refreshContext: {
     defaultMessage: "Refresh context",
     id: "dIpX2t1U6p",

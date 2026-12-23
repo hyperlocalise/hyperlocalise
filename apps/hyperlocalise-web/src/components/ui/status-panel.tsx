@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useId, useState, type ReactNode, type Ref } from "react";
+import { useId, useState, type ComponentProps, type ReactNode, type Ref } from "react";
 import { CheckIcon, CircleIcon, type Icon, ProhibitIcon, XIcon } from "@phosphor-icons/react";
 
 import { AgentLoader } from "@/components/ui/agent-progress";
@@ -118,19 +118,38 @@ export function StatusPanelColumn({
 }
 
 /** For a section beside the groups that is not made of status rows, such as a list of properties. */
-export function StatusPanelTitle({ id, children }: { id?: string; children: ReactNode }) {
+export function StatusPanelTitle({
+  id,
+  tagName: Heading = "h2",
+  children,
+}: {
+  id?: string;
+  /** Lower it where the panel sits under a heading of its own. */
+  tagName?: "h2" | "h3" | "h4";
+  children: ReactNode;
+}) {
   return (
-    <h2 id={id} className="text-sm/5 font-normal text-subtle-foreground">
+    <Heading id={id} className="text-sm/5 font-normal text-subtle-foreground">
       {children}
-    </h2>
+    </Heading>
   );
 }
 
-export function StatusPanelGroup({ title, children }: { title: string; children: ReactNode }) {
+export function StatusPanelGroup({
+  title,
+  titleTagName,
+  children,
+}: {
+  title: string;
+  titleTagName?: ComponentProps<typeof StatusPanelTitle>["tagName"];
+  children: ReactNode;
+}) {
   const titleId = useId();
   return (
     <section aria-labelledby={titleId} data-slot="status-panel-group">
-      <StatusPanelTitle id={titleId}>{title}</StatusPanelTitle>
+      <StatusPanelTitle id={titleId} tagName={titleTagName}>
+        {title}
+      </StatusPanelTitle>
       <ul role="list" className="mt-1.5 list-none">
         {children}
       </ul>
@@ -231,9 +250,19 @@ export function StatusPanelControl({ children }: { children: ReactNode }) {
 }
 
 /** Names and values under the status rows, with the same type and line height. */
-export function StatusPanelProperties({ children }: { children: ReactNode }) {
+export function StatusPanelProperties({
+  labelWidth = "default",
+  children,
+}: {
+  /** `narrow` is for a slim panel whose labels are all one short word. */
+  labelWidth?: "default" | "narrow";
+  children: ReactNode;
+}) {
   return (
-    <dl data-slot="status-panel-properties" className="mt-1.5">
+    <dl
+      data-slot="status-panel-properties"
+      className={cn("mt-1.5", labelWidth === "narrow" && "[--status-panel-label-width:6.5rem]")}
+    >
       {children}
     </dl>
   );
@@ -253,7 +282,7 @@ export function StatusPanelProperty({
   children: ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-2 text-sm/5">
+    <div className="grid grid-cols-[var(--status-panel-label-width,7.5rem)_minmax(0,1fr)] items-start gap-2 text-sm/5">
       <dt className="flex min-w-0 items-center gap-2 py-1 text-subtle-foreground">
         {PropertyIcon ? <PropertyIcon aria-hidden className="size-3.5 shrink-0" /> : null}
         <span className="truncate">{label}</span>

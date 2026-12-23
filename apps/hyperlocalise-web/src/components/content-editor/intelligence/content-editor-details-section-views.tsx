@@ -13,14 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import {
-  DatabaseIcon,
-  FileIcon,
-  ImagesIcon,
-  ListMagnifyingGlassIcon,
-  TagIcon,
-  TextAaIcon,
-} from "@phosphor-icons/react";
+import { DatabaseIcon, ImagesIcon, TagIcon, TextAaIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
@@ -33,9 +26,9 @@ import {
 import { contentEditorSourceTextEditorMessages } from "@/components/content-editor/segment/content-editor-source-text-editor.messages";
 import { Badge } from "@/components/ui/badge";
 import { Rows } from "@/components/ui/layout/rows";
-import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
+import { StatusPanelTitle } from "@/components/ui/status-panel";
 import { ContentEditorMergedRowContext } from "@/components/content-editor/groups/content-editor-group-copy-notes";
 import { ContentEditorSectionErrorBoundary } from "@/components/content-editor/workspace/content-editor-section-error-boundary";
 import { countRunes } from "@/lib/qa/count-runes";
@@ -62,6 +55,7 @@ import {
   ContentEditorDetailsCompactRow,
   ContentEditorDetailsSection,
 } from "./content-editor-details-sections";
+import { ContentEditorAgentContext } from "./content-editor-agent-context";
 import { ContentEditorFindContextButton } from "./content-editor-find-context-button";
 import { ContentEditorTmMatchList } from "./content-editor-tm-match-list";
 import { useContentEditorTmMatchUse } from "./content-editor-tm-match-shortcuts";
@@ -102,6 +96,8 @@ export type ContentEditorDetailsSectionProps = {
   organizationSlug?: string;
   projectId?: string;
   isLookingUpContext?: boolean;
+  /** Why the last context lookup failed. Unset once one succeeds. */
+  contextLookupError?: string;
   isConcordanceLoading?: boolean;
   /** Looking up the string's TM and glossary matches failed; the matches shown may be missing. */
   isConcordanceFailed?: boolean;
@@ -162,23 +158,6 @@ function ConcordanceSkeleton() {
       <Skeleton shape="round" height={4} width="full" />
       <Skeleton shape="round" height={4} width="10/12" />
     </div>
-  );
-}
-
-function AgentContextSkeleton() {
-  return (
-    <Rows spacing="1.5u">
-      <Rows spacing="1u">
-        <Skeleton shape="round" height={3} width={28} />
-        <Skeleton shape="round" height={4} width="full" />
-        <Skeleton shape="round" height={4} width="10/12" />
-      </Rows>
-      <Row spacing="0.75u" wrap="wrap" constrainChildren={false}>
-        <Skeleton shape="control" height={5} width={28} />
-        <Skeleton shape="control" height={5} width={20} />
-        <Skeleton shape="control" height={5} width={36} />
-      </Row>
-    </Rows>
   );
 }
 
@@ -276,6 +255,11 @@ function ContentEditorDetailsContextBody(props: ContentEditorDetailsSectionProps
       key={sectionKey(props)}
       segmentId={props.segmentId}
       context={props.intelligence.productMeaning}
+      title={
+        <StatusPanelTitle tagName="h4">
+          <FormattedMessage {...contentEditorIntelligencePanelMessages.fileContextTitle} />
+        </StatusPanelTitle>
+      }
     >
       <ContentEditorExpandableContent>
         <ContentEditorMergedRowContext
@@ -303,111 +287,6 @@ function ContentEditorDetailsContextBody(props: ContentEditorDetailsSectionProps
   );
 }
 
-/** The file context written for the project. */
-export function ContentEditorDetailsContextSection(props: ContentEditorDetailsSectionProps) {
-  const intl = useIntl();
-
-  return (
-    <ContentEditorDetailsSection
-      title={intl.formatMessage(contentEditorIntelligencePanelMessages.fileContextTitle)}
-      icon={FileIcon}
-    >
-      <ContentEditorDetailsContextBody {...props} />
-    </ContentEditorDetailsSection>
-  );
-}
-
-function ContentEditorDetailsAgentBody(props: ContentEditorDetailsSectionProps) {
-  const intl = useIntl();
-  const { intelligence, isLookingUpContext = false } = props;
-  const agentBadges = [
-    intelligence.locationBreadcrumb,
-    intelligence.componentName,
-    intelligence.filePath,
-  ].filter(Boolean);
-  const hasAgentInsight = Boolean(intelligence.agentContext?.trim());
-  const hasAgentContext = hasAgentInsight || agentBadges.length > 0;
-
-  if (isLookingUpContext) {
-    return <AgentContextSkeleton />;
-  }
-  if (!hasAgentContext) {
-    return (
-      <Text size="small" lineHeight="relaxed" tone="subtlest">
-        <FormattedMessage {...contentEditorIntelligencePanelMessages.noRepositoryContext} />
-      </Text>
-    );
-  }
-  return (
-    <ContentEditorExpandableContent key={sectionKey(props)}>
-      <Rows spacing="1.5u">
-        {hasAgentInsight ? (
-          <div className="min-h-[1.25rem] space-y-2">
-            <MarkdownContent
-              value={intelligence.agentContext ?? ""}
-              contentClassName="min-h-[1.25rem] px-0 py-0 text-sm leading-relaxed text-foreground"
-              ariaLabel={intl.formatMessage(
-                contentEditorIntelligencePanelMessages.agentContextAria,
-              )}
-            />
-            {intelligence.intent ? (
-              <MarkdownContent
-                value={intelligence.intent}
-                contentClassName="min-h-[1rem] px-0 py-0 text-xs leading-relaxed text-muted-foreground"
-                ariaLabel={intl.formatMessage(
-                  contentEditorIntelligencePanelMessages.translationIntentAria,
-                )}
-              />
-            ) : null}
-          </div>
-        ) : null}
-        {agentBadges.length > 0 ? (
-          <Row spacing="0.75u" wrap="wrap" constrainChildren={false}>
-            {intelligence.locationBreadcrumb ? (
-              <Badge variant="outline" className="max-w-full font-normal">
-                <Text tagName="span" lineClamp={1} size="inherit">
-                  {intelligence.locationBreadcrumb}
-                </Text>
-              </Badge>
-            ) : null}
-            {intelligence.componentName ? (
-              <Badge variant="outline" className="max-w-full font-normal">
-                <Text tagName="span" lineClamp={1} size="inherit">
-                  {intelligence.componentName}
-                </Text>
-              </Badge>
-            ) : null}
-            {intelligence.filePath ? (
-              <Badge variant="outline" font="mono" className="max-w-full font-normal">
-                <Text tagName="span" lineClamp={1} size="inherit">
-                  {intelligence.filePath}
-                </Text>
-              </Badge>
-            ) : null}
-          </Row>
-        ) : null}
-      </Rows>
-    </ContentEditorExpandableContent>
-  );
-}
-
-/** What the repository lookup found about where the string is used. */
-export function ContentEditorDetailsAgentSection(props: ContentEditorDetailsSectionProps) {
-  const intl = useIntl();
-  if (!props.showAgentContext) {
-    return null;
-  }
-
-  return (
-    <ContentEditorDetailsSection
-      title={intl.formatMessage(contentEditorIntelligencePanelMessages.agentContextTitle)}
-      icon={ListMagnifyingGlassIcon}
-    >
-      <ContentEditorDetailsAgentBody {...props} />
-    </ContentEditorDetailsSection>
-  );
-}
-
 export type ContentEditorDetailsKeySectionProps = ContentEditorDetailsSectionProps & {
   canLookupFreshContext?: boolean;
   canTriggerFindContext?: boolean;
@@ -417,7 +296,7 @@ export type ContentEditorDetailsKeySectionProps = ContentEditorDetailsSectionPro
   showFindContextButton?: boolean;
 };
 
-/** The key's tags, design link, character limit, file context, and code context. */
+/** The key's file context, the context an agent found, and its tags, design link and limit. */
 export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySectionProps) {
   const intl = useIntl();
   const {
@@ -465,49 +344,53 @@ export function ContentEditorDetailsKeySection(props: ContentEditorDetailsKeySec
       title={intl.formatMessage(contentEditorKeyDetailsMessages.sectionTitle)}
       icon={TagIcon}
     >
-      <div className="space-y-3">
-        {showProperties ? (
-          <ContentEditorKeyDetails
-            segmentId={props.segmentId}
-            tags={keyTags}
-            designUrl={intelligence.designUrl}
-            limit={limit}
+      <Rows spacing="3u">
+        <ContentEditorDetailsContextBody {...props} />
+
+        {showCodeContext ? (
+          <ContentEditorAgentContext
+            key={sectionKey(props)}
+            intelligence={intelligence}
+            isLookingUp={props.isLookingUpContext}
+            error={props.contextLookupError}
+            action={
+              showFindContextButton && onFindContext ? (
+                <ContentEditorFindContextButton
+                  isLookingUpContext={props.isLookingUpContext}
+                  isRefreshMode={
+                    intelligence.agentContext !== undefined && Boolean(onRefreshContext)
+                  }
+                  isRetry={props.contextLookupError !== undefined}
+                  canLookupFreshContext={canLookupFreshContext}
+                  canTriggerFindContext={canTriggerFindContext}
+                  onFindContext={onFindContext}
+                  onRefreshContext={onRefreshContext}
+                  size="xs"
+                  showShortcut={false}
+                  // Finding is the one thing to do here; once it has run, trying again is not.
+                  {...(intelligence.agentContext === undefined
+                    ? null
+                    : { variant: "quiet", className: "-me-2.5" })}
+                />
+              ) : null
+            }
           />
         ) : null}
 
-        <div className={showProperties ? "space-y-2 border-t border-border pt-3" : "space-y-2"}>
-          <Row spacing="0.75u" alignY="center" width="auto">
-            <FileIcon className="size-3.5 shrink-0 text-muted-foreground" />
-            <h4 className="text-xs font-medium text-muted-foreground">
-              <FormattedMessage {...contentEditorIntelligencePanelMessages.fileContextTitle} />
-            </h4>
-          </Row>
-          <ContentEditorDetailsContextBody {...props} />
-        </div>
-
-        {showCodeContext ? (
-          <div className="space-y-2 border-t border-border pt-3">
-            <Row spacing="0.75u" alignY="center">
-              <ListMagnifyingGlassIcon className="size-3.5 shrink-0 text-muted-foreground" />
-              <h4 className="text-xs font-medium text-muted-foreground">
-                <FormattedMessage {...contentEditorIntelligencePanelMessages.agentContextTitle} />
-              </h4>
-            </Row>
-            {showFindContextButton && onFindContext ? (
-              <ContentEditorFindContextButton
-                isLookingUpContext={props.isLookingUpContext}
-                isRefreshMode={intelligence.agentContext !== undefined && Boolean(onRefreshContext)}
-                canLookupFreshContext={canLookupFreshContext}
-                canTriggerFindContext={canTriggerFindContext}
-                onFindContext={onFindContext}
-                onRefreshContext={onRefreshContext}
-                className="w-full justify-center"
-              />
-            ) : null}
-            {props.showAgentContext ? <ContentEditorDetailsAgentBody {...props} /> : null}
-          </div>
+        {showProperties ? (
+          <section>
+            <StatusPanelTitle tagName="h4">
+              <FormattedMessage {...contentEditorKeyDetailsMessages.propertiesTitle} />
+            </StatusPanelTitle>
+            <ContentEditorKeyDetails
+              segmentId={props.segmentId}
+              tags={keyTags}
+              designUrl={intelligence.designUrl}
+              limit={limit}
+            />
+          </section>
         ) : null}
-      </div>
+      </Rows>
     </ContentEditorDetailsSection>
   );
 }
