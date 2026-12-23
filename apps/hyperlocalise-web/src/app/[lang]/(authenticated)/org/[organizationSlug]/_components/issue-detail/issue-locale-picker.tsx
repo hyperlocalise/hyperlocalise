@@ -15,6 +15,7 @@
 import { useMemo } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import {
   Select,
@@ -218,9 +219,9 @@ export function IssueLocalePicker({
           </SelectItem>
         ) : null}
         {options.length === 0 && !trimmedValue ? (
-          <div className="px-3 py-2 text-sm text-muted-foreground">
+          <Box paddingX="1.5u" paddingY="1u" textSize="small" textTone="subtle">
             <FormattedMessage {...messages.emptyProjectLocales} />
-          </div>
+          </Box>
         ) : null}
         {options.map((locale) => (
           <SelectItem key={locale} value={locale} label={formatLocaleOptionLabel(intl, locale)}>

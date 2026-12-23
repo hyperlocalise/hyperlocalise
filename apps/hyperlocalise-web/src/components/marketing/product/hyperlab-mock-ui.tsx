@@ -20,6 +20,7 @@ import { LAVENDER_MESH_GRADIENT_SRC } from "@/components/marketing/hero-frame-me
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 
@@ -176,14 +177,14 @@ export function HyperlabExperimentsPanel({ rolloutPercent }: { rolloutPercent: n
 
         {variants.map((variant) => (
           <div key={variant.label} className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs">
+            <Row spacing="0" alignX="spaceBetween" alignY="center" textSize="xsmall">
               <Text tagName="span" tone="content" size="inherit">
                 {variant.label}
               </Text>
               <Text tagName="span" tone="subtle" size="inherit">
                 {variant.percent}%
               </Text>
-            </div>
+            </Row>
             <div className="h-1.5 overflow-hidden rounded-full bg-border/50">
               <motion.div
                 className="h-full rounded-full bg-primary-solid/70"
@@ -216,10 +217,10 @@ export function HyperlabAudiencesPanel({ showEvaluate }: { showEvaluate: boolean
       <MockNav active="audiences" />
 
       <div className="space-y-4 p-4">
-        <div className="rounded-lg border border-primary-border bg-primary-muted px-3 py-2.5">
-          <div className="mb-2 text-sm font-medium text-foreground">
+        <div className="flex flex-col gap-2 rounded-lg border border-primary-border bg-primary-muted px-3 py-2.5">
+          <Text tagName="div" size="small" weight="medium" tone="content">
             <FormattedMessage {...hyperlabMockMessages.audienceProUsers} />
-          </div>
+          </Text>
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
             <span className="rounded border border-border/60 bg-background px-1.5 py-0.5">
               {intl.formatMessage(hyperlabMockMessages.criterionAttribute)}

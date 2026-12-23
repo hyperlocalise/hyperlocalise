@@ -7,10 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"net"
 	"net/http"
 	"net/url"
+	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -25,6 +28,8 @@ const (
 	maxRetries      = 3
 	retryBaseDelay  = 250 * time.Millisecond
 	defaultPageSize = 100
+
+	phraseFlatJSONFormat = "simple_json"
 )
 
 type HTTPClient struct {
@@ -187,28 +192,23 @@ func (c *HTTPClient) listLocalesPage(ctx context.Context, projectID string, opts
 }
 
 func (c *HTTPClient) ListStrings(ctx context.Context, in ListStringsInput) ([]StringTranslation, string, error) {
-	locales, err := c.listLocales(ctx, in.ProjectID, in.APIToken, in.Locales)
-	if err != nil {
-		return nil, "", err
-	}
-
-	keys, err := c.listKeys(ctx, in.ProjectID, in.APIToken)
+	locales, err := c.resolveSyncLocales(ctx, in.ProjectID, in.APIToken, in.Locales)
 	if err != nil {
 		return nil, "", err
 	}
 
 	entries := make([]StringTranslation, 0)
 	for _, locale := range locales {
-		translations, err := c.listTranslations(ctx, in.ProjectID, in.APIToken, locale)
+		translations, err := c.listTranslations(ctx, in.ProjectID, in.APIToken, locale.id)
 		if err != nil {
 			return nil, "", err
 		}
 		for _, tr := range translations {
-			meta, ok := keys[tr.KeyID]
-			if !ok {
+			// A sync entry holds one value per key, so plural forms are left out.
+			if tr.PluralSuffix != "" {
 				continue
 			}
-			entries = append(entries, StringTranslation{Key: meta.Name, Context: meta.Description, Locale: locale, Value: tr.Content})
+			entries = append(entries, StringTranslation{Key: tr.Key.Name, Locale: locale.name, Value: tr.Content})
 		}
 	}
 
@@ -220,18 +220,43 @@ func (c *HTTPClient) UpsertStrings(ctx context.Context, in UpsertStringsInput) (
 		return time.Now().UTC().Format(time.RFC3339Nano), nil
 	}
 
-	keysByName, err := c.listKeysByName(ctx, in.ProjectID, in.APIToken)
+	requested := make([]string, 0)
+	for _, entry := range in.Entries {
+		if !slices.Contains(requested, entry.Locale) {
+			requested = append(requested, entry.Locale)
+		}
+	}
+	locales, err := c.resolveSyncLocales(ctx, in.ProjectID, in.APIToken, requested)
+	if err != nil {
+		return "", err
+	}
+	localeIDs := make(map[string]string, len(locales))
+	translationIDs := make(map[string]string)
+	for _, locale := range locales {
+		localeIDs[locale.name] = locale.id
+		translations, err := c.listTranslations(ctx, in.ProjectID, in.APIToken, locale.id)
+		if err != nil {
+			return "", err
+		}
+		for _, tr := range translations {
+			if tr.PluralSuffix == "" {
+				translationIDs[locale.id+"\x00"+tr.Key.ID] = tr.ID
+			}
+		}
+	}
+	keyIDs, err := c.listKeyIDsByName(ctx, in.ProjectID, in.APIToken)
 	if err != nil {
 		return "", err
 	}
 
 	sent := make([]int, 0, len(in.Entries))
 	for idx, entry := range in.Entries {
-		keyID, resolveErr := c.ensureKey(ctx, in.ProjectID, in.APIToken, keysByName, entry.Key, entry.Context)
+		keyID, resolveErr := c.ensureKey(ctx, in.ProjectID, in.APIToken, keyIDs, entry.Key, entry.Context)
 		if resolveErr != nil {
 			return "", &partialUpsertError{sentIndexes: sent, cause: resolveErr}
 		}
-		if err := c.upsertTranslation(ctx, in.ProjectID, in.APIToken, keyID, entry.Locale, entry.Value); err != nil {
+		localeID := localeIDs[entry.Locale]
+		if err := c.upsertTranslation(ctx, in.ProjectID, in.APIToken, translationIDs[localeID+"\x00"+keyID], keyID, localeID, entry.Value); err != nil {
 			return "", &partialUpsertError{sentIndexes: sent, cause: err}
 		}
 		sent = append(sent, idx)
@@ -240,118 +265,175 @@ func (c *HTTPClient) UpsertStrings(ctx context.Context, in UpsertStringsInput) (
 	return time.Now().UTC().Format(time.RFC3339Nano), nil
 }
 
+// syncFileFormat maps the sync config's file format to the Phrase format for flat key-value JSON.
+func syncFileFormat(format string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(format)) {
+	case "", "json", phraseFlatJSONFormat:
+		return phraseFlatJSONFormat, nil
+	default:
+		return "", fmt.Errorf("unsupported fileFormat %q; sync supports json", format)
+	}
+}
+
+// ExportFile downloads each locale as flat JSON.
 func (c *HTTPClient) ExportFile(ctx context.Context, in ExportFileInput) ([]storage.Entry, string, error) {
-	payload := map[string]any{
-		"locale_ids":      in.Locales,
-		"format":          in.Format,
-		"fallback_locale": in.SourceLanguage,
-	}
-	var start struct {
-		ID string `json:"id"`
-	}
-	if err := c.doJSON(ctx, http.MethodPost, fmt.Sprintf("/projects/%s/exports", url.PathEscape(in.ProjectID)), in.APIToken, payload, &start); err != nil {
-		return nil, "", fmt.Errorf("start export: %w", err)
-	}
-
-	content, err := c.waitForExportDownload(ctx, in.ProjectID, in.APIToken, start.ID)
+	format, err := syncFileFormat(in.Format)
 	if err != nil {
 		return nil, "", err
 	}
-
-	entries, err := decodeEntriesJSON(content)
+	locales, err := c.resolveSyncLocales(ctx, in.ProjectID, in.APIToken, in.Locales)
 	if err != nil {
 		return nil, "", err
+	}
+	entries := make([]storage.Entry, 0)
+	for _, locale := range locales {
+		file, err := c.DownloadTranslationFile(ctx, TranslationDownloadInput{
+			ProjectID: in.ProjectID, APIToken: in.APIToken, LocaleID: locale.id, FileFormat: format,
+		})
+		if err != nil {
+			return nil, "", err
+		}
+		var values map[string]string
+		if err := json.Unmarshal(file.Content, &values); err != nil {
+			return nil, "", fmt.Errorf("decode %s file: %w", locale.name, err)
+		}
+		for _, key := range slices.Sorted(maps.Keys(values)) {
+			entries = append(entries, storage.Entry{Key: key, Locale: locale.name, Value: values[key]})
+		}
 	}
 	return entries, time.Now().UTC().Format(time.RFC3339Nano), nil
 }
 
+// ImportFile uploads one flat JSON file per locale and waits until Phrase has processed it.
 func (c *HTTPClient) ImportFile(ctx context.Context, in ImportFileInput) (string, error) {
-	content, err := encodeEntriesJSON(in.Entries)
+	format, err := syncFileFormat(in.Format)
 	if err != nil {
 		return "", err
 	}
-	payload := map[string]any{"file_format": in.Format, "file": string(content)}
-	var start struct {
-		ID string `json:"id"`
+	byLocale := make(map[string]map[string]string)
+	for _, entry := range filterEntries(in.Entries) {
+		if byLocale[entry.Locale] == nil {
+			byLocale[entry.Locale] = map[string]string{}
+		}
+		byLocale[entry.Locale][entry.Key] = entry.Value
 	}
-	if err := c.doJSON(ctx, http.MethodPost, fmt.Sprintf("/projects/%s/imports", url.PathEscape(in.ProjectID)), in.APIToken, payload, &start); err != nil {
-		return "", fmt.Errorf("start import: %w", err)
+	if len(byLocale) == 0 {
+		return time.Now().UTC().Format(time.RFC3339Nano), nil
 	}
-	if err := c.waitForImport(ctx, in.ProjectID, in.APIToken, start.ID); err != nil {
+	locales, err := c.resolveSyncLocales(ctx, in.ProjectID, in.APIToken, slices.Sorted(maps.Keys(byLocale)))
+	if err != nil {
 		return "", err
+	}
+	for _, locale := range locales {
+		if err := c.importLocaleEntries(ctx, in, format, locale.id, byLocale[locale.name]); err != nil {
+			return "", fmt.Errorf("import %s: %w", locale.name, err)
+		}
 	}
 	return time.Now().UTC().Format(time.RFC3339Nano), nil
 }
 
+func (c *HTTPClient) importLocaleEntries(ctx context.Context, in ImportFileInput, format, localeID string, values map[string]string) error {
+	file, err := os.CreateTemp("", "hyperlocalise-phrase-*.json")
+	if err != nil {
+		return fmt.Errorf("create upload file: %w", err)
+	}
+	defer func() {
+		_ = os.Remove(file.Name())
+	}()
+	if err := errors.Join(json.NewEncoder(file).Encode(values), file.Close()); err != nil {
+		return fmt.Errorf("write upload file: %w", err)
+	}
+	upload, err := c.UploadSourceFile(ctx, SourceUploadInput{
+		ProjectID: in.ProjectID, APIToken: in.APIToken, LocaleID: localeID, FileFormat: format, FilePath: file.Name(),
+		UpdateTranslations: true, SkipUploadTags: true,
+	})
+	if err != nil {
+		return err
+	}
+	_, err = c.WaitForUpload(ctx, UploadWaitInput{ProjectID: in.ProjectID, APIToken: in.APIToken, UploadID: upload.ID})
+	return err
+}
+
 type phraseKey struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
+	ID   string `json:"id"`
+	Name string `json:"name"`
 }
 
 type phraseTranslation struct {
-	KeyID   string `json:"key_id"`
-	Locale  string `json:"locale_name"`
-	Content string `json:"content"`
+	ID           string `json:"id"`
+	Content      string `json:"content"`
+	PluralSuffix string `json:"plural_suffix"`
+	Key          struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	} `json:"key"`
 }
 
-func (c *HTTPClient) listLocales(ctx context.Context, projectID, token string, requested []string) ([]string, error) {
-	if len(requested) > 0 {
-		return requested, nil
-	}
-	var out []struct {
-		Name string `json:"name"`
-	}
-	if err := c.doJSON(ctx, http.MethodGet, fmt.Sprintf("/projects/%s/locales", url.PathEscape(projectID)), token, nil, &out); err != nil {
+// syncLocale pairs the locale name used locally with the Phrase locale ID.
+type syncLocale struct {
+	name string
+	id   string
+}
+
+// resolveSyncLocales matches requested locales by name, code or ID. With none requested it returns
+// every project locale.
+func (c *HTTPClient) resolveSyncLocales(ctx context.Context, projectID, token string, requested []string) ([]syncLocale, error) {
+	refs, err := c.ListLocales(ctx, LocaleListInput{ProjectID: projectID, APIToken: token})
+	if err != nil {
 		return nil, fmt.Errorf("list locales: %w", err)
 	}
-	locales := make([]string, 0, len(out))
-	for _, item := range out {
-		if trimmed := strings.TrimSpace(item.Name); trimmed != "" {
-			locales = append(locales, trimmed)
+	if len(requested) == 0 {
+		out := make([]syncLocale, 0, len(refs))
+		for _, ref := range refs {
+			out = append(out, syncLocale{name: firstNonEmpty(ref.Name, ref.Code, ref.ID), id: ref.ID})
 		}
+		return out, nil
 	}
-	return locales, nil
+	out := make([]syncLocale, 0, len(requested))
+	for _, name := range requested {
+		id := ""
+		for _, field := range []func(LocaleRef) string{
+			func(ref LocaleRef) string { return ref.Name },
+			func(ref LocaleRef) string { return ref.Code },
+			func(ref LocaleRef) string { return ref.ID },
+		} {
+			idx := slices.IndexFunc(refs, func(ref LocaleRef) bool { return strings.EqualFold(field(ref), strings.TrimSpace(name)) })
+			if idx >= 0 {
+				id = refs[idx].ID
+				break
+			}
+		}
+		if id == "" {
+			return nil, fmt.Errorf("locale %q not found in phrase project", name)
+		}
+		out = append(out, syncLocale{name: name, id: id})
+	}
+	return out, nil
 }
 
-func (c *HTTPClient) listKeys(ctx context.Context, projectID, token string) (map[string]phraseKey, error) {
-	out := make(map[string]phraseKey)
-	page := 1
-	for {
+func (c *HTTPClient) listKeyIDsByName(ctx context.Context, projectID, token string) (map[string]string, error) {
+	out := make(map[string]string)
+	for page := 1; ; page++ {
 		var keys []phraseKey
 		path := fmt.Sprintf("/projects/%s/keys?page=%d&per_page=%d", url.PathEscape(projectID), page, defaultPageSize)
 		if err := c.doJSON(ctx, http.MethodGet, path, token, nil, &keys); err != nil {
 			return nil, fmt.Errorf("list keys: %w", err)
 		}
 		for _, key := range keys {
-			out[key.ID] = key
+			out[key.Name] = key.ID
 		}
 		if len(keys) < defaultPageSize {
-			break
+			return out, nil
 		}
-		page++
 	}
-	return out, nil
 }
 
-func (c *HTTPClient) listKeysByName(ctx context.Context, projectID, token string) (map[string]phraseKey, error) {
-	byID, err := c.listKeys(ctx, projectID, token)
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[string]phraseKey, len(byID))
-	for _, key := range byID {
-		out[key.Name+"\x00"+key.Description] = key
-	}
-	return out, nil
-}
-
-func (c *HTTPClient) listTranslations(ctx context.Context, projectID, token, locale string) ([]phraseTranslation, error) {
+func (c *HTTPClient) listTranslations(ctx context.Context, projectID, token, localeID string) ([]phraseTranslation, error) {
 	all := make([]phraseTranslation, 0)
 	page := 1
 	for {
 		var pageItems []phraseTranslation
-		path := fmt.Sprintf("/projects/%s/translations?locale_name=%s&page=%d&per_page=%d", url.PathEscape(projectID), url.QueryEscape(locale), page, defaultPageSize)
+		path := fmt.Sprintf("/projects/%s/locales/%s/translations?page=%d&per_page=%d", url.PathEscape(projectID), url.PathEscape(localeID), page, defaultPageSize)
 		if err := c.doJSON(ctx, http.MethodGet, path, token, nil, &pageItems); err != nil {
 			return nil, fmt.Errorf("list translations: %w", err)
 		}
@@ -364,84 +446,29 @@ func (c *HTTPClient) listTranslations(ctx context.Context, projectID, token, loc
 	return all, nil
 }
 
-func (c *HTTPClient) ensureKey(ctx context.Context, projectID, token string, existing map[string]phraseKey, name, description string) (string, error) {
-	lookup := name + "\x00" + description
-	if key, ok := existing[lookup]; ok {
-		return key.ID, nil
+func (c *HTTPClient) ensureKey(ctx context.Context, projectID, token string, existing map[string]string, name, description string) (string, error) {
+	if id, ok := existing[name]; ok {
+		return id, nil
 	}
-	payload := map[string]any{"name": name, "description": description}
+	payload := map[string]any{"name": name}
+	if description != "" {
+		payload["description"] = description
+	}
 	var key phraseKey
 	if err := c.doJSON(ctx, http.MethodPost, fmt.Sprintf("/projects/%s/keys", url.PathEscape(projectID)), token, payload, &key); err != nil {
 		return "", fmt.Errorf("create key: %w", err)
 	}
-	existing[lookup] = key
+	existing[name] = key.ID
 	return key.ID, nil
 }
 
-func (c *HTTPClient) upsertTranslation(ctx context.Context, projectID, token, keyID, locale, value string) error {
-	payload := map[string]any{"key_id": keyID, "locale_name": locale, "content": value}
-	return c.doJSON(ctx, http.MethodPost, fmt.Sprintf("/projects/%s/translations", url.PathEscape(projectID)), token, payload, nil)
-}
-
-func (c *HTTPClient) waitForExportDownload(ctx context.Context, projectID, token, exportID string) ([]byte, error) {
-	for {
-		var status struct {
-			State       string `json:"state"`
-			DownloadURL string `json:"download_url"`
-		}
-		if err := c.doJSON(ctx, http.MethodGet, fmt.Sprintf("/projects/%s/exports/%s", url.PathEscape(projectID), url.PathEscape(exportID)), token, nil, &status); err != nil {
-			return nil, fmt.Errorf("poll export: %w", err)
-		}
-		switch strings.ToLower(strings.TrimSpace(status.State)) {
-		case "success", "finished":
-			return c.downloadURL(ctx, status.DownloadURL, token)
-		case "failed", "error", "canceled":
-			return nil, fmt.Errorf("export job %q ended with state %q", exportID, status.State)
-		}
-		if err := sleepWithContext(ctx, 500*time.Millisecond); err != nil {
-			return nil, err
-		}
+func (c *HTTPClient) upsertTranslation(ctx context.Context, projectID, token, translationID, keyID, localeID, value string) error {
+	path := fmt.Sprintf("/projects/%s/translations", url.PathEscape(projectID))
+	if translationID != "" {
+		return c.doJSON(ctx, http.MethodPatch, path+"/"+url.PathEscape(translationID), token, map[string]any{"content": value}, nil)
 	}
-}
-
-func (c *HTTPClient) waitForImport(ctx context.Context, projectID, token, importID string) error {
-	for {
-		var status struct {
-			State string `json:"state"`
-		}
-		if err := c.doJSON(ctx, http.MethodGet, fmt.Sprintf("/projects/%s/imports/%s", url.PathEscape(projectID), url.PathEscape(importID)), token, nil, &status); err != nil {
-			return fmt.Errorf("poll import: %w", err)
-		}
-		switch strings.ToLower(strings.TrimSpace(status.State)) {
-		case "success", "finished":
-			return nil
-		case "failed", "error", "canceled":
-			return fmt.Errorf("import job %q ended with state %q", importID, status.State)
-		}
-		if err := sleepWithContext(ctx, 500*time.Millisecond); err != nil {
-			return err
-		}
-	}
-}
-
-func (c *HTTPClient) downloadURL(ctx context.Context, u, token string) ([]byte, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
-	if err != nil {
-		return nil, err
-	}
-	req.Header.Set("Authorization", "token "+token)
-	resp, err := c.httpClient.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	defer func() {
-		_ = resp.Body.Close()
-	}()
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return nil, fmt.Errorf("download response status=%d body=%s", resp.StatusCode, strings.TrimSpace(string(body)))
-	}
-	return io.ReadAll(resp.Body)
+	payload := map[string]any{"key_id": keyID, "locale_id": localeID, "content": value}
+	return c.doJSON(ctx, http.MethodPost, path, token, payload, nil)
 }
 
 func (c *HTTPClient) doJSON(ctx context.Context, method, path, token string, payload any, out any) error {
@@ -551,32 +578,4 @@ func sleepWithContext(ctx context.Context, d time.Duration) error {
 	case <-t.C:
 		return nil
 	}
-}
-
-func encodeEntriesJSON(entries []storage.Entry) ([]byte, error) {
-	byLocale := make(map[string]map[string]string)
-	for _, entry := range entries {
-		if strings.TrimSpace(entry.Key) == "" || strings.TrimSpace(entry.Locale) == "" || strings.TrimSpace(entry.Value) == "" {
-			continue
-		}
-		if _, ok := byLocale[entry.Locale]; !ok {
-			byLocale[entry.Locale] = map[string]string{}
-		}
-		byLocale[entry.Locale][entry.Key] = entry.Value
-	}
-	return json.Marshal(byLocale)
-}
-
-func decodeEntriesJSON(content []byte) ([]storage.Entry, error) {
-	var byLocale map[string]map[string]string
-	if err := json.Unmarshal(content, &byLocale); err != nil {
-		return nil, fmt.Errorf("decode export content: %w", err)
-	}
-	entries := make([]storage.Entry, 0)
-	for locale, items := range byLocale {
-		for key, value := range items {
-			entries = append(entries, storage.Entry{Key: key, Locale: locale, Value: value})
-		}
-	}
-	return entries, nil
 }

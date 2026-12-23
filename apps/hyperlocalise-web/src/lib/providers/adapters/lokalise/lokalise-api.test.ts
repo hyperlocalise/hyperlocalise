@@ -28,6 +28,7 @@ import {
   LokaliseOAuthUserResolutionError,
   parseLokaliseTaskDueDate,
   partitionLokaliseLocales,
+  resolveLokaliseBaseUrl,
   summarizeLokaliseBulkUpdateChunkResult,
 } from "./lokalise-api";
 
@@ -799,5 +800,15 @@ describe("lokalise key helpers", () => {
   it("infers format from filename extension", () => {
     expect(inferFormatFromFilename("locales/en/home.json")).toBe("json");
     expect(inferFormatFromFilename("no-extension")).toBeNull();
+  });
+});
+
+describe("resolveLokaliseBaseUrl", () => {
+  it.each([
+    [null, "https://api.lokalise.com/api2"],
+    ["https://api.lokalise.com/api2/", "https://api.lokalise.com/api2"],
+    ["https://lokalise.example.com", "https://lokalise.example.com/api2"],
+  ])("resolves %s", (stored, expected) => {
+    expect(resolveLokaliseBaseUrl(stored)).toBe(expected);
   });
 });

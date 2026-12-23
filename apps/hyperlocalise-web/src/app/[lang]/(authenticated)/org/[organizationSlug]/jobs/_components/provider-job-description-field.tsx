@@ -20,7 +20,8 @@ import { toast } from "sonner";
 
 import { MarkdownEditor, MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
 import { Button } from "@/components/ui/button";
-import { apiClient } from "@/lib/api-client-instance";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
@@ -175,33 +176,25 @@ export function ProviderJobDescriptionField({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
 
   const saveMutation = useMutation({
     mutationFn: async (nextDraft: string) => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-        ":encodedJobId"
-      ].$patch({
-        param: { organizationSlug, encodedJobId },
-        json: { description: nextDraft },
-      });
-
-      if (!response.ok) {
-        const body = (await response.json().catch(() => null)) as {
-          error?: string;
-          message?: string;
-        } | null;
-        throw new Error(
-          body?.message ??
-            body?.error ??
-            intl.formatMessage(providerJobDescriptionFieldMessages.saveFailedWithStatus, {
-              status: response.status,
-            }),
-        );
-      }
-
-      const body = (await response.json()) as {
-        job: { externalProviderPayload?: Record<string, unknown> };
-      };
+      const body = await goSvcClient.tms
+        .updateJob<{ externalProviderPayload?: Record<string, unknown> }>(
+          organizationSlug,
+          encodedJobId,
+          { description: nextDraft },
+        )
+        .catch((error: unknown) => {
+          throw new Error(
+            goSvcErrorMessage(
+              error,
+              intl.formatMessage(providerJobDescriptionFieldMessages.saveFailedFallback),
+            ),
+            { cause: error },
+          );
+        });
       const nextDescription =
         typeof body.job.externalProviderPayload?.description === "string"
           ? body.job.externalProviderPayload.description

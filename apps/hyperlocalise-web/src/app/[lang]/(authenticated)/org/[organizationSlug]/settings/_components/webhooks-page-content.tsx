@@ -457,16 +457,16 @@ function WebhookEmptyState({ onAdd }: { onAdd: () => void }) {
         <div
           role="img"
           aria-label={intl.formatMessage(messages.emptyFlowAriaLabel)}
-          className="rounded-lg border bg-background p-4 sm:p-5"
+          className="flex flex-col gap-4 rounded-lg border bg-background p-4 sm:p-5"
         >
-          <div className="mb-4 flex items-center justify-between gap-3">
+          <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
             <Text tagName="span" size="small" weight="medium" tone="content">
               <FormattedMessage {...messages.emptyDiagramTitle} />
             </Text>
             <span className="rounded-full bg-success/10 px-2.5 py-1 text-xs font-medium text-success">
               HTTPS
             </span>
-          </div>
+          </Row>
           <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,0.8fr)_auto_minmax(0,1fr)] items-center gap-2">
             <Box display="grid" spacing="1u">
               <span className="rounded-md bg-muted px-2.5 py-2 text-xs font-medium text-foreground">
@@ -508,9 +508,9 @@ function WebhookEmptyState({ onAdd }: { onAdd: () => void }) {
               <Text tagName="span" size="small" weight="medium" tone="content">
                 <FormattedMessage {...title} />
               </Text>
-              <span className="text-sm leading-5 text-muted-foreground">
+              <Text tagName="span" size="small" tone="subtle">
                 <FormattedMessage {...description} />
-              </span>
+              </Text>
             </Box>
           </Row>
         ))}
@@ -900,7 +900,7 @@ function SecretDialog({
           </Text>
         ) : null}
         {secret ? (
-          <div className="relative">
+          <Box position="relative">
             <Input readOnly value={secret} font="mono" className="pe-24" />
             <Button
               type="button"
@@ -912,7 +912,7 @@ function SecretDialog({
               {copied ? <CheckIcon className="size-4" /> : <CopyIcon className="size-4" />}
               <FormattedMessage {...(copied ? messages.copied : messages.copy)} />
             </Button>
-          </div>
+          </Box>
         ) : null}
         <DialogFooter>
           <Button type="button" onClick={onClose}>

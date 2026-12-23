@@ -425,13 +425,13 @@ function ActivityLogRow({
         </div>
         <Box minWidth="0" flexSize="grow">
           <Row spacing="1.5u" alignY="start">
-            <p className="min-w-0 flex-1 text-sm leading-5 break-words text-muted-foreground">
+            <Text minWidth="0" flexSize="grow" size="small" breakBehavior="word" tone="subtle">
               {intl.formatMessage(messages.eventDescription, {
                 actor: actorNode,
                 action: intl.formatMessage(actionMessage),
                 target: targetNode,
               })}
-            </p>
+            </Text>
             <span className="shrink-0 pt-0.5 text-xs whitespace-nowrap text-muted-foreground">
               <RelativeTime value={item.createdAt} now={now} />
             </span>

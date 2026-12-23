@@ -21,6 +21,7 @@ import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.message
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import { cn } from "@/lib/primitives/cn";
 import { buildProjectFileContentEditorAllFilesHref } from "@/lib/projects/project-file-content-editor-routing";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -195,7 +196,13 @@ export function InboxJobNotificationPanel({
             >
               {title}
             </Title>
-            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <Row
+              spacing="0.75u"
+              alignY="center"
+              wrap="wrap"
+              constrainChildren={false}
+              textSize="xsmall"
+            >
               <span
                 className={cn(
                   "inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-medium",
@@ -211,7 +218,7 @@ export function InboxJobNotificationPanel({
               <Text tagName="span" tone="subtle" size="inherit">
                 <RelativeTime value={notification.createdAt} format="compact" />
               </Text>
-            </div>
+            </Row>
           </Rows>
         </Row>
 
@@ -250,7 +257,7 @@ export function InboxJobNotificationPanel({
             <h3 className="text-xs font-medium text-muted-foreground">
               {intl.formatMessage(messages.jobHistory)}
             </h3>
-            <ol className="flex flex-col">
+            <List ordered spacing="0">
               {related.map((entry) => {
                 const entryVisual = getNotificationListItemVisual(entry.type, intl);
                 const isCurrent = entry.id === notification.id;
@@ -279,7 +286,7 @@ export function InboxJobNotificationPanel({
                   </li>
                 );
               })}
-            </ol>
+            </List>
           </div>
         ) : null}
       </Box>

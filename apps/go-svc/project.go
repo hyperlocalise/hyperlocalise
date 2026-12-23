@@ -204,6 +204,7 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("PUT "+project+"/files/hidden", bindActor(api, (*projectAPI).setFileHiddenHandler))
 	route("GET "+project+"/file-progress", bindActor(api, (*projectAPI).fileProgressHandler))
 	route("GET "+project+"/members", bindActor(api, (*projectAPI).liveProjectMembersHandler))
+	route("GET "+project+"/locale-readiness", bindActor(api, (*projectAPI).liveLocaleReadinessHandler))
 	route("GET "+project+"/jobs", bindActor(api, (*projectAPI).projectJobsListHandler))
 	route("POST "+project+"/jobs", bindActor(api, (*projectAPI).projectJobsCreateHandler))
 	route("POST "+project+"/jobs/{jobId}/actions", bindActor(api, (*projectAPI).nativeJobActionHandler))

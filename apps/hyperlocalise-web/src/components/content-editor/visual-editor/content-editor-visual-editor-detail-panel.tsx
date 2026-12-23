@@ -106,9 +106,18 @@ export function ContentEditorVisualEditorDetailPanel({
           className,
         )}
       >
-        <div className="flex flex-1 items-center justify-center px-6 text-center text-sm text-muted-foreground">
+        <Box
+          display="flex"
+          flexSize="grow"
+          alignY="center"
+          alignX="center"
+          paddingX="3u"
+          textAlign="center"
+          textSize="small"
+          textTone="subtle"
+        >
           <FormattedMessage {...contentEditorVisualEditorMessages.emptySelection} />
-        </div>
+        </Box>
       </aside>
     );
   }

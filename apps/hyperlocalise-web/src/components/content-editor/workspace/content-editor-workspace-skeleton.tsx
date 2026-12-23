@@ -14,6 +14,7 @@
  */
 import { useIntl } from "react-intl";
 
+import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
@@ -103,14 +104,14 @@ export function ContentEditorEditorPanelSkeleton() {
               <Skeleton shape="round" height={3} width={20} />
               <Skeleton shape="round" height={3} width={6} />
             </Row>
-            <ul className="space-y-3">
+            <List spacing="1.5u">
               {[0, 1].map((item) => (
                 <li key={item} className="space-y-2 rounded-lg border border-border p-3">
                   <Skeleton shape="round" height={3} width={24} />
                   <Skeleton shape="round" height={4} width="full" />
                 </li>
               ))}
-            </ul>
+            </List>
           </Box>
         </div>
       </Box>

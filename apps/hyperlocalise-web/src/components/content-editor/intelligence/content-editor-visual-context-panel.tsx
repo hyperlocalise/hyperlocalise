@@ -271,9 +271,9 @@ export function ContentEditorVisualContextPanel({
     showDropzone && onUpload ? (
       <ContentEditorVisualContextAddRow isUploading={isUploading} onUpload={onUpload} />
     ) : (
-      <p className="text-sm leading-relaxed text-muted-foreground">
+      <Text size="small" lineHeight="relaxed" tone="subtle">
         <FormattedMessage {...contentEditorVisualContextPanelMessages.empty} />
-      </p>
+      </Text>
     )
   ) : (
     <div className="space-y-3">

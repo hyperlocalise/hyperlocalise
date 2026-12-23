@@ -625,21 +625,21 @@ function ImportFileRowItem({
         </div>
 
         {rowFormatMismatch(row) ? (
-          <p className="flex items-center gap-1.5 text-xs text-destructive">
+          <Row tagName="p" spacing="0.75u" alignY="center" textSize="xsmall" textTone="critical">
             <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
             <FormattedMessage
               {...messages.formatMismatch}
               values={{ format: extensionLabel(row.sourcePath ?? "") }}
             />
-          </p>
+          </Row>
         ) : localeMissingFromProject && !row.locale ? (
-          <p className="flex items-center gap-1.5 text-xs text-warning">
+          <Row tagName="p" spacing="0.75u" alignY="center" textSize="xsmall" textTone="warn">
             <WarningIcon className="size-3.5 shrink-0" aria-hidden="true" />
             <FormattedMessage
               {...messages.localeNotInProject}
               values={{ locale: row.fileLocale, count: row.fileLocaleCount }}
             />
-          </p>
+          </Row>
         ) : row.totalUnits && row.translatedUnits !== null ? (
           <Text size="xsmall" tone="subtle">
             <FormattedMessage

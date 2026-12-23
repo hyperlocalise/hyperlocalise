@@ -19,6 +19,8 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { List } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -259,10 +261,10 @@ export function WorkspaceAutomationWebflowSettings({
             <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
           </Text>
         ) : isDiscovering ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner />
             <FormattedMessage {...connectorSettingsMessages.loadingCollections} />
-          </div>
+          </Row>
         ) : discoverQuery.isError ? (
           <Text size="small" tone="critical">
             <FormattedMessage {...connectorSettingsMessages.webflowCollectionsLoadError} />
@@ -272,7 +274,7 @@ export function WorkspaceAutomationWebflowSettings({
             <FormattedMessage {...connectorSettingsMessages.noWebflowCollections} />
           </Text>
         ) : (
-          <ul className="space-y-1.5">
+          <List spacing="0.75u">
             {collections.map((collection) => {
               const checked = form.webflowCollectionIds.includes(collection.id);
               return (
@@ -290,7 +292,7 @@ export function WorkspaceAutomationWebflowSettings({
                 </li>
               );
             })}
-          </ul>
+          </List>
         )}
         {errors.webflowCollectionIds ? (
           <p data-slot="field-error" className="text-sm text-destructive">
@@ -312,10 +314,10 @@ export function WorkspaceAutomationWebflowSettings({
             <FormattedMessage {...connectorSettingsMessages.selectConnectionFirst} />
           </Text>
         ) : isDiscovering ? (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Row spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner />
             <FormattedMessage {...connectorSettingsMessages.loadingSiteLocales} />
-          </div>
+          </Row>
         ) : discoverQuery.isError || !primaryTag ? (
           <Text size="small" tone="critical">
             <FormattedMessage {...connectorSettingsMessages.siteLocaleLoadError} />
@@ -339,7 +341,7 @@ export function WorkspaceAutomationWebflowSettings({
           </Text>
         )}
         {localeMappingRows.length > 0 ? (
-          <ul className="space-y-1 text-xs text-muted-foreground">
+          <List size="xsmall" tone="subtle" spacing="0.5u">
             {localeMappingRows.map((row) => (
               <li key={`${row.role}-${row.projectLocale}`}>
                 {row.role === "source"
@@ -353,7 +355,7 @@ export function WorkspaceAutomationWebflowSettings({
                   : intl.formatMessage(connectorSettingsMessages.unmappedSkipped)}
               </li>
             ))}
-          </ul>
+          </List>
         ) : null}
       </Rows>
 

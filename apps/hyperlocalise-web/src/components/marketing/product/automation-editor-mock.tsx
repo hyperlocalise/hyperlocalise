@@ -31,6 +31,7 @@ import {
 } from "@/components/marketing/hero-frame-mesh-stage";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
@@ -384,16 +385,18 @@ export function AutomationEditorMock() {
 
   return (
     <div ref={containerRef} className="space-y-10">
-      <Box maxWidth="form">
-        <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-primary uppercase">
-          <FormattedMessage {...automationEditorMockMessages.sectionEyebrow} />
-        </p>
-        <h3 className="mt-5 font-heading text-3xl font-semibold leading-tight tracking-normal text-balance sm:text-4xl">
-          <FormattedMessage {...automationEditorMockMessages.sectionHeadline} />
-        </h3>
-        <p className="mt-6 text-lg leading-8 text-muted-foreground">
+      <Box display="flex" flexDirection="column" spacing="3u" maxWidth="form">
+        <Rows spacing="2.5u">
+          <p className="text-xs font-semibold tracking-[0.18em] text-primary uppercase">
+            <FormattedMessage {...automationEditorMockMessages.sectionEyebrow} />
+          </p>
+          <h3 className="font-heading text-3xl font-semibold leading-tight tracking-normal text-balance sm:text-4xl">
+            <FormattedMessage {...automationEditorMockMessages.sectionHeadline} />
+          </h3>
+        </Rows>
+        <Text lineHeight="loose" size="large" tone="subtle">
           <FormattedMessage {...automationEditorMockMessages.sectionDescription} />
-        </p>
+        </Text>
       </Box>
 
       <MeshStage

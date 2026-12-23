@@ -73,6 +73,8 @@ type smartlingFilesRenameOptions struct {
 type smartlingDiscoveryClient interface {
 	ListFiles(context.Context, smartling.FileListInput) ([]smartling.FileListItem, error)
 	GetFileStatus(context.Context, smartling.FileStatusInput) (smartling.FileStatus, error)
+	GetProjectStatus(context.Context, smartling.ProjectStatusInput) ([]smartling.LocaleProgress, error)
+	ListSourceStrings(context.Context, smartling.SourceStringListInput) ([]smartling.SourceString, error)
 	ListLocales(context.Context, smartling.LocaleListInput) ([]smartling.LocaleListItem, error)
 	ListProjects(context.Context, smartling.ProjectListInput) ([]smartling.ProjectListItem, error)
 	GetProject(context.Context, smartling.ProjectInfoInput) (smartling.ProjectInfo, error)
@@ -257,7 +259,7 @@ func executeSmartlingFilesList(cmd *cobra.Command, o smartlingFilesListOptions) 
 	if err != nil {
 		return err
 	}
-	files, err := client.ListFiles(backgroundContext(), smartling.FileListInput{
+	files, err := client.ListFiles(cmd.Context(), smartling.FileListInput{
 		ProjectID: strings.TrimSpace(o.projectID),
 		URIMask:   strings.TrimSpace(o.uriMask),
 	})
@@ -293,7 +295,7 @@ func executeSmartlingFilesStatus(cmd *cobra.Command, o smartlingFilesStatusOptio
 	if err != nil {
 		return err
 	}
-	status, err := client.GetFileStatus(backgroundContext(), smartling.FileStatusInput{
+	status, err := client.GetFileStatus(cmd.Context(), smartling.FileStatusInput{
 		ProjectID: strings.TrimSpace(o.projectID),
 		FileURI:   strings.TrimSpace(o.fileURI),
 	})
@@ -304,12 +306,7 @@ func executeSmartlingFilesStatus(cmd *cobra.Command, o smartlingFilesStatusOptio
 		if _, err := fmt.Fprintf(cmd.OutOrStdout(), "uri=%s type=%s last_uploaded=%s\n", status.FileURI, status.FileType, status.LastUploaded); err != nil {
 			return err
 		}
-		for _, item := range status.Items {
-			if _, err := fmt.Fprintf(cmd.OutOrStdout(), "locale=%s completed_strings=%d total_strings=%d completed_words=%d total_words=%d percent=%d\n", item.LocaleID, item.CompletedStringCount, item.AuthorizedStringCount, item.CompletedWordCount, item.AuthorizedWordCount, smartling.LocaleStatusPercent(item)); err != nil {
-				return err
-			}
-		}
-		return nil
+		return writeSmartlingLocaleProgress(cmd.OutOrStdout(), status.LocaleProgress())
 	}, status)
 }
 
@@ -326,7 +323,7 @@ func executeSmartlingLocalesList(cmd *cobra.Command, o smartlingLocalesListOptio
 	if err != nil {
 		return err
 	}
-	locales, err := client.ListLocales(backgroundContext(), smartling.LocaleListInput{
+	locales, err := client.ListLocales(cmd.Context(), smartling.LocaleListInput{
 		ProjectID: strings.TrimSpace(o.projectID),
 	})
 	if err != nil {
@@ -363,7 +360,7 @@ func executeSmartlingProjectsList(cmd *cobra.Command, o smartlingProjectsListOpt
 	if err != nil {
 		return err
 	}
-	projects, err := client.ListProjects(backgroundContext(), smartling.ProjectListInput{
+	projects, err := client.ListProjects(cmd.Context(), smartling.ProjectListInput{
 		AccountUID: strings.TrimSpace(o.accountUID),
 	})
 	if err != nil {
@@ -395,7 +392,7 @@ func executeSmartlingProjectsInfo(cmd *cobra.Command, o smartlingProjectsInfoOpt
 	if err != nil {
 		return err
 	}
-	info, err := client.GetProject(backgroundContext(), smartling.ProjectInfoInput{
+	info, err := client.GetProject(cmd.Context(), smartling.ProjectInfoInput{
 		ProjectID: strings.TrimSpace(o.projectID),
 	})
 	if err != nil {
@@ -434,7 +431,7 @@ func executeSmartlingFilesRename(cmd *cobra.Command, o smartlingFilesRenameOptio
 	if err != nil {
 		return err
 	}
-	if err := client.RenameFile(backgroundContext(), smartling.FileRenameInput{
+	if err := client.RenameFile(cmd.Context(), smartling.FileRenameInput{
 		ProjectID:  strings.TrimSpace(o.projectID),
 		FileURI:    strings.TrimSpace(o.fileURI),
 		NewFileURI: strings.TrimSpace(o.newFileURI),
@@ -465,7 +462,7 @@ func executeSmartlingFilesDelete(cmd *cobra.Command, o smartlingFilesDeleteOptio
 	if err != nil {
 		return err
 	}
-	if err := client.DeleteFile(backgroundContext(), smartling.FileDeleteInput{
+	if err := client.DeleteFile(cmd.Context(), smartling.FileDeleteInput{
 		ProjectID: strings.TrimSpace(o.projectID),
 		FileURI:   strings.TrimSpace(o.fileURI),
 	}); err != nil {

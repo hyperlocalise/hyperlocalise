@@ -94,7 +94,7 @@ const meta = {
             },
           }),
         ),
-        http.get("*/api/orgs/:organizationSlug/tms-provider/projects", () =>
+        http.get("*/v1/orgs/:organizationSlug/tms/projects", () =>
           HttpResponse.json({
             projects: projects.filter((project) => project.source === "external_tms"),
           }),

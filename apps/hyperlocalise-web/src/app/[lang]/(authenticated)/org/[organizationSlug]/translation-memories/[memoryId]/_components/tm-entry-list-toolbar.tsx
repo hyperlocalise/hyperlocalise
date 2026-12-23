@@ -443,7 +443,7 @@ export function TmEntryListToolbar({
               </PopoverTrigger>
             </ToolbarTool>
             <PopoverContent align="end" spacing="1.5u" className="w-84">
-              <div className="flex items-center gap-2 text-sm">
+              <Row spacing="1u" alignY="center" textSize="small" width="auto">
                 <Text tagName="span" flexSize="grow" tone="subtle" size="inherit">
                   <FormattedMessage {...messages.sortByLabel} />
                 </Text>
@@ -491,7 +491,7 @@ export function TmEntryListToolbar({
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </Row>
             </PopoverContent>
           </Popover>
         </div>

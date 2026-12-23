@@ -510,7 +510,17 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
           </ContentEditorPanelErrorBoundary>
         )}
 
-        <div className="flex shrink-0 items-center justify-between border-t border-border px-4 py-2 text-xs text-muted-foreground">
+        <Box
+          display="flex"
+          flexSize="fixed"
+          alignY="center"
+          alignX="spaceBetween"
+          border="top"
+          paddingX="2u"
+          paddingY="1u"
+          textSize="xsmall"
+          textTone="subtle"
+        >
           <p>
             <FormattedMessage
               {...contentEditorQueuePanelMessages.paginationSummary}
@@ -533,7 +543,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
           ) : (
             <span />
           )}
-        </div>
+        </Box>
       </Box>
     </div>
   );

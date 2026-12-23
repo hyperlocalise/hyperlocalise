@@ -175,7 +175,14 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
           onChange={(query) => store.setLocaleQuery(query)}
           placeholder={intl.formatMessage(messages.localesSearchPlaceholder)}
         />
-        <div className="flex items-center justify-between px-2 text-xs text-muted-foreground">
+        <Box
+          display="flex"
+          alignY="center"
+          alignX="spaceBetween"
+          paddingX="1u"
+          textSize="xsmall"
+          textTone="subtle"
+        >
           <FormattedMessage {...messages.localesHint} />
           {selected.length > 0 ? (
             <Button
@@ -188,7 +195,7 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
               <FormattedMessage {...messages.clear} />
             </Button>
           ) : null}
-        </div>
+        </Box>
         <ScrollArea className="-mx-2 max-h-72">
           <Box paddingX="1u">
             {visible.map((option) => (
@@ -198,9 +205,9 @@ const LocalesPill = observer(function LocalesPill({ suggestions }: { suggestions
                 onCheckedChange={(checked) => store.toggleLocale(option.id, checked)}
               >
                 {option.flag ? (
-                  <span aria-hidden="true" className="leading-none">
+                  <Text tagName="span" aria-hidden="true" lineHeight="none" size="inherit">
                     {option.flag}
-                  </span>
+                  </Text>
                 ) : null}
                 <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                   {option.label}

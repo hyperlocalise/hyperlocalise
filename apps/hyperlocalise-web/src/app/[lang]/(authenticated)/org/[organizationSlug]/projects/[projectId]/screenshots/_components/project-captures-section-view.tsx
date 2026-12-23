@@ -345,10 +345,10 @@ function CaptureGroupCard({
             loading="lazy"
           />
         ) : (
-          <div className="flex flex-col items-center gap-1 text-xs text-muted-foreground">
+          <Rows spacing="0.5u" alignX="center" textSize="xsmall" textTone="subtle">
             <ImageBrokenIcon className="size-6" />
             <FormattedMessage {...messages.thumbnailMissing} />
-          </div>
+          </Rows>
         )}
         <div className="absolute start-2 top-2 flex gap-1">
           <Badge variant="outline" className="bg-card/90 backdrop-blur">

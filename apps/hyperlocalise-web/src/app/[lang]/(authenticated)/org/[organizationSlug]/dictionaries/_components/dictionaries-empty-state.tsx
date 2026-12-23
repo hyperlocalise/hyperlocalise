@@ -136,9 +136,9 @@ export function DictionariesEmptyState({ onCreate }: { onCreate: () => void }) {
                   <FormattedMessage {...step.title} />
                 </h4>
               </Row>
-              <p className="text-sm leading-5 text-muted-foreground">
+              <Text size="small" tone="subtle">
                 <FormattedMessage {...step.description} />
-              </p>
+              </Text>
             </li>
           ))}
         </ol>

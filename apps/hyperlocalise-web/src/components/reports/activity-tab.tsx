@@ -21,6 +21,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -208,7 +209,14 @@ function FinishedWordsChart({
       })}
       actions={
         <>
-          <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
+          <Row
+            spacing="1.5u"
+            wrap="wrap"
+            constrainChildren={false}
+            textSize="xsmall"
+            textTone="subtle"
+            width="auto"
+          >
             {shown.map((key) => (
               <Box tagName="span" key={key} display="inline-flex" alignY="center" spacing="0.75u">
                 <span
@@ -219,7 +227,7 @@ function FinishedWordsChart({
                 {config[key].label}
               </Box>
             ))}
-          </div>
+          </Row>
           {/* The step the chart and the list by language show; the cards are about translation. */}
           <SegmentedSwitch
             label={intl.formatMessage(messages.chartStep)}

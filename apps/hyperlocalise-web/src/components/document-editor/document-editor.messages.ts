@@ -140,11 +140,6 @@ export const documentEditorMessages = defineMessages({
     id: "0Qf9JTzYk1",
     description: "Document editor: toolbar action",
   },
-  linkPrompt: {
-    defaultMessage: "Link URL",
-    id: "I2nwB3YC98",
-    description: "Document editor: prompt for a link address",
-  },
   addToGlossary: {
     defaultMessage: "Add to glossary",
     id: "QJgGonieS0",

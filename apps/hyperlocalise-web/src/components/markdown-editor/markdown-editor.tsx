@@ -27,6 +27,7 @@ import type { Editor, Extensions } from "@tiptap/core";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
@@ -610,10 +611,22 @@ export function MarkdownEditor({
           role="status"
           aria-live="polite"
         >
-          <div className="inline-flex items-center gap-2 rounded-md border border-border bg-muted px-3 py-1.5 text-sm text-subtle-foreground shadow-resting">
+          <Box
+            display="inline-flex"
+            alignY="center"
+            spacing="1u"
+            borderRadius="standard"
+            border="standard"
+            background="muted"
+            paddingX="1.5u"
+            paddingY="0.75u"
+            textSize="small"
+            textTone="subtlest"
+            shadow="resting"
+          >
             <Spinner className="size-4" />
             <span>{intl.formatMessage(markdownEditorMessages.imageUploading)}</span>
-          </div>
+          </Box>
         </div>
       ) : null}
       {!disabled ? (

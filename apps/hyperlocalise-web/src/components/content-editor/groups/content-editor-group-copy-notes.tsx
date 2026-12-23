@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { MarkdownContent } from "@/components/markdown-editor/markdown-editor";
 import { Badge } from "@/components/ui/badge";
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -63,9 +64,9 @@ function MergedRowContextBody(props: MergedRowContextProps) {
   if (groups && groups.length > 1) {
     return (
       <div className="space-y-3">
-        <p className="text-sm leading-relaxed text-subtle-foreground">
+        <Text size="small" lineHeight="relaxed" tone="subtlest">
           <FormattedMessage {...m.copiesWithDifferentNotes} values={{ count: copies!.length }} />
-        </p>
+        </Text>
         <ContentEditorGroupCopyNotes groups={groups} showNotes />
       </div>
     );
@@ -119,7 +120,7 @@ export function ContentEditorGroupCopyNotes({
           <Text size="xsmall" weight="medium" tone="subtle">
             <FormattedMessage {...m.copiesSharingNote} values={{ count: group.copies.length }} />
           </Text>
-          <ul className="space-y-0.5 text-xs text-muted-foreground">
+          <List size="xsmall" tone="subtle" spacing="0.25u">
             {group.copies.map((copy) => {
               const limit = copyCharacterLimit(copy);
               return (
@@ -145,7 +146,7 @@ export function ContentEditorGroupCopyNotes({
                 </Row>
               );
             })}
-          </ul>
+          </List>
         </li>
       ))}
     </ul>

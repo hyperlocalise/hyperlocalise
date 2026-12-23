@@ -637,94 +637,6 @@ export class PhraseTmsProvider extends TmsProvider {
   }
 
   /**
-   * Imports TMS term bases linked to the Phrase TMS project as glossary metadata rows.
-   *
-   * Terms are not bulk-imported; live search uses TMS APIs (`termCapabilities.mode =
-   * "live_search"`).
-   */
-  async fetchGlossaries(scope: TmsProviderProjectScope) {
-    const tmsProjectUid = resolvePhraseTmsProjectUid(scope.project, scope.externalProjectId);
-    if (!tmsProjectUid) {
-      throw new Error("invalid_phrase_tms_project_id");
-    }
-
-    const client = this.createTmsClient(scope);
-
-    let termBases;
-    try {
-      termBases = await client.getProjectTermBases(tmsProjectUid);
-    } catch (error) {
-      if (error instanceof PhraseTmsApiError && error.status === 401) {
-        throw new Error("phrase_auth_invalid");
-      }
-      throw error;
-    }
-
-    const sourceLocale = scope.project.sourceLocale ?? "en";
-    const targetLocales = scope.project.targetLocales ?? [];
-    const glossaryTargetLocales =
-      targetLocales.length > 0 ? this.uniqueLocales(targetLocales) : [sourceLocale];
-
-    return termBases.flatMap((termBase) =>
-      glossaryTargetLocales.map((targetLocale) => ({
-        externalGlossaryId: termBase.uid,
-        name: termBase.name || termBase.uid,
-        description: "",
-        sourceLocale,
-        targetLocale,
-        externalResourceType: "term_base" as const,
-        localeCoverage: this.uniqueLocales([sourceLocale, targetLocale]),
-        termCount: null,
-        termCapabilities: { mode: "live_search" },
-        metadata: {
-          phraseTermBaseUid: termBase.uid,
-          phraseTmsProjectUid: tmsProjectUid,
-          phraseTermBaseId: termBase.id,
-        },
-        terms: [],
-      })),
-    );
-  }
-
-  /** Imports Phrase TMS translation memory metadata without segment bulk import. */
-  async fetchTranslationMemories(scope: TmsProviderProjectScope) {
-    const tmsProjectUid = resolvePhraseTmsProjectUid(scope.project, scope.externalProjectId);
-    if (!tmsProjectUid) {
-      throw new Error("invalid_phrase_tms_project_id");
-    }
-
-    const client = this.createTmsClient(scope);
-
-    let memories;
-    try {
-      memories = await client.getProjectTranslationMemories({ projectUid: tmsProjectUid });
-    } catch (error) {
-      if (error instanceof PhraseTmsApiError && error.status === 401) {
-        throw new Error("phrase_auth_invalid");
-      }
-      throw error;
-    }
-
-    const sourceLocale = scope.project.sourceLocale ?? "en";
-    const targetLocales = scope.project.targetLocales ?? [];
-
-    return memories.map((memory) => ({
-      externalMemoryId: memory.uid,
-      name: memory.name || memory.uid,
-      description: "",
-      sourceLocale,
-      localeCoverage: this.uniqueLocales([sourceLocale, ...targetLocales]),
-      segmentCount: null,
-      metadata: {
-        phraseTransMemoryUid: memory.uid,
-        phraseTmsProjectUid: tmsProjectUid,
-        phraseTransMemoryId: memory.id,
-      },
-      entries: [],
-    }));
-  }
-
-  /**
    * Pulls job-scoped key content from Phrase Strings, correlating TMS job parts when linked.
    *
    * Keys are filtered by job tag when TMS inner id is known. Target locale is resolved from
@@ -1358,22 +1270,6 @@ export class PhraseTmsProvider extends TmsProvider {
     }
 
     return error instanceof Error ? error : new Error("phrase_fetch_failed");
-  }
-
-  private uniqueLocales(locales: string[]): string[] {
-    const seen = new Set<string>();
-    const unique: string[] = [];
-
-    for (const locale of locales) {
-      const trimmed = locale.trim();
-      if (!trimmed || seen.has(trimmed)) {
-        continue;
-      }
-      seen.add(trimmed);
-      unique.push(trimmed);
-    }
-
-    return unique;
   }
 
   private chunkArray<T>(items: T[], size: number): T[][] {

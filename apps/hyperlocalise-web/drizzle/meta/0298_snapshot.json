@@ -1,5 +1,5 @@
 {
-  "id": "406692a5-dedd-46f9-b439-bca8d657ddec",
+  "id": "c81007a5-acae-46c3-aa79-65aea2527bf0",
   "prevId": "79a04038-81ee-47da-b3ce-798b1f575d1f",
   "version": "7",
   "dialect": "postgresql",
@@ -7030,22 +7030,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "idx_memory_entries_memory_same_as_source": {
-          "name": "idx_memory_entries_memory_same_as_source",
-          "columns": [
-            {
-              "expression": "memory_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"memory_entries\".\"source_text\" = \"memory_entries\".\"target_text\"",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -45628,6 +45612,12 @@
           "notNull": true,
           "default": false
         },
+        "rebuilt_until": {
+          "name": "rebuilt_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "rebuilt_at": {
           "name": "rebuilt_at",
           "type": "timestamp with time zone",
@@ -45806,6 +45796,79 @@
           ]
         }
       },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.reporting_summary_rebuilt_rows": {
+      "name": "reporting_summary_rebuilt_rows",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigserial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "summary_table": {
+          "name": "summary_table",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "counts": {
+          "name": "counts",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "reporting_summary_rebuilt_rows_table": {
+          "name": "reporting_summary_rebuilt_rows_table",
+          "columns": [
+            {
+              "expression": "project_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "summary_table",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "reporting_summary_rebuilt_rows_project_id_projects_id_fk": {
+          "name": "reporting_summary_rebuilt_rows_project_id_projects_id_fk",
+          "tableFrom": "reporting_summary_rebuilt_rows",
+          "tableTo": "projects",
+          "columnsFrom": [
+            "project_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

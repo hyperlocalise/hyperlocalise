@@ -84,6 +84,10 @@ func TestNativeMemoryListEntryDerivedStats(t *testing.T) {
 	withEntriesID := scope.MustMemory(t, "", "Filled TM")
 	mustMemoryEntry(t, scope, withEntriesID, "en-US", "fr-FR", "Hello", "Bonjour")
 	mustMemoryEntry(t, scope, withEntriesID, "en-US", "de-DE", "World", "Welt")
+	// Another entry for a known pair, a language that is both a source and a target, and a blank one.
+	mustMemoryEntry(t, scope, withEntriesID, "en-US", "de-DE", "Hello", "Hallo")
+	mustMemoryEntry(t, scope, withEntriesID, "fr-FR", "en-US", "Bonjour", "Hello")
+	mustMemoryEntry(t, scope, withEntriesID, "en-US", "", "Untargeted", "Untargeted")
 
 	_, err := scope.Pool.Exec(t.Context(), `
 		update memories
@@ -115,8 +119,8 @@ func TestNativeMemoryListEntryDerivedStats(t *testing.T) {
 
 	require.Equal(t, 0, byID[emptyID].SegmentCount)
 	require.Empty(t, byID[emptyID].LocaleCoverage)
-	require.Equal(t, 2, byID[withEntriesID].SegmentCount)
-	require.ElementsMatch(t, []string{"de-DE", "en-US", "fr-FR"}, byID[withEntriesID].LocaleCoverage)
+	require.Equal(t, 5, byID[withEntriesID].SegmentCount)
+	require.Equal(t, []string{"de-DE", "en-US", "fr-FR"}, byID[withEntriesID].LocaleCoverage)
 
 	get := memoryRequest(api, scope, "GET", scope.OrgPath("/translation-memories/"+withEntriesID), "")
 	require.Equal(t, 200, get.Code, get.Body.String())
@@ -128,8 +132,8 @@ func TestNativeMemoryListEntryDerivedStats(t *testing.T) {
 		} `json:"memory"`
 	}
 	require.NoError(t, json.Unmarshal(get.Body.Bytes(), &detail))
-	require.Equal(t, 2, detail.Memory.SegmentCount)
-	require.ElementsMatch(t, []string{"de-DE", "en-US", "fr-FR"}, detail.Memory.LocaleCoverage)
+	require.Equal(t, 5, detail.Memory.SegmentCount)
+	require.Equal(t, []string{"de-DE", "en-US", "fr-FR"}, detail.Memory.LocaleCoverage)
 }
 
 func TestMemoryUnavailableWithoutPool(t *testing.T) {

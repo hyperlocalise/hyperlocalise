@@ -25,10 +25,10 @@ import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
 
 import type { ProductPageContent } from "./product-page-content";
 import { AutomationEditorMock } from "./automation-editor-mock";
@@ -145,7 +145,7 @@ function ProductShowcase({ content }: ProductPageProps) {
   if (content.visualKind === "knowledge") {
     return (
       <div className="mx-auto max-w-6xl space-y-10">
-        <div className="relative">
+        <Box position="relative">
           <div
             aria-hidden
             className="pointer-events-none absolute inset-x-[8%] -top-8 -bottom-10 rounded-lg bg-[radial-gradient(circle_at_top,rgba(96,116,9,0.16),transparent_58%),radial-gradient(circle_at_bottom_right,rgba(9,108,229,0.1),transparent_46%)] blur-3xl"
@@ -153,7 +153,7 @@ function ProductShowcase({ content }: ProductPageProps) {
           <div className="relative grid overflow-hidden rounded-lg border border-border bg-background p-2 shadow-floating sm:p-3">
             <KnowledgeMockUI />
           </div>
-        </div>
+        </Box>
       </div>
     );
   }
@@ -219,9 +219,9 @@ function ProductDetailsSection({ content }: ProductPageProps) {
             <div className="text-base font-semibold leading-7">
               <ProductMessage messageKey="exploreRestTitle" />
             </div>
-            <p className="text-sm leading-6 text-muted-foreground">
+            <Text lineHeight="loose" size="small" tone="subtle">
               <ProductMessage messageKey="exploreRestDescription" />
-            </p>
+            </Text>
           </Rows>
           <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
             {content.related.map((link) => (
@@ -245,16 +245,16 @@ function ProductDetailsSection({ content }: ProductPageProps) {
 
 function ProductCta({ content }: ProductPageProps) {
   return (
-    <Text tagName="div" id="waitlist" alignment="center" size="inherit">
+    <Rows spacing="4u" textAlign="center" id="waitlist">
       <h2 className="font-heading text-4xl leading-[1.04] font-semibold tracking-normal text-balance sm:text-5xl">
         <ProductMessage messageKey={content.cta.headlineKey} />
       </h2>
-      <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+      <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
         <Button render={<a href={REQUEST_DEMO_URL} target="_blank" rel="noopener noreferrer" />}>
           <ProductMessage messageKey="ctaJoinEarlyAccess" />
         </Button>
       </div>
-    </Text>
+    </Rows>
   );
 }
 

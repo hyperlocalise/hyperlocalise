@@ -308,9 +308,9 @@ const VideoCapture = observer(function VideoCapture(
         ) : null}
         {load.status === "failed" ? (
           <div className="space-y-2 p-3">
-            <p className="text-xs leading-relaxed text-muted-foreground" role="status">
+            <Text size="xsmall" lineHeight="relaxed" tone="subtle" role="status">
               <FormattedMessage {...messages.unavailable} />
-            </p>
+            </Text>
             {/* Trying again asks for a new link: the old one may have expired. */}
             <Button
               type="button"
@@ -375,7 +375,14 @@ function TimeRow({
 }) {
   const intl = useIntl();
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+    <Row
+      spacing="0.75u"
+      alignY="center"
+      wrap="wrap"
+      constrainChildren={false}
+      textSize="xsmall"
+      width="auto"
+    >
       <Text tagName="span" tone="subtle" size="inherit">
         <FormattedMessage {...label} />
       </Text>
@@ -396,7 +403,7 @@ function TimeRow({
           </Button>
         );
       })}
-    </div>
+    </Row>
   );
 }
 

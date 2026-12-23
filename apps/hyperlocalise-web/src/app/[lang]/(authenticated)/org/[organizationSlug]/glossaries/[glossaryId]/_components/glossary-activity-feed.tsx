@@ -359,7 +359,7 @@ function ActivityRow({
       : null;
 
   return (
-    <article className="grid gap-2 py-2.5 text-sm">
+    <Box tagName="article" display="grid" spacing="1u" paddingY="1.25u" textSize="small">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <time
           dateTime={event.occurredAt}
@@ -411,6 +411,6 @@ function ActivityRow({
           <GlossaryChangeList changes={event.changes} />
         </div>
       ) : null}
-    </article>
+    </Box>
   );
 }

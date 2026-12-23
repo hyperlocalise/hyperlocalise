@@ -151,11 +151,18 @@ func newLokaliseCmd() *cobra.Command {
 		Use:   "lokalise",
 		Short: "Lokalise workflow commands",
 	}
+	cmd.AddCommand(newLokaliseBranchesCmd())
 	cmd.AddCommand(newLokaliseDownloadCmd())
 	cmd.AddCommand(newLokaliseFilesCmd())
 	cmd.AddCommand(newLokaliseGlossaryCmd())
+	cmd.AddCommand(newLokaliseKeysCmd())
 	cmd.AddCommand(newLokaliseLocalesCmd())
+	cmd.AddCommand(newLokaliseProjectsCmd())
+	cmd.AddCommand(newLokaliseStatusCmd())
 	cmd.AddCommand(newLokaliseUploadCmd())
+	cmd.AddCommand(newLokaliseTasksCmd())
+	cmd.AddCommand(newLokaliseScreenshotsCmd())
+	cmd.AddCommand(newLokaliseCommentsCmd())
 	return cmd
 }
 
@@ -249,7 +256,7 @@ func executeLokaliseDownloadTranslations(cmd *cobra.Command, o lokaliseDownloadT
 	if err != nil {
 		return err
 	}
-	result, err := client.DownloadTranslationFiles(backgroundContext(), req)
+	result, err := client.DownloadTranslationFiles(cmd.Context(), req)
 	if err != nil {
 		return fmt.Errorf("lokalise download translations: %w", err)
 	}
@@ -316,7 +323,7 @@ func executeLokaliseDownloadSources(cmd *cobra.Command, o lokaliseDownloadSource
 	if err != nil {
 		return err
 	}
-	result, err := client.DownloadSourceFile(backgroundContext(), input)
+	result, err := client.DownloadSourceFile(cmd.Context(), input)
 	if err != nil {
 		return fmt.Errorf("lokalise download sources: %w", err)
 	}
@@ -625,6 +632,7 @@ func newLokaliseGlossaryCmd() *cobra.Command {
 		Short: "Lokalise glossary commands",
 	}
 	cmd.AddCommand(newLokaliseGlossaryDownloadCmd())
+	cmd.AddCommand(newLokaliseGlossaryUploadCmd())
 	return cmd
 }
 
@@ -738,7 +746,7 @@ func newLokaliseGlossaryDownloadCmd() *cobra.Command {
 				closeOut = file.Close
 			}
 
-			result, err := client.WriteGlossaryCSV(backgroundContext(), lokalise.GlossaryDownloadInput{
+			result, err := client.WriteGlossaryCSV(cmd.Context(), lokalise.GlossaryDownloadInput{
 				ProjectID: cfg.ProjectID,
 				Locales:   o.languages,
 			}, out)
@@ -900,7 +908,7 @@ func lokaliseCommandContext(cmd *cobra.Command) context.Context {
 	if cmd != nil && cmd.Context() != nil {
 		return cmd.Context()
 	}
-	return backgroundContext()
+	return cmd.Context()
 }
 
 type lokaliseQueuedProcessWaiter interface {

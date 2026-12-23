@@ -124,7 +124,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
     <>
       <section
         data-node="trust"
-        className="border-t border-gray-200 bg-gray-50/80 px-6 py-10 sm:px-10"
+        className="flex flex-col gap-6 border-t border-gray-200 bg-gray-50/80 px-6 py-10 sm:px-10"
       >
         <Row spacing="0" alignX="center">
           {renderNode(
@@ -134,7 +134,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
             "block text-center text-2xs font-medium tracking-[0.18em] text-gray-400 uppercase",
           )}
         </Row>
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
+        <div className="flex flex-wrap items-center justify-center gap-x-8 gap-y-3">
           {HOME_LOGOS.map((logo) => (
             <span key={logo} className="text-sm font-semibold tracking-tight text-gray-300">
               {logo}
@@ -148,7 +148,15 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
         className="border-t border-gray-200 px-6 py-12 sm:px-10 sm:py-14"
       >
         <Box centered maxWidth="wide">
-          <div className="mx-auto flex max-w-xl flex-col items-center gap-2 text-center">
+          <Box
+            centered
+            display="flex"
+            maxWidth="form"
+            flexDirection="column"
+            alignY="center"
+            spacing="1u"
+            textAlign="center"
+          >
             {renderNode(
               "ve-seg-features-eyebrow",
               "Why teams switch",
@@ -161,7 +169,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
               "inline-block px-1.5 py-0.5",
               "block text-2xl font-semibold tracking-tight text-gray-1000 text-balance sm:text-3xl",
             )}
-          </div>
+          </Box>
           <div className="mt-10 grid gap-4 sm:grid-cols-3">
             {(
               [

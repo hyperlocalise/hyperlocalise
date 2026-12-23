@@ -23,6 +23,8 @@ import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -357,20 +359,20 @@ export function SanityConnectionPanel({
 
           {showConnectedDetails ? (
             <>
-              <p className="text-sm leading-6 text-muted-foreground">
+              <Text lineHeight="loose" size="small" tone="subtle">
                 <FormattedMessage {...sanityConnectionPanelMessages.connectedDescription} />
-              </p>
+              </Text>
               {projectsQuery.isPending ? <Skeleton height={4} width={32} /> : null}
               {projects.length > 0 ? (
                 <Rows spacing="0.5u">
                   <Text size="xsmall" weight="medium" tone="content">
                     <FormattedMessage {...sanityConnectionPanelMessages.projectsLabel} />
                   </Text>
-                  <ul className="space-y-0.5 text-sm text-foreground">
+                  <List size="small" tone="content" spacing="0.25u">
                     {projects.map((project) => (
                       <li key={project.id}>{project.displayName}</li>
                     ))}
-                  </ul>
+                  </List>
                 </Rows>
               ) : projectsQuery.isSuccess ? (
                 <Text size="xsmall" tone="subtle">
@@ -383,12 +385,12 @@ export function SanityConnectionPanel({
           {!showConnectedDetails || needsReauthorization || isApiTokenConnected ? (
             <>
               {needsReauthorization ? (
-                <p className="text-sm leading-6 text-muted-foreground">
+                <Text lineHeight="loose" size="small" tone="subtle">
                   <FormattedMessage
                     {...pipesConnectionPanelMessages.reconnectHint}
                     values={{ providerName }}
                   />
-                </p>
+                </Text>
               ) : null}
 
               {showAuthMethodSelect ? (
@@ -430,9 +432,9 @@ export function SanityConnectionPanel({
 
               {isOAuthMode && oauthSupported && !isOAuthConnected ? (
                 <>
-                  <p className="text-sm leading-6 text-muted-foreground">
+                  <Text lineHeight="loose" size="small" tone="subtle">
                     <FormattedMessage {...sanityConnectionPanelMessages.oauthConnectIntro} />
-                  </p>
+                  </Text>
                   {userCanManage ? (
                     <Button
                       type="button"
@@ -456,15 +458,15 @@ export function SanityConnectionPanel({
               {isApiTokenMode && apiKeySupported ? (
                 <>
                   {!isApiTokenConnected ? (
-                    <p className="text-sm leading-6 text-muted-foreground">
+                    <Text lineHeight="loose" size="small" tone="subtle">
                       <FormattedMessage {...sanityConnectionPanelMessages.apiTokenConnectIntro} />
-                    </p>
+                    </Text>
                   ) : null}
                   <Field className="gap-2">
                     <FieldLabel htmlFor={apiTokenFieldId}>
                       {intl.formatMessage(sanityConnectionPanelMessages.apiTokenLabel)}
                     </FieldLabel>
-                    <div className="relative">
+                    <Box position="relative">
                       <Input
                         id={apiTokenFieldId}
                         data-testid="sanity-api-token-input"
@@ -494,7 +496,7 @@ export function SanityConnectionPanel({
                           <EyeIcon className="size-4" />
                         )}
                       </Button>
-                    </div>
+                    </Box>
                     <FieldDescription>
                       <FormattedMessage
                         {...(isApiTokenConnected

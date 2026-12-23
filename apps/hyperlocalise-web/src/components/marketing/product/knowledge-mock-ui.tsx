@@ -279,13 +279,15 @@ function StagePanel({ activeStageIndex }: { activeStageIndex: number }) {
       paddingX="3u"
       paddingY="2.5u"
     >
-      <div>
-        <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-primary uppercase">
-          <FormattedMessage {...knowledgeMockMessages.eyebrow} />
-        </p>
-        <h3 className="mb-6 font-heading text-xl font-semibold leading-snug tracking-normal text-foreground sm:text-2xl">
-          <FormattedMessage {...knowledgeMockMessages.headline} />
-        </h3>
+      <Rows spacing="3u">
+        <Rows spacing="1u">
+          <p className="text-xs font-semibold tracking-[0.18em] text-primary uppercase">
+            <FormattedMessage {...knowledgeMockMessages.eyebrow} />
+          </p>
+          <h3 className="font-heading text-xl font-semibold leading-snug tracking-normal text-foreground sm:text-2xl">
+            <FormattedMessage {...knowledgeMockMessages.headline} />
+          </h3>
+        </Rows>
         <Rows spacing="0.5u">
           {STAGES.map((stage, i) => {
             const isActive = i === activeStageIndex;
@@ -330,7 +332,7 @@ function StagePanel({ activeStageIndex }: { activeStageIndex: number }) {
             );
           })}
         </Rows>
-      </div>
+      </Rows>
       <div className="mt-4 flex items-center">
         <Button
           size="lg"
@@ -460,9 +462,9 @@ export function KnowledgeMockUI() {
             )}
           </div>
         </div>
-        <div className="relative overflow-hidden">
+        <Box position="relative" overflow="hidden">
           <StagePanel activeStageIndex={activeStageIndex} />
-        </div>
+        </Box>
       </div>
     </div>
   );

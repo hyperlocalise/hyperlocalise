@@ -56,7 +56,8 @@ export function RecentBlogPostsSection({ posts, lang }: RecentBlogPostsSectionPr
                 <FormattedMessage {...recentBlogPostsSectionMessages.heading} />
               </TypographyH2>
               <TypographyP
-                className="max-w-xl leading-6 sm:text-[0.95rem]"
+                lineHeight="loose"
+                className="max-w-xl sm:text-[0.95rem]"
                 wrapStyle="pretty"
                 size="small"
                 tone="subtle"

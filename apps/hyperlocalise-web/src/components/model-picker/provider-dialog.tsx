@@ -25,6 +25,7 @@ import {
 import { capabilities } from "@/lib/providers/shared/model-preferences";
 import { formatModelName } from "@/lib/models/format-model-name";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
@@ -157,9 +158,16 @@ export function ProviderDialog({
           </Rows>
         ) : manage || saved ? (
           <>
-            <div className="rounded-lg border bg-muted px-3 py-2 text-sm">
+            <Box
+              borderRadius="medium"
+              border="standard"
+              background="muted"
+              paddingX="1.5u"
+              paddingY="1u"
+              textSize="small"
+            >
               {connection?.maskedApiKeySuffix}
-            </div>
+            </Box>
             <DialogFooter>
               {saved ? (
                 <>

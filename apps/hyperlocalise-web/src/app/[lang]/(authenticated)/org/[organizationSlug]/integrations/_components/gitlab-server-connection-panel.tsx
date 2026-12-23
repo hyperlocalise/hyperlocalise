@@ -390,9 +390,9 @@ export function GitLabServerConnectionPanel({
     >
       <Box display="grid" spacing="1.5u">
         {connectionsQuery.isError ? null : connections.length === 0 ? (
-          <p className="text-sm leading-6 text-muted-foreground">
+          <Text lineHeight="loose" size="small" tone="subtle">
             <FormattedMessage {...messages.intro} />
-          </p>
+          </Text>
         ) : (
           <ul className="grid gap-2">
             {connections.map((connection) => (
@@ -627,7 +627,7 @@ export function GitLabServerConnectionPanel({
               <FieldLabel htmlFor={tokenFieldId}>
                 <FormattedMessage {...messages.tokenLabel} />
               </FieldLabel>
-              <div className="relative">
+              <Box position="relative">
                 <Input
                   id={tokenFieldId}
                   type={showToken ? "text" : "password"}
@@ -650,7 +650,7 @@ export function GitLabServerConnectionPanel({
                 >
                   {showToken ? <EyeSlashIcon className="size-4" /> : <EyeIcon className="size-4" />}
                 </Button>
-              </div>
+              </Box>
               {host ? (
                 <Text size="xsmall" tone="subtle">
                   <FormattedMessage

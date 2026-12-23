@@ -82,6 +82,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -514,9 +515,16 @@ export function ContentEditorDocumentEditorPane({
 
   if (isLoading || load.status === "loading") {
     return (
-      <div className="flex flex-1 items-center justify-center py-24 text-muted-foreground">
+      <Box
+        display="flex"
+        flexSize="grow"
+        alignY="center"
+        alignX="center"
+        paddingY="12u"
+        textTone="subtle"
+      >
         <Spinner className="size-5" />
-      </div>
+      </Box>
     );
   }
   if (load.status === "error") {
@@ -578,7 +586,9 @@ export function ContentEditorDocumentEditorPane({
         {parseLossy ? (
           <div className="mx-auto mt-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-warning-border bg-warning-muted px-3 py-2 text-sm">
             <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" />
-            <p className="flex-1">{intl.formatMessage(messages.parseFallback)}</p>
+            <Text flexSize="grow" size="inherit">
+              {intl.formatMessage(messages.parseFallback)}
+            </Text>
             {!codeMode ? (
               <Button size="xs" variant="outline" onClick={() => setCodeMode(true)}>
                 {intl.formatMessage(messages.viewCode)}
@@ -589,7 +599,9 @@ export function ContentEditorDocumentEditorPane({
         {pendingSuggestionCount > 0 ? (
           <div className="mx-auto mt-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-category-2-border bg-category-2-muted px-3 py-2 text-sm">
             <WarningIcon className="mt-0.5 size-4 shrink-0 text-category-2" />
-            <p className="flex-1">{intl.formatMessage(messages.reviewPendingSuggestions)}</p>
+            <Text flexSize="grow" size="inherit">
+              {intl.formatMessage(messages.reviewPendingSuggestions)}
+            </Text>
           </div>
         ) : null}
 
@@ -606,9 +618,9 @@ export function ContentEditorDocumentEditorPane({
               {showUntranslatedBanner ? (
                 <div className="mx-auto mb-4 flex max-w-[46rem] items-start gap-2 rounded-lg border border-info-border bg-info-muted px-3 py-2 text-sm">
                   <WarningIcon className="mt-0.5 size-4 shrink-0 text-info" />
-                  <p className="flex-1">
+                  <Text flexSize="grow" size="inherit">
                     {intl.formatMessage(contentEditorFileViewMessages.targetUntranslatedHint)}
-                  </p>
+                  </Text>
                 </div>
               ) : null}
               {target?.hasFrontmatter && fields.length > 0 ? (
@@ -716,8 +728,8 @@ export function ContentEditorDocumentEditorPane({
           >
             {codeMode ? (
               splitView ? (
-                <div className="rounded-xl bg-muted/30 px-6 py-4">
-                  <p className="mb-2 text-xs font-medium tracking-wide text-muted-foreground">
+                <div className="flex flex-col gap-2 rounded-xl bg-muted/30 px-6 py-4">
+                  <p className="text-xs font-medium tracking-wide text-muted-foreground">
                     {intl.formatMessage(contentEditorFileViewMessages.targetHeading, {
                       locale: targetLocale,
                     })}

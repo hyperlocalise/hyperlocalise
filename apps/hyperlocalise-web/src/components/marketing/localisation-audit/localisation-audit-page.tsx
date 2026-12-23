@@ -21,6 +21,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, TypographyH1, TypographyH2, TypographyP } from "@/components/ui/typography";
@@ -52,7 +53,7 @@ function ExampleReportCard({ copy }: { copy: LocalisationAuditPageCopy }) {
   return (
     <MeshStage meshSrc={SAGE_MESH_GRADIENT_SRC} contentClassName="p-6 sm:p-10" priority>
       <div
-        className="rounded-2xl border border-border bg-background p-5 text-foreground shadow-raised sm:p-6"
+        className="flex flex-col gap-5 rounded-2xl border border-border bg-background p-5 text-foreground shadow-raised sm:p-6"
         aria-hidden
       >
         <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
@@ -63,7 +64,7 @@ function ExampleReportCard({ copy }: { copy: LocalisationAuditPageCopy }) {
             {copy.exampleReportLabel}
           </span>
         </Row>
-        <div className="mt-5 flex items-center gap-6">
+        <Row spacing="3u" alignY="center">
           <ScoreRing
             score={EXAMPLE_SCORE}
             label={copy.exampleReportLabel}
@@ -74,14 +75,14 @@ function ExampleReportCard({ copy }: { copy: LocalisationAuditPageCopy }) {
               const score = EXAMPLE_DIMENSION_SCORES[index] ?? 0;
               return (
                 <li key={notice.title}>
-                  <div className="flex items-baseline justify-between gap-2 text-xs">
+                  <Row spacing="1u" alignX="spaceBetween" alignY="baseline" textSize="xsmall">
                     <Text tagName="span" tone="subtle" size="inherit">
                       {notice.title}
                     </Text>
                     <Text tagName="span" weight="semibold" numeric="tabular" size="inherit">
                       {score}
                     </Text>
-                  </div>
+                  </Row>
                   <MeterBar
                     value={score}
                     tone={scoreTone(score)}
@@ -92,7 +93,7 @@ function ExampleReportCard({ copy }: { copy: LocalisationAuditPageCopy }) {
               );
             })}
           </ul>
-        </div>
+        </Row>
       </div>
     </MeshStage>
   );
@@ -146,18 +147,22 @@ export function LocalisationAuditPage({ locale, leaderboard }: LocalisationAudit
     >
       <Box centered maxWidth="page">
         <section className="grid items-center gap-12 px-5 pt-16 pb-20 sm:px-8 sm:pt-20 sm:pb-24 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:px-10">
-          <Box minWidth="0">
-            <p className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">
-              {copy.heroEyebrow}
-            </p>
-            <TypographyH1 className="mt-3">{copy.headline}</TypographyH1>
-            <TypographyP className="mt-5 max-w-2xl sm:text-xl" size="large" tone="subtle">
-              {copy.subcopy}
-            </TypographyP>
-            <div className="mt-8">
+          <Rows spacing="4u" minWidth="0">
+            <Rows spacing="2.5u">
+              <Rows spacing="1.5u">
+                <p className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">
+                  {copy.heroEyebrow}
+                </p>
+                <TypographyH1>{copy.headline}</TypographyH1>
+              </Rows>
+              <TypographyP className="max-w-2xl sm:text-xl" size="large" tone="subtle">
+                {copy.subcopy}
+              </TypographyP>
+            </Rows>
+            <div>
               <LocalisationAuditForm locale={locale} />
             </div>
-            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
               {facts.map((fact) => (
                 <Box tagName="li" key={fact} display="inline-flex" alignY="center" spacing="0.75u">
                   <CheckCircleIcon className="size-4 text-success" weight="fill" aria-hidden />
@@ -165,7 +170,7 @@ export function LocalisationAuditPage({ locale, leaderboard }: LocalisationAudit
                 </Box>
               ))}
             </ul>
-          </Box>
+          </Rows>
           <ExampleReportCard copy={copy} />
         </section>
 

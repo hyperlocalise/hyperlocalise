@@ -77,7 +77,7 @@ function CoverageBoard({
   const first = pages[0];
 
   return (
-    <div className="relative">
+    <Box position="relative">
       <div
         aria-hidden
         className="pointer-events-none absolute -inset-6 -z-10 rounded-[2.5rem] bg-white/10 blur-2xl"
@@ -128,7 +128,7 @@ function CoverageBoard({
         </ul>
         <SupportLegend className="mt-4 border-t border-border pt-4" labels={supportLabels} />
       </div>
-    </div>
+    </Box>
   );
 }
 
@@ -171,7 +171,9 @@ function CompareCard({
           <h3 className="text-xl font-semibold tracking-[-0.025em] text-balance">
             {page.headline}
           </h3>
-          <p className="text-sm leading-6 text-muted-foreground">{page.cardSummary}</p>
+          <Text lineHeight="loose" size="small" tone="subtle">
+            {page.cardSummary}
+          </Text>
         </Rows>
         <div className="mt-auto grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 rounded-2xl border border-border bg-muted/30 p-4 text-xs">
           <Text tagName="span" weight="semibold" size="inherit">
@@ -284,7 +286,9 @@ export function CompareIndexPage({ pages, locale }: CompareIndexPageProps) {
                     </Text>
                   </Row>
                   <h3 className="text-lg font-semibold tracking-[-0.02em]">{pillar.title}</h3>
-                  <p className="text-sm leading-6 text-muted-foreground">{pillar.summary}</p>
+                  <Text lineHeight="loose" size="small" tone="subtle">
+                    {pillar.summary}
+                  </Text>
                 </li>
               );
             })}

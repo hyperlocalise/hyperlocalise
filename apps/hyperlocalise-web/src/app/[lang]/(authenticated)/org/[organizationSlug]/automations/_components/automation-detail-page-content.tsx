@@ -811,10 +811,17 @@ export function AutomationDetailPageContent({
               className="min-h-0 flex-1 rounded-lg border border-border"
             >
               {sourceFilesQuery.isLoading ? (
-                <div className="flex items-center justify-center gap-2 p-8 text-muted-foreground">
+                <Box
+                  display="flex"
+                  alignY="center"
+                  alignX="center"
+                  spacing="1u"
+                  padding="4u"
+                  textTone="subtle"
+                >
                   <Spinner />
                   <FormattedMessage {...automationDetailPageContentMessages.loadingSourceFiles} />
-                </div>
+                </Box>
               ) : sourceFilesQuery.isError ? (
                 <p className="p-6 text-center text-sm text-destructive">
                   <FormattedMessage {...automationDetailPageContentMessages.loadSourceFilesError} />

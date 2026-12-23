@@ -53,6 +53,7 @@ import { VisualWorkflowCompactNode } from "./nodes/visual-workflow-compact-node"
 import { visualWorkflowNodeSummaryMessages as summaryMessages } from "./nodes/visual-workflow-node-summary.messages";
 import { VisualWorkflowWiringContext } from "./visual-workflow-canvas-actions";
 import { FlowArrowIcon } from "@phosphor-icons/react";
+import { Box } from "@/components/ui/layout/box";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { VisualWorkflowInsertEdge } from "./visual-workflow-insert-edge";
 import { VisualWorkflowMiniMap } from "./visual-workflow-minimap";
@@ -408,7 +409,7 @@ export function VisualWorkflowCanvas({
   }, [focusNode]);
 
   return (
-    <div ref={containerRef} className="relative min-h-0 min-w-0 flex-1">
+    <Box ref={containerRef} flexSize="fill" position="relative">
       <VisualWorkflowWiringContext.Provider value={showWiring}>
         <Canvas<VisualWorkflowRfNode, VisualWorkflowCanvasEdge>
           className="h-full"
@@ -597,6 +598,6 @@ export function VisualWorkflowCanvas({
           </Button>
         </div>
       ) : null}
-    </div>
+    </Box>
   );
 }

@@ -149,7 +149,7 @@ export function GuidelineProjectDocumentPicker({
           <Text size="small" weight="medium" tone="content">
             <FormattedMessage {...messages.sectionTitle} />
           </Text>
-          <TypographyP size="small" tone="subtle" className="max-w-2xl leading-6">
+          <TypographyP size="small" tone="subtle" lineHeight="loose" className="max-w-2xl">
             <FormattedMessage {...messages.sectionDescription} />
           </TypographyP>
         </Rows>

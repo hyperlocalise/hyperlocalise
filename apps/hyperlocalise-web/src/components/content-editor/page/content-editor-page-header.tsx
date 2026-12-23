@@ -35,6 +35,7 @@ import { ContentEditorQueueToolbarHost } from "@/components/content-editor/queue
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { contentEditorWorkspaceViewMessages } from "@/components/content-editor/workspace/content-editor-workspace.messages";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -81,9 +82,14 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
           />
         ) : null}
 
-        <nav
+        <Box
+          tagName="nav"
           aria-label={intl.formatMessage(messages.backToFilesLabel)}
-          className="flex shrink-0 items-center gap-1 text-sm"
+          display="flex"
+          flexSize="fixed"
+          alignY="center"
+          spacing="0.5u"
+          textSize="small"
         >
           <Link
             href={backHref}
@@ -95,7 +101,7 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
           <Text tagName="span" aria-hidden tone="subtlest" size="inherit">
             /
           </Text>
-        </nav>
+        </Box>
 
         {showFilePicker ? (
           <div className="min-w-0 lg:hidden">

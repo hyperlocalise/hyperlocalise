@@ -84,9 +84,9 @@ function LocaleFlag({ flag }: { flag: string | null }) {
   }
 
   return (
-    <span aria-hidden="true" className="text-sm leading-none">
+    <Text tagName="span" aria-hidden="true" size="small" lineHeight="none">
       {flag}
-    </span>
+    </Text>
   );
 }
 

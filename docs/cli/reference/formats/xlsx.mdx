@@ -112,9 +112,9 @@ hyperlocalise run
 - Comments are passed to the model as translation context. Length limits are
   passed as maximum lengths.
 
-- A target locale with no column is added after the last used column. Its
-  header is the target locale code, and it copies the source column's width and
-  cell styles.
+- A target locale with no column is added after the last used column, and after merged
+  cells that would hide it. Its header is the target locale code, and it copies
+  the source column's width and cell styles.
 
 - Existing target cells are kept. A run fills only entries that are missing or
   changed, and cells for locales outside the run are untouched.

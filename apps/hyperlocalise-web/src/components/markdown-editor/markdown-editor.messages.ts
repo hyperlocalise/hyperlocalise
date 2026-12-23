@@ -120,10 +120,25 @@ export const markdownEditorMessages = defineMessages({
     id: "fvXYWA/jR+",
     description: "Accessible label for the read-only markdown description preview",
   },
-  linkPrompt: {
-    defaultMessage: "Enter URL",
-    id: "iEwQSllTi8",
-    description: "Prompt shown when adding a hyperlink via the slash menu",
+  linkDialogTitle: {
+    defaultMessage: "Add link",
+    id: "zs3alXb+lv",
+    description: "Title of the dialog that asks for the address of a link in the text editor",
+  },
+  linkDialogUrlLabel: {
+    defaultMessage: "Link address",
+    id: "rMRqm0mG9v",
+    description: "Label of the address field in the text editor's link dialog",
+  },
+  linkDialogSave: {
+    defaultMessage: "Save link",
+    id: "WlEjuvaIJI",
+    description: "Button that adds the link in the text editor's link dialog",
+  },
+  linkDialogCancel: {
+    defaultMessage: "Cancel",
+    id: "5l84j5JJq6",
+    description: "Button that closes the text editor's link dialog without adding a link",
   },
   slashEmpty: {
     defaultMessage: "No matching blocks",

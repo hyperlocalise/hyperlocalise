@@ -24,6 +24,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -286,7 +287,7 @@ export function WorkflowBoundField({
           <FormattedMessage {...messages.connectOnCanvas} />
         </p>
       ) : (
-        <div className="relative">
+        <Box position="relative">
           <WorkflowTemplateEditor
             ref={editorRef}
             id={id}
@@ -366,7 +367,7 @@ export function WorkflowBoundField({
               </PopoverContent>
             </Popover>
           ) : null}
-        </div>
+        </Box>
       )}
       {description ? (
         <Text size="xsmall" tone="subtle">

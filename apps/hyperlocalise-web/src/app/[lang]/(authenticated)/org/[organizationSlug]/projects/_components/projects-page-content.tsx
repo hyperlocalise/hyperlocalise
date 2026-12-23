@@ -172,7 +172,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
   const tmsProjectsQuery = useQuery({
     queryKey: tmsLiveProjectsQueryKey(organizationSlug),
     enabled: hasTmsConnection,
-    queryFn: () => fetchTmsLiveProjects(organizationSlug),
+    queryFn: () => fetchTmsLiveProjects(goSvcClient.tms, organizationSlug),
     select: (projects) => projects.map((project) => mapProjectToListRow(project, intl)),
   });
   const createProject = useMutation({

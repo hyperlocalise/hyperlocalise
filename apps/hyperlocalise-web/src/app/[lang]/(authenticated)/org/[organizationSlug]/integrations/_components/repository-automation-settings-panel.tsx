@@ -91,7 +91,9 @@ function SectionHeading({ title, description }: { title: string; description: st
       <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
         {title}
       </Title>
-      <p className="text-xs leading-5 text-muted-foreground">{description}</p>
+      <Text lineHeight="loose" size="xsmall" tone="subtle">
+        {description}
+      </Text>
     </Rows>
   );
 }

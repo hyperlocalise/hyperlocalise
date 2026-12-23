@@ -79,9 +79,9 @@ export function ContentEditorOfficeFilePreview({
           {slides.map((slideText, index) => (
             <article
               key={`${index}-${slideText.slice(0, 24)}`}
-              className="rounded-md border border-border/60 bg-card p-4"
+              className="flex flex-col gap-2 rounded-md border border-border/60 bg-card p-4"
             >
-              <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                 <FormattedMessage
                   {...contentEditorFileViewMessages.slideNumber}
                   values={{ number: index + 1 }}

@@ -26,6 +26,8 @@ import { Button } from "@/components/ui/button";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types";
 import { cn } from "@/lib/primitives/cn";
+import { List } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
 
@@ -194,23 +196,29 @@ export function SegmentRevisions({
           <FormattedMessage {...messages.loading} />
         </Text>
       ) : revisions.isError ? (
-        <div role="alert" className="flex items-center gap-2 text-xs">
+        <Row role="alert" spacing="1u" alignY="center" textSize="xsmall">
           <FormattedMessage {...messages.loadError} />
           <Button size="sm" variant="outline" onClick={() => void revisions.refetch()}>
             <FormattedMessage {...messages.retry} />
           </Button>
-        </div>
+        </Row>
       ) : items.length === 0 ? (
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.empty} />
         </Text>
       ) : (
-        <ol className="flex flex-col gap-3">
+        <List ordered spacing="1.5u">
           {items.map((revision, index) => {
             const previous = items[index + 1];
             return (
               <li key={revision.id} className="rounded-md border p-3">
-                <div className="flex flex-wrap items-center gap-2 text-xs">
+                <Row
+                  spacing="1u"
+                  alignY="center"
+                  wrap="wrap"
+                  constrainChildren={false}
+                  textSize="xsmall"
+                >
                   <Badge variant={revision.actor.kind === "user" ? "secondary" : "outline"}>
                     <FormattedMessage {...revisionAuthorMessage(revision)} />
                   </Badge>
@@ -231,7 +239,7 @@ export function SegmentRevisions({
                       <FormattedMessage {...messages.current} />
                     </Badge>
                   ) : null}
-                </div>
+                </Row>
                 {revision.restoredFromRevisionId ? (
                   <p className="mt-1 text-xs text-muted-foreground">
                     <FormattedMessage {...messages.restoredLabel} />
@@ -271,7 +279,7 @@ export function SegmentRevisions({
               </li>
             );
           })}
-        </ol>
+        </List>
       )}
       {revisions.hasNextPage ? (
         <Button

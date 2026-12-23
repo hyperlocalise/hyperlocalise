@@ -91,6 +91,23 @@ describe("layout components", () => {
     expect(markup).not.toContain("<div");
   });
 
+  it("passes text styles down from every container without leaking them to the DOM", () => {
+    const text = { textSize: "small", textTone: "subtle", textAlign: "center" } as const;
+    for (const element of [
+      <Box key="box" {...text} />,
+      <Row key="row" spacing="1u" {...text} />,
+      <Rows key="rows" spacing="1u" {...text} />,
+      <Grid key="grid" columns={1} {...text} />,
+      <Column key="column" {...text} />,
+      <Columns key="columns" spacing="1u" {...text} />,
+    ]) {
+      const markup = renderToStaticMarkup(element);
+      expect(markup).toMatch(/text-sm text-muted-foreground text-center/);
+      expect(markup).not.toMatch(/textSize|textTone|textAlign/i);
+    }
+    expect(renderToStaticMarkup(<Box position="relative" />)).toContain('class="relative"');
+  });
+
   it("wraps a Row without restyling its children when they are not constrained", () => {
     const constrained = renderToStaticMarkup(<Row spacing="1u" wrap="wrap" />);
     const plain = renderToStaticMarkup(<Row spacing="1u" wrap="wrap" constrainChildren={false} />);

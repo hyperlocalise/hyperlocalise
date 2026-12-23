@@ -184,7 +184,18 @@ export function DictionaryWordsPanel({
 
   const footer =
     words.length > 0 && words.length < total ? (
-      <div className="flex flex-wrap items-center justify-center gap-3 border-t border-border px-3 py-2.5 text-xs text-muted-foreground">
+      <Box
+        display="flex"
+        flexWrap="wrap"
+        alignY="center"
+        alignX="center"
+        spacing="1.5u"
+        border="top"
+        paddingX="1.5u"
+        paddingY="1.25u"
+        textSize="xsmall"
+        textTone="subtle"
+      >
         {hasMore ? (
           <Button
             type="button"
@@ -203,7 +214,7 @@ export function DictionaryWordsPanel({
           {...messages.showing}
           values={{ shown: intl.formatNumber(words.length), total: intl.formatNumber(total) }}
         />
-      </div>
+      </Box>
     ) : null;
 
   if (!showTable) {
@@ -386,7 +397,13 @@ export function DictionaryWordsPanel({
                   ) : null}
                   <td className="px-3 py-2 font-medium wrap-break-word">{entry(word)}</td>
                   <td className="hidden px-3 py-2 md:table-cell">
-                    <span className="inline-flex items-center gap-2 text-muted-foreground">
+                    <Box
+                      tagName="span"
+                      display="inline-flex"
+                      alignY="center"
+                      spacing="1u"
+                      textTone="subtle"
+                    >
                       <span
                         aria-hidden
                         className={cn(
@@ -397,7 +414,7 @@ export function DictionaryWordsPanel({
                         {identityInitials(imported ? "IM" : by)}
                       </span>
                       {by}
-                    </span>
+                    </Box>
                   </td>
                   <td className="hidden px-3 py-2 text-muted-foreground sm:table-cell">
                     {formatAdded(word.createdAt, now, intl)}

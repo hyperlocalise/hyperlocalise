@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import {
@@ -788,7 +789,15 @@ const ReviewStep = observer(function ReviewStep({
               {store.activeVariants.map((variant) => {
                 const pack = distributions.find((item) => item.id === variant.distributionId);
                 return (
-                  <li key={variant.id} className="flex flex-col gap-1 py-2 text-sm">
+                  <Box
+                    tagName="li"
+                    key={variant.id}
+                    display="flex"
+                    flexDirection="column"
+                    spacing="0.5u"
+                    paddingY="1u"
+                    textSize="small"
+                  >
                     <Text tagName="span" weight="medium" size="inherit">
                       {variant.key}
                     </Text>
@@ -812,7 +821,7 @@ const ReviewStep = observer(function ReviewStep({
                           : intl.formatMessage(messages.flagTurnedOff)}
                       </code>
                     ))}
-                  </li>
+                  </Box>
                 );
               })}
             </ul>

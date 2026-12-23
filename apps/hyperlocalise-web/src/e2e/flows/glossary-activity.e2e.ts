@@ -276,7 +276,7 @@ async function clickWhenEnabled(page: Page, name: string) {
   await button.click();
 }
 
-/** Accepts every browser dialog (the delete confirm, leaving with unsaved changes) until stopped. */
+/** Accepts every browser dialog (leaving with unsaved changes) until stopped. */
 function acceptDialogs(page: Page) {
   const accept = (dialog: Dialog) => void dialog.accept();
   page.on("dialog", accept);
@@ -351,6 +351,10 @@ describe("glossary activity", () => {
       const stopAccepting = acceptDialogs(page);
       try {
         await page
+          .getByRole("button", { name: uiText(detailMessages.deleteConcept), exact: true })
+          .click();
+        await page
+          .getByRole("alertdialog", { name: uiText(detailMessages.confirmDeleteConceptTitle) })
           .getByRole("button", { name: uiText(detailMessages.deleteConcept), exact: true })
           .click();
         await page.waitForURL((url) => url.pathname.endsWith(`/glossaries/${glossary.id}`), {

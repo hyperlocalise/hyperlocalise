@@ -114,7 +114,7 @@ func executeSmartlingGlossaryList(cmd *cobra.Command, o smartlingGlossaryListOpt
 	if err != nil {
 		return err
 	}
-	glossaries, err := client.SearchGlossaries(backgroundContext(), smartling.GlossarySearchInput{
+	glossaries, err := client.SearchGlossaries(cmd.Context(), smartling.GlossarySearchInput{
 		AccountUID: strings.TrimSpace(o.accountUID),
 		Query:      strings.TrimSpace(o.name),
 	})
@@ -147,7 +147,7 @@ func executeSmartlingGlossaryCreate(cmd *cobra.Command, o smartlingGlossaryCreat
 	if err != nil {
 		return err
 	}
-	result, err := client.CreateGlossary(backgroundContext(), smartling.GlossaryCreateInput{
+	result, err := client.CreateGlossary(cmd.Context(), smartling.GlossaryCreateInput{
 		AccountUID:  strings.TrimSpace(o.accountUID),
 		Name:        strings.TrimSpace(o.name),
 		Description: strings.TrimSpace(o.description),
@@ -172,7 +172,7 @@ func executeSmartlingGlossaryImport(cmd *cobra.Command, o smartlingGlossaryImpor
 	if err != nil {
 		return err
 	}
-	result, err := client.ImportGlossary(backgroundContext(), smartling.GlossaryImportInput{
+	result, err := client.ImportGlossary(cmd.Context(), smartling.GlossaryImportInput{
 		AccountUID:  strings.TrimSpace(o.accountUID),
 		GlossaryUID: strings.TrimSpace(o.glossaryUID),
 		FilePath:    strings.TrimSpace(o.filePath),
@@ -220,7 +220,7 @@ func executeSmartlingGlossaryDownload(cmd *cobra.Command, o smartlingGlossaryDow
 		bytes   int
 	)
 	if official {
-		result, content, exportErr := client.ExportGlossary(backgroundContext(), smartling.GlossaryExportInput{
+		result, content, exportErr := client.ExportGlossary(cmd.Context(), smartling.GlossaryExportInput{
 			AccountUID:  o.accountUID,
 			GlossaryUID: o.glossaryUID,
 			Format:      smartling.GlossaryExportFormat(format),
@@ -235,7 +235,7 @@ func executeSmartlingGlossaryDownload(cmd *cobra.Command, o smartlingGlossaryDow
 			bytes = result.Bytes
 		}
 	} else {
-		result, writeErr := client.WriteGlossaryCSV(backgroundContext(), smartling.GlossaryDownloadRequest{
+		result, writeErr := client.WriteGlossaryCSV(cmd.Context(), smartling.GlossaryDownloadRequest{
 			AccountUID:  o.accountUID,
 			GlossaryUID: o.glossaryUID,
 			Languages:   o.languages,

@@ -75,10 +75,10 @@ export function LocalisationAuditLeaderboard({
     return (
       <section
         id="leaderboard"
-        className="scroll-mt-24 border-t border-border px-5 py-16 sm:px-8 lg:px-10"
+        className="flex flex-col gap-4 scroll-mt-24 border-t border-border px-5 py-16 sm:px-8 lg:px-10"
       >
         <TypographyH2 className="pb-0">{copy.leaderboardHeading}</TypographyH2>
-        <TypographyP className="mt-4 max-w-2xl" tone="subtle">
+        <TypographyP className="max-w-2xl" tone="subtle">
           {copy.leaderboardEmpty}
         </TypographyP>
       </section>

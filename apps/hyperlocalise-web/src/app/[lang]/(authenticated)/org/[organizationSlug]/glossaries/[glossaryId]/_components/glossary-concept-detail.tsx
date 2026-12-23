@@ -1573,17 +1573,22 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
         </div>
         {canContribute ? (
           <Box display="flex" width="full" alignX="end" border="top" paddingTop="2u">
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={() => {
-                if (window.confirm(intl.formatMessage(messages.confirmDeleteConcept)))
-                  deleteConcept.mutate(conceptId);
-              }}
-            >
-              <TrashIcon />
-              <FormattedMessage {...messages.deleteConcept} />
-            </Button>
+            <ConfirmDialog
+              trigger={
+                <Button type="button" variant="destructive">
+                  <TrashIcon />
+                  <FormattedMessage {...messages.deleteConcept} />
+                </Button>
+              }
+              title={<FormattedMessage {...messages.confirmDeleteConceptTitle} />}
+              description={<FormattedMessage {...messages.confirmDeleteConceptDescription} />}
+              cancelLabel={<FormattedMessage {...messages.cancelDeleteConcept} />}
+              confirmLabel={<FormattedMessage {...messages.deleteConcept} />}
+              icon={TrashIcon}
+              destructive
+              pending={deleteConcept.isPending}
+              onConfirm={() => deleteConcept.mutate(conceptId)}
+            />
           </Box>
         ) : null}
       </Box>

@@ -674,7 +674,15 @@ function PreviousAddresses({
               <Text tagName="span" font="mono" size="xsmall" breakBehavior="all">
                 {location.manifestUrl}
               </Text>
-              <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <Row
+                tagName="span"
+                spacing="1u"
+                alignY="center"
+                wrap="wrap"
+                constrainChildren={false}
+                textSize="xsmall"
+                textTone="subtle"
+              >
                 <FormattedMessage
                   {...LOCATION_REASON_MESSAGES[location.reason]}
                   values={{ date: intl.formatDate(location.retiredAt, { dateStyle: "medium" }) }}
@@ -716,7 +724,7 @@ function PreviousAddresses({
                     <FormattedMessage {...messages.deleteFiles} />
                   </Button>
                 ) : null}
-              </span>
+              </Row>
             </Rows>
           </ListItem>
         ))}

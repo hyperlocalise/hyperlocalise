@@ -292,9 +292,9 @@ function ContentEditorDetailsContextBody(props: ContentEditorDetailsSectionProps
                 )}
               />
             ) : (
-              <p className="text-sm leading-relaxed text-subtle-foreground">
+              <Text size="small" lineHeight="relaxed" tone="subtlest">
                 <FormattedMessage {...contentEditorIntelligencePanelMessages.noFileContext} />
-              </p>
+              </Text>
             )
           }
         />
@@ -333,9 +333,9 @@ function ContentEditorDetailsAgentBody(props: ContentEditorDetailsSectionProps) 
   }
   if (!hasAgentContext) {
     return (
-      <p className="text-sm leading-relaxed text-subtle-foreground">
+      <Text size="small" lineHeight="relaxed" tone="subtlest">
         <FormattedMessage {...contentEditorIntelligencePanelMessages.noRepositoryContext} />
-      </p>
+      </Text>
     );
   }
   return (

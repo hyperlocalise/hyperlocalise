@@ -356,10 +356,17 @@ function FileChecklist({
         </Text>
       ) : null}
       {filesQuery.isPending ? (
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Row
+          tagName="p"
+          spacing="0.75u"
+          alignY="center"
+          textSize="xsmall"
+          textTone="subtle"
+          width="auto"
+        >
           <Spinner className="size-3" />
           <FormattedMessage {...messages.filesPickedLoading} />
-        </p>
+        </Row>
       ) : matching.length === 0 ? (
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.filesPickedNone} />
@@ -430,7 +437,16 @@ function FileChecklist({
         </Box>
       ) : null}
       {unknown.length > 0 ? (
-        <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <Row
+          tagName="p"
+          spacing="1u"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          textSize="xsmall"
+          textTone="subtle"
+          width="auto"
+        >
           <FormattedMessage {...messages.filesPickedUnknown} values={{ count: unknown.length }} />
           <Button
             type="button"
@@ -440,7 +456,7 @@ function FileChecklist({
           >
             <FormattedMessage {...messages.filesPickedUnknownRemove} />
           </Button>
-        </p>
+        </Row>
       ) : null}
     </Box>
   );
@@ -477,10 +493,17 @@ function LocaleChecklist({
   return (
     <Box display="grid" spacing="1u" border="top" paddingTop="1.5u">
       {organizationSlug && projectId && languagesQuery.isPending ? (
-        <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Row
+          tagName="p"
+          spacing="0.75u"
+          alignY="center"
+          textSize="xsmall"
+          textTone="subtle"
+          width="auto"
+        >
           <Spinner className="size-3" />
           <FormattedMessage {...messages.languagesLoading} />
-        </p>
+        </Row>
       ) : listed.length > 0 ? (
         <ScrollArea className="max-h-48">
           <ul aria-label={intl.formatMessage(messages.languagesPick)} className="grid gap-1">
@@ -953,10 +976,18 @@ function WorkWhatCount({
   const intl = useIntl();
   if (count.status === "loading") {
     return (
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground" aria-live="polite">
+      <Row
+        tagName="p"
+        spacing="0.75u"
+        alignY="center"
+        textSize="xsmall"
+        textTone="subtle"
+        width="auto"
+        aria-live="polite"
+      >
         <Spinner className="size-3" />
         <FormattedMessage {...messages.countLoading} />
-      </p>
+      </Row>
     );
   }
   if (count.status !== "ready") {

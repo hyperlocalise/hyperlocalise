@@ -21,21 +21,10 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 const mocks = vi.hoisted(() => ({ members: vi.fn(), patch: vi.fn() }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
-  useGoSvcClient: () => ({ client: {}, loading: false }),
-}));
-vi.mock("@/lib/api-client-instance", () => ({
-  apiClient: {
-    api: {
-      orgs: {
-        ":organizationSlug": {
-          "tms-provider": {
-            jobs: { ":encodedJobId": { $patch: mocks.patch } },
-            projects: { ":externalProjectId": { members: { $get: mocks.members } } },
-          },
-        },
-      },
-    },
-  },
+  useGoSvcClient: () => ({
+    client: { tms: { listProjectMembers: mocks.members, updateJob: mocks.patch } },
+    loading: false,
+  }),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -62,7 +51,7 @@ function renderAssignees() {
     <CrowdinJobAssigneesField
       organizationSlug="acme"
       encodedJobId="ext:crowdin:1:9"
-      externalProjectId="1"
+      projectId="ext:crowdin:1"
       selectedExternalUserIds={SELECTED_IDS}
       fallbackLabels={TASK_NAMES}
       queryKey={["job"]}
@@ -78,20 +67,18 @@ afterEach(() => {
 describe("the assignees of a Crowdin job", () => {
   it("marks an assignee who is no project member instead of hiding them", async () => {
     mocks.members.mockResolvedValue({
-      status: 200,
-      json: async () => ({
-        members: [{ externalUserId: "12", username: "mai", displayName: "Mai Tran", role: null }],
-      }),
+      members: [{ externalUserId: "12", username: "mai", displayName: "Mai Tran", role: null }],
     });
     renderAssignees();
 
     await screen.findByRole("button", {
       name: "Assignees: Mai Tran, former-member (unmatched)",
     });
+    expect(mocks.members).toHaveBeenCalledWith("acme", "ext:crowdin:1");
   });
 
   it("calls nobody unmatched when the members cannot be loaded", async () => {
-    mocks.members.mockResolvedValue({ status: 503, json: async () => ({}) });
+    mocks.members.mockRejectedValue(new Error("unavailable"));
     renderAssignees();
 
     const button = await screen.findByRole("button", { name: "Assignees: mai, former-member" });
@@ -103,8 +90,7 @@ describe("the assignees of a Crowdin job", () => {
 describe("the due date of a Crowdin job", () => {
   it("saves a finished date once, and offers no way to remove it", async () => {
     mocks.patch.mockResolvedValue({
-      status: 200,
-      json: async () => ({ job: { externalDueDate: "2027-03-15T23:59:59.000Z" } }),
+      job: { externalDueDate: "2027-03-15T23:59:59.000Z" },
     });
     renderField(
       <CrowdinJobDueDateField
@@ -128,9 +114,8 @@ describe("the due date of a Crowdin job", () => {
 
     type("2027-03-15");
     await waitFor(() => expect(mocks.patch).toHaveBeenCalledTimes(1));
-    expect(mocks.patch).toHaveBeenCalledWith({
-      param: { organizationSlug: "acme", encodedJobId: "ext:crowdin:1:9" },
-      json: { dueDate: new Date("2027-03-15T23:59:59").toISOString() },
+    expect(mocks.patch).toHaveBeenCalledWith("acme", "ext:crowdin:1:9", {
+      dueDate: new Date("2027-03-15T23:59:59").toISOString(),
     });
   });
 });

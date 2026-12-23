@@ -133,11 +133,13 @@ describe("smartlingTmsProvider.fetchFileKeys", () => {
             response: {
               code: "SUCCESS",
               data: {
+                totalStringCount: 24,
                 items: [
                   {
                     localeId: "de-DE",
                     completedStringCount: 10,
                     authorizedStringCount: 8,
+                    excludedStringCount: 4,
                   },
                 ],
               },
@@ -176,6 +178,7 @@ describe("smartlingTmsProvider.fetchFileKeys", () => {
       "de-DE": {
         completedStringCount: 10,
         authorizedStringCount: 8,
+        totalStringCount: 20,
       },
     });
     expect(file?.providerPayload).toMatchObject({

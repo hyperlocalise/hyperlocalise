@@ -49,13 +49,15 @@ export function MarketingMockUseCaseSelector({
       paddingX="3u"
       paddingY="2.5u"
     >
-      <div>
-        <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-primary uppercase">
-          <FormattedMessage {...eyebrow} />
-        </p>
-        <h3 className="mb-6 font-heading text-xl leading-snug font-semibold tracking-normal text-foreground sm:text-2xl">
-          <FormattedMessage {...headline} />
-        </h3>
+      <Rows spacing="3u">
+        <Rows spacing="1u">
+          <p className="text-xs font-semibold tracking-[0.18em] text-primary uppercase">
+            <FormattedMessage {...eyebrow} />
+          </p>
+          <h3 className="font-heading text-xl leading-snug font-semibold tracking-normal text-foreground sm:text-2xl">
+            <FormattedMessage {...headline} />
+          </h3>
+        </Rows>
         <Rows spacing="1u">
           {useCases.map((useCase) => (
             <button
@@ -96,7 +98,7 @@ export function MarketingMockUseCaseSelector({
             </button>
           ))}
         </Rows>
-      </div>
+      </Rows>
 
       {cta ? <div className="mt-4 flex items-center">{cta}</div> : null}
     </Box>

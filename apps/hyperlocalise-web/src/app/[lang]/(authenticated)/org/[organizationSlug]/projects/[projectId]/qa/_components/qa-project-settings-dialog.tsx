@@ -465,7 +465,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
         </Tabs>
         {isError ? <QaNotice message={intl.formatMessage(m.policyError)} /> : null}
         <DialogFooter align="spaceBetween">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Row spacing="1u" alignY="center" textSize="xsmall" textTone="subtle" width="auto">
             {changes > 0 ? (
               <>
                 <span>{intl.formatMessage(d.unsavedChanges, { count: changes })}</span>
@@ -481,7 +481,7 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                 </Button>
               </>
             ) : null}
-          </div>
+          </Row>
           <Row spacing="1u" width="auto">
             <Button variant="outline" onClick={() => store.closeSettings()}>
               {intl.formatMessage(m.cancel)}
@@ -705,7 +705,7 @@ const QaLocaleLevels = observer(function QaLocaleLevels({
                     : levelLabel(option as QaCheckLevelChoice, intl);
                 return (
                   <Row key={locale} spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-                    <span className="flex min-w-0 flex-col text-xs">
+                    <Rows tagName="span" spacing="0" minWidth="0" textSize="xsmall">
                       <Text tagName="span" lineClamp={1} size="inherit">
                         {name}
                       </Text>
@@ -714,7 +714,7 @@ const QaLocaleLevels = observer(function QaLocaleLevels({
                           {locale}
                         </Text>
                       ) : null}
-                    </span>
+                    </Rows>
                     <Select
                       value={value}
                       disabled={disabled}

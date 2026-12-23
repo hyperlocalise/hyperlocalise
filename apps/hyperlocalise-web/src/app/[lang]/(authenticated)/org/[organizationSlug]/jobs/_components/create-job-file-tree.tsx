@@ -354,10 +354,18 @@ export function CreateJobFileTree({
       </Box>
 
       {isLoading ? (
-        <div className="flex items-center gap-2 px-0.5 py-3 text-xs text-muted-foreground">
+        <Box
+          display="flex"
+          alignY="center"
+          spacing="1u"
+          paddingX="0.25u"
+          paddingY="1.5u"
+          textSize="xsmall"
+          textTone="subtle"
+        >
           <Spinner />
           <FormattedMessage {...createJobDialogMessages.loading} />
-        </div>
+        </Box>
       ) : files.length === 0 ? (
         <p className="px-0.5 py-3 text-xs text-muted-foreground">
           <FormattedMessage {...createJobDialogMessages.noFilesAvailable} />

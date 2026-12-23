@@ -278,10 +278,20 @@ function MockEditorChatPanel({ onClose, closeLabel }: { onClose: () => void; clo
           <div className="ms-auto max-w-[92%] rounded-2xl bg-muted px-3 py-2 text-pretty text-xs leading-5 text-foreground">
             {suggestion}
           </div>
-          <p className="text-pretty text-xs leading-5 text-foreground">{answer}</p>
+          <Text lineHeight="loose" wrapStyle="pretty" size="xsmall" tone="content">
+            {answer}
+          </Text>
         </Box>
       ) : (
-        <div className="flex flex-col items-center gap-3 px-4 py-6 text-center">
+        <Box
+          display="flex"
+          flexDirection="column"
+          alignY="center"
+          spacing="1.5u"
+          paddingX="2u"
+          paddingY="3u"
+          textAlign="center"
+        >
           <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
             <ChatCircleIcon className="size-4" />
           </div>
@@ -289,9 +299,9 @@ function MockEditorChatPanel({ onClose, closeLabel }: { onClose: () => void; clo
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...chatDockMessages.emptyTitle} />
             </Text>
-            <p className="text-pretty text-xs leading-5 text-muted-foreground">
+            <Text lineHeight="loose" wrapStyle="pretty" size="xsmall" tone="subtle">
               <FormattedMessage {...chatDockMessages.emptySubtitle} />
-            </p>
+            </Text>
           </div>
           <Button
             type="button"
@@ -302,7 +312,7 @@ function MockEditorChatPanel({ onClose, closeLabel }: { onClose: () => void; clo
           >
             {suggestion}
           </Button>
-        </div>
+        </Box>
       )}
     </MockFloatingFooterPanel>
   );
@@ -481,7 +491,14 @@ export function ContentOpsMockAppShell({
           </div>
         </aside>
 
-        <div className="relative flex min-w-0 flex-1 flex-col bg-background">
+        <Box
+          position="relative"
+          display="flex"
+          minWidth="0"
+          flexSize="grow"
+          flexDirection="column"
+          background="canvas"
+        >
           <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border px-4 sm:px-5">
             <Row spacing="1u" alignY="center" width="auto" minWidth="0">
               <span className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground sm:hidden">
@@ -515,7 +532,7 @@ export function ContentOpsMockAppShell({
           </main>
 
           {activeTab === "editor" ? <MockEditorFooter /> : <MockDefaultFooter />}
-        </div>
+        </Box>
       </Box>
     </div>
   );

@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -164,7 +165,7 @@ function GithubAutoReviewSettingsForm({
             </Link>
           </TypographyP>
         ) : (
-          <ul className="space-y-2">
+          <List spacing="1u">
             {selectableRepositories.map((repository) => {
               const checkboxId = `github-auto-review-repo-${repository.id}`;
               return (
@@ -181,7 +182,7 @@ function GithubAutoReviewSettingsForm({
                 </Row>
               );
             })}
-          </ul>
+          </List>
         )}
       </Rows>
 

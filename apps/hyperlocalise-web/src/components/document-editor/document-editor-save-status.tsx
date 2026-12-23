@@ -16,6 +16,7 @@ import { CheckIcon, WarningIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 
 import type { DocumentAutosaveStatus } from "./document-editor-autosave";
@@ -31,17 +32,33 @@ export function DocumentSaveStatus({
   const intl = useIntl();
   if (status.kind === "error") {
     return (
-      <span role="alert" className="inline-flex items-center gap-1.5 text-xs text-destructive">
+      <Box
+        tagName="span"
+        role="alert"
+        display="inline-flex"
+        alignY="center"
+        spacing="0.75u"
+        textSize="xsmall"
+        textTone="critical"
+      >
         <WarningIcon className="size-3.5" />
         {intl.formatMessage(messages.statusFailed)}
         <Button size="xs" variant="outline" onClick={onRetry}>
           {intl.formatMessage(messages.retry)}
         </Button>
-      </span>
+      </Box>
     );
   }
   return (
-    <span role="status" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+    <Box
+      tagName="span"
+      role="status"
+      display="inline-flex"
+      alignY="center"
+      spacing="0.75u"
+      textSize="xsmall"
+      textTone="subtle"
+    >
       {status.kind === "saving" ? (
         <>
           <Spinner className="size-3" />
@@ -65,6 +82,6 @@ export function DocumentSaveStatus({
           {intl.formatMessage(messages.statusSaved)}
         </>
       )}
-    </span>
+    </Box>
   );
 }

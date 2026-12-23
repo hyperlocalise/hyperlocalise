@@ -26,6 +26,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { List } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -214,14 +215,14 @@ function Card({ children, className }: { children: ReactNode; className?: string
 
 function SectionHeading({ title, subcopy }: { title: string; subcopy?: string }) {
   return (
-    <>
+    <Rows spacing="1u">
       <TypographyH2 className="pb-0">{title}</TypographyH2>
       {subcopy ? (
-        <TypographyP className="mt-2 max-w-2xl" tone="subtle">
+        <TypographyP className="max-w-2xl" tone="subtle">
           {subcopy}
         </TypographyP>
       ) : null}
-    </>
+    </Rows>
   );
 }
 
@@ -460,30 +461,34 @@ export function LocalisationAuditReportView({
           )}
         >
           <CompanyMark profile={companyProfile} domainKey={audit.domainKey} />
-          <Box minWidth="0" flexSize="grow">
-            <p className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">
-              {copy.companyReportEyebrow}
-            </p>
-            <div className="mt-1 flex flex-wrap items-center gap-3">
-              <h1 className="font-sans text-3xl font-semibold tracking-tight text-balance sm:text-4xl lg:text-5xl">
-                {displayName}
-              </h1>
-              {companyProfile?.industry ? (
-                <Badge variant="outline" className="capitalize">
-                  {companyProfile.industry}
-                </Badge>
-              ) : null}
-            </div>
-            <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-              <span>{audit.domainKey}</span>
-              {freshnessLabel ? (
-                <span>
-                  {copy.freshnessLabel}: {freshnessLabel}
-                </span>
-              ) : null}
-            </p>
+          <Box display="flex" flexDirection="column" spacing="1.5u" minWidth="0" flexSize="grow">
+            <Rows spacing="1u">
+              <Rows spacing="0.5u">
+                <p className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">
+                  {copy.companyReportEyebrow}
+                </p>
+                <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false}>
+                  <h1 className="font-sans text-3xl font-semibold tracking-tight text-balance sm:text-4xl lg:text-5xl">
+                    {displayName}
+                  </h1>
+                  {companyProfile?.industry ? (
+                    <Badge variant="outline" className="capitalize">
+                      {companyProfile.industry}
+                    </Badge>
+                  ) : null}
+                </Row>
+              </Rows>
+              <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                <span>{audit.domainKey}</span>
+                {freshnessLabel ? (
+                  <span>
+                    {copy.freshnessLabel}: {freshnessLabel}
+                  </span>
+                ) : null}
+              </p>
+            </Rows>
             {companyProfile?.productSummary ? (
-              <p className="mt-3 max-w-2xl text-pretty text-sm text-muted-foreground">
+              <p className="max-w-2xl text-pretty text-sm text-muted-foreground">
                 <Text tagName="span" weight="medium" tone="content" size="inherit">
                   {copy.companyProductLabel}:{" "}
                 </Text>
@@ -685,7 +690,7 @@ export function LocalisationAuditReportView({
                       <span className="font-sans text-2xl leading-none font-semibold text-muted-foreground tabular-nums">
                         {index + 1}
                       </span>
-                      <Text tagName="div" alignment="end" size="inherit">
+                      <Box textAlign="end">
                         <p
                           className={cn(
                             "font-sans text-3xl leading-none font-semibold tracking-tight tabular-nums",
@@ -697,7 +702,7 @@ export function LocalisationAuditReportView({
                         <p className="mt-1 text-xs text-muted-foreground">
                           {copy.fixFirstGainLabel}
                         </p>
-                      </Text>
+                      </Box>
                     </Row>
                     <p className="mt-5 text-xs text-muted-foreground">
                       {labels[criterion.dimension]}
@@ -771,7 +776,7 @@ export function LocalisationAuditReportView({
                   />
                 </Card>
                 <div className="space-y-4">
-                  <ol className="space-y-3">
+                  <List ordered spacing="1.5u">
                     {scoringSteps.map((step, index) => (
                       <Row tagName="li" key={step.title} spacing="1.5u" width="auto">
                         <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-medium text-background tabular-nums">
@@ -787,7 +792,7 @@ export function LocalisationAuditReportView({
                         </Rows>
                       </Row>
                     ))}
-                  </ol>
+                  </List>
                   <Link
                     href={getLocalisationAuditGuideHref(locale)}
                     className="inline-flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline"
@@ -871,9 +876,9 @@ export function LocalisationAuditReportView({
           )}
 
           {report?.linguisticNotes && report.linguisticNotes.length > 0 ? (
-            <div className="mt-12">
+            <div className="flex flex-col gap-4 mt-12">
               <h3 className="font-medium">{copy.linguisticHeading}</h3>
-              <ul className="mt-4 grid gap-4 md:grid-cols-2">
+              <ul className="grid gap-4 md:grid-cols-2">
                 {report.linguisticNotes.map((note) => (
                   <li key={note.locale} className="rounded-xl border border-border p-5">
                     <Text font="mono" size="small" weight="medium">
@@ -973,12 +978,12 @@ export function LocalisationAuditReportView({
       {isWorkspace ? null : (
         <IsolatedReportSection section="audit-yours">
           <section id="audit-yours" className={sectionClassName}>
-            <div className="rounded-3xl bg-muted/40 p-6 sm:p-10">
+            <div className="flex flex-col gap-6 rounded-3xl bg-muted/40 p-6 sm:p-10">
               <SectionHeading
                 title={copy.auditYoursHeading}
                 subcopy={copy.auditYoursBody({ domain: audit.domainKey })}
               />
-              <div className="mt-6">
+              <div>
                 <LocalisationAuditForm locale={locale} idPrefix="audit-yours" />
               </div>
             </div>
@@ -993,51 +998,63 @@ export function LocalisationAuditReportView({
         >
           <section id="next-step" className={cn(sectionClassName, "pb-20")}>
             <div className="grid gap-8 rounded-3xl bg-muted/40 p-6 sm:p-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-              <div>
+              <Rows spacing="3u">
                 <SectionHeading title={copy.reauditHeading} subcopy={ctaBody} />
-                <div className="mt-6 flex flex-wrap gap-3">
-                  {showSignInCtas ? (
-                    <Link
-                      href={
-                        audit.claimed
-                          ? claimDomainHref
-                          : `/auth/sign-in?returnTo=${encodeURIComponent(claimDomainHref)}`
-                      }
-                      onClick={() =>
-                        actions.onTrackCta(audit.claimed ? "open_claimed_domain" : "claim_domain")
-                      }
-                      className={buttonVariants({ size: "lg" })}
+                <Rows spacing="2u">
+                  <Row spacing="1.5u" wrap="wrap" constrainChildren={false}>
+                    {showSignInCtas ? (
+                      <Link
+                        href={
+                          audit.claimed
+                            ? claimDomainHref
+                            : `/auth/sign-in?returnTo=${encodeURIComponent(claimDomainHref)}`
+                        }
+                        onClick={() =>
+                          actions.onTrackCta(audit.claimed ? "open_claimed_domain" : "claim_domain")
+                        }
+                        className={buttonVariants({ size: "lg" })}
+                      >
+                        {audit.claimed ? copy.openInWorkspace : copy.claimDomain}
+                      </Link>
+                    ) : null}
+                    <a
+                      href={demoHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => actions.onTrackCta("book_review")}
+                      className={buttonVariants({
+                        size: "lg",
+                        variant: showSignInCtas ? "outline" : "default",
+                      })}
                     >
-                      {audit.claimed ? copy.openInWorkspace : copy.claimDomain}
-                    </Link>
+                      {copy.bookReview}
+                    </a>
+                  </Row>
+                  {rerunWhen ? (
+                    <Text size="small" tone="subtle">
+                      {copy.rerunCooldown({ when: rerunWhen })}
+                    </Text>
                   ) : null}
-                  <a
-                    href={demoHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => actions.onTrackCta("book_review")}
-                    className={buttonVariants({
-                      size: "lg",
-                      variant: showSignInCtas ? "outline" : "default",
-                    })}
-                  >
-                    {copy.bookReview}
-                  </a>
-                </div>
-                {rerunWhen ? (
-                  <p className="mt-4 text-sm text-muted-foreground">
-                    {copy.rerunCooldown({ when: rerunWhen })}
-                  </p>
-                ) : null}
-              </div>
-              <Box borderRadius="large" border="standard" background="canvas" padding="2.5u">
-                <Text weight="medium" size="inherit">
-                  {copy.emailSummaryHeading}
-                </Text>
-                <TypographyP size="small" className="mt-1" tone="subtle">
-                  {copy.unlockBody}
-                </TypographyP>
-                <div className="mt-4">{actions.emailForm}</div>
+                </Rows>
+              </Rows>
+              <Box
+                display="flex"
+                flexDirection="column"
+                spacing="2u"
+                borderRadius="large"
+                border="standard"
+                background="canvas"
+                padding="2.5u"
+              >
+                <Rows spacing="0.5u">
+                  <Text weight="medium" size="inherit">
+                    {copy.emailSummaryHeading}
+                  </Text>
+                  <TypographyP size="small" tone="subtle">
+                    {copy.unlockBody}
+                  </TypographyP>
+                </Rows>
+                <div>{actions.emailForm}</div>
               </Box>
             </div>
           </section>

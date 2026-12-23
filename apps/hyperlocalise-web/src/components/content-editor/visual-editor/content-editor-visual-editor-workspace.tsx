@@ -390,7 +390,19 @@ export function ContentEditorVisualEditorWorkspace({
         />
       </div>
 
-      <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2 text-xs text-muted-foreground">
+      <Box
+        tagName="footer"
+        display="flex"
+        flexWrap="wrap"
+        alignY="center"
+        alignX="spaceBetween"
+        spacing="1.5u"
+        border="top"
+        paddingX="2u"
+        paddingY="1u"
+        textSize="xsmall"
+        textTone="subtle"
+      >
         <p>
           <FormattedMessage
             {...contentEditorVisualEditorMessages.footerCopyright}
@@ -428,7 +440,7 @@ export function ContentEditorVisualEditorWorkspace({
             <FormattedMessage {...contentEditorVisualEditorMessages.deselectHint} />
           </Box>
         </Row>
-      </footer>
+      </Box>
     </div>
   );
 }

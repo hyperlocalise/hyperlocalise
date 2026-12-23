@@ -40,13 +40,11 @@ import { createProjectTestFixture } from "./project.fixture";
 import type { ProjectFilesResponse, ProjectResponse } from "./project.schema";
 
 const {
-  countTmsProviderLiveOpenJobsForProjectMock,
   getTmsProviderLiveCatLabelsMock,
   getTmsProviderLiveProjectMock,
   listTmsProviderLiveFilesForProjectMock,
   resolveApiAuthContextFromSessionMock,
 } = vi.hoisted(() => ({
-  countTmsProviderLiveOpenJobsForProjectMock: vi.fn(),
   getTmsProviderLiveCatLabelsMock: vi.fn(),
   getTmsProviderLiveProjectMock: vi.fn(),
   listTmsProviderLiveFilesForProjectMock: vi.fn(),
@@ -72,7 +70,6 @@ vi.mock("@/lib/providers/jobs/tms-provider-live", async (importOriginal) => {
     ...actual,
     getTmsProviderLiveProject: getTmsProviderLiveProjectMock,
     getTmsProviderLiveCatLabels: getTmsProviderLiveCatLabelsMock,
-    countTmsProviderLiveOpenJobsForProject: countTmsProviderLiveOpenJobsForProjectMock,
     listTmsProviderLiveFilesForProject: listTmsProviderLiveFilesForProjectMock,
   };
 });

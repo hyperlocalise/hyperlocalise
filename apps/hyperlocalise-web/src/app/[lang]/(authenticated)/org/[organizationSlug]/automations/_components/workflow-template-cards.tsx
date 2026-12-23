@@ -112,10 +112,22 @@ function FlowStrip({ steps }: { steps: readonly FlowStep[] }) {
         return (
           <Box tagName="span" key={index} display="inline-flex" alignY="center" spacing="0.5u">
             {index > 0 ? <CaretRightIcon className="size-3 text-subtle-foreground" /> : null}
-            <span className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-xs text-foreground">
+            <Box
+              tagName="span"
+              display="inline-flex"
+              alignY="center"
+              spacing="0.5u"
+              borderRadius="standard"
+              border="standard"
+              background="canvas"
+              paddingX="0.75u"
+              paddingY="0.25u"
+              textSize="xsmall"
+              textTone="content"
+            >
               <StepIcon className="size-3.5 text-primary" />
               <FormattedMessage {...step.label} />
-            </span>
+            </Box>
           </Box>
         );
       })}

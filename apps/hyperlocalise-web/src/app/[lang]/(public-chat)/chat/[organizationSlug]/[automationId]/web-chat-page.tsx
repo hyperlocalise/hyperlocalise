@@ -223,14 +223,22 @@ export function WebChatPage({
       </Box>
 
       {!available ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 text-center">
+        <Box
+          display="flex"
+          flexSize="grow"
+          flexDirection="column"
+          alignY="center"
+          alignX="center"
+          spacing="1u"
+          textAlign="center"
+        >
           <Title tagName="h2" typographyRole="section-title" weight="medium">
             <FormattedMessage {...webChatPageMessages.unavailableTitle} />
           </Title>
           <p className="max-w-sm text-sm text-muted-foreground">
             <FormattedMessage {...webChatPageMessages.unavailableDescription} />
           </p>
-        </div>
+        </Box>
       ) : (
         <>
           <Box
@@ -300,7 +308,7 @@ export function WebChatPage({
             {pendingPreviews.length > 0 ? (
               <Row spacing="1u" wrap="wrap" constrainChildren={false}>
                 {pendingPreviews.map((preview) => (
-                  <div key={preview.file.name} className="relative">
+                  <Box key={preview.file.name} position="relative">
                     <img
                       src={preview.url}
                       alt={preview.file.name}
@@ -323,7 +331,7 @@ export function WebChatPage({
                     >
                       ×
                     </Button>
-                  </div>
+                  </Box>
                 ))}
               </Row>
             ) : null}

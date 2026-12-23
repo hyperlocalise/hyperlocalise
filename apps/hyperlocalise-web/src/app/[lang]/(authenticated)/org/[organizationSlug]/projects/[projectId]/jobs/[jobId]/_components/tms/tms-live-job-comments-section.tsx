@@ -15,7 +15,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
-import { apiClient } from "@/lib/api-client-instance";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { TmsProviderLiveJobComment } from "@/lib/providers/jobs/tms-provider-live";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -56,23 +57,22 @@ export function TmsLiveJobCommentsSection({
   encodedJobId: string;
 }) {
   const intl = useIntl();
+  const { client: goSvcClient } = useGoSvcClient();
   const commentsQuery = useQuery({
     queryKey: tmsLiveJobCommentsQueryKey(organizationSlug, encodedJobId),
     queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-        ":encodedJobId"
-      ].comments.$get({
-        param: { organizationSlug, encodedJobId },
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          intl.formatMessage(messages.failedToLoadComments, { status: response.status }),
+      try {
+        const body = await goSvcClient.tms.listJobComments<TmsProviderLiveJobComment>(
+          organizationSlug,
+          encodedJobId,
         );
+        return body.comments;
+      } catch (error) {
+        const status = error instanceof GoSvcClientError ? (error.status ?? 0) : 0;
+        throw new Error(intl.formatMessage(messages.failedToLoadComments, { status }), {
+          cause: error,
+        });
       }
-
-      const body = (await response.json()) as { comments: TmsProviderLiveJobComment[] };
-      return body.comments;
     },
   });
 

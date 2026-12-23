@@ -1,6 +1,7 @@
 package lokalise
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"encoding/csv"
@@ -80,12 +81,32 @@ type projectLanguage struct {
 type glossaryTermsResponse struct {
 	Items           []glossaryTerm `json:"items"`
 	Data            []glossaryTerm `json:"data"`
-	NextCursor      string         `json:"nextCursor"`
-	NextCursorSnake string         `json:"next_cursor"`
+	NextCursor      glossaryCursor `json:"nextCursor"`
+	NextCursorSnake glossaryCursor `json:"next_cursor"`
 	Meta            struct {
-		NextCursor      string `json:"nextCursor"`
-		NextCursorSnake string `json:"next_cursor"`
+		NextCursor      glossaryCursor `json:"nextCursor"`
+		NextCursorSnake glossaryCursor `json:"next_cursor"`
 	} `json:"meta"`
+}
+
+// glossaryCursor is the next-page cursor. Lokalise documents it as a number in the response body,
+// while the pagination header is text.
+type glossaryCursor string
+
+func (c *glossaryCursor) UnmarshalJSON(raw []byte) error {
+	var text string
+	if err := json.Unmarshal(raw, &text); err == nil {
+		*c = glossaryCursor(text)
+		return nil
+	}
+	var number json.Number
+	if err := json.Unmarshal(raw, &number); err != nil {
+		return fmt.Errorf("decode next cursor: %w", err)
+	}
+	if number != "0" {
+		*c = glossaryCursor(number)
+	}
+	return nil
 }
 
 type projectLanguagesResponse struct {
@@ -178,7 +199,7 @@ func (c *HTTPClient) listGlossaryTerms(ctx context.Context, projectID string) ([
 		terms = append(terms, pageItems...)
 
 		if nextCursor == "" {
-			nextCursor = firstNonEmpty(page.NextCursor, page.NextCursorSnake, page.Meta.NextCursor, page.Meta.NextCursorSnake)
+			nextCursor = firstNonEmpty(string(page.NextCursor), string(page.NextCursorSnake), string(page.Meta.NextCursor), string(page.Meta.NextCursorSnake))
 		}
 		if nextCursor == "" {
 			break
@@ -209,11 +230,27 @@ func (c *HTTPClient) listProjectLanguageISOs(ctx context.Context, projectID stri
 }
 
 func (c *HTTPClient) doLokaliseJSON(ctx context.Context, method, endpoint string, out any) (string, error) {
+	return c.doLokaliseJSONBody(ctx, method, endpoint, nil, out)
+}
+
+// doLokaliseJSONBody sends payload as JSON when it is not nil, and returns the next-page cursor.
+func (c *HTTPClient) doLokaliseJSONBody(ctx context.Context, method, endpoint string, payload, out any) (string, error) {
 	// The official SDK is still used for existing key sync flows. Glossary export
 	// uses raw HTTP here because this endpoint is not covered by the SDK shape used in this repo.
-	req, err := http.NewRequestWithContext(ctx, method, endpoint, nil)
+	var body io.Reader
+	if payload != nil {
+		encoded, err := json.Marshal(payload)
+		if err != nil {
+			return "", fmt.Errorf("encode request: %w", err)
+		}
+		body = bytes.NewReader(encoded)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, endpoint, body)
 	if err != nil {
 		return "", fmt.Errorf("create request: %w", err)
+	}
+	if payload != nil {
+		req.Header.Set("Content-Type", "application/json")
 	}
 	req.Header.Set("X-Api-Token", c.apiToken)
 	req.Header.Set("Accept", "application/json")

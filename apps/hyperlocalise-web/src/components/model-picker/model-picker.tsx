@@ -204,12 +204,12 @@ export function JobModelField({
   if (query.isLoading) return <Skeleton height={14} width="full" />;
   if (!query.data)
     return (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+      <Row spacing="1u" alignY="center" textSize="small" textTone="subtle" width="auto">
         {t(m.unavailable)}
         <Button type="button" variant="ghost" onClick={() => void query.refetch()}>
           {t(m.retry)}
         </Button>
-      </div>
+      </Row>
     );
   const settings = query.data;
   const missing =

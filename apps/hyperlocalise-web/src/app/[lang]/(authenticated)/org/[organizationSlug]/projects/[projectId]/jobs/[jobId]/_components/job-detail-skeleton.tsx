@@ -93,9 +93,9 @@ export function JobDetailSkeleton() {
           </Rows>
         </Rows>
         <Rows tagName="aside" spacing="2.5u" minWidth="0">
-          <section className="rounded-lg border border-border bg-card p-5 xl:sticky xl:top-5">
+          <section className="flex flex-col gap-5 rounded-lg border border-border bg-card p-5 xl:sticky xl:top-5">
             <Skeleton height={5} width={24} />
-            <div className="mt-5">
+            <div>
               {Array.from({ length: 5 }).map((_, index) => (
                 <PropertyRowSkeleton key={index} />
               ))}

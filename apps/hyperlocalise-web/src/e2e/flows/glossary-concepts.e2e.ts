@@ -349,9 +349,12 @@ describe("glossary concepts and terms", () => {
       await reloadConcept(page);
       await expectConceptPage(page, withoutFrench);
 
-      // The concept's delete button asks the browser to confirm.
-      page.once("dialog", (dialog) => void dialog.accept());
+      // The concept's delete button asks first.
       await page.getByRole("button", { name: uiText(messages.deleteConcept), exact: true }).click();
+      await page
+        .getByRole("alertdialog", { name: uiText(messages.confirmDeleteConceptTitle) })
+        .getByRole("button", { name: uiText(messages.deleteConcept), exact: true })
+        .click();
       await waitForText(page, uiText(messages.conceptDeleted));
       await page.waitForURL((url) => url.pathname.endsWith(`/glossaries/${glossary.glossaryId}`), {
         timeout: UI_TIMEOUT_MS,
@@ -474,17 +477,17 @@ describe("glossary concepts and terms", () => {
         await expectConceptPage(page, CART);
         expect(await readConcept(conceptId)).toEqual(CART);
 
-        // Dismiss the browser's confirmation of the concept's deletion.
-        const asked = new Promise<string>((resolve) => {
-          page.once("dialog", (dialog) => {
-            resolve(dialog.message());
-            void dialog.dismiss();
-          });
-        });
+        // Cancel the concept's deletion.
         await page
           .getByRole("button", { name: uiText(messages.deleteConcept), exact: true })
           .click();
-        expect(await asked).toBe(uiText(messages.confirmDeleteConcept));
+        const confirmConcept = page.getByRole("alertdialog", {
+          name: uiText(messages.confirmDeleteConceptTitle),
+        });
+        await confirmConcept
+          .getByRole("button", { name: uiText(messages.cancelDeleteConcept), exact: true })
+          .click();
+        await confirmConcept.waitFor({ state: "hidden" });
         expect(new URL(page.url()).pathname).toMatch(new RegExp(`/concepts/${conceptId}$`));
 
         await reloadConcept(page);
