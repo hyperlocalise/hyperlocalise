@@ -48,6 +48,7 @@ import {
 import { defaultTranslationMemoryMatchResolution } from "@/lib/providers/capabilities/match-resolution";
 import type { AgentRunGlossaryMatchUsage } from "@/lib/providers/contracts/glossary-match";
 import type { AgentRunTranslationMemoryMatchUsage } from "@/lib/providers/contracts/translation-memory-match";
+import { failureCauseMessage } from "@/lib/job-events/failure-cause";
 import { loadOrganizationTranslationGenerator } from "@/lib/translation/generation";
 import type { ExternalTmsProviderKind } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 import type {
@@ -335,6 +336,12 @@ async function translateProviderUnits(input: {
 
       if (result.tokenUsage) {
         tokenUsage = accumulateProviderAgentStringTokenUsage(tokenUsage, result.tokenUsage);
+      }
+
+      for (const { locale, cause } of result.failures ?? []) {
+        warnings.push(
+          `Skipped ${unit.key} in ${locale}: ${failureCauseMessage(cause) ?? "translation failed"}`,
+        );
       }
 
       for (const translation of result.translations) {

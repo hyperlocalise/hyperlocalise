@@ -57,6 +57,14 @@ export const env = createEnv({
     /** Optional Vercel AI Gateway base URL override for CLI sandbox translation. */
     AI_GATEWAY_BASE_URL: z.string().min(1).optional(),
 
+    /**
+     * Access key of Hyperlocalise's own Lara Translate account, used for managed Lara
+     * translations. Optional: without both values, managed Lara is unavailable. Use separate keys
+     * for production and staging.
+     */
+    LARA_ACCESS_KEY_ID: z.string().min(1).optional(),
+    LARA_ACCESS_KEY_SECRET: z.string().min(1).optional(),
+
     /** Master encryption key for provider credentials. Must be a high-entropy 32-byte base64 value. */
     PROVIDER_CREDENTIALS_MASTER_KEY: z.string().min(1),
 
@@ -419,6 +427,8 @@ export const env = createEnv({
     OPENAI_API_KEY: process.env.OPENAI_API_KEY ?? (isTestEnv ? "test-openai-api-key" : undefined),
     AI_GATEWAY_API_KEY: process.env.AI_GATEWAY_API_KEY,
     AI_GATEWAY_BASE_URL: process.env.AI_GATEWAY_BASE_URL,
+    LARA_ACCESS_KEY_ID: process.env.LARA_ACCESS_KEY_ID,
+    LARA_ACCESS_KEY_SECRET: process.env.LARA_ACCESS_KEY_SECRET,
     PROVIDER_CREDENTIALS_MASTER_KEY:
       process.env.PROVIDER_CREDENTIALS_MASTER_KEY ??
       (isTestEnv ? "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=" : undefined),

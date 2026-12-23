@@ -16,6 +16,11 @@ import { randomUUID } from "node:crypto";
 
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
+const mocks = vi.hoisted(() => ({ getManagedLaraClient: vi.fn() }));
+vi.mock("@/lib/providers/lara/managed-lara-client", () => ({
+  getManagedLaraClient: mocks.getManagedLaraClient,
+}));
+
 import { db, schema } from "@/lib/database/client";
 import {
   encryptProviderCredential,
@@ -101,22 +106,31 @@ describe("loadOrganizationTranslationGenerator", () => {
     expect(typeof result.translateStringJob).toBe("function");
   });
 
-  it("does not switch a workspace on Lara to an LLM, except for editor suggestions", async () => {
-    const lara = { source: "managed", provider: "lara", id: "lara" } as const;
-    const { organization, project } = await projectFixture.createStoredProjectFixture();
-    await setModelPreference(organization.id, { capability: "translation", choice: lara });
+  it.each([
+    ["with our key set", true],
+    ["without our key", false],
+  ])(
+    "never runs a workspace on Lara on an LLM, except for editor suggestions, %s",
+    async (_name, hasKey) => {
+      mocks.getManagedLaraClient.mockReturnValue(hasKey ? {} : null);
+      const lara = { source: "managed", provider: "lara", id: "lara" } as const;
+      const { organization, project } = await projectFixture.createStoredProjectFixture();
+      await setModelPreference(organization.id, { capability: "translation", choice: lara });
 
-    const refused = { ok: false, code: "machine_translation_not_supported" };
-    expect(await loadOrganizationTranslationGenerator(project.id)).toMatchObject(refused);
-    expect(
-      await new OrganizationModelResolver().resolve(project.id, organization.id, lara),
-    ).toMatchObject(refused);
-    expect(await loadOrganizationTranslationModel(project.id)).toMatchObject({
-      ok: true,
-      modelId: "openai/gpt-6-luna",
-      credentialSource: "gateway",
-    });
-  });
+      const expected = hasKey
+        ? { ok: true, engine: "lara" }
+        : { ok: false, code: "machine_translation_not_supported" };
+      expect(await loadOrganizationTranslationGenerator(project.id)).toMatchObject(expected);
+      expect(
+        await new OrganizationModelResolver().resolve(project.id, organization.id, lara),
+      ).toMatchObject(expected);
+      expect(await loadOrganizationTranslationModel(project.id)).toMatchObject({
+        ok: true,
+        modelId: "openai/gpt-6-luna",
+        credentialSource: "gateway",
+      });
+    },
+  );
 
   it("fails when the project does not exist", async () => {
     const result = await loadOrganizationTranslationGenerator(`proj_${randomUUID()}`);

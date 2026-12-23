@@ -70,6 +70,7 @@ export async function executeClaimedTranslationJobStep(job: ClaimedTranslationJo
   if (
     !execution.ok &&
     execution.cause &&
+    !execution.final &&
     !isPermanentModelFailure(execution.cause) &&
     getStepMetadata().attempt <= EXECUTE_TRANSLATION_JOB_MAX_RETRIES
   ) {

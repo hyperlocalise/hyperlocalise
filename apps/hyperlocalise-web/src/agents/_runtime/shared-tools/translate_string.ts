@@ -16,6 +16,7 @@ import { defineAgentTool } from "@/agents/_runtime/define-agent-tool";
 import { loadSharedSkill } from "@/agents/_runtime/loader";
 import type { ToolContext } from "@/lib/agent-contracts/tool-context";
 import { trackStringTranslationTokenUsage } from "@/lib/billing/agent-runtime-usage";
+import { failureCauseMessage } from "@/lib/job-events/failure-cause";
 import { loadOrganizationTranslationGenerator } from "@/lib/translation/generation";
 import { assembleStringTranslationContextSnapshot } from "@/lib/translation/context";
 import { toolCanAccessProject } from "@/lib/tools/tool-access";
@@ -36,6 +37,8 @@ const translateStringOutputSchema = z.object({
       text: z.string(),
     }),
   ),
+  /** Requested languages that have no translation, and why. */
+  failures: z.array(z.object({ locale: z.string(), reason: z.string() })).optional(),
 });
 
 export type TranslateStringInput = z.infer<typeof translateStringInputSchema>;
@@ -79,7 +82,11 @@ export async function executeTranslateString(
     tokenUsage: result.tokenUsage,
   });
 
-  return { translations: result.translations };
+  const failures = (result.failures ?? []).map(({ locale, cause }) => ({
+    locale,
+    reason: failureCauseMessage(cause) ?? "The translation failed.",
+  }));
+  return { translations: result.translations, ...(failures.length > 0 ? { failures } : {}) };
 }
 
 export function createTranslateStringTool(ctx: ToolContext) {
