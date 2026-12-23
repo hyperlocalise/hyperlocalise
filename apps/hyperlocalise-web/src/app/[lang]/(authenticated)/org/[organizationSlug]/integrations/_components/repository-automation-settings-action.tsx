@@ -58,7 +58,7 @@ export function RepositoryAutomationSettingsAction({
       >
         <FormattedMessage {...repositoryAutomationSettingsActionMessages.automationButton} />
       </SheetTrigger>
-      <SheetContent className="w-full sm:max-w-xl" scroll="content">
+      <SheetContent size="xl" scroll="content">
         <SheetHeader>
           <SheetTitle>
             <FormattedMessage {...repositoryAutomationSettingsActionMessages.sheetTitle} />

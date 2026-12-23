@@ -81,7 +81,7 @@ export function SegmentActivityProvider({ children, ...scope }: Scope & { childr
           if (!open) setSelection(null);
         }}
       >
-        <SheetContent className="w-full sm:max-w-lg" scroll="content">
+        <SheetContent size="lg" scroll="content">
           {selection ? (
             <ActivityPanel key={JSON.stringify(selection)} scope={scope} selection={selection} />
           ) : null}
@@ -231,7 +231,7 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
             description="Segment activity panel title"
           />
         </SheetTitle>
-        <SheetDescription className="whitespace-pre-wrap break-words">
+        <SheetDescription>
           {selection.label} · {query.targetLocale}
         </SheetDescription>
       </SheetHeader>

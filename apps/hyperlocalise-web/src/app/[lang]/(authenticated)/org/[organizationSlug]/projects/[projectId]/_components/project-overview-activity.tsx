@@ -351,7 +351,7 @@ export function ProjectOverviewMobileActivity(props: ProjectOverviewActivityProp
         <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>
       <Sheet side="bottom" open={open} onOpenChange={setOpen}>
-        <SheetContent className="max-h-[85dvh] overflow-hidden rounded-t-2xl" scroll="content">
+        <SheetContent scroll="content">
           <SheetHeader>
             <SheetTitle>{title}</SheetTitle>
           </SheetHeader>

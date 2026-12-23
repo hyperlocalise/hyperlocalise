@@ -287,7 +287,7 @@ export function TmEntryDetailSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="w-full sm:max-w-xl" aria-busy={detailQuery.isFetching}>
+      <SheetContent size="xl" aria-busy={detailQuery.isFetching}>
         <SheetHeader>
           <SheetTitle>
             <FormattedMessage {...messages.title} />
