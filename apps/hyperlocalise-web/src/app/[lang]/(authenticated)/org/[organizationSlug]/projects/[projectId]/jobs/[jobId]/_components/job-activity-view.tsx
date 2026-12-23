@@ -47,6 +47,7 @@ import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import {
   isRetryWaiting,
+  remainingStrings,
   type JobActivityAction,
   type JobActivityItem,
   type JobActivityLocale,
@@ -207,9 +208,8 @@ function RunSummary({ run, explained }: { run: JobActivityRun; explained: boolea
     if (
       unfinished.length === 1 &&
       locale &&
-      locale.totalCount !== null &&
       locale.translatedCount !== null &&
-      locale.translatedCount < locale.totalCount
+      remainingStrings(locale) > 0
     ) {
       // An earlier failed attempt has no failure notice of its own, so keep its reason.
       const reason = run.stage === "failed" && !explained ? runFailureMessage(run) : null;
@@ -227,7 +227,7 @@ function RunSummary({ run, explained }: { run: JobActivityRun; explained: boolea
               total,
               locale: locale.locale,
               remaining: intl.formatMessage(messages.remaining, {
-                count: locale.totalCount - locale.translatedCount,
+                count: remainingStrings(locale),
               }),
             }}
           />
@@ -370,7 +370,7 @@ function LocaleRow({
     live && locale.status === "retrying" && isRetryWaiting(locale.retry, now) ? locale.retry : null;
   const hasCounts = locale.totalCount != null && locale.totalCount > 0;
   const percent = hasCounts
-    ? Math.min(100, Math.round(((locale.translatedCount ?? 0) / locale.totalCount!) * 100))
+    ? Math.round((1 - remainingStrings(locale) / locale.totalCount!) * 100)
     : locale.status === "completed"
       ? 100
       : 0;
@@ -401,6 +401,11 @@ function LocaleRow({
         {locale.reusedCount ? (
           <Text tagName="span" size="inherit" tone="inherit" className="hidden sm:inline">
             <FormattedMessage {...messages.localeReused} values={{ count: locale.reusedCount }} />
+          </Text>
+        ) : null}
+        {locale.heldCount > 0 && locale.status !== "failed" ? (
+          <Text tagName="span" size="inherit" tone="inherit">
+            <FormattedMessage {...messages.localeHeld} values={{ count: locale.heldCount }} />
           </Text>
         ) : null}
         {locale.status === "retrying" && live ? (

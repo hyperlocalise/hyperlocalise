@@ -491,11 +491,23 @@ func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisE
 		return out
 	}
 
+	segments := buildLocaleSegments(in.Entries, result, locale, in.GlossaryTerms, in.Patterns, in.Policy.StrictTerminology)
+
 	// Reports' match analysis is best effort, as captureAnalysis is in the web app.
 	scores := make(map[string]int, len(result.AnalysisScores))
 	for _, entry := range in.Entries {
 		if score, ok := result.AnalysisScores[entry.Key]; ok {
 			scores[entry.SourceText] = score
+		}
+	}
+	saved := make(map[string]struct{}, len(segments.SavedKeys))
+	for _, key := range segments.SavedKeys {
+		saved[key] = struct{}{}
+	}
+	toDo := make([]reportcapture.Entry, 0, len(analysisEntries)-len(saved))
+	for _, entry := range analysisEntries {
+		if _, ok := saved[entry.Key]; !ok {
+			toDo = append(toDo, entry)
 		}
 	}
 	if _, err := reportcapture.CaptureAnalysis(ctx, p.pool, reportcapture.AnalysisInput{
@@ -504,7 +516,8 @@ func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisE
 		JobID:          in.Job.JobID,
 		SourceLocale:   in.Input.SourceLocale,
 		TargetLocale:   locale,
-		Entries:        analysisEntries,
+		Entries:        toDo,
+		SavedKeys:      segments.SavedKeys,
 		MemoryIDs:      in.MemoryIDs,
 		Scores:         scores,
 		WithoutMemory:  result.MatchingUnavailable,
@@ -512,7 +525,6 @@ func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisE
 		log.WarnContext(ctx, "file_translation.prepare.analysis_failed", "error_code", errorKind(err))
 	}
 
-	segments := buildLocaleSegments(in.Entries, result, locale, in.GlossaryTerms, in.Patterns, in.Policy.StrictTerminology)
 	memoryReused, matchingUnavailable := result.MemoryKeyCount, result.MatchingUnavailable
 	result = projecttm.LocaleResult{}
 	if err := p.store.writeLocaleSegments(ctx, in.Job.JobID, in.Job.RunID, locale, segments.Rows); err != nil {
@@ -523,11 +535,11 @@ func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisE
 		return out
 	}
 	out.Summary = localeSummary{
-		Locale:           locale,
-		ReusedCount:      segments.ReusedCount,
-		PendingCount:     segments.PendingCount,
-		PlannedHeldCount: segments.PlannedHeldCount,
-		SettledCount:     segments.SettledCount,
+		Locale:       locale,
+		ReusedCount:  segments.ReusedCount,
+		PendingCount: segments.PendingCount,
+		HeldCount:    segments.HeldCount,
+		SettledCount: segments.SettledCount,
 	}
 	out.Feedback = segments.Feedback
 	log.InfoContext(ctx, "file_translation.prepare.locale_prepared",
@@ -535,7 +547,7 @@ func (p *preparer) prepareLocale(ctx context.Context, in localesInput, analysisE
 		"memory_reused", memoryReused,
 		"reused", segments.ReusedCount,
 		"pending", segments.PendingCount,
-		"held", segments.PlannedHeldCount,
+		"held", segments.HeldCount,
 		"matching_unavailable", matchingUnavailable,
 		"duration_ms", p.now().Sub(started).Milliseconds(),
 	)

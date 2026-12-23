@@ -137,6 +137,13 @@ func TestSettleWritesAnswersOnceAndRequestsFinishOnTheLastChunk(t *testing.T) {
 	if !last.Settled || !last.FinishRequested || last.OrganizationID != job.orgID {
 		t.Fatalf("last settle: %+v", last)
 	}
+	// The page still hears that the last string is settled, but not that it was translated.
+	if err := pool.QueryRow(ctx, `select payload::text from job_events where job_id = $1 and type = 'locale_progress' order by created_at desc limit 1`, job.jobID).Scan(&payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload != `{"heldCount": 1, "totalCount": 2, "translatedCount": 1}` {
+		t.Fatalf("last progress: %s", payload)
+	}
 	var runStatus string
 	var requested bool
 	if err := pool.QueryRow(ctx, `select status, finish_requested_at is not null from file_translation_runs where job_id = $1`, job.jobID).Scan(&runStatus, &requested); err != nil || runStatus != "finishing" || !requested {

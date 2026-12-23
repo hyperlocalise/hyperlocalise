@@ -32,6 +32,21 @@ export function changedSinceJobStarted(
   return !writtenByJob && existing.updatedAt > job.startedAt;
 }
 
+/**
+ * Whether a translation is the text the job gave it. A person's review keeps it so; their edit
+ * does not.
+ */
+export function holdsJobText(
+  translation: { provenance: string; sourceJobId: string | null; text: string } | undefined,
+  job: { jobId: string; text: string },
+) {
+  return (
+    translation?.provenance === "translation_job" &&
+    translation.sourceJobId === job.jobId &&
+    translation.text === job.text
+  );
+}
+
 /** The snapshot of a key's translation in a locale, if it has one. */
 export function findTranslationSnapshot<
   T extends { translationKeyId: string; targetLocale: string },

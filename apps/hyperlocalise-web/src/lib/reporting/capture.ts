@@ -207,6 +207,12 @@ type AnalysisInput = {
    * translated in the same context is recorded as in context (101).
    */
   segmentContexts?: Record<string, MemoryUnitContext>;
+  /**
+   * With a job, strings the project already had translated, left out of `sourceEntries`. An earlier
+   * attempt of the job may have recorded them as work: that is taken back, unless the job finished
+   * them itself.
+   */
+  savedSegmentIds?: readonly string[];
 };
 
 /**
@@ -377,15 +383,53 @@ async function writeReportingAnalysis(
       ? IN_CONTEXT_MEMORY_MATCH_SCORE
       : score;
   };
-  await db.transaction((tx) =>
-    writeAnalysisGroups(tx, input.organizationId, [
+  await db.transaction(async (tx) => {
+    await writeAnalysisGroups(tx, input.organizationId, [
       { ...input, step, scoreOf: memoryIds ? scoreOf : null },
-    ]),
-  );
+    ]);
+    await releaseSavedStrings(tx, { ...input, step });
+  });
+}
+
+/**
+ * Takes the strings the project already had translated out of a job's work, where an earlier
+ * attempt recorded them and did not finish them, and marks them for the daily summary.
+ */
+async function releaseSavedStrings(
+  tx: DatabaseClient,
+  input: AnalysisInput & { step: ReportStep },
+) {
+  if (!input.jobId || !input.savedSegmentIds?.length) return;
+  const analyses = schema.reportingAnalyses;
+  for (const batch of batches([...input.savedSegmentIds])) {
+    const released = await tx
+      .update(analyses)
+      .set({ isCurrent: false })
+      .where(
+        and(
+          eq(analyses.organizationId, input.organizationId),
+          eq(analyses.jobId, input.jobId),
+          eq(analyses.targetLocale, input.targetLocale),
+          eq(analyses.step, input.step),
+          eq(analyses.isCurrent, true),
+          inArray(analyses.segmentId, batch),
+          sql`not exists (
+            select 1 from ${schema.reportingActivity} c
+            where c.organization_id = ${analyses.organizationId}
+              and c.operation_key = 'completion:' || ${analyses.id} || ':' || ${analyses.step}
+          )`,
+        ),
+      )
+      .returning({ projectId: analyses.projectId, segmentId: analyses.segmentId });
+    await markStringsByProject(tx, input.organizationId, released);
+  }
 }
 
 /** Strings of one task (or, outside a task, one project), language and step, recorded together. */
-type AnalysisGroup = Omit<AnalysisInput, "organizationId" | "segmentContexts"> & {
+type AnalysisGroup = Omit<
+  AnalysisInput,
+  "organizationId" | "segmentContexts" | "savedSegmentIds"
+> & {
   step: ReportStep;
   /** A string's memory score; null when the memory could not be read. */
   scoreOf: ((segmentId: string, sourceText: string) => number | null) | null;
