@@ -35,7 +35,7 @@ import {
   JobSourceLabel,
   type JobRow,
   type JobsLinkRenderer,
-} from "./jobs-page-view";
+} from "./job-row";
 import { getJobDisplayStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
 import { buildJobDetailHref, isKanbanStatus, jobDueDate } from "./jobs-view-helpers";
 

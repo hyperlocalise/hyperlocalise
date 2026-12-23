@@ -22,8 +22,8 @@ import { DEFAULT_AGENT_TIMEOUT } from "@/lib/agent-runtime/subagents/constants";
 import {
   hyperlocaliseAgentMaxOutputTokens,
   hyperlocaliseAgentStepLimit,
-  prepareConversationSkillStep,
-} from "@/lib/agent-runtime/loops/hyperlocalise-agent";
+} from "@/agents/hyperlocalise/agent/agent";
+import { prepareConversationSkillStep } from "@/lib/agent-runtime/loops/conversation-skill-step";
 
 import {
   getAgentProviderOptions,

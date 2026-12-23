@@ -12,7 +12,7 @@
  */
 import type { OverviewRisk, OverviewSummary } from "@/lib/workspace/overview-snapshot-model";
 
-import type { JobRow } from "../../jobs/_components/jobs-page-view";
+import type { JobRow } from "../../jobs/_components/job-row";
 import { dashboardOverviewFixture } from "./dashboard.fixture";
 import {
   OVERVIEW_ATTENTION_LIMIT,

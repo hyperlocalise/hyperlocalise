@@ -55,7 +55,7 @@ import {
   getJobTargetLocaleIds,
   type JobRow,
   type JobsLinkRenderer,
-} from "./jobs-page-view";
+} from "./job-row";
 import {
   boardStatusColumns,
   buildJobContentEditorHref,

@@ -34,7 +34,7 @@ import type { GuidelineDocument } from "@/lib/go-svc/go-svc-guidelines-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { guidelineDocumentAssignmentsQueryKey } from "./guideline-document-assignments";
-import { guidelineDocumentsQueryKey } from "./guideline-documents-section";
+import { guidelineDocumentsQueryKey } from "./guideline-documents";
 import { guidelineProjectDocumentPickerMessages as messages } from "./guideline-project-document-picker.messages";
 
 /** Org-wide guidelines that can be attached to a project (not global, not already assigned). */

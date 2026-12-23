@@ -17,7 +17,7 @@ import { IntlProvider } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
 import { JobsKanbanBoard } from "./jobs-kanban-board";
-import type { JobRow } from "./jobs-page-view";
+import type { JobRow } from "./job-row";
 
 const succeededJob: JobRow = {
   id: "job_partial",
