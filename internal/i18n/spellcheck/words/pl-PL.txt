@@ -1,0 +1,35 @@
+# Oprogramowanie i sieć (software and web)
+CSV
+JSON
+QR
+SEO
+commit
+commita
+commity
+commitów
+dashboard
+dashboardu
+ekstent
+ekstentu
+ekstenty
+ekstentów
+podklucz
+podklucza
+podklucze
+podkluczy
+superblok
+superbloku
+unikod
+unikodu
+webhook
+webhooka
+webhooki
+webhooków
+
+# Skróty (abbreviations)
+DD
+RRRR
+lut
+sie
+sty
+wrz

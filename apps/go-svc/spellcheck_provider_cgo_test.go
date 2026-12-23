@@ -298,7 +298,10 @@ func TestNewHunspellSpellCheckerKeepsLoadedLocalesWhenOneFails(t *testing.T) {
 		"cc-CC": {AffFile: "fail.aff", DicFile: "test.dic"},
 	})
 
-	checker := newHunspellSpellChecker(validDictDir, registry)
+	dir := t.TempDir()
+	writeFixtureCopy(t, dir, "test", validDictDir)
+	writeFixtureCopy(t, dir, "fail", validDictDir)
+	checker := newHunspellSpellChecker(dir, registry)
 	t.Cleanup(func() {
 		if err := checker.Close(); err != nil {
 			t.Errorf("Close() error = %v, want nil", err)
@@ -316,6 +319,59 @@ func TestNewHunspellSpellCheckerKeepsLoadedLocalesWhenOneFails(t *testing.T) {
 	_, err = checker.Check(context.Background(), "cc-CC", spellcheck.NewWords("hello"))
 	if !errors.Is(err, spellcheck.ErrUnsupportedLocale) {
 		t.Fatalf("Check(cc-CC) error = %v, want error wrapping spellcheck.ErrUnsupportedLocale for the failed locale", err)
+	}
+}
+
+func TestHunspellSpellCheckerLoadsADictionaryOnFirstUse(t *testing.T) {
+	original := newHunspellDictionary
+	t.Cleanup(func() { newHunspellDictionary = original })
+
+	var loaded []string
+	newHunspellDictionary = func(affPath, dicPath string) (*hunspell.Dictionary, error) {
+		loaded = append(loaded, filepath.Base(affPath))
+		if strings.HasSuffix(affPath, "bad.aff") {
+			return nil, errors.New("synthetic dictionary load failure")
+		}
+		return original(affPath, dicPath)
+	}
+
+	dir := t.TempDir()
+	dictionaries := map[string]spellcheck.DictionaryFiles{}
+	for locale, name := range map[string]string{"aa-AA": "used", "bb-BB": "unused", "cc-CC": "variant", "cc-DD": "bad"} {
+		writeFixtureCopy(t, dir, name, validDictDir)
+		dictionaries[locale] = spellcheck.DictionaryFiles{AffFile: name + ".aff", DicFile: name + ".dic"}
+	}
+	checker := newTestHunspellChecker(t, dir, dictionaries)
+	if loaded != nil {
+		t.Fatalf("loaded %v at startup, want nothing", loaded)
+	}
+
+	check := func(locale, target, source string) []SpellingIssue {
+		t.Helper()
+		issues, err := checker.Check(context.Background(), locale, spellcheck.WordsToCheck(target, source, spellcheck.AcceptedWords{}))
+		if err != nil {
+			t.Fatalf("Check(%s) error = %v, want nil", locale, err)
+		}
+		return issues
+	}
+	for range 2 {
+		check("aa-AA", "hello", "")
+	}
+	if want := []string{"used.aff"}; !reflect.DeepEqual(loaded, want) {
+		t.Errorf("loaded %v, want %v", loaded, want)
+	}
+
+	// The source word is looked up in the variant, which cannot be read.
+	for range 2 {
+		if issues := check("cc-CC", "Crowdin", "Crowdin"); len(issues) != 0 {
+			t.Errorf("Check(cc-CC) = %+v, want no issues", issues)
+		}
+		if _, err := checker.Check(context.Background(), "cc-DD", spellcheck.NewWords("hello")); !errors.Is(err, spellcheck.ErrUnsupportedLocale) {
+			t.Errorf("Check(cc-DD) error = %v, want error wrapping spellcheck.ErrUnsupportedLocale", err)
+		}
+	}
+	if want := []string{"used.aff", "variant.aff", "bad.aff"}; !reflect.DeepEqual(loaded, want) {
+		t.Errorf("loaded %v, want each used dictionary tried once: %v", loaded, want)
 	}
 }
 

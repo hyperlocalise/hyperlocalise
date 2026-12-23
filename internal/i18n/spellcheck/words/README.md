@@ -1,8 +1,9 @@
 # Words the dictionaries lack
 
 Each `<locale>.txt` lists correct words that the [dictionary](../DICTIONARIES.md)
-of that locale lacks. Spell check accepts them in the editor, the QA scan and
-the CLI.
+of that locale lacks. A file named after a language, such as `es.txt`, is for all
+of its locales. Spell check accepts the words in the editor, the QA scan and the
+CLI.
 
 - Write one word per line, under a `#` heading.
 - Use the standard spelling. Leave out a common misspelling, even when it is
@@ -11,6 +12,8 @@ the CLI.
   and a word that is in the source text is accepted already.
 - Write a word in lower case, unless it always has capitals. A lower-case word
   is accepted with capitals too.
+- List each form of a word that inflects: only Korean, Malay and Indonesian
+  endings are found by a rule.
 - Korean: write the word without a particle. Spell check accepts it with every
   particle that fits its last sound. When the word can also take 하다 or 되다,
   add 하다: `동기화하다` covers 동기화, 동기화하세요 and 동기화됨.

@@ -28,7 +28,7 @@ These must match the web app's WorkOS configuration. Without them, valid session
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `PORT` | `8080` | HTTP listen port. |
-| `HUNSPELL_DICT_DIR` | `/usr/share/hunspell` | Directory containing Hunspell `.aff` / `.dic` files. The container image bundles dictionaries at the default path. |
+| `HUNSPELL_DICT_DIR` | `/usr/share/hunspell` | Directory containing Hunspell `.aff` / `.dic` files. The container image bundles dictionaries at the default path. Each one is loaded when its language is first checked; all 30 together take about 700 MB of memory. |
 | `WORKOS_COOKIE_DOMAIN` | _(unset)_ | Cookie `Domain` attribute when setting a refreshed session cookie. Leave unset for host-only cookies. |
 | `WORKOS_API_HOSTNAME` | `api.workos.com` | WorkOS API host used for session refresh and JWKS (`/sso/jwks/{client_id}`). Point at the WorkOS emulator in local e2e. |
 | `WORKOS_API_HTTPS` | `true` | Set `false` for the local emulator. |
@@ -391,7 +391,7 @@ go run ./apps/go-svc
 
 ### Measure spell check
 
-`make spellcheck-quality` checks about 345,000 words of published translations (this
+`make spellcheck-quality` checks about 438,000 words of published translations (this
 repository's own, Home Assistant's and Django's) and prints, for each language, how
 many correct words are flagged and how many made-up typos are missed, next to the
 saved results in `testdata/spellcheck-quality.csv`. Run it by hand before and after
