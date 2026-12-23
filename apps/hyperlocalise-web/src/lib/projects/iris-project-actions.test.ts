@@ -31,10 +31,16 @@ const mocks = vi.hoisted(() => ({
   loadProjectTranslationsAsPrefilledEntries: vi.fn(),
   loadProjectLottieTranslationDownload: vi.fn(),
   importBilingualFile: vi.fn(),
+  generateContentEditorAiRecommendation: vi.fn(),
   enqueueSourceFileIngestAfterUpload: vi.fn(async () => ({
     enqueued: true as const,
     workflowRunIds: ["run_1"],
   })),
+}));
+
+vi.mock("@/lib/translation/content-editor-core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/translation/content-editor-core")>()),
+  generateContentEditorAiRecommendation: mocks.generateContentEditorAiRecommendation,
 }));
 
 vi.mock("@/lib/projects/files/source-file-ingest", async (importOriginal) => ({
@@ -566,4 +572,89 @@ describe("runIrisProjectAction import_bilingual", () => {
       expect(mocks.importBilingualFile).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("runIrisProjectAction editor_suggestion", () => {
+  beforeEach(() => {
+    mocks.generateContentEditorAiRecommendation.mockReset();
+    mocks.generateContentEditorAiRecommendation.mockResolvedValue(ok({ aiSuggestion: "Bonjour" }));
+  });
+
+  afterEach(async () => {
+    await fixture.cleanup();
+  });
+
+  const suggest = (
+    seeded: Awaited<ReturnType<typeof seedNativeProject>>,
+    payload: Record<string, unknown> = {},
+  ) =>
+    runIrisProjectAction("editor_suggestion", {
+      organizationId: seeded.organization.id,
+      userId: seeded.user.id,
+      projectId: seeded.project.id,
+      sourcePath: "locales/en.json",
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      key: "greeting",
+      sourceText: "Hello",
+      context: null,
+      maxLength: 20,
+      ...payload,
+    });
+
+  it("answers what the web editor would, for the person who asked", async () => {
+    const seeded = await seedNativeProject();
+
+    expect(await suggest(seeded)).toEqual({
+      status: 200,
+      body: { result: { aiSuggestion: "Bonjour" } },
+    });
+    expect(mocks.generateContentEditorAiRecommendation).toHaveBeenCalledWith({
+      projectId: seeded.project.id,
+      organizationId: seeded.organization.id,
+      actorUserId: seeded.user.id,
+      sourcePath: "locales/en.json",
+      filename: "en.json",
+      sourceLocale: "en-US",
+      targetLocale: "fr-FR",
+      key: "greeting",
+      sourceText: "Hello",
+      context: null,
+      maxLength: 20,
+      acceptsMachineTranslation: true,
+    });
+  });
+
+  it("needs edit on the target language", async () => {
+    const seeded = await seedNativeProject();
+    await limitOwningTeam(seeded, ["fr-FR"]);
+
+    expect((await suggest(seeded)).status).toBe(200);
+    expect(await suggest(seeded, { targetLocale: "de-DE" })).toMatchObject({
+      status: 403,
+      body: { error: "project_grant_forbidden" },
+    });
+    expect(mocks.generateContentEditorAiRecommendation).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses an empty source text", async () => {
+    expect(await suggest(await seedNativeProject(), { sourceText: "" })).toMatchObject({
+      status: 400,
+      body: { error: "invalid_request_body" },
+    });
+  });
+
+  it.each([
+    ["ai_recommendation_failed", 400],
+    ["ai_features_required", 403],
+    ["ai_credit_exhausted", 402],
+    ["ai_features_check_failed", 503],
+  ])("passes on %s as %i", async (code, status) => {
+    mocks.generateContentEditorAiRecommendation.mockResolvedValue(err({ code, message: "Why." }));
+
+    expect(await suggest(await seedNativeProject())).toEqual({
+      status,
+      body: { error: code, message: "Why." },
+    });
+  });
 });

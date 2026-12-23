@@ -11,6 +11,8 @@
  * Version 2.0 or later.
  */
 import { keepLaraLocales } from "@/lib/billing/lara-characters";
+import { holdLaraCredit, releaseLaraCredit } from "@/lib/billing/lara-credit-hold";
+import { countRunes } from "@/lib/qa/count-runes";
 import { createHash } from "node:crypto";
 
 import { and, desc, eq, inArray } from "drizzle-orm";
@@ -860,6 +862,7 @@ export async function executeContentfulAutomation(
       );
   }
 
+  let creditHoldId: string | null = null;
   try {
     const loaded = await loadContentfulConnectionWithToken({
       organizationId: input.organizationId,
@@ -995,6 +998,17 @@ export async function executeContentfulAutomation(
         updatedAt: new Date(),
       })
       .where(eq(schema.contentfulTranslationRuns.id, run.id));
+
+    const credit = await holdLaraCredit({
+      organizationId: input.organizationId,
+      workKey: `contentful-run:${run.id}`,
+      model: null,
+      characters: () => countUntranslatedCharacters(units, resolvedTargetLocales),
+    });
+    if (isErr(credit)) {
+      throw new Error(credit.error.message);
+    }
+    creditHoldId = credit.value;
 
     const localizedAssetCache = createLocalizedAssetCache();
     const results = await mapWithConcurrency(
@@ -1210,5 +1224,20 @@ export async function executeContentfulAutomation(
       runId: run.id,
       message,
     });
+  } finally {
+    await releaseLaraCredit({ organizationId: input.organizationId, holdId: creditHoldId });
   }
+}
+
+/** Source characters of the text fields each language still needs, counted once per language. */
+export function countUntranslatedCharacters(
+  units: readonly ContentfulTranslatableFieldUnit[],
+  targetLocales: readonly string[],
+): number {
+  return units.reduce((total, unit) => {
+    if (unit.kind !== "text") return total;
+    const existing = new Set(unit.existingTranslations.map((translation) => translation.locale));
+    const pending = targetLocales.filter((locale) => !existing.has(locale)).length;
+    return total + pending * countRunes(unit.sourceText);
+  }, 0);
 }

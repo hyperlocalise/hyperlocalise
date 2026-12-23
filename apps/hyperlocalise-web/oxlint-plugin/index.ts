@@ -14,6 +14,7 @@ import { definePlugin } from "@oxlint/plugins";
 
 import noHardCodedText from "./rules/no-hard-coded-text.ts";
 import noEmDashCopy from "./rules/no-em-dash-copy.ts";
+import noNativeTitleTooltip from "./rules/no-native-title-tooltip.ts";
 import noPageImports from "./rules/no-page-imports.ts";
 import noRawHtml from "./rules/no-raw-html.ts";
 import noSparklesIcon from "./rules/no-sparkles-icon.ts";
@@ -28,6 +29,7 @@ export default definePlugin({
   rules: {
     "no-hard-coded-text": noHardCodedText,
     "no-em-dash-copy": noEmDashCopy,
+    "no-native-title-tooltip": noNativeTitleTooltip,
     "no-page-imports": noPageImports,
     "no-raw-html": noRawHtml,
     "no-sparkles-icon": noSparklesIcon,

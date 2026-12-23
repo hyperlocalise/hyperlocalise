@@ -16,6 +16,9 @@ export const ROUTES = {
   "e2e.turbopuffer.com": "http://turbopuffer-mock:4040",
   "api.linear.app": "http://linear-mock:4081",
   "slack.com": "http://slack-mock:4120",
+  "api.github.com": "http://github-mock:4140",
+  // Where the `git` in a sandbox clones and pushes.
+  "github.com": "http://github-mock:4140",
   // GitLab's REST API, and Git over HTTPS for the repositories go-svc clones.
   "gitlab.com": "http://gitlab-mock:4151",
   // A customer's own S3-compatible storage: Floci, which checks the keys. Buckets go in the path.

@@ -157,7 +157,7 @@ export function JobsListToolbar({
                     checked={availableOnly === true}
                     onCheckedChange={(checked) => onAvailableOnlyChange(checked === true)}
                   />
-                  <Label htmlFor="jobs-filter-available" className="text-sm font-normal">
+                  <Label htmlFor="jobs-filter-available" weight="regular">
                     <FormattedMessage {...messages.availableToMe} />
                   </Label>
                 </Box>

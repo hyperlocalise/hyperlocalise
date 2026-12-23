@@ -182,7 +182,7 @@ export function CreateJobHumanStepsSection({
       padding="1.5u"
     >
       <Box display="grid" spacing="0.75u">
-        <Label htmlFor={selectId} className="text-sm font-medium">
+        <Label htmlFor={selectId}>
           <FormattedMessage {...messages.heading} />
         </Label>
         <Select

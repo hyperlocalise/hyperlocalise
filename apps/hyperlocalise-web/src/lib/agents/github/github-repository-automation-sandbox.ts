@@ -68,6 +68,20 @@ export async function runGitLogInSandbox(
   return runSandboxCommand(sandboxId, "git", args, { output: "stdout" });
 }
 
+/** The checked-out commit's files that match these git path patterns. */
+export async function listTrackedFilesInSandbox(
+  sandboxId: string,
+  patterns: string[],
+): Promise<Set<string>> {
+  const result = await runSandboxCommand(sandboxId, "git", ["ls-files", "--", ...patterns], {
+    output: "stdout",
+  });
+  if (result.exitCode !== 0) {
+    throw new Error("failed to list repository files");
+  }
+  return new Set(result.output.split("\n").filter(Boolean));
+}
+
 export async function runGitDiffInSandbox(
   sandboxId: string,
   args: string[],

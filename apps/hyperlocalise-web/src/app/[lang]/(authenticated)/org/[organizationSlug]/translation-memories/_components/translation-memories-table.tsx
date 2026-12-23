@@ -16,6 +16,7 @@ import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { isLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import type { WorkspaceGroupedTableColumn } from "../../_components/workspace-grouped-table";
@@ -84,7 +85,12 @@ function MemoryProjectsCell({
     );
   }
 
-  return <span title={label}>{label}</span>;
+  return (
+    <Tooltip whenTruncated>
+      <TooltipTrigger render={<span />}>{label}</TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
 }
 
 export type TranslationMemoriesTableQuery = {
@@ -120,7 +126,10 @@ export function useTranslationMemoriesTableColumns(
       width: "wide",
       cell: (memory) =>
         memory.localeSummary ? (
-          <span title={memory.localeSummary}>{memory.localeSummary}</span>
+          <Tooltip whenTruncated>
+            <TooltipTrigger render={<span />}>{memory.localeSummary}</TooltipTrigger>
+            <TooltipContent>{memory.localeSummary}</TooltipContent>
+          </Tooltip>
         ) : null,
     },
     {

@@ -13,8 +13,11 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
+import { Checkbox } from "./checkbox";
 import { Input } from "./input";
 import { Label } from "./label";
+import { Row } from "./layout/row";
+import { Rows } from "./layout/rows";
 
 const meta = {
   title: "UI/Label",
@@ -37,5 +40,44 @@ export const Overview: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Locale name")).toHaveAttribute("data-slot", "label");
+  },
+};
+
+export const Options: Story = {
+  render: () => (
+    <div className="max-w-xs p-6">
+      <Rows spacing="1.5u">
+        <Label size="xsmall" tone="subtle" htmlFor="files-search">
+          Files
+        </Label>
+        <Input id="files-search" />
+        <Label>
+          <Checkbox defaultChecked />
+          Include new files
+        </Label>
+        <Row spacing="1u" alignY="start">
+          <Checkbox id="overwrite" align="text" />
+          <Label htmlFor="overwrite" weight="regular">
+            Replace translations that nobody has approved yet, in every target language
+          </Label>
+        </Row>
+        <Row spacing="1u" alignY="center">
+          <Checkbox id="long-path" />
+          <Label htmlFor="long-path" size="xsmall" weight="regular" font="mono" lineClamp={1}>
+            apps/storefront/src/locales/checkout/payment-methods/en-AU.json
+          </Label>
+        </Row>
+        <Label htmlFor="hidden-name" visuallyHidden>
+          Automation name
+        </Label>
+        <Input id="hidden-name" placeholder="Automation name" />
+      </Rows>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const path = canvas.getByText(/payment-methods/);
+    await expect(path.scrollWidth).toBeGreaterThan(path.clientWidth);
+    await expect(getComputedStyle(path).textOverflow).toBe("ellipsis");
+    await expect(canvas.getByRole("textbox", { name: "Automation name" })).toBeVisible();
   },
 };

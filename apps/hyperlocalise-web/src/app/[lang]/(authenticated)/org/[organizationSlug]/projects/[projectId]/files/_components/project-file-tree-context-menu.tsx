@@ -47,6 +47,7 @@ import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { projectFileTreeContextMenuMessages as messages } from "./project-file-tree-context-menu.messages";
 import type { ProjectFileActionCapabilities } from "./use-project-file-actions";
@@ -166,35 +167,41 @@ function MenuItem({
   onSelect: () => void;
 }) {
   return (
-    <button
-      type="button"
-      role="menuitem"
-      // aria-disabled instead of disabled keeps the row hoverable, so its title explains why.
-      aria-disabled={disabled || undefined}
-      title={title}
-      tabIndex={-1}
-      className={cn(
-        menuItemClassName,
-        emphasized && "font-medium",
-        destructive &&
-          "text-destructive hover:bg-destructive-muted hover:text-destructive focus-visible:bg-destructive-muted focus-visible:text-destructive",
-      )}
-      onClick={() => {
-        if (!disabled) {
-          onSelect();
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            role="menuitem"
+            // aria-disabled instead of disabled keeps the row hoverable, so its title explains why.
+            aria-disabled={disabled || undefined}
+            tabIndex={-1}
+            className={cn(
+              menuItemClassName,
+              emphasized && "font-medium",
+              destructive &&
+                "text-destructive hover:bg-destructive-muted hover:text-destructive focus-visible:bg-destructive-muted focus-visible:text-destructive",
+            )}
+            onClick={() => {
+              if (!disabled) {
+                onSelect();
+              }
+            }}
+          />
         }
-      }}
-    >
-      {icon}
-      <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
-        {children}
-      </Text>
-      {hint ? (
-        <Text tagName="span" size="xsmall" weight="regular" tone="subtle">
-          {hint}
+      >
+        {icon}
+        <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+          {children}
         </Text>
-      ) : null}
-    </button>
+        {hint ? (
+          <Text tagName="span" size="xsmall" weight="regular" tone="subtle">
+            {hint}
+          </Text>
+        ) : null}
+      </TooltipTrigger>
+      <TooltipContent>{title}</TooltipContent>
+    </Tooltip>
   );
 }
 

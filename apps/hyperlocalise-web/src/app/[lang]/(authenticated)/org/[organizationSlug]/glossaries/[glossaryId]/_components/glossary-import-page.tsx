@@ -310,7 +310,7 @@ const GlossaryImportPageView = observer(function GlossaryImportPageView({
               onCheckedChange={(checked) => store.setDeduplicate(checked === true)}
             />
             <Box display="grid" spacing="0.25u">
-              <Label htmlFor="glossary-import-deduplicate" className="text-sm font-normal">
+              <Label htmlFor="glossary-import-deduplicate" weight="regular">
                 <FormattedMessage {...detailMessages.importDeduplicate} />
               </Label>
               <Text size="xsmall" tone="subtle">

@@ -134,7 +134,7 @@ See [`docs/adr/2026-08-04-workos-emulator-e2e-auth-design.md`](../../docs/adr/20
 From the repository root:
 
 ```bash
-docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock gitlab-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api workers
+docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock github-mock gitlab-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api workers
 docker compose -f docker-compose.e2e.yml build web
 docker compose -f docker-compose.e2e.yml up --detach --wait
 ```
@@ -192,6 +192,8 @@ Error: Failed to collect configuration for /[lang]/blog
 ## Message catalogs (`lang/*.json`)
 
 Text that people see belongs in a messages file. `hyperlocalise/no-hard-coded-text` fails `vp check` when it is written straight into JSX or into props such as `placeholder` and `aria-label`. For text that is the same in every language, add the word to the rule's `allow` list in `vite.config.ts`, or disable the rule on that line and say why. Marketing, legal pages and emails are left out on purpose.
+
+Don't use em dashes in text that people or agents read. Use a full stop, comma, colon or parentheses. `hyperlocalise/no-em-dash-copy` checks this.
 
 A message with a number in front of a noun needs a plural: `{count, plural, one {# file} other {# files}}`, with `count` passed as a number. `hyperlocalise/require-plural` checks this.
 

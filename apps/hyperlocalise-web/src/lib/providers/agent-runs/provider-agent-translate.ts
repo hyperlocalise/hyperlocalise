@@ -48,6 +48,12 @@ import {
 import { defaultTranslationMemoryMatchResolution } from "@/lib/providers/capabilities/match-resolution";
 import type { AgentRunGlossaryMatchUsage } from "@/lib/providers/contracts/glossary-match";
 import type { AgentRunTranslationMemoryMatchUsage } from "@/lib/providers/contracts/translation-memory-match";
+import {
+  holdLaraCredit,
+  releaseLaraCredit,
+  type LaraCreditHoldError,
+} from "@/lib/billing/lara-credit-hold";
+import { countRunes } from "@/lib/qa/count-runes";
 import { mergeLaraCharacters, type LaraCharacters } from "@/lib/billing/lara-characters";
 import { billLaraUsage } from "@/lib/translation/lara-string-translation";
 import { failureCauseMessage } from "@/lib/job-events/failure-cause";
@@ -88,15 +94,20 @@ function accumulateProviderAgentStringTokenUsage(
   };
 }
 
-type ProviderAgentCreditGateError = AiFeaturesError;
+type ProviderAgentCreditGateError = AiFeaturesError | LaraCreditHoldError;
 
 function formatProviderAgentCreditGateError(error: ProviderAgentCreditGateError): string {
   return error.message;
 }
 
+/** Checks the workspace's AI credit, and holds what the run is expected to cost with Lara Think. */
 async function ensureProviderAgentTranslationAllowed(input: {
   organizationId: string;
-}): Promise<{ ok: true } | { ok: false; error: ProviderAgentCreditGateError }> {
+  agentRunId: string;
+  content: ExternalTmsTaskContent;
+}): Promise<
+  { ok: true; holdId: string | null } | { ok: false; error: ProviderAgentCreditGateError }
+> {
   const aiFeatures = await ensureAiFeaturesAllowed({
     organizationId: input.organizationId,
     capability: "translation",
@@ -104,7 +115,24 @@ async function ensureProviderAgentTranslationAllowed(input: {
   if (!aiFeatures.ok) {
     return { ok: false, error: aiFeatures.error };
   }
-  return { ok: true };
+  const held = await holdLaraCredit({
+    organizationId: input.organizationId,
+    workKey: `agent-run:${input.agentRunId}`,
+    model: null,
+    characters: () => countUntranslatedCharacters(input.content),
+  });
+  return held.ok ? { ok: true, holdId: held.value } : { ok: false, error: held.error };
+}
+
+/** Source characters of the strings each language still needs, counted once per language. */
+function countUntranslatedCharacters(content: ExternalTmsTaskContent): number {
+  return content.units.reduce((total, unit) => {
+    if (!unit.sourceText.trim()) return total;
+    const pending = content.targetLocales.filter(
+      (locale) => !shouldSkipExistingTranslation(existingTranslationForLocale(unit, locale)),
+    );
+    return total + pending.length * countRunes(unit.sourceText);
+  }, 0);
 }
 
 export type ProviderAgentTranslationChangedItem = AgentRunProposalItem;
@@ -446,11 +474,28 @@ async function translateProviderUnits(input: {
   };
 }
 
-export async function executeProviderAgentTranslation(input: {
+type ProviderAgentTranslationInput = {
   agentRunId: string;
   organizationId: string;
   translateStringJobOverride?: StringTranslationGenerator;
-}): Promise<ProviderAgentTranslationResult> {
+};
+
+export async function executeProviderAgentTranslation(
+  input: ProviderAgentTranslationInput,
+): Promise<ProviderAgentTranslationResult> {
+  const credit: { holdId: string | null } = { holdId: null };
+  try {
+    return await runProviderAgentTranslation(input, credit);
+  } finally {
+    await releaseLaraCredit({ organizationId: input.organizationId, holdId: credit.holdId });
+  }
+}
+
+/** Sets `credit.holdId` to the AI credit it holds, for the caller to release. */
+async function runProviderAgentTranslation(
+  input: ProviderAgentTranslationInput,
+  credit: { holdId: string | null },
+): Promise<ProviderAgentTranslationResult> {
   const run = await getAgentRun({
     runId: input.agentRunId,
     organizationId: input.organizationId,
@@ -670,6 +715,8 @@ export async function executeProviderAgentTranslation(input: {
 
     const creditReservation = await ensureProviderAgentTranslationAllowed({
       organizationId: input.organizationId,
+      agentRunId: run.id,
+      content: filteredContent,
     });
     if (!creditReservation.ok) {
       await failAgentRun({
@@ -689,6 +736,7 @@ export async function executeProviderAgentTranslation(input: {
         message: formatProviderAgentCreditGateError(creditReservation.error),
       };
     }
+    credit.holdId = creditReservation.holdId;
 
     const fileTranslationResult = await translateProviderJobFiles({
       agentRunId: input.agentRunId,
@@ -841,6 +889,8 @@ export async function executeProviderAgentTranslation(input: {
 
   const creditReservation = await ensureProviderAgentTranslationAllowed({
     organizationId: input.organizationId,
+    agentRunId: run.id,
+    content: filteredContent,
   });
   if (!creditReservation.ok) {
     await failAgentRun({
@@ -860,6 +910,7 @@ export async function executeProviderAgentTranslation(input: {
       message: formatProviderAgentCreditGateError(creditReservation.error),
     };
   }
+  credit.holdId = creditReservation.holdId;
 
   const translationResult = await translateProviderUnits({
     organizationId: input.organizationId,

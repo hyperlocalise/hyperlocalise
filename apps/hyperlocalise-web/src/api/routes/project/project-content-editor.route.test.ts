@@ -461,6 +461,7 @@ describe("project file CAT routes", () => {
           key: "hello",
           sourceText: "Hello",
           targetText: "Bonjour",
+          acceptsMachineTranslation: true,
           glossaryTerms: [],
           translationMemoryMatches: [],
         },
@@ -491,6 +492,8 @@ describe("project file CAT routes", () => {
         key: "hello",
         sourceText: "Hello",
         displayLocale: "de-DE",
+        acceptsMachineTranslation: true,
+        actorUserId: expect.any(String),
       }),
       { deferBilling: undefined },
     );

@@ -49,6 +49,7 @@ import { Text } from "@/components/ui/typography";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
 import { Field, FieldLabel, FieldDescription } from "@/components/ui/field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
@@ -855,9 +856,12 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 </div>
                 <FindingIcon finding={lead} />
                 <Box display="flex" minWidth="0" flexSize="grow" alignY="baseline" spacing="1u">
-                  <span className="max-w-[60%] shrink-0 truncate" title={leadMessage}>
-                    {leadMessage}
-                  </span>
+                  <Tooltip whenTruncated>
+                    <TooltipTrigger render={<span className="max-w-[60%] shrink-0 truncate" />}>
+                      {leadMessage}
+                    </TooltipTrigger>
+                    <TooltipContent>{leadMessage}</TooltipContent>
+                  </Tooltip>
                   {rows.length > 1 ? (
                     <Text
                       tagName="span"
@@ -903,19 +907,26 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                       {intl.formatMessage(m[leadStatus])}
                     </Badge>
                   ) : null}
-                  <span className="hidden max-w-48 truncate font-mono lg:inline" title={first.key}>
-                    {first.key}
-                  </span>
+                  <Tooltip whenTruncated>
+                    <TooltipTrigger
+                      render={<span className="hidden max-w-48 truncate font-mono lg:inline" />}
+                    >
+                      {first.key}
+                    </TooltipTrigger>
+                    <TooltipContent>{first.key}</TooltipContent>
+                  </Tooltip>
                   <Badge variant="outline" font="mono">
                     {first.targetLocale}
                   </Badge>
                   {fileName ? (
-                    <span
-                      className="hidden max-w-40 truncate md:inline"
-                      title={first.sourcePath ?? undefined}
-                    >
-                      {fileName}
-                    </span>
+                    <Tooltip disabled={!first.sourcePath}>
+                      <TooltipTrigger
+                        render={<span className="hidden max-w-40 truncate md:inline" />}
+                      >
+                        {fileName}
+                      </TooltipTrigger>
+                      <TooltipContent>{first.sourcePath}</TooltipContent>
+                    </Tooltip>
                   ) : null}
                   <Button
                     type="button"
@@ -1236,13 +1247,19 @@ function renderQaChars(value: string, visibleWhitespace: boolean, nbspLabel: str
       const end = takeRun(value, index, NBSP);
       const count = end - index;
       nodes.push(
-        <mark
-          key={`nbsp-${index}`}
-          title={nbspLabel}
-          className="rounded-sm bg-warning-solid/50 px-0.5 text-warning-foreground"
-        >
-          {(visibleWhitespace ? "·" : NBSP).repeat(count)}
-        </mark>,
+        <Tooltip key={`nbsp-${index}`}>
+          <TooltipTrigger
+            render={
+              <mark
+                aria-label={nbspLabel}
+                className="rounded-sm bg-warning-solid/50 px-0.5 text-warning-foreground"
+              />
+            }
+          >
+            {(visibleWhitespace ? "·" : NBSP).repeat(count)}
+          </TooltipTrigger>
+          <TooltipContent>{nbspLabel}</TooltipContent>
+        </Tooltip>,
       );
       index = end;
       continue;

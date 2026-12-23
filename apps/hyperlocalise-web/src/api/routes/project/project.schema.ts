@@ -816,6 +816,8 @@ export const projectFileCatRecommendationBodySchema = z.object({
   context: z.string().trim().max(16_384).nullable().optional(),
   agentContext: z.string().trim().max(16_384).nullable().optional(),
   maxLength: z.number().int().positive().optional(),
+  /** A plain translation of `sourceText` will do, so a workspace on Lara gets Lara's. */
+  acceptsMachineTranslation: z.boolean().optional(),
   glossaryTerms: z
     .array(
       z.object({
@@ -1085,7 +1087,7 @@ export const projectFileCatVisualContextBindResponseSchema = z.object({
 export const projectFileCatRecommendationResponseSchema = z.object({
   recommendation: z.object({
     aiSuggestion: z.string(),
-    aiReasoning: z.string(),
+    aiReasoning: z.string().optional(),
   }),
 });
 

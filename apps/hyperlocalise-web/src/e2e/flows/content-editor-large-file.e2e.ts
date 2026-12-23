@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { Page, Request } from "playwright";
+import type { Page } from "playwright";
 import { describe, expect, it } from "vite-plus/test";
 
 import { contentEditorSideBySidePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
@@ -20,6 +20,7 @@ import { getE2ePage, loginAsAdmin, useE2eBrowser } from "../fixtures/browser";
 import {
   editorRow,
   openContentEditor,
+  scrollUntilNextPage,
   seedLargeSourceFile,
 } from "../helpers/content-editor-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
@@ -32,59 +33,10 @@ const OPEN_BUDGET_MS = 10_000;
 const STRING_COUNT = 5_000;
 /** The editor's page of strings. */
 const PAGE_SIZE = 50;
-const QUEUE_PATH = "/files/detail/cat/queue";
 /** How long scrolling may take to show the next page. */
 const NEXT_PAGE_MS = 30_000;
 /** The one untranslated string, near the end of the file. */
 const NEAR_END = 4_990;
-
-/** Whether this is the editor asking for a page of strings after the first. */
-function isLaterPage(request: Request) {
-  const url = new URL(request.url());
-  return (
-    request.method() === "GET" &&
-    url.pathname.endsWith(QUEUE_PATH) &&
-    Number(url.searchParams.get("offset") ?? "0") > 0
-  );
-}
-
-/** Scrolls the grid of strings to its bottom, as far as the rows loaded so far go. */
-async function scrollGridToBottom(page: Page) {
-  await page
-    .locator("[data-segment-row]")
-    .first()
-    .evaluate((row) => {
-      let element: HTMLElement | null = row.parentElement;
-      while (element) {
-        const { overflowY } = getComputedStyle(element);
-        if (
-          (overflowY === "auto" || overflowY === "scroll") &&
-          element.scrollHeight > element.clientHeight
-        ) {
-          element.scrollTop = element.scrollHeight;
-          return;
-        }
-        element = element.parentElement;
-      }
-      throw new Error("The grid of strings has no scrolling container");
-    });
-}
-
-/**
- * Scrolls the grid to its bottom until the editor asks for the next page, and stops there: more
- * scrolling once that page is in would carry its first rows out of view again.
- */
-async function scrollUntilNextPage(page: Page) {
-  let asked = false;
-  const nextPage = page
-    .waitForRequest(isLaterPage, { timeout: NEXT_PAGE_MS })
-    .finally(() => (asked = true));
-  while (!asked) {
-    await scrollGridToBottom(page);
-    await Promise.race([nextPage.catch(() => undefined), page.waitForTimeout(250)]);
-  }
-  return nextPage;
-}
 
 /** The counter beside the file name: `1 / 5000`. */
 function counter(page: Page, position: number, total: number) {

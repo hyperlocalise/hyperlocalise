@@ -20,6 +20,7 @@ import {
   formatRelativeTimestamp,
   formatTimestamp,
 } from "@/lib/time-zone/format-timestamp";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 
 const REFRESH_MS = 60_000;
 
@@ -52,6 +53,8 @@ export type RelativeTimeProps = {
   fallback?: string;
   /** Fixes the moment to count from. Without it the text follows the clock. */
   now?: number;
+  /** Off where the time sits in something with a tooltip of its own. */
+  showTooltip?: boolean;
 };
 
 /** How long ago or ahead something is, with the full date and time on hover. */
@@ -61,6 +64,7 @@ export function RelativeTime({
   distant = "date",
   fallback = "—",
   now: fixedNow,
+  showTooltip = true,
 }: RelativeTimeProps) {
   const intl = useIntl();
   const [clock, setClock] = useState(() => Date.now());
@@ -73,11 +77,10 @@ export function RelativeTime({
 
   const iso = date.toISOString();
   const now = fixedNow ?? clock;
-  return (
+  const time = (
     <time
       data-slot="relative-time"
       dateTime={iso}
-      title={formatTimestamp(iso, intl)}
       className="whitespace-nowrap"
       // The server counts from its own clock and time zone.
       suppressHydrationWarning
@@ -86,5 +89,12 @@ export function RelativeTime({
         ? formatCompactRelativeTimestamp(iso, intl, now)
         : formatRelativeTimestamp(iso, intl, now, { distant })}
     </time>
+  );
+  if (!showTooltip) return time;
+  return (
+    <Tooltip>
+      <TooltipTrigger render={time} />
+      <TooltipContent>{formatTimestamp(iso, intl)}</TooltipContent>
+    </Tooltip>
   );
 }

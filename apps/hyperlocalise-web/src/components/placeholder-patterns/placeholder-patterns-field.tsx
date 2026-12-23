@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -136,9 +137,11 @@ export function PlaceholderPatternsField({
 
       {draft.patterns.length > 0 && !draft.invalid ? (
         <>
-          <Label htmlFor={sampleFieldId} className="mt-2">
-            <FormattedMessage {...messages.sampleLabel} />
-          </Label>
+          <Box paddingTop="1u">
+            <Label htmlFor={sampleFieldId}>
+              <FormattedMessage {...messages.sampleLabel} />
+            </Label>
+          </Box>
           <Input
             id={sampleFieldId}
             value={sampleText}

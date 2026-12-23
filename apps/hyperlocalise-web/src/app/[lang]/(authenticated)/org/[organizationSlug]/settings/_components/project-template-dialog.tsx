@@ -621,9 +621,11 @@ function ResourcePicker({
                     disabled={disabled}
                     onCheckedChange={() => onToggle(option.id)}
                   />
-                  <Label htmlFor={checkboxId} className="min-w-0 flex-1 truncate font-normal">
-                    {option.name}
-                  </Label>
+                  <Box flexSize="fill">
+                    <Label htmlFor={checkboxId} weight="regular" lineClamp={1}>
+                      {option.name}
+                    </Label>
+                  </Box>
                   {position >= 0 && renderSelected ? renderSelected(option) : null}
                   {position >= 0 ? (
                     <Text tagName="span" numeric="tabular" size="xsmall" tone="subtle">

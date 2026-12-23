@@ -545,11 +545,18 @@ export class OrganizationModelResolver {
   }
 
   /**
-   * The LLM for editor suggestions. They need one, so a workspace whose translation runs on a
-   * machine translation engine gets the managed model.
+   * What an editor suggestion runs on: the workspace's translation model. A request that a machine
+   * translation can't answer, such as one to shorten a passage, needs an LLM, so there a workspace
+   * on Lara gets the managed model.
    */
-  async resolveModel(projectId: string) {
+  async resolveSuggestionModel(
+    projectId: string,
+    { acceptsMachineTranslation = false }: { acceptsMachineTranslation?: boolean } = {},
+  ) {
     let setup = await this.resolve(projectId);
+    if (acceptsMachineTranslation && (!setup.ok || setup.engine === "lara")) {
+      return setup;
+    }
     if (setup.ok ? setup.engine === "lara" : setup.code === MACHINE_TRANSLATION_NOT_SUPPORTED) {
       setup = await this.resolve(projectId, undefined, defaultChoice);
     }
@@ -562,6 +569,7 @@ export class OrganizationModelResolver {
 
     return {
       ok: true as const,
+      engine: setup.engine,
       project: setup.project,
       model: setup.model,
       modelId: setup.modelId,
@@ -809,8 +817,11 @@ export async function loadOrganizationTranslationGenerator(
   };
 }
 
-export async function loadOrganizationTranslationModel(projectId: string) {
-  return defaultModelResolver.resolveModel(projectId);
+export async function loadContentEditorSuggestionModel(
+  projectId: string,
+  options?: { acceptsMachineTranslation?: boolean },
+) {
+  return defaultModelResolver.resolveSuggestionModel(projectId, options);
 }
 
 /** @deprecated Use `loadOrganizationTranslationGenerator` instead. */

@@ -252,8 +252,8 @@ describe("glossary term review and usage status", () => {
       await openGlossary(page, fixture);
       const row = conceptRow(page, CHECKOUT);
       await row
-        .locator(`[title="${draftTitle}"]`)
         .filter({ hasText: FRENCH_TERM })
+        .getByText(draftTitle, { exact: true })
         .waitFor({ state: "visible", timeout: 30_000 });
       // The Review column shows the concept's own review, which a term's review leaves alone.
       await row
@@ -275,7 +275,9 @@ describe("glossary term review and usage status", () => {
       await expectPanelStatus(page, "preferred");
       await openGlossary(page, fixture);
       await vi.waitFor(async () => {
-        expect(await conceptRow(page, CHECKOUT).locator(`[title="${draftTitle}"]`).count()).toBe(0);
+        expect(
+          await conceptRow(page, CHECKOUT).getByText(draftTitle, { exact: true }).count(),
+        ).toBe(0);
       }, SETTLED);
       await conceptRow(page, CHECKOUT)
         .getByText(uiText(tableMessages.reviewApproved), { exact: true })

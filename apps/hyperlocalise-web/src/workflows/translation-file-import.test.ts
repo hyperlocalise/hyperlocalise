@@ -28,6 +28,7 @@ const importSteps = vi.hoisted(() => ({
   extractOfficeTranslationImportEntriesStep: vi.fn(),
   importTranslationsFromEntriesStep: vi.fn(),
   readXliffUnitKeyAliasesStep: vi.fn(),
+  readYamlSourceLocaleRootStep: vi.fn(),
   getSourceIngestReadinessStep: vi.fn(),
   recordTranslationFileImportStateStep: vi.fn(),
 }));
@@ -275,6 +276,38 @@ describe("translationFileImportWorkflow workbooks", () => {
     expect(importSteps.readXliffUnitKeyAliasesStep).not.toHaveBeenCalled();
     expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
       expect.not.objectContaining({ keyAliases: expect.anything() }),
+    );
+  });
+
+  it("matches a Rails file's keys to the source's when each starts with its own locale", async () => {
+    importSteps.extractTranslationImportEntriesStep.mockResolvedValue({ "fr.title": "Accueil" });
+    importSteps.readYamlSourceLocaleRootStep.mockResolvedValue("en");
+
+    await translationFileImportWorkflow({ ...event, sourcePath: "config/locales/en.yml" });
+    expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
+      expect.objectContaining({
+        entries: { "fr.title": "Accueil" },
+        keyAliases: { "fr.title": "en.title" },
+      }),
+    );
+  });
+
+  it("leaves the keys of other YAML files alone", async () => {
+    importSteps.extractTranslationImportEntriesStep.mockResolvedValue({ "fr.title": "Accueil" });
+    importSteps.readYamlSourceLocaleRootStep.mockResolvedValue(null);
+
+    await translationFileImportWorkflow({ ...event, sourcePath: "locales/messages.yaml" });
+    expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
+      expect.not.objectContaining({ keyAliases: expect.anything() }),
+    );
+  });
+
+  it("matches keys as ingest stores them, without the line break a msgid ends in", async () => {
+    importSteps.extractTranslationImportEntriesStep.mockResolvedValue({ "Hello\n": "Bonjour\n" });
+
+    await translationFileImportWorkflow({ ...event, sourcePath: "locales/messages.po" });
+    expect(importSteps.importTranslationsFromEntriesStep).toHaveBeenCalledWith(
+      expect.objectContaining({ entries: { Hello: "Bonjour\n" } }),
     );
   });
 

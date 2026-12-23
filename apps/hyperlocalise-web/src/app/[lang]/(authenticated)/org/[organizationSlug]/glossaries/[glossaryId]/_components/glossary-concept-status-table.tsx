@@ -62,6 +62,8 @@ import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 import { List, ListItem } from "@/components/ui/list";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "../../../_components/toolbar-tool";
 import { glossaryConceptStatusTableMessages as messages } from "./glossary-concept-status-table.messages";
@@ -315,17 +317,29 @@ function TermCell({ terms, emphasize }: { terms: ConceptTerm[]; emphasize?: bool
         const lead = index === 0;
         return (
           <Row key={term.id} spacing="0.75u" alignY="center" width="auto" minWidth="0">
-            {status ? <TermUsageDot status={status} /> : <span className="size-1.5 shrink-0" />}
-            <span
-              className={cn(
-                "min-w-0 break-words",
-                lead ? "text-sm text-foreground" : "text-sm text-muted-foreground",
-                lead && emphasize && "font-semibold",
-              )}
-              title={status ? undefined : intl.formatMessage(messages.reviewDraft)}
-            >
-              {term.term}
-            </span>
+            {status ? (
+              <TermUsageDot status={status} />
+            ) : (
+              <span className="relative size-1.5 shrink-0">
+                <VisuallyHidden>{intl.formatMessage(messages.reviewDraft)}</VisuallyHidden>
+              </span>
+            )}
+            <Tooltip disabled={Boolean(status)}>
+              <TooltipTrigger
+                render={
+                  <span
+                    className={cn(
+                      "min-w-0 break-words",
+                      lead ? "text-sm text-foreground" : "text-sm text-muted-foreground",
+                      lead && emphasize && "font-semibold",
+                    )}
+                  />
+                }
+              >
+                {term.term}
+              </TooltipTrigger>
+              <TooltipContent>{intl.formatMessage(messages.reviewDraft)}</TooltipContent>
+            </Tooltip>
           </Row>
         );
       })}
@@ -455,12 +469,16 @@ export function GlossaryConceptStatusTable({
                     </Text>
                   )}
                   {concept.definition ? (
-                    <p
-                      className="mt-0.5 truncate ps-3 text-xs text-muted-foreground"
-                      title={concept.definition}
-                    >
-                      {concept.definition}
-                    </p>
+                    <Tooltip whenTruncated>
+                      <TooltipTrigger
+                        render={
+                          <p className="mt-0.5 truncate ps-3 text-xs text-muted-foreground" />
+                        }
+                      >
+                        {concept.definition}
+                      </TooltipTrigger>
+                      <TooltipContent>{concept.definition}</TooltipContent>
+                    </Tooltip>
                   ) : null}
                 </TableRowHeader>
                 {targetLanguages.map((language) => (

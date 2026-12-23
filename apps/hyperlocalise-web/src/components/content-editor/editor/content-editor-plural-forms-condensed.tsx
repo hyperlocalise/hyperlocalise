@@ -26,6 +26,7 @@ import {
 import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { contentEditorPluralFormsMessages as messages } from "./content-editor-plural-forms.messages";
 import {
@@ -115,9 +116,12 @@ export function ContentEditorPluralFormsCondensed({
                 className={FORM_LINE_CLASS_NAME}
                 {...{ [TARGET_LINE_ATTRIBUTE]: form.key }}
               >
-                <span className={FORM_KEY_CLASS_NAME} title={form.sourceText} aria-hidden>
-                  {form.key}
-                </span>
+                <Tooltip>
+                  <TooltipTrigger render={<span className={FORM_KEY_CLASS_NAME} aria-hidden />}>
+                    {form.key}
+                  </TooltipTrigger>
+                  <TooltipContent>{form.sourceText}</TooltipContent>
+                </Tooltip>
                 <textarea
                   {...{ [PLURAL_FORM_FIELD_ATTRIBUTE]: "" }}
                   dir="auto"
@@ -257,26 +261,28 @@ export function ContentEditorPluralSourceForms({
   return (
     <ol ref={listRef} className={className} data-slot="plural-source-forms">
       {forms.map((form) => (
-        <li
-          key={form.key}
-          className={FORM_LINE_CLASS_NAME}
-          {...{ [SOURCE_LINE_ATTRIBUTE]: form.key }}
-          title={
-            form.sourceFromOther
-              ? intl.formatMessage(messages.sourceFromOther, { form: form.key })
-              : undefined
-          }
-        >
-          <span className={FORM_KEY_CLASS_NAME}>{form.key}</span>
-          <span
-            className={cn(
-              "min-w-0 flex-1 leading-(--editor-line-height) [overflow-wrap:anywhere]",
-              form.sourceFromOther && "text-muted-foreground",
-            )}
+        <Tooltip key={form.key} disabled={!form.sourceFromOther}>
+          <TooltipTrigger
+            render={
+              <li className={FORM_LINE_CLASS_NAME} {...{ [SOURCE_LINE_ATTRIBUTE]: form.key }} />
+            }
           >
-            {form.sourceText}
-          </span>
-        </li>
+            <span className={FORM_KEY_CLASS_NAME}>{form.key}</span>
+            <span
+              className={cn(
+                "min-w-0 flex-1 leading-(--editor-line-height) [overflow-wrap:anywhere]",
+                form.sourceFromOther && "text-muted-foreground",
+              )}
+            >
+              {form.sourceText}
+            </span>
+          </TooltipTrigger>
+          <TooltipContent>
+            {form.sourceFromOther
+              ? intl.formatMessage(messages.sourceFromOther, { form: form.key })
+              : undefined}
+          </TooltipContent>
+        </Tooltip>
       ))}
     </ol>
   );

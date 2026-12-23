@@ -115,6 +115,18 @@ export function rewrite(source: string, replacements: ReadonlyArray<readonly [st
   }, source);
 }
 
+/** A CSV or TSV file, with quotes only around the cells that need them. */
+export function delimitedText(rows: readonly (readonly string[])[], separator: string) {
+  return rows
+    .map((row) =>
+      row
+        .map((cell) => (/[",\t\n]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell))
+        .join(separator),
+    )
+    .join("\n")
+    .concat("\n");
+}
+
 /** Fails unless the browser's XML parser accepts the text. */
 async function expectWellFormedXml(text: string) {
   const error = await getE2ePage().evaluate(

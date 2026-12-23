@@ -21,6 +21,7 @@ import {
 import {
   buildCommitRangeLogArgs,
   buildCommitScopedNameStatusDiffArgs,
+  isZeroCommitSha,
   parseCommitLogLines,
   parseNameStatusDiffPathsForUpload,
   shouldSkipCommitForSourcePaths,
@@ -28,15 +29,12 @@ import {
 import { discoverI18nConfigInSandbox } from "./github-repository-automation-i18n-config";
 import type { GithubRepositoryAutomationJobWithRepository } from "./github-repository-automation-jobs";
 import { updateGithubRepositoryAutomationJobStatus } from "./github-repository-automation-jobs";
-import {
-  type GithubRepositoryAutomationPushSourceError,
-  persistPushSourceFailedJob,
-  persistPushSourceSkippedJob,
-} from "./github-repository-automation-push-source.errors";
+import type { GithubRepositoryAutomationPushSourceError } from "./github-repository-automation-push-source.errors";
 import { resolveGithubRepositoryAutomationProjectId } from "./github-repository-automation-project";
 import { getGithubRepositoryAutomationSettings } from "./github-repository-automation-settings-store";
 import {
   createGithubRepositoryAutomationSandbox,
+  listTrackedFilesInSandbox,
   runGitDiffInSandbox,
   runGitLogInSandbox,
   disposeGithubRepositoryAutomationSandbox,
@@ -90,23 +88,7 @@ function buildPushSourceSummary(input: {
   };
 }
 
-async function returnPushSourceSkipped(
-  jobId: string,
-  error: GithubRepositoryAutomationPushSourceError,
-): Promise<Result<never, GithubRepositoryAutomationPushSourceError>> {
-  await persistPushSourceSkippedJob({ jobId, error });
-  return err(error);
-}
-
-async function returnPushSourceFailed(
-  jobId: string,
-  error: GithubRepositoryAutomationPushSourceError,
-  lastError?: string | null,
-): Promise<Result<never, GithubRepositoryAutomationPushSourceError>> {
-  await persistPushSourceFailedJob({ jobId, error, lastError });
-  return err(error);
-}
-
+/** Returns how the upload ended. The caller saves it, together with the job's other workflows. */
 export async function runGithubRepositoryAutomationPushSource(input: {
   job: GithubRepositoryAutomationJobWithRepository;
   workflowRunId?: string | null;
@@ -117,7 +99,7 @@ export async function runGithubRepositoryAutomationPushSource(input: {
   const job = input.job;
 
   if (!job.workflows.pushSource) {
-    return returnPushSourceSkipped(job.id, { code: "push_source_workflow_disabled" });
+    return err({ code: "push_source_workflow_disabled" });
   }
 
   const settingsRecord = await getGithubRepositoryAutomationSettings({
@@ -132,7 +114,7 @@ export async function runGithubRepositoryAutomationPushSource(input: {
   });
 
   if (!projectId) {
-    return returnPushSourceSkipped(job.id, { code: "project_not_linked" });
+    return err({ code: "project_not_linked" });
   }
 
   const commitRangeResult: Result<
@@ -141,7 +123,7 @@ export async function runGithubRepositoryAutomationPushSource(input: {
   > = input.commitRange ? ok(input.commitRange) : await resolveCommitRangeForPushSource(job);
 
   if (isErr(commitRangeResult)) {
-    return returnPushSourceFailed(job.id, commitRangeResult.error);
+    return err(commitRangeResult.error);
   }
 
   const { commitBefore, commitAfter } = commitRangeResult.value;
@@ -167,21 +149,26 @@ export async function runGithubRepositoryAutomationPushSource(input: {
 
     const i18nConfig = await discoverI18nConfigInSandbox(sandboxId);
     if (!i18nConfig) {
-      return returnPushSourceSkipped(job.id, { code: "i18n_config_not_found" });
+      return err({ code: "i18n_config_not_found" });
     }
 
     if (i18nConfig.patterns.sourcePatterns.length === 0) {
-      return returnPushSourceSkipped(job.id, { code: "source_patterns_not_configured" });
+      return err({ code: "source_patterns_not_configured" });
     }
 
     const logArgs = buildCommitRangeLogArgs({ commitBefore, commitAfter });
     const logResult = await runGitLogInSandbox(sandboxId, logArgs);
-    if (logResult.exitCode !== 0) {
-      return returnPushSourceFailed(job.id, { code: "failed_to_list_commits" });
+    if (logResult.exitCode !== 0 && isZeroCommitSha(commitBefore)) {
+      return err({ code: "failed_to_list_commits" });
     }
 
-    const commits = parseCommitLogLines(logResult.output);
-    const pathsToUpload = new Set<string>();
+    // The clone lacks the earlier commit after a force push or many commits. What changed since is
+    // then unknown, so the newest commit counts as one without a parent: every source file is sent.
+    const commits =
+      logResult.exitCode === 0
+        ? parseCommitLogLines(logResult.output)
+        : [{ sha: commitAfter, parentSha: null }];
+    const changedSourcePaths = new Set<string>();
 
     for (const commit of commits) {
       const nameStatusDiff = await runGitDiffInSandbox(
@@ -193,9 +180,11 @@ export async function runGithubRepositoryAutomationPushSource(input: {
         }),
       );
 
-      const changedPaths = parseNameStatusDiffPathsForUpload(
-        nameStatusDiff.exitCode === 0 ? nameStatusDiff.output : "",
-      );
+      if (nameStatusDiff.exitCode !== 0) {
+        return err({ code: "failed_to_read_commit_changes" });
+      }
+
+      const changedPaths = parseNameStatusDiffPathsForUpload(nameStatusDiff.output);
       const skipDecision = shouldSkipCommitForSourcePaths({
         changedPaths,
         patterns: i18nConfig.patterns,
@@ -206,17 +195,24 @@ export async function runGithubRepositoryAutomationPushSource(input: {
       }
 
       for (const path of skipDecision.paths) {
-        pathsToUpload.add(path);
+        changedSourcePaths.add(path);
       }
     }
 
-    if (pathsToUpload.size === 0) {
+    // A file that a later commit removed or renamed is not there to upload.
+    const currentPaths =
+      changedSourcePaths.size > 0
+        ? await listTrackedFilesInSandbox(sandboxId, i18nConfig.patterns.sourcePatterns)
+        : new Set<string>();
+    const pathsToUpload = [...changedSourcePaths].filter((path) => currentPaths.has(path));
+
+    if (pathsToUpload.length === 0) {
       const summary = buildPushSourceSummary({
         totalCommits: commits.length,
         fileResults: [],
       });
 
-      return returnPushSourceSkipped(job.id, {
+      return err({
         code: "no_relevant_source_file_changes",
         summary,
       });
@@ -226,7 +222,7 @@ export async function runGithubRepositoryAutomationPushSource(input: {
       sandboxId,
       organizationId: job.organizationId,
       projectId,
-      paths: [...pathsToUpload],
+      paths: pathsToUpload,
       commitSha: commitAfter,
       workflowRunId: input.workflowRunId ?? job.workflowRunId,
       uploadSurface: "github_automation",
@@ -238,15 +234,8 @@ export async function runGithubRepositoryAutomationPushSource(input: {
     });
 
     if (summary.counts.failed > 0) {
-      return returnPushSourceFailed(job.id, { code: "push_source_failed", summary });
+      return err({ code: "push_source_failed", summary });
     }
-
-    await updateGithubRepositoryAutomationJobStatus({
-      jobId: job.id,
-      status: "succeeded",
-      resultSummary: summary,
-      lastError: null,
-    });
 
     logger.info(
       {
@@ -268,7 +257,7 @@ export async function runGithubRepositoryAutomationPushSource(input: {
       "github repository automation push source failed",
     );
 
-    return returnPushSourceFailed(job.id, { code: "infrastructure", message }, message);
+    return err({ code: "infrastructure", message });
   } finally {
     if (sandboxId) {
       await disposeGithubRepositoryAutomationSandbox(sandboxId).catch(() => undefined);
