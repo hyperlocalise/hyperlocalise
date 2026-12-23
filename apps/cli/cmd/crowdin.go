@@ -194,6 +194,7 @@ func newCrowdinCmd() *cobra.Command {
 	cmd.AddCommand(newCrowdinInitCmd())
 	cmd.AddCommand(newCrowdinConfigCmd())
 	cmd.AddCommand(newCrowdinStatusCmd())
+	cmd.AddCommand(newCrowdinProjectCmd())
 	cmd.AddCommand(newCrowdinBranchCmd())
 	cmd.AddCommand(newCrowdinFileCmd())
 	cmd.AddCommand(newCrowdinStringCmd())
@@ -599,6 +600,7 @@ func newCrowdinGlossaryCmd() *cobra.Command {
 		Short: "Crowdin glossary commands",
 	}
 	cmd.AddCommand(newCrowdinGlossaryListCmd())
+	cmd.AddCommand(newCrowdinGlossaryCreateCmd())
 	cmd.AddCommand(newCrowdinGlossaryDownloadCmd())
 	cmd.AddCommand(newCrowdinGlossaryUploadCmd())
 	return cmd
@@ -680,6 +682,7 @@ func newCrowdinTranslationMemoryCmd() *cobra.Command {
 		Short:   "Crowdin translation memory commands",
 	}
 	cmd.AddCommand(newCrowdinTranslationMemoryListCmd())
+	cmd.AddCommand(newCrowdinTranslationMemoryCreateCmd())
 	cmd.AddCommand(newCrowdinTranslationMemoryDownloadCmd())
 	cmd.AddCommand(newCrowdinTranslationMemoryUploadCmd())
 	return cmd

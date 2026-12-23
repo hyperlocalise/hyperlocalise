@@ -35,6 +35,7 @@ go_test(
     name = "crowdin_test",
     srcs = [
         "adapter_test.go",
+        "admin_test.go",
         "branches_test.go",
         "configlist_test.go",
         "discovery_test.go",

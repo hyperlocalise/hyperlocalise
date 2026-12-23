@@ -59,6 +59,8 @@ output paths, and authorization explicitly before replacing an existing script.
 ## Command reference
 
 ```bash
+hyperlocalise smartling status --project-id <id> [--uri-mask <substring>] [--target-locale <locale>] [--fail-if-incomplete] [--output text|json] [--user-id <id>] [--user-secret <secret>] [--user-secret-env <name>]
+hyperlocalise smartling strings list --project-id <id> --file-uri <uri> [--output text|json] [--user-id <id>] [--user-secret <secret>] [--user-secret-env <name>]
 hyperlocalise smartling locales list --project-id <id> [--output text|json] [--user-id <id>] [--user-secret <secret>] [--user-secret-env <name>]
 hyperlocalise smartling files list --project-id <id> [--uri-mask <substring>] [--output text|json] [--user-id <id>] [--user-secret <secret>] [--user-secret-env <name>]
 hyperlocalise smartling files status --project-id <id> --file-uri <uri> [--output text|json] [--user-id <id>] [--user-secret <secret>] [--user-secret-env <name>]
@@ -86,14 +88,15 @@ These commands are flag-only. Hyperlocalise does not read `smartling.yml` in thi
 
 ## What this command family does
 
-These commands talk to the Smartling Files, Projects, Accounts, Glossary, and Translation Memory APIs.
+These commands talk to the Smartling Files, Strings, Projects, Accounts, Glossary, and Translation Memory APIs.
 
 They are separate from Hyperlocalise native `i18n.yml` and `sync push` / `sync pull` workflows. Use shared TMS sync when you want Hyperlocalise-managed entry sync through the [Smartling adapter](/cli/storage/smartling). Use this surface when you want flag-driven file upload and download against a Smartling project.
 
 Use them for:
 
 - discovering locale IDs (`locales list`), file URIs (`files list`), and project IDs (`projects list` / `projects info`)
-- checking one file's translation progress (`files status`)
+- checking translation progress for the project, with a CI gate (`status`), or for one file (`files status`)
+- listing the source strings in one file (`strings list`)
 - renaming or deleting one exact file URI (`files rename`, `files delete`)
 - source-file upload (`upload sources`)
 - import of a pre-translated locale file (`upload translations`, equivalent to official `smartling-cli files import`)
@@ -141,7 +144,11 @@ Unknown extensions require `--file-type`. Values such as `android` or `gettext` 
 
 `files list` prints every file URI in the project. `--uri-mask` is Smartling's substring filter, not a glob: `en.json` matches `locales/en.json`. Do not pass `--file-uri` here; that flag means an exact URI on upload, download, status, rename, and delete. Empty projects print nothing in text mode (no output means no files) and `[]` with `--output json`. Both exit 0. `--output` is `text` or `json`.
 
-`files status` requires `--file-uri` for one file. It does not check whether a matching file exists on disk. Text progress uses each locale's `authorizedStringCount` / `authorizedWordCount` as `total_strings` / `total_words`. File-level `totalStringCount` from Smartling is often 0, so the file header omits those totals. `percent` is completed strings over authorized strings (0 when nothing is authorized).
+`files status` requires `--file-uri` for one file. It does not check whether a matching file exists on disk. `total_strings` and `total_words` are the file total minus excluded content. File-level `totalStringCount` from Smartling is often 0, so the file header omits it, and the locale total is then completed plus authorized content. `percent` is completed strings over `total_strings` (0 when there are none).
+
+`status` adds up `files status` for every file, or for the files that match `--uri-mask`. Smartling has no project-level endpoint for this, so the command sends one request for each file. `--target-locale` limits the output, and fails when no file has that locale. `--fail-if-incomplete` exits non-zero unless every listed locale is complete. When Smartling reports no file total, strings that wait for authorization are not counted.
+
+`strings list` needs an exact `--file-uri`, because Smartling returns no strings without one. Text output quotes the string so that each one stays on one line.
 
 `files rename` and `files delete` take one exact `--file-uri`. There is no mask or glob. `--dry-run` prints the planned request and does not call the network. Delete is asynchronous: success means Smartling accepted the request. Re-uploading the same URI may fail until that delete finishes. Hyperlocalise does not poll.
 
@@ -177,6 +184,8 @@ Pass exactly one of `--file-uri` or `--all`. `--all` lists files (same paging as
 | `files pull --source` | `download sources` (`--file-uri` or `--all`; official `name_locale.ext` paths for `--all`) |
 | `files import` | `upload translations` (`--published` or `--post-translation`; optional `--overwrite`) |
 | `files list` / `files status` | `files list` (`--uri-mask`) / `files status` (one `--file-uri`; no local-disk column) |
+| Project-wide progress | `status` (adds up all files) |
+| Source strings | `strings list` (one `--file-uri`) |
 | `files delete` / `files rename` | `files delete` / `files rename` (exact `--file-uri`; delete is async) |
 | `projects list` / `info` / `locales` | `projects list` / `projects info` / `locales list` |
 | Jobs, `mt detect` / `mt translate` | Out of scope |
@@ -198,6 +207,16 @@ export SMARTLING_USER_SECRET="your-user-secret"
 hyperlocalise smartling locales list --project-id your-project-id
 hyperlocalise smartling files list --project-id your-project-id --uri-mask en.json
 hyperlocalise smartling files status --project-id your-project-id --file-uri locales/en.json
+```
+
+Fail a CI job until French is complete in every file under `locales/`:
+
+```bash
+hyperlocalise smartling status \
+  --project-id your-project-id \
+  --uri-mask locales/ \
+  --target-locale fr-FR \
+  --fail-if-incomplete
 ```
 
 Upload a source file. JSON/XML import later may need `source_key_paths` on this source upload:

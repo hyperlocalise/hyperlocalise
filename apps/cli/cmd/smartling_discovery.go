@@ -73,6 +73,8 @@ type smartlingFilesRenameOptions struct {
 type smartlingDiscoveryClient interface {
 	ListFiles(context.Context, smartling.FileListInput) ([]smartling.FileListItem, error)
 	GetFileStatus(context.Context, smartling.FileStatusInput) (smartling.FileStatus, error)
+	GetProjectStatus(context.Context, smartling.ProjectStatusInput) ([]smartling.LocaleProgress, error)
+	ListSourceStrings(context.Context, smartling.SourceStringListInput) ([]smartling.SourceString, error)
 	ListLocales(context.Context, smartling.LocaleListInput) ([]smartling.LocaleListItem, error)
 	ListProjects(context.Context, smartling.ProjectListInput) ([]smartling.ProjectListItem, error)
 	GetProject(context.Context, smartling.ProjectInfoInput) (smartling.ProjectInfo, error)
@@ -304,12 +306,7 @@ func executeSmartlingFilesStatus(cmd *cobra.Command, o smartlingFilesStatusOptio
 		if _, err := fmt.Fprintf(cmd.OutOrStdout(), "uri=%s type=%s last_uploaded=%s\n", status.FileURI, status.FileType, status.LastUploaded); err != nil {
 			return err
 		}
-		for _, item := range status.Items {
-			if _, err := fmt.Fprintf(cmd.OutOrStdout(), "locale=%s completed_strings=%d total_strings=%d completed_words=%d total_words=%d percent=%d\n", item.LocaleID, item.CompletedStringCount, item.AuthorizedStringCount, item.CompletedWordCount, item.AuthorizedWordCount, smartling.LocaleStatusPercent(item)); err != nil {
-				return err
-			}
-		}
-		return nil
+		return writeSmartlingLocaleProgress(cmd.OutOrStdout(), status.LocaleProgress())
 	}, status)
 }
 

@@ -56,6 +56,12 @@ when your workflow needs broader API coverage.
 ## Command reference
 
 ```bash
+hyperlocalise lokalise projects list [--config <path>] [--output text|json] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise lokalise status [--config <path>] [--project-id <id>] [--branch <name>] [--target-locale <locale>] [--fail-if-incomplete] [--output text|json]
+hyperlocalise lokalise branches list [--config <path>] [--project-id <id>] [--output text|json]
+hyperlocalise lokalise branches create --name <name> [--config <path>] [--project-id <id>]
+hyperlocalise lokalise branches delete --name <name> [--config <path>] [--project-id <id>] [--dry-run]
+hyperlocalise lokalise keys list [--config <path>] [--project-id <id>] [--branch <name>] [--filter-key <name>] [--filter-filename <name>] [--output text|json]
 hyperlocalise lokalise locales list [--config <path>] [--project-id <id>] [--branch <name>] [--output text|json]
 hyperlocalise lokalise files list [--config <path>] [--project-id <id>] [--filter-filename <substr>] [--branch <name>] [--output text|json]
 hyperlocalise lokalise upload sources --project-id <id> --source-locale <locale> --file <path> [--format <format>] [--branch <name>] [--tag <tag>] [--token-env <name>] [--api-base-url <url>] [--convert-placeholders] [--replace-modified] [--distinguish-by-file] [--apply-tm] [--skip-detect-lang-iso] [--poll] [--poll-timeout <duration>] [--dry-run]
@@ -63,25 +69,30 @@ hyperlocalise lokalise upload translations [--config <path>] [--project-id <id>]
 hyperlocalise lokalise download sources --project-id <id> --source-locale <locale> [--format <format>] [--output <path>] [--all-platforms] [--force] [--dry-run]
 hyperlocalise lokalise download translations --project-id <id> --target-locale <locale> [--format <format>] [--output <path>] [--bundle-structure <pattern>] [--branch <name>] [--force] [--dry-run]
 hyperlocalise lokalise glossary download --project-id <id> [--language <locale>] [--output <path>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise lokalise glossary upload --input <file.csv> [--config <path>] [--project-id <id>] [--dry-run]
 ```
 
 These commands are flag-only. Hyperlocalise does not read a Lokalise YAML config in this version. You can pass `--config` to reuse `projectID` and token settings from an `i18n.yml` storage block.
 
 ## What this command family does
 
-These commands talk to the Lokalise API v2 file, language, queued-process, and glossary endpoints.
+These commands talk to the Lokalise API v2 project, branch, key, file, language, queued-process, and glossary endpoints.
 
 They are separate from Hyperlocalise native `i18n.yml` and `sync push` / `sync pull` workflows. Use shared TMS sync when you want Hyperlocalise-managed entry sync through the [Lokalise adapter](/cli/storage/lokalise). Use this surface when you want flag-driven file upload and download against a Lokalise project.
 
 Use them for:
 
+- listing the projects your token can read (`projects list`)
+- checking translation progress, with a CI gate (`status`)
+- listing, creating, and deleting branches (`branches`)
+- listing keys (`keys list`)
 - listing project locales (`locales list`; lokalise2 `language list`)
 - listing project files (`files list`; lokalise2 `file list`)
 - source-file upload (`upload sources`)
 - import of a pre-translated locale file (`upload translations`)
 - source download (`download sources`)
 - translation download (`download translations`)
-- glossary download (Hyperlocalise-shaped CSV)
+- glossary download and upload (Hyperlocalise-shaped CSV)
 
 Official [lokalise2](https://github.com/lokalise/lokalise-cli-2-go) uses `file upload` / `file download` with `--lang-iso`. Hyperlocalise keeps the same command family shape as Crowdin, Phrase, and Smartling (`upload sources`, `download translations`).
 
@@ -92,6 +103,16 @@ Hyperlocalise reads `--token-env` (default `LOKALISE_API_TOKEN`).
 Do not put the API token in `i18n.yml`. Point `apiTokenEnv` at an environment variable instead.
 
 ## Command notes
+
+`projects list` needs only a token. Use it to find a project ID.
+
+`status` prints `percent` and `words_to_do` for each language. `--target-locale` limits the output, and fails when the project has no such language. `--fail-if-incomplete` exits non-zero unless every listed language is at 100 percent with no words left.
+
+`branches delete` needs the exact branch name. `--dry-run` finds the branch and does not delete it.
+
+`keys list` filters are exact names, as Lokalise defines them. They are not substrings or globs. To search for filenames by substring, use `files list --filter-filename`.
+
+`glossary upload` reads the CSV that `glossary download` writes; `;` also works as the separator. Only `term` is required. It adds terms that the glossary does not have, and it never changes a term that exists. `--dry-run` counts the new terms and does not add them. A language column must be a language in the project.
 
 `locales list` prints `id`, `iso`, and `name` from Lokalise project languages. `iso` is the value to pass as `--source-locale` or `--target-locale`. Lokalise has no default-locale field on this API. `--output` is `text` or `json`, not a file path. Empty projects print nothing in text mode and `[]` with `--output json`. Both exit 0.
 
@@ -119,14 +140,18 @@ Lokalise matches files by name. Use the same filename as the source file when yo
 | --- | --- |
 | Crowdin `upload sources` / `upload translations` | `upload sources` / `upload translations` |
 | Crowdin `download sources` / `download translations` | `download sources` / `download translations` |
-| Crowdin `glossary download` | `glossary download` (Hyperlocalise CSV) |
+| Crowdin `glossary download` / `glossary upload` | `glossary download` / `glossary upload` (Hyperlocalise CSV; upload adds new terms only) |
+| Crowdin `status` / lokalise2 project statistics | `status` |
+| lokalise2 `project list` | `projects list` |
+| lokalise2 `branch list` / `create` / `delete` | `branches list` / `create` / `delete` (no merge) |
+| lokalise2 `key list` | `keys list` |
 | lokalise2 `language list` | `locales list` |
 | lokalise2 `file list` | `files list` |
 | lokalise2 `file upload --poll` / `--poll-timeout` | `--poll` / `--poll-timeout` on `upload sources` and `upload translations` (default 30s; not `--wait`) |
 | Crowdin `init` / `crowdin.yml` / lokalise2 config file | Unsupported (flag-only) |
-| Crowdin `status`, branch, file delete, string list | Out of scope |
-| Crowdin `glossary upload` / `tm` list, download, upload | Out of scope (package has no TM export) |
-| Crowdin `auto-translate` / Lokalise tasks and jobs / key CRUD | Out of scope |
+| Crowdin `file delete` | Unsupported (the Lokalise API cannot delete files in software projects) |
+| Crowdin `tm` list, download, upload | Unsupported (the Lokalise API has no TM export) |
+| Crowdin `auto-translate` / Lokalise tasks, orders, screenshots, and comments / key create, update, delete | Out of scope |
 
 ## Examples
 
@@ -143,6 +168,15 @@ hyperlocalise lokalise upload sources \
   --file ./locales/en.json \
   --poll \
   --poll-timeout 10m
+```
+
+Fail a CI job until French and German are complete:
+
+```bash
+hyperlocalise lokalise status \
+  --project-id your-project-id \
+  --target-locale fr,de \
+  --fail-if-incomplete
 ```
 
 Upload a French translation that reuses the source filename:

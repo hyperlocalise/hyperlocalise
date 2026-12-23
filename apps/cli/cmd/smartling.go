@@ -31,7 +31,9 @@ func newSmartlingCmd() *cobra.Command {
 		Use:   "smartling",
 		Short: "Smartling compatibility subcommands",
 	}
+	cmd.AddCommand(newSmartlingStatusCmd())
 	cmd.AddCommand(newSmartlingFilesCmd())
+	cmd.AddCommand(newSmartlingStringsCmd())
 	cmd.AddCommand(newSmartlingLocalesCmd())
 	cmd.AddCommand(newSmartlingProjectsCmd())
 	cmd.AddCommand(newSmartlingDownloadCmd())

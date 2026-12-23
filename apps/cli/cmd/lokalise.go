@@ -151,10 +151,14 @@ func newLokaliseCmd() *cobra.Command {
 		Use:   "lokalise",
 		Short: "Lokalise workflow commands",
 	}
+	cmd.AddCommand(newLokaliseBranchesCmd())
 	cmd.AddCommand(newLokaliseDownloadCmd())
 	cmd.AddCommand(newLokaliseFilesCmd())
 	cmd.AddCommand(newLokaliseGlossaryCmd())
+	cmd.AddCommand(newLokaliseKeysCmd())
 	cmd.AddCommand(newLokaliseLocalesCmd())
+	cmd.AddCommand(newLokaliseProjectsCmd())
+	cmd.AddCommand(newLokaliseStatusCmd())
 	cmd.AddCommand(newLokaliseUploadCmd())
 	return cmd
 }
@@ -625,6 +629,7 @@ func newLokaliseGlossaryCmd() *cobra.Command {
 		Short: "Lokalise glossary commands",
 	}
 	cmd.AddCommand(newLokaliseGlossaryDownloadCmd())
+	cmd.AddCommand(newLokaliseGlossaryUploadCmd())
 	return cmd
 }
 

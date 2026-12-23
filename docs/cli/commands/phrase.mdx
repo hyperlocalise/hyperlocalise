@@ -57,12 +57,25 @@ hyperlocalise phrase init [--project-id <id>] [--format <format>] [--file <path>
 hyperlocalise phrase config validate [--config <path>]
 hyperlocalise phrase push [--config <path>] [--project-id <id>] [--source-locale <id>] [--file <path>] [--format <format>] [--wait] [--wait-timeout <duration>] [--dry-run]
 hyperlocalise phrase pull [--config <path>] [--project-id <id>] [--target-locale <id>] [--format <format>] [--output <path>] [--dry-run]
+hyperlocalise phrase projects list [--output text|json] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise phrase status [--config <path>] [--project-id <id>] [--branch <name>] [--target-locale <locale>] [--fail-if-incomplete] [--output text|json]
+hyperlocalise phrase branches list [--config <path>] [--project-id <id>] [--output text|json]
+hyperlocalise phrase branches create --name <name> [--base <branch>] [--config <path>] [--project-id <id>]
+hyperlocalise phrase branches delete --name <name> [--config <path>] [--project-id <id>] [--dry-run]
+hyperlocalise phrase keys list [--config <path>] [--project-id <id>] [--branch <name>] [--query <query>] [--output text|json]
 hyperlocalise phrase locales list [--config <path>] [--project-id <id>] [--branch <name>] [--output text|json]
 hyperlocalise phrase uploads cleanup --id <upload_id> [--config <path>] [--project-id <id>] [--dry-run]
 hyperlocalise phrase upload sources [--config <path>] [--project-id <id>] [--source-locale <id>] [--file <path>] [--format <format>] [--branch <name>] [--tag <tag>] [--token-env <name>] [--api-base-url <url>] [--update-translations] [--skip-upload-tags] [--wait] [--wait-timeout <duration>] [--dry-run]
+hyperlocalise phrase upload translations --target-locale <locale> --file <path> --format <format> [--config <path>] [--project-id <id>] [--branch <name>] [--tag <tag>] [--token-env <name>] [--api-base-url <url>] [--update-translations] [--skip-upload-tags] [--wait] [--wait-timeout <duration>] [--dry-run]
 hyperlocalise phrase download sources --project-id <id> --source-locale <locale> --format <format> [--output <path>] [--branch <name>] [--tag <tag>] [--token-env <name>] [--api-base-url <url>] [--force] [--dry-run]
 hyperlocalise phrase download translations [--config <path>] [--project-id <id>] [--target-locale <locale>] [--format <format>] [--output <path>] [--branch <name>] [--tag <tag>] [--token-env <name>] [--api-base-url <url>] [--force] [--dry-run]
+hyperlocalise phrase glossary list --account-id <id> [--output text|json] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise phrase glossary create --account-id <id> --name <name> [--project-id <id>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise phrase glossary upload --account-id <id> --glossary-id <id> --input <file.csv> [--token-env <name>] [--api-base-url <url>] [--dry-run]
 hyperlocalise phrase glossary download --account-id <id> --glossary-id <id> [--language <locale>] [--output <path>] [--token-env <name>] [--api-base-url <url>] [--force] [--dry-run]
+hyperlocalise phrase tm list [--name <name>] [--output text|json] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise phrase tm create --name <name> --source-language <code> --target-language <code> [--note <text>] [--token-env <name>] [--api-base-url <url>]
+hyperlocalise phrase tm upload --tm-id <id> --input <file.tmx> [--wait] [--wait-timeout <duration>] [--token-env <name>] [--api-base-url <url>]
 hyperlocalise phrase tm download --tm-id <id> --source-language <code> --target-language <code> [--format csv|tmx] [--output <path>] [--token-env <name>] [--api-base-url <url>] [--force] [--dry-run]
 ```
 
@@ -79,9 +92,14 @@ Use them for:
 - scaffold a non-interactive `.phrase.yml` with `phrase init`
 - source-file upload from `phrase.push.sources` (`push` is an alias of `upload sources`)
 - translation download into `phrase.pull.targets` (`pull` is an alias of `download translations`)
-- locale listing from the Phrase project
+- project and locale listing (`projects list`, `locales list`)
+- translation progress, with a CI gate (`status`)
+- branch list, create, and delete (`branches`)
+- key listing with Phrase search syntax (`keys list`)
+- import of a translated file for one locale (`upload translations`)
 - source download with explicit flags (no config-file mode)
-- glossary and translation-memory **download** (CSV/TMX)
+- glossary list, create, CSV upload, and CSV download
+- translation-memory list, create, TMX upload, and CSV/TMX download
 - config validation against `.phrase.yml`
 
 `phrase init` refuses to overwrite an existing `.phrase.yml` unless you pass `--force`. When `--project-id` is set and `PHRASE_ACCESS_TOKEN` or `PHRASE_API_TOKEN` is available, init calls Phrase to set `phrase.push.sources[].params.locale_id` to the project default locale; otherwise it falls back to `en`. Pass `--source-locale` to override. Do not commit a generated config that contains secrets.
@@ -99,7 +117,21 @@ If `phrase.access_token` is an environment reference (`$VAR` / `${VAR}`), Hyperl
 
 Manual flag commands (and config mode when you pass `--token-env`) read `--token-env` (default `PHRASE_API_TOKEN`). If you set a custom `--token-env` and it is empty, Hyperlocalise then tries `PHRASE_API_TOKEN`. `--api-base-url` overrides `phrase.host`.
 
-`upload sources` and `download translations` use config mode when you pass `--config`, or when a config file resolves and you do not set `--project-id`, `--format`, or (for upload) `--file` / (for download) `--output`. `download sources`, `glossary download`, and `tm download` are flag-only.
+`upload sources` and `download translations` use config mode when you pass `--config`, or when a config file resolves and you do not set `--project-id`, `--format`, or (for upload) `--file` / (for download) `--output`. `status`, `branches`, `keys list`, and `upload translations` read the project ID, token, and host from the config unless you set `--project-id` without `--config`. `projects list`, `download sources`, and the `glossary` and `tm` commands are flag-only.
+
+## Command notes
+
+`status` prints keys, untranslated keys, and unverified translations for each locale. `--target-locale` accepts a locale ID, name, or code. `--fail-if-incomplete` exits non-zero unless every listed locale has no untranslated keys and no unverified translations. Phrase returns these numbers one locale at a time, so the command sends one request for each locale.
+
+`branches delete` needs the exact branch name. Phrase refuses to delete a branch that has open jobs. `--dry-run` finds the branch and does not delete it.
+
+`keys list --query` uses Phrase search syntax, such as `name:home.*` or `tags:web`.
+
+`upload translations` takes the locale from `--target-locale`, not from the filename. It adds translations that are missing. Pass `--update-translations` to also replace translations that exist.
+
+`glossary upload` reads the CSV that `glossary download` writes. Only `source_term` is required. It adds terms and translations that the glossary does not have, and it never changes existing ones, so you can run it again after an error. `--dry-run` counts the additions and does not send them.
+
+The `tm` commands use the Phrase TMS API. `tm upload` returns when Phrase accepts the file; pass `--wait` to wait for the import to finish.
 
 ## Supported config fields
 
@@ -167,9 +199,12 @@ These `push.sources[].params` and `pull.targets[].params` values apply in **conf
 | `phrase uploads cleanup --id` | Supported (deletes **keys** unmentioned in that upload, not translations only; `--dry-run` lists and does not delete; refuses non-`success` uploads) |
 | `delete_unmentioned_keys` in `.phrase.yml` / `push --cleanup` | Unsupported (do not auto-run cleanup from `push`) |
 | Push param `translation_key_prefix` | Unsupported (parsed on pull only) |
-| Full API CLI (`keys`, `translations`, `jobs`, `locales create`) | Out of scope |
-| Glossary/TM upload | Out of scope (download is Hyperlocalise-shaped CSV/TMX) |
-| `phrase status` | Out of scope |
+| `phrase projects list` | `projects list` |
+| `phrase branches list` / `create` / `delete` | `branches list` / `create` / `delete` (no merge or compare) |
+| `phrase keys list` | `keys list` |
+| Locale statistics | `status` |
+| Glossary and TM create, list, and upload | `glossary` and `tm` commands (glossary upload is CSV and adds only; TM upload is TMX) |
+| Rest of the API CLI (`keys create`, `translations`, `jobs`, `screenshots`, `locales create`) | Out of scope |
 
 ## Examples
 
@@ -193,6 +228,18 @@ hyperlocalise phrase upload sources \
   --format json \
   --tag app \
   --update-translations
+```
+
+Upload an existing French translation, then check that French is complete:
+
+```bash
+hyperlocalise phrase upload translations \
+  --project-id project-uuid \
+  --target-locale fr-FR \
+  --file ./locales/fr.json \
+  --format json \
+  --wait
+hyperlocalise phrase status --project-id project-uuid --target-locale fr-FR --fail-if-incomplete
 ```
 
 Download a source locale to a file:

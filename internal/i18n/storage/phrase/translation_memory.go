@@ -8,6 +8,7 @@ import (
 	"encoding/xml"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -210,6 +211,14 @@ func (c *HTTPClient) doTMSJSON(ctx context.Context, method, path, token string, 
 }
 
 func (c *HTTPClient) doTMSRequest(ctx context.Context, method, path, token, contentType string, bodyBytes []byte, out any) error {
+	header := http.Header{}
+	if contentType != "" {
+		header.Set("Content-Type", contentType)
+	}
+	return c.doTMSRequestWithHeader(ctx, method, path, token, header, bodyBytes, out)
+}
+
+func (c *HTTPClient) doTMSRequestWithHeader(ctx context.Context, method, path, token string, header http.Header, bodyBytes []byte, out any) error {
 	attempt := 0
 	for {
 		var body io.Reader
@@ -220,11 +229,9 @@ func (c *HTTPClient) doTMSRequest(ctx context.Context, method, path, token, cont
 		if err != nil {
 			return err
 		}
+		maps.Copy(req.Header, header)
 		req.Header.Set("Authorization", phraseTMSAuthorizationHeader(token))
 		req.Header.Set("Accept", "application/json")
-		if contentType != "" {
-			req.Header.Set("Content-Type", contentType)
-		}
 		resp, err := c.httpClient.Do(req)
 		if err != nil {
 			if !shouldRetry(nil, err) || attempt >= maxRetries {

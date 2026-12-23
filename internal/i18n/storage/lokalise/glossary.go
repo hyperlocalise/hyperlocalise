@@ -1,6 +1,7 @@
 package lokalise
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"encoding/csv"
@@ -209,11 +210,27 @@ func (c *HTTPClient) listProjectLanguageISOs(ctx context.Context, projectID stri
 }
 
 func (c *HTTPClient) doLokaliseJSON(ctx context.Context, method, endpoint string, out any) (string, error) {
+	return c.doLokaliseJSONBody(ctx, method, endpoint, nil, out)
+}
+
+// doLokaliseJSONBody sends payload as JSON when it is not nil, and returns the next-page cursor.
+func (c *HTTPClient) doLokaliseJSONBody(ctx context.Context, method, endpoint string, payload, out any) (string, error) {
 	// The official SDK is still used for existing key sync flows. Glossary export
 	// uses raw HTTP here because this endpoint is not covered by the SDK shape used in this repo.
-	req, err := http.NewRequestWithContext(ctx, method, endpoint, nil)
+	var body io.Reader
+	if payload != nil {
+		encoded, err := json.Marshal(payload)
+		if err != nil {
+			return "", fmt.Errorf("encode request: %w", err)
+		}
+		body = bytes.NewReader(encoded)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, endpoint, body)
 	if err != nil {
 		return "", fmt.Errorf("create request: %w", err)
+	}
+	if payload != nil {
+		req.Header.Set("Content-Type", "application/json")
 	}
 	req.Header.Set("X-Api-Token", c.apiToken)
 	req.Header.Set("Accept", "application/json")

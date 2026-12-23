@@ -63,8 +63,10 @@ hyperlocalise crowdin config validate [--config <path>] [--identity <path>]
 hyperlocalise crowdin config sources [--config <path>] [--identity <path>] [--output text|json]
 hyperlocalise crowdin config translations [--config <path>] [--identity <path>] [--language <id>] [--output text|json]
 hyperlocalise crowdin status [--config <path>] [--identity <path>] [--branch <name>] [--language <id>] [--output text|json] [--fail-if-incomplete]
+hyperlocalise crowdin project list [--config <path>] [--identity <path>] [--output text|json]
 hyperlocalise crowdin branch list [--config <path>] [--identity <path>] [--output text|json]
 hyperlocalise crowdin branch add --name <name> [--config <path>] [--identity <path>]
+hyperlocalise crowdin branch delete --name <name> [--config <path>] [--identity <path>] [--dry-run]
 hyperlocalise crowdin file list [--config <path>] [--identity <path>] [--branch <name>] [--output text|json]
 hyperlocalise crowdin file upload <file> --dest <crowdin-path> [--config <path>] [--identity <path>] [--branch <name>]
 hyperlocalise crowdin file download <crowdin-path> [--dest <path>] [--language <id>] [--config <path>] [--identity <path>] [--branch <name>] [--force]
@@ -77,9 +79,11 @@ hyperlocalise crowdin upload translations [--config <path>] [--identity <path>] 
 hyperlocalise crowdin download sources [--config <path>] [--identity <path>] [--branch <name>] [--file-id <id>] [--source <path>] [--output <path>] [--force]
 hyperlocalise crowdin download translations [--config <path>] [--identity <path>] [--branch <name>] [--language <locale>] [--export-only-approved] [--skip-untranslated-strings] [--merge-approved] [--include-sources]
 hyperlocalise crowdin glossary list [--config <path>] [--identity <path>] [--output text|json]
+hyperlocalise crowdin glossary create --name <name> --language <id> [--config <path>] [--identity <path>]
 hyperlocalise crowdin glossary download --glossary-id <id> [--language <id>] [--output <path>]
 hyperlocalise crowdin glossary upload --glossary-id <id> --input <file.tbx>
 hyperlocalise crowdin tm list [--config <path>] [--identity <path>] [--output text|json]
+hyperlocalise crowdin tm create --name <name> --language <id> [--config <path>] [--identity <path>]
 hyperlocalise crowdin tm download --tm-id <id> --source-language <id> --target-language <id> [--format csv|tmx]
 hyperlocalise crowdin tm upload --tm-id <id> --input <file.tmx>
 ```
@@ -99,11 +103,11 @@ Use them when you want Crowdin-compatible file mode:
 - optional source download alongside translations with `download translations --include-sources`
 - branch-scoped commands with root `branch:` or `--branch` (the flag overrides YAML for that command)
 - translation and approval progress with `status`
-- branch list/add, file list, language list, and configured source/translation listing
+- project list, branch list/add/delete, file list, language list, and configured source/translation listing
 - path-based `file upload` / `file download` / `file delete` (distinct from batch `crowdin.yml` upload/download)
 - source string listing with `string list`
 - TM auto-translate (`auto-translate`, alias `pre-translate`)
-- glossary and translation-memory list, download, and upload
+- glossary and translation-memory list, create, download, and upload
 - `--dry-run` on `upload` and `download`: reads `crowdin.yml` only, with no Crowdin calls and no token
 - strict YAML decoding: only keys Crowdin documents and `hl` recognizes may appear in `crowdin.yml` (unknown keys still error)
 
@@ -179,6 +183,28 @@ hyperlocalise crowdin branch list
 hyperlocalise crowdin file list --branch feature/login
 hyperlocalise crowdin language list
 ```
+
+Find your project ID. `project list`, `glossary create`, and `tm create` need only a token, so they work without a `crowdin.yml` or a project ID:
+
+```bash
+hyperlocalise crowdin project list
+```
+
+Delete a branch. This also deletes the files and strings in the branch. The command needs the exact name and never uses `branch` from `crowdin.yml`. `--dry-run` finds the branch and does not delete it:
+
+```bash
+hyperlocalise crowdin branch delete --name feature/login --dry-run
+hyperlocalise crowdin branch delete --name feature/login
+```
+
+Create a glossary and a translation memory, then fill them:
+
+```bash
+hyperlocalise crowdin glossary create --name "Brand terms" --language en
+hyperlocalise crowdin tm create --name "Product TM" --language en
+```
+
+Crowdin does not assign a new glossary or translation memory to a project. Assign it in the project settings; until then, `glossary list` and `tm list` do not show it because they list only what the project uses.
 
 Upload source files:
 
