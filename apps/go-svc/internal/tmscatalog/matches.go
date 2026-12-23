@@ -319,7 +319,7 @@ func (p *phraseTMS) SearchMemory(ctx context.Context, query MatchQuery) ([]Memor
 			} `json:"transMemory"`
 		} `json:"searchResults"`
 	}
-	path := "/api2/v1/projects/" + url.PathEscape(query.ProjectID) + "/jobs/" + url.PathEscape(query.JobID) + "/transMemories/searchSegment"
+	path := "/v1/projects/" + url.PathEscape(query.ProjectID) + "/jobs/" + url.PathEscape(query.JobID) + "/transMemories/searchSegment"
 	if err := p.client.doJSON(ctx, http.MethodPost, path, map[string]any{
 		"segment":        firstExpression(query),
 		"maxSegments":    min(query.Limit, phraseMaxMatches),

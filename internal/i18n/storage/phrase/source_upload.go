@@ -10,6 +10,8 @@ import (
 
 	"github.com/antihax/optional"
 	phraseapi "github.com/phrase/phrase-go/v4"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 // SourceUploadInput describes one Phrase source file upload.
@@ -125,12 +127,12 @@ func (c *HTTPClient) uploadSourceFile(ctx context.Context, token, projectID, fil
 		if upload, ok := successfulUploadFromError(resp, err); ok {
 			return upload, nil
 		}
-		if !shouldRetry(apiResponseHTTPResponse(resp), err) || attempt >= maxRetries {
+		if !tmsapi.ShouldRetry(apiResponseHTTPResponse(resp), err) || attempt >= maxRetries {
 			return phraseapi.Upload{}, phraseAPIError("POST", fmt.Sprintf("/projects/%s/uploads", projectID), resp, err)
 		}
-		delay := retryDelay(attempt, apiResponseHTTPResponse(resp))
+		delay := tmsapi.RetryDelay(attempt, apiResponseHTTPResponse(resp))
 		attempt++
-		if err := sleepWithContext(ctx, delay); err != nil {
+		if err := tmsapi.Sleep(ctx, delay); err != nil {
 			return phraseapi.Upload{}, err
 		}
 	}

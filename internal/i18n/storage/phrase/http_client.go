@@ -1,40 +1,37 @@
 package phrase
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"maps"
-	"math"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/antihax/optional"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/storage"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 	phraseapi "github.com/phrase/phrase-go/v4"
 )
 
 const (
 	defaultBaseURL  = "https://api.phrase.com/v2"
-	maxRetries      = 3
-	retryBaseDelay  = 250 * time.Millisecond
+	maxRetries      = tmsapi.PhraseMaxRetries
 	defaultPageSize = 100
 
 	phraseFlatJSONFormat = "simple_json"
 )
 
 type HTTPClient struct {
-	baseURL      string
-	httpClient   *http.Client
+	baseURL    string
+	httpClient *http.Client
+	// phraseClient is the SDK, for locales, file uploads and file downloads.
 	phraseClient *phraseapi.APIClient
 }
 
@@ -180,12 +177,12 @@ func (c *HTTPClient) listLocalesPage(ctx context.Context, projectID string, opts
 		if locales, ok := decodeSuccessfulAPIBody[[]phraseapi.Locale](resp, err); ok {
 			return locales, nil
 		}
-		if !shouldRetry(apiResponseHTTPResponse(resp), err) || attempt >= maxRetries {
+		if !tmsapi.ShouldRetry(apiResponseHTTPResponse(resp), err) || attempt >= maxRetries {
 			return nil, phraseAPIError("GET", fmt.Sprintf("/projects/%s/locales", projectID), resp, err)
 		}
-		delay := retryDelay(attempt, apiResponseHTTPResponse(resp))
+		delay := tmsapi.RetryDelay(attempt, apiResponseHTTPResponse(resp))
 		attempt++
-		if err := sleepWithContext(ctx, delay); err != nil {
+		if err := tmsapi.Sleep(ctx, delay); err != nil {
 			return nil, err
 		}
 	}
@@ -412,38 +409,23 @@ func (c *HTTPClient) resolveSyncLocales(ctx context.Context, projectID, token st
 }
 
 func (c *HTTPClient) listKeyIDsByName(ctx context.Context, projectID, token string) (map[string]string, error) {
-	out := make(map[string]string)
-	for page := 1; ; page++ {
-		var keys []phraseKey
-		path := fmt.Sprintf("/projects/%s/keys?page=%d&per_page=%d", url.PathEscape(projectID), page, defaultPageSize)
-		if err := c.doJSON(ctx, http.MethodGet, path, token, nil, &keys); err != nil {
-			return nil, fmt.Errorf("list keys: %w", err)
-		}
-		for _, key := range keys {
-			out[key.Name] = key.ID
-		}
-		if len(keys) < defaultPageSize {
-			return out, nil
-		}
+	keys, err := listPages[phraseKey](ctx, c, tmsapi.PhraseProject(projectID, "keys"), token, nil)
+	if err != nil {
+		return nil, fmt.Errorf("list keys: %w", err)
 	}
+	out := make(map[string]string, len(keys))
+	for _, key := range keys {
+		out[key.Name] = key.ID
+	}
+	return out, nil
 }
 
 func (c *HTTPClient) listTranslations(ctx context.Context, projectID, token, localeID string) ([]phraseTranslation, error) {
-	all := make([]phraseTranslation, 0)
-	page := 1
-	for {
-		var pageItems []phraseTranslation
-		path := fmt.Sprintf("/projects/%s/locales/%s/translations?page=%d&per_page=%d", url.PathEscape(projectID), url.PathEscape(localeID), page, defaultPageSize)
-		if err := c.doJSON(ctx, http.MethodGet, path, token, nil, &pageItems); err != nil {
-			return nil, fmt.Errorf("list translations: %w", err)
-		}
-		all = append(all, pageItems...)
-		if len(pageItems) < defaultPageSize {
-			break
-		}
-		page++
+	translations, err := listPages[phraseTranslation](ctx, c, tmsapi.PhraseProject(projectID, "locales", localeID, "translations"), token, nil)
+	if err != nil {
+		return nil, fmt.Errorf("list translations: %w", err)
 	}
-	return all, nil
+	return translations, nil
 }
 
 func (c *HTTPClient) ensureKey(ctx context.Context, projectID, token string, existing map[string]string, name, description string) (string, error) {
@@ -455,7 +437,7 @@ func (c *HTTPClient) ensureKey(ctx context.Context, projectID, token string, exi
 		payload["description"] = description
 	}
 	var key phraseKey
-	if err := c.doJSON(ctx, http.MethodPost, fmt.Sprintf("/projects/%s/keys", url.PathEscape(projectID)), token, payload, &key); err != nil {
+	if err := c.doJSON(ctx, http.MethodPost, tmsapi.PhraseProject(projectID, "keys"), token, payload, &key); err != nil {
 		return "", fmt.Errorf("create key: %w", err)
 	}
 	existing[name] = key.ID
@@ -463,7 +445,7 @@ func (c *HTTPClient) ensureKey(ctx context.Context, projectID, token string, exi
 }
 
 func (c *HTTPClient) upsertTranslation(ctx context.Context, projectID, token, translationID, keyID, localeID, value string) error {
-	path := fmt.Sprintf("/projects/%s/translations", url.PathEscape(projectID))
+	path := tmsapi.PhraseProject(projectID, "translations")
 	if translationID != "" {
 		return c.doJSON(ctx, http.MethodPatch, path+"/"+url.PathEscape(translationID), token, map[string]any{"content": value}, nil)
 	}
@@ -471,111 +453,32 @@ func (c *HTTPClient) upsertTranslation(ctx context.Context, projectID, token, tr
 	return c.doJSON(ctx, http.MethodPost, path, token, payload, nil)
 }
 
-func (c *HTTPClient) doJSON(ctx context.Context, method, path, token string, payload any, out any) error {
-	var bodyBytes []byte
-	contentType := ""
-	if payload != nil {
-		encoded, err := json.Marshal(payload)
-		if err != nil {
-			return err
-		}
-		bodyBytes = encoded
-		contentType = "application/json"
-	}
-
-	return c.doRequest(ctx, method, path, token, contentType, bodyBytes, out)
+// strings is the client for Phrase Strings, shared with go-svc.
+func (c *HTTPClient) strings(token string) *tmsapi.Phrase {
+	return c.api("Authorization", "token "+strings.TrimSpace(token))
 }
 
-func (c *HTTPClient) doRequest(ctx context.Context, method, path, token, contentType string, bodyBytes []byte, out any) error {
-	attempt := 0
-	for {
-		var body io.Reader
-		if len(bodyBytes) > 0 {
-			body = bytes.NewReader(bodyBytes)
-		}
-		req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, body)
-		if err != nil {
-			return err
-		}
-		req.Header.Set("Authorization", "token "+token)
-		req.Header.Set("Accept", "application/json")
-		if contentType != "" {
-			req.Header.Set("Content-Type", contentType)
-		}
-
-		resp, err := c.httpClient.Do(req)
-		if err != nil {
-			if !shouldRetry(nil, err) || attempt >= maxRetries {
-				return err
-			}
-			delay := retryDelay(attempt, nil)
-			attempt++
-			if err := sleepWithContext(ctx, delay); err != nil {
-				return err
-			}
-			continue
-		}
-
-		rawBody, readErr := io.ReadAll(resp.Body)
-		closeErr := resp.Body.Close()
-		if readErr != nil {
-			return readErr
-		}
-		if closeErr != nil {
-			return closeErr
-		}
-
-		if shouldRetry(resp, nil) && attempt < maxRetries {
-			delay := retryDelay(attempt, resp)
-			attempt++
-			if err := sleepWithContext(ctx, delay); err != nil {
-				return err
-			}
-			continue
-		}
-		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-			return fmt.Errorf("phrase API %s %s failed: status=%d body=%s", method, path, resp.StatusCode, strings.TrimSpace(string(rawBody)))
-		}
-		if out != nil && len(rawBody) > 0 {
-			if err := json.Unmarshal(rawBody, out); err != nil {
-				return fmt.Errorf("decode response: %w", err)
-			}
-		}
-		return nil
-	}
+// tms is the client for Phrase TMS, shared with go-svc.
+func (c *HTTPClient) tms(token string) *tmsapi.Phrase {
+	return c.api("Authorization", phraseTMSAuthorizationHeader(token))
 }
 
-func shouldRetry(resp *http.Response, err error) bool {
-	if err != nil {
-		var netErr net.Error
-		return errors.As(err, &netErr)
-	}
-	if resp == nil {
-		return false
-	}
-	return resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError
+func (c *HTTPClient) api(header, value string) *tmsapi.Phrase {
+	return tmsapi.NewPhrase(tmsapi.Config{
+		BaseURL: c.baseURL, HTTP: c.httpClient, Auth: tmsapi.HeaderAuth(header, value), Retries: maxRetries,
+	})
 }
 
-func retryDelay(attempt int, resp *http.Response) time.Duration {
-	if resp != nil {
-		retryAfter := strings.TrimSpace(resp.Header.Get("Retry-After"))
-		if retryAfter != "" {
-			if seconds, err := strconv.Atoi(retryAfter); err == nil && seconds > 0 {
-				return time.Duration(seconds) * time.Second
-			}
-		}
-	}
-	factor := math.Pow(2, float64(attempt))
-	return time.Duration(float64(retryBaseDelay) * factor)
+// doJSON calls Phrase Strings.
+func (c *HTTPClient) doJSON(ctx context.Context, method, path, token string, payload, out any) error {
+	return phraseRefusal(method, path, c.strings(token).Send(ctx, method, path, payload, out))
 }
 
-func sleepWithContext(ctx context.Context, d time.Duration) error {
-	t := time.NewTimer(d)
-	defer t.Stop()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-t.C:
-		return nil
+// phraseRefusal says which call Phrase refused.
+func phraseRefusal(method, path string, err error) error {
+	var refused *tmsapi.Error
+	if errors.As(err, &refused) {
+		return fmt.Errorf("phrase API %s %s failed: %w", method, path, err)
 	}
+	return err
 }

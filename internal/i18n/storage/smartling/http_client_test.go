@@ -58,16 +58,13 @@ func TestHTTPClientDoHTTPError(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	client := &HTTPClient{
-		stringsBaseURL: srv.URL,
-		http:           srv.Client(),
-	}
+	client := discoveryTestClient(srv)
 	var out struct{}
-	err := client.getJSON(context.Background(), srv.URL+"/projects/x/translations", "token", &out)
+	err := client.call(context.Background(), "test", http.MethodGet, "/projects/x/translations", nil, &out)
 	if err == nil {
 		t.Fatal("expected non-2xx error, got nil")
 	}
-	if !strings.Contains(err.Error(), "status 502") {
+	if !strings.Contains(err.Error(), "status=502") {
 		t.Fatalf("expected status in error, got: %v", err)
 	}
 	if !strings.Contains(err.Error(), "upstream failure") {
@@ -83,12 +80,9 @@ func TestHTTPClientDoDecodeError(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	client := &HTTPClient{
-		stringsBaseURL: srv.URL,
-		http:           srv.Client(),
-	}
+	client := discoveryTestClient(srv)
 	var out struct{}
-	err := client.getJSON(context.Background(), srv.URL+"/ok", "token", &out)
+	err := client.call(context.Background(), "test", http.MethodGet, "/ok", nil, &out)
 	if err == nil {
 		t.Fatal("expected decode error, got nil")
 	}
@@ -102,11 +96,11 @@ func TestHTTPClientAuthenticate(t *testing.T) {
 		if r.URL.Path != "/authenticate" {
 			t.Fatalf("unexpected path: %s", r.URL.Path)
 		}
-		_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+		_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 	}))
 	defer srv.Close()
 
-	client := &HTTPClient{authBaseURL: srv.URL, http: srv.Client(), userIdentifier: "id", userSecret: "secret"}
+	client := discoveryTestClient(srv)
 	token, err := client.authenticate(context.Background())
 	if err != nil {
 		t.Fatalf("authenticate: %v", err)
@@ -153,7 +147,7 @@ func TestHTTPClientListTranslationsPaginates(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/translations":
 			offset, err := strconv.Atoi(r.URL.Query().Get("offset"))
 			if err != nil {
@@ -177,13 +171,7 @@ func TestHTTPClientListTranslationsPaginates(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	client := &HTTPClient{
-		authBaseURL:    srv.URL,
-		stringsBaseURL: srv.URL,
-		http:           srv.Client(),
-		userIdentifier: "id",
-		userSecret:     "secret",
-	}
+	client := discoveryTestClient(srv)
 	items, _, err := client.ListTranslations(context.Background(), ListTranslationsInput{
 		ProjectID: "123",
 		FileURI:   "app.json",
@@ -206,7 +194,7 @@ func TestHTTPClientListTranslationsAttemptsAllLocalesAndJoinsErrors(t *testing.T
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token","expiresIn":3600}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token","expiresIn":3600}}}`)
 		case "/projects/123/translations":
 			locale := r.URL.Query().Get("targetLocaleId")
 			requestedLocales = append(requestedLocales, locale)
@@ -215,7 +203,7 @@ func TestHTTPClientListTranslationsAttemptsAllLocalesAndJoinsErrors(t *testing.T
 				return
 			}
 			if locale == "de" {
-				_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"items":[{"stringText":"k1","translations":[{"translation":"hallo"}],"targetLocaleId":"de"}]}}`)
+				_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"items":[{"stringText":"k1","translations":[{"translation":"hallo"}],"targetLocaleId":"de"}]}}}`)
 				return
 			}
 			t.Fatalf("unexpected locale: %s", locale)
@@ -225,13 +213,7 @@ func TestHTTPClientListTranslationsAttemptsAllLocalesAndJoinsErrors(t *testing.T
 	}))
 	defer srv.Close()
 
-	client := &HTTPClient{
-		authBaseURL:    srv.URL,
-		stringsBaseURL: srv.URL,
-		http:           srv.Client(),
-		userIdentifier: "id",
-		userSecret:     "secret",
-	}
+	client := discoveryTestClient(srv)
 	items, _, err := client.ListTranslations(context.Background(), ListTranslationsInput{
 		ProjectID: "123",
 		FileURI:   "app.json",
@@ -262,23 +244,17 @@ func TestHTTPClientListTranslationsReusesAuthTokenBeforeExpiry(t *testing.T) {
 		switch r.URL.Path {
 		case "/authenticate":
 			authenticateCalls++
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token","expiresIn":3600}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token","expiresIn":3600}}}`)
 		case "/projects/123/translations":
 			translationsCalls++
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"items":[{"stringText":"k1","translations":[{"translation":"bonjour"}],"targetLocaleId":"fr"}]}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"items":[{"stringText":"k1","translations":[{"translation":"bonjour"}],"targetLocaleId":"fr"}]}}}`)
 		default:
 			t.Fatalf("unexpected path: %s", r.URL.Path)
 		}
 	}))
 	defer srv.Close()
 
-	client := &HTTPClient{
-		authBaseURL:    srv.URL,
-		stringsBaseURL: srv.URL,
-		http:           srv.Client(),
-		userIdentifier: "id",
-		userSecret:     "secret",
-	}
+	client := discoveryTestClient(srv)
 
 	_, _, err := client.ListTranslations(context.Background(), ListTranslationsInput{
 		ProjectID: "123",
@@ -309,7 +285,7 @@ func TestHTTPClientUploadSourceFile(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/file":
 			if r.Method != http.MethodPost {
 				t.Fatalf("unexpected method: %s", r.Method)
@@ -349,20 +325,14 @@ func TestHTTPClientUploadSourceFile(t *testing.T) {
 				t.Fatalf("unexpected content: %q", string(content))
 			}
 
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"overWritten":true,"stringCount":10,"wordCount":50}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"overWritten":true,"stringCount":10,"wordCount":50}}}`)
 		default:
 			t.Fatalf("unexpected path: %s", r.URL.Path)
 		}
 	}))
 	defer srv.Close()
 
-	client := &HTTPClient{
-		authBaseURL:    srv.URL,
-		filesBaseURL:   srv.URL,
-		http:           srv.Client(),
-		userIdentifier: "id",
-		userSecret:     "secret",
-	}
+	client := discoveryTestClient(srv)
 
 	tempFile, err := os.CreateTemp("", "test-*.json")
 	if err != nil {
@@ -392,7 +362,7 @@ func TestHTTPClientImportTranslationFile(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/locales/fr-FR/file/import":
 			if r.Method != http.MethodPost {
 				t.Fatalf("unexpected method: %s", r.Method)
@@ -439,13 +409,7 @@ func TestHTTPClientImportTranslationFile(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	client := &HTTPClient{
-		authBaseURL:    srv.URL,
-		filesBaseURL:   srv.URL,
-		http:           srv.Client(),
-		userIdentifier: "id",
-		userSecret:     "secret",
-	}
+	client := discoveryTestClient(srv)
 
 	tempFile, err := os.CreateTemp("", "import-*.json")
 	if err != nil {
@@ -475,7 +439,7 @@ func TestHTTPClientImportTranslationFileOverwrite(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/locales/de-DE/file/import":
 			err := r.ParseMultipartForm(10 << 20)
 			if err != nil {
@@ -494,13 +458,7 @@ func TestHTTPClientImportTranslationFileOverwrite(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	client := &HTTPClient{
-		authBaseURL:    srv.URL,
-		filesBaseURL:   srv.URL,
-		http:           srv.Client(),
-		userIdentifier: "id",
-		userSecret:     "secret",
-	}
+	client := discoveryTestClient(srv)
 
 	tempFile, err := os.CreateTemp("", "import-overwrite-*.json")
 	if err != nil {
@@ -528,7 +486,7 @@ func TestHTTPClientImportTranslationFileReportsStringErrors(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/locales/fr-FR/file/import":
 			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"stringCount":0,"wordCount":0,"translationImportErrors":[{"fileUri":"locales/en.json","importKey":"welcome.title","stringHashcode":"abc","messages":["source string not found"]}]}}}`)
 		default:
@@ -537,13 +495,7 @@ func TestHTTPClientImportTranslationFileReportsStringErrors(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	client := &HTTPClient{
-		authBaseURL:    srv.URL,
-		filesBaseURL:   srv.URL,
-		http:           srv.Client(),
-		userIdentifier: "id",
-		userSecret:     "secret",
-	}
+	client := discoveryTestClient(srv)
 
 	tempFile, err := os.CreateTemp("", "import-errors-*.json")
 	if err != nil {
@@ -566,36 +518,6 @@ func TestHTTPClientImportTranslationFileReportsStringErrors(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "1 string error(s)") || !strings.Contains(err.Error(), "welcome.title") {
 		t.Fatalf("unexpected error: %v", err)
-	}
-}
-
-func TestTranslationImportResultFromEnvelope(t *testing.T) {
-	nested := translationImportEnvelope{}
-	nested.Response.Code = "SUCCESS"
-	nested.Response.Data = &translationImportPayload{StringCount: 2, WordCount: 5}
-	got, err := translationImportResultFromEnvelope(nested)
-	if err != nil {
-		t.Fatalf("nested envelope: %v", err)
-	}
-	if got.StringCount != 2 || got.WordCount != 5 {
-		t.Fatalf("unexpected nested result: %+v", got)
-	}
-
-	sibling := translationImportEnvelope{}
-	sibling.Response.Code = "SUCCESS"
-	sibling.Data = &translationImportPayload{StringCount: 8, WordCount: 9}
-	got, err = translationImportResultFromEnvelope(sibling)
-	if err != nil {
-		t.Fatalf("sibling envelope: %v", err)
-	}
-	if got.StringCount != 8 || got.WordCount != 9 {
-		t.Fatalf("unexpected sibling result: %+v", got)
-	}
-
-	bad := translationImportEnvelope{}
-	bad.Response.Code = "VALIDATION_ERROR"
-	if _, err := translationImportResultFromEnvelope(bad); err == nil || !strings.Contains(err.Error(), "VALIDATION_ERROR") {
-		t.Fatalf("expected validation error, got %v", err)
 	}
 }
 
@@ -629,7 +551,7 @@ func TestHTTPClientDownloadSourceFile(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/file":
 			if r.Method != http.MethodGet {
 				t.Fatalf("unexpected method: %s", r.Method)
@@ -647,13 +569,7 @@ func TestHTTPClientDownloadSourceFile(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	client := &HTTPClient{
-		authBaseURL:    srv.URL,
-		filesBaseURL:   srv.URL,
-		http:           srv.Client(),
-		userIdentifier: "id",
-		userSecret:     "secret",
-	}
+	client := discoveryTestClient(srv)
 	result, err := client.DownloadSourceFile(context.Background(), SourceDownloadInput{
 		ProjectID: "123",
 		FileURI:   "source.json",
@@ -670,7 +586,7 @@ func TestHTTPClientDownloadSourceFileAPIError(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/file":
 			http.Error(w, "not found", http.StatusNotFound)
 		default:
@@ -679,13 +595,7 @@ func TestHTTPClientDownloadSourceFileAPIError(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	client := &HTTPClient{
-		authBaseURL:    srv.URL,
-		filesBaseURL:   srv.URL,
-		http:           srv.Client(),
-		userIdentifier: "id",
-		userSecret:     "secret",
-	}
+	client := discoveryTestClient(srv)
 	_, err := client.DownloadSourceFile(context.Background(), SourceDownloadInput{
 		ProjectID: "123",
 		FileURI:   "missing.json",
@@ -693,7 +603,7 @@ func TestHTTPClientDownloadSourceFileAPIError(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected API error")
 	}
-	if !strings.Contains(err.Error(), "status 404") || !strings.Contains(err.Error(), "not found") {
+	if !strings.Contains(err.Error(), "status=404") || !strings.Contains(err.Error(), "not found") {
 		t.Fatalf("unexpected error: %v", err)
 	}
 }
@@ -702,7 +612,7 @@ func TestHTTPClientExportFileDownloadsPerLocale(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/locales/fr/file":
 			if r.URL.Query().Get("fileUri") != "translations.json" {
 				t.Fatalf("unexpected fileUri: %s", r.URL.Query().Get("fileUri"))
@@ -719,13 +629,7 @@ func TestHTTPClientExportFileDownloadsPerLocale(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	client := &HTTPClient{
-		authBaseURL:    srv.URL,
-		filesBaseURL:   srv.URL,
-		http:           srv.Client(),
-		userIdentifier: "id",
-		userSecret:     "secret",
-	}
+	client := discoveryTestClient(srv)
 	entries, _, err := client.ExportFile(context.Background(), ExportFileInput{
 		ProjectID: "123",
 		FileURI:   "translations.json",
@@ -744,7 +648,7 @@ func TestHTTPClientExportFileReturnsPartialOnLocaleError(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/locales/fr/file":
 			http.Error(w, "not found", http.StatusNotFound)
 		case "/projects/123/locales/de/file":
@@ -755,13 +659,7 @@ func TestHTTPClientExportFileReturnsPartialOnLocaleError(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	client := &HTTPClient{
-		authBaseURL:    srv.URL,
-		filesBaseURL:   srv.URL,
-		http:           srv.Client(),
-		userIdentifier: "id",
-		userSecret:     "secret",
-	}
+	client := discoveryTestClient(srv)
 	entries, _, err := client.ExportFile(context.Background(), ExportFileInput{
 		ProjectID: "123",
 		FileURI:   "translations.json",
@@ -804,8 +702,10 @@ func TestHTTPClientImportFileImportsEachLocale(t *testing.T) {
 		},
 	})
 	in := ImportFileInput{ProjectID: "123", FileURI: "app.json", FileType: "json", Entries: []storage.Entry{
-		{Key: "hello", Locale: "fr", Value: " bonjour "}, {Key: "bye", Locale: "fr", Value: "salut"},
-		{Key: "hello", Locale: "de", Value: "hallo"}, {Key: "empty", Locale: "de", Value: " "},
+		{Key: "hello", Locale: "fr", Value: " bonjour "},
+		{Key: "bye", Locale: "fr", Value: "salut"},
+		{Key: "hello", Locale: "de", Value: "hallo"},
+		{Key: "empty", Locale: "de", Value: " "},
 	}}
 	if _, err := client.ImportFile(context.Background(), in); err != nil {
 		t.Fatalf("import file: %v", err)
@@ -840,7 +740,7 @@ func assertTranslationsQuery(t *testing.T, values url.Values, locale string, lim
 
 func writeTranslationsItemsResponse(w http.ResponseWriter, count int, start int, locale string) {
 	w.Header().Set("Content-Type", "application/json")
-	_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"items":[`)
+	_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"items":[`)
 	for i := 0; i < count; i++ {
 		if i > 0 {
 			_, _ = fmt.Fprint(w, ",")
@@ -854,7 +754,7 @@ func writeTranslationsItemsResponse(w http.ResponseWriter, count int, start int,
 			locale,
 		)
 	}
-	_, _ = fmt.Fprint(w, `]}}`)
+	_, _ = fmt.Fprint(w, `]}}}`)
 }
 
 func TestDecodeFileContentNestedMap(t *testing.T) {

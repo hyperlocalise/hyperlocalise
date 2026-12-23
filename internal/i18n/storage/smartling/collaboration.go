@@ -9,9 +9,10 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 const (
@@ -170,57 +171,13 @@ func requireSmartlingCode(action, name, value string, allowed []string) error {
 	return nil
 }
 
-func smartlingProjectURL(baseURL, projectID string, segments ...string) string {
-	out := baseURL + "/projects/" + url.PathEscape(strings.TrimSpace(projectID))
-	for _, segment := range segments {
-		out += "/" + url.PathEscape(strings.TrimSpace(segment))
-	}
-	return out
-}
-
-// call sends one authenticated request and decodes the response data into out when out is not
-// nil. Smartling answers ACCEPTED instead of SUCCESS when it finishes the work later.
-func (c *HTTPClient) call(ctx context.Context, action, method, endpoint string, payload, out any) error {
-	token, err := c.accessToken(ctx)
-	if err != nil {
-		return err
-	}
-	var envelope smartlingDataEnvelope
-	if payload != nil {
-		err = c.sendJSON(ctx, method, endpoint, token, payload, &envelope)
-	} else {
-		var req *http.Request
-		if req, err = http.NewRequestWithContext(ctx, method, endpoint, nil); err == nil {
-			req.Header.Set("Authorization", "Bearer "+token)
-			err = c.do(req, &envelope)
-		}
-	}
-	if err != nil {
-		return fmt.Errorf("%s: %w", action, err)
-	}
-	return decodeAcceptedSmartlingData(envelope, action, out)
-}
-
-func decodeAcceptedSmartlingData(envelope smartlingDataEnvelope, action string, out any) error {
-	if strings.EqualFold(envelope.code(), "ACCEPTED") {
-		envelope.Response.Code = "SUCCESS"
-	}
-	if out == nil {
-		if code := envelope.code(); code != "" && !strings.EqualFold(code, "SUCCESS") {
-			return fmt.Errorf("%s: unexpected response code %s", action, code)
-		}
-		return nil
-	}
-	return decodeSmartlingData(envelope, action, out)
-}
-
 // ListJobs returns the jobs that match the filters.
 func (c *HTTPClient) ListJobs(ctx context.Context, in JobListInput) ([]Job, error) {
 	const action = "smartling jobs list"
 	if err := requireSmartlingValue(action, "project id", in.ProjectID); err != nil {
 		return nil, err
 	}
-	query := url.Values{"limit": {strconv.Itoa(collaborationPageLimit)}}
+	query := url.Values{}
 	if name := strings.TrimSpace(in.Name); name != "" {
 		query.Set("jobName", name)
 	}
@@ -230,20 +187,7 @@ func (c *HTTPClient) ListJobs(ctx context.Context, in JobListInput) ([]Job, erro
 		}
 		query.Add("translationJobStatus", status)
 	}
-	out := make([]Job, 0)
-	for {
-		query.Set("offset", strconv.Itoa(len(out)))
-		var page struct {
-			Items []Job `json:"items"`
-		}
-		if err := c.call(ctx, action, http.MethodGet, smartlingProjectURL(c.jobsBaseURL, in.ProjectID, "jobs")+"?"+query.Encode(), nil, &page); err != nil {
-			return nil, err
-		}
-		out = append(out, page.Items...)
-		if len(page.Items) < collaborationPageLimit {
-			return out, nil
-		}
-	}
+	return listItems[Job](ctx, c, action, tmsapi.SmartlingJobs.Project(in.ProjectID, "jobs"), tmsapi.List{Query: query, Limit: collaborationPageLimit})
 }
 
 // CreateJob creates a job without any content.
@@ -269,7 +213,7 @@ func (c *HTTPClient) CreateJob(ctx context.Context, in JobCreateInput) (Job, err
 		payload["targetLocaleIds"] = in.TargetLocaleIDs
 	}
 	var out Job
-	if err := c.call(ctx, action, http.MethodPost, smartlingProjectURL(c.jobsBaseURL, in.ProjectID, "jobs"), payload, &out); err != nil {
+	if err := c.call(ctx, action, http.MethodPost, tmsapi.SmartlingJobs.Project(in.ProjectID, "jobs"), payload, &out); err != nil {
 		return Job{}, err
 	}
 	return out, nil
@@ -288,7 +232,7 @@ func (c *HTTPClient) AddJobFile(ctx context.Context, in JobFileInput) (JobFileRe
 		payload["targetLocaleIds"] = in.TargetLocaleIDs
 	}
 	var out JobFileResult
-	if err := c.call(ctx, action, http.MethodPost, smartlingProjectURL(c.jobsBaseURL, in.ProjectID, "jobs", in.JobUID, "file", "add"), payload, &out); err != nil {
+	if err := c.call(ctx, action, http.MethodPost, tmsapi.SmartlingJobs.Project(in.ProjectID, "jobs", in.JobUID, "file", "add"), payload, &out); err != nil {
 		return JobFileResult{}, err
 	}
 	if out.FailCount > 0 {
@@ -319,7 +263,7 @@ func (c *HTTPClient) moveJob(ctx context.Context, projectID, jobUID, transition 
 	if err := requireSmartlingValue(action, "job uid", jobUID); err != nil {
 		return err
 	}
-	return c.call(ctx, action, http.MethodPost, smartlingProjectURL(c.jobsBaseURL, projectID, "jobs", jobUID, transition), payload, nil)
+	return c.call(ctx, action, http.MethodPost, tmsapi.SmartlingJobs.Project(projectID, "jobs", jobUID, transition), payload, nil)
 }
 
 // ListIssues returns the issues that match the filters.
@@ -328,32 +272,23 @@ func (c *HTTPClient) ListIssues(ctx context.Context, in IssueListInput) ([]Issue
 	if err := requireSmartlingValue(action, "project id", in.ProjectID); err != nil {
 		return nil, err
 	}
-	payload := map[string]any{"limit": collaborationPageLimit}
+	filter := map[string]any{}
 	for _, state := range in.States {
 		if err := requireSmartlingCode(action, "state", state, smartlingIssueStates); err != nil {
 			return nil, err
 		}
 	}
 	if len(in.States) > 0 {
-		payload["issueStateCodes"] = in.States
+		filter["issueStateCodes"] = in.States
 	}
 	if len(in.Hashcodes) > 0 {
-		payload["stringFilter"] = map[string]any{"hashcodes": in.Hashcodes}
+		filter["stringFilter"] = map[string]any{"hashcodes": in.Hashcodes}
 	}
-	out := make([]Issue, 0)
-	for {
-		payload["offset"] = len(out)
-		var page struct {
-			Items []Issue `json:"items"`
-		}
-		if err := c.call(ctx, action, http.MethodPost, smartlingProjectURL(c.issuesBaseURL, in.ProjectID, "issues", "list"), payload, &page); err != nil {
-			return nil, err
-		}
-		out = append(out, page.Items...)
-		if len(page.Items) < collaborationPageLimit {
-			return out, nil
-		}
+	issues, err := tmsapi.SmartlingIssueList[Issue](ctx, c.api, in.ProjectID, filter, tmsapi.List{Limit: collaborationPageLimit})
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", action, err)
 	}
+	return issues, nil
 }
 
 // CreateIssue opens an issue on one string.
@@ -373,19 +308,16 @@ func (c *HTTPClient) CreateIssue(ctx context.Context, in IssueCreateInput) (Issu
 	if err := requireSmartlingCode(action, "subtype", in.SubType, smartlingIssueSubTypes); err != nil {
 		return Issue{}, err
 	}
-	payload := map[string]any{
-		"issueText": in.Text, "issueTypeCode": in.Type, "issueSubTypeCode": in.SubType,
-		"string": map[string]string{"hashcode": strings.TrimSpace(in.Hashcode), "localeId": strings.TrimSpace(in.LocaleID)},
-	}
 	if in.Severity != "" {
 		if err := requireSmartlingCode(action, "severity", in.Severity, smartlingSeverities); err != nil {
 			return Issue{}, err
 		}
-		payload["issueSeverityLevelCode"] = in.Severity
 	}
 	var out Issue
-	if err := c.call(ctx, action, http.MethodPost, smartlingProjectURL(c.issuesBaseURL, in.ProjectID, "issues"), payload, &out); err != nil {
-		return Issue{}, err
+	if err := c.api.CreateIssue(ctx, in.ProjectID, tmsapi.SmartlingIssue{
+		Hashcode: in.Hashcode, Locale: in.LocaleID, Text: in.Text, Type: in.Type, SubType: in.SubType, Severity: in.Severity,
+	}, &out); err != nil {
+		return Issue{}, fmt.Errorf("%s: %w", action, err)
 	}
 	return out, nil
 }
@@ -402,7 +334,10 @@ func (c *HTTPClient) SetIssueState(ctx context.Context, projectID, issueUID, sta
 	if err := requireSmartlingCode(action, "state", state, smartlingIssueStates); err != nil {
 		return err
 	}
-	return c.call(ctx, action, http.MethodPut, smartlingProjectURL(c.issuesBaseURL, projectID, "issues", issueUID, "state"), map[string]string{"issueStateCode": state}, nil)
+	if err := c.api.SetIssueState(ctx, projectID, issueUID, state); err != nil {
+		return fmt.Errorf("%s: %w", action, err)
+	}
+	return nil
 }
 
 // CreateIssueComment replies to an issue.
@@ -417,7 +352,7 @@ func (c *HTTPClient) CreateIssueComment(ctx context.Context, projectID, issueUID
 		return IssueComment{}, fmt.Errorf("%s: text must have at most %d characters", action, maxIssueTextLength)
 	}
 	var out IssueComment
-	if err := c.call(ctx, action, http.MethodPost, smartlingProjectURL(c.issuesBaseURL, projectID, "issues", issueUID, "comments"), map[string]string{"commentText": text}, &out); err != nil {
+	if err := c.call(ctx, action, http.MethodPost, tmsapi.SmartlingIssues.Project(projectID, "issues", issueUID, "comments"), map[string]string{"commentText": text}, &out); err != nil {
 		return IssueComment{}, err
 	}
 	return out, nil
@@ -441,7 +376,7 @@ func (c *HTTPClient) ListScreenshots(ctx context.Context, projectID, nameFilter 
 			Offset string       `json:"offset"`
 			Items  []Screenshot `json:"items"`
 		}
-		if err := c.call(ctx, action, http.MethodGet, smartlingProjectURL(c.contextBaseURL, projectID, "contexts")+"?"+query.Encode(), nil, &page); err != nil {
+		if err := c.call(ctx, action, http.MethodGet, tmsapi.SmartlingContext.Project(projectID, "contexts")+"?"+query.Encode(), nil, &page); err != nil {
 			return nil, err
 		}
 		out = append(out, page.Items...)
@@ -468,15 +403,7 @@ func (c *HTTPClient) postScreenshot(ctx context.Context, in ScreenshotUploadInpu
 	if params["name"] == "" {
 		params["name"] = filepath.Base(in.FilePath)
 	}
-	token, err := c.accessToken(ctx)
-	if err != nil {
-		return err
-	}
-	var envelope smartlingDataEnvelope
-	if err := c.uploadMultipart(ctx, smartlingProjectURL(c.contextBaseURL, in.ProjectID, segments...), token, params, "content", in.FilePath, &envelope); err != nil {
-		return fmt.Errorf("%s: %w", action, err)
-	}
-	return decodeAcceptedSmartlingData(envelope, action, out)
+	return c.postForm(ctx, action, tmsapi.SmartlingContext.Project(in.ProjectID, segments...), params, "content", in.FilePath, out)
 }
 
 func requireImageFile(action, path string) error {
@@ -531,7 +458,7 @@ func (c *HTTPClient) DeleteScreenshot(ctx context.Context, projectID, contextUID
 	if err := requireSmartlingValue(action, "context uid", contextUID); err != nil {
 		return err
 	}
-	return c.call(ctx, action, http.MethodDelete, smartlingProjectURL(c.contextBaseURL, projectID, "contexts", contextUID), nil, nil)
+	return c.call(ctx, action, http.MethodDelete, tmsapi.SmartlingContext.Project(projectID, "contexts", contextUID), nil, nil)
 }
 
 // MachineTranslate translates texts with Smartling MT. It does not store them in a project.
@@ -559,8 +486,7 @@ func (c *HTTPClient) MachineTranslate(ctx context.Context, in MTInput) ([]MTTran
 	var out struct {
 		Items []MTTranslation `json:"items"`
 	}
-	endpoint := c.mtRouterBaseURL + "/accounts/" + url.PathEscape(strings.TrimSpace(in.AccountUID)) + "/smartling-mt"
-	if err := c.call(ctx, action, http.MethodPost, endpoint, payload, &out); err != nil {
+	if err := c.call(ctx, action, http.MethodPost, tmsapi.SmartlingMTRouter.Account(in.AccountUID, "smartling-mt"), payload, &out); err != nil {
 		return nil, err
 	}
 	return out.Items, nil

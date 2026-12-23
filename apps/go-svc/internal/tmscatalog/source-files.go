@@ -56,10 +56,9 @@ func readSourceFile(body io.Reader) (*SourceFile, error) {
 }
 
 func (s *smartling) SourceFile(ctx context.Context, projectID, fileID string) (*SourceFile, error) {
-	query := url.Values{"fileUri": {fileID}}
-	res, err := s.do(ctx, http.MethodGet, smartlingFilesAPI+"/projects/"+url.PathEscape(projectID)+"/file?"+query.Encode(), nil)
+	res, err := s.api.SourceFile(ctx, projectID, fileID)
 	if err != nil {
-		return nil, err
+		return nil, refusedBy("Smartling", err)
 	}
 	defer func() { _ = res.Body.Close() }()
 	return readSourceFile(res.Body)

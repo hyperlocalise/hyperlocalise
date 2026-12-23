@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 func TestHTTPClientRetriesRateLimit(t *testing.T) {
@@ -264,8 +266,8 @@ func TestHTTPClientDownloadTranslationFile(t *testing.T) {
 }
 
 func TestRetryDelayUsesExponentialBackoff(t *testing.T) {
-	d1 := retryDelay(0, nil)
-	d2 := retryDelay(1, nil)
+	d1 := tmsapi.RetryDelay(0, nil)
+	d2 := tmsapi.RetryDelay(1, nil)
 	if d2 <= d1 || d1 < 200*time.Millisecond {
 		t.Fatalf("unexpected delays: %s %s", d1, d2)
 	}
@@ -554,7 +556,7 @@ func TestHTTPClientWriteTranslationMemoryCSVAPIError(t *testing.T) {
 	if err == nil {
 		t.Fatalf("expected api error")
 	}
-	if !strings.Contains(err.Error(), "response status=401") {
+	if !strings.Contains(err.Error(), "status=401") {
 		t.Fatalf("error = %v", err)
 	}
 }
@@ -565,20 +567,22 @@ func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) {
 	return f(r)
 }
 
-func TestHTTPClientTMSDownloadRetriesNetworkErrors(t *testing.T) {
+func TestTranslationMemoryExportSurvivesNetworkError(t *testing.T) {
+	calls := 0
 	client := &HTTPClient{
 		baseURL: "https://phrase.example",
-		httpClient: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
-			return nil, &net.DNSError{Err: "temporary DNS failure", Name: "phrase.example", IsTemporary: true}
+		httpClient: &http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+			calls++
+			if calls == 1 {
+				return nil, &net.DNSError{Err: "temporary DNS failure", Name: "phrase.example", IsTemporary: true}
+			}
+			return &http.Response{StatusCode: http.StatusOK, Body: io.NopCloser(strings.NewReader("<tmx/>"))}, nil
 		})},
 	}
 
-	_, retry, err := client.doTMSDownload(context.Background(), "/v1/transMemories/downloadExport/async-1?format=TMX", "secret")
-	if err == nil {
-		t.Fatalf("expected network error")
-	}
-	if !retry {
-		t.Fatalf("expected network error to be retryable")
+	content, err := client.waitForTranslationMemoryExport(context.Background(), "secret", "async-1")
+	if err != nil || string(content) != "<tmx/>" || calls != 2 {
+		t.Fatalf("content = %q, calls = %d, err = %v", content, calls, err)
 	}
 }
 

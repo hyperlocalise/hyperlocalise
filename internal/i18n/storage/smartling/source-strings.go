@@ -4,8 +4,9 @@ import (
 	"context"
 	"fmt"
 	"net/url"
-	"strconv"
 	"strings"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 var sourceStringsPageLimit = 500
@@ -36,55 +37,39 @@ func (c *HTTPClient) ListSourceStrings(ctx context.Context, in SourceStringListI
 	if fileURI == "" {
 		return nil, fmt.Errorf("%s: file uri is required", action)
 	}
-	token, err := c.accessToken(ctx)
+	type sourceString struct {
+		Hashcode         string `json:"hashcode"`
+		ParsedStringText string `json:"parsedStringText"`
+		StringText       string `json:"stringText"`
+		StringVariant    string `json:"stringVariant"`
+		Keys             []struct {
+			FileURI string `json:"fileUri"`
+			Key     string `json:"key"`
+		} `json:"keys"`
+		StringInstructions []string `json:"stringInstructions"`
+	}
+	items, err := listItems[sourceString](ctx, c, action, tmsapi.SmartlingStrings.Project(projectID, "source-strings"),
+		tmsapi.List{Query: url.Values{"fileUri": {fileURI}}, Limit: sourceStringsPageLimit})
 	if err != nil {
 		return nil, err
 	}
-
-	query := url.Values{"fileUri": {fileURI}, "limit": {strconv.Itoa(sourceStringsPageLimit)}}
-	out := make([]SourceString, 0)
-	for offset := 0; ; offset += sourceStringsPageLimit {
-		query.Set("offset", strconv.Itoa(offset))
-		endpoint := fmt.Sprintf("%s/projects/%s/source-strings?%s", c.stringsBaseURL, url.PathEscape(projectID), query.Encode())
-		var envelope smartlingDataEnvelope
-		if err := c.getJSON(ctx, endpoint, token, &envelope); err != nil {
-			return nil, fmt.Errorf("%s: %w", action, err)
+	out := make([]SourceString, 0, len(items))
+	for _, item := range items {
+		row := SourceString{
+			Hashcode: item.Hashcode, Variant: item.StringVariant,
+			Text: item.ParsedStringText, Instructions: item.StringInstructions,
 		}
-		var payload struct {
-			Items []struct {
-				Hashcode         string `json:"hashcode"`
-				ParsedStringText string `json:"parsedStringText"`
-				StringText       string `json:"stringText"`
-				StringVariant    string `json:"stringVariant"`
-				Keys             []struct {
-					FileURI string `json:"fileUri"`
-					Key     string `json:"key"`
-				} `json:"keys"`
-				StringInstructions []string `json:"stringInstructions"`
-			} `json:"items"`
+		if row.Text == "" {
+			row.Text = item.StringText
 		}
-		if err := decodeSmartlingData(envelope, action, &payload); err != nil {
-			return nil, err
-		}
-		for _, item := range payload.Items {
-			row := SourceString{
-				Hashcode: item.Hashcode, Variant: item.StringVariant,
-				Text: item.ParsedStringText, Instructions: item.StringInstructions,
+		// A string shared between files has one key per file.
+		for _, key := range item.Keys {
+			if key.FileURI == fileURI {
+				row.Key = key.Key
+				break
 			}
-			if row.Text == "" {
-				row.Text = item.StringText
-			}
-			// A string shared between files has one key per file.
-			for _, key := range item.Keys {
-				if key.FileURI == fileURI {
-					row.Key = key.Key
-					break
-				}
-			}
-			out = append(out, row)
 		}
-		if len(payload.Items) < sourceStringsPageLimit {
-			return out, nil
-		}
+		out = append(out, row)
 	}
+	return out, nil
 }

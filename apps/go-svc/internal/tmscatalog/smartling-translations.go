@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 // Smartling has no call that writes one string's translation. The documented
@@ -90,8 +91,8 @@ func (s *smartling) SaveTranslations(ctx context.Context, projectID, fileID, loc
 	fileQuery := url.Values{"fileUri": {fileID}}
 
 	var file smartlingFile
-	if err := s.doData(ctx, http.MethodGet, smartlingFilesAPI+projectPath+"/file/status?"+fileQuery.Encode(), nil, &file); err != nil {
-		return nil, err
+	if err := s.api.FileStatus(ctx, projectID, fileID, &file); err != nil {
+		return nil, refusedBy("Smartling", err)
 	}
 	fileType := ""
 	if file.FileType != nil {
@@ -101,7 +102,7 @@ func (s *smartling) SaveTranslations(ctx context.Context, projectID, fileID, loc
 	if !ok {
 		return nil, &ProviderError{Status: http.StatusUnprocessableEntity, Message: fmt.Sprintf("Translations can't be saved to Smartling for %q files", fileType)}
 	}
-	source, err := s.sourceFile(ctx, projectPath, fileQuery)
+	source, err := s.sourceFile(ctx, projectID, fileID)
 	if err != nil {
 		return nil, err
 	}
@@ -263,10 +264,10 @@ func smartlingChecked(path string, values map[string]string) func([]byte, error)
 	}
 }
 
-func (s *smartling) sourceFile(ctx context.Context, projectPath string, fileQuery url.Values) ([]byte, error) {
-	res, err := s.do(ctx, http.MethodGet, smartlingFilesAPI+projectPath+"/file?"+fileQuery.Encode(), nil)
+func (s *smartling) sourceFile(ctx context.Context, projectID, fileURI string) ([]byte, error) {
+	res, err := s.api.SourceFile(ctx, projectID, fileURI)
 	if err != nil {
-		return nil, err
+		return nil, refusedBy("Smartling", err)
 	}
 	defer func() { _ = res.Body.Close() }()
 	source, err := io.ReadAll(io.LimitReader(res.Body, smartlingMaxSourceBytes+1))
@@ -306,11 +307,13 @@ func (s *smartling) importTranslations(ctx context.Context, projectPath, locale,
 	if err := form.Close(); err != nil {
 		return result, err
 	}
-	res, err := s.send(ctx, http.MethodPost, smartlingFilesAPI+projectPath+"/locales/"+url.PathEscape(locale)+"/file/import", &body, form.FormDataContentType())
-	if err != nil {
-		return result, err
-	}
-	return result, decodeSmartlingData(res, &result)
+	err = s.api.Data(ctx, tmsapi.Request{
+		Method:      http.MethodPost,
+		Path:        smartlingFilesAPI + projectPath + "/locales/" + url.PathEscape(locale) + "/file/import",
+		Body:        body.Bytes(),
+		ContentType: form.FormDataContentType(),
+	}, &result)
+	return result, refusedBy("Smartling", err)
 }
 
 // missingTranslations are the writes Smartling does not hold with that text.

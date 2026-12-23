@@ -129,3 +129,14 @@ editor and for agent runs.
   marker first, so running an agent again does not post a finding twice.
 - Findings are issues in Crowdin and Smartling, and key comments in Lokalise, which has
   no issues. Agents do not comment on Phrase.
+
+## One client per TMS
+
+go-svc and the CLI call each TMS through the same client in `internal/tmsapi`.
+
+- The client knows the paths, paging, response envelope and errors. The caller brings
+  the sign-in and the types to decode into: the CLI holds API keys and go-svc spends the
+  token the web app minted, and the two show different fields.
+- Crowdin's client is our fork of its SDK. The CLI keeps the Phrase and Lokalise SDKs for
+  key sync and file transfers, which go-svc doesn't do.
+- Only the CLI retries, for Phrase and Crowdin. go-svc answers a person who is waiting.

@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 const lokaliseKeysPageLimit = 500
@@ -33,7 +35,7 @@ func (l *lokalise) JobContent(ctx context.Context, projectID, jobID string) (*Jo
 	}
 	if content.SourceLocale == nil {
 		var project lokaliseProject
-		if _, err := l.get(ctx, "/projects/"+url.PathEscape(projectID), &project); err != nil {
+		if err := l.get(ctx, "/projects/"+url.PathEscape(projectID), &project); err != nil {
 			return nil, err
 		}
 		content.SourceLocale = trimmedPtr(project.BaseLanguageISO)
@@ -67,22 +69,8 @@ func (l *lokalise) JobContent(ctx context.Context, projectID, jobID string) (*Jo
 // taskKeys reads the keys with ids, or all of the project's when a task names none.
 func (l *lokalise) taskKeys(ctx context.Context, projectID string, ids []int64) ([]lokaliseListedKey, error) {
 	pages := func(ctx context.Context, params url.Values) ([]lokaliseListedKey, error) {
-		keys := []lokaliseListedKey{}
 		params.Set("include_translations", "1")
-		params.Set("limit", strconv.Itoa(lokaliseKeysPageLimit))
-		for page := 1; ; page++ {
-			params.Set("page", strconv.Itoa(page))
-			var body struct {
-				Keys []lokaliseListedKey `json:"keys"`
-			}
-			if _, err := l.get(ctx, "/projects/"+url.PathEscape(projectID)+"/keys?"+params.Encode(), &body); err != nil {
-				return nil, err
-			}
-			keys = append(keys, body.Keys...)
-			if len(body.Keys) < lokaliseKeysPageLimit {
-				return keys, nil
-			}
-		}
+		return lokaliseList[lokaliseListedKey](ctx, l, "/projects/"+url.PathEscape(projectID)+"/keys", "keys", tmsapi.List{Query: params, Limit: lokaliseKeysPageLimit})
 	}
 	if len(ids) == 0 {
 		return pages(ctx, url.Values{})

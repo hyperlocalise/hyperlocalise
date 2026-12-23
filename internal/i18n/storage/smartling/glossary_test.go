@@ -43,9 +43,7 @@ func TestHTTPClientWriteGlossaryCSV(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client, _ := NewHTTPClient(Config{UserIdentifier: "user", UserSecret: "secret"})
-	client.authBaseURL = server.URL
-	client.glossaryBaseURL = server.URL
+	client := discoveryTestClient(server)
 
 	var buf bytes.Buffer
 	_, err := client.WriteGlossaryCSV(context.Background(), GlossaryDownloadRequest{
@@ -95,9 +93,7 @@ func TestHTTPClientWriteGlossaryCSVEscapesFormulaPrefixes(t *testing.T) {
 	}))
 	defer server.Close()
 
-	client, _ := NewHTTPClient(Config{UserIdentifier: "user", UserSecret: "secret"})
-	client.authBaseURL = server.URL
-	client.glossaryBaseURL = server.URL
+	client := discoveryTestClient(server)
 
 	var buf bytes.Buffer
 	if _, err := client.WriteGlossaryCSV(context.Background(), GlossaryDownloadRequest{

@@ -242,7 +242,7 @@ func TestSmartlingJobContent(t *testing.T) {
 	)
 	store, _ := jobContentTestStore(t, "smartling", stringsRoutes{
 		"GET " + smartlingJobsAPI + "/projects/p1/jobs/j1":       `{"response":{"code":"SUCCESS","data":{"translationJobUid":"j1","jobName":"Job","targetLocaleIds":["fr-FR"]}}}`,
-		"GET " + smartlingProjectsAPI + "/projects/p1":           `{"response":{"code":"SUCCESS","data":{"projectId":"p1","sourceLocaleId":"en-US"}}}`,
+		"GET " + "/projects-api/v2/projects/p1":                  `{"response":{"code":"SUCCESS","data":{"projectId":"p1","sourceLocaleId":"en-US"}}}`,
 		"GET " + smartlingJobsAPI + "/projects/p1/jobs/j1/files": `{"response":{"code":"SUCCESS","data":{"items":[{"uri":"app.json","fileUri":"app.json"}],"totalCount":1}}}`,
 		projectPath + "/source-strings":                          `{"response":{"code":"SUCCESS","data":{"items":[{"hashcode":"h1","stringText":"Hello","keys":[{"key":"title","fileUri":"app.json"}],"metadata":{"instruction":"Header"}},{"hashcode":"h2","stringText":"Body"}],"totalCount":2}}}`,
 		translations + "pending&targetLocaleId=fr-FR":            `{"response":{"code":"SUCCESS","data":{"items":[{"hashcode":"h1","translations":[{"translation":"Bonjour"}]},{"hashcode":"h2","translations":[{"translation":"Corps"}]}],"totalCount":2}}}`,

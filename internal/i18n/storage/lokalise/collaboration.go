@@ -11,6 +11,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 // TaskTypeAutomaticTranslation is the task type that Lokalise completes with machine translation.
@@ -94,8 +96,8 @@ type Comment struct {
 	AddedAt string `json:"added_at,omitempty"`
 }
 
-func (c *HTTPClient) projectURL(in ProjectBranch, suffix string) string {
-	return c.baseURL + "/projects/" + lokaliseProjectPathSegment(in.ProjectID, in.Branch) + suffix
+func (in ProjectBranch) path(segments ...string) string {
+	return tmsapi.LokaliseProject(in.ProjectID, in.Branch, segments...)
 }
 
 func formatLokaliseID(id int64) string { return strconv.FormatInt(id, 10) }
@@ -106,25 +108,14 @@ func (c *HTTPClient) ListTasks(ctx context.Context, in TaskListInput) ([]Task, e
 	if err := c.requireProject(action, in.ProjectID); err != nil {
 		return nil, err
 	}
-	out := make([]Task, 0)
-	err := listOffsetPages(action, lokaliseAdminPageLimit, func(query url.Values) (int, error) {
-		if title := strings.TrimSpace(in.Title); title != "" {
-			query.Set("filter_title", title)
-		}
-		if len(in.Statuses) > 0 {
-			query.Set("filter_statuses", strings.Join(in.Statuses, ","))
-		}
-		var resp struct {
-			Tasks []Task `json:"tasks"`
-		}
-		_, err := c.doLokaliseJSON(ctx, http.MethodGet, c.projectURL(in.ProjectBranch, "/tasks?"+query.Encode()), &resp)
-		out = append(out, resp.Tasks...)
-		return len(resp.Tasks), err
-	})
-	if err != nil {
-		return nil, err
+	query := url.Values{}
+	if title := strings.TrimSpace(in.Title); title != "" {
+		query.Set("filter_title", title)
 	}
-	return out, nil
+	if len(in.Statuses) > 0 {
+		query.Set("filter_statuses", strings.Join(in.Statuses, ","))
+	}
+	return listItems[Task](ctx, c, action, in.path("tasks"), lokaliseAdminPageLimit, query, "tasks")
 }
 
 func (in TaskCreateInput) validate(action string) error {
@@ -188,7 +179,7 @@ func (c *HTTPClient) CreateTask(ctx context.Context, in TaskCreateInput) (Task, 
 	var resp struct {
 		Task Task `json:"task"`
 	}
-	if _, err := c.doLokaliseJSONBody(ctx, http.MethodPost, c.projectURL(in.ProjectBranch, "/tasks"), payload, &resp); err != nil {
+	if err := c.tms.Send(ctx, http.MethodPost, in.path("tasks"), payload, &resp); err != nil {
 		return Task{}, fmt.Errorf("%s: %w", action, err)
 	}
 	if resp.Task.ID == 0 {
@@ -209,15 +200,14 @@ func (c *HTTPClient) CloseTask(ctx context.Context, in ProjectBranch, taskID int
 	var resp struct {
 		Task Task `json:"task"`
 	}
-	endpoint := c.projectURL(in, "/tasks/"+formatLokaliseID(taskID))
-	if _, err := c.doLokaliseJSONBody(ctx, http.MethodPut, endpoint, map[string]bool{"close_task": true}, &resp); err != nil {
+	if err := c.tms.Send(ctx, http.MethodPut, in.path("tasks", formatLokaliseID(taskID)), map[string]bool{"close_task": true}, &resp); err != nil {
 		return Task{}, fmt.Errorf("%s: %w", action, err)
 	}
 	return resp.Task, nil
 }
 
 // deleteProjectItem deletes one item and checks the "<kind>_deleted" flag in the response.
-func (c *HTTPClient) deleteProjectItem(ctx context.Context, in ProjectBranch, kind, path string, id int64) error {
+func (c *HTTPClient) deleteProjectItem(ctx context.Context, in ProjectBranch, kind string, id int64, path ...string) error {
 	action := "lokalise " + kind + "s delete"
 	if err := c.requireProject(action, in.ProjectID); err != nil {
 		return err
@@ -226,7 +216,7 @@ func (c *HTTPClient) deleteProjectItem(ctx context.Context, in ProjectBranch, ki
 		return fmt.Errorf("%s: %s id must be positive", action, kind)
 	}
 	var resp map[string]json.RawMessage
-	if _, err := c.doLokaliseJSON(ctx, http.MethodDelete, c.projectURL(in, path+"/"+formatLokaliseID(id)), &resp); err != nil {
+	if err := c.tms.Send(ctx, http.MethodDelete, in.path(append(path, formatLokaliseID(id))...), nil, &resp); err != nil {
 		return fmt.Errorf("%s: %w", action, err)
 	}
 	var deleted bool
@@ -238,7 +228,7 @@ func (c *HTTPClient) deleteProjectItem(ctx context.Context, in ProjectBranch, ki
 
 // DeleteTask deletes a task.
 func (c *HTTPClient) DeleteTask(ctx context.Context, in ProjectBranch, taskID int64) error {
-	return c.deleteProjectItem(ctx, in, "task", "/tasks", taskID)
+	return c.deleteProjectItem(ctx, in, "task", taskID, "tasks")
 }
 
 // ListScreenshots returns every screenshot in the project.
@@ -247,19 +237,7 @@ func (c *HTTPClient) ListScreenshots(ctx context.Context, projectID string) ([]S
 	if err := c.requireProject(action, projectID); err != nil {
 		return nil, err
 	}
-	out := make([]Screenshot, 0)
-	err := listOffsetPages(action, lokaliseAdminPageLimit, func(query url.Values) (int, error) {
-		var resp struct {
-			Screenshots []Screenshot `json:"screenshots"`
-		}
-		_, err := c.doLokaliseJSON(ctx, http.MethodGet, c.projectURL(ProjectBranch{ProjectID: projectID}, "/screenshots?"+query.Encode()), &resp)
-		out = append(out, resp.Screenshots...)
-		return len(resp.Screenshots), err
-	})
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
+	return listItems[Screenshot](ctx, c, action, ProjectBranch{ProjectID: projectID}.path("screenshots"), lokaliseAdminPageLimit, nil, "screenshots")
 }
 
 // UploadScreenshot uploads one JPG or PNG image.
@@ -292,7 +270,7 @@ func (c *HTTPClient) UploadScreenshot(ctx context.Context, in ScreenshotUploadIn
 		Screenshots []Screenshot    `json:"screenshots"`
 		Errors      json.RawMessage `json:"errors"`
 	}
-	if _, err := c.doLokaliseJSONBody(ctx, http.MethodPost, c.projectURL(ProjectBranch{ProjectID: in.ProjectID}, "/screenshots"), payload, &resp); err != nil {
+	if err := c.tms.Send(ctx, http.MethodPost, ProjectBranch{ProjectID: in.ProjectID}.path("screenshots"), payload, &resp); err != nil {
 		return Screenshot{}, fmt.Errorf("%s: %w", action, err)
 	}
 	if len(resp.Screenshots) == 0 {
@@ -303,7 +281,7 @@ func (c *HTTPClient) UploadScreenshot(ctx context.Context, in ScreenshotUploadIn
 
 // DeleteScreenshot deletes a screenshot.
 func (c *HTTPClient) DeleteScreenshot(ctx context.Context, projectID string, screenshotID int64) error {
-	return c.deleteProjectItem(ctx, ProjectBranch{ProjectID: projectID}, "screenshot", "/screenshots", screenshotID)
+	return c.deleteProjectItem(ctx, ProjectBranch{ProjectID: projectID}, "screenshot", screenshotID, "screenshots")
 }
 
 // ListComments returns the comments of one key, or of the whole project when keyID is 0.
@@ -312,23 +290,11 @@ func (c *HTTPClient) ListComments(ctx context.Context, in ProjectBranch, keyID i
 	if err := c.requireProject(action, in.ProjectID); err != nil {
 		return nil, err
 	}
-	path := "/comments?"
+	path := in.path("comments")
 	if keyID > 0 {
-		path = "/keys/" + formatLokaliseID(keyID) + path
+		path = in.path("keys", formatLokaliseID(keyID), "comments")
 	}
-	out := make([]Comment, 0)
-	err := listOffsetPages(action, lokaliseAdminPageLimit, func(query url.Values) (int, error) {
-		var resp struct {
-			Comments []Comment `json:"comments"`
-		}
-		_, err := c.doLokaliseJSON(ctx, http.MethodGet, c.projectURL(in, path+query.Encode()), &resp)
-		out = append(out, resp.Comments...)
-		return len(resp.Comments), err
-	})
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
+	return listItems[Comment](ctx, c, action, path, lokaliseAdminPageLimit, nil, "comments")
 }
 
 // CreateComment adds a comment to a key.
@@ -343,11 +309,10 @@ func (c *HTTPClient) CreateComment(ctx context.Context, in ProjectBranch, keyID 
 	if strings.TrimSpace(text) == "" {
 		return Comment{}, fmt.Errorf("%s: text is required", action)
 	}
-	payload := map[string][]map[string]string{"comments": {{"comment": text}}}
 	var resp struct {
 		Comments []Comment `json:"comments"`
 	}
-	if _, err := c.doLokaliseJSONBody(ctx, http.MethodPost, c.projectURL(in, "/keys/"+formatLokaliseID(keyID)+"/comments"), payload, &resp); err != nil {
+	if err := c.tms.AddComment(ctx, in.path(), formatLokaliseID(keyID), text, &resp); err != nil {
 		return Comment{}, fmt.Errorf("%s: %w", action, err)
 	}
 	if len(resp.Comments) == 0 {
@@ -361,5 +326,5 @@ func (c *HTTPClient) DeleteComment(ctx context.Context, in ProjectBranch, keyID,
 	if keyID <= 0 {
 		return fmt.Errorf("lokalise comments delete: key id must be positive")
 	}
-	return c.deleteProjectItem(ctx, in, "comment", "/keys/"+formatLokaliseID(keyID)+"/comments", commentID)
+	return c.deleteProjectItem(ctx, in, "comment", commentID, "keys", formatLokaliseID(keyID), "comments")
 }

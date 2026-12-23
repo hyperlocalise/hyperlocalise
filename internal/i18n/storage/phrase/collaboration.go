@@ -12,6 +12,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 const maxPhraseScreenshotBytes = 10 << 20
@@ -244,8 +246,9 @@ func (c *HTTPClient) UploadScreenshot(ctx context.Context, in ScreenshotUploadIn
 		return Screenshot{}, fmt.Errorf("%s: %w", action, err)
 	}
 	var out Screenshot
-	if err := c.doRequest(ctx, http.MethodPost, in.path("/screenshots"), in.token(), form.FormDataContentType(), body.Bytes(), &out); err != nil {
-		return Screenshot{}, fmt.Errorf("%s: %w", action, err)
+	request := tmsapi.Request{Method: http.MethodPost, Path: in.path("/screenshots"), Body: body.Bytes(), ContentType: form.FormDataContentType()}
+	if _, err := c.strings(in.APIToken).JSON(ctx, request, &out); err != nil {
+		return Screenshot{}, fmt.Errorf("%s: %w", action, phraseRefusal(request.Method, request.Path, err))
 	}
 	return out, nil
 }
@@ -343,7 +346,7 @@ func (c *HTTPClient) WaitForPreTranslation(ctx context.Context, in ProjectInput,
 		default:
 			return run, fmt.Errorf("%s: run %s is in unknown state %q", action, run.ID, run.Status)
 		}
-		if err := sleepWithContext(ctx, interval); err != nil {
+		if err := tmsapi.Sleep(ctx, interval); err != nil {
 			return run, fmt.Errorf("%s: run %s is still %s: %w", action, run.ID, run.Status, err)
 		}
 		var next PreTranslation

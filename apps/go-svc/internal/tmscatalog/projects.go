@@ -100,8 +100,7 @@ func NewProjectReader(providerKind string, credentials Credentials, httpClient H
 		if strings.EqualFold(strings.TrimSpace(credentials.AuthMode), phraseOAuthMode) {
 			return nil, ErrUnsupported
 		}
-		credentials.BaseURL = strings.TrimRight(strings.TrimSpace(credentials.BaseURL), "/")
-		return &phraseStrings{client: phraseClient{credentials: credentials, http: httpClient}}, nil
+		return newPhraseStrings(credentials, httpClient), nil
 	case "lokalise":
 		return newLokalise(credentials, httpClient), nil
 	case "smartling":

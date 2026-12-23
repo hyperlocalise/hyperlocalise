@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 type lokaliseStringTranslation struct {
@@ -38,26 +40,7 @@ func (t *lokaliseText) UnmarshalJSON(raw []byte) error {
 }
 
 func (l *lokalise) send(ctx context.Context, method, path string, payload, out any) error {
-	raw, err := json.Marshal(payload)
-	if err != nil {
-		return err
-	}
-	req, err := http.NewRequestWithContext(ctx, method, l.credentials.BaseURL+path, bytes.NewReader(raw))
-	if err != nil {
-		return err
-	}
-	req.Header.Set(l.credentials.HeaderName, l.credentials.HeaderValue)
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("Content-Type", "application/json")
-	res, err := l.http.Do(req)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = res.Body.Close() }()
-	if res.StatusCode < 200 || res.StatusCode > 299 {
-		return lokaliseError(res)
-	}
-	return json.NewDecoder(res.Body).Decode(out)
+	return refusedBy("Lokalise", l.api.Send(ctx, method, path, payload, out))
 }
 
 func lokaliseKeyID(ref StringRef) (int, error) {
@@ -89,7 +72,7 @@ func (l *lokalise) keyTranslation(ctx context.Context, projectID string, keyID i
 		} `json:"keys"`
 	}
 	query := url.Values{"filter_key_ids": {strconv.Itoa(keyID)}, "include_translations": {"1"}}
-	if _, err := l.get(ctx, "/projects/"+url.PathEscape(projectID)+"/keys?"+query.Encode(), &body); err != nil {
+	if err := l.get(ctx, "/projects/"+url.PathEscape(projectID)+"/keys?"+query.Encode(), &body); err != nil {
 		return nil, err
 	}
 	if len(body.Keys) == 0 {
@@ -174,24 +157,17 @@ func (l *lokalise) StringComments(ctx context.Context, ref StringRef) ([]StringC
 	if err != nil {
 		return comments, nil
 	}
-	for page := 1; ; page++ {
-		var body struct {
-			Comments []lokaliseComment `json:"comments"`
-		}
-		path := fmt.Sprintf("%s?page=%d&limit=%d", lokaliseCommentsPath(ref.ProjectID, keyID), page, lokalisePageLimit)
-		if _, err := l.get(ctx, path, &body); err != nil {
-			if notFound(err) {
-				return comments, nil
-			}
-			return nil, err
-		}
-		for _, comment := range body.Comments {
-			comments = append(comments, mapLokaliseComment(comment))
-		}
-		if len(body.Comments) < lokalisePageLimit {
-			return comments, nil
-		}
+	found, err := lokaliseList[lokaliseComment](ctx, l, lokaliseCommentsPath(ref.ProjectID, keyID), "comments", tmsapi.List{})
+	if notFound(err) {
+		return comments, nil
 	}
+	if err != nil {
+		return nil, err
+	}
+	for _, comment := range found {
+		comments = append(comments, mapLokaliseComment(comment))
+	}
+	return comments, nil
 }
 
 // AddStringComment comments on the key: Lokalise has no issues and no comment language.
@@ -206,9 +182,8 @@ func (l *lokalise) AddStringComment(ctx context.Context, ref StringRef, comment 
 	var body struct {
 		Comments []lokaliseComment `json:"comments"`
 	}
-	payload := map[string]any{"comments": []map[string]string{{"comment": comment.Text}}}
-	if err := l.send(ctx, http.MethodPost, lokaliseCommentsPath(ref.ProjectID, keyID), payload, &body); err != nil {
-		return nil, err
+	if err := l.api.AddComment(ctx, tmsapi.LokaliseProject(ref.ProjectID, ""), strconv.Itoa(keyID), comment.Text, &body); err != nil {
+		return nil, refusedBy("Lokalise", err)
 	}
 	if len(body.Comments) == 0 {
 		return nil, &ProviderError{Status: http.StatusBadGateway, Message: "Lokalise did not return the created comment."}
