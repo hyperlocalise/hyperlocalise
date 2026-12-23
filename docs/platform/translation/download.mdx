@@ -30,11 +30,13 @@ You need source files and at least one target locale. Check the generated files 
 3. Open the queue toolbar’s **Download** and choose a format.
 4. Verify the locale, keys, and row count in the exported file.
 
-Queue exports contain up to **5,000 matching segments** in queue order. Split larger handoffs by source file or narrower search/filter criteria. An empty filter result cannot be exported.
+Queue exports contain up to **5,000 matching segments** in queue order. Split larger handoffs by source file or narrower search/filter criteria. The editor tells you when a file is cut. An empty filter result cannot be exported.
 
 ## Re-import a bilingual file
 
 On a native project, open **More actions** → **Import bilingual file…** in the Content Editor and upload the CSV, DOCX, TMX, XLF, XLIFF, or XLSX file you exported. Matching keys in the current locale are updated. Empty targets are skipped. The import is scoped to the open file, or to every file on the all-files queue, writes to the [version branch](/platform/projects/branches) you have open, and it uses the same 5,000-string cap.
+
+A CSV can use commas or semicolons, but it must be UTF-8. In Excel, save it as **CSV UTF-8**: the plain **CSV** type can damage accented letters, so the import refuses it. In Word, you can leave tracked changes in the target column. The import reads the text as if you had accepted them.
 
 Use this after you repair inline tags or placeholders in an external tool. Verify the saved strings in the editor before you approve. Provider-backed projects cannot re-import bilingual files.
 

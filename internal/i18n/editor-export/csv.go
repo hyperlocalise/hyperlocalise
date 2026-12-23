@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"encoding/csv"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 )
 
 var csvHeader = []string{
@@ -150,9 +152,27 @@ func csvCell(record []string, index map[string]int, names ...string) string {
 	return ""
 }
 
-// ParseCSV reads a UTF-8 CSV bilingual export.
+// errCSVNotUTF8 is shown to the person who uploaded the file. Excel's plain "CSV" type saves in the
+// computer's own encoding, and reading that as UTF-8 would damage every accented letter.
+var errCSVNotUTF8 = errors.New("the CSV file is not UTF-8: in Excel, save it as “CSV UTF-8”")
+
+// csvSeparator returns the separator of a CSV file. Excel writes semicolons in countries that use
+// the comma in numbers. The header's own names hold neither character.
+func csvSeparator(body []byte) rune {
+	header, _, _ := bytes.Cut(body, []byte("\n"))
+	if bytes.Count(header, []byte(";")) > bytes.Count(header, []byte(",")) {
+		return ';'
+	}
+	return ','
+}
+
+// ParseCSV reads a UTF-8 CSV bilingual export, separated by commas or semicolons.
 func ParseCSV(body []byte) ([]Row, error) {
+	if !utf8.Valid(body) {
+		return nil, errCSVNotUTF8
+	}
 	reader := csv.NewReader(bytes.NewReader(body))
+	reader.Comma = csvSeparator(body)
 	reader.FieldsPerRecord = -1
 	reader.LazyQuotes = true
 	records, err := reader.ReadAll()
