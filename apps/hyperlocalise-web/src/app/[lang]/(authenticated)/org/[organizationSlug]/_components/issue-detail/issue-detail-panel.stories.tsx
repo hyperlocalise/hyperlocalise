@@ -199,7 +199,7 @@ const withAgent: Decorator = (Story) => (
 /** The assignee opens a list of people and the agent, as `A` does. */
 export const AssigneeMenu: Story = {
   decorators: [withAgent],
-  parameters: { msw: { handlers: issueSheetMswHandlers }, viewport: desktopViewport },
+  parameters: { msw: { handlers: issueSheetMswHandlers } },
   play: async ({ canvas }) => {
     const [assignee] = await canvas.findAllByRole("button", { name: /^Select assignee/ });
     await waitFor(() => expect(assignee!).toBeEnabled());
