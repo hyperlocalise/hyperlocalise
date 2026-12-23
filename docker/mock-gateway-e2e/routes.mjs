@@ -15,6 +15,7 @@ export const ROUTES = {
   // TURBOPUFFER_REGION is e2e.
   "e2e.turbopuffer.com": "http://turbopuffer-mock:4040",
   "api.linear.app": "http://linear-mock:4081",
+  "api.laratranslate.com": "http://lara-mock:4141",
   "slack.com": "http://slack-mock:4120",
   // GitLab's REST API, and Git over HTTPS for the repositories go-svc clones.
   "gitlab.com": "http://gitlab-mock:4151",
