@@ -94,7 +94,11 @@ import { resolveApiAuthContextFromSession } from "@/api/auth/workos-session";
 import { db, schema } from "@/lib/database/client";
 import { env } from "@/lib/env";
 import { canonicalMcpResource, isCanonicalMcpResource } from "@/api/auth/mcp-resource";
-import { isRegisteredRedirectUri, resolveMcpClientMetadata } from "@/api/auth/mcp-client-metadata";
+import {
+  isHttpLoopbackUrl,
+  isRegisteredRedirectUri,
+  resolveMcpClientMetadata,
+} from "@/api/auth/mcp-client-metadata";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { isErr } from "@/lib/primitives/result/results";
 import {
@@ -232,11 +236,7 @@ const registerClientSchema = z.object({
 function isAllowedRedirectUri(redirectUri: string): boolean {
   const url = new URL(redirectUri);
 
-  if (url.protocol === "https:") {
-    return true;
-  }
-
-  return url.protocol === "http:" && (url.hostname === "localhost" || url.hostname === "127.0.0.1");
+  return url.protocol === "https:" || isHttpLoopbackUrl(url);
 }
 
 async function findMcpClient(clientId: string, redirectUri: string) {
