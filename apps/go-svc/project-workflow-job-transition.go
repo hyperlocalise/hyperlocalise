@@ -153,7 +153,19 @@ func (api *projectAPI) transitionWorkflowJob(ctx context.Context, input workflow
 	case "cancelled":
 		_, err = api.cancelJob(ctx, actor, scope, false)
 	case "failed":
-		err = api.markJobFailed(ctx, actor, scope)
+		if input.Transition == "failed" {
+			var task actionJob
+			// The lifecycle function locks again; use a lightweight read only to choose the
+			// human path without weakening its authoritative checks.
+			if api.pool != nil {
+				_ = api.pool.QueryRow(ctx, `select kind::text from jobs where id = $1 and organization_id = $2`, input.JobID, input.OrganizationID).Scan(&task.Kind)
+			}
+			if task.Kind == "proofread" || task.Kind == "translation" {
+				err = api.markHumanTaskFailed(ctx, actor, scope)
+			} else {
+				err = api.markJobFailed(ctx, actor, scope)
+			}
+		}
 	default:
 		err = projectFailure(409, "invalid_transition", "Use the dedicated lifecycle action for this transition")
 	}

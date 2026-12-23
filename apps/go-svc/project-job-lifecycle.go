@@ -772,6 +772,52 @@ func (api *projectAPI) markJobFailed(ctx context.Context, actor projectActor, sc
 	return nil
 }
 
+// markHumanTaskFailed records a workflow failure for a person-owned task. Agent failure has
+// different ownership rules, so it must not be routed through markJobFailed.
+func (api *projectAPI) markHumanTaskFailed(ctx context.Context, actor projectActor, scope jobScope) error {
+	tx, err := api.beginJobTx(ctx)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	job, err := lockActionJob(ctx, tx, scope)
+	if err != nil {
+		return err
+	}
+	if err := holdJobActionToGrants(ctx, tx, actor, job, false); err != nil {
+		return err
+	}
+	if !job.isMarkable() || job.External {
+		return jobActionUnavailable()
+	}
+	outcome, err := jobOutcome("workflow_failure", "Marked failed by workflow")
+	if err != nil {
+		return err
+	}
+	if _, err := updateJobsTracked(ctx, tx, actor.userID, `
+            status = 'failed', workflow_run_id = null, last_error = $3, outcome_payload = $4::jsonb,
+            completed_at = now(), updated_at = now()`,
+		`j.id = $1 and j.organization_id = $2`, job.ID, actor.organizationID, "Marked failed by workflow", outcome); err != nil {
+		return err
+	}
+	if err := insertJobEvent(ctx, tx, actor, job.ID, "job_marked_failed"); err != nil {
+		return err
+	}
+	if err := scope.finishWrite(ctx, tx, job); err != nil {
+		return err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return fmt.Errorf("commit human task failure: %w", err)
+	}
+	api.captureJobStatus(ctx, actor, job.ID, "failed")
+	extra := map[string]any{"status": "failed", "errorCode": "workflow_failure"}
+	for key, value := range taskStepExtra(job.TaskStep) {
+		extra[key] = value
+	}
+	api.publishJobActivity(ctx, actor, "job_failed", job.ID, job.Kind, job.ProjectID, extra)
+	return nil
+}
+
 // retryScopeRemaining retries only the languages of a job that did not finish. A retry without a
 // scope runs the whole job again, as installed copies of Iris expect.
 const retryScopeRemaining = "remaining"

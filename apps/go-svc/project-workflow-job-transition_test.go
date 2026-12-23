@@ -159,3 +159,15 @@ func TestWorkflowJobTransitionRunsReportingAndMasterPromotion(t *testing.T) {
 	waitForMasterPromotions(t.Context())
 	require.Equal(t, 1, memoryEntryCount(t, f.scope, memoryID))
 }
+
+func TestWorkflowJobTransitionFailsHumanTask(t *testing.T) {
+	f, input := workflowTransitionFixture(t)
+	input.Transition = "failed"
+	version := 1
+	input.ExpectedVersion = &version
+	input.ExpectedStatus = "waiting_for_review"
+	result, err := f.jobs.transitionWorkflowJob(t.Context(), input)
+	require.NoError(t, err)
+	require.Equal(t, "failed", result.Status)
+	require.Contains(t, jobEventsOf(t, f.scope, input.JobID), "job_marked_failed")
+}
