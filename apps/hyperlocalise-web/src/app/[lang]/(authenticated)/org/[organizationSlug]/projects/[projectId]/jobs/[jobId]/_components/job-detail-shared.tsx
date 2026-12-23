@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Alert } from "@/components/ui/alert";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 
@@ -23,8 +24,8 @@ export type JobDetailErrorRenderer = (props: { error: unknown }) => ReactNode;
 
 export function defaultRenderError({ error }: Parameters<JobDetailErrorRenderer>[0]) {
   return (
-    <div className="rounded-lg border border-destructive-border bg-destructive-muted p-5 text-sm text-destructive">
+    <Alert announce="static" intent="destructive">
       {error instanceof Error ? error.message : <FormattedMessage {...messages.unableToLoadJob} />}
-    </div>
+    </Alert>
   );
 }

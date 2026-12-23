@@ -116,6 +116,8 @@ export type TextProps = Omit<SharedTypographyProps, "lineHeight"> & {
   display?: "block";
   /** `mono` is for code, keys, IDs and file paths. */
   font?: TypographyFont;
+  /** `italic` marks words that stand in for missing content, such as "No translation yet". */
+  fontStyle?: "italic";
   size?: TextTypographySize;
   tagName?: TextTagName;
   weight?: TypographyWeight;
@@ -367,6 +369,7 @@ function Text({
   className,
   display,
   font,
+  fontStyle,
   flexSize,
   lineClamp,
   lineHeight,
@@ -391,6 +394,7 @@ function Text({
         textSizeClasses[size],
         display === "block" ? "block" : undefined,
         font ? fontClasses[font] : undefined,
+        fontStyle === "italic" ? "italic" : undefined,
         weight ? weightClasses[weight] : undefined,
         typographyUtilityClasses({
           alignment,

@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { type FormEvent, useEffect, useId, useState } from "react";
 import {
   ArrowDownIcon,
@@ -225,13 +226,12 @@ export function JobTemplateDialog({
           <ScrollArea overscroll="contain" height="fill">
             <Box display="grid" spacing="2.5u" paddingX="3u" paddingY="2u">
               {conflict ? (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2 rounded-md border border-warning-border bg-warning-muted px-3 py-2 text-sm text-warning"
-                >
-                  <WarningIcon className="mt-0.5 size-4 shrink-0" weight="fill" />
-                  <FormattedMessage {...messages.conflict} />
-                </div>
+                <Alert announce="urgent" intent="warning" size="compact">
+                  <WarningIcon weight="fill" />
+                  <AlertDescription>
+                    <FormattedMessage {...messages.conflict} />
+                  </AlertDescription>
+                </Alert>
               ) : null}
 
               {mode === "create" ? (

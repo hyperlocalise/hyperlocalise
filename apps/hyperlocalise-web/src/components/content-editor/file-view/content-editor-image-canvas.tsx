@@ -65,9 +65,9 @@ export function ImageCanvas({
         </Box>
       ) : null}
       {!loaded && !sourceFailed ? (
-        <div className="flex min-h-56 items-center justify-center">
+        <Box display="flex" minHeight="frame" alignX="center" alignY="center">
           <Spinner />
-        </div>
+        </Box>
       ) : null}
       <div
         className={cn("relative mx-auto", (!loaded || sourceFailed) && "hidden")}

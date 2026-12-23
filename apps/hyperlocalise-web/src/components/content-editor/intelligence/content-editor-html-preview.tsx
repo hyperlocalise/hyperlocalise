@@ -486,12 +486,11 @@ function LayoutCheckNotice({
     <Box role="status" data-testid="content-editor-html-preview-layout">
       {report === null ? (
         // Keeps the line's place while typing. Hidden, so it is not announced on every edit.
-        <p
-          aria-hidden
-          className="border-t border-border px-3 py-2 text-xs leading-relaxed text-muted-foreground"
-        >
-          <FormattedMessage {...messages.layoutChecking} />
-        </p>
+        <Box aria-hidden border="top" paddingX="1.5u" paddingY="1u">
+          <Text size="xsmall" lineHeight="relaxed" tone="subtle">
+            <FormattedMessage {...messages.layoutChecking} />
+          </Text>
+        </Box>
       ) : null}
       {warnings.length > 0 ? (
         <div className="flex items-start gap-2 border-t border-warning-border bg-warning-muted px-3 py-2 text-xs leading-relaxed text-foreground">
@@ -509,13 +508,13 @@ function LayoutCheckNotice({
         </div>
       ) : null}
       {notes.length > 0 ? (
-        <div className="border-t border-border px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+        <Box border="top" paddingX="1.5u" paddingY="1u">
           {notes.map((line) => (
-            <Text size="inherit" key={line.message.id}>
+            <Text size="xsmall" lineHeight="relaxed" tone="subtle" key={line.message.id}>
               <FormattedMessage {...line.message} values={{ title, viewport, count: line.count }} />
             </Text>
           ))}
-        </div>
+        </Box>
       ) : null}
     </Box>
   );

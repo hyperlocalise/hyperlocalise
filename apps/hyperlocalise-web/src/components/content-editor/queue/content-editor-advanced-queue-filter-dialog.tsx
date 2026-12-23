@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Skeleton } from "@/components/ui/skeleton";
 import { Grid } from "@/components/ui/layout/grid";
 import { DateRangeInput } from "@/components/ui/date-input";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
@@ -152,9 +153,9 @@ function LabelMultiSelect({
           <Rows spacing="0.5u">
             {isLoading ? (
               <Rows spacing="0.5u" aria-busy="true">
-                <div className="h-8 w-full rounded-md bg-muted-faint" />
-                <div className="h-8 w-5/6 rounded-md bg-muted-faint" />
-                <div className="h-8 w-2/3 rounded-md bg-muted-faint" />
+                <Skeleton shape="tile" height={8} width="full" />
+                <Skeleton shape="tile" height={8} width="5/6" />
+                <Skeleton shape="tile" height={8} width="2/3" />
               </Rows>
             ) : labels.length === 0 ? (
               <Box tagName="p" paddingX="1u" paddingY="0.75u" textSize="small" textTone="subtle">
@@ -352,9 +353,9 @@ export function ContentEditorAdvancedQueueFilterDialog({
           }}
         >
           <Rows spacing="2u">
-            <p className="text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
+            <Text size="xxsmall" weight="semibold" capitalization="label" tone="subtle">
               <FormattedMessage {...messages.stringsSection} />
-            </p>
+            </Text>
 
             <FilterRow
               label={<FormattedMessage {...messages.stringsAdded} />}

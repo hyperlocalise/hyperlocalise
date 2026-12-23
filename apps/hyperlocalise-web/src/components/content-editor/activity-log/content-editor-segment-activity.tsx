@@ -501,25 +501,34 @@ function ActivityTranslationText({
   const unchangedSinceEvent =
     savedVersion != null && currentVersion != null && savedVersion === currentVersion;
   return (
-    <div className="flex flex-col gap-2 mt-2 rounded-md bg-muted p-3">
-      <Text size="xsmall" tone="subtle">
-        {unchangedSinceEvent ? (
-          <FormattedMessage
-            defaultMessage="Translation saved in this edit"
-            id="9mUgfw4H53"
-            description="Translation text matches the saved revision"
-          />
-        ) : (
-          <FormattedMessage
-            defaultMessage="Current translation on this occurrence"
-            id="hcZfaMjHXW"
-            description="Translation may have changed since this edit"
-          />
-        )}
-      </Text>
-      <Text preserveWhitespace breakBehavior="word" size="small">
-        {text || "—"}
-      </Text>
-    </div>
+    <Box paddingTop="1u">
+      <Box
+        display="flex"
+        flexDirection="column"
+        spacing="1u"
+        borderRadius="standard"
+        background="muted"
+        padding="1.5u"
+      >
+        <Text size="xsmall" tone="subtle">
+          {unchangedSinceEvent ? (
+            <FormattedMessage
+              defaultMessage="Translation saved in this edit"
+              id="9mUgfw4H53"
+              description="Translation text matches the saved revision"
+            />
+          ) : (
+            <FormattedMessage
+              defaultMessage="Current translation on this occurrence"
+              id="hcZfaMjHXW"
+              description="Translation may have changed since this edit"
+            />
+          )}
+        </Text>
+        <Text preserveWhitespace breakBehavior="word" size="small">
+          {text || "—"}
+        </Text>
+      </Box>
+    </Box>
   );
 }

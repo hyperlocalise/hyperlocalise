@@ -113,9 +113,9 @@ export function ContentEditorGroupCopyNotes({
                 contentClassName="px-0 py-0 text-sm leading-relaxed text-foreground"
               />
             ) : (
-              <p className="text-sm italic text-subtle-foreground">
+              <Text size="small" fontStyle="italic" tone="subtlest">
                 <FormattedMessage {...m.noContextNote} />
-              </p>
+              </Text>
             )
           ) : null}
           <Text size="xsmall" weight="medium" tone="subtle">

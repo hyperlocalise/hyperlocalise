@@ -65,8 +65,9 @@ Box's `borderRadius` is `none`, `standard` (6px), `medium` (8px), `panel` (`roun
 status (`info`, `positive`, `warn`, `critical`) and `primary` for a selection.
 
 `hideBelow` leaves a box out on narrow screens and `hideAbove` on wide ones. `minHeight="section"`
-keeps room for a loading, empty or error state. In a flex row, `pushToEnd` on Box or Row moves the
-last group to the far side and keeps it there when the row wraps.
+keeps room for a loading, empty or error state, and `minHeight="frame"` for one that stands in for a
+file or picture, usually with `borderStyle="dashed"`. In a flex row, `pushToEnd` on Box or Row moves
+the last group to the far side and keeps it there when the row wraps.
 
 Inside another flex group, give Row `width="auto"` so it takes only the space it needs.
 Set `minWidth="0"` on Row, Rows or Box when its content should truncate, and

@@ -12,8 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Alert } from "@/components/ui/alert";
+import { Rows } from "@/components/ui/layout/rows";
 import { observer } from "mobx-react-lite";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -50,8 +52,17 @@ export const ContentEditorConflictNotice = observer(function ContentEditorConfli
   );
 });
 
-const noticeClassName =
-  "mt-1.5 flex flex-col gap-2 rounded-lg border border-warning-border bg-warning-muted p-2.5 text-xs";
+function NoticeFrame({ children }: { children: ReactNode }) {
+  return (
+    <Box paddingTop="0.75u" data-testid="content-editor-conflict-notice">
+      <Alert announce="static" intent="warning" size="compact">
+        <Rows spacing="1u" textSize="xsmall" textTone="content">
+          {children}
+        </Rows>
+      </Alert>
+    </Box>
+  );
+}
 
 const DeletedNotice = observer(function DeletedNotice({
   notice,
@@ -62,7 +73,7 @@ const DeletedNotice = observer(function DeletedNotice({
   const intl = useIntl();
   const text = useContentEditorLiveSync()?.edits.conflicts.unsavedText(notice);
   return (
-    <div data-testid="content-editor-conflict-notice" className={noticeClassName}>
+    <NoticeFrame>
       <Text role="alert" wrapStyle="pretty" size="inherit">
         {intl.formatMessage(text ? messages.deletedWithText : messages.deleted)}
       </Text>
@@ -73,7 +84,7 @@ const DeletedNotice = observer(function DeletedNotice({
           </CopyButton>
         </Box>
       ) : null}
-    </div>
+    </NoticeFrame>
   );
 });
 
@@ -110,7 +121,7 @@ function ChangedNotice({
   }
 
   return (
-    <div data-testid="content-editor-conflict-notice" className={noticeClassName}>
+    <NoticeFrame>
       <Text
         role={notice.kind === "conflict" ? "alert" : "status"}
         wrapStyle="pretty"
@@ -171,6 +182,6 @@ function ChangedNotice({
           </Button>
         ) : null}
       </Row>
-    </div>
+    </NoticeFrame>
   );
 }

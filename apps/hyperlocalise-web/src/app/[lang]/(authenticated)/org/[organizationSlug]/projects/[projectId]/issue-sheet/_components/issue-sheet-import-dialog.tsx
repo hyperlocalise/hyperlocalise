@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Alert } from "@/components/ui/alert";
 import { FileDropArea } from "@/components/ui/file-drop-area";
 import { useMemo, useState } from "react";
 import { ArrowLeftIcon, CheckIcon, EyeIcon, UploadSimpleIcon } from "@phosphor-icons/react";
@@ -576,23 +577,25 @@ export function IssueSheetImportDialog({
               </Box>
             ) : null}
             {previewResult.errors.length > 0 ? (
-              <div className="flex flex-col gap-2 rounded-xl border border-destructive-border bg-destructive-muted p-3 text-sm">
-                <Text weight="medium" tone="critical" size="inherit">
-                  <FormattedMessage {...messages.errorsTitle} />
-                </Text>
-                <Box>
-                  <List spacing="0.5u" tone="subtle">
-                    {previewResult.errors.slice(0, 8).map((error, index) => (
-                      <ListItem key={`${error.row}-${index}`}>
-                        {intl.formatMessage(messages.rowMessage, {
-                          row: error.row,
-                          message: error.message,
-                        })}
-                      </ListItem>
-                    ))}
-                  </List>
-                </Box>
-              </div>
+              <Alert announce="static" intent="destructive" size="compact">
+                <Rows spacing="1u">
+                  <Text weight="medium" tone="critical" size="inherit">
+                    <FormattedMessage {...messages.errorsTitle} />
+                  </Text>
+                  <Box>
+                    <List spacing="0.5u" tone="subtle">
+                      {previewResult.errors.slice(0, 8).map((error, index) => (
+                        <ListItem key={`${error.row}-${index}`}>
+                          {intl.formatMessage(messages.rowMessage, {
+                            row: error.row,
+                            message: error.message,
+                          })}
+                        </ListItem>
+                      ))}
+                    </List>
+                  </Box>
+                </Rows>
+              </Alert>
             ) : null}
           </Rows>
         ) : null}

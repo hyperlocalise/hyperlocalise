@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Text } from "@/components/ui/typography";
 import { CodeSimpleIcon, TextTIcon } from "@phosphor-icons/react";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -570,9 +571,11 @@ const HtmlPreviewFrame = forwardRef<
 
   return (
     <section className="flex min-h-[32rem] min-w-0 flex-col" aria-label={label}>
-      <p className="mb-3 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-        {label}
-      </p>
+      <Box paddingBottom="1.5u">
+        <Text size="xsmall" weight="medium" capitalization="label" tone="subtle">
+          {label}
+        </Text>
+      </Box>
       <Box position="relative" display="flex" flexDirection="column" flexSize="fill" minHeight="0">
         <iframe
           ref={iframeRef}

@@ -70,11 +70,13 @@ const maxWidthClassNames = {
   wide: "max-w-5xl",
   page: "max-w-7xl",
   workspace: "max-w-[96rem]",
+  document: "max-w-[46rem]",
 } as const;
 
 const minHeightClassNames = {
   "0": "min-h-0",
   section: "min-h-48",
+  frame: "min-h-56",
   screen: "min-h-screen",
 } as const;
 
@@ -170,7 +172,8 @@ export type BoxProps = LayoutProps & {
   centered?: boolean;
   /**
    * `0` lets a flex or grid child shrink, so its own content can scroll or truncate. `section`
-   * keeps room for a loading, empty or error state.
+   * keeps room for a loading, empty or error state, and `frame` for one that stands in for a file
+   * or picture.
    */
   minHeight?: keyof typeof minHeightClassNames;
   minWidth?: "0";
@@ -185,6 +188,8 @@ export type BoxProps = LayoutProps & {
   border?: BoxBorder;
   /** `faint` is for dividers and cards inside another bordered area, `critical` for invalid input. */
   borderTone?: BoxBorderTone;
+  /** `dashed` marks the place where a file or picture will appear. */
+  borderStyle?: "dashed";
   borderRadius?: BoxBorderRadius;
   shadow?: "resting";
   /** Stacks a flex row vertically below this breakpoint, for a row that is also a card. */
@@ -228,6 +233,7 @@ function Box({
   background,
   border,
   borderTone = "standard",
+  borderStyle,
   borderRadius,
   shadow,
   collapseBelow,
@@ -272,6 +278,7 @@ function Box({
       background ? backgroundClassNames[background] : undefined,
       border ? borderClassNames[border] : undefined,
       border && border !== "none" ? borderToneClassNames[borderTone] : undefined,
+      borderStyle === "dashed" && "border-dashed",
       borderRadius ? borderRadiusClassNames[borderRadius] : undefined,
       shadow === "resting" && "shadow-resting",
       collapseBelow && collapseBelowClassNames[collapseBelow],

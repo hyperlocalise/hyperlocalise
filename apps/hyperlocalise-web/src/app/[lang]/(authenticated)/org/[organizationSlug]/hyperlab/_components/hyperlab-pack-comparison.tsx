@@ -259,9 +259,9 @@ export function HyperlabPackComparison({
 
 function ComparedText({ text, locale }: { text: string | null; locale: string }) {
   return text === null ? (
-    <span className="text-muted-foreground italic">
+    <Text tagName="span" size="inherit" fontStyle="italic" tone="subtle">
       <FormattedMessage {...messages.comparisonMissing} />
-    </span>
+    </Text>
   ) : (
     <Text
       tagName="span"

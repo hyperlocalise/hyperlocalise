@@ -472,9 +472,9 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
           icon={ImagesIcon}
         >
           {showHtmlPreview && loadVisualContextPreview ? (
-            <div
-              className={
-                visualScreenshots.length > 0 || visualCanUpload || showVideo ? "mb-3" : undefined
+            <Box
+              paddingBottom={
+                visualScreenshots.length > 0 || visualCanUpload || showVideo ? "1.5u" : undefined
               }
             >
               <ContentEditorHtmlPreview
@@ -486,10 +486,12 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
                 loadPreview={loadVisualContextPreview}
                 lookupString={props.lookupPreviewString}
               />
-            </div>
+            </Box>
           ) : null}
           {showVideo && loadVisualContextVideo ? (
-            <div className={visualScreenshots.length > 0 || visualCanUpload ? "mb-3" : undefined}>
+            <Box
+              paddingBottom={visualScreenshots.length > 0 || visualCanUpload ? "1.5u" : undefined}
+            >
               <ContentEditorVideoPreview
                 assets={videoAssets}
                 isPending={isVideoPending}
@@ -501,7 +503,7 @@ export function ContentEditorDetailsVisualSection(props: ContentEditorDetailsSec
                 loadVideo={loadVisualContextVideo}
                 lookupString={props.lookupPreviewString}
               />
-            </div>
+            </Box>
           ) : null}
           {showRendered && visualScreenshots.length === 0 ? (
             visualCanUpload && onUploadVisualContext ? (

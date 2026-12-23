@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Alert } from "@/components/ui/alert";
 import { useState, type ReactNode } from "react";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -277,10 +278,10 @@ export function RunDetails({ run }: { run: WorkspaceAutomationRunRecord }) {
       ) : (
         <>
           {hasError ? (
-            <div className="rounded-lg border border-destructive-border bg-destructive-muted px-3 py-2">
+            <Alert announce="static" intent="destructive" size="compact">
               {/* Error text can hold literal * and _, so it is never read as markdown. */}
               <RunSummaryValue value={run.error} plainText />
-            </div>
+            </Alert>
           ) : null}
           {report ? (
             <MarkdownContent

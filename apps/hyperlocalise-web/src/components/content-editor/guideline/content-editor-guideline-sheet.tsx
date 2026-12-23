@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { List } from "@/components/ui/list";
 import { IconTile } from "@/components/ui/icon-tile";
 import { useState } from "react";
 import Link from "next/link";
@@ -376,7 +377,7 @@ function GuidelineDocumentList({
   return (
     <GuidelinePanel>
       <ScrollArea overscroll="contain" height="fill">
-        <ul className="divide-y divide-border">
+        <List variant="divided">
           {documents.map((document) => (
             <GuidelineDocumentRow
               key={document.id}
@@ -390,7 +391,7 @@ function GuidelineDocumentList({
               onNavigate={onNavigate}
             />
           ))}
-        </ul>
+        </List>
       </ScrollArea>
       {action ? (
         <Box

@@ -950,7 +950,16 @@ export function RepositoryAutomationSettingsPanel({
         </Box>
 
         {(metadata.configVersion > 0 || formattedNextRun) && (
-          <div className="rounded-lg border border-dashed border-border bg-muted-faint px-4 py-3 text-xs text-muted-foreground">
+          <Box
+            border="standard"
+            borderStyle="dashed"
+            borderRadius="medium"
+            background="faint"
+            paddingX="2u"
+            paddingY="1.5u"
+            textSize="xsmall"
+            textTone="subtle"
+          >
             {metadata.configVersion > 0 ? (
               <Text size="inherit">
                 <FormattedMessage
@@ -981,7 +990,7 @@ export function RepositoryAutomationSettingsPanel({
                 />
               </p>
             ) : null}
-          </div>
+          </Box>
         )}
 
         <Box

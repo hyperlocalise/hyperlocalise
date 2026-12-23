@@ -459,7 +459,11 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   className="min-w-0 border border-border-faint bg-card shadow-resting"
                   aria-label={intl.formatMessage(messages.sourceAlt)}
                 >
-                  <h2 className="border-b px-4 py-3 text-sm font-medium">{originalLabel}</h2>
+                  <Box border="bottom" paddingX="2u" paddingY="1.5u">
+                    <Title tagName="h2" size="xxsmall" weight="medium">
+                      {originalLabel}
+                    </Title>
+                  </Box>
                   <ImageCanvas
                     key={props.sourceSrc}
                     {...canvasProps}

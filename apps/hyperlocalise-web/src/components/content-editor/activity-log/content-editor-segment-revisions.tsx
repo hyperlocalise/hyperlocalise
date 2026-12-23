@@ -324,27 +324,37 @@ export function SegmentRevisions({
 function RevisionText({ text, previousText }: { text: string; previousText?: string }) {
   if (!text) {
     return (
-      <p className="mt-2 text-sm text-muted-foreground italic">
-        <FormattedMessage {...messages.emptyText} />
-      </p>
+      <Box paddingTop="1u">
+        <Text size="small" fontStyle="italic" tone="subtle">
+          <FormattedMessage {...messages.emptyText} />
+        </Text>
+      </Box>
     );
   }
   if (previousText === undefined) {
-    return <p className="mt-2 text-sm break-words whitespace-pre-wrap">{text}</p>;
+    return (
+      <Box paddingTop="1u">
+        <Text size="small" breakBehavior="word" preserveWhitespace>
+          {text}
+        </Text>
+      </Box>
+    );
   }
   return (
-    <p className="mt-2 text-sm break-words whitespace-pre-wrap">
-      {diffRevisionText(previousText, text).map((part, index) => (
-        <span
-          key={index}
-          className={cn(
-            part.kind === "added" && "bg-success-muted",
-            part.kind === "removed" && "bg-destructive-muted text-destructive line-through",
-          )}
-        >
-          {part.text}
-        </span>
-      ))}
-    </p>
+    <Box paddingTop="1u">
+      <Text size="small" breakBehavior="word" preserveWhitespace>
+        {diffRevisionText(previousText, text).map((part, index) => (
+          <span
+            key={index}
+            className={cn(
+              part.kind === "added" && "bg-success-muted",
+              part.kind === "removed" && "bg-destructive-muted text-destructive line-through",
+            )}
+          >
+            {part.text}
+          </span>
+        ))}
+      </Text>
+    </Box>
   );
 }

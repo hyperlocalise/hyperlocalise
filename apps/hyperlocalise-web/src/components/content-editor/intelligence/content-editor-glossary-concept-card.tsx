@@ -28,7 +28,7 @@ import type {
   ContentEditorGlossaryConcept,
   ContentEditorGlossaryConceptTerm,
 } from "@/components/content-editor/shared/types";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -290,9 +290,9 @@ export function ContentEditorGlossaryConceptCard({
           width="auto"
           minWidth="0"
         >
-          <span className="truncate text-base font-semibold text-foreground">
+          <Title tagName="span" size="xsmall" tone="content" lineClamp={1}>
             {concept.primaryTerm}
-          </span>
+          </Title>
           <Badge variant="secondary" weight="regular" maxWidth="full">
             <Text tagName="span" lineClamp={1} size="inherit">
               {concept.glossaryName}

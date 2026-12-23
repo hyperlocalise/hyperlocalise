@@ -445,10 +445,20 @@ export function ContentEditorGlossaryGuidance({
               {isLoading ? (
                 <GlossaryGuidanceSkeleton />
               ) : showGlobalEmpty ? (
-                <div className="flex min-h-56 flex-col items-center justify-center rounded-xl bg-muted-faint px-6 text-center">
+                <Box
+                  display="flex"
+                  flexDirection="column"
+                  minHeight="frame"
+                  alignX="center"
+                  alignY="center"
+                  borderRadius="panel"
+                  background="faint"
+                  paddingX="3u"
+                  textAlign="center"
+                >
                   <BookOpenTextIcon className="size-7 text-muted-foreground" aria-hidden="true" />
                   <GlossaryGuidanceEmptyState sourceText={sourceText} />
-                </div>
+                </Box>
               ) : (
                 <>
                   {orgGlossaryConcepts.length > 0 ? (

@@ -22,7 +22,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SearchField } from "@/components/ui/search-field";
@@ -201,9 +201,16 @@ export function ContentEditorUnicodePanel({
       >
         <CollapsibleTrigger className="flex w-full items-center gap-2 px-3.5 py-(--editor-item-py) text-start outline-hidden transition-colors hover:bg-accent-muted focus-visible:bg-accent-muted">
           <TextAaIcon className="size-3.5 shrink-0 text-muted-foreground" />
-          <h3 className="flex-1 whitespace-nowrap text-sm font-medium text-foreground">
+          <Title
+            tagName="h3"
+            size="xxsmall"
+            weight="medium"
+            tone="content"
+            flexSize="grow"
+            lineClamp={1}
+          >
             <FormattedMessage {...contentEditorUnicodePanelMessages.title} />
-          </h3>
+          </Title>
           {open ? null : (
             // In a narrow panel the category hint shortens first, so the title stays whole.
             <Text tagName="span" minWidth="0" lineClamp={1} size="xsmall" tone="subtle">
