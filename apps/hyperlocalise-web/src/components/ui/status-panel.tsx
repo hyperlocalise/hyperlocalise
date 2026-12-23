@@ -233,7 +233,7 @@ export function StatusPanelProperty({
   children: ReactNode;
 }) {
   return (
-    <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-start gap-3 py-1 text-sm/5">
+    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-2 py-1 text-sm/5">
       <dt className="flex min-w-0 items-center gap-2 text-subtle-foreground">
         {PropertyIcon ? <PropertyIcon aria-hidden className="size-3.5 shrink-0" /> : null}
         <span className="truncate">{label}</span>

@@ -91,7 +91,7 @@ function CompactPropertyRow({
   }
 
   return (
-    <div className="grid grid-cols-[8rem_minmax(0,1fr)] items-start gap-3 py-2">
+    <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] items-start gap-2 py-2">
       <dt className="flex min-w-0 items-start gap-2 text-sm/5 text-muted-foreground">
         {createElement(icon, { "aria-hidden": true, className: "mt-0.75 size-3.5 shrink-0" })}
         {label}
