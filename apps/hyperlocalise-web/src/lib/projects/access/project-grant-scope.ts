@@ -12,7 +12,7 @@
  */
 import { and, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 
-import { db, schema } from "@/lib/database/client";
+import { db, schema, type DatabaseClient } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import {
   buildProjectGrantScope,
@@ -34,8 +34,12 @@ function vendorMemberSql(userId: string | typeof schema.users.id, organizationId
   )`;
 }
 
-async function isInVendorTeam(organizationId: string, userId: string): Promise<boolean> {
-  const [row] = await db
+async function isInVendorTeam(
+  organizationId: string,
+  userId: string,
+  database: DatabaseClient,
+): Promise<boolean> {
+  const [row] = await database
     .select({ teamId: schema.teamMemberships.teamId })
     .from(schema.teamMemberships)
     .innerJoin(schema.teams, eq(schema.teams.id, schema.teamMemberships.teamId))
@@ -93,13 +97,16 @@ export async function loadProjectGrantEntries(input: {
   organizationId: string;
   userId: string;
   projectId: string;
+  /** The open transaction, when there is one. */
+  database?: DatabaseClient;
 }): Promise<ProjectGrantEntry[]> {
+  const database = input.database ?? db;
   // A vendor never reaches a project through a grant (`api/auth/vendor-access.ts`).
-  if (await isInVendorTeam(input.organizationId, input.userId)) {
+  if (await isInVendorTeam(input.organizationId, input.userId, database)) {
     return [];
   }
 
-  const userTeamIds = db
+  const userTeamIds = database
     .select({ teamId: schema.teamMemberships.teamId })
     .from(schema.teamMemberships)
     .innerJoin(schema.teams, eq(schema.teams.id, schema.teamMemberships.teamId))
@@ -111,7 +118,7 @@ export async function loadProjectGrantEntries(input: {
       ),
     );
 
-  const rows = await db
+  const rows = await database
     .select({ role: schema.projectAccessGrants.role, locales: schema.projectAccessGrants.locales })
     .from(schema.projectAccessGrants)
     .where(

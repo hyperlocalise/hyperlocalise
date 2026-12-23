@@ -156,6 +156,7 @@ export async function assertAssignableIssueAssignee(input: {
     organizationId: input.organizationId,
     userId: input.assigneeUserId,
     projectId: input.projectId,
+    database,
   });
   if (grants.length > 0) {
     return ok(undefined);
