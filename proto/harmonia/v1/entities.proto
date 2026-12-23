@@ -79,6 +79,24 @@ message Key {
   google.protobuf.Timestamp updated_at = 12;
   // Link to the key's design. Empty when it has none.
   string design_url = 13;
+  // The key's place in its file, from 1. Zero when the file reports no order: those keys come
+  // after the others, by name and then id.
+  int32 position = 14;
+  // The format's own type for the key. Empty when it has none.
+  string type = 15;
+  // "image_url" or "video_url" when the source text is a link to one. Empty for text.
+  string content_kind = 16;
+  // The markup behind each inline-tag placeholder in source_text, by placeholder name.
+  map<string, string> inline_tags = 17;
+  // The CLDR category when the key is one form of a plural message, for example "few".
+  string plural_category = 18;
+  // The scope's locale does not use this plural form. It is here for other locales, so lists
+  // and counts leave it out.
+  bool unused_plural_form = 19;
+  // Not a string to translate: the file no longer has it, or it only marks a callout block. It is
+  // here because it can come back with its translation, so lists and counts leave it out. A string
+  // someone hid by hand is hidden, not unlisted.
+  bool unlisted = 20;
 }
 
 enum CommentType {

@@ -141,7 +141,8 @@ type Mutation struct {
 	// Per-client counter (ClientInfo.client_id), increasing by one per
 	// mutation.
 	Counter uint64 `protobuf:"varint,2,opt,name=counter,proto3" json:"counter,omitempty"`
-	// Version of the row the user edited, or 0 for a new row.
+	// Version of the row the user edited, or 0 for a new row. SaveTranslation, except for a group,
+	// and SetTranslationStatus are rejected with REJECT_REASON_CONFLICT when it is out of date.
 	BaseVersion int64 `protobuf:"varint,3,opt,name=base_version,json=baseVersion,proto3" json:"base_version,omitempty"`
 	// Offline edits keep the scope they were made in, so the server can check
 	// access for each one when the queue is replayed.
@@ -587,6 +588,8 @@ func (x *SaveQaFailure) GetCategory() string {
 	return ""
 }
 
+// SetTranslationStatus carries no text, so any change to the translation since base_version
+// refuses it: nobody approves text they did not see.
 type SetTranslationStatus struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	KeyId         string                 `protobuf:"bytes,1,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`

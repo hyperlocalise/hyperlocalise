@@ -20,11 +20,12 @@ import {
   type Pending,
   type Queue,
   type Replica,
+  changesSameCell,
   editText,
   emptyCache,
-  ownText,
-  savesSameCell,
+  isKeptWhenRefused,
   scopeKey,
+  supersedes,
 } from "./replica";
 import { type Chunk, type Chunks, emptyChunks, readChunks, updateChunks } from "./scope-chunks";
 
@@ -224,8 +225,8 @@ export class IndexedDbReplica implements Replica {
   enqueue(owner: Owner, edit: Pending) {
     return this.update(owner, (queue) => {
       queue.counter += BigInt(1);
-      // The person has seen that an earlier save was refused, and this one takes its place.
-      queue.rejected = queue.rejected?.filter((rejected) => !savesSameCell(rejected, edit));
+      // The person has seen that an earlier edit was refused, and this one takes its place.
+      queue.rejected = queue.rejected?.filter((rejected) => !supersedes(edit, rejected));
       queue.edits.push({ ...edit, mutation: { ...edit.mutation, counter: queue.counter } });
     });
   }
@@ -236,17 +237,17 @@ export class IndexedDbReplica implements Replica {
       if (head?.mutation.mutationId !== mutationId) return;
       queue.edits.shift();
       if ("rejection" in outcome) {
-        if (ownText(head) === undefined) return;
+        if (!isKeptWhenRefused(head)) return;
         queue.rejected = [
-          ...(queue.rejected ?? []).filter((rejected) => !savesSameCell(rejected, head)),
+          ...(queue.rejected ?? []).filter((rejected) => !supersedes(head, rejected)),
           { ...head, rejection: outcome.rejection },
         ];
         return;
       }
-      // Only advance edits based on our own successful save. A concurrent
-      // writer must still produce a conflict, including after a reconnect.
+      // Only advance edits based on our own successful edit, such as an approval of the text just
+      // saved. A concurrent writer must still produce a conflict, including after a reconnect.
       for (const edit of queue.edits) {
-        if (savesSameCell(edit, head) && edit.mutation.baseVersion === head.mutation.baseVersion)
+        if (changesSameCell(edit, head) && edit.mutation.baseVersion === head.mutation.baseVersion)
           edit.mutation.baseVersion = outcome.version;
       }
     });
@@ -264,7 +265,7 @@ export class IndexedDbReplica implements Replica {
       for (const edit of queue.edits) {
         if (editText(edit) === undefined) continue;
         queue.rejected = [
-          ...(queue.rejected ?? []).filter((rejected) => !savesSameCell(rejected, edit)),
+          ...(queue.rejected ?? []).filter((rejected) => !supersedes(edit, rejected)),
           { ...edit, rejection: create(RejectedSchema), isUnsent: true },
         ];
       }

@@ -94,8 +94,8 @@ export interface Replica {
   queue(owner: Owner): Promise<Queue>;
   enqueue(owner: Owner, edit: Pending): Promise<Queue>;
   /**
-   * Takes the first edit off the queue. One the server refused is kept in `rejected` when it holds
-   * text the person wrote.
+   * Takes the first edit off the queue. One the server refused is kept in `rejected` when the
+   * person would otherwise not learn what was lost: see {@link isKeptWhenRefused}.
    */
   settle(owner: Owner, mutationId: string, outcome: Outcome): Promise<Queue>;
   /** Forgets refused edits the person has dealt with. */
@@ -130,14 +130,37 @@ export function editText({ mutation: { intent } }: Pending): string | undefined 
     : undefined;
 }
 
-/** Whether both edits save the same string in the same language. */
-export function savesSameCell(left: Pending, right: Pending) {
-  const [a, b] = [left.mutation.intent, right.mutation.intent];
+/** Whether a refused edit waits for the person: it holds their own text, or their decision. */
+export function isKeptWhenRefused(edit: Pending) {
+  return ownText(edit) !== undefined || edit.mutation.intent.case === "setTranslationStatus";
+}
+
+/** The string whose translation an edit changes, by saving text or by setting its status. */
+function translationKeyId({ mutation: { intent } }: Pending) {
+  return intent.case === "saveTranslation" || intent.case === "setTranslationStatus"
+    ? intent.value.keyId
+    : undefined;
+}
+
+/** Whether both edits change the translation of the same string in the same language. */
+export function changesSameCell(left: Pending, right: Pending) {
+  const keyId = translationKeyId(left);
   return (
-    a.case === "saveTranslation" &&
-    b.case === "saveTranslation" &&
-    a.value.keyId === b.value.keyId &&
+    keyId !== undefined &&
+    keyId === translationKeyId(right) &&
     scopeKey(left.scope) === scopeKey(right.scope)
+  );
+}
+
+/**
+ * Whether an edit takes the place of a refused one. A new status leaves refused text alone, since
+ * that text is nowhere else.
+ */
+export function supersedes(edit: Pending, refused: Pending) {
+  return (
+    changesSameCell(edit, refused) &&
+    (edit.mutation.intent.case === "saveTranslation" ||
+      refused.mutation.intent.case === "setTranslationStatus")
   );
 }
 
