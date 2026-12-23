@@ -336,9 +336,9 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
         />
       ) : null}
       {viewingOlderScan && report ? (
-        <Alert announce="static" className="border-warning-border bg-warning-muted">
+        <Alert announce="static" intent="warning">
           <ClockCounterClockwiseIcon />
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-foreground">
+          <AlertDescription layout="row">
             <Text tagName="span" size="inherit">
               {intl.formatMessage(messages.olderScanBanner, {
                 date: intl.formatDate(report.completedAt ?? report.createdAt, {

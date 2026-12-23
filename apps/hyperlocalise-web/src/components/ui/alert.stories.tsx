@@ -133,7 +133,7 @@ function AnnouncementBehaviorDemo() {
       <Alert announce="polite" intent="warning">
         <InfoIcon />
         <AlertTitle>Polite update</AlertTitle>
-        <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+        <AlertDescription layout="row">
           <span>Scan {progress}% complete.</span>
           <Button size="sm" variant="outline" onClick={() => setProgress((value) => value + 10)}>
             Advance scan
@@ -182,6 +182,47 @@ export const Compact: Story = {
           This file has no translation yet, so it shows the source text until someone starts.
         </AlertDescription>
       </Alert>
+    </div>
+  ),
+};
+
+/** `spacing` stacks what is inside the description, and `layout="row"` puts a button at its end. */
+export const DescriptionLayouts: Story = {
+  render: () => (
+    <Rows spacing="2u">
+      <Alert announce="static" intent="destructive">
+        <WarningIcon />
+        <AlertTitle>This panel could not load</AlertTitle>
+        <AlertDescription spacing="1.5u">
+          <p>Your work is saved. Try to load the panel again.</p>
+          <Button size="sm" variant="outline">
+            Try again
+          </Button>
+        </AlertDescription>
+      </Alert>
+      <Alert announce="static">
+        <AlertDescription layout="row">
+          <span>You are looking at an older scan.</span>
+          <Button size="sm" variant="outline">
+            Show the latest
+          </Button>
+        </AlertDescription>
+      </Alert>
+    </Rows>
+  ),
+  play: async ({ canvas }) => {
+    const retry = canvas.getByRole("button", { name: "Try again" });
+    await expect(retry.offsetWidth).toBeLessThan(retry.parentElement!.offsetWidth / 2);
+  },
+};
+
+export const Banner: Story = {
+  render: () => (
+    <div className="flex h-48 max-w-lg flex-col overflow-hidden rounded-lg border border-border">
+      <Alert announce="static" intent="warning" placement="banner">
+        <AlertDescription>This file changed after you opened it.</AlertDescription>
+      </Alert>
+      <p className="p-4 text-sm">The content of the panel.</p>
     </div>
   ),
 };

@@ -17,6 +17,7 @@ import { type ErrorInfo, type ReactNode } from "react";
 import { ErrorBoundary, type FallbackProps } from "react-error-boundary";
 import { FormattedMessage } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { capturePostHogClientException } from "@/lib/analytics/posthog-client";
@@ -79,25 +80,27 @@ function LocalisationAuditResultErrorFallback({
       )}
       data-localisation-audit-error={scope}
     >
-      <Alert variant="destructive" className="max-w-xl">
-        <WarningCircleIcon />
-        <AlertTitle>
-          <FormattedMessage {...titleMessageByScope[scope]} />
-        </AlertTitle>
-        <AlertDescription className="space-y-3">
-          <p>
-            <FormattedMessage {...descriptionMessageByScope[scope]} />
-          </p>
-          {process.env.NODE_ENV !== "production" && errorMessage ? (
-            <Text font="mono" size="xsmall" breakBehavior="word">
-              {errorMessage}
-            </Text>
-          ) : null}
-          <Button type="button" variant="outline" size="sm" onClick={resetErrorBoundary}>
-            <FormattedMessage {...messages.retry} />
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <Box width="full" maxWidth="form">
+        <Alert variant="destructive">
+          <WarningCircleIcon />
+          <AlertTitle>
+            <FormattedMessage {...titleMessageByScope[scope]} />
+          </AlertTitle>
+          <AlertDescription spacing="1.5u">
+            <p>
+              <FormattedMessage {...descriptionMessageByScope[scope]} />
+            </p>
+            {process.env.NODE_ENV !== "production" && errorMessage ? (
+              <Text font="mono" size="xsmall" breakBehavior="word">
+                {errorMessage}
+              </Text>
+            ) : null}
+            <Button type="button" variant="outline" size="sm" onClick={resetErrorBoundary}>
+              <FormattedMessage {...messages.retry} />
+            </Button>
+          </AlertDescription>
+        </Alert>
+      </Box>
     </div>
   );
 }

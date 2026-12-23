@@ -141,7 +141,7 @@ export function DistributionIntegration({
         <AlertTitle>
           <FormattedMessage {...messages.unreleasedTitle} />
         </AlertTitle>
-        <AlertDescription className="flex flex-col items-start gap-3">
+        <AlertDescription spacing="1.5u">
           <FormattedMessage {...messages.unreleasedBody} />
           <Button type="button" size="sm" onClick={onReview}>
             <FormattedMessage {...messages.reviewFirst} />
@@ -614,7 +614,7 @@ function AccessResult({
       <AlertTitle>
         <FormattedMessage {...messages.accessBad} />
       </AlertTitle>
-      <AlertDescription className="flex min-w-0 flex-col items-start gap-3">
+      <AlertDescription spacing="1.5u">
         <List spacing="0.5u">
           {problems.map(({ url, status }) => (
             <ListItem key={url}>

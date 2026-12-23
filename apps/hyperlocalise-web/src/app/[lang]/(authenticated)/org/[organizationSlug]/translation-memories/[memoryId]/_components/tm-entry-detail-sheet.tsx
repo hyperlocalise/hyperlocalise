@@ -317,7 +317,7 @@ export function TmEntryDetailSheet({
               <>
                 {staleConflict ? (
                   <Alert>
-                    <AlertDescription className="flex flex-col gap-2">
+                    <AlertDescription spacing="1u">
                       <FormattedMessage {...messages.staleConflict} />
                       <Button
                         type="button"

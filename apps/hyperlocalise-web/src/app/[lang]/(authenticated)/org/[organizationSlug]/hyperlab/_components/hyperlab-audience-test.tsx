@@ -134,7 +134,7 @@ export function HyperlabAudienceTest({ group }: { group: HyperlabRuleGroup }) {
               />
             </AlertTitle>
             {shown.outcome === "invalid" ? null : (
-              <AlertDescription className="flex flex-col gap-1">
+              <AlertDescription spacing="0.5u">
                 {shown.passed.length + shown.failed.length === 0 ? (
                   <FormattedMessage {...messages.testNoRules} />
                 ) : null}

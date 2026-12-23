@@ -220,7 +220,7 @@ export function QaNotice({
   const intl = useIntl();
   return (
     <Alert announce="urgent">
-      <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+      <AlertDescription layout="row">
         <Text tagName="span" size="inherit">
           {message}
         </Text>
@@ -287,7 +287,7 @@ function QaRunningStatus({
     return (
       <Alert announce="polite" intent="warning">
         <AlertTitle>{intl.formatMessage(m.stalledTitle)}</AlertTitle>
-        <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+        <AlertDescription layout="row">
           <span className="max-w-prose text-pretty">
             <FormattedMessage
               {...m.stalledBody}
@@ -301,7 +301,7 @@ function QaRunningStatus({
   }
   return (
     <Alert announce="polite">
-      <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
+      <AlertDescription layout="row">
         <Rows tagName="span" spacing="0.5u">
           <Text tagName="span" size="inherit">
             {intl.formatMessage(m.running)}

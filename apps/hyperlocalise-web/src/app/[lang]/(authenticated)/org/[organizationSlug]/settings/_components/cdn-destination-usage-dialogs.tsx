@@ -330,7 +330,7 @@ export function CdnDestinationEditImpact({
             <AlertTitle>
               <FormattedMessage {...messages.impactTitle} values={{ count: active.length }} />
             </AlertTitle>
-            <AlertDescription className="grid gap-2">
+            <AlertDescription spacing="1u">
               <Text size="inherit">
                 <FormattedMessage
                   {...(isLocationBlocked

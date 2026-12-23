@@ -505,7 +505,7 @@ function PublishStatus({ phase, destination }: { phase: PublishPhase; destinatio
           <AlertTitle>
             <FormattedMessage {...messages.failedTitle} />
           </AlertTitle>
-          <AlertDescription className="flex flex-col gap-1">
+          <AlertDescription spacing="0.5u">
             <Text size="inherit">{phase.message}</Text>
             {phase.liveRelease ? (
               <Text size="inherit">
@@ -802,7 +802,7 @@ function ReviewBody({
               values={{ locales: listFormat(emptied) }}
             />
           </AlertTitle>
-          <AlertDescription className="flex flex-col items-start gap-2">
+          <AlertDescription spacing="1u">
             <FormattedMessage {...messages.emptiedDescription} />
             <label className="flex items-center gap-2 text-sm">
               <Checkbox
@@ -830,7 +830,7 @@ function ReviewBody({
           <AlertTitle>
             <FormattedMessage {...messages.experimentsTitle} />
           </AlertTitle>
-          <AlertDescription className="flex flex-col gap-1">
+          <AlertDescription spacing="0.5u">
             <FormattedMessage
               {...messages.experimentsDescription}
               values={{

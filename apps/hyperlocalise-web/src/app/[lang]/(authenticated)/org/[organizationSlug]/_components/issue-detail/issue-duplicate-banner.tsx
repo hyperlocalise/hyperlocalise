@@ -15,6 +15,7 @@
 import { FormattedMessage } from "react-intl";
 import { CopyIcon } from "@phosphor-icons/react";
 
+import { Box } from "@/components/ui/layout/box";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
@@ -40,36 +41,38 @@ export function IssueDuplicateBanner({
   }
 
   return (
-    <Alert announce="static" className="mb-3">
-      <CopyIcon />
-      <AlertTitle>
-        <FormattedMessage {...messages.title} />
-      </AlertTitle>
-      <AlertDescription>
-        <FormattedMessage
-          {...messages.description}
-          values={{ title: canonical.otherIssue.title }}
-        />
-      </AlertDescription>
-      <AlertAction>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          render={
-            <a
-              href={buildIssueDetailHref({
-                organizationSlug,
-                projectId: canonical.otherIssue.projectId,
-                issueId: canonical.otherIssue.issueId,
-                scope: detailScope,
-              })}
-            />
-          }
-        >
-          <FormattedMessage {...messages.viewCanonical} />
-        </Button>
-      </AlertAction>
-    </Alert>
+    <Box paddingBottom="1.5u">
+      <Alert announce="static">
+        <CopyIcon />
+        <AlertTitle>
+          <FormattedMessage {...messages.title} />
+        </AlertTitle>
+        <AlertDescription>
+          <FormattedMessage
+            {...messages.description}
+            values={{ title: canonical.otherIssue.title }}
+          />
+        </AlertDescription>
+        <AlertAction>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            render={
+              <a
+                href={buildIssueDetailHref({
+                  organizationSlug,
+                  projectId: canonical.otherIssue.projectId,
+                  issueId: canonical.otherIssue.issueId,
+                  scope: detailScope,
+                })}
+              />
+            }
+          >
+            <FormattedMessage {...messages.viewCanonical} />
+          </Button>
+        </AlertAction>
+      </Alert>
+    </Box>
   );
 }

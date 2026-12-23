@@ -313,7 +313,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                 <AlertTitle>
                   <FormattedMessage {...messages.conflictTitle} />
                 </AlertTitle>
-                <AlertDescription className="flex flex-col gap-3">
+                <AlertDescription spacing="1.5u">
                   <Text tagName="span" size="inherit">
                     <FormattedMessage
                       {...messages.conflictBody}
@@ -359,7 +359,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                 <AlertTitle>
                   <FormattedMessage {...messages.impactTitle} />
                 </AlertTitle>
-                <AlertDescription className="flex flex-col">
+                <AlertDescription spacing="0">
                   {running > 0 ? (
                     <Text tagName="span" size="inherit">
                       <FormattedMessage {...messages.impactRunning} values={{ count: running }} />

@@ -169,7 +169,7 @@ function ChangeProblem({
         <AlertTitle>
           <FormattedMessage {...messages.failedTitle} />
         </AlertTitle>
-        <AlertDescription className="grid gap-1">
+        <AlertDescription spacing="0.5u">
           <Text size="inherit">{state.message}</Text>
           {liveManifestUrl ? (
             <Text size="inherit">
