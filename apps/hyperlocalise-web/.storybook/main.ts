@@ -6,10 +6,7 @@ import type { StorybookConfig } from "@storybook/nextjs-vite";
 const storybookDir = path.dirname(fileURLToPath(import.meta.url));
 
 const config: StorybookConfig = {
-  stories: [
-    "../src/components/ui/status-panel.stories.tsx",
-    "../src/**/job-detail-view.stories.tsx",
-  ],
+  stories: ["../src/**/*.mdx", "../src/**/*.stories.@(js|jsx|mjs|ts|tsx)"],
   addons: [
     "@storybook/addon-a11y",
     "@storybook/addon-docs",
