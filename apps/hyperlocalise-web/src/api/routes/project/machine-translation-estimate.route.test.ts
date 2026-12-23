@@ -25,6 +25,7 @@ import { createProjectTestFixture } from "./project.fixture";
 
 const mocks = vi.hoisted(() => ({
   rate: undefined as number | undefined,
+  thinkRate: undefined as number | undefined,
   /** Source texts with an exact memory match. */
   inMemory: [] as string[],
   reuse: vi.fn(),
@@ -43,7 +44,11 @@ vi.mock("@/lib/env", async (importOriginal) => {
     ...actual,
     env: new Proxy(actual.env, {
       get: (target, key) =>
-        key === "LARA_CUSTOMER_USD_PER_MILLION_CHARACTERS" ? mocks.rate : Reflect.get(target, key),
+        key === "LARA_CUSTOMER_USD_PER_MILLION_CHARACTERS"
+          ? mocks.rate
+          : key === "LARA_THINK_LOW_CUSTOMER_USD_PER_MILLION_CHARACTERS"
+            ? mocks.thinkRate
+            : Reflect.get(target, key),
     }),
   };
 });
@@ -102,7 +107,7 @@ async function projectWithFile(strings: StringSpec[]) {
       status,
     });
   }
-  const estimate = (jobs: unknown[], asHeaders = headers) =>
+  const estimate = (jobs: unknown[], asHeaders = headers, engine?: string) =>
     client.api.orgs[":organizationSlug"].projects[":projectId"][
       "machine-translation-estimates"
     ].$post(
@@ -111,7 +116,7 @@ async function projectWithFile(strings: StringSpec[]) {
           organizationSlug: identity.organization.slug ?? "missing-slug",
           projectId: project!.id,
         },
-        json: { jobs } as never,
+        json: { jobs, ...(engine ? { engine } : {}) } as never,
       },
       { headers: asHeaders },
     );
@@ -125,8 +130,8 @@ async function projectWithFile(strings: StringSpec[]) {
       ...extra,
     },
   });
-  const read = async (jobs: unknown[]) => {
-    const response = await estimate(jobs);
+  const read = async (jobs: unknown[], engine?: string) => {
+    const response = await estimate(jobs, headers, engine);
     expect(response.status).toBe(200);
     return ((await response.json()) as { estimate: Record<string, unknown> }).estimate;
   };
@@ -136,6 +141,7 @@ async function projectWithFile(strings: StringSpec[]) {
 describe("machine translation estimates", () => {
   beforeEach(() => {
     mocks.rate = undefined;
+    mocks.thinkRate = undefined;
     mocks.inMemory = [];
     mocks.reuse.mockReset();
     mocks.reuse.mockImplementation(
@@ -166,6 +172,18 @@ describe("machine translation estimates", () => {
       memory: "excluded",
       uncountedFiles: 0,
     });
+  });
+
+  it("prices Lara Think at its own rate, and not at all without one", async () => {
+    mocks.rate = 1_000_000;
+    const project = await projectWithFile([{ text: "Save" }]);
+    const jobs = [project.fileJob()];
+
+    await expect(project.read(jobs, "lara-think-low")).resolves.toMatchObject({ costUsd: null });
+    mocks.thinkRate = 3_000_000;
+    await expect(project.read(jobs, "lara-think-low")).resolves.toMatchObject({ costUsd: 24 });
+    await expect(project.read(jobs, "lara")).resolves.toMatchObject({ costUsd: 8 });
+    expect((await project.estimate(jobs, undefined, "lara-think-max")).status).toBe(400);
   });
 
   it("leaves out exact memory matches unless the job ignores the memory", async () => {

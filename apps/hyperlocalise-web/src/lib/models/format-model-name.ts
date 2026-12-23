@@ -35,12 +35,19 @@ const NAME_WORDS: Record<string, string> = {
   lara: "Lara",
 };
 
+/** Products whose id says more than their name does. */
+const PRODUCT_NAMES: Record<string, string> = {
+  "lara-think-low": "Lara Think",
+};
+
 /**
  * Turn a gateway or provider slug into a name a non-technical reader can scan.
  * Product names stay in English.
  */
 export function formatModelName(modelId: string): string {
   const slug = modelId.split("/").pop() ?? modelId;
+  const product = PRODUCT_NAMES[slug];
+  if (product) return product;
   const fast = slug.endsWith("-fast");
   const base = fast ? slug.slice(0, -"-fast".length) : slug;
   const tokens = base.split("-");

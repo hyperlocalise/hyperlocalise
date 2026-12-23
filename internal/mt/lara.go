@@ -21,6 +21,10 @@ const (
 	laraMaxPooledTranslators = 16
 )
 
+// laraReasoningTimeout bounds one request to Lara Think, which Lara says can take up to ten times
+// as long. Three attempts still fit in the 4.5 minutes our file jobs give one run.
+const laraReasoningTimeout = 80 * time.Second
+
 // laraTranslator is the subset of *lara.Translator the client uses.
 type laraTranslator interface {
 	Translate(text interface{}, source string, target string, opts lara.TranslateOptions) (*lara.TextResult, error)
@@ -35,10 +39,11 @@ type laraTranslator interface {
 // time out server-side through TranslateOptions.TimeoutMs. Config.HTTPClient
 // does not apply.
 type LaraClient struct {
-	timeout       time.Duration
-	noTrace       bool
-	pool          chan laraTranslator
-	newTranslator func() laraTranslator
+	timeout         time.Duration
+	noTrace         bool
+	reasoningEffort lara.ReasoningEffort
+	pool            chan laraTranslator
+	newTranslator   func() laraTranslator
 }
 
 var _ Engine = (*LaraClient)(nil)
@@ -60,10 +65,16 @@ func NewLaraClient(cfg Config) (*LaraClient, error) {
 		baseURL = LaraBaseURL
 	}
 
+	timeout := defaultHTTPTimeout
+	if cfg.ReasoningEffort != "" {
+		timeout = laraReasoningTimeout
+	}
+
 	return &LaraClient{
-		timeout: defaultHTTPTimeout,
-		noTrace: cfg.NoTrace,
-		pool:    make(chan laraTranslator, laraMaxPooledTranslators),
+		timeout:         timeout,
+		noTrace:         cfg.NoTrace,
+		reasoningEffort: lara.ReasoningEffort(cfg.ReasoningEffort),
+		pool:            make(chan laraTranslator, laraMaxPooledTranslators),
 		newTranslator: func() laraTranslator {
 			return lara.NewTranslator(
 				lara.NewAccessKey(accessKeyID, accessKeySecret),
@@ -113,6 +124,12 @@ func (c *LaraClient) translateChunk(ctx context.Context, source, target string, 
 		TimeoutMs:       int(c.callTimeout(ctx) / time.Millisecond),
 		NoTrace:         &c.noTrace,
 	}
+	if c.reasoningEffort != "" {
+		reasoning := true
+		opts.Reasoning = &reasoning
+		// Always sent: Lara's own default is high, its most expensive.
+		opts.ReasoningEffort = c.reasoningEffort
+	}
 
 	translator := c.acquire()
 	done := make(chan laraCallResult, 1)
@@ -136,6 +153,11 @@ func (c *LaraClient) translateChunk(ctx context.Context, source, target string, 
 	}
 	if call.result == nil {
 		return nil, &Error{Code: ErrorCodeUpstream, Message: "Lara returned no translation", Path: laraTranslatePath}
+	}
+
+	// When reasoning fails, Lara answers with a standard translation and only a warning.
+	if warnings := call.result.Warnings; c.reasoningEffort != "" && warnings != nil && warnings.Reasoning != nil && !warnings.Reasoning.Applied {
+		return nil, &Error{Code: ErrorCodeUpstream, Message: "Lara Think returned a standard translation", Path: laraTranslatePath}
 	}
 
 	translations := call.result.Translation.Strings

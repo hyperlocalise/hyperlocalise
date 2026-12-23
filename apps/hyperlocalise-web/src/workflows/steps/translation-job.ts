@@ -19,7 +19,7 @@ import type {
   PretranslationPolicy,
 } from "@/lib/projects/pretranslation-policy";
 import type { AiFeaturesError } from "@/lib/billing/ai-features";
-import type { LaraCharacters } from "@/lib/billing/lara-usage";
+import type { LaraCharacters } from "@/lib/billing/lara-characters";
 import type { DatabaseClient } from "@/lib/database/client";
 import type {
   SandboxTranslationContext,

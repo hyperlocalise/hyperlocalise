@@ -48,7 +48,7 @@ import {
 import { defaultTranslationMemoryMatchResolution } from "@/lib/providers/capabilities/match-resolution";
 import type { AgentRunGlossaryMatchUsage } from "@/lib/providers/contracts/glossary-match";
 import type { AgentRunTranslationMemoryMatchUsage } from "@/lib/providers/contracts/translation-memory-match";
-import { mergeLaraCharacters, type LaraCharacters } from "@/lib/billing/lara-usage";
+import { mergeLaraCharacters, type LaraCharacters } from "@/lib/billing/lara-characters";
 import { billLaraUsage } from "@/lib/translation/lara-string-translation";
 import { failureCauseMessage } from "@/lib/job-events/failure-cause";
 import { loadOrganizationTranslationGenerator } from "@/lib/translation/generation";

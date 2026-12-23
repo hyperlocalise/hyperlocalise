@@ -390,7 +390,7 @@ describe("a file job whose AI provider refuses the workspace's key", () => {
 
 describe("a file job on Lara", () => {
   beforeEach(() => {
-    sandbox.credential = { managed: true, provider: "lara" };
+    sandbox.credential = { managed: true, provider: "lara", engineId: "lara" };
     sandbox.refusedBy = null;
   });
 
@@ -404,7 +404,7 @@ describe("a file job on Lara", () => {
     // "Welcome" is 7 characters and "Bye" is 3. German has "Welcome" from the memory.
     expect(steps.completeFileTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
-        laraCharacters: { "fr-FR": 10, "de-DE": 3 },
+        laraCharacters: { lara: { "fr-FR": 10, "de-DE": 3 } },
         tokenUsage: null,
         failedLocales: [],
       }),
@@ -438,7 +438,7 @@ describe("a file job on Lara", () => {
           expect.objectContaining({ locale: "fr-FR" }),
           expect.objectContaining({ locale: "de-DE" }),
         ],
-        laraCharacters: { "fr-FR": 7, "de-DE": 7 },
+        laraCharacters: { lara: { "fr-FR": 7, "de-DE": 7 } },
         failedLocales: ["fr-FR", "de-DE"],
         followUpJobId: null,
         cause: "validation_failed",
@@ -473,7 +473,10 @@ describe("a file job on Lara", () => {
     expect(sandbox.sent).toHaveLength(4);
     expect(storedFile("fr-FR")).toEqual({ welcome: "[fr-FR] Welcome", bye: "[fr-FR] Bye" });
     expect(steps.completeFileTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ laraCharacters: { "fr-FR": 10, "de-DE": 10 }, failedLocales: [] }),
+      expect.objectContaining({
+        laraCharacters: { lara: { "fr-FR": 10, "de-DE": 10 } },
+        failedLocales: [],
+      }),
     );
   });
 
@@ -494,7 +497,7 @@ describe("a file job on Lara", () => {
     expect(sandbox.sent).toHaveLength(4);
     expect(storedFile("fr-FR")).toEqual({ welcome: "[fr-FR] Welcome", bye: "Bye" });
     expect(steps.completeFileTranslationJobStep).toHaveBeenCalledExactlyOnceWith(
-      expect.objectContaining({ laraCharacters: { "fr-FR": 7, "de-DE": 10 } }),
+      expect.objectContaining({ laraCharacters: { lara: { "fr-FR": 7, "de-DE": 10 } } }),
     );
   });
 
@@ -536,7 +539,7 @@ describe("a file job on Lara", () => {
         outputFiles: [expect.objectContaining({ locale: "fr-FR" })],
         failedLocales: ["de-DE"],
         cause: "model_language_unsupported",
-        laraCharacters: { "fr-FR": 10 },
+        laraCharacters: { lara: { "fr-FR": 10 } },
       }),
     );
   });

@@ -14,6 +14,7 @@ import { createHash, createHmac } from "node:crypto";
 
 import { z } from "zod";
 
+import type { LaraReasoningEffort } from "./lara-engines";
 import { LaraError, type LaraErrorCode } from "./lara-error";
 
 /*
@@ -30,6 +31,8 @@ const LANGUAGES_PATH = "/v2/languages";
 /** Lara's limit for a list of texts in one request. */
 export const LARA_MAX_TEXTS_PER_REQUEST = 128;
 const REQUEST_TIMEOUT_MS = 30_000;
+/** Lara says Lara Think can take up to ten times as long. The same limit as `internal/mt/lara.go`. */
+const REASONING_TIMEOUT_MS = 80_000;
 /** Attempts at one request that is rate limited or fails for a passing reason. */
 const MAX_ATTEMPTS = 4;
 const FIRST_RETRY_DELAY_MS = 1_000;
@@ -49,7 +52,10 @@ export type LaraClientOptions = {
 
 const authResponseSchema = z.object({ token: z.string().min(1) });
 const languagesResponseSchema = z.array(z.string().min(1)).min(1);
-const translateResponseSchema = z.object({ translation: z.array(z.string()) });
+const translateResponseSchema = z.object({
+  translation: z.array(z.string()),
+  warnings: z.object({ reasoning: z.object({ applied: z.boolean() }).nullish() }).nullish(),
+});
 
 export class LaraClient {
   private readonly baseUrl: string;
@@ -68,13 +74,21 @@ export class LaraClient {
    * Translates texts in order. Every request is sent without a trace and with the account's
    * memories and glossaries off: all workspaces share the managed account, and Lara applies every
    * memory in it to a request that names none.
+   *
+   * With `reasoningEffort` it uses Lara Think, and throws when Lara could not reason: Lara then
+   * answers with a standard translation and only a warning.
    */
   async translate(input: {
     texts: string[];
     source: string;
     target: string;
+    reasoningEffort?: LaraReasoningEffort | null;
     signal?: AbortSignal;
   }): Promise<string[]> {
+    const { reasoningEffort } = input;
+    const timeoutMs = reasoningEffort
+      ? (this.options.timeoutMs ?? REASONING_TIMEOUT_MS)
+      : this.timeoutMs;
     const translations: string[] = [];
     for (let start = 0; start < input.texts.length; start += LARA_MAX_TEXTS_PER_REQUEST) {
       const texts = input.texts.slice(start, start + LARA_MAX_TEXTS_PER_REQUEST);
@@ -88,14 +102,20 @@ export class LaraClient {
           strict_languages: false,
           adapt_to: [],
           glossaries: [],
-          timeout: this.timeoutMs,
+          timeout: timeoutMs,
+          // The effort is always sent: Lara's own default is high, its most expensive.
+          ...(reasoningEffort ? { reasoning: true, effort: reasoningEffort } : {}),
         },
         { "X-No-Trace": "true" },
         input.signal,
+        timeoutMs,
       );
       const parsed = translateResponseSchema.safeParse(body);
       if (!parsed.success || parsed.data.translation.length !== texts.length) {
         throw new LaraError("mt_upstream_error", "Lara did not return one translation per text");
+      }
+      if (reasoningEffort && parsed.data.warnings?.reasoning?.applied === false) {
+        throw new LaraError("mt_upstream_error", "Lara Think returned a standard translation");
       }
       translations.push(...parsed.data.translation);
     }
@@ -127,10 +147,11 @@ export class LaraClient {
     body?: unknown,
     headers: Record<string, string> = {},
     signal?: AbortSignal,
+    timeoutMs?: number,
   ): Promise<unknown> {
     for (let attempt = 1; ; attempt += 1) {
       try {
-        return await this.requestOnce(method, path, body, headers, signal);
+        return await this.requestOnce(method, path, body, headers, signal, timeoutMs);
       } catch (error) {
         signal?.throwIfAborted();
         if (attempt >= MAX_ATTEMPTS || !isPassingFailure(error)) throw error;
@@ -145,6 +166,7 @@ export class LaraClient {
     body: unknown,
     headers: Record<string, string>,
     signal?: AbortSignal,
+    timeoutMs?: number,
   ): Promise<unknown> {
     const send = async (token: string) =>
       this.send(
@@ -158,6 +180,7 @@ export class LaraClient {
         },
         body === undefined ? undefined : JSON.stringify(body),
         signal,
+        timeoutMs,
       );
     const token = await this.accessToken();
     try {
@@ -217,8 +240,9 @@ export class LaraClient {
     headers: Record<string, string>,
     body?: string,
     signal?: AbortSignal,
+    timeoutMs = this.timeoutMs,
   ): Promise<unknown> {
-    const timeout = AbortSignal.timeout(this.timeoutMs);
+    const timeout = AbortSignal.timeout(timeoutMs);
     let status: number;
     let retryAfter: string | null;
     let text: string;

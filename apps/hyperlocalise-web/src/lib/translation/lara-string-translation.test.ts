@@ -22,10 +22,12 @@ vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
 }));
 
 import { LaraClient } from "@/lib/providers/lara/lara-client";
+import type { LaraEngineId } from "@/lib/providers/lara/lara-engines";
 import {
   startLaraServer,
   writeLaraError,
   writeTranslations,
+  writeReasoningFallback,
 } from "@/lib/providers/lara/lara-server.fixture";
 
 import type { StringTranslationGeneratorInput } from "./domain";
@@ -36,9 +38,10 @@ let server: Awaited<ReturnType<typeof startLaraServer>>;
 function translate(
   jobInput: Partial<StringTranslationGeneratorInput["jobInput"]>,
   rest: Partial<StringTranslationGeneratorInput> = {},
+  engineId: LaraEngineId = "lara",
 ) {
   const client = new LaraClient({ ...server.options, sleep: async () => undefined });
-  return new LaraStringTranslationEngine(client).translate({
+  return new LaraStringTranslationEngine(client, engineId).translate({
     projectName: "Shop",
     projectTranslationContext: "",
     jobInput: {
@@ -58,13 +61,24 @@ beforeEach(async () => {
 afterEach(() => server.close());
 
 describe("LaraStringTranslationEngine", () => {
+  it("fails and never counts the languages Lara Think could not reason about", async () => {
+    server.translate = (body, response) =>
+      body.target === "de-DE" && writeReasoningFallback(response, ["Hallo {name} 👋"]);
+    const result = await translate({}, {}, "lara-think-low");
+
+    expect(server.requests.every(({ body }) => body.effort === "low")).toBe(true);
+    expect(result.translations.map(({ locale }) => locale)).toEqual(["fr-FR"]);
+    expect(result.failures).toEqual([{ locale: "de-DE", cause: "model_error" }]);
+    expect(result.laraCharacters).toEqual({ "lara-think-low": { "fr-FR": 14 } });
+  });
+
   it("makes one request per language and counts the characters sent for each", async () => {
     await expect(translate({ targetLocales: ["fr-FR", "de-DE", "fr-FR"] })).resolves.toEqual({
       translations: [
         { locale: "fr-FR", text: "Hello {name} 👋 [fr-FR]" },
         { locale: "de-DE", text: "Hello {name} 👋 [de-DE]" },
       ],
-      laraCharacters: { "fr-FR": 14, "de-DE": 14 },
+      laraCharacters: { lara: { "fr-FR": 14, "de-DE": 14 } },
     });
     expect(server.requests.map(({ body }) => body.target).sort()).toEqual(["de-DE", "fr-FR"]);
   });
@@ -73,7 +87,7 @@ describe("LaraStringTranslationEngine", () => {
     const result = await translate({ targetLocales: ["fr-FR", "tlh"] });
     expect(result.translations.map(({ locale }) => locale)).toEqual(["fr-FR"]);
     expect(result.failures).toEqual([{ locale: "tlh", cause: "model_language_unsupported" }]);
-    expect(result.laraCharacters).toEqual({ "fr-FR": 14 });
+    expect(result.laraCharacters).toEqual({ lara: { "fr-FR": 14 } });
     expect(server.requests).toHaveLength(1);
   });
 

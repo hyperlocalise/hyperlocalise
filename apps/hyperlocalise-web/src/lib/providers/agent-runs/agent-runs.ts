@@ -14,6 +14,7 @@ import { and, desc, eq, inArray, type SQL } from "drizzle-orm";
 import { z } from "zod";
 
 import { recordLaraUsage } from "@/lib/billing/lara-usage";
+import { laraEngineIds } from "@/lib/providers/lara/lara-engines";
 import {
   completeAndTrackBillableUsage,
   formatUsageControlError,
@@ -288,7 +289,10 @@ async function trackCompletedAgentRunUsage(input: {
   }
 }
 
-const laraCharactersSchema = z.record(z.string(), z.number().int().positive());
+const laraCharactersSchema = z.partialRecord(
+  z.enum(laraEngineIds),
+  z.record(z.string(), z.number().int().positive()),
+);
 
 function extractAgentRunLaraCharacters(outputSummary: AgentRunOutputSummary | undefined) {
   const parsed = laraCharactersSchema.safeParse(outputSummary?.laraCharacters);

@@ -12,7 +12,8 @@
  */
 import { getWorkflowMetadata } from "workflow";
 
-import type { LaraCharacters } from "@/lib/billing/lara-usage";
+import type { LaraCharacters } from "@/lib/billing/lara-characters";
+import type { LaraEngineId } from "@/lib/providers/lara/lara-engines";
 import { failureCauseMessage, type FailureCause } from "@/lib/job-events/failure-cause";
 import { providerKeyRejectedMessage } from "@/lib/projects/jobs/job-failure-details";
 import { llmProviderContentEditoralog } from "@/lib/providers/shared/catalog";
@@ -211,11 +212,18 @@ async function runTranslationCommand(
       env: getSandboxTranslationEnv(byok),
     },
   );
-  if (machineTranslation) {
+  if (isSandboxMachineTranslation(byok)) {
     return {
       ...result,
       tokenUsage: null,
-      ...(await readLaraResult({ sandboxId, inputFile, sourceLocale, entriesPath, jobId })),
+      ...(await readLaraResult({
+        sandboxId,
+        engineId: byok.engineId,
+        inputFile,
+        sourceLocale,
+        entriesPath,
+        jobId,
+      })),
     };
   }
   const tokenUsage = await readSandboxCliTokenUsage(sandboxId, reportPath);
@@ -225,6 +233,7 @@ async function runTranslationCommand(
 /** Reads what Lara translated, or why it did not, from the CLI's per-string results. */
 async function readLaraResult(input: {
   sandboxId: string;
+  engineId: LaraEngineId;
   inputFile: string;
   sourceLocale: string | null;
   entriesPath: string;
@@ -265,7 +274,11 @@ async function readLaraResult(input: {
     return {};
   }
   return {
-    laraCharacters: laraRunCharacters(result.written, hlEntriesPayloadToStringMap(source.entries)),
+    laraCharacters: laraRunCharacters(
+      input.engineId,
+      result.written,
+      hlEntriesPayloadToStringMap(source.entries),
+    ),
   };
 }
 

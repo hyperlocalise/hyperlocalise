@@ -36,7 +36,11 @@ export const managedModels = [
  * Machine translation engines that run on Hyperlocalise's account. An engine has no model to pick:
  * `id` names the variant, so another variant of a provider is one more entry here.
  */
-export const managedMachineTranslationEngines = [{ provider: "lara", id: "lara" }] as const;
+export const managedMachineTranslationEngines = [
+  { provider: "lara", id: "lara" },
+  // Lara Think. What each id asks of Lara and is billed as is in `lara-engines.ts`.
+  { provider: "lara", id: "lara-think-low" },
+] as const;
 
 /** A choice of LLM, which every capability accepts. */
 export const llmModelChoiceSchema = z

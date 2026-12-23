@@ -402,7 +402,7 @@ describe("agent runs", () => {
     await completeAgentRun({
       runId: run.id,
       organizationId: project.organizationId,
-      outputSummary: { laraCharacters: { "fr-FR": 12 } },
+      outputSummary: { laraCharacters: { lara: { "fr-FR": 12 } } },
     });
 
     const records = await db

@@ -17,16 +17,13 @@ import {
   type FailureCause,
   type FailureCounts,
 } from "@/lib/job-events/failure-cause";
-import {
-  addLaraCharacters,
-  recordLaraUsage,
-  type LaraCharacters,
-  type LaraUsage,
-} from "@/lib/billing/lara-usage";
+import { addLaraCharacters, type LaraCharacters } from "@/lib/billing/lara-characters";
+import { recordLaraUsage, type LaraUsage } from "@/lib/billing/lara-usage";
 import type { DatabaseClient } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import type { LaraClient } from "@/lib/providers/lara/lara-client";
+import { laraEngines, type LaraEngineId } from "@/lib/providers/lara/lara-engines";
 import { LaraError } from "@/lib/providers/lara/lara-error";
 import { laraLanguageFor } from "@/lib/providers/lara/lara-languages";
 import { checkTranslation } from "@/lib/translation/accept-translations";
@@ -80,7 +77,10 @@ type LanguageResult = { text: string } | { cause: FailureCause };
  * the checks is reported as failed and never asked for again.
  */
 export class LaraStringTranslationEngine {
-  constructor(private readonly client: Pick<LaraClient, "translate" | "languages">) {}
+  constructor(
+    private readonly client: Pick<LaraClient, "translate" | "languages">,
+    private readonly engineId: LaraEngineId,
+  ) {}
 
   /**
    * Returns the languages that worked, with the rest in `failures`. Throws
@@ -104,7 +104,7 @@ export class LaraStringTranslationEngine {
         continue;
       }
       translations.push({ locale, text: result.text });
-      laraCharacters = addLaraCharacters(laraCharacters, locale, sourceText);
+      laraCharacters = addLaraCharacters(laraCharacters, this.engineId, locale, sourceText);
     }
     if (translations.length === 0) throw new LaraStringTranslationError(failures);
     return { translations, laraCharacters, ...(failures.length > 0 ? { failures } : {}) };
@@ -132,7 +132,12 @@ export class LaraStringTranslationEngine {
 
     let text: string;
     try {
-      [text = ""] = await this.client.translate({ texts: [sourceText], source, target });
+      [text = ""] = await this.client.translate({
+        texts: [sourceText],
+        source,
+        target,
+        reasoningEffort: laraEngines[this.engineId].reasoningEffort,
+      });
     } catch (error) {
       reportFailure(error, "Lara translation failed");
       return { cause: classifyModelFailure(error) };
