@@ -214,6 +214,21 @@ export interface ContentEditorServerTargetSource {
   `useLayoutEffect(() => store.attachServerTargetSource(source), [...])`.
 - Never assign functions onto a store (`store.lookup = ...`) from React.
 
+## React Compiler
+
+Production builds run the React Compiler; `vp test` and Storybook do not, so tests can't catch a
+stale read. The compiler caches the result of a call on its arguments, and a store keeps its
+identity while its contents change. It compiles plain components and hooks, but not a function
+passed inline to `observer(...)`.
+
+- In a plain hook, read store fields and getters (`layout.locked`). Don't return the result of a
+  store method (`layout.slotOf(id)`): the first answer is kept.
+- When a hook has to call a store method, start it with `"use no memo"` and a comment that says why.
+- The same goes for a collection that changes in place, such as an observable array or map.
+- An effect that lists a store value as a dependency has the same problem. Use a MobX `reaction`
+  inside the effect.
+- A component that creates a store and reads it creates it with `useState`, not `useMemo`.
+
 ## Testing
 
 - Domain stores, collaborators, and pure helpers are tested with plain
@@ -233,4 +248,5 @@ export interface ContentEditorServerTargetSource {
 - [ ] New per-file state implements `resetForFileScope()` and is registered.
 - [ ] Removing an entity goes through `evict`.
 - [ ] Store-derived values are read in the `observer` view, not drilled as props.
+- [ ] No plain hook returns the result of a store method without `"use no memo"`.
 - [ ] Server data stays in TanStack Query and is read through an adapter.
