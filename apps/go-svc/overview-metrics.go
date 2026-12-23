@@ -8,7 +8,7 @@ import (
 )
 
 func (api *overviewAPI) metricsHandler(r *http.Request, actor overviewActor) (any, int, error) {
-	now := time.Now()
+	now := api.currentTime()
 	since := overviewSince(now)
 	includeAutomations := api.includeAutomations(r.Context(), actor)
 

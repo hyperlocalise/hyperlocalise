@@ -82,7 +82,9 @@ func TestOverviewRoutes(t *testing.T) {
 			hidden, scope.MustTeam(t, "other", "Other", ""))
 		require.NoError(t, err)
 
+		// The handler shares this clock, so the days match even if the test runs across midnight.
 		now := time.Now().UTC()
+		api.now = func() time.Time { return now }
 		twoDaysAgo := now.Add(-48 * time.Hour)
 		add := func(projectID, locale string, updatedAt time.Time) {
 			key := mustProjectTranslationKey(t, projects, scope.OrganizationID, projectID, uuid.NewString(), "Hello")
