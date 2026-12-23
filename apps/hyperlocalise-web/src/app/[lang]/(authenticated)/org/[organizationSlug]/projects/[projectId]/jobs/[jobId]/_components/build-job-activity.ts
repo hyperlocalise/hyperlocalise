@@ -46,6 +46,8 @@ export type JobActivityRun = {
   id: string;
   startedAt: string;
   endedAt: string | null;
+  /** When a later run or action, such as a cancel, cut the run off before it ended by itself. */
+  stoppedAt: string | null;
   stage: JobActivityRunStage;
   stringCount: number | null;
   glossaryTermCount: number | null;
@@ -310,6 +312,7 @@ export function buildJobActivity(
         id: runId,
         startedAt: event.createdAt,
         endedAt: null,
+        stoppedAt: null,
         stage: "preparing",
         stringCount: null,
         glossaryTermCount: null,
@@ -331,8 +334,10 @@ export function buildJobActivity(
     item.kind === "run" || item.type !== "job_details_changed";
   items.forEach((item, index) => {
     if (item.kind !== "run" || item.endedAt) return;
-    if (items.slice(index + 1).some(endsRun)) {
+    const stop = items.slice(index + 1).find(endsRun);
+    if (stop) {
       item.stage = "stopped";
+      item.stoppedAt = stop.kind === "run" ? stop.startedAt : stop.createdAt;
     } else if (!isJobStatusActive(options.jobStatus)) {
       item.stage = settledStageForJobStatus(options.jobStatus);
     }

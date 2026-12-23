@@ -315,7 +315,7 @@ export function retryStartedAt(step: RetryStep) {
   return step.payload.nextAttemptAt ?? step.createdAt;
 }
 
-function retryTitle(step: RetryStep, state: "waiting" | "running" | "finished") {
+function retryTitle(step: RetryStep, state: "waiting" | "running" | "finished" | "skipped") {
   const planned = step.payload.nextAttemptAt != null;
   switch (state) {
     case "waiting":
@@ -324,9 +324,23 @@ function retryTitle(step: RetryStep, state: "waiting" | "running" | "finished") 
       return planned ? messages.stepLocaleNextAttempt : messages.stepLocaleRetrying;
     case "finished":
       return planned ? messages.stepLocaleRetried : messages.retryFinished;
+    case "skipped":
+      return messages.stepLocaleRetrySkipped;
     default:
       return assertNever(state);
   }
+}
+
+/** Whether the run was over before the retry was due, such as a job cancelled while it waited. */
+function isRetrySkipped(run: JobActivityRun, step: JobEventRecord) {
+  const active = run.stage === "preparing" || run.stage === "translating";
+  const over = run.endedAt ?? run.stoppedAt ?? run.steps.at(-1)?.createdAt;
+  return (
+    !active &&
+    step.type === "locale_retrying" &&
+    over != null &&
+    isRetryWaiting(step.payload, Date.parse(over))
+  );
 }
 
 function stepDetail(step: JobEventRecord, run?: JobActivityRun) {
@@ -808,6 +822,7 @@ export function JobRunTimeline({
               (running &&
                 (step.type === "locale_progress" || step.type === "locale_retrying") &&
                 run.steps.findLast((event) => event.locale === step.locale) === step);
+            const skipped = isRetrySkipped(run, step);
             const reuseCount = reuse.reduce(
               (sum, event) =>
                 event.type === "translations_reused" ? sum + event.payload.reusedCount : sum,
@@ -870,7 +885,9 @@ export function JobRunTimeline({
                           ? "text-destructive"
                           : pending || active
                             ? "text-primary"
-                            : "text-success",
+                            : skipped
+                              ? "text-muted-foreground"
+                              : "text-success",
                       )}
                     />
                   </span>
@@ -900,7 +917,13 @@ export function JobRunTimeline({
                           <FormattedMessage
                             {...retryTitle(
                               step,
-                              waiting ? "waiting" : pending ? "running" : "finished",
+                              waiting
+                                ? "waiting"
+                                : pending
+                                  ? "running"
+                                  : skipped
+                                    ? "skipped"
+                                    : "finished",
                             )}
                             values={{ locale: step.locale }}
                           />

@@ -238,6 +238,12 @@ export const jobActivityViewMessages = defineMessages({
     id: "C485khtp8z",
     description: "Run step for an automatic attempt of a locale that is over",
   },
+  stepLocaleRetrySkipped: {
+    defaultMessage: "Stopped before retrying {locale}",
+    id: "HRZHigf3di",
+    description:
+      "Run step for an automatic attempt that never began, as the job was cancelled first",
+  },
   retryAttempt: {
     defaultMessage: "Attempt {attempt, number} of {max, number}",
     id: "3F6HigajIB",

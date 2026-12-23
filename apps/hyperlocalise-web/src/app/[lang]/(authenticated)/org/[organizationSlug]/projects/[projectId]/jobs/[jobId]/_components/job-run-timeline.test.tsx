@@ -173,6 +173,40 @@ describe("Agent timeline", () => {
     rerender(at(14, [...waitingToRetryJobEvents, later]));
     expect(screen.getByText("Retried de-DE")).toBeVisible();
   });
+  it.each([
+    { cancelledAt: 5, title: "Stopped before retrying de-DE" },
+    { cancelledAt: 13, title: "Retried de-DE" },
+  ])("says '$title' for a job cancelled after $cancelledAt minutes", async (scenario) => {
+    const user = userEvent.setup();
+    const [cancelled] = jobEventsFixture([
+      { type: "job_cancelled", payload: {}, workflowRunId: null },
+    ]);
+    const events = [
+      ...waitingToRetryJobEvents,
+      {
+        ...cancelled!,
+        id: "event-cancelled",
+        createdAt: new Date(
+          JOB_ACTIVITY_FIXTURE_START + scenario.cancelledAt * 60_000,
+        ).toISOString(),
+      },
+    ];
+    render(
+      <IntlProvider locale="en">
+        <JobActivityView
+          items={buildJobActivity(events, { jobStatus: "cancelled" })}
+          createdAt={events[0]!.createdAt}
+          createdByName="Alex"
+          resolveActorName={() => null}
+          buildJobHref={() => null}
+          loadFailed={false}
+          now={JOB_ACTIVITY_FIXTURE_START + 60 * 60_000}
+        />
+      </IntlProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: "Show timeline" }));
+    expect(await screen.findByText(scenario.title)).toBeVisible();
+  });
   it("says why a locale's strings failed", async () => {
     const user = userEvent.setup();
     const failure = {
