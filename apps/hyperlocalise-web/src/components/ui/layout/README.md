@@ -51,7 +51,11 @@ labels, as the integration badges and filters do.
 To stack a row on small screens, set `collapseBelow` to `small`, `medium` or `large`
 (as on Columns). A Box that lays out a row as a card takes it too. Below that breakpoint the children stack and stretch to full width.
 Use Rows for groups that are always vertical. Its `dividers` prop draws a line between the
-children, for a panel of settings or results that bring their own padding.
+children, for a panel of settings or results that bring their own padding. `dividers="faint"` draws
+paler lines, for rows inside another bordered area.
+
+Box's `padding`, `paddingX` and `paddingY` can grow with the screen, for the edges of a page or
+panel: `paddingX={{ base: "2u", small: "3u", large: "4u" }}`.
 
 Grid's `columns` is a number of equal columns or a list of column widths: `fill` for the space
 that is left, `2fr` for a share of it, `auto` for the content, a length such as `20rem`, or

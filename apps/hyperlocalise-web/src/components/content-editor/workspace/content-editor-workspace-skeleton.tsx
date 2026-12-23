@@ -35,7 +35,17 @@ export function ContentEditorEditorPanelSkeleton() {
       aria-busy="true"
       aria-label={intl.formatMessage(contentEditorWorkspaceSkeletonMessages.loadingEditor)}
     >
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 lg:px-5">
+      <Box
+        display="flex"
+        flexSize="fixed"
+        flexWrap="wrap"
+        alignX="spaceBetween"
+        alignY="center"
+        spacing="1.5u"
+        border="bottom"
+        paddingX={{ base: "2u", large: "2.5u" }}
+        paddingY="1.5u"
+      >
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           <Skeleton shape="round" height={4} width={16} />
           <Skeleton shape="tile" height={5} width={20} />
@@ -45,7 +55,7 @@ export function ContentEditorEditorPanelSkeleton() {
           <Skeleton shape="tile" size={8} />
           <Skeleton shape="tile" size={8} />
         </Row>
-      </div>
+      </Box>
 
       <Box minHeight="0" flexSize="grow" overflow="scrollY" scrollbarGutter="both">
         <div className="mx-auto max-w-3xl space-y-6 px-4 py-5 sm:px-6 lg:space-y-7 lg:px-8 lg:py-8">
@@ -67,30 +77,32 @@ export function ContentEditorEditorPanelSkeleton() {
 
           <Rows tagName="section" spacing="1.5u">
             <Skeleton shape="round" height={3} width={32} />
-            <div className="space-y-0 divide-y divide-border rounded-xl border border-border bg-muted">
-              {[0, 1, 2].map((item) => (
-                <Box
-                  key={item}
-                  display="flex"
-                  alignY="start"
-                  spacing="1.5u"
-                  paddingX="1.5u"
-                  paddingY="1.5u"
-                >
-                  <Skeleton shape="round" size={4} fixed />
+            <Box borderRadius="panel" border="standard" background="muted">
+              <Rows spacing="0" dividers>
+                {[0, 1, 2].map((item) => (
                   <Box
-                    minWidth="0"
-                    flexSize="grow"
+                    key={item}
                     display="flex"
-                    flexDirection="column"
-                    spacing="1u"
+                    alignY="start"
+                    spacing="1.5u"
+                    paddingX="1.5u"
+                    paddingY="1.5u"
                   >
-                    <Skeleton shape="round" height={4} width={36} />
-                    <Skeleton shape="round" height={3} width="10/12" />
+                    <Skeleton shape="round" size={4} fixed />
+                    <Box
+                      minWidth="0"
+                      flexSize="grow"
+                      display="flex"
+                      flexDirection="column"
+                      spacing="1u"
+                    >
+                      <Skeleton shape="round" height={4} width={36} />
+                      <Skeleton shape="round" height={3} width="10/12" />
+                    </Box>
                   </Box>
-                </Box>
-              ))}
-            </div>
+                ))}
+              </Rows>
+            </Box>
           </Rows>
 
           <Box

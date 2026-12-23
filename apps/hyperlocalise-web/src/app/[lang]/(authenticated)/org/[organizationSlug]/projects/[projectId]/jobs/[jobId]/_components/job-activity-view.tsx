@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { List } from "@/components/ui/list";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import {
@@ -93,7 +94,7 @@ function TimelineRow({
       textSize="small"
       textTone="subtle"
     >
-      <span className="flex size-5 shrink-0 items-center justify-center bg-background">{icon}</span>
+      <TimelineIcon>{icon}</TimelineIcon>
       <Box tagName="span" minWidth="0">
         {children}
         <Text tagName="span" size="inherit" aria-hidden>
@@ -488,9 +489,9 @@ function RunCard({
 
   return (
     <Box tagName="li" position="relative" display="flex" spacing="1.5u">
-      <span className="flex size-5 shrink-0 items-center justify-center bg-background">
+      <TimelineIcon>
         <StatusIcon status={runStatus(run, live)} />
-      </span>
+      </TimelineIcon>
       <Column
         tagName="section"
         aria-label={intl.formatMessage(messages.agentName) + " · " + run.id}
@@ -534,17 +535,19 @@ function RunCard({
         ) : null}
 
         {run.locales.length > 0 ? (
-          <ul className="mt-1">
-            {run.locales.map((locale) => (
-              <LocaleRow
-                key={locale.locale}
-                locale={locale}
-                live={live}
-                unicorn={withUnicorn.has(locale.locale)}
-                now={now}
-              />
-            ))}
-          </ul>
+          <Box paddingTop="0.5u">
+            <List spacing="0">
+              {run.locales.map((locale) => (
+                <LocaleRow
+                  key={locale.locale}
+                  locale={locale}
+                  live={live}
+                  unicorn={withUnicorn.has(locale.locale)}
+                  now={now}
+                />
+              ))}
+            </List>
+          </Box>
         ) : null}
 
         {followUpHref ? (
@@ -611,9 +614,9 @@ export function JobActivityView({
         </TimelineRow>
 
         {items === null && !loadFailed ? (
-          <li className="ms-8">
+          <Box tagName="li" paddingStart="4u">
             <Skeleton shape="control" height={28} width="full" />
-          </li>
+          </Box>
         ) : null}
 
         {items?.map((item) =>
@@ -645,5 +648,14 @@ export function JobActivityView({
         </Text>
       ) : null}
     </Rows>
+  );
+}
+
+/** Covers the timeline's line behind the icon. */
+function TimelineIcon({ children }: { children: ReactNode }) {
+  return (
+    <span className="flex size-5 shrink-0 items-center justify-center bg-background">
+      {children}
+    </span>
   );
 }

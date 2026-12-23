@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -829,7 +830,7 @@ export function AutomationDetailPageContent({
                 <FormattedMessage {...automationDetailPageContentMessages.noSourceFiles} />
               </Box>
             ) : (
-              <div className="divide-y divide-border">
+              <Rows spacing="0" dividers>
                 {visibleSourceFiles.map((file) => {
                   const checked = selectedSourcePaths.includes(file.sourcePath);
                   return (
@@ -876,7 +877,7 @@ export function AutomationDetailPageContent({
                     </Button>
                   </Box>
                 ) : null}
-              </div>
+              </Rows>
             )}
           </ScrollArea>
           <DialogFooter>

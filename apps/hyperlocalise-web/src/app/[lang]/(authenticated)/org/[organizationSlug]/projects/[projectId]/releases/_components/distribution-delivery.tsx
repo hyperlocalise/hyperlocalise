@@ -308,13 +308,15 @@ export function DistributionDelivery({
                 </TableRowHeader>
                 <TableCell>
                   <Row tagName="span" spacing="0.5u" alignY="center" width="auto">
-                    <span
-                      className={
-                        locale.displayName ? "min-w-0 break-words" : "text-muted-foreground"
-                      }
+                    <Text
+                      tagName="span"
+                      size="inherit"
+                      minWidth="0"
+                      breakBehavior="word"
+                      tone={locale.displayName ? "inherit" : "subtle"}
                     >
                       {locale.displayName ?? intl.formatMessage(messages.noDisplayName)}
-                    </span>
+                    </Text>
                     {canEdit && locale.isInNextRelease ? (
                       <Button
                         type="button"
@@ -476,9 +478,9 @@ function TurnOffDialog({
         </DialogHeader>
         <Box display="grid" spacing="2u" textSize="small">
           <Box tagName="section" display="grid" spacing="0.5u">
-            <h3 className="font-medium">
+            <Title tagName="h3" size="xxsmall" weight="medium">
               <FormattedMessage {...messages.affectedRequests} />
-            </h3>
+            </Title>
             <List spacing="0.5u">
               {requestsAffectedByTurningOff(delivery, locale).map((request) => (
                 <ListItem key={request.requested}>

@@ -795,311 +795,316 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         ? ignoreForm(() => ignoreSelected(store.reason))
         : null}
       {review.isError ? <QaNotice message={intl.formatMessage(m.reviewError)} /> : null}
-      <div
-        role="list"
-        aria-label={intl.formatMessage(originalMessages.listLabel)}
-        className="flex flex-col divide-y divide-border-faint overflow-hidden rounded-lg border border-border-faint"
-      >
-        {segments.map((rows) => {
-          const first = rows[0]!;
-          const groupId = segmentId(first);
-          const lead = leadFinding(rows);
-          const fileName = qaFileName(first.sourcePath);
-          const completedAt = lastCompletedByProject?.[first.projectId];
-          const canShowWhitespace =
-            hasNotableWhitespace(first.sourceText) || hasNotableWhitespace(first.targetText);
-          // Space markers start on for a whitespace finding, where they are the point;
-          // the toggle then hides them.
-          const whitespaceFinding = rows.some((f) => parseWhitespaceMismatch(f.message));
-          const showWhitespace =
-            canShowWhitespace && store.showsWhitespace(groupId) !== whitespaceFinding;
-          const tokens = rows.flatMap((f) => f.relatedTokens ?? []);
-          const expanded = store.isGroupExpanded(groupId);
-          const annotating = store.isAnnotating(groupId);
-          const rowEligibleIds = canPromote
-            ? rows.filter((f) => eligibleIds.has(f.id)).map((f) => f.id)
-            : [];
-          const rowSelectedCount = rowEligibleIds.filter((id) => store.isSelected(id)).length;
-          const rowOpen = rows.some((f) => (f.status ?? "open") === "open");
-          const points = rowPoints(rows);
-          const detailsId = `qa-row-${groupId}`;
-          // A reviewer marks a new error on the segment of one of its reviewable findings.
-          const anchor = canPromote
-            ? rows.find(
-                (f) => f.mqm?.scored && (f.status ?? "open") !== "resolved" && !f.needsRecheck,
-              )
-            : undefined;
-          const leadMessage = findingDisplayMessage(lead, intl);
-          const leadStatus = lead.status ?? "open";
-          return (
-            <div key={groupId} role="listitem" className={cn(expanded && "bg-muted/20")}>
-              {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The expand button in the row does the same. */}
-              <div
-                className={cn(
-                  "group flex cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors hover:bg-accent-muted",
-                  !rowOpen && "text-muted-foreground",
-                )}
-                onClick={(event) => {
-                  if ((event.target as HTMLElement).closest("a,button,input,label")) return;
-                  store.toggleGroup(groupId);
-                }}
-              >
-                <div className="flex w-4 shrink-0 justify-center">
-                  {rowEligibleIds.length ? (
-                    <Checkbox
-                      revealOnHover
-                      checked={
-                        rowSelectedCount === 0
-                          ? false
-                          : rowSelectedCount === rowEligibleIds.length
-                            ? true
-                            : "indeterminate"
-                      }
-                      disabled={bulkRun.isRunning}
-                      aria-label={intl.formatMessage(originalMessages.selectRow, {
+      <Box overflow="hidden" borderRadius="medium" border="standard" borderTone="faint">
+        <Rows
+          role="list"
+          aria-label={intl.formatMessage(originalMessages.listLabel)}
+          spacing="0"
+          dividers="faint"
+        >
+          {segments.map((rows) => {
+            const first = rows[0]!;
+            const groupId = segmentId(first);
+            const lead = leadFinding(rows);
+            const fileName = qaFileName(first.sourcePath);
+            const completedAt = lastCompletedByProject?.[first.projectId];
+            const canShowWhitespace =
+              hasNotableWhitespace(first.sourceText) || hasNotableWhitespace(first.targetText);
+            // Space markers start on for a whitespace finding, where they are the point;
+            // the toggle then hides them.
+            const whitespaceFinding = rows.some((f) => parseWhitespaceMismatch(f.message));
+            const showWhitespace =
+              canShowWhitespace && store.showsWhitespace(groupId) !== whitespaceFinding;
+            const tokens = rows.flatMap((f) => f.relatedTokens ?? []);
+            const expanded = store.isGroupExpanded(groupId);
+            const annotating = store.isAnnotating(groupId);
+            const rowEligibleIds = canPromote
+              ? rows.filter((f) => eligibleIds.has(f.id)).map((f) => f.id)
+              : [];
+            const rowSelectedCount = rowEligibleIds.filter((id) => store.isSelected(id)).length;
+            const rowOpen = rows.some((f) => (f.status ?? "open") === "open");
+            const points = rowPoints(rows);
+            const detailsId = `qa-row-${groupId}`;
+            // A reviewer marks a new error on the segment of one of its reviewable findings.
+            const anchor = canPromote
+              ? rows.find(
+                  (f) => f.mqm?.scored && (f.status ?? "open") !== "resolved" && !f.needsRecheck,
+                )
+              : undefined;
+            const leadMessage = findingDisplayMessage(lead, intl);
+            const leadStatus = lead.status ?? "open";
+            return (
+              <div key={groupId} role="listitem" className={cn(expanded && "bg-muted/20")}>
+                {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The expand button in the row does the same. */}
+                <div
+                  className={cn(
+                    "group flex cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors hover:bg-accent-muted",
+                    !rowOpen && "text-muted-foreground",
+                  )}
+                  onClick={(event) => {
+                    if ((event.target as HTMLElement).closest("a,button,input,label")) return;
+                    store.toggleGroup(groupId);
+                  }}
+                >
+                  <div className="flex w-4 shrink-0 justify-center">
+                    {rowEligibleIds.length ? (
+                      <Checkbox
+                        revealOnHover
+                        checked={
+                          rowSelectedCount === 0
+                            ? false
+                            : rowSelectedCount === rowEligibleIds.length
+                              ? true
+                              : "indeterminate"
+                        }
+                        disabled={bulkRun.isRunning}
+                        aria-label={intl.formatMessage(originalMessages.selectRow, {
+                          key: first.key,
+                        })}
+                        onCheckedChange={(checked) =>
+                          store.setManySelected(rowEligibleIds, checked === true)
+                        }
+                      />
+                    ) : null}
+                  </div>
+                  <FindingIcon finding={lead} />
+                  <Box display="flex" minWidth="0" flexSize="grow" alignY="baseline" spacing="1u">
+                    <Tooltip whenTruncated>
+                      <TooltipTrigger render={<span className="max-w-[60%] shrink-0 truncate" />}>
+                        {leadMessage}
+                      </TooltipTrigger>
+                      <TooltipContent>{leadMessage}</TooltipContent>
+                    </Tooltip>
+                    {rows.length > 1 ? (
+                      <Text
+                        tagName="span"
+                        flexSize="fixed"
+                        size="xsmall"
+                        tone="subtle"
+                        numeric="tabular"
+                      >
+                        {intl.formatMessage(originalMessages.moreFindings, {
+                          count: rows.length - 1,
+                        })}
+                      </Text>
+                    ) : null}
+                    <Tooltip whenTruncated>
+                      <TooltipTrigger
+                        render={
+                          <Text
+                            tagName="span"
+                            minWidth="0"
+                            lineClamp={1}
+                            tone="subtle"
+                            size="inherit"
+                          />
+                        }
+                      >
+                        {intl.formatMessage(originalMessages.sourceToTarget, {
+                          source: qaDisplayText(first.sourceText, first.targetText),
+                          target: qaDisplayText(first.targetText, first.sourceText),
+                        })}
+                      </TooltipTrigger>
+                      <TooltipContent>{`${first.sourceText} → ${first.targetText}`}</TooltipContent>
+                    </Tooltip>
+                  </Box>
+                  <Box
+                    display="flex"
+                    flexSize="fixed"
+                    alignY="center"
+                    spacing="1u"
+                    textSize="xsmall"
+                    textTone="subtle"
+                  >
+                    {points > 0 ? (
+                      <Text tagName="span" tone="critical" numeric="tabular" size="inherit">
+                        {intl.formatMessage(originalMessages.rowPoints, { points })}
+                      </Text>
+                    ) : null}
+                    {!rowOpen && leadStatus !== "open" ? (
+                      <Badge variant={findingStatusVariant(leadStatus)}>
+                        {intl.formatMessage(m[leadStatus])}
+                      </Badge>
+                    ) : null}
+                    <Tooltip whenTruncated>
+                      <TooltipTrigger
+                        render={<span className="hidden max-w-48 truncate font-mono lg:inline" />}
+                      >
+                        {first.key}
+                      </TooltipTrigger>
+                      <TooltipContent>{first.key}</TooltipContent>
+                    </Tooltip>
+                    <Badge variant="outline" font="mono">
+                      {first.targetLocale}
+                    </Badge>
+                    {fileName ? (
+                      <Tooltip disabled={!first.sourcePath}>
+                        <TooltipTrigger
+                          render={<span className="hidden max-w-40 truncate md:inline" />}
+                        >
+                          {fileName}
+                        </TooltipTrigger>
+                        <TooltipContent>{first.sourcePath}</TooltipContent>
+                      </Tooltip>
+                    ) : null}
+                    <Button
+                      type="button"
+                      size="icon-xs"
+                      variant="ghost"
+                      aria-expanded={expanded}
+                      aria-controls={detailsId}
+                      aria-label={intl.formatMessage(originalMessages.toggleRow, {
                         key: first.key,
                       })}
-                      onCheckedChange={(checked) =>
-                        store.setManySelected(rowEligibleIds, checked === true)
-                      }
-                    />
-                  ) : null}
-                </div>
-                <FindingIcon finding={lead} />
-                <Box display="flex" minWidth="0" flexSize="grow" alignY="baseline" spacing="1u">
-                  <Tooltip whenTruncated>
-                    <TooltipTrigger render={<span className="max-w-[60%] shrink-0 truncate" />}>
-                      {leadMessage}
-                    </TooltipTrigger>
-                    <TooltipContent>{leadMessage}</TooltipContent>
-                  </Tooltip>
-                  {rows.length > 1 ? (
-                    <Text
-                      tagName="span"
-                      flexSize="fixed"
-                      size="xsmall"
-                      tone="subtle"
-                      numeric="tabular"
+                      onClick={() => store.toggleGroup(groupId)}
                     >
-                      {intl.formatMessage(originalMessages.moreFindings, {
-                        count: rows.length - 1,
-                      })}
-                    </Text>
-                  ) : null}
-                  <Tooltip whenTruncated>
-                    <TooltipTrigger
-                      render={
-                        <Text
-                          tagName="span"
-                          minWidth="0"
-                          lineClamp={1}
-                          tone="subtle"
-                          size="inherit"
-                        />
-                      }
-                    >
-                      {intl.formatMessage(originalMessages.sourceToTarget, {
-                        source: qaDisplayText(first.sourceText, first.targetText),
-                        target: qaDisplayText(first.targetText, first.sourceText),
-                      })}
-                    </TooltipTrigger>
-                    <TooltipContent>{`${first.sourceText} → ${first.targetText}`}</TooltipContent>
-                  </Tooltip>
-                </Box>
-                <Box
-                  display="flex"
-                  flexSize="fixed"
-                  alignY="center"
-                  spacing="1u"
-                  textSize="xsmall"
-                  textTone="subtle"
-                >
-                  {points > 0 ? (
-                    <Text tagName="span" tone="critical" numeric="tabular" size="inherit">
-                      {intl.formatMessage(originalMessages.rowPoints, { points })}
-                    </Text>
-                  ) : null}
-                  {!rowOpen && leadStatus !== "open" ? (
-                    <Badge variant={findingStatusVariant(leadStatus)}>
-                      {intl.formatMessage(m[leadStatus])}
-                    </Badge>
-                  ) : null}
-                  <Tooltip whenTruncated>
-                    <TooltipTrigger
-                      render={<span className="hidden max-w-48 truncate font-mono lg:inline" />}
-                    >
-                      {first.key}
-                    </TooltipTrigger>
-                    <TooltipContent>{first.key}</TooltipContent>
-                  </Tooltip>
-                  <Badge variant="outline" font="mono">
-                    {first.targetLocale}
-                  </Badge>
-                  {fileName ? (
-                    <Tooltip disabled={!first.sourcePath}>
-                      <TooltipTrigger
-                        render={<span className="hidden max-w-40 truncate md:inline" />}
-                      >
-                        {fileName}
-                      </TooltipTrigger>
-                      <TooltipContent>{first.sourcePath}</TooltipContent>
-                    </Tooltip>
-                  ) : null}
-                  <Button
-                    type="button"
-                    size="icon-xs"
-                    variant="ghost"
-                    aria-expanded={expanded}
-                    aria-controls={detailsId}
-                    aria-label={intl.formatMessage(originalMessages.toggleRow, {
-                      key: first.key,
-                    })}
-                    onClick={() => store.toggleGroup(groupId)}
-                  >
-                    <CaretDownIcon
-                      className={cn("transition-transform", !expanded && "-rotate-90")}
-                    />
-                  </Button>
-                </Box>
-              </div>
-              {expanded ? (
-                <Box
-                  id={detailsId}
-                  display="flex"
-                  flexDirection="column"
-                  spacing="1.5u"
-                  paddingTop="0.5u"
-                  paddingEnd="1.5u"
-                  paddingBottom="1.5u"
-                  paddingStart="5u"
-                >
-                  <Grid columns={{ medium: 2, base: 1 }} spacing="1.5u">
-                    <Rows spacing="0.5u" minWidth="0">
-                      <Text size="xsmall" tone="subtle">
-                        {intl.formatMessage(m.source)}
-                      </Text>
-                      <QaText
-                        text={qaDisplayText(first.sourceText, first.targetText)}
-                        tokens={tokens}
-                        visibleWhitespace={showWhitespace}
+                      <CaretDownIcon
+                        className={cn("transition-transform", !expanded && "-rotate-90")}
                       />
-                    </Rows>
-                    <Box minWidth="0">
-                      <Box tagName="p" textSize="xsmall" textTone="subtle" paddingBottom="0.5u">
-                        {intl.formatMessage(m.target)}
-                      </Box>
-                      {annotating ? (
-                        <QaMqmSelectableText
-                          text={first.targetText}
-                          selection={selection}
-                          className="-mx-1 rounded-md bg-background px-1"
-                        />
-                      ) : (
+                    </Button>
+                  </Box>
+                </div>
+                {expanded ? (
+                  <Box
+                    id={detailsId}
+                    display="flex"
+                    flexDirection="column"
+                    spacing="1.5u"
+                    paddingTop="0.5u"
+                    paddingEnd="1.5u"
+                    paddingBottom="1.5u"
+                    paddingStart="5u"
+                  >
+                    <Grid columns={{ medium: 2, base: 1 }} spacing="1.5u">
+                      <Rows spacing="0.5u" minWidth="0">
+                        <Text size="xsmall" tone="subtle">
+                          {intl.formatMessage(m.source)}
+                        </Text>
                         <QaText
-                          text={qaDisplayText(first.targetText, first.sourceText)}
+                          text={qaDisplayText(first.sourceText, first.targetText)}
                           tokens={tokens}
                           visibleWhitespace={showWhitespace}
                         />
-                      )}
-                    </Box>
-                  </Grid>
-                  <Rows spacing="0.5u">{rows.map((finding) => renderFinding(finding, rows))}</Rows>
-                  <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
-                    <Button render={<Link href={first.editorHref} />} size="xs" variant="outline">
-                      {intl.formatMessage(m.review)}
-                      <ArrowRightIcon data-icon="inline-end" />
-                    </Button>
-                    {anchor ? (
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="outline"
-                        aria-expanded={annotating}
-                        onClick={() => {
-                          if (annotating) {
-                            store.closeMqmForms();
-                            return;
-                          }
-                          selection.clear();
-                          store.startAnnotate(groupId);
-                        }}
-                      >
-                        <HighlighterIcon data-icon="inline-start" />
-                        {intl.formatMessage(mqmMessages.markError)}
+                      </Rows>
+                      <Box minWidth="0">
+                        <Box tagName="p" textSize="xsmall" textTone="subtle" paddingBottom="0.5u">
+                          {intl.formatMessage(m.target)}
+                        </Box>
+                        {annotating ? (
+                          <QaMqmSelectableText
+                            text={first.targetText}
+                            selection={selection}
+                            className="-mx-1 rounded-md bg-background px-1"
+                          />
+                        ) : (
+                          <QaText
+                            text={qaDisplayText(first.targetText, first.sourceText)}
+                            tokens={tokens}
+                            visibleWhitespace={showWhitespace}
+                          />
+                        )}
+                      </Box>
+                    </Grid>
+                    <Rows spacing="0.5u">
+                      {rows.map((finding) => renderFinding(finding, rows))}
+                    </Rows>
+                    <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
+                      <Button render={<Link href={first.editorHref} />} size="xs" variant="outline">
+                        {intl.formatMessage(m.review)}
+                        <ArrowRightIcon data-icon="inline-end" />
                       </Button>
-                    ) : null}
-                    {canShowWhitespace ? (
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="ghost"
-                        aria-pressed={showWhitespace}
-                        onClick={() => store.toggleWhitespaceGroup(groupId)}
-                      >
-                        {intl.formatMessage(showWhitespace ? m.hideWhitespace : m.showWhitespace)}
-                      </Button>
-                    ) : null}
-                    {canPromote && rowOpen && !rows.some((f) => f.mqm?.scored) ? (
-                      <Text tagName="span" size="xsmall" tone="subtle">
-                        {intl.formatMessage(mqmMessages.markErrorNeedsScoring)}
-                      </Text>
-                    ) : null}
-                    <Row
-                      width="auto"
-                      minWidth="0"
-                      pushToEnd
-                      wrap="wrap"
-                      constrainChildren={false}
-                      alignY="center"
-                      spacing="1u"
-                      spacingY="0"
-                      textSize="xsmall"
-                      textTone="subtle"
-                    >
-                      {first.projectName ? (
-                        <Text tagName="span" size="inherit">
-                          {first.projectName}
+                      {anchor ? (
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="outline"
+                          aria-expanded={annotating}
+                          onClick={() => {
+                            if (annotating) {
+                              store.closeMqmForms();
+                              return;
+                            }
+                            selection.clear();
+                            store.startAnnotate(groupId);
+                          }}
+                        >
+                          <HighlighterIcon data-icon="inline-start" />
+                          {intl.formatMessage(mqmMessages.markError)}
+                        </Button>
+                      ) : null}
+                      {canShowWhitespace ? (
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="ghost"
+                          aria-pressed={showWhitespace}
+                          onClick={() => store.toggleWhitespaceGroup(groupId)}
+                        >
+                          {intl.formatMessage(showWhitespace ? m.hideWhitespace : m.showWhitespace)}
+                        </Button>
+                      ) : null}
+                      {canPromote && rowOpen && !rows.some((f) => f.mqm?.scored) ? (
+                        <Text tagName="span" size="xsmall" tone="subtle">
+                          {intl.formatMessage(mqmMessages.markErrorNeedsScoring)}
                         </Text>
                       ) : null}
-                      {completedAt ? (
-                        <Text tagName="span" numeric="tabular" size="inherit">
-                          {intl.formatMessage(m.completedScanAt, {
-                            date: intl.formatDate(completedAt, {
-                              dateStyle: "medium",
-                              timeStyle: "short",
-                            }),
-                          })}
-                        </Text>
-                      ) : null}
+                      <Row
+                        width="auto"
+                        minWidth="0"
+                        pushToEnd
+                        wrap="wrap"
+                        constrainChildren={false}
+                        alignY="center"
+                        spacing="1u"
+                        spacingY="0"
+                        textSize="xsmall"
+                        textTone="subtle"
+                      >
+                        {first.projectName ? (
+                          <Text tagName="span" size="inherit">
+                            {first.projectName}
+                          </Text>
+                        ) : null}
+                        {completedAt ? (
+                          <Text tagName="span" numeric="tabular" size="inherit">
+                            {intl.formatMessage(m.completedScanAt, {
+                              date: intl.formatDate(completedAt, {
+                                dateStyle: "medium",
+                                timeStyle: "short",
+                              }),
+                            })}
+                          </Text>
+                        ) : null}
+                      </Row>
                     </Row>
-                  </Row>
-                  {anchor && annotating ? (
-                    <QaMqmErrorForm
-                      mode="annotate"
-                      targetText={first.targetText}
-                      selection={selection}
-                      pending={annotate.isPending}
-                      onCancel={() => store.closeMqmForms()}
-                      onSubmit={(values) =>
-                        annotate.mutate({
-                          anchorId: anchor.id,
-                          body: {
-                            ...classificationBody(values),
-                            ...(values.spanStart != null && values.spanEnd != null
-                              ? { spanStart: values.spanStart, spanEnd: values.spanEnd }
-                              : {}),
-                            comment: values.comment,
-                          },
-                        })
-                      }
-                    />
-                  ) : null}
-                </Box>
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
+                    {anchor && annotating ? (
+                      <QaMqmErrorForm
+                        mode="annotate"
+                        targetText={first.targetText}
+                        selection={selection}
+                        pending={annotate.isPending}
+                        onCancel={() => store.closeMqmForms()}
+                        onSubmit={(values) =>
+                          annotate.mutate({
+                            anchorId: anchor.id,
+                            body: {
+                              ...classificationBody(values),
+                              ...(values.spanStart != null && values.spanEnd != null
+                                ? { spanStart: values.spanStart, spanEnd: values.spanEnd }
+                                : {}),
+                              comment: values.comment,
+                            },
+                          })
+                        }
+                      />
+                    ) : null}
+                  </Box>
+                ) : null}
+              </div>
+            );
+          })}
+        </Rows>
+      </Box>
       <QaListFooter
         shownCount={shownCount}
         total={total}

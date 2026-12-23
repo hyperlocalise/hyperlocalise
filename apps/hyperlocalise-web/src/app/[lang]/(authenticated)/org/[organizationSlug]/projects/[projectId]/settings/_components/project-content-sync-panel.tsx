@@ -16,7 +16,7 @@ import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ArrowsClockwiseIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, Fragment, useEffect, useRef, useState } from "react";
+import { type FormEvent, Fragment, type ReactNode, useEffect, useRef, useState } from "react";
 import { FormattedMessage, type IntlShape, type MessageDescriptor, useIntl } from "react-intl";
 import { toast } from "sonner";
 
@@ -1004,57 +1004,33 @@ export function ProjectContentSyncPanel({
                   <FormattedMessage {...messages.projectFolderHelp} />
                 </FieldDescription>
               </Field>
-              <div className="flex items-start justify-between gap-4 rounded-md border border-border bg-background p-3 md:w-[360px]">
-                <Box minWidth="0">
-                  <label htmlFor="project-sync-import-existing" className="text-sm font-medium">
-                    <FormattedMessage {...messages.importExistingLabel} />
-                  </label>
-                  <TypographyP size="small" tone="subtle">
-                    <FormattedMessage {...messages.importExistingHelp} />
-                  </TypographyP>
-                </Box>
-                <Switch
-                  id="project-sync-import-existing"
-                  checked={values.importExistingTranslations}
-                  disabled={fieldsDisabled}
-                  onCheckedChange={(checked) => update({ importExistingTranslations: checked })}
-                />
-              </div>
+              <SwitchCard
+                id="project-sync-import-existing"
+                label={<FormattedMessage {...messages.importExistingLabel} />}
+                description={<FormattedMessage {...messages.importExistingHelp} />}
+                checked={values.importExistingTranslations}
+                disabled={fieldsDisabled}
+                onCheckedChange={(checked) => update({ importExistingTranslations: checked })}
+              />
               {values.importExistingTranslations ? (
-                <div className="flex items-start justify-between gap-4 rounded-md border border-border bg-background p-3 md:w-[360px]">
-                  <Box minWidth="0">
-                    <label htmlFor="project-sync-approve-existing" className="text-sm font-medium">
-                      <FormattedMessage {...messages.approveExistingLabel} />
-                    </label>
-                    <TypographyP size="small" tone="subtle">
-                      <FormattedMessage {...messages.approveExistingHelp} />
-                    </TypographyP>
-                  </Box>
-                  <Switch
-                    id="project-sync-approve-existing"
-                    checked={values.approveExistingTranslations}
-                    disabled={fieldsDisabled}
-                    onCheckedChange={(checked) => update({ approveExistingTranslations: checked })}
-                  />
-                </div>
+                <SwitchCard
+                  id="project-sync-approve-existing"
+                  label={<FormattedMessage {...messages.approveExistingLabel} />}
+                  description={<FormattedMessage {...messages.approveExistingHelp} />}
+                  checked={values.approveExistingTranslations}
+                  disabled={fieldsDisabled}
+                  onCheckedChange={(checked) => update({ approveExistingTranslations: checked })}
+                />
               ) : null}
               {isBitbucket ? (
-                <div className="flex items-start justify-between gap-4 rounded-md border border-border bg-background p-3 md:w-[360px]">
-                  <Box minWidth="0">
-                    <label htmlFor="project-sync-on-push" className="text-sm font-medium">
-                      <FormattedMessage {...messages.syncOnPushLabel} />
-                    </label>
-                    <TypographyP size="small" tone="subtle">
-                      <FormattedMessage {...messages.syncOnPushHelp} />
-                    </TypographyP>
-                  </Box>
-                  <Switch
-                    id="project-sync-on-push"
-                    checked={values.syncOnPush}
-                    disabled={fieldsDisabled}
-                    onCheckedChange={(checked) => update({ syncOnPush: checked })}
-                  />
-                </div>
+                <SwitchCard
+                  id="project-sync-on-push"
+                  label={<FormattedMessage {...messages.syncOnPushLabel} />}
+                  description={<FormattedMessage {...messages.syncOnPushHelp} />}
+                  checked={values.syncOnPush}
+                  disabled={fieldsDisabled}
+                  onCheckedChange={(checked) => update({ syncOnPush: checked })}
+                />
               ) : null}
               <Field density="compact">
                 <FieldLabel htmlFor="project-sync-schedule">
@@ -1419,4 +1395,35 @@ function RunError({
     return <FormattedMessage {...known} values={MESSAGE_VALUES} />;
   }
   return run.errorMessage ?? <FormattedMessage {...messages.runUnexpected} />;
+}
+
+/** A setting that turns on or off, with its explanation. As wide as the select below it. */
+function SwitchCard({
+  id,
+  label,
+  description,
+  checked,
+  disabled,
+  onCheckedChange,
+}: {
+  id: string;
+  label: ReactNode;
+  description: ReactNode;
+  checked: boolean;
+  disabled: boolean;
+  onCheckedChange: (checked: boolean) => void;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 rounded-md border border-border bg-background p-3 md:w-[360px]">
+      <Box minWidth="0">
+        <label htmlFor={id} className="text-sm font-medium">
+          {label}
+        </label>
+        <TypographyP size="small" tone="subtle">
+          {description}
+        </TypographyP>
+      </Box>
+      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onCheckedChange} />
+    </div>
+  );
 }

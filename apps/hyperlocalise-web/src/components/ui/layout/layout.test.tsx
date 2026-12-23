@@ -215,6 +215,25 @@ describe("layout components", () => {
     expect(markup).not.toMatch(/spacingY|pushToEnd|textNumeric/i);
   });
 
+  it("grows the padding of a Box at the given breakpoints", () => {
+    const markup = renderToStaticMarkup(
+      <Box paddingX={{ base: "1.5u", small: "2u", large: "3u" }} paddingY="0.75u" />,
+    );
+    expect(markup).toContain("px-3 sm:px-(--box-px-small) lg:px-(--box-px-large) py-1.5");
+    expect(markup).toContain("--box-px-small:calc(var(--spacing) * 4)");
+    expect(markup).toContain("--box-px-large:calc(var(--spacing) * 6)");
+    expect(markup).not.toMatch(/--box-px-medium|paddingX/);
+  });
+
+  it("leaves the style attribute out when the padding does not change", () => {
+    expect(renderToStaticMarkup(<Box padding="2u" />)).not.toContain("style");
+  });
+
+  it("draws paler lines between Rows", () => {
+    const markup = renderToStaticMarkup(<Rows spacing="0" dividers="faint" />);
+    expect(markup).toContain("divide-y divide-border-faint");
+  });
+
   it("stacks and stretches a flex Box below its collapse breakpoint", () => {
     const markup = renderToStaticMarkup(
       <Box display="flex" alignY="center" border="standard" collapseBelow="small" />,

@@ -607,7 +607,14 @@ export const ContentEditorMultilingualImageGallery = observer(
               )}
             </Box>
           ) : (
-            <div className="mx-auto flex max-w-[96rem] flex-col gap-8 p-4 sm:p-6">
+            <Box
+              display="flex"
+              centered
+              maxWidth="workspace"
+              flexDirection="column"
+              spacing="4u"
+              padding={{ base: "2u", small: "3u" }}
+            >
               {imageSegments.map((segment) => (
                 <SegmentImageGallery
                   key={segment.id}
@@ -642,7 +649,7 @@ export const ContentEditorMultilingualImageGallery = observer(
                   onOpenTranslation={onOpenTranslation}
                 />
               ))}
-            </div>
+            </Box>
           )}
         </div>
         {runningCount > 0 || hasMore ? (

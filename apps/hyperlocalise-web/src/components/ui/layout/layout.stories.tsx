@@ -286,6 +286,27 @@ export const SmallStepsAndRadius: Story = {
   },
 };
 
+export const ResponsivePadding: Story = {
+  render: () => (
+    <Box
+      data-testid="page-edge"
+      border="standard"
+      paddingX={{ base: "1.5u", small: "2u", large: "3u" }}
+      paddingY="1u"
+    >
+      <Cell>The padding at the sides grows with the screen</Cell>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    const large = window.matchMedia("(min-width: 1024px)").matches;
+    const small = window.matchMedia("(min-width: 640px)").matches;
+    await expect(canvas.getByTestId("page-edge")).toHaveStyle({
+      paddingInlineStart: large ? "24px" : small ? "16px" : "12px",
+      paddingBlockStart: "8px",
+    });
+  },
+};
+
 export const RowCollapses: Story = {
   render: () => (
     <Row spacing="1.5u" alignX="spaceBetween" alignY="center" collapseBelow="medium">

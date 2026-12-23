@@ -44,7 +44,6 @@ import {
 } from "@/components/ui/view-toolbar";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import type { OtaHistoryChange, OtaReleaseComparison } from "@/lib/ota/release-history";
-import { cn } from "@/lib/primitives/cn";
 
 import { ReleaseName } from "./distribution-history";
 import { isReleasesAccessDenied, type DistributionsScope } from "./distributions-api";
@@ -152,9 +151,9 @@ function ComparisonBody({
         width="auto"
       >
         <Box display="grid" spacing="0.5u">
-          <h2 className="text-lg">
+          <Title tagName="h2" size="small" weight="regular">
             <ReleaseName release={release} />
-          </h2>
+          </Title>
           <TypographyP size="small" tone="subtle">
             <FormattedMessage
               {...messages.publishedByLine}
@@ -474,13 +473,15 @@ function PublishedValue({ value, side }: { value: string | null; side: "before" 
     );
   }
   return (
-    <span
-      className={cn(
-        "flex gap-2 rounded-md px-2 py-1",
-        side === "before"
-          ? "bg-destructive-muted text-destructive"
-          : "bg-success-muted text-success",
-      )}
+    <Box
+      tagName="span"
+      display="flex"
+      spacing="1u"
+      borderRadius="standard"
+      background={side === "before" ? "critical" : "positive"}
+      paddingX="1u"
+      paddingY="0.5u"
+      textTone={side === "before" ? "critical" : "positive"}
     >
       <Text tagName="span" size="inherit" aria-hidden>
         {side === "before" ? "−" : "+"}
@@ -505,6 +506,6 @@ function PublishedValue({ value, side }: { value: string | null; side: "before" 
           {value}
         </Text>
       )}
-    </span>
+    </Box>
   );
 }

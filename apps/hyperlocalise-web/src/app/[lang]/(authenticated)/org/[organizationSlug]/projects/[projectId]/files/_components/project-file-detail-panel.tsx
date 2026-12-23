@@ -423,29 +423,31 @@ export function ProjectFileDetailPanelView({
           <SourceFileIngestStatus ingestState={ingestState} ingestError={ingestError} />
         ) : null}
         {provider ? (
-          <div className="flex flex-wrap gap-x-4 gap-y-1 pt-1">
-            {provider.format ? (
-              <TypographyP size="xsmall" tone="subtle">
-                <FormattedMessage {...messages.format} values={{ format: provider.format }} />
-              </TypographyP>
-            ) : null}
-            {provider.sourceLocale ? (
-              <TypographyP size="xsmall" tone="subtle">
-                <FormattedMessage
-                  {...messages.sourceLocale}
-                  values={{ locale: provider.sourceLocale }}
-                />
-              </TypographyP>
-            ) : null}
-            {provider.targetLocales.length > 0 ? (
-              <TypographyP size="xsmall" tone="subtle">
-                <FormattedMessage
-                  {...messages.targets}
-                  values={{ locales: provider.targetLocales.join(", ") }}
-                />
-              </TypographyP>
-            ) : null}
-          </div>
+          <Box paddingTop="0.5u">
+            <Row spacing="2u" spacingY="0.5u" wrap="wrap" constrainChildren={false}>
+              {provider.format ? (
+                <TypographyP size="xsmall" tone="subtle">
+                  <FormattedMessage {...messages.format} values={{ format: provider.format }} />
+                </TypographyP>
+              ) : null}
+              {provider.sourceLocale ? (
+                <TypographyP size="xsmall" tone="subtle">
+                  <FormattedMessage
+                    {...messages.sourceLocale}
+                    values={{ locale: provider.sourceLocale }}
+                  />
+                </TypographyP>
+              ) : null}
+              {provider.targetLocales.length > 0 ? (
+                <TypographyP size="xsmall" tone="subtle">
+                  <FormattedMessage
+                    {...messages.targets}
+                    values={{ locales: provider.targetLocales.join(", ") }}
+                  />
+                </TypographyP>
+              ) : null}
+            </Row>
+          </Box>
         ) : null}
         {!provider && readinessSummary ? (
           <TypographyP size="xsmall" tone="subtle">

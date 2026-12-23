@@ -64,7 +64,16 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
   // preview is on screen, which hides the queue toolbar.
   const showChromeShortcuts = workspace.showsFileViewOnly;
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-2 sm:px-4 lg:px-6">
+    <Box
+      display="flex"
+      flexSize="fixed"
+      flexWrap="wrap"
+      alignY="center"
+      spacing="1u"
+      border="bottom"
+      paddingX={{ base: "1.5u", small: "2u", large: "3u" }}
+      paddingY="1u"
+    >
       <div className="flex min-h-8 min-w-0 basis-full items-center gap-2 lg:basis-auto">
         {page.showFileSidebar ? (
           <ContentEditorPanelToggle
@@ -161,7 +170,7 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
         {/* On phones the search field and actions occupy separate rows once the portal mounts. */}
         <ContentEditorQueueToolbarHost className="max-sm:empty:min-h-18" />
       </div>
-    </div>
+    </Box>
   );
 });
 

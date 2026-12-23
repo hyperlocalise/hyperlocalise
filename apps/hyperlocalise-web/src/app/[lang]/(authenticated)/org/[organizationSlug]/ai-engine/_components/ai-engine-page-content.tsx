@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import { Badge } from "@/components/ui/badge";
 import { IconTile } from "@/components/ui/icon-tile";
 import { engineNote } from "@/components/model-picker/engine-note";
@@ -147,66 +148,68 @@ export function AiEnginePageContent({
             title={t(m.providers)}
             description={t(providerDialogMessages.providersHint)}
           >
-            <div className="divide-y overflow-hidden rounded-xl border bg-card">
-              {providers.map((p) => {
-                const connection = settings.connections.find((k) => k.provider === p);
-                const name = catalog[p].label;
-                return (
-                  <Box
-                    key={p}
-                    display="flex"
-                    alignY="center"
-                    spacing="1.5u"
-                    paddingX="2u"
-                    paddingY="1.5u"
-                    data-testid={`ai-provider-${p}`}
-                  >
-                    <IconTile tone="content" size="lg">
-                      <ProviderLogo provider={p} large />
-                    </IconTile>
-                    <Text tagName="div" minWidth="0" flexSize="grow" size="small">
-                      <Text tagName="div" weight="medium" size="inherit">
-                        {name}
+            <Box overflow="hidden" borderRadius="panel" border="standard" background="surface">
+              <Rows spacing="0" dividers>
+                {providers.map((p) => {
+                  const connection = settings.connections.find((k) => k.provider === p);
+                  const name = catalog[p].label;
+                  return (
+                    <Box
+                      key={p}
+                      display="flex"
+                      alignY="center"
+                      spacing="1.5u"
+                      paddingX="2u"
+                      paddingY="1.5u"
+                      data-testid={`ai-provider-${p}`}
+                    >
+                      <IconTile tone="content" size="lg">
+                        <ProviderLogo provider={p} large />
+                      </IconTile>
+                      <Text tagName="div" minWidth="0" flexSize="grow" size="small">
+                        <Text tagName="div" weight="medium" size="inherit">
+                          {name}
+                        </Text>
+                        <Text tone="subtle" size="inherit">
+                          {connection
+                            ? [
+                                connection.maskedApiKeySuffix,
+                                connection.lastValidatedAt
+                                  ? t(m.verified, { date: formatDate(connection.lastValidatedAt) })
+                                  : t(m.connected),
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")
+                            : t(m.keyHint, { provider: name })}
+                        </Text>
                       </Text>
-                      <Text tone="subtle" size="inherit">
-                        {connection
-                          ? [
-                              connection.maskedApiKeySuffix,
-                              connection.lastValidatedAt
-                                ? t(m.verified, { date: formatDate(connection.lastValidatedAt) })
-                                : t(m.connected),
-                            ]
-                              .filter(Boolean)
-                              .join(" · ")
-                          : t(m.keyHint, { provider: name })}
-                      </Text>
-                    </Text>
-                    <Box hideBelow="small">
-                      <Badge intent={connection ? "success" : "neutral"} appearance="muted">
-                        {t(connection ? m.connected : m.notConnected)}
-                      </Badge>
+                      <Box hideBelow="small">
+                        <Badge intent={connection ? "success" : "neutral"} appearance="muted">
+                          {t(connection ? m.connected : m.notConnected)}
+                        </Badge>
+                      </Box>
+                      {settings.canManage && (
+                        <Button
+                          variant="outline"
+                          className="min-w-24"
+                          aria-label={t(
+                            connection
+                              ? providerDialogMessages.manageTitle
+                              : providerDialogMessages.connectTitle,
+                            {
+                              provider: name,
+                            },
+                          )}
+                          onClick={() => setProvider(p)}
+                        >
+                          {t(connection ? m.manage : m.connect)}
+                        </Button>
+                      )}
                     </Box>
-                    {settings.canManage && (
-                      <Button
-                        variant="outline"
-                        className="min-w-24"
-                        aria-label={t(
-                          connection
-                            ? providerDialogMessages.manageTitle
-                            : providerDialogMessages.connectTitle,
-                          {
-                            provider: name,
-                          },
-                        )}
-                        onClick={() => setProvider(p)}
-                      >
-                        {t(connection ? m.manage : m.connect)}
-                      </Button>
-                    )}
-                  </Box>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </Rows>
+            </Box>
           </SettingsSection>
           <Box tagName="section">
             <SettingsItem
