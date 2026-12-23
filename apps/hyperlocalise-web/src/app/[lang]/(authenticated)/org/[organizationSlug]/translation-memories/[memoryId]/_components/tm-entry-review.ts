@@ -15,7 +15,7 @@ import type { MemoryEntryReviewSummary } from "@/lib/go-svc/go-svc-client.types"
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { parseLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
-import type { TmEntryBulkFilters } from "./tm-entry-list-state";
+import type { TmEntryBulkFilters } from "../store/tm-entry-list-state";
 
 export const TM_ENTRY_REVIEW_SUMMARY_QUERY_KEY = "translation-memory-review-summary" as const;
 

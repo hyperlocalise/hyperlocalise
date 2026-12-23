@@ -63,7 +63,7 @@ import {
   type TmEntryReviewStatus,
   type TmEntrySort,
   type TmEntrySortDir,
-} from "./tm-entry-list-state";
+} from "../store/tm-entry-list-state";
 
 function reviewStatusLabel(intl: ReturnType<typeof useIntl>, status: TmEntryReviewStatus): string {
   switch (status) {

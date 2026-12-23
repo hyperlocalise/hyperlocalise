@@ -78,7 +78,7 @@ import { TmEntryExplorer } from "./tm-entry-explorer";
 import { TmEntryLocaleField } from "./tm-entry-locale-field";
 import { TmImportHistory, tmImportAttemptsQueryKey } from "./tm-import-history";
 import { TmImportExportPanel } from "./tm-import-export-panel";
-import { buildTmEntryLocaleOptions } from "./tm-entry-list-state";
+import { buildTmEntryLocaleOptions } from "../store/tm-entry-list-state";
 import { TM_ENTRY_SEARCH_QUERY_KEY } from "./tm-entry-search";
 import { tmEntryReviewSummaryQueryKey } from "./tm-entry-review";
 import { translationMemoryDetailPageContentMessages as messages } from "./translation-memory-detail-page-content.messages";
@@ -97,21 +97,28 @@ export function TranslationMemoryDetailPageContent({
   canManageMemories?: boolean;
 }) {
   return (
-    <TranslationMemoryDetailStoreProvider organizationSlug={organizationSlug} memoryId={memoryId}>
-      <TranslationMemoryDetailPageContentView />
+    <TranslationMemoryDetailStoreProvider key={`${organizationSlug}/${memoryId}`}>
+      <TranslationMemoryDetailPageContentView
+        organizationSlug={organizationSlug}
+        memoryId={memoryId}
+      />
     </TranslationMemoryDetailStoreProvider>
   );
 }
 
 const TranslationMemoryDetailPageContentView = observer(
-  function TranslationMemoryDetailPageContentView() {
+  function TranslationMemoryDetailPageContentView({
+    organizationSlug,
+    memoryId,
+  }: {
+    organizationSlug: string;
+    memoryId: string;
+  }) {
     const intl = useIntl();
     const queryClient = useQueryClient();
     const router = useRouter();
     const { client: goSvcClient } = useGoSvcClient();
     const pageStore = useTranslationMemoryDetailStore();
-    const organizationSlug = pageStore.organizationSlug;
-    const memoryId = pageStore.memoryId;
     const entryForm = pageStore.entryForm;
     const selectedProjectId = pageStore.selectedProjectId;
     const addEntryOpen = pageStore.addEntryOpen;

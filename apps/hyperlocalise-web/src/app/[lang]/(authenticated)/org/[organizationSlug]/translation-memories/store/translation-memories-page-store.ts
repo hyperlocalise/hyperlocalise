@@ -14,14 +14,6 @@ import { makeAutoObservable } from "mobx";
 
 import { suggestedMemoryNameFromFilename } from "@/lib/memory/decode-import-file";
 
-import {
-  effectiveWorkspaceSyncFilter,
-  GLOSSARY_SYNC_FILTERS,
-  PROJECT_SOURCE_FILTERS,
-  readWorkspaceFilterParam,
-  TMS_PROVIDER_KINDS,
-} from "../../_components/workspace-filter-params";
-
 export type MemoryCreateForm = {
   name: string;
   description: string;
@@ -33,12 +25,14 @@ export type MemoryCreateErrors = {
   importFile?: string;
 };
 
-export type MemoryListFilters = {
-  searchQuery: string;
+/** The filters that a link to the list can set. */
+export type MemoryAddressFilters = {
   sourceFilter: string;
   providerFilter: string;
   syncFilter: string;
 };
+
+export type MemoryListFilters = MemoryAddressFilters & { searchQuery: string };
 
 export function emptyMemoryCreateForm(): MemoryCreateForm {
   return { name: "", description: "", importFile: null };
@@ -57,7 +51,6 @@ export function withMemoryImportFile(form: MemoryCreateForm, file: File | null):
 }
 
 export class TranslationMemoriesPageStore {
-  readonly organizationSlug: string;
   searchQuery = "";
   sourceFilter = "all";
   providerFilter = "all";
@@ -68,22 +61,18 @@ export class TranslationMemoriesPageStore {
   createForm: MemoryCreateForm = emptyMemoryCreateForm();
   createErrors: MemoryCreateErrors = {};
 
-  constructor(organizationSlug: string, searchParams?: URLSearchParams) {
-    this.organizationSlug = organizationSlug;
-    if (searchParams) {
-      this.applyUrl(searchParams);
+  constructor({ filters }: { filters?: MemoryAddressFilters } = {}) {
+    if (filters) {
+      this.sourceFilter = filters.sourceFilter;
+      this.providerFilter = filters.providerFilter;
+      this.syncFilter = filters.syncFilter;
     }
     makeAutoObservable(this, {}, { autoBind: true });
   }
 
-  applyUrl(searchParams: URLSearchParams) {
-    this.sourceFilter = readWorkspaceFilterParam(searchParams, "source", PROJECT_SOURCE_FILTERS);
-    this.providerFilter = readWorkspaceFilterParam(searchParams, "provider", TMS_PROVIDER_KINDS);
-    this.syncFilter = readWorkspaceFilterParam(searchParams, "sync", GLOSSARY_SYNC_FILTERS);
-  }
-
+  /** Lists read live from a provider have no sync state, so they ignore that filter. */
   effectiveSyncFilter(ignoreSyncFilter: boolean) {
-    return effectiveWorkspaceSyncFilter(this.syncFilter, ignoreSyncFilter);
+    return ignoreSyncFilter ? "all" : this.syncFilter;
   }
 
   listFilters(ignoreSyncFilter: boolean): MemoryListFilters {

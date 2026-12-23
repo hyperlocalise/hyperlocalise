@@ -46,35 +46,18 @@ describe("withMemoryImportFile", () => {
 });
 
 describe("TranslationMemoriesPageStore", () => {
-  it("reads list filters from the URL and ignores unknown values", () => {
-    const store = new TranslationMemoriesPageStore(
-      "acme",
-      new URLSearchParams("source=native&provider=crowdin&sync=stale"),
-    );
-    const unknown = new TranslationMemoriesPageStore(
-      "acme",
-      new URLSearchParams("source=bogus&provider=memoq&sync=done"),
-    );
+  it("starts from the filters it is given, or from none", () => {
+    const filters = { sourceFilter: "native", providerFilter: "crowdin", syncFilter: "stale" };
 
-    expect(store.sourceFilter).toBe("native");
-    expect(store.providerFilter).toBe("crowdin");
-    expect(store.syncFilter).toBe("stale");
-    expect(store.listFilters(false)).toEqual({
+    expect(new TranslationMemoriesPageStore({ filters }).listFilters(false)).toEqual({
       searchQuery: "",
-      sourceFilter: "native",
-      providerFilter: "crowdin",
-      syncFilter: "stale",
+      ...filters,
     });
-    expect(unknown.listFilters(false)).toEqual({
-      searchQuery: "",
-      sourceFilter: "all",
-      providerFilter: "all",
-      syncFilter: "all",
-    });
+    expect(new TranslationMemoriesPageStore().hasActiveFilters(false)).toBe(false);
   });
 
   it("treats live-provider lists as unfiltered by sync and counts only remaining filters", () => {
-    const store = new TranslationMemoriesPageStore("acme");
+    const store = new TranslationMemoriesPageStore();
     store.setSourceFilter("external_tms");
     store.setProviderFilter("phrase");
     store.setSyncFilter("error");
@@ -86,7 +69,7 @@ describe("TranslationMemoriesPageStore", () => {
   });
 
   it("clears search, source, provider, sync, and project filters together", () => {
-    const store = new TranslationMemoriesPageStore("acme");
+    const store = new TranslationMemoriesPageStore();
     store.setSearchQuery("brand");
     store.setSourceFilter("native");
     store.setProviderFilter("lokalise");
@@ -107,7 +90,7 @@ describe("TranslationMemoriesPageStore", () => {
   });
 
   it("resets project pickers when the org or live-provider mode changes", () => {
-    const store = new TranslationMemoriesPageStore("acme");
+    const store = new TranslationMemoriesPageStore();
     store.setProjectFilter("project_docs");
     store.setSelectedExternalProjectId("ext_1");
 
@@ -117,7 +100,7 @@ describe("TranslationMemoriesPageStore", () => {
   });
 
   it("tracks create-dialog chrome and resets after a successful submit", () => {
-    const store = new TranslationMemoriesPageStore("acme");
+    const store = new TranslationMemoriesPageStore();
     const importFile = new File(["source,target"], "memory.csv", { type: "text/csv" });
 
     store.openCreateDialog();

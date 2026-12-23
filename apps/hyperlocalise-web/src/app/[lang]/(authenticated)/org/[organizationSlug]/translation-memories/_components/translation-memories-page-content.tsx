@@ -45,6 +45,7 @@ import {
   providerLabel,
   type ApiMemory,
 } from "./memory-list";
+import { readMemoryAddressFilters } from "./memory-list-url-state";
 import type { TmsProviderLiveTranslationMemory } from "@/lib/providers/jobs/tms-provider-live";
 import type { MemoryCreateForm } from "../store/translation-memories-page-store";
 import {
@@ -118,19 +119,27 @@ export function TranslationMemoriesPageContent({
   canCreateMemories: boolean;
 }) {
   const searchParams = useSearchParams();
+  // A link with other filters starts over. Other changes to the address, such as taking out
+  // `create=1` once the dialog is open, must not.
+  const filters = readMemoryAddressFilters(searchParams);
   return (
     <TranslationMemoriesPageStoreProvider
-      organizationSlug={organizationSlug}
-      searchParams={searchParams}
+      key={JSON.stringify([organizationSlug, filters])}
+      filters={filters}
     >
-      <TranslationMemoriesPageContentView canCreateMemories={canCreateMemories} />
+      <TranslationMemoriesPageContentView
+        organizationSlug={organizationSlug}
+        canCreateMemories={canCreateMemories}
+      />
     </TranslationMemoriesPageStoreProvider>
   );
 }
 
 const TranslationMemoriesPageContentView = observer(function TranslationMemoriesPageContentView({
+  organizationSlug,
   canCreateMemories,
 }: {
+  organizationSlug: string;
   canCreateMemories: boolean;
 }) {
   const intl = useIntl();
@@ -138,7 +147,6 @@ const TranslationMemoriesPageContentView = observer(function TranslationMemories
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
   const pageStore = useTranslationMemoriesPageStore();
-  const organizationSlug = pageStore.organizationSlug;
   const { data: activeTmsProvider } = useActiveTmsProvider(organizationSlug);
   const useLiveProviderMemories = Boolean(activeTmsProvider);
   const allowCreateMemories = canCreateMemories;
