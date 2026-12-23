@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, asc, desc, eq, isNotNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
 
@@ -287,6 +287,7 @@ export async function updateGithubRepositoryAutomationJobStatus(input: {
   lastError?: string | null;
   resultSummary?: Record<string, unknown> | null;
   githubCheckRunId?: string | null;
+  triggerBranch?: string | null;
   commitBefore?: string | null;
   commitAfter?: string | null;
 }) {
@@ -302,6 +303,7 @@ export async function updateGithubRepositoryAutomationJobStatus(input: {
       lastError: input.lastError ?? null,
       resultSummary: input.resultSummary ?? null,
       githubCheckRunId: input.githubCheckRunId,
+      ...(input.triggerBranch !== undefined ? { triggerBranch: input.triggerBranch } : {}),
       ...(input.commitBefore !== undefined ? { commitBefore: input.commitBefore } : {}),
       ...(input.commitAfter !== undefined ? { commitAfter: input.commitAfter } : {}),
       completedAt: isTerminal ? new Date() : null,
@@ -323,10 +325,25 @@ export async function updateGithubRepositoryAutomationJobStatus(input: {
   }
 }
 
+/**
+ * The commit up to which scheduled jobs handled a branch, or null when all has to be read again.
+ * Only counts a job with the same settings that ran the same workflows. A push job covers its own
+ * push alone, so an earlier push that failed would be missed. A job can also succeed while its
+ * upload was skipped, for example because no project was linked: those commits are still to upload.
+ */
 export async function findLatestSucceededCommitAfter(input: {
   githubInstallationRepositoryId: string;
   triggerBranch: string;
+  configVersion: number;
+  workflows: { pushSource: boolean; validation: boolean };
 }): Promise<string | null> {
+  const { workflows, resultSummary } = schema.githubRepositoryAutomationJobs;
+  const requiredWorkflows = {
+    ...(input.workflows.pushSource ? { pushSource: true } : {}),
+    ...(input.workflows.validation ? { validation: true } : {}),
+  };
+  const uploadSkipReason = sql`coalesce(${resultSummary}->'pushSource'->>'skipReason', '')`;
+
   const [row] = await db
     .select({ commitAfter: schema.githubRepositoryAutomationJobs.commitAfter })
     .from(schema.githubRepositoryAutomationJobs)
@@ -337,6 +354,12 @@ export async function findLatestSucceededCommitAfter(input: {
           input.githubInstallationRepositoryId,
         ),
         eq(schema.githubRepositoryAutomationJobs.triggerBranch, input.triggerBranch),
+        eq(schema.githubRepositoryAutomationJobs.triggerMode, "scheduled"),
+        eq(schema.githubRepositoryAutomationJobs.configVersion, input.configVersion),
+        sql`${workflows} @> ${JSON.stringify(requiredWorkflows)}::jsonb`,
+        input.workflows.pushSource
+          ? sql`${uploadSkipReason} in ('', 'no_relevant_source_file_changes')`
+          : undefined,
         eq(schema.githubRepositoryAutomationJobs.status, "succeeded"),
         isNotNull(schema.githubRepositoryAutomationJobs.commitAfter),
       ),

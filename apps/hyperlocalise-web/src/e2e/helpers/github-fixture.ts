@@ -271,11 +271,7 @@ export async function readGithubSyncRuns(repository: GithubRepository, branch: s
     .orderBy(schema.githubRepositoryAutomationJobs.createdAt);
 }
 
-/**
- * Waits until the run a push started has sent the source files and then looked for translations,
- * and returns how it ended. The run saves its status after each of the two (HL-1918), and only the
- * second one's summary names a branch.
- */
+/** Waits until the run a push started has ended without an error, and returns how. */
 export async function waitForGithubSync(delivery: GithubDelivery | undefined) {
   const answer = pushAnswer(delivery);
   expect(answer).toMatchObject({ ignored: false, automation: { outcome: "enqueued" } });
@@ -292,7 +288,6 @@ export async function waitForGithubSync(delivery: GithubDelivery | undefined) {
     expect(run).toMatchObject({
       status: expect.stringMatching(/^(succeeded|skipped)$/),
       lastError: null,
-      summary: { branchName: expect.any(String) },
     });
     return run!;
   }, SYNC_WORK);

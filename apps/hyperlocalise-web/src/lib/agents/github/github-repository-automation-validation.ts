@@ -42,6 +42,7 @@ import {
   type GithubRepositoryAutomationCommitRange,
 } from "./github-repository-automation-commit-range";
 import { updateGithubRepositoryAutomationJobStatus } from "./github-repository-automation-jobs";
+import type { GithubRepositoryAutomationWorkflowOutcome } from "./github-repository-automation-outcome";
 import {
   checkoutCommitInSandbox,
   createGithubRepositoryAutomationSandbox,
@@ -112,21 +113,25 @@ function resolveCheckRunConclusion(input: {
   return "success";
 }
 
+/**
+ * Validates the job's commits and completes its check run. Returns how it ended, which the caller
+ * saves together with the job's other workflows.
+ */
 export async function runGithubRepositoryAutomationValidation(input: {
   job: GithubRepositoryAutomationJobWithRepository;
   workflowRunId?: string | null;
   commitRange?: GithubRepositoryAutomationCommitRange;
-}): Promise<Record<string, unknown>> {
+}): Promise<GithubRepositoryAutomationWorkflowOutcome> {
   const job = input.job;
   const workflows = job.workflows;
 
   if (!workflows.validation) {
-    await updateGithubRepositoryAutomationJobStatus({
-      jobId: job.id,
+    return {
       status: "skipped",
       skipReason: "validation_workflow_disabled",
-    });
-    return { skipped: true, reason: "validation_workflow_disabled" };
+      lastError: null,
+      resultSummary: null,
+    };
   }
 
   const blockOnFailure = workflows.validationBlockOnFailure ?? true;
@@ -189,7 +194,6 @@ export async function runGithubRepositoryAutomationValidation(input: {
       const summary = summarizeCommitResults(
         await listGithubRepositoryAutomationCommitResults({ jobId: job.id }),
       );
-      const finalStatus = "succeeded";
 
       if (checkRunId) {
         await completeGithubRepositoryAutomationCheckRun({
@@ -202,18 +206,18 @@ export async function runGithubRepositoryAutomationValidation(input: {
         });
       }
 
-      await updateGithubRepositoryAutomationJobStatus({
-        jobId: job.id,
-        status: finalStatus,
-        resultSummary: summary,
-        githubCheckRunId: checkRunId,
-      });
-
-      return summary;
+      return { status: "succeeded", skipReason: null, lastError: null, resultSummary: summary };
     }
 
     const logArgs = buildCommitRangeLogArgs({ commitBefore, commitAfter });
-    const logResult = await runGitLogInSandbox(sandboxId, logArgs);
+    let logResult = await runGitLogInSandbox(sandboxId, logArgs);
+    if (logResult.exitCode !== 0 && commitBefore) {
+      // The clone lacks the earlier commit after a force push or many commits: check the latest ones.
+      logResult = await runGitLogInSandbox(
+        sandboxId,
+        buildCommitRangeLogArgs({ commitBefore: null, commitAfter }),
+      );
+    }
     if (logResult.exitCode !== 0) {
       throw new Error("failed to list commits for automation validation");
     }
@@ -365,15 +369,12 @@ export async function runGithubRepositoryAutomationValidation(input: {
       });
     }
 
-    await updateGithubRepositoryAutomationJobStatus({
-      jobId: job.id,
+    return {
       status: finalStatus,
-      resultSummary: summary,
-      githubCheckRunId: checkRunId,
+      skipReason: null,
       lastError: finalStatus === "failed" ? "localization_validation_failed" : null,
-    });
-
-    return summary;
+      resultSummary: summary,
+    };
   } catch (error) {
     const message = error instanceof Error ? error.message : "automation validation failed";
 
@@ -390,13 +391,6 @@ export async function runGithubRepositoryAutomationValidation(input: {
         ...checkRunDetails,
       }).catch(() => undefined);
     }
-
-    await updateGithubRepositoryAutomationJobStatus({
-      jobId: job.id,
-      status: "failed",
-      lastError: message,
-      githubCheckRunId: checkRunId,
-    });
 
     throw error;
   } finally {

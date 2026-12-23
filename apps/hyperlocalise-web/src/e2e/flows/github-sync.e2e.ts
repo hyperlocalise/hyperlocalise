@@ -131,7 +131,12 @@ describe("GitHub sync", () => {
         [SOURCE_PATH]: jsonFile({ farewell: "See you soon", greeting: "Welcome to the shop" }),
       });
       await expect(waitForGithubSync(pushed.deliveries[0])).resolves.toMatchObject({
-        skipReason: "no_translation_exports_available",
+        status: "succeeded",
+        skipReason: null,
+        summary: {
+          pushSource: { status: "succeeded", counts: { uploaded: 1 } },
+          pullTranslations: { status: "skipped", skipReason: "no_translation_exports_available" },
+        },
       });
       const file = { sourcePath: SOURCE_PATH, commitSha: pushed.commit };
       await vi.waitFor(async () => {
@@ -158,7 +163,11 @@ describe("GitHub sync", () => {
       // The next push brings the approved one back. The draft keeps its source text.
       await expect(pushReadme(repository, "Harbour shop")).resolves.toMatchObject({
         status: "succeeded",
-        summary: { pullRequestNumber: 1 },
+        skipReason: null,
+        summary: {
+          pushSource: { status: "skipped", skipReason: "no_relevant_source_file_changes" },
+          pullTranslations: { status: "succeeded", pullRequestNumber: 1 },
+        },
       });
       const [pullRequest, ...others] = await readGithubPullRequests(repository);
       expect(others).toEqual([]);
