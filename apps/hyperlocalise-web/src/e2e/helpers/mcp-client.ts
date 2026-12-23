@@ -14,6 +14,7 @@ import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
+import { networkInterfaces } from "node:os";
 
 import {
   discoverOAuthServerInfo,
@@ -36,11 +37,21 @@ import type { EmulatorIdentity } from "./emulator-identity";
 const MCP_URL = e2eUrl("/mcp");
 const CALLBACK_PATH = "/callback";
 
+/** An address of this machine that only this machine can open. */
+export type LoopbackAddress = "127.0.0.1" | "::1";
+
+/** Whether this machine has `::1`. Some containers run without IPv6. */
+export function hasIpv6Loopback() {
+  return Object.values(networkInterfaces()).some((addresses) =>
+    addresses?.some(({ address }) => address === "::1"),
+  );
+}
+
 /**
  * Listens on this machine for the browser to come back with an authorization code, as a coding
  * agent does.
  */
-async function listenForCallback() {
+async function listenForCallback(address: LoopbackAddress) {
   let receive: (url: URL) => void;
   const received = new Promise<URL>((resolve) => {
     receive = resolve;
@@ -53,11 +64,14 @@ async function listenForCallback() {
       receive(url);
     }
   });
-  server.listen(0, "127.0.0.1");
+  server.listen(0, address);
   await once(server, "listening");
   const { port } = server.address() as AddressInfo;
+  const host = address === "::1" ? `[${address}]` : address;
   return {
-    redirectUri: `http://127.0.0.1:${port}${CALLBACK_PATH}`,
+    /** Without the port, which an agent does not know before it signs in. */
+    registeredRedirectUri: `http://${host}${CALLBACK_PATH}`,
+    redirectUri: `http://${host}:${port}${CALLBACK_PATH}`,
     received,
     close() {
       server.close();
@@ -73,14 +87,18 @@ async function listenForCallback() {
  * The client is added to the database. Registration is off, as in production, and the other way
  * to name a client is a document at a public HTTPS address, which a test on this machine has not.
  */
-export async function signInMcpClient(page: Page, identity: EmulatorIdentity) {
-  const callback = await listenForCallback();
+export async function signInMcpClient(
+  page: Page,
+  identity: EmulatorIdentity,
+  callbackAddress: LoopbackAddress = "127.0.0.1",
+) {
+  const callback = await listenForCallback(callbackAddress);
   const clientName = `E2E agent ${randomUUID().slice(0, 8)}`;
   const clientInformation = { client_id: `mcp_${randomUUID()}` };
   await db.insert(schema.mcpOAuthClients).values({
     clientId: clientInformation.client_id,
     clientName,
-    redirectUris: [callback.redirectUri],
+    redirectUris: [callback.registeredRedirectUri],
   });
 
   try {
