@@ -29,6 +29,7 @@ import {
   qaMqmSeverityMessages,
 } from "@/components/qa/qa-mqm.messages";
 import { qaMessages } from "@/components/qa/qa.messages";
+import { DEFAULT_APP_LOCALE } from "@/lib/app-i18n/locales";
 import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
 import { db, schema } from "@/lib/database/client";
 import { DEFAULT_QA_SCORING_POLICY } from "@/lib/qa/qa-scoring";
@@ -59,6 +60,11 @@ async function turnOnScoring(projectId: string) {
     .update(schema.projects)
     .set({ qaScoringPolicy: { ...DEFAULT_QA_SCORING_POLICY, enabled: true } })
     .where(eq(schema.projects.id, projectId));
+}
+
+/** A language's name in the QA settings, which use the browser's names and not the app's messages. */
+function languageName(locale: string) {
+  return new Intl.DisplayNames([DEFAULT_APP_LOCALE], { type: "language" }).of(locale)!;
 }
 
 /** A scan's findings as reviewers changed them. */
@@ -164,7 +170,7 @@ describe("QA review", () => {
           .click();
         await chooseOption(
           page,
-          page.getByRole("combobox", { name: "French (France)", exact: true }),
+          page.getByRole("combobox", { name: languageName("fr-FR"), exact: true }),
           uiText(qaSettingsDialogMessages.levelWarning),
         );
         await page.keyboard.press("Escape");
