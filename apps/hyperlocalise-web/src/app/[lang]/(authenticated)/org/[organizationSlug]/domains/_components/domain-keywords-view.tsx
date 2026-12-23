@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useDomainResearchCatalog } from "./domain-research-context";
-import { useLayoutEffect } from "react";
+import { useEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
@@ -59,7 +59,11 @@ import { keywordScreenMessages as messages } from "./domain-keyword-screen.messa
 import { DomainKeywordAnalysis } from "./domain-keyword-analysis";
 import { keywordIdeasCsv } from "@/lib/domains/keyword-screen";
 import { liveDomainResearchQueryKey } from "./use-live-domain-research";
-import { useDomainResearchShellStore } from "../store/domains-store-context";
+import {
+  DomainKeywordsController,
+  type DomainKeywordsPorts,
+} from "../store/domain-keywords-controller";
+import { DomainKeywordsStore } from "../store/domain-keywords-store";
 
 export function DomainKeywordsView({
   linkedDomainId,
@@ -95,14 +99,44 @@ const KeywordScreen = observer(function KeywordScreen({
   const t = intl.formatMessage;
   const queryClient = useQueryClient();
   const { client: goSvcClient } = useGoSvcClient();
-  const { keywords: store } = useDomainResearchShellStore();
-  const fallbackActiveId = catalog.keywords[0]?.id ?? null;
+  const researchKey = liveDomainResearchQueryKey(organizationSlug ?? "", linkedDomainId);
+  const { domains } = goSvcClient;
+  const ports: DomainKeywordsPorts = {
+    api:
+      organizationSlug && live
+        ? {
+            expandKeywords: (input, options) =>
+              domains.expandKeywords(organizationSlug, linkedDomainId, input, options),
+            inspectSerp: (input, options) =>
+              domains.inspectSerp(organizationSlug, linkedDomainId, input, options),
+            saveKeywords: (input) => domains.saveKeywords(organizationSlug, linkedDomainId, input),
+            trackRanks: (input) => domains.trackRanks(organizationSlug, linkedDomainId, input),
+            reloadResearch: () => queryClient.invalidateQueries({ queryKey: researchKey }),
+          }
+        : null,
+    onExpanded: () => toast.success(t(shared.seedSuccess)),
+    onExpandFailed: (error) => toast.error(goSvcErrorMessage(error, t(shared.seedError))),
+    onSerpFailed: (error) => toast.error(goSvcErrorMessage(error, t(shared.serpError))),
+    onSaved: (destination) =>
+      toast.success(t(destination === "keywords" ? shared.saved : shared.sentToRanks)),
+    onSaveFailed: (destination, error) =>
+      toast.error(
+        goSvcErrorMessage(
+          error,
+          t(destination === "keywords" ? shared.saveError : shared.ranksError),
+        ),
+      ),
+  };
+  // The page mounts this again for another locale, so the store starts fresh there.
+  const [store] = useState(
+    () => new DomainKeywordsStore({ activeId: catalog.keywords[0]?.id ?? null }),
+  );
+  const [controller] = useState(() => new DomainKeywordsController(store, ports));
+  useEffect(() => {
+    controller.configure(ports);
+  });
+  useEffect(() => () => controller.dispose(), [controller]);
 
-  useLayoutEffect(() => {
-    store.syncMarket(catalog.market.id, fallbackActiveId);
-  }, [catalog.market.id, fallbackActiveId, store]);
-
-  const market = catalog.market.id;
   const keywords = store.sourceKeywords(catalog);
   const rows = store.rows(catalog, live);
   const active = store.active(catalog, live);
@@ -117,125 +151,6 @@ const KeywordScreen = observer(function KeywordScreen({
     { field: "competition", label: messages.competition, help: messages.competitionHelp },
   ] as const;
   const serpResults = store.serpResults(catalog, live);
-
-  async function expandIdeas(seed: string, marketId: string) {
-    if (!organizationSlug || !live) {
-      toast.success(intl.formatMessage(shared.seedSuccess));
-      return true;
-    }
-    const request = store.beginSeedRequest();
-    try {
-      const body = await goSvcClient.domains.expandKeywords(
-        organizationSlug,
-        linkedDomainId,
-        {
-          seedKeyword: seed,
-          marketId,
-        },
-        { signal: request.signal },
-      );
-      const applied = store.applySeedResults({
-        ideas: body.ideas,
-        marketId,
-        seedKeyword: seed,
-        capturedAt: body.capturedAt,
-        generation: request.generation,
-      });
-      if (!applied) {
-        return false;
-      }
-      const nextActive = body.ideas[0] ?? null;
-      if (nextActive) {
-        void inspectSerp(nextActive, marketId);
-      }
-      toast.success(intl.formatMessage(shared.seedSuccess));
-      return true;
-    } catch (error) {
-      if (request.signal.aborted) {
-        return false;
-      }
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(shared.seedError)));
-      return false;
-    } finally {
-      store.finishSeedRequest(request.generation);
-    }
-  }
-
-  async function inspectSerp(keyword: KeywordIdea, marketId = market) {
-    const cached = catalog.serpByKeywordId[keyword.id];
-    if (cached?.length) {
-      store.applySerp(keyword.id, cached, marketId);
-      return;
-    }
-    if (!organizationSlug || !live) {
-      store.applySerp(keyword.id, null, marketId);
-      return;
-    }
-    store.applySerp(keyword.id, null, marketId);
-    store.setSerpPending(true);
-    try {
-      const body = await goSvcClient.domains.inspectSerp(organizationSlug, linkedDomainId, {
-        keyword: keyword.keyword,
-        marketId,
-      });
-      store.applySerp(keyword.id, body.results, marketId);
-      await queryClient.invalidateQueries({
-        queryKey: liveDomainResearchQueryKey(organizationSlug, linkedDomainId),
-      });
-    } catch (error) {
-      toast.error(goSvcErrorMessage(error, intl.formatMessage(shared.serpError)));
-    } finally {
-      store.setSerpPending(false);
-    }
-  }
-
-  async function persistSelected(path: "save" | "ranks") {
-    if (!organizationSlug || !live) {
-      toast.success(intl.formatMessage(path === "save" ? shared.saved : shared.sentToRanks));
-      store.clearSelection();
-      return;
-    }
-    store.setPersistPending(true);
-    const payload = {
-      marketId: store.expandedMarketId ?? market,
-      seedKeyword: store.seedKeyword,
-      capturedAt: store.expandedCapturedAt,
-      keywords: selectedRows.map((row) => ({
-        keyword: row.keyword,
-        volume: row.volume,
-        kd: row.kd,
-        cpc: row.cpc,
-        competition: row.competition,
-        monthlySearches: row.monthlySearches,
-        capturedAt: row.capturedAt,
-        intent: row.intent,
-      })),
-    };
-    try {
-      if (path === "save") {
-        await goSvcClient.domains.saveKeywords(organizationSlug, linkedDomainId, payload);
-      } else {
-        await goSvcClient.domains.trackRanks(organizationSlug, linkedDomainId, {
-          marketId: payload.marketId,
-          keywords: payload.keywords,
-        });
-      }
-      store.applyPersistSuccess();
-      await queryClient.invalidateQueries({
-        queryKey: liveDomainResearchQueryKey(organizationSlug, linkedDomainId),
-      });
-      toast.success(intl.formatMessage(path === "save" ? shared.saved : shared.sentToRanks));
-    } catch (error) {
-      toast.error(
-        goSvcErrorMessage(
-          error,
-          intl.formatMessage(path === "save" ? shared.saveError : shared.ranksError),
-        ),
-      );
-    } finally {
-      store.setPersistPending(false);
-    }
-  }
 
   function exportCsv() {
     const csv = keywordIdeasCsv(selectedRows.length ? selectedRows : rows, catalog.cpcCurrency);
@@ -260,12 +175,7 @@ const KeywordScreen = observer(function KeywordScreen({
         className="flex flex-wrap items-end gap-3 rounded-lg border border-border p-4"
         onSubmit={(event) => {
           event.preventDefault();
-          const nextQuery = store.query.trim();
-          if (live && nextQuery) {
-            void expandIdeas(nextQuery, market);
-            return;
-          }
-          store.commitLocalSearch(catalog);
+          void controller.search(catalog);
         }}
       >
         <Field width="fill">
@@ -275,10 +185,10 @@ const KeywordScreen = observer(function KeywordScreen({
             value={store.query}
             onChange={(event) => store.setQuery(event.target.value)}
             placeholder={catalog.keywords[0]?.keyword ?? t(messages.query)}
-            disabled={store.seedPending}
+            disabled={store.isExpanding}
           />
         </Field>
-        <Button type="submit" pending={store.seedPending}>
+        <Button type="submit" pending={store.isExpanding}>
           {t(messages.search)}
         </Button>
       </form>
@@ -447,18 +357,18 @@ const KeywordScreen = observer(function KeywordScreen({
                   <Button
                     size="sm"
                     variant="outline"
-                    disabled={store.persistPending}
+                    disabled={store.isSaving}
                     onClick={() => {
-                      void persistSelected("save");
+                      void controller.saveSelected(catalog, "keywords");
                     }}
                   >
                     {t(shared.save)}
                   </Button>
                   <Button
                     size="sm"
-                    disabled={store.persistPending}
+                    disabled={store.isSaving}
                     onClick={() => {
-                      void persistSelected("ranks");
+                      void controller.saveSelected(catalog, "ranks");
                     }}
                   >
                     {t(shared.sendToRanks)}
@@ -520,7 +430,7 @@ const KeywordScreen = observer(function KeywordScreen({
                         type="button"
                         aria-pressed={active?.id === row.id}
                         onClick={() => {
-                          void inspectSerp(row);
+                          void controller.showKeyword(catalog, row);
                         }}
                         className="min-w-40 text-start font-medium underline-offset-4 hover:underline"
                       >
@@ -547,7 +457,7 @@ const KeywordScreen = observer(function KeywordScreen({
                         : messages.noMatches,
                     )}
                     action={
-                      <Button size="sm" variant="outline" onClick={() => store.reset(catalog)}>
+                      <Button size="sm" variant="outline" onClick={() => controller.reset()}>
                         {t(messages.resetSearch)}
                       </Button>
                     }
@@ -557,7 +467,11 @@ const KeywordScreen = observer(function KeywordScreen({
             </Table>
           </Box>
         </Rows>
-        <DomainKeywordAnalysis keyword={active} results={serpResults} loading={store.serpPending} />
+        <DomainKeywordAnalysis
+          keyword={active}
+          results={serpResults}
+          loading={store.isLoadingSerp}
+        />
       </div>
     </Rows>
   );

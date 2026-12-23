@@ -132,13 +132,17 @@ export async function seedMemory(organizationId: string, name?: string) {
   return memory!;
 }
 
-/** Adds approved entries, translation by source text, from English to French. */
-export async function seedMemoryEntries(memoryId: string, entries: Record<string, string>) {
+/** Adds approved entries, translation by source text, from English, to French by default. */
+export async function seedMemoryEntries(
+  memoryId: string,
+  entries: Record<string, string>,
+  targetLocale = "fr-FR",
+) {
   await db.insert(schema.memoryEntries).values(
     Object.entries(entries).map(([sourceText, targetText]) => ({
       memoryId,
       sourceLocale: "en-US",
-      targetLocale: "fr-FR",
+      targetLocale,
       sourceText,
       normalizedSourceText: normalizeTranslationMemorySourceText(sourceText),
       targetText,

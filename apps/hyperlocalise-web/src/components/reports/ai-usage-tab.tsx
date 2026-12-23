@@ -18,6 +18,7 @@ import Link from "next/link";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -159,7 +160,7 @@ export function AiUsageTab({
 }) {
   const usage = useAiUsage(input);
   return (
-    <div className="flex flex-col gap-10">
+    <Rows spacing="5u">
       <AiFilterChips
         state={input.state}
         names={{
@@ -181,7 +182,7 @@ export function AiUsageTab({
         {(data) => <AiUsageChart data={data} input={input} onChange={onChange} />}
       </ReportSectionState>
       <AiUsageTable input={input} usage={usage} onChange={onChange} />
-    </div>
+    </Rows>
   );
 }
 
@@ -215,7 +216,7 @@ function AiFilterChips({
   });
   if (chosen.length === 0) return null;
   return (
-    <ul className="flex flex-wrap gap-2">
+    <List direction="row" spacing="1u">
       {chosen.map(({ dimension, key }) => {
         const label = dimensionLabel(intl, dimension);
         const { [dimension]: _dropped, ...rest } = state.aiFilters;
@@ -255,7 +256,7 @@ function AiFilterChips({
           </Box>
         );
       })}
-    </ul>
+    </List>
   );
 }
 
@@ -326,19 +327,23 @@ function AiUsageCards({ data, organizationSlug }: { data: AiUsageData; organizat
       </StatGroup>
       <Rows spacing="0.5u" textSize="small" textTone="subtle">
         {totals.unrecordedCharges > 0 ? (
-          <p>{intl.formatMessage(messages.unrecordedNote, { count: totals.unrecordedCharges })}</p>
+          <Text size="inherit">
+            {intl.formatMessage(messages.unrecordedNote, { count: totals.unrecordedCharges })}
+          </Text>
         ) : null}
         {totals.ownKeyCalls > 0 ? (
-          <p>{intl.formatMessage(messages.ownKeyNote, { count: totals.ownKeyCalls })}</p>
+          <Text size="inherit">
+            {intl.formatMessage(messages.ownKeyNote, { count: totals.ownKeyCalls })}
+          </Text>
         ) : null}
-        <p>
+        <Text size="inherit">
           <Link
             className="underline underline-offset-4"
             href={buildPlanUsageHref(organizationSlug)}
           >
             {intl.formatMessage(messages.planCreditLink)}
           </Link>
-        </p>
+        </Text>
       </Rows>
     </Rows>
   );

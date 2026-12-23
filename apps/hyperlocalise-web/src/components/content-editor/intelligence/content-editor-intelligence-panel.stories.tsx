@@ -74,9 +74,9 @@ export const UnicodeTable: Story = {
   },
   play: async ({ canvas, args }) => {
     await expect(canvas.getByRole("heading", { name: "Unicode table" })).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Show unicode characters" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Unicode/ }));
     await expect(canvas.getByLabelText("Search unicode symbols")).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Insert EURO SIGN (U+20AC)" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Insert EURO SIGN, U+20AC" }));
     await expect(args.onInsertCharacter).toHaveBeenCalledWith("€");
   },
 };

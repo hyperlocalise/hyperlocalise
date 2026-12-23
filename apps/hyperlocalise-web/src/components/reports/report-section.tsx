@@ -201,9 +201,9 @@ export function ReportPager({
       textTone="subtle"
       width="auto"
     >
-      <span>
+      <Text tagName="span" size="inherit">
         <FormattedMessage {...messages.showingRows} values={{ from: first, to: last, total }} />
-      </span>
+      </Text>
       <Row spacing="1u" width="auto">
         <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>
           <FormattedMessage {...messages.previousPage} />

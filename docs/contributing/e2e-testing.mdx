@@ -115,7 +115,7 @@ Local Workspace has the project "Marketing site" with the file `locales/en.json`
 | `http://localhost:4020` | Autumn mock |
 | `http://localhost:4030` | Vercel Blob mock |
 | `http://localhost:4040` | turbopuffer mock. `/_mock/namespaces` lists what it holds. |
-| `http://localhost:4060` | AI mock's test controls. `/requests?contains=<text>` lists the AI requests that held a text. Repeat `contains` for those that held every one. |
+| `http://localhost:4060` | AI mock's test controls. `/requests?contains=<text>` lists the AI requests that held a text. |
 | `http://localhost:4070` | Mock gateway's test controls. `/requests` lists the calls it received, and `/blocked` the outside hosts it blocked. Add `?host=<host>` for one host. |
 | `http://localhost:4080` | Resend emulator. `/emails` lists every email the app sent, and `/inbox` shows them. |
 | `http://localhost:4090` | WorkOS emulator's test control. `POST /invitations/<id>/expire` makes an invitation expire. |
@@ -473,7 +473,7 @@ hyperlocalise:
   public_api_base_url: http://localhost:8081
 ```
 
-`hl sync push` uploads to `public_api_base_url`. Other sync requests go to `api_base_url`. Releases before 1.16.0 do not know `public_api_base_url`, so the helper leaves it out and they upload to the web app's older `/api/v1` routes. The CLI sees only `PATH`, `HOME`, `NODE_ENV` and the API key, so it reads no `.env` file of yours.
+`hl sync push` uploads to `public_api_base_url`. Other sync requests go to `api_base_url`. Releases before 1.16.0 do not know `public_api_base_url`, so the helper leaves it out and they upload to the web app's older `/api/v1` routes. `cli-released.e2e.ts` pushes and pulls with two releases. Releases before 1.18.0 read every string file except HTML as flat JSON, so give them flat JSON, HTML or Markdown to pull. Nested JSON, YAML and other formats fail. The CLI sees only `PATH`, `HOME`, `NODE_ENV` and the API key, so it reads no `.env` file of yours.
 
 ## Settings
 

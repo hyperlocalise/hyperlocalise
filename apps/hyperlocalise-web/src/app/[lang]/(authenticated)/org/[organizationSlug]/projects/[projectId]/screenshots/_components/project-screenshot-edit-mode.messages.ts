@@ -192,11 +192,6 @@ export const projectScreenshotEditModeMessages = defineMessages({
     id: "cuqFm7F/4U",
     description: "Accessible label for removing a tag from a screenshot",
   },
-  selectLabel: {
-    defaultMessage: "Select {key}",
-    id: "3bYJAeG+va",
-    description: "Accessible label for selecting a tagged string and highlighting its box",
-  },
   bindFailed: {
     defaultMessage: "The string could not be tagged.",
     id: "n+OIieBd40",

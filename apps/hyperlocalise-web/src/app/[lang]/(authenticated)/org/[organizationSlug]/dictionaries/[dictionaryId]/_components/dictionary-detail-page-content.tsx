@@ -509,8 +509,14 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
   ].filter((candidate) => candidate !== locale);
 
   return (
-    <main
-      className="mx-auto flex w-full max-w-7xl flex-col gap-6"
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="page"
+      display="flex"
+      flexDirection="column"
+      spacing="3u"
       data-testid={dictionary ? "page-dictionary" : undefined}
     >
       <Rows tagName="section" spacing="1.5u">
@@ -951,6 +957,6 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
           />
         </>
       ) : null}
-    </main>
+    </Box>
   );
 });

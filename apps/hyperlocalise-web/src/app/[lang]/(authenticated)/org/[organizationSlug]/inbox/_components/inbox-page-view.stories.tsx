@@ -133,7 +133,7 @@ export const MixedConversationAndNotifications: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "All" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Filter by type" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /^Filter by type:/ })).toBeInTheDocument();
     await expect(canvas.getByText("Translate homepage hero copy")).toBeInTheDocument();
     await expect(canvas.getByText("Email: Q3 release notes")).toBeInTheDocument();
     await expect(

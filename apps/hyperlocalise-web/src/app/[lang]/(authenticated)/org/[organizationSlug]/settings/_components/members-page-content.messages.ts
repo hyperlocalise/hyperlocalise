@@ -150,8 +150,9 @@ export const membersPageContentMessages = defineMessages({
       "Projects cell: how many projects a workspace member can see. Opens the list of them",
   },
   projectCountLabel: {
-    defaultMessage: "Show the projects {name} can see",
-    id: "sK41KI0Pet",
+    defaultMessage:
+      "{count, plural, =0 {No projects} one {# project} other {# projects}}. Show what {name} can see",
+    id: "RdZt/rnG4l",
     description: "Accessible label of the project count button in a member row",
   },
   columnLastActive: {

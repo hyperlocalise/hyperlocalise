@@ -203,6 +203,7 @@ import { WorkspaceAutomationWebflowSettings } from "./workspace-automation-webfl
 import { WorkspaceAutomationStoryblokSettings } from "./workspace-automation-storyblok-settings";
 import type { StoryblokConnectionSummary } from "@/lib/storyblok/types";
 import type { WebflowConnectionSummary } from "@/lib/webflow/types";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { useScrollToFirstFieldError } from "./use-scroll-to-first-field-error";
 
 const api = createApiClient();
@@ -958,7 +959,6 @@ function HeaderModelSelector({
                 <Button
                   type="button"
                   variant="quiet"
-                  aria-label={intl.formatMessage(workspaceAutomationFormMessages.modelLabel)}
                   className="h-auto gap-1 px-0 py-0 font-normal hover:bg-transparent disabled:opacity-50"
                 />
               }
@@ -966,6 +966,9 @@ function HeaderModelSelector({
           }
         >
           <BrainIcon className="size-4" />
+          <VisuallyHidden>
+            <FormattedMessage {...workspaceAutomationFormMessages.modelLabel} />:{" "}
+          </VisuallyHidden>
           <FormattedMessage {...AUTOMATION_MODEL_MESSAGES[form.model]} />
           <CaretDownIcon className="size-3.5" />
         </TooltipTrigger>
@@ -2432,6 +2435,7 @@ function SuggestionChip({
     suggestion.kind === "skill"
       ? suggestion.skill.name
       : intl.formatMessage(SUGGESTED_TOOL_LABELS[suggestion.toolId]);
+  const addLabel = intl.formatMessage(workspaceAutomationFormMessages.addSuggestion, { name });
   const unavailableHint =
     suggestion.availability === "trigger_mismatch"
       ? intl.formatMessage(workspaceAutomationFormMessages.skillNotApplicableHint)
@@ -2455,9 +2459,7 @@ function SuggestionChip({
         variant="ghost"
         size="compact"
         disabled={disabled || unavailableHint !== null}
-        aria-label={intl.formatMessage(workspaceAutomationFormMessages.addSuggestion, {
-          name,
-        })}
+        aria-label={unavailableHint ? `${addLabel}, ${unavailableHint}` : addLabel}
         shape="pill"
         className="gap-1.5 pe-1.5 ps-2.5"
         onClick={() => onAdd(suggestion)}
@@ -2470,7 +2472,7 @@ function SuggestionChip({
         {name}
         {unavailableHint ? (
           <Text tagName="span" tone="subtle" size="inherit">
-            {unavailableHint}
+            {` ${unavailableHint}`}
           </Text>
         ) : null}
       </Button>

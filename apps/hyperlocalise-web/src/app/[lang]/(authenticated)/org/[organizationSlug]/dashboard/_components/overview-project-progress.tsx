@@ -12,6 +12,8 @@
  */
 import { useIntl } from "react-intl";
 
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
@@ -98,9 +100,28 @@ export function OverviewProjectProgress({
           ]}
         />
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs leading-4 text-muted-foreground tabular-nums">
+      <Row
+        spacing="2u"
+        spacingY="0.5u"
+        width="auto"
+        wrap="wrap"
+        constrainChildren={false}
+        alignX="spaceBetween"
+        alignY="center"
+        textSize="xsmall"
+        textTone="subtle"
+        textNumeric="tabular"
+      >
         {progress ? (
-          <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <Row
+            tagName="span"
+            spacing="2u"
+            spacingY="0.5u"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+          >
             <LegendItem tone="positive">
               {intl.formatMessage(messages.reviewedPercent, { percent: progress.approvedPercent })}
             </LegendItem>
@@ -118,10 +139,12 @@ export function OverviewProjectProgress({
                 })}
               </LegendItem>
             ) : null}
-          </span>
+          </Row>
         ) : null}
-        <span>{next.join(" · ")}</span>
-      </div>
+        <Text tagName="span" size="inherit">
+          {next.join(" · ")}
+        </Text>
+      </Row>
     </Box>
   );
 }

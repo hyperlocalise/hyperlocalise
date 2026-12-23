@@ -94,7 +94,6 @@ export const ContentEditorPageHeader = observer(function ContentEditorPageHeader
           <Link
             href={backHref}
             className="rounded-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-            aria-label={intl.formatMessage(messages.backToFilesLabel)}
           >
             {intl.formatMessage(messages.backToFiles)}
           </Link>

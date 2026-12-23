@@ -183,9 +183,7 @@ export const WithProjectAccess: Story = {
   play: async ({ canvas, args }) => {
     await expect(canvas.getByRole("columnheader", { name: "Projects" })).toBeInTheDocument();
     await expect(canvas.getByText("All projects")).toBeInTheDocument();
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Show the projects Mina Chen can see" }),
-    );
+    await userEvent.click(canvas.getByRole("button", { name: /Show what Mina Chen can see$/ }));
     await expect(args.projectAccess?.onOpen).toHaveBeenCalledWith(mina);
   },
 };

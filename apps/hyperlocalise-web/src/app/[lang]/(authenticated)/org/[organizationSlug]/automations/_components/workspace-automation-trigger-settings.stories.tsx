@@ -140,7 +140,9 @@ export const GithubPush: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("button", { name: "A push is made" })).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Branch patterns" })).toHaveTextContent("main");
+    await expect(canvas.getByRole("button", { name: /^Branch patterns:/ })).toHaveTextContent(
+      "main",
+    );
     await expect(canvas.getByRole("combobox", { name: "Repository" })).toHaveTextContent(
       "acme/website",
     );
@@ -326,7 +328,7 @@ export const SwitchingPushToPullRequestKeepsFields: Story = {
     await expect(
       await canvas.findByRole("button", { name: "A pull request is made" }),
     ).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Branch patterns" })).toHaveTextContent(
+    await expect(canvas.getByRole("button", { name: /^Branch patterns:/ })).toHaveTextContent(
       "main, release/*",
     );
     await expect(canvas.getByRole("combobox", { name: "Repository" })).toHaveTextContent(

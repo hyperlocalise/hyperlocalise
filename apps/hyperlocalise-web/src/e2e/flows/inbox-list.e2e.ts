@@ -108,9 +108,7 @@ async function chooseReadFilter(page: Page, message: MessageDescriptor) {
 }
 
 async function chooseTypeFilter(page: Page, message: MessageDescriptor) {
-  await page
-    .getByRole("button", { name: uiText(listMessages.filterTypeAria), exact: true })
-    .click();
+  await page.getByRole("button", { name: uiText(listMessages.filterTypeAria) }).click();
   await page.getByRole("menuitemradio", { name: uiText(message), exact: true }).click();
   await page.keyboard.press("Escape");
   await page.getByRole("menu").waitFor({ state: "hidden", timeout: UI_TIMEOUT_MS });

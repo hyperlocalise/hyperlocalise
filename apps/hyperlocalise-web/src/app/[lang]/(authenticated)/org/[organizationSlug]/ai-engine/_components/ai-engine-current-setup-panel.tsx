@@ -71,7 +71,17 @@ export function AiEngineCurrentSetupPanel({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-border bg-card px-5 py-4 text-card-foreground">
+    <Box
+      display="flex"
+      flexDirection="column"
+      spacing="2u"
+      border="standard"
+      borderRadius="medium"
+      background="surface"
+      paddingX="2.5u"
+      paddingY="2u"
+      textTone="content"
+    >
       <Row spacing="2u" alignX="spaceBetween" alignY="start" wrap="wrap" constrainChildren={false}>
         <Rows spacing="0.5u">
           <Text size="small" weight="medium" tone="content">
@@ -134,6 +144,6 @@ export function AiEngineCurrentSetupPanel({
           </>
         ) : null}
       </dl>
-    </div>
+    </Box>
   );
 }

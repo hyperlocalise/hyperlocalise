@@ -860,10 +860,10 @@ export function DashboardPageView({
               renderLink={renderLink}
             />
           </Rows>
-          <section className="flex flex-col gap-4 lg:flex-row lg:items-stretch">
+          <Row tagName="section" spacing="2u" collapseBelow="large">
             <OverviewConnectAgentCard compact className="min-w-0 flex-1" />
             {slackConnectCard}
-          </section>
+          </Row>
           <OverviewDeveloperResources />
         </>
       ) : null}
@@ -942,15 +942,15 @@ export function DashboardPageView({
       {isSetup ? null : (
         <>
           {qaAttentionCard}
-          <section className="flex flex-col gap-4 lg:flex-row lg:items-start">
+          <Row tagName="section" spacing="2u" alignY="start" collapseBelow="large">
             {isPersonal ? waitingSection : activitySection}
             {projectsSection}
-          </section>
+          </Row>
           {!isPersonal && (queriesSection || automationsSection) ? (
-            <section className="flex flex-col gap-4 lg:flex-row lg:items-start">
+            <Row tagName="section" spacing="2u" alignY="start" collapseBelow="large">
               {queriesSection}
               {automationsSection}
-            </section>
+            </Row>
           ) : null}
         </>
       )}

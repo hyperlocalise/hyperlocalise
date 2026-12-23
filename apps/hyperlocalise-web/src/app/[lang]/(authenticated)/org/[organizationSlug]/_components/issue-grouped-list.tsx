@@ -88,12 +88,6 @@ function StatusGroupHeader({
       type="button"
       className="flex h-8 w-full items-center gap-2 bg-muted-faint px-3 text-start text-xs font-medium text-foreground hover:bg-accent-muted"
       aria-expanded={!collapsed}
-      aria-label={intl.formatMessage(
-        collapsed ? messages.expandGroupAria : messages.collapseGroupAria,
-        {
-          status: label,
-        },
-      )}
       onClick={onToggle}
     >
       {createElement(chevron, { className: "size-3 text-muted-foreground" })}

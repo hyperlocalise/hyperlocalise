@@ -93,7 +93,7 @@ export const GithubTriggerHidesRun: Story = {
     await expect(canvas.getByRole("button", { name: "Save" })).toBeDisabled();
     await expect(canvas.getByRole("button", { name: "More actions" })).toBeEnabled();
     await expect(canvas.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: "Model" })).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /^Model:/ })).toBeInTheDocument();
   },
 };
 

@@ -299,7 +299,16 @@ export function DictionaryWordsPanel({
       </Box>
 
       {canEdit && selectedIds.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2 border-b border-border bg-primary-muted px-3 py-1.5">
+        <Box
+          display="flex"
+          flexWrap="wrap"
+          alignY="center"
+          spacing="1u"
+          border="bottom"
+          background="primary"
+          paddingX="1.5u"
+          paddingY="0.75u"
+        >
           <Checkbox
             checked={allShownSelected ? true : "indeterminate"}
             disabled={bulkPending !== null}
@@ -363,7 +372,7 @@ export function DictionaryWordsPanel({
           >
             <FormattedMessage {...messages.clear} />
           </Button>
-        </div>
+        </Box>
       ) : null}
 
       {words.length === 0 ? (

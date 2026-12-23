@@ -135,11 +135,7 @@ describe("AutomationsCreatePageContent", () => {
     expect(screen.getByRole("tab", { name: "Workflows" }).getAttribute("aria-selected")).toBe(
       "true",
     );
-    expect(
-      screen
-        .getByRole("button", { name: "AI translation on upload" })
-        .getAttribute("aria-describedby"),
-    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^AI translation on upload/ })).toBeTruthy();
   });
 
   it("creates a workflow from a localisation template and opens its canvas", async () => {
@@ -171,7 +167,7 @@ describe("AutomationsCreatePageContent", () => {
     expect(screen.queryByRole("button", { name: /^Workflow/ })).toBeNull();
     // The workflow templates stay visible to show what the upgrade brings, but cannot be started.
     expect(screen.getByText("AI translation on upload")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "AI translation on upload" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^AI translation on upload/ })).toBeNull();
     expect(screen.getAllByText("Workflows come with a higher plan.").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: "Upgrade plan" }).length).toBeGreaterThan(0);
   });
@@ -180,7 +176,7 @@ describe("AutomationsCreatePageContent", () => {
     renderPage({ workflowAccess: "restricted" });
 
     expect(screen.queryByRole("button", { name: /^Workflow/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: "AI translation on upload" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^AI translation on upload/ })).toBeNull();
     expect(
       screen.getAllByText("Ask a workspace admin to build a workflow.").length,
     ).toBeGreaterThan(0);

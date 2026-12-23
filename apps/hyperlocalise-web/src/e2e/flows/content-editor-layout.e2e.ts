@@ -613,10 +613,7 @@ describe("content editor layout", () => {
         const labels = CONTENT_EDITOR_LAYOUT_PRESET_LABELS[preset];
         await page
           .getByRole("button", {
-            name: uiText(contentEditorLayoutOnboardingMessages.pickerChoice, {
-              name: uiText(labels.name),
-              hint: uiText(labels.hint),
-            }),
+            name: `${uiText(labels.name)} ${uiText(labels.hint)}`,
           })
           .click();
         // The tour follows the choice.
@@ -1412,10 +1409,7 @@ describe("content editor layout", () => {
         const gridContext = CONTENT_EDITOR_LAYOUT_PRESET_LABELS["grid-context"];
         await page
           .getByRole("button", {
-            name: uiText(contentEditorLayoutOnboardingMessages.pickerChoice, {
-              name: uiText(gridContext.name),
-              hint: uiText(gridContext.hint),
-            }),
+            name: `${uiText(gridContext.name)} ${uiText(gridContext.hint)}`,
           })
           .click({ timeout: EDITOR_TIMEOUT_MS });
         await page

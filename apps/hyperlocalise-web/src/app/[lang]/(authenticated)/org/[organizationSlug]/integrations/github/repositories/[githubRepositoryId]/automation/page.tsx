@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
 import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -73,7 +74,17 @@ async function GithubRepositoryAutomationPageLoader({
   const integrationsHref = `/org/${organizationSlug}/integrations`;
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-8">
+    <Box
+      tagName="main"
+      centered
+      width="full"
+      maxWidth="article"
+      display="flex"
+      flexDirection="column"
+      spacing="3u"
+      paddingX="3u"
+      paddingY="4u"
+    >
       <PageHeader
         titleVisibility="visible"
         back={{
@@ -111,6 +122,6 @@ async function GithubRepositoryAutomationPageLoader({
         repositoryArchived={repo.archived}
         userCanManage
       />
-    </main>
+    </Box>
   );
 }

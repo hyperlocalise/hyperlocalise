@@ -52,13 +52,13 @@ type AiRequest = {
   status: number | null;
 };
 
-async function readRequests(query: [name: string, value: string][]) {
+async function readRequests(query: string[][]) {
   const response = await fetch(new URL(`/requests?${new URLSearchParams(query)}`, AI_MOCK_URL));
   expect(response.status).toBe(200);
   return ((await response.json()) as { requests: AiRequest[] }).requests;
 }
 
-/** The requests that carried all of these texts, wherever they were sent. */
+/** The requests that carried every one of these texts, wherever they were sent. */
 export function aiRequestsWithText(...texts: [string, ...string[]]) {
   return readRequests(texts.map((text) => ["contains", text]));
 }

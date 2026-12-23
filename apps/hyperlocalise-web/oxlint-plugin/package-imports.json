@@ -1,13 +1,21 @@
 {
-  "src/components/document-editor/document-editor-block-types.ts": [
+  "src/packages/editing-documents/changing-blocks/block-types.ts": [
     "src/packages/editing-markdown/inserting-blocks/slash-menu-items"
   ],
-  "src/components/document-editor/document-editor-bubble-toolbar.tsx": [
-    "src/packages/editing-markdown/linking/link-dialog",
-    "src/packages/editing-markdown/rewriting-with-ai/rewrite-popover"
+  "src/packages/editing-documents/document-assistant-panel.tsx": [
+    "src/components/billing/ai-credit-exhausted.messages",
+    "src/lib/billing/ai-credit-refusal"
   ],
-  "src/components/document-editor/document-editor.tsx": [
+  "src/packages/editing-documents/document-editor.tsx": [
     "src/packages/editing-markdown/inserting-blocks/slash-menu-extension",
     "src/packages/editing-markdown/inserting-blocks/slash-menu-items"
+  ],
+  "src/packages/editing-documents/document-translation.tsx": [
+    "src/components/billing/ai-credit-exhausted.messages",
+    "src/lib/billing/ai-credit-refusal"
+  ],
+  "src/packages/editing-documents/formatting/selection-toolbar.tsx": [
+    "src/packages/editing-markdown/linking/link-dialog",
+    "src/packages/editing-markdown/rewriting-with-ai/rewrite-popover"
   ]
 }

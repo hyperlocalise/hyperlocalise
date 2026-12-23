@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 
-import { stripIntercomHeadingId } from "@/components/document-editor/document-editor-heading";
+import { stripIntercomHeadingId } from "@/packages/editing-documents/document-heading";
 
 import { extractInternalMarkupSpans } from "./content-editor-internal-markup";
 import {

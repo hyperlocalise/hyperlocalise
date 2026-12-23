@@ -496,10 +496,6 @@ function MyJobsSectionCard({
           style.headerClassName,
         )}
         aria-expanded={!collapsed}
-        aria-label={intl.formatMessage(
-          collapsed ? messages.expandSectionAria : messages.collapseSectionAria,
-          { section: title },
-        )}
         onClick={() => setCollapsed((current) => !current)}
       >
         {createElement(collapsed ? CaretRightIcon : CaretDownIcon, {

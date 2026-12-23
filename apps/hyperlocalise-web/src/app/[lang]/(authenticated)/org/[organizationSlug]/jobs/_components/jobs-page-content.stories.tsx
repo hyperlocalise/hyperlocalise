@@ -219,7 +219,7 @@ export const MyJobs: Story = {
     await expect(canvas.getByText("View error")).toBeInTheDocument();
     await expect(canvas.queryByText("en-US.json")).toBeNull();
 
-    await userEvent.click(canvas.getByRole("button", { name: "Show Completed" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Completed/ }));
     await expect(canvas.getByText("en-US.json")).toBeInTheDocument();
     await expect(canvas.getByText(/3 jobs/)).toBeInTheDocument();
 
@@ -354,9 +354,7 @@ export const ProjectJobsKanban: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Board" }));
     await expect(canvas.getByRole("region", { name: "Queued, 2 jobs" })).toBeInTheDocument();
     await expect(canvas.getByRole("region", { name: "Failed, 1 job" })).toBeInTheDocument();
-    await expect(
-      canvas.getByRole("button", { name: "Expand Cancelled column" }),
-    ).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { name: /Cancelled$/ })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Filter" })).toBeNull();
   },
 };

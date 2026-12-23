@@ -153,7 +153,7 @@ describe("AutomationOwnerField", () => {
 
     expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Owner" }));
+    await user.click(screen.getByRole("button", { name: /^Owner:/ }));
 
     expect(await screen.findByRole("option", { name: /Grace Hopper/ })).toBeInTheDocument();
     expect(screen.queryByRole("option", { name: /Alan Turing/ })).not.toBeInTheDocument();

@@ -240,7 +240,7 @@ function BranchPatternSelector({
           <Button
             type="button"
             variant="outline"
-            aria-label={intl.formatMessage(workspaceAutomationFormMessages.branchPatternsMenu)}
+            aria-label={`${intl.formatMessage(workspaceAutomationFormMessages.branchPatternsMenu)}: ${formatBranchPatternLabel(intl, branches)}`}
             className={cn(
               pillClassName,
               "justify-between gap-2 border-input bg-input/30 px-3 text-sm font-normal text-foreground hover:bg-input/50",

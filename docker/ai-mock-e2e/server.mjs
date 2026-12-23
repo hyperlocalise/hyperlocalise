@@ -37,9 +37,9 @@
 // Controls, over plain HTTP on 4060:
 //
 // - GET /requests?contains=<text>: the requests with this text in their body, oldest first, as
-//   { service, key, model, status }. `service` is "gateway" or the provider's host name. Repeat
-//   `contains` for the requests that have every one of the texts. Without it, `?key=<key>` returns
-//   the requests sent with this key.
+//   { service, key, model, status }. `service` is "gateway" or the provider's host name. With
+//   several `contains`, the requests that have every one. Without any, `?key=<key>` returns the
+//   requests sent with this key.
 // - POST /rejected-keys { "key": "..." }: the providers refuse this key from now on, with 401
 import { copyFileSync, readFileSync } from "node:fs";
 import { createServer as createHttpServer, request as httpRequest } from "node:http";
@@ -656,8 +656,10 @@ async function handleControl(req, res) {
       return;
     }
     const requests = recorded
-      .filter((entry) => !key || entry.key === key)
-      .filter((entry) => texts.every((text) => entry.body.includes(text)))
+      .filter(
+        (entry) =>
+          texts.every((text) => entry.body.includes(text)) && (!key || entry.key === key),
+      )
       .map(({ body: _body, ...entry }) => entry);
     sendJson(res, 200, { requests });
     return;

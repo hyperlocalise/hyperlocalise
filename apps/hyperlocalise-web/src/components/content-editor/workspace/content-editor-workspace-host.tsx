@@ -237,6 +237,8 @@ const ContentEditorWorkspaceTab = observer(function ContentEditorWorkspaceTab({
       <>
         <Icon className="size-4 shrink-0" aria-hidden />
         <span className="max-w-40 truncate">{label}</span>
+        {/* The space keeps the name and the count two words for tools that read the text. */}
+        {badge ? " " : null}
         {badge ? <ContentEditorViewBadge badge={badge} /> : null}
         {/* Closing a panel only hides it; surfaces can't be closed, so they get no button. */}
         {locked ? null : (

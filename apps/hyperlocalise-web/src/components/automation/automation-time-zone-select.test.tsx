@@ -39,7 +39,7 @@ describe("AutomationTimeZoneSelect", () => {
     const user = userEvent.setup();
     const { onValueChange } = renderSelect();
 
-    await user.click(screen.getByRole("button", { name: "Schedule timezone" }));
+    await user.click(screen.getByRole("button", { name: /^Schedule timezone:/ }));
 
     const search = screen.getByRole("combobox", { hidden: true });
     await user.type(search, "sydney");
