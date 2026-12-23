@@ -207,9 +207,11 @@ export const projects = pgTable(
       .default(sql`'[]'::jsonb`),
     /**
      * The icon people picked for the project: an icon or an emoji on a pastel color. Null shows
-     * one picked from the project ID. See `lib/projects/project-icon.ts`.
+     * one picked from the project ID. See `packages/choosing-project-icons/project-icon.ts`.
      */
-    icon: jsonb("icon").$type<import("@/lib/projects/project-icon").ProjectIcon>(),
+    icon: jsonb("icon").$type<
+      import("@/packages/choosing-project-icons/project-icon").ProjectIcon
+    >(),
     // When the project record was first created.
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     // When project metadata was last changed.

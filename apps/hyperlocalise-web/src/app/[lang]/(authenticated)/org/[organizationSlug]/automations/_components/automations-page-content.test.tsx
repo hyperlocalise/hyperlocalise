@@ -22,7 +22,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 
 import { AppShellStoreProvider } from "@/components/app-shell/store/app-shell-store-context";
 import { takeAutomationAssistantHandoff } from "@/lib/automation-assistant/handoff";
-import { defaultProjectIcon, PROJECT_ICON_SWATCHES } from "@/lib/projects/project-icon";
+import {
+  defaultProjectIcon,
+  PROJECT_ICON_SWATCHES,
+} from "@/packages/choosing-project-icons/project-icon";
 
 import { createAutomationSummary, createVisualWorkflowSummary } from "./automations.fixture";
 import { AutomationsPageContent } from "./automations-page-content";

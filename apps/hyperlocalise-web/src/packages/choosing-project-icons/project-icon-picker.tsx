@@ -35,7 +35,7 @@ import {
   type ProjectIcon,
   type ProjectIconCategory,
   type ProjectIconColor,
-} from "@/lib/projects/project-icon";
+} from "./project-icon";
 
 import { projectIconPickerMessages } from "./project-icon-picker.messages";
 import {

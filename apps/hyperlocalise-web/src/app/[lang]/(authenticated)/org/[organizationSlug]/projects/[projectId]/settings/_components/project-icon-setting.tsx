@@ -16,10 +16,13 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { ProjectIconPicker } from "@/components/project-icon/project-icon-picker";
+import { ProjectIconPicker } from "@/packages/choosing-project-icons/project-icon-picker";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { resolveProjectIcon, type ProjectIcon } from "@/lib/projects/project-icon";
+import {
+  resolveProjectIcon,
+  type ProjectIcon,
+} from "@/packages/choosing-project-icons/project-icon";
 
 import type { ProjectListRow } from "../../../_components/project-list";
 import { translationProjectQueryKey } from "../../_components/project-page-shell";

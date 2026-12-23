@@ -21,7 +21,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { isLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
 import type { WorkspaceGroupedTableColumn } from "../../_components/workspace-grouped-table";
-import { ResourceIdentity } from "@/components/project-icon/resource-identity";
+import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
 import type { MemoryListRow } from "./memory-list";
 import { translationMemoriesTableMessages } from "./translation-memories-table.messages";
 
