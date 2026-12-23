@@ -91,6 +91,10 @@ check-build-go-svc-cgo: ## check go-svc build+tests with the real cgo_hunspell p
 	CGO_ENABLED=1 go vet -tags cgo_hunspell ./apps/go-svc/...
 	CGO_ENABLED=1 go test -tags cgo_hunspell -race ./apps/go-svc/...
 
+.PHONY: spellcheck-quality
+spellcheck-quality: ## measure spell check on published translations, by hand (requires libhunspell-dev + pkg-config; UPDATE=1 saves the results)
+	@UPDATE=$(UPDATE) bash apps/go-svc/build/spellcheck-quality.sh
+
 .PHONY: docker-build-go-svc
 docker-build-go-svc: ## build go-svc container image locally
 	docker build -f apps/go-svc/Dockerfile.ecs .

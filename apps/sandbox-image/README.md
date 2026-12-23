@@ -62,8 +62,8 @@ Dictionary basenames do **not** always follow the BCP 47 tag: `de-DE` maps to
 `de_DE_frami` and `fr-FR` to `fr`. Resolve them through
 `spellcheck.LoadRegistry()` rather than transforming the tag.
 
-Four dictionaries declare legacy 8-bit encodings (`de_DE_frami` and `id_ID`
-ISO8859-1, `ms_MY` ISO8859-1, `pl_PL` ISO8859-2). The `hunspell` binary
+Three dictionaries declare legacy 8-bit encodings (`de_DE_frami` and `id_ID`
+ISO8859-1, `pl_PL` ISO8859-2). The `hunspell` binary
 transcodes these itself, so pass `-i UTF-8` and send UTF-8 words; no
 caller-side transcoding is needed. The CGO wrapper in
 [`apps/go-svc/internal/hunspell`](../go-svc/internal/hunspell) still needs its

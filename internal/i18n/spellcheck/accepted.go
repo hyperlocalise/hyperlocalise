@@ -33,6 +33,8 @@ var localeFilePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]*$`)
 type AcceptedWords struct {
 	folded entrySet
 	exact  entrySet
+	// exactFolded holds the entries of exact in lower case.
+	exactFolded entrySet
 }
 
 // entrySet holds entries in the form text is compared in.
@@ -55,10 +57,7 @@ func NewAcceptedWordsWithCase(words, caseSensitive []string) AcceptedWords {
 		return normalized
 	}
 	folded, exact := splitByCase(words, caseSensitive, normalize)
-	return AcceptedWords{
-		folded: indexEntries(capEntries(folded)),
-		exact:  indexEntries(capEntries(exact)),
-	}
+	return newAcceptedWords(capEntries(folded), capEntries(exact))
 }
 
 // splitByCase returns the folded entries of words that are not also in
@@ -111,7 +110,15 @@ func NewPolicyWords(words, caseSensitive []string) AcceptedWords {
 	folded, exact := splitByCase(words, caseSensitive, func(word string) string {
 		return strings.Join(strings.Fields(word), " ")
 	})
-	return AcceptedWords{folded: indexEntries(folded), exact: indexEntries(exact)}
+	return newAcceptedWords(folded, exact)
+}
+
+func newAcceptedWords(folded, exact map[string]struct{}) AcceptedWords {
+	exactFolded := make(map[string]struct{}, len(exact))
+	for entry := range exact {
+		exactFolded[FoldWord(entry)] = struct{}{}
+	}
+	return AcceptedWords{folded: indexEntries(folded), exact: indexEntries(exact), exactFolded: indexEntries(exactFolded)}
 }
 
 func indexEntries(unique map[string]struct{}) entrySet {
@@ -149,6 +156,18 @@ func (a AcceptedWords) Accept(word string) bool {
 	}
 	_, ok := a.folded.words[FoldWord(word)]
 	return ok
+}
+
+// requiresOtherCase reports whether a case-sensitive entry spells word with
+// other capitals, so only that spelling is right: "iPhone", not "iphone".
+func (a AcceptedWords) requiresOtherCase(word string) bool {
+	if len(a.exactFolded.words) == 0 {
+		return false
+	}
+	if _, ok := a.exactFolded.words[FoldWord(word)]; !ok {
+		return false
+	}
+	return !a.Accept(word)
 }
 
 func Accept(word string, accepted AcceptedWords) bool {
