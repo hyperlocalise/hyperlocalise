@@ -1,13 +1,13 @@
 # Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, harmonia, the WorkOS
-# emulator, AI, Autumn, Vercel Blob, Crowdin, GitHub, HubSpot, Linear, Resend, Slack and turbopuffer mocks, a
-# gateway for services with a fixed HTTPS address, Postgres behind PgBouncer, Valkey and Floci (local
-# AWS: S3, SQS and the worker Lambdas).
+# emulator, AI, Autumn, Vercel Blob, Crowdin, GitHub, GitLab, HubSpot, Linear, Resend, Slack and
+# turbopuffer mocks, a webhook receiver, a gateway for services with a fixed HTTPS address, Postgres
+# behind PgBouncer, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas).
 # Playwright runs on the host and drives http://localhost:3000.
 # Build with the stack stopped, and build web on its own: its next build needs most of Docker's
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock github-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock mock-gateway pgbouncer go-svc public-api harmonia workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock github-mock gitlab-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -122,6 +122,8 @@ x-app: &app
       condition: service_healthy
     github-mock:
       condition: service_healthy
+    gitlab-mock:
+      condition: service_healthy
     hubspot-mock:
       condition: service_healthy
     linear-mock:
@@ -131,6 +133,8 @@ x-app: &app
     slack-mock:
       condition: service_healthy
     turbopuffer-mock:
+      condition: service_healthy
+    webhook-receiver:
       condition: service_healthy
     mock-gateway:
       condition: service_healthy
@@ -321,6 +325,23 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for GitLab.com, behind mock-gateway at https://gitlab.com: its REST API, and Git
+  # repositories that go-svc clones. docker/gitlab-mock-e2e/server.mjs keeps them on its own disk, and
+  # lets each access token reach only its projects. Tests load the projects, act as a colleague or a
+  # reviewer, make GitLab fail, and read branches and merge requests on the published control port.
+  gitlab-mock:
+    build:
+      context: .
+      dockerfile: docker/gitlab-mock-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4150:4150"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4150/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Stands in for Linear, behind mock-gateway at https://api.linear.app. docker/linear-mock-e2e/server.mjs
   # keeps each connection's teams and issues in memory, by its token. Tests load the teams, make
   # Linear fail, and read the issues it received on the published control port.
@@ -407,6 +428,22 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for a customer's server that receives webhooks, behind mock-gateway at
+  # https://hooks.webhook-receiver.test/<inbox>. Tests open an inbox, choose how it answers and read the
+  # requests it received on the published control port.
+  webhook-receiver:
+    build:
+      context: .
+      dockerfile: docker/webhook-receiver-e2e/Dockerfile
+    init: true
+    ports:
+      - "127.0.0.1:4130:4130"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4130/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Answers over HTTPS for the services whose address is fixed in the code, and passes each call on to
   # its mock. docker/mock-gateway-e2e/routes.mjs says which. A host without a mock gets an error and a
   # log line. Tests read the requests it received on the published control port. It writes its CA
@@ -441,6 +478,7 @@ services:
           - api.github.com
           - github.com
           - storage.customer-bucket.test
+          - hooks.webhook-receiver.test
           - api.contentful.com
           - upload.contentful.com
           - gitlab.com

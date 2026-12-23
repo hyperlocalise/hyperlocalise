@@ -68,12 +68,12 @@ When you add a file to the `deps` stage of `Dockerfile.e2e` or to `docker/e2e-ba
 
 ## Start the stack
 
-You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4140, 4566, 8080, 8081, 8082, 55432 and 56432 free.
+You need Docker, and ports 3000, 4020, 4030, 4040, 4050, 4060, 4070, 4080, 4090, 4100, 4110, 4120, 4130, 4140, 4150, 4566, 8080, 8081, 8082, 55432 and 56432 free.
 
 1. From the repository root, build the images:
 
    ```bash
-   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock github-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock mock-gateway pgbouncer go-svc public-api harmonia workers
+   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock github-mock gitlab-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
    docker compose -f docker-compose.e2e.yml build web
    ```
 
@@ -122,7 +122,9 @@ Local Workspace has the project "Marketing site" with the file `locales/en.json`
 | `http://localhost:4100` | WorkOS emulator |
 | `http://localhost:4110` | Linear mock's test controls. `/connections/<token>/issues` lists the issues a connection created. |
 | `http://localhost:4120` | Slack mock. `/_e2e/workspaces/T0HYPERLOCALISE/channels` lists the Slack Connect channels and who was invited. |
+| `http://localhost:4130` | Webhook receiver's test controls. `/inboxes/<inbox>/requests` lists the webhooks an inbox received. |
 | `http://localhost:4140` | GitHub mock. `/_e2e/repositories/<owner>/<name>` lists a repository's branches and pull requests, and `/files?ref=<branch>` after it the files. |
+| `http://localhost:4150` | GitLab mock's test controls. `/projects/<path>` lists a project's branches and merge requests, and `/projects/<path>/files?ref=<branch>` its files. Write the path as one part, such as `acme%2Fweb`. |
 | `http://localhost:4566` | Floci, the local AWS |
 | `localhost:55432` | Postgres. The user, password and database are all `hyperlocalise`. |
 | `localhost:56432` | PgBouncer. See [Connection pooler](#connection-pooler). |
@@ -168,6 +170,7 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 | Vercel AI Gateway, OpenAI, Anthropic, Gemini, Groq and Mistral | [aimock](https://github.com/CopilotKit/aimock) with replies in `docker/ai-mock-e2e/server.mjs` | Replies are predictable, not real translations. Video and speech are refused, and so is every decision that is not a guideline check or a quality estimate. A translated image has the same pixels as its source. The mock records where each request was sent and with which key, and can refuse a key. Tests use this through `helpers/ai-provider-fixture.ts`. |
 | Autumn billing | Our mock, `docker/autumn-mock-e2e/server.mjs` | Plan limits are its own. There is no payment, invoice or billing portal. |
 | Crowdin API v2 | Our mock, `docker/crowdin-mock-e2e/server.mjs`, at `https://api.crowdin-mock.test/api/v2` | Only the calls behind live Crowdin projects and glossaries. A project has members, branches, directories, files, strings, translations, approvals, comments, progress and tasks (TMS jobs). The app can add, change and remove translations, remove approvals, hide strings, add comments, and change a task's title, description, due date and assignees, and the next read shows it. Glossaries, concepts and terms are read-only, and a glossary can be exported as TBX. There are no project file downloads, uploads or concordance searches, strings can't be filtered by task, and the lists of labels, screenshots and task comments are always empty. A string filter outside the few CroQL conditions the mock knows gets 400. Each connection's data is kept by its token, so tests do not see each other's. A test loads it, makes Crowdin answer empty, fail, or fail only its glossary exports, and reads the projects it holds and the requests it received, with what each write sent, on `http://localhost:4050`. The [mock gateway](#mock-gateway) puts HTTPS in front of it, there and at `https://api.crowdin.com`. Any other call gets 404. |
+| GitLab.com | Our mock, `docker/gitlab-mock-e2e/server.mjs`, at `https://gitlab.com` through the [mock gateway](#mock-gateway) | See [GitLab](#gitlab). |
 | HubSpot API | Our mock, `docker/hubspot-mock-e2e/server.mjs` | Reached at `https://api.hubapi.com` through the [mock gateway](#mock-gateway). Every account holds the same content: one marketing email, no blog posts and no forms. It accepts any token, and nothing can be changed. Any other call gets 404. |
 | Linear | Our mock, `docker/linear-mock-e2e/server.mjs`, at `https://api.linear.app` through the [mock gateway](#mock-gateway) | Only the two operations the app sends: listing teams and creating an issue. It does not run GraphQL, so it does not notice a misspelled field in a query. Any other operation gets 400. Teams and issues are kept by the connection's token, and an unknown token gets 401, so a test connects Linear with `connectLinear` in `helpers/linear-fixture.ts`. A test can make access expire, Linear go down, or some issues fail by their title, and reads the issues received on `http://localhost:4110`. |
 | Resend | [Vercel's emulator](https://github.com/vercel-labs/emulate) | It keeps emails in memory and sends none. It accepts any key. The app receives no Resend webhooks, so the email agent gets no messages. Tests read what was sent with `helpers/emails.ts`. |
@@ -176,6 +179,7 @@ Isolated flows run in parallel across 4 workers by default, sharing one Chromium
 | Vercel Cron | None. A test starts a job itself with `runCron`. | Nothing runs on a schedule. See [Scheduled jobs](#scheduled-jobs). |
 | Vercel Blob | [Payload's emulator](https://github.com/payloadcms/vercel-blob-emulator) with signed links added in `docker/blob-mock-e2e/server.mjs` | New files go to S3. Only a request that asks for `vercel_blob` uses it. |
 | turbopuffer | Our mock, `docker/turbopuffer-mock-e2e/server.mjs` | Reached at `https://e2e.turbopuffer.com` through the [mock gateway](#mock-gateway). The guideline index is in memory. There are no vectors. As with real embeddings, the vector search returns every passage of the project's current guidelines, ranked by how many of the text's words each holds. The text search returns only passages that share a word with the text. Like the real service, it refuses a text or vector search on an attribute whose schema lacks `full_text_search` or `embed`. It knows only the write, delete, filter and query options the guideline index sends, and answers anything else with 400. A guideline whose text contains `MOCK_TURBOPUFFER_FAIL` fails to index. |
+| A customer's webhook receiver | Our server, `docker/webhook-receiver-e2e/server.mjs`, at `https://hooks.webhook-receiver.test/<inbox>` through the [mock gateway](#mock-gateway) | See [Webhooks](#webhooks). |
 
 Postgres, PgBouncer and Valkey are the real software. An AI provider key that you add to a workspace in the UI never leaves the stack: inside `web`, the providers' names lead to the AI mock, which accepts any key. `web` and `hl` trust the mock's certificate through the `ai-mock-ca` volume. Do not type a real key.
 
@@ -221,8 +225,10 @@ Most clients call a fixed HTTPS address, such as `https://api.contentful.com`. I
 | `api.linear.app` | Linear mock |
 | `slack.com` | Slack mock |
 | `api.github.com`, `github.com` | GitHub mock |
+| `gitlab.com` | GitLab mock, for its API and for Git |
 | `storage.customer-bucket.test` | Floci, as a customer's own S3 storage. The bucket name goes in the path. |
-| `api.contentful.com`, `upload.contentful.com`, `gitlab.com` | No mock yet. The call gets 400. |
+| `hooks.webhook-receiver.test` | Webhook receiver |
+| `api.contentful.com`, `upload.contentful.com` | No mock yet. The call gets 400. |
 
 - **Unknown calls.** A call to a host without a mock never leaves the stack. The gateway answers 400 and logs `no mock for GET https://...`. Read it with `docker logs hyperlocalise-e2e-mock-gateway-1`, or in a test with `gatewayRequests` in `helpers/mock-gateway.ts`.
 - **Addresses.** The app refuses a name that leads to a private address, so the stack's network uses `192.88.99.0/24`, a public range that is retired. The app's checks accept every container in it.
@@ -284,6 +290,22 @@ The emulator connects a provider without contacting it. Its sign-in window shows
 
 The emulator's version is set in two places: `docker/workos-emulator-e2e/package.json` with its lock file, and `apps/hyperlocalise-web/scripts/start-workos-emulator.sh` for running outside Docker. Change both together, and rebuild `workos-emulator`. Its options are in `docker/workos-emulator-e2e/server.mjs` and in that script. Outside Docker there is no test control.
 
+### GitLab
+
+The mock keeps real Git repositories, so what the app commits through GitLab's API can also be cloned, and the other way round. A test makes its own project with `createGitLabProject` in `helpers/gitlab-fixture.ts`, and gets an access token that reaches only that project. It can then change files as a colleague, merge or close a merge request as a reviewer, make the token expire or GitLab go down, and read the files on any branch.
+
+- **Permissions are checked.** Reading files needs the Reporter role and the `read_api` scope, and writing needs Developer and `api`. Git needs `read_repository`, `write_repository` or `api`. An unknown token gets 401.
+- **Only access tokens.** The **GitLab.com sign-in** row on the Integrations page is a [Pipes connection](#pipes-connections), and its token does not work here.
+
+Limits:
+
+- It knows only the API calls the app makes: the token and its user, projects, files, branches, commits and merge requests. Any other call gets 404 and a log line. There are no webhooks, because the app uses none for GitLab.
+- A commit's diff lists the files without their text.
+- There are no forks, approvals, pipelines, push rules or rate limits. A merge request always merges, and fails when both sides changed the same lines.
+- A company's own GitLab server has no address here. Only `gitlab.com` leads to the mock.
+
+`docker/git-server-e2e/git-server.mjs` is the Git part. It knows nothing about GitLab, so another code host's mock can use it too.
+
 ### Slack
 
 The app lets a Slack workspace belong to one Hyperlocalise workspace only, so each test makes its own with `createSlackWorkspace` in `helpers/slack-fixture.ts`. The test names the people and channels, and gets a token to act as each person. `connectSlack` then connects it on the Integrations page. When someone posts, the mock sends the app signed `app_mention` and `message` events, as Slack does.
@@ -315,6 +337,22 @@ Limits:
 - Files and branches change only through Git. The API's own calls for that get 501, so a project's **content sync** with GitHub, which uses them, does not work here.
 - The app hears of `installation`, `pull_request` and `push` only. Comments and reviews send no event.
 - Nothing runs on a pull request, and there are no rate limits.
+
+### Webhooks
+
+The webhook receiver stands in for a customer's server. It records each request with its headers and raw body, so a test can check the signature as a customer would. A test opens its own inbox with `openWebhookInbox` in `helpers/webhook-fixture.ts`, and adds an endpoint for the inbox's address.
+
+- **Sending.** Nothing is sent until a test runs the `job-change-events` job. `sendDueWebhooks` does that until an endpoint has nothing left to send.
+- **Failing.** An inbox answers 204, unless the test gives it other answers. An answer is a status, with headers if needed, or `hang`, which never answers.
+- **Retries.** The first retry waits a minute and the last ten hours. `makeRetryDue` ends the wait.
+- **Private addresses.** The app refuses them here as in production. In `web`, `api.openai.com` leads to `127.0.0.1`, which a test uses as a public name with a private address.
+
+By hand, open an inbox, then add `https://hooks.webhook-receiver.test/my-inbox` under **Settings**, then **Webhooks**, and select **Send test**:
+
+```bash
+curl -X PUT http://localhost:4130/inboxes/my-inbox
+curl http://localhost:4130/inboxes/my-inbox/requests
+```
 
 ### File translation pipeline
 
@@ -405,13 +443,13 @@ Limits:
 - `issue-notification-digest` emails only notifications older than five minutes. `ageNotices` in `helpers/inbox-fixture.ts` makes them old enough.
 - `reporting-capture` leaves out editor saves from the last two minutes, and records nothing the first time it sees a workspace. `helpers/reporting-fixture.ts` seeds work that is old enough.
 - `localisation-audit-schedule` does nothing except between midnight and 1 am in Sydney.
-- `job-change-events` sends webhooks to public addresses only, so it cannot deliver one to your machine.
+- `job-change-events` sends webhooks to public addresses only, so it cannot deliver one to your machine. Send them to the [webhook receiver](#webhooks) instead.
 
 ### Public API limits
 
 In public-api, these do not work:
 
-- Webhook deliveries to your machine. An endpoint must be a public HTTPS address.
+- Webhook deliveries to your machine. An endpoint must be a public HTTPS address. The [webhook receiver](#webhooks) has one.
 - The `manifestUrl` of an OTA distribution, which is always the production address. Links in the web app point to the local service.
 
 ### The `hl` CLI
@@ -526,6 +564,7 @@ Start from these helpers:
 | `helpers/image-file.ts` | Make a PNG with a text that the AI mock can translate, and read the text in one it made. |
 | `helpers/ai-provider-fixture.ts` | Connect, manage or disconnect an OpenAI key on the AI engine page, choose the model for translations, make the provider refuse a key, and read which service received an AI request and with which key. |
 | `helpers/linear-fixture.ts` | Connect a person's Linear account, load its teams, make Linear fail or the connection expire, and read the issues it received. |
+| `helpers/gitlab-fixture.ts` | Make a GitLab project with files and a token for it, connect it on the Integrations page, set up and run a project's sync in the browser or through the API, act as a colleague or a reviewer, make GitLab fail, and read its branches, files, merge requests and the calls that changed something. |
 | `helpers/slack-fixture.ts` | Make a Slack workspace, connect it on the Integrations page, add the bot to a channel, post as a person, and read a thread or the Slack Connect channel. |
 | `helpers/github-fixture.ts` | Make a GitHub repository, connect it on the Integrations page and set up its sync, push or merge as a colleague, wait for the run it starts, and read the repository's files and pull requests. |
 | `helpers/mock-gateway.ts` | Read the calls a service with a fixed address received through the mock gateway, and check that an outside host was blocked. |
@@ -550,6 +589,7 @@ Start from these helpers:
 | `helpers/mcp-client.ts` | Sign an MCP client in through the browser, refresh its tokens, call a tool, and list the projects it can open. |
 | `helpers/hl-cli.ts` | Build `hl` from this checkout or download a release, and run it in a folder with your files against a project on the stack. |
 | `helpers/workspace-flags.ts` | Turn a feature flag on for one workspace. |
+| `helpers/webhook-fixture.ts` | Open an inbox in the webhook receiver, add a webhook endpoint that sends there, make a job change, send what is due, check a signature, and read a delivery. |
 | `helpers/cron.ts` | Run a scheduled job now. |
 | `helpers/emails.ts` | Read the emails the app sent to a person. |
 | `helpers/inbox-fixture.ts` | Open the Inbox or an old link to a notification, find a row, check the unread badge, and read or age a person's notifications. |
@@ -571,11 +611,13 @@ Start from these helpers:
 - **A new AI provider:** add its host name to `PROVIDER_HOSTS` in `docker/ai-mock-e2e/server.mjs`, to the certificate in `docker/ai-mock-e2e/Dockerfile`, and to `extra_hosts` of `web` in `docker-compose.e2e.yml`. Without all three, a key added in the UI goes to the real provider or fails.
 - **A new Autumn call:** add it to `docker/autumn-mock-e2e/server.mjs`, then rebuild `autumn-mock`. Until then the mock answers 404 and logs the call.
 - **A new Crowdin call:** add it to `docker/crowdin-mock-e2e/server.mjs`, then rebuild `crowdin-mock`. Until then the mock answers 404 and logs the call. A new CroQL condition goes in `croqlCondition` in the same file. A test saves a Crowdin connection with `seedCrowdinConnection` in `apps/hyperlocalise-web/src/e2e/helpers/crowdin-glossary-fixture.ts`. `buildCrowdinProject` in `crowdin-project-fixture.ts` makes a project with files, strings and translations, and `provisionCrowdinJobsWorkspace` in `crowdin-jobs-fixture.ts` a workspace with Crowdin tasks.
+- **A new GitLab call:** add it to `docker/gitlab-mock-e2e/server.mjs`, then rebuild `gitlab-mock`. Until then the mock answers 404 and logs the call.
 - **A new HubSpot call:** add it to `docker/hubspot-mock-e2e/server.mjs`, then rebuild `hubspot-mock`. Until then the mock answers 404 and logs the call.
 - **A new Linear operation:** add it to `docker/linear-mock-e2e/server.mjs`, then rebuild `linear-mock`. Until then the mock answers 400 and logs the operation.
 - **A new Slack method:** the emulator already has most. Add one it lacks to `docker/slack-mock-e2e/server.mjs`, then rebuild `slack-mock`.
 - **A new GitHub call:** the emulator already has most. Add one it lacks to `docker/github-mock-e2e/server.mjs`, then rebuild `github-mock`.
 - **A new turbopuffer option:** add it to `docker/turbopuffer-mock-e2e/server.mjs`, then rebuild `turbopuffer-mock`. Until then the mock answers 400 and logs the option.
+- **A new kind of answer from a webhook receiver:** add it to `docker/webhook-receiver-e2e/server.mjs`, then rebuild `webhook-receiver`.
 - **A sandbox command:** add a hook in `apps/hyperlocalise-web/src/e2e/sandbox/vercel-sandbox.ts`.
 
 <Warning>

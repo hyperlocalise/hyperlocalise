@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect, screen, userEvent } from "storybook/test";
+import { expect, screen, waitFor, userEvent } from "storybook/test";
 
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
@@ -89,6 +89,8 @@ export const List: Story = {
   ),
   play: async () => {
     await userEvent.keyboard("{Shift>}?{/Shift}");
-    await expect(await screen.findByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible(),
+    );
   },
 };

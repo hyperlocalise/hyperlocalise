@@ -124,8 +124,10 @@ function ScrollArea({
       )}
     >
       <SDK.ScrollAreaViewport
-        {...(tabStop && !list ? undefined : { tabIndex: -1 })}
-        {...(list && { render: list })}
+        {...(list && { render: list, tabIndex: -1 })}
+        // ui-sdk always gives the viewport a tabindex, and a menu may only hold its items and groups
+        // of them.
+        {...(!list && !tabStop && { role: "group", tabIndex: -1 })}
         className={cn(
           "scroll-edge-viewport min-h-0 w-full flex-1 rounded-[inherit] outline-none",
           overscroll === "contain" && "overscroll-contain",

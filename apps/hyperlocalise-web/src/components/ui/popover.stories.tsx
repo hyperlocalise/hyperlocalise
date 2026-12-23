@@ -56,7 +56,8 @@ export const Overview: Story = {
     </Popover>
   ),
   play: async () => {
-    await expect(await screen.findByText("Provider sync")).toBeInTheDocument();
+    const text = await screen.findByText("Provider sync");
+    await waitFor(() => expect(text).toBeVisible());
   },
 };
 
