@@ -925,6 +925,7 @@ func mtFailureCode(err error) string {
 }
 
 func recordTaskFailure(report *executionReport, reportMu *sync.Mutex, total int, task Task, err error, emitter *eventEmitter) {
+	resultCode := failureResultCode(task, err)
 	reportMu.Lock()
 	report.Failed++
 	report.Failures = append(report.Failures, Failure{
@@ -934,7 +935,8 @@ func recordTaskFailure(report *executionReport, reportMu *sync.Mutex, total int,
 		Reason:          err.Error(),
 		TranslationType: task.TranslationType,
 		Code:            mtFailureCode(err),
-		resultCode:      failureResultCode(task, err),
+		resultCode:      resultCode,
+		resultReason:    failureResultReason(resultCode, err),
 	})
 	succeeded := report.Succeeded
 	failed := report.Failed

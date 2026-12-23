@@ -10,9 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ModelNoOutputError, NO_TRANSLATION_PROBLEM } from "./model-failure";
 import type { TranslationModelChoice } from "./translation-model-choice";
 import { gatewayId } from "@/lib/providers/shared/model-preferences";
-import { generateText, Output, type LanguageModel, type ModelMessage } from "ai";
+import {
+  generateText,
+  NoOutputGeneratedError,
+  Output,
+  type LanguageModel,
+  type ModelMessage,
+} from "ai";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 
@@ -315,7 +322,7 @@ function normalizeTranslations(
     if (!translationsByLocale.has(locale)) {
       problems.push(`missing translation for locale ${locale}`);
       unusable.add(locale);
-      localeProblems.set(locale, "No translation came back.");
+      localeProblems.set(locale, NO_TRANSLATION_PROBLEM);
     }
   }
 
@@ -332,7 +339,7 @@ function normalizeTranslations(
 
     if (!text) {
       problems.push(`missing translation for locale ${locale}`);
-      localeProblems.set(locale, "No translation came back.");
+      localeProblems.set(locale, NO_TRANSLATION_PROBLEM);
       continue;
     }
 
@@ -529,7 +536,7 @@ export class StringTranslationEngine {
   ) {}
 
   async translate(input: StringTranslationGeneratorInput): Promise<StringTranslationJobResult> {
-    const { output, usage } = await generateText({
+    const result = await generateText({
       model: this.model,
       output: Output.object({ schema: stringTranslationOutputSchema }),
       instructions: this.promptPolicy.buildSystemInstructions({
@@ -549,10 +556,20 @@ export class StringTranslationEngine {
       ),
     });
 
+    let output: z.infer<typeof stringTranslationOutputSchema>;
+    try {
+      output = result.output;
+    } catch (error) {
+      if (NoOutputGeneratedError.isInstance(error)) {
+        throw new ModelNoOutputError(result.finishReason);
+      }
+      throw error;
+    }
+
     return normalizeTranslations(
       input.jobInput,
       output,
-      normalizeAiSdkTokenUsage(usage, this.billingMetadata),
+      normalizeAiSdkTokenUsage(result.usage, this.billingMetadata),
     );
   }
 }

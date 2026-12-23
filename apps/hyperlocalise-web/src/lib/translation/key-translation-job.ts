@@ -14,8 +14,14 @@ import {
   readTranslationModelChoice,
   type TranslationModelChoice,
 } from "./translation-model-choice";
+import {
+  sumFailureCounts,
+  workspaceKeyFailureCause,
+  type FailureCause,
+} from "@/lib/job-events/failure-cause";
 import type { TranslationRevisionQaCheck } from "@/lib/qa/revision-qa-check";
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { classifyModelFailure, NO_TRANSLATION_PROBLEM } from "@/lib/translation/model-failure";
 import { z } from "zod";
 
 import {
@@ -808,9 +814,17 @@ export async function translateKeyBatch(input: {
   loadVisualContext?: QeLoadVisualContext;
 }): Promise<KeyTranslationBatchResult> {
   const result: KeyTranslationBatchResult = { translated: {}, failed: {}, tokenUsage: null };
-  const countFailed = (locales: string[]) => {
+  const countFailed = (
+    locales: string[],
+    causeOf: FailureCause | ((locale: string) => FailureCause),
+  ) => {
     for (const locale of locales) {
+      const cause = typeof causeOf === "string" ? causeOf : causeOf(locale);
       result.failed[locale] = (result.failed[locale] ?? 0) + 1;
+      result.failureCounts = {
+        ...result.failureCounts,
+        [locale]: sumFailureCounts([result.failureCounts?.[locale], { [cause]: 1 }]),
+      };
     }
   };
   // The string's source changed while the job ran: its texts were made from the old one.
@@ -940,7 +954,10 @@ export async function translateKeyBatch(input: {
         translationKeyId: item.translationKeyId,
         error: error instanceof Error ? error.message : "unknown error",
       });
-      countFailed(matched.map((match) => match.locale));
+      countFailed(
+        matched.map((match) => match.locale),
+        "translation_save_failed",
+      );
     }
   });
   if (result.stopped) {
@@ -987,7 +1004,10 @@ export async function translateKeyBatch(input: {
   );
   if (!generator.ok) {
     // The workspace's model can't be reached; no call was made for this batch.
-    countFailed(modelItems.flatMap((item) => item.targetLocales));
+    countFailed(
+      modelItems.flatMap((item) => item.targetLocales),
+      "locale_prepare_failed",
+    );
     return result;
   }
   const visualContexts = await loadShortStringVisualContexts({
@@ -1004,6 +1024,10 @@ export async function translateKeyBatch(input: {
       : async () => false,
     load: input.loadVisualContext ?? loadQeVisualContext,
   });
+  const modelFailureCause = (error: unknown): FailureCause => {
+    const cause = classifyModelFailure(error);
+    return generator.credentialSource === "byok" ? workspaceKeyFailureCause(cause) : cause;
+  };
   const contextBuilder = new TranslationContextBuilder();
   let provenancePending = input.recordProvenance;
 
@@ -1012,6 +1036,11 @@ export async function translateKeyBatch(input: {
     if (result.stopped || !key || key.isHidden || !key.sourceText.trim()) {
       return;
     }
+    // Why a language has no accepted text, from its last answer.
+    const causes = new Map<string, FailureCause>();
+    const causeOf = (locale: string) => causes.get(locale) ?? "no_answer";
+    // What a thrown error stopped: each stage fails for its own reason.
+    let stage: "prepare" | "translate" | "save" = "prepare";
     try {
       const stringContext = joinInstructions(
         joinStringContext(
@@ -1045,7 +1074,7 @@ export async function translateKeyBatch(input: {
           jobId: input.jobId,
           translationKeyId: item.translationKeyId,
         });
-        countFailed(item.targetLocales);
+        countFailed(item.targetLocales, "locale_prepare_failed");
         return;
       }
       if (provenancePending) {
@@ -1077,7 +1106,7 @@ export async function translateKeyBatch(input: {
           console.warn("[key-translation-job] call with screenshot failed; retrying on text", {
             jobId: input.jobId,
             translationKeyId: item.translationKeyId,
-            error: error instanceof Error ? error.message : "unknown error",
+            cause: modelFailureCause(error),
           });
           visualContext = null;
           return generator.translateStringJob({ ...jobRequest, visualContext: null });
@@ -1105,11 +1134,16 @@ export async function translateKeyBatch(input: {
           console.warn("[key-translation-job] part of a string translation was unusable", {
             jobId: input.jobId,
             translationKeyId: item.translationKeyId,
-            error: error.message,
+            problemCount: error.localeProblems.size,
           });
           translation = { translations: error.validTranslations, tokenUsage: error.tokenUsage };
           for (const [locale, problem] of error.localeProblems) {
-            if (targetLocales.includes(locale)) retry.set(locale, [problem]);
+            if (!targetLocales.includes(locale)) continue;
+            retry.set(locale, [problem]);
+            causes.set(
+              locale,
+              problem === NO_TRANSLATION_PROBLEM ? "empty_answer" : "answer_rejected",
+            );
           }
         }
         result.tokenUsage = addTokenUsage(result.tokenUsage, translation.tokenUsage);
@@ -1119,7 +1153,8 @@ export async function translateKeyBatch(input: {
         );
         for (const locale of targetLocales) {
           if (!retry.has(locale) && !answers.some((entry) => entry.locale === locale)) {
-            retry.set(locale, ["No translation came back."]);
+            retry.set(locale, [NO_TRANSLATION_PROBLEM]);
+            causes.set(locale, "empty_answer");
           }
         }
         const checks = await Promise.all(
@@ -1143,6 +1178,10 @@ export async function translateKeyBatch(input: {
             acceptedChecks.set(entry.locale, jobRevisionQaCheck(check));
             return;
           }
+          causes.set(
+            entry.locale,
+            check.blocking && !check.copy ? "validation_failed" : "answer_rejected",
+          );
           if (!retryContext) {
             retry.set(entry.locale, check.problems);
             return;
@@ -1162,6 +1201,7 @@ export async function translateKeyBatch(input: {
         return retry;
       };
 
+      stage = "translate";
       const retry = await translate(item.targetLocales);
       if (retry.size > 0) {
         // No retry call once the job is no longer this run's, so Cancel stops the work.
@@ -1174,13 +1214,17 @@ export async function translateKeyBatch(input: {
           [...retry.keys()],
           withRetryFeedback(request.jobInput.context, retry),
         ).catch((error: unknown) => {
+          const cause = modelFailureCause(error);
+          for (const locale of retry.keys()) causes.set(locale, cause);
           console.warn("[key-translation-job] retry of a string translation failed", {
             jobId: input.jobId,
             translationKeyId: item.translationKeyId,
-            error: error instanceof Error ? error.message : "unknown error",
+            cause,
           });
         });
       }
+
+      stage = "save";
 
       const saved = await persistKeyJobTranslations({
         organizationId: input.organizationId,
@@ -1206,7 +1250,10 @@ export async function translateKeyBatch(input: {
       if (saved.status === "source_changed") {
         // Answers made from the old source are dropped; what failed still counts as failed.
         countStale(key.id, [...accepted.keys()]);
-        countFailed(item.targetLocales.filter((locale) => !accepted.has(locale)));
+        countFailed(
+          item.targetLocales.filter((locale) => !accepted.has(locale)),
+          causeOf,
+        );
         return;
       }
       const written = saved.locales;
@@ -1224,14 +1271,25 @@ export async function translateKeyBatch(input: {
         });
       }
       // A language with no accepted text failed; one kept because someone wrote it meanwhile did not.
-      countFailed(item.targetLocales.filter((locale) => !accepted.has(locale)));
+      countFailed(
+        item.targetLocales.filter((locale) => !accepted.has(locale)),
+        causeOf,
+      );
     } catch (error) {
+      const cause =
+        stage === "translate"
+          ? modelFailureCause(error)
+          : stage === "save"
+            ? "translation_save_failed"
+            : "locale_prepare_failed";
       console.warn("[key-translation-job] string translation failed", {
         jobId: input.jobId,
         translationKeyId: item.translationKeyId,
-        error: error instanceof Error ? error.message : "unknown error",
+        stage,
+        cause,
+        errorName: error instanceof Error ? error.name : "unknown error",
       });
-      countFailed(item.targetLocales);
+      countFailed(item.targetLocales, cause);
     }
   });
 

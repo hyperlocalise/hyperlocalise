@@ -20,7 +20,7 @@ export type TranslationModelChoice = {
   id: string;
   source?: ModelChoice["source"];
 };
-export const TRANSLATION_MODEL_KEY_MISSING = "translation_model_key_missing";
+export const TRANSLATION_MODEL_KEY_MISSING = "translation_model_key_missing" as const;
 
 export function translationModelMetadata(model: TranslationModelChoice): Record<string, string> {
   return {

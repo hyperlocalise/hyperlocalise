@@ -19,9 +19,7 @@ import {
   failTranslationJobStep,
 } from "./steps/translation-job";
 
-function formatExecutionError(error: unknown) {
-  return error instanceof Error ? error.message : "translation job execution failed";
-}
+const JOB_CRASHED_MESSAGE = "the translation stopped because of an unexpected error. Try again.";
 
 export async function translationJobWorkflow(event: TranslationJobEventData) {
   "use workflow";
@@ -36,32 +34,44 @@ export async function translationJobWorkflow(event: TranslationJobEventData) {
     return claim.job;
   }
 
+  let stage: "translate" | "save" = "translate";
   try {
     const execution = await executeClaimedTranslationJobStep(claim.job);
 
     if (!execution.ok) {
-      return failTranslationJobStep({
+      return await failTranslationJobStep({
         jobId: claim.job.id,
         projectId: claim.job.projectId,
         workflowRunId: claim.job.workflowRunId,
         code: execution.code,
         message: execution.message,
+        failedLocales: execution.failedLocales,
+        cause: execution.cause,
+        failureCounts: execution.failureCounts,
       });
     }
 
-    return completeTranslationJobStep({
+    stage = "save";
+    return await completeTranslationJobStep({
       jobId: claim.job.id,
       projectId: claim.job.projectId,
       workflowRunId: claim.job.workflowRunId,
       result: execution.result,
     });
   } catch (error) {
+    // Expected failures come back as data, so this is a crash.
+    console.error("[translation-job] run crashed", {
+      jobId: claim.job.id,
+      stage,
+      errorName: error instanceof Error ? error.name : "unknown error",
+    });
     return failTranslationJobStep({
       jobId: claim.job.id,
       projectId: claim.job.projectId,
       workflowRunId: claim.job.workflowRunId,
       code: "translation_execution_failed",
-      message: formatExecutionError(error),
+      message: JOB_CRASHED_MESSAGE,
+      stage,
     });
   }
 }

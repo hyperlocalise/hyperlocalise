@@ -81,8 +81,13 @@ func responseErrorf(code FailureCode, format string, args ...any) *ResponseError
 func ClassifyFailure(err error) Failure {
 	var apiErr *openai.Error
 	if errors.As(err, &apiErr) {
+		code := apiFailureCode(apiErr.StatusCode, apiErr.Code)
+		// Gemini answers an invalid key with a 400 that only its message tells apart.
+		if code == FailureRequestRejected && strings.Contains(err.Error(), "API key not valid") {
+			code = FailureAuth
+		}
 		return Failure{
-			Code:       apiFailureCode(apiErr.StatusCode, apiErr.Code),
+			Code:       code,
 			HTTPStatus: apiErr.StatusCode,
 			RequestID:  providerRequestID(apiErr.Response),
 		}

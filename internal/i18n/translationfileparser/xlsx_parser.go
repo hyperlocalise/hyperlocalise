@@ -682,6 +682,10 @@ func (s xlsxSheet) marshalMappedRows(
 	return nil
 }
 
+// ErrXLSXTargetColumnMissing is wrapped by the error for a locale the workbook has no column for.
+// The web app reads its text from older CLIs, so keep the wording.
+var ErrXLSXTargetColumnMissing = errors.New("has no column for")
+
 // mappedTargetColumn is the column targetLocale is written to on a sheet read through an
 // Excel column scheme: its mapped column, else the first-row header naming it. It is -1 when
 // a header sheet has neither, and a column is then appended. A sheet without a header row
@@ -698,7 +702,7 @@ func (s xlsxSheet) mappedTargetColumn(columns xlsxReadColumns, targetLocale stri
 	if opts.headerRow() {
 		return s.columns.localeColumn(targetLocale, excluded...), nil
 	}
-	return -1, fmt.Errorf("xlsx: sheet %q has no column for %q: map one in the import settings", s.name, targetLocale)
+	return -1, fmt.Errorf("xlsx: sheet %q %w %q: map one in the import settings", s.name, ErrXLSXTargetColumnMissing, targetLocale)
 }
 
 // newTargetColumn is where a column for another language is added: after the used columns and

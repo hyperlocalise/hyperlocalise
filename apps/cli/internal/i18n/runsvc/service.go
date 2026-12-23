@@ -244,6 +244,8 @@ type Failure struct {
 	Code            string `json:"code,omitempty"`
 	// resultCode is the --output-entries error code (see EntryError*).
 	resultCode string
+	// resultReason is why within resultCode (see failureResultReason).
+	resultReason string
 }
 
 type TokenUsage struct {

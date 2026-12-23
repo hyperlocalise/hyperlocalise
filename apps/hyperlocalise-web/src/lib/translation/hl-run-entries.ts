@@ -12,6 +12,8 @@
  */
 import { z } from "zod";
 
+import { isFailureCause, type FailureCause } from "@/lib/job-events/failure-cause";
+
 /**
  * The document `hl run --output-entries` writes (schema version 1): what happened to every
  * planned string. Fields are only added within a version, so unknown fields are ignored.
@@ -47,7 +49,13 @@ export const hlRunEntriesSchema = z.object({
           key: z.string(),
           status: entryStatusSchema,
           value: z.string().optional(),
-          error: z.object({ code: z.string(), message: z.string().optional() }).optional(),
+          error: z
+            .object({
+              code: z.string(),
+              reason: z.string().optional(),
+              message: z.string().optional(),
+            })
+            .optional(),
         }),
       ),
     }),
@@ -61,12 +69,34 @@ export type HlRunEntries = z.infer<typeof hlRunEntriesSchema>;
 /** Statuses whose string has its translation in the written file. */
 const WRITTEN_STATUSES: ReadonlySet<HlRunEntryStatus> = new Set(["translated", "reused", "copied"]);
 
+/** `error.reason` of a workbook without a column for the locale. */
+const TARGET_COLUMN_MISSING_REASON = "excel_target_column_missing";
+
+const CAUSE_BY_ERROR_CODE: Record<string, FailureCause> = {
+  validation_failed: "validation_failed",
+  // The file's writer could not use the translation: a placeholder or tag was lost.
+  render_fallback: "validation_failed",
+  write_failed: "output_assembly_failed",
+  not_written: "no_answer",
+};
+
+/** The CLI's reason, or what its code says when it gives none, as CLIs before `reason` do. */
+function entryFailureCause(error: { code: string; reason?: string }): FailureCause {
+  return isFailureCause(error.reason)
+    ? error.reason
+    : (CAUSE_BY_ERROR_CODE[error.code] ?? "model_error");
+}
+
 const SRX_SPAN_SUFFIX = /#srx\.\d+$/;
 
 /** What one `hl run` wrote, by target locale. */
 export type HlRunWrittenEntries = {
   /** Keys whose translation is in the written file. */
   writtenKeysByLocale: Record<string, string[]>;
+  /** Why each failed key has no translation. */
+  failureCausesByLocale: Record<string, Record<string, FailureCause>>;
+  /** Locales the workbook has no column for. */
+  targetColumnMissingLocales: string[];
   /** Counts for logs: statuses, failure codes and prefills the CLI did not apply. */
   summary: {
     statusCounts: Partial<Record<HlRunEntryStatus, number>>;
@@ -83,6 +113,8 @@ export type HlRunWrittenEntries = {
 export function hlRunWrittenEntries(document: HlRunEntries): HlRunWrittenEntries {
   const statusCounts: Partial<Record<HlRunEntryStatus, number>> = {};
   const errorCodeCounts: Record<string, number> = {};
+  const failureCausesByLocale: HlRunWrittenEntries["failureCausesByLocale"] = {};
+  const targetColumnMissingLocales = new Set<string>();
   const spansByLocale = new Map<string, Map<string, boolean>>();
   for (const file of document.files) {
     let spans = spansByLocale.get(file.locale);
@@ -94,8 +126,15 @@ export function hlRunWrittenEntries(document: HlRunEntries): HlRunWrittenEntries
       statusCounts[entry.status] = (statusCounts[entry.status] ?? 0) + 1;
       if (entry.error) {
         errorCodeCounts[entry.error.code] = (errorCodeCounts[entry.error.code] ?? 0) + 1;
+        if (entry.error.reason === TARGET_COLUMN_MISSING_REASON) {
+          targetColumnMissingLocales.add(file.locale);
+        }
       }
       const key = entry.key.replace(SRX_SPAN_SUFFIX, "");
+      if (entry.status === "failed") {
+        const causes = (failureCausesByLocale[file.locale] ??= {});
+        causes[key] ??= entry.error ? entryFailureCause(entry.error) : "model_error";
+      }
       const written = WRITTEN_STATUSES.has(entry.status);
       spans.set(key, (spans.get(key) ?? true) && written);
     }
@@ -108,6 +147,8 @@ export function hlRunWrittenEntries(document: HlRunEntries): HlRunWrittenEntries
     (lists ?? []).reduce((sum, list) => sum + list.keys.length, 0);
   return {
     writtenKeysByLocale,
+    failureCausesByLocale,
+    targetColumnMissingLocales: [...targetColumnMissingLocales],
     summary: {
       statusCounts,
       errorCodeCounts,

@@ -47,7 +47,9 @@ describe("parseHlRunEntries", () => {
       "failed",
       "pending",
       "skipped",
+      "failed",
     ]);
+    expect(parsed?.files[0]?.entries[6]?.error?.reason).toBe("model_rate_limited");
     expect(parsed?.files[0]?.entries[0]?.value).toContain("\x1eHLHTPH_0420179F52CD_0\x1f");
     expect(parsed?.files[0]?.entries[3]?.error).toEqual({
       code: "render_fallback",
@@ -116,6 +118,37 @@ describe("hlRunWrittenEntries", () => {
       unusedPrefillCount: 0,
       rejectedPrefillCount: 0,
     });
+  });
+
+  it("says why each failed key has no translation", () => {
+    const failed = (key: string, code: string, reason?: string) => ({
+      key,
+      status: "failed" as const,
+      error: { code, reason },
+    });
+    const written = hlRunWrittenEntries(
+      document([
+        failed("a", "translation_failed", "content_filtered"),
+        failed("b", "translation_failed"),
+        failed("c", "translation_failed", "a reason from a later CLI"),
+        failed("d", "validation_failed"),
+        failed("e", "write_failed", "excel_target_column_missing"),
+        failed("f#srx.0", "translation_failed", "model_timeout"),
+        failed("f#srx.1", "not_written"),
+        { key: "g", status: "translated", value: "G" },
+      ]),
+    );
+    expect(written.failureCausesByLocale).toEqual({
+      fr: {
+        a: "content_filtered",
+        b: "model_error",
+        c: "model_error",
+        d: "validation_failed",
+        e: "output_assembly_failed",
+        f: "model_timeout",
+      },
+    });
+    expect(written.targetColumnMissingLocales).toEqual(["fr"]);
   });
 
   it("keeps locales apart", () => {
