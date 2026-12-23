@@ -96,7 +96,7 @@ func (c *HTTPClient) UploadGlossaryCSV(ctx context.Context, in GlossaryUploadInp
 	}
 	existing := make(map[string]struct{}, len(current))
 	for _, term := range current {
-		existing[strings.TrimSpace(term.Term)] = struct{}{}
+		existing[term.Term] = struct{}{}
 	}
 	total := len(terms)
 	terms = slices.DeleteFunc(terms, func(term glossaryTermCreate) bool {
@@ -159,8 +159,8 @@ func glossaryTermsFromTable(table csvsafe.Table, languages []LocaleListItem) ([]
 	seen := make(map[string]struct{}, len(table.Rows))
 	for idx, row := range table.Rows {
 		line := idx + 2
-		term := glossaryTermCreate{Term: table.Value(row, "term"), Description: table.Value(row, "description")}
-		if term.Term == "" {
+		term := glossaryTermCreate{Term: table.Text(row, "term"), Description: table.Text(row, "description")}
+		if strings.TrimSpace(term.Term) == "" {
 			return nil, fmt.Errorf("row %d: term is empty", line)
 		}
 		if _, duplicate := seen[term.Term]; duplicate {
@@ -187,11 +187,11 @@ func glossaryTermsFromTable(table csvsafe.Table, languages []LocaleListItem) ([]
 			}
 		}
 		for _, column := range columns {
-			if translation := table.Value(row, column.name); translation != "" {
+			if translation := table.Text(row, column.name); strings.TrimSpace(translation) != "" {
 				term.Translations = append(term.Translations, glossaryTranslationCreate{
 					LanguageID:  column.id,
 					Translation: translation,
-					Description: table.Value(row, column.name+"_description"),
+					Description: table.Text(row, column.name+"_description"),
 				})
 			}
 		}

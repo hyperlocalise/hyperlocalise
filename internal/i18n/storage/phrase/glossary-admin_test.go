@@ -97,6 +97,22 @@ func TestUploadGlossaryCSVAddsMissingTermsAndTranslations(t *testing.T) {
 	}
 }
 
+func TestUploadGlossaryCSVKeepsSpacesInText(t *testing.T) {
+	server := &phraseGlossaryServer{created: `{"id":"new"}`}
+	client := server.client(t)
+	csv := "source_term,description,translation_locale,translated_term\n cart , Basket , fr , panier \n cart , Basket ,,  \n"
+	if _, err := client.UploadGlossaryCSV(context.Background(), GlossaryUploadInput{AccountID: "a", GlossaryID: "g", APIToken: "secret"}, strings.NewReader(csv)); err != nil {
+		t.Fatalf("UploadGlossaryCSV: %v", err)
+	}
+	want := []string{
+		" map[description: Basket  term: cart ]",
+		"/new/translations map[content: panier  locale_code:fr]",
+	}
+	if !reflect.DeepEqual(server.posts, want) {
+		t.Fatalf("posts = %q, want %q", server.posts, want)
+	}
+}
+
 func TestUploadGlossaryCSVErrors(t *testing.T) {
 	server := &phraseGlossaryServer{created: `{}`}
 	client := server.client(t)

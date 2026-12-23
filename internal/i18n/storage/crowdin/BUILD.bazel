@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "adapter.go",
         "branches.go",
+        "collaboration.go",
         "configlist.go",
         "discovery.go",
         "fileconfig.go",
@@ -37,6 +38,7 @@ go_test(
         "adapter_test.go",
         "admin_test.go",
         "branches_test.go",
+        "collaboration_test.go",
         "configlist_test.go",
         "discovery_test.go",
         "fileconfig_test.go",

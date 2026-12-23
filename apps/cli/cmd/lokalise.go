@@ -160,6 +160,9 @@ func newLokaliseCmd() *cobra.Command {
 	cmd.AddCommand(newLokaliseProjectsCmd())
 	cmd.AddCommand(newLokaliseStatusCmd())
 	cmd.AddCommand(newLokaliseUploadCmd())
+	cmd.AddCommand(newLokaliseTasksCmd())
+	cmd.AddCommand(newLokaliseScreenshotsCmd())
+	cmd.AddCommand(newLokaliseCommentsCmd())
 	return cmd
 }
 

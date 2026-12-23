@@ -40,6 +40,10 @@ func newSmartlingCmd() *cobra.Command {
 	cmd.AddCommand(newSmartlingGlossaryCmd())
 	cmd.AddCommand(newSmartlingTranslationMemoryCmd())
 	cmd.AddCommand(newSmartlingUploadCmd())
+	cmd.AddCommand(newSmartlingJobsCmd())
+	cmd.AddCommand(newSmartlingIssuesCmd())
+	cmd.AddCommand(newSmartlingScreenshotsCmd())
+	cmd.AddCommand(newSmartlingMTCmd())
 	return cmd
 }
 

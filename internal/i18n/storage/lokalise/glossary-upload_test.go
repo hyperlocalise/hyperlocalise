@@ -74,6 +74,26 @@ func TestUploadGlossaryCSVAddsOnlyNewTerms(t *testing.T) {
 	}
 }
 
+func TestUploadGlossaryCSVKeepsSpacesInText(t *testing.T) {
+	server := &glossaryUploadServer{}
+	client := newLokaliseTestClient(t, server.handler(t))
+	csv := "term;description;fr;fr_description;pt_BR\n cart ; Basket ; panier ; Un panier ;   \n"
+	if _, err := client.UploadGlossaryCSV(context.Background(), GlossaryUploadInput{ProjectID: "p"}, strings.NewReader(csv)); err != nil {
+		t.Fatalf("UploadGlossaryCSV: %v", err)
+	}
+	if len(server.batches) != 1 || len(server.batches[0]) != 1 {
+		t.Fatalf("sent = %+v", server.batches)
+	}
+	got := server.batches[0][0]
+	want := []glossaryTranslationCreate{{LanguageID: 597, Translation: " panier ", Description: " Un panier "}}
+	if got.Term != " cart " || got.Description != " Basket " || !reflect.DeepEqual(got.Translations, want) {
+		t.Fatalf("sent = %+v", got)
+	}
+	if _, err := client.UploadGlossaryCSV(context.Background(), GlossaryUploadInput{ProjectID: "p"}, strings.NewReader("term;description\n  ;x\n")); err == nil || !strings.Contains(err.Error(), "row 2") {
+		t.Fatalf("blank term err = %v", err)
+	}
+}
+
 func TestUploadGlossaryCSVDryRunAndBatches(t *testing.T) {
 	setLimit(t, &glossaryUploadBatchSize, 2)
 	server := &glossaryUploadServer{}

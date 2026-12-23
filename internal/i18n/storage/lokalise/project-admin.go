@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -59,27 +60,59 @@ type KeyListItem struct {
 	Filename    string   `json:"filename,omitempty"`
 	Platforms   []string `json:"platforms,omitempty"`
 	Tags        []string `json:"tags,omitempty"`
+	// PlatformNames and PlatformFilenames are set only when the key's platforms differ. Name and
+	// Filename then hold the first value.
+	PlatformNames     map[string]string `json:"platform_key_names,omitempty"`
+	PlatformFilenames map[string]string `json:"platform_filenames,omitempty"`
 }
 
+var lokalisePlatforms = []string{"web", "ios", "android", "other"}
+
 // platformValue holds a Lokalise field that is either one string or one string per platform.
-type platformValue string
+type platformValue struct {
+	single      string
+	perPlatform map[string]string
+}
+
+// forPlatforms returns the first value for the key's platforms, and the value of each platform
+// when they are not all the same.
+func (v platformValue) forPlatforms(platforms []string) (string, map[string]string) {
+	if v.perPlatform == nil {
+		return v.single, nil
+	}
+	if len(platforms) == 0 {
+		platforms = lokalisePlatforms
+	}
+	first, differs := "", false
+	values := make(map[string]string, len(platforms))
+	for _, platform := range lokalisePlatforms {
+		if !slices.Contains(platforms, platform) {
+			continue
+		}
+		value := strings.TrimSpace(v.perPlatform[platform])
+		first = firstNonEmpty(first, value)
+		values[platform] = value
+	}
+	for _, value := range values {
+		differs = differs || value != first
+	}
+	if !differs {
+		return first, nil
+	}
+	return first, values
+}
 
 func (v *platformValue) UnmarshalJSON(raw []byte) error {
 	var single string
 	if err := json.Unmarshal(raw, &single); err == nil {
-		*v = platformValue(strings.TrimSpace(single))
+		*v = platformValue{single: strings.TrimSpace(single)}
 		return nil
 	}
-	var perPlatform struct {
-		Web     string `json:"web"`
-		IOS     string `json:"ios"`
-		Android string `json:"android"`
-		Other   string `json:"other"`
-	}
+	var perPlatform map[string]string
 	if err := json.Unmarshal(raw, &perPlatform); err != nil {
 		return err
 	}
-	*v = platformValue(firstNonEmpty(perPlatform.Web, perPlatform.IOS, perPlatform.Android, perPlatform.Other))
+	*v = platformValue{perPlatform: perPlatform}
 	return nil
 }
 
@@ -275,10 +308,10 @@ func (c *HTTPClient) ListProjectKeys(ctx context.Context, in KeyListInput) ([]Ke
 			return nil, fmt.Errorf("%s: %w", action, err)
 		}
 		for _, key := range resp.Keys {
-			out = append(out, KeyListItem{
-				ID: key.ID, Name: string(key.Name), Description: key.Description,
-				Filename: string(key.Filenames), Platforms: key.Platforms, Tags: key.Tags,
-			})
+			item := KeyListItem{ID: key.ID, Description: key.Description, Platforms: key.Platforms, Tags: key.Tags}
+			item.Name, item.PlatformNames = key.Name.forPlatforms(key.Platforms)
+			item.Filename, item.PlatformFilenames = key.Filenames.forPlatforms(key.Platforms)
+			out = append(out, item)
 		}
 		if cursor == "" {
 			return out, nil

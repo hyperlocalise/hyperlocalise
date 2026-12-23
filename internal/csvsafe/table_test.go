@@ -6,7 +6,7 @@ import (
 )
 
 func TestUnescapeFormulaReversesEscape(t *testing.T) {
-	for _, value := range []string{"", "plain", "=SUM(A1)", "+1", "-1", "@cmd", "'quoted'", "'", "it's"} {
+	for _, value := range []string{"", "plain", "=SUM(A1)", "+1", "-1", "@cmd", "'quoted'", "'", "''", "it's", "'=Acme", "''=Acme", "'\tx"} {
 		if got := UnescapeFormula(EscapeFormula(value)); got != value {
 			t.Errorf("round trip %q = %q", value, got)
 		}
@@ -35,6 +35,16 @@ func TestReadTable(t *testing.T) {
 				t.Fatalf("column lookup is wrong: %#v", table)
 			}
 		})
+	}
+}
+
+func TestTableTextKeepsWhitespace(t *testing.T) {
+	table, err := ReadTable(strings.NewReader("term\n\" panier \"\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if text, value := table.Text(table.Rows[0], "Term"), table.Value(table.Rows[0], "Term"); text != " panier " || value != "panier" {
+		t.Fatalf("text = %q, value = %q", text, value)
 	}
 }
 

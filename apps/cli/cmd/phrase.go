@@ -131,6 +131,10 @@ func newPhraseCmd() *cobra.Command {
 	cmd.AddCommand(newPhraseDownloadCmd())
 	cmd.AddCommand(newPhraseGlossaryCmd())
 	cmd.AddCommand(newPhraseTranslationMemoryCmd())
+	cmd.AddCommand(newPhraseJobsCmd())
+	cmd.AddCommand(newPhraseScreenshotsCmd())
+	cmd.AddCommand(newPhraseCommentsCmd())
+	cmd.AddCommand(newPhrasePreTranslateCmd())
 	return cmd
 }
 

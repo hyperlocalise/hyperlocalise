@@ -2,6 +2,8 @@ package cmd
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/storage/lokalise"
@@ -232,6 +234,20 @@ func newLokaliseKeysCmd() *cobra.Command {
 	return cmd
 }
 
+// lokaliseKeyLine adds key.<platform> and filename.<platform> fields when platforms differ.
+func lokaliseKeyLine(k lokalise.KeyListItem) string {
+	line := fmt.Sprintf("id=%d key=%s filename=%s platforms=%s", k.ID, k.Name, k.Filename, strings.Join(k.Platforms, ","))
+	for _, field := range []struct {
+		name   string
+		values map[string]string
+	}{{"key", k.PlatformNames}, {"filename", k.PlatformFilenames}} {
+		for _, platform := range slices.Sorted(maps.Keys(field.values)) {
+			line += fmt.Sprintf(" %s.%s=%s", field.name, platform, field.values[platform])
+		}
+	}
+	return line
+}
+
 func newLokaliseKeysListCmd() *cobra.Command {
 	var o lokaliseConnectionOptions
 	var in lokalise.KeyListInput
@@ -250,9 +266,7 @@ func newLokaliseKeysListCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return writeTMSRows(cmd, output, keys, func(k lokalise.KeyListItem) string {
-				return fmt.Sprintf("id=%d key=%s filename=%s platforms=%s", k.ID, k.Name, k.Filename, strings.Join(k.Platforms, ","))
-			})
+			return writeTMSRows(cmd, output, keys, lokaliseKeyLine)
 		},
 	}
 	o.addFlags(cmd)

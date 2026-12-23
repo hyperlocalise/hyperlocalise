@@ -120,7 +120,7 @@ func (c *HTTPClient) UploadGlossaryCSV(ctx context.Context, in GlossaryUploadInp
 	}
 	existing := make(map[string]glossaryTerm, len(current))
 	for _, term := range current {
-		existing[strings.TrimSpace(term.Term)] = term
+		existing[term.Term] = term
 	}
 
 	termsPath := glossariesPath(in.AccountID) + "/" + url.PathEscape(glossaryID) + "/terms"
@@ -179,13 +179,13 @@ func glossaryUploadTerms(table csvsafe.Table) ([]*glossaryUploadTerm, error) {
 	byName := make(map[string]*glossaryUploadTerm, len(table.Rows))
 	for idx, row := range table.Rows {
 		line := idx + 2
-		name := table.Value(row, "source_term")
-		if name == "" {
+		name := table.Text(row, "source_term")
+		if strings.TrimSpace(name) == "" {
 			return nil, fmt.Errorf("row %d: source_term is empty", line)
 		}
 		term, ok := byName[name]
 		if !ok {
-			term = &glossaryUploadTerm{Term: name, Description: table.Value(row, "description")}
+			term = &glossaryUploadTerm{Term: name, Description: table.Text(row, "description")}
 			var err error
 			if term.Translatable, err = glossaryCSVBool(table, row, "translatable"); err != nil {
 				return nil, fmt.Errorf("row %d: %w", line, err)
@@ -197,7 +197,10 @@ func glossaryUploadTerms(table csvsafe.Table) ([]*glossaryUploadTerm, error) {
 			terms = append(terms, term)
 		}
 
-		locale, content := table.Value(row, "translation_locale"), table.Value(row, "translated_term")
+		locale, content := table.Value(row, "translation_locale"), table.Text(row, "translated_term")
+		if strings.TrimSpace(content) == "" {
+			content = ""
+		}
 		if locale == "" && content == "" {
 			continue
 		}

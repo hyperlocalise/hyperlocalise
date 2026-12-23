@@ -204,6 +204,10 @@ func newCrowdinCmd() *cobra.Command {
 	cmd.AddCommand(newCrowdinGlossaryCmd())
 	cmd.AddCommand(newCrowdinTranslationMemoryCmd())
 	cmd.AddCommand(newCrowdinAutoTranslateCmd())
+	cmd.AddCommand(newCrowdinTaskCmd())
+	cmd.AddCommand(newCrowdinScreenshotCmd())
+	cmd.AddCommand(newCrowdinCommentCmd())
+	cmd.AddCommand(newCrowdinMTCmd())
 
 	return cmd
 }

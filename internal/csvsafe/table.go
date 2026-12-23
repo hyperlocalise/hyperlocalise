@@ -12,10 +12,7 @@ import (
 // UnescapeFormula reverses EscapeFormula: it drops the leading apostrophe only when it
 // protects a character EscapeFormula would have escaped.
 func UnescapeFormula(value string) string {
-	if len(value) < 2 || value[0] != '\'' {
-		return value
-	}
-	if rest := value[1:]; EscapeFormula(rest) != rest {
+	if rest, ok := strings.CutPrefix(value, "'"); ok && EscapeFormula(rest) != rest {
 		return rest
 	}
 	return value
@@ -34,13 +31,19 @@ func (t Table) Has(column string) bool {
 	return ok
 }
 
-// Value returns the trimmed cell for a column, or "" when the column is absent.
-func (t Table) Value(row []string, column string) string {
+// Text returns the cell for a column exactly as written, or "" when the column is absent.
+func (t Table) Text(row []string, column string) string {
 	idx, ok := t.index[strings.ToLower(column)]
 	if !ok || idx >= len(row) {
 		return ""
 	}
-	return strings.TrimSpace(row[idx])
+	return row[idx]
+}
+
+// Value returns the trimmed cell for a column. Use it for flags and identifiers, and Text for
+// content.
+func (t Table) Value(row []string, column string) string {
+	return strings.TrimSpace(t.Text(row, column))
 }
 
 // ReadTable reads a comma- or semicolon-separated CSV with a header row. It accepts a UTF-8

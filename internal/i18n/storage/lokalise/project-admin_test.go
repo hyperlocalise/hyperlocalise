@@ -159,6 +159,29 @@ func TestListProjectKeysFollowsCursor(t *testing.T) {
 	}
 }
 
+func TestPlatformValueForPlatforms(t *testing.T) {
+	for _, tc := range []struct {
+		json      string
+		platforms []string
+		first     string
+		values    map[string]string
+	}{
+		{`" cta "`, []string{"web", "ios"}, "cta", nil},
+		{`{"web":"cta","ios":"cta","android":"other"}`, []string{"ios", "web"}, "cta", nil},
+		{`{"web":"cta","ios":"cta_ios"}`, []string{"ios", "web"}, "cta", map[string]string{"web": "cta", "ios": "cta_ios"}},
+		{`{"web":"","ios":"en.strings"}`, []string{"web", "ios"}, "en.strings", map[string]string{"web": "", "ios": "en.strings"}},
+		{`{"web":"a","ios":"a","android":"a","other":"b"}`, nil, "a", map[string]string{"web": "a", "ios": "a", "android": "a", "other": "b"}},
+	} {
+		var value platformValue
+		if err := json.Unmarshal([]byte(tc.json), &value); err != nil {
+			t.Fatalf("%s: %v", tc.json, err)
+		}
+		if first, values := value.forPlatforms(tc.platforms); first != tc.first || !reflect.DeepEqual(values, tc.values) {
+			t.Errorf("%s: got %q, %v", tc.json, first, values)
+		}
+	}
+}
+
 func TestListProjectKeysRejectsRepeatedCursor(t *testing.T) {
 	client := newLokaliseTestClient(t, func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("X-Pagination-Next-Cursor", "same")

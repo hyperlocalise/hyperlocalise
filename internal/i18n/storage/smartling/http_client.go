@@ -32,6 +32,10 @@ const (
 	tmAPIBaseURL                   = "https://api.smartling.com/translation-memory-api/v2"
 	tmGraphQLAPIBaseURL            = "https://api.smartling.com/tm-graphql-api/v2"
 	tmxAPIBaseURL                  = "https://api.smartling.com/tm-tmx-api/v2"
+	jobsAPIBaseURL                 = "https://api.smartling.com/jobs-api/v3"
+	issuesAPIBaseURL               = "https://api.smartling.com/issues-api/v2"
+	contextAPIBaseURL              = "https://api.smartling.com/context-api/v2"
+	mtRouterAPIBaseURL             = "https://api.smartling.com/mt-router-api/v2"
 	translationsLimit              = 500
 	glossaryLimit                  = 500
 	maxDownloadBytes         int64 = 50 * 1024 * 1024 // 50 MB
@@ -50,6 +54,10 @@ type HTTPClient struct {
 	tmBaseURL         string
 	tmGraphQLBaseURL  string
 	tmxBaseURL        string
+	jobsBaseURL       string
+	issuesBaseURL     string
+	contextBaseURL    string
+	mtRouterBaseURL   string
 	http              *http.Client
 	timeout           time.Duration
 	userIdentifier    string
@@ -77,6 +85,10 @@ func NewHTTPClient(cfg Config) (*HTTPClient, error) {
 		tmBaseURL:         tmAPIBaseURL,
 		tmGraphQLBaseURL:  tmGraphQLAPIBaseURL,
 		tmxBaseURL:        tmxAPIBaseURL,
+		jobsBaseURL:       jobsAPIBaseURL,
+		issuesBaseURL:     issuesAPIBaseURL,
+		contextBaseURL:    contextAPIBaseURL,
+		mtRouterBaseURL:   mtRouterAPIBaseURL,
 		http:              &http.Client{Timeout: timeout},
 		timeout:           timeout,
 		userIdentifier:    cfg.UserIdentifier,
