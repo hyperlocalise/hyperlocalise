@@ -16,6 +16,7 @@ import { createElement, useEffect, useMemo, useRef, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { ArrowRightIcon, FileIcon, FolderIcon, FolderOpenIcon } from "@phosphor-icons/react";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
@@ -379,26 +380,24 @@ export function CreateJobFileTree({
               <FormattedMessage {...createJobDialogMessages.filesSearchEmpty} />
             </p>
           ) : (
-            <div
-              className="flex max-h-52 flex-col overflow-y-auto"
-              role="group"
-              aria-label={filesLabel}
-            >
-              {filteredTree.map((node) => (
-                <FileTreeNode
-                  key={node.type === "folder" ? `folder:${node.path}` : node.id}
-                  node={node}
-                  depth={0}
-                  selectedIds={selectedIds}
-                  expandedPaths={visibleExpandedPaths}
-                  disabled={disabled}
-                  onToggleIds={handleToggleIds}
-                  onExpandedChange={handleExpandedChange}
-                  folderIdsByPath={folderIdsByPath}
-                  fileMeta={fileMeta}
-                />
-              ))}
-            </div>
+            <ScrollArea className="max-h-52">
+              <div className="flex flex-col" role="group" aria-label={filesLabel}>
+                {filteredTree.map((node) => (
+                  <FileTreeNode
+                    key={node.type === "folder" ? `folder:${node.path}` : node.id}
+                    node={node}
+                    depth={0}
+                    selectedIds={selectedIds}
+                    expandedPaths={visibleExpandedPaths}
+                    disabled={disabled}
+                    onToggleIds={handleToggleIds}
+                    onExpandedChange={handleExpandedChange}
+                    folderIdsByPath={folderIdsByPath}
+                    fileMeta={fileMeta}
+                  />
+                ))}
+              </div>
+            </ScrollArea>
           )}
         </>
       )}
