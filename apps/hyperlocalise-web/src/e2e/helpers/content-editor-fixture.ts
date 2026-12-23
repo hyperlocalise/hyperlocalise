@@ -18,6 +18,7 @@ import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
 
 import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
+import { contentEditorKeyTaskDialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
 import {
   contentEditorBulkBarMessages,
   contentEditorSegmentActionsMessages,
@@ -590,6 +591,34 @@ export async function tickRows(page: Page, sourceTexts: readonly string[]) {
   });
   if ((await select.getAttribute("aria-pressed")) === "false") await select.click();
   for (const text of sourceTexts) await editorRow(page, text).getByRole("checkbox").check();
+}
+
+/** Ticks the rows that show these source texts and opens the selection's More menu. */
+export async function openSelectionMenu(page: Page, sourceTexts: readonly string[]) {
+  await tickRows(page, sourceTexts);
+  await page.getByRole("toolbar").getByRole("button", { name: "More", exact: true }).click();
+}
+
+/** Opens the dialog that puts the rows with these source texts into a task. */
+export async function openKeyTaskDialog(page: Page, sourceTexts: readonly string[]) {
+  await openSelectionMenu(page, sourceTexts);
+  await page.getByRole("menuitem", { name: "Add to a task…" }).click();
+  const dialog = page.getByRole("dialog", {
+    name: uiText(contentEditorKeyTaskDialogMessages.title),
+  });
+  await dialog.waitFor();
+  return dialog;
+}
+
+/** Sets the open task dialog to have AI translate the strings. */
+export async function chooseAiTranslation(dialog: Locator) {
+  await dialog
+    .getByRole("combobox", { name: uiText(contentEditorKeyTaskDialogMessages.taskType) })
+    .click();
+  await dialog
+    .page()
+    .getByRole("option", { name: uiText(contentEditorKeyTaskDialogMessages.taskTypeAi) })
+    .click();
 }
 
 function escapeRegExp(text: string) {
