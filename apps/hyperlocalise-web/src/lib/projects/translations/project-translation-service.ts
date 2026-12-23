@@ -405,7 +405,7 @@ async function sendApprovedTranslationsToReview(
 /**
  * Which source text an import leaves on an existing key. The last imported text is the common
  * ancestor; with none recorded the platform's text stands in, so the import takes the file's
- * text. Texts are compared exactly.
+ * text. Texts that differ only in their line break style count as equal.
  */
 export function decideImportedSourceText(input: {
   fileText: string;
@@ -416,12 +416,14 @@ export function decideImportedSourceText(input: {
   if (!input.sourceTextEditable) {
     return { text: input.fileText, clash: false };
   }
-  const base = input.lastImportedText ?? input.platformText;
-  if (input.fileText === base || input.fileText === input.platformText) {
-    return { text: input.platformText, clash: false };
-  }
-  if (input.platformText === base) {
+  const file = withLfLineBreaks(input.fileText);
+  const platform = withLfLineBreaks(input.platformText);
+  const base = withLfLineBreaks(input.lastImportedText ?? input.platformText);
+  if (platform === base) {
     return { text: input.fileText, clash: false };
+  }
+  if (file === base || file === platform) {
+    return { text: input.platformText, clash: false };
   }
   return { text: input.platformText, clash: true };
 }
@@ -430,7 +432,10 @@ function translationTextKey(row: { translationKeyId: string; targetLocale: strin
   return JSON.stringify([row.translationKeyId, row.targetLocale, row.text]);
 }
 
-/** The text with every line break as LF, which is how bilingual file readers return it. */
+/**
+ * The text with every line break as LF, to compare texts whatever tool saved them. Bilingual file
+ * readers return LF too.
+ */
 function withLfLineBreaks(text: string) {
   return text.replace(/\r\n?/g, "\n");
 }
@@ -607,8 +612,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
       input.sourceWhitespaceInsignificant
         ? before.replace(/\s+/g, " ").trim() === after.replace(/\s+/g, " ").trim()
         : input.sourceEdgeWhitespaceSignificant
-          ? before === after
-          : before.trim() === after.trim();
+          ? withLfLineBreaks(before) === withLfLineBreaks(after)
+          : withLfLineBreaks(before).trim() === withLfLineBreaks(after).trim();
     let updated = 0;
     const sourceChangedKeyIds: string[] = [];
     const clashes: SourceFileSyncClash[] = [];
@@ -634,7 +639,10 @@ export class ProjectTranslationService extends ProjectServiceBase {
       }
       return {
         ...entry,
-        keepsChangedVersion: input.sourceWhitespaceInsignificant === true && sourceUnchanged,
+        keepsChangedVersion:
+          sourceUnchanged &&
+          (input.sourceWhitespaceInsignificant === true ||
+            withLfLineBreaks(row.sourceText) === withLfLineBreaks(decision.text)),
         // A clash keeps its base, so it is reported on every import until one side gives way.
         importedSourceText: decision.clash ? row.importedSourceText : entry.sourceText,
         sourceText: decision.text,
@@ -669,7 +677,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
           position: entry.position,
           sourceFileVersionId: input.sourceFileVersionId ?? null,
           // A new string is changed by the version that adds it. Null keeps the key's version
-          // (the update below coalesces), for a change to layout whitespace alone.
+          // (the update below coalesces), for a change to layout whitespace or line break style
+          // alone.
           sourceChangedVersionId: entry.keepsChangedVersion
             ? null
             : (input.sourceFileVersionId ?? null),
