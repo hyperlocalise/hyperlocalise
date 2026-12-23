@@ -106,7 +106,7 @@ func newPhraseProjectsListCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			projects, err := client.ListProjects(backgroundContext(), token)
+			projects, err := client.ListProjects(cmd.Context(), token)
 			if err != nil {
 				return err
 			}
@@ -137,7 +137,7 @@ func newPhraseStatusCmd() *cobra.Command {
 				return err
 			}
 			in.Branch = branch
-			rows, err := client.GetProjectStatus(backgroundContext(), phrase.ProjectStatusInput{ProjectInput: in, Locales: targetLocales})
+			rows, err := client.GetProjectStatus(cmd.Context(), phrase.ProjectStatusInput{ProjectInput: in, Locales: targetLocales})
 			if err != nil {
 				return err
 			}
@@ -183,7 +183,7 @@ func newPhraseBranchesListCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			branches, err := client.ListBranches(backgroundContext(), in)
+			branches, err := client.ListBranches(cmd.Context(), in)
 			if err != nil {
 				return err
 			}
@@ -210,7 +210,7 @@ func newPhraseBranchesCreateCmd() *cobra.Command {
 				return err
 			}
 			in.Branch = name
-			branch, err := client.CreateBranch(backgroundContext(), in, base)
+			branch, err := client.CreateBranch(cmd.Context(), in, base)
 			if err != nil {
 				return err
 			}
@@ -244,7 +244,7 @@ func newPhraseBranchesDeleteCmd() *cobra.Command {
 				return fmt.Errorf("%s: --name is required", action)
 			}
 			if dryRun {
-				branches, err := client.ListBranches(backgroundContext(), in)
+				branches, err := client.ListBranches(cmd.Context(), in)
 				if err != nil {
 					return err
 				}
@@ -254,7 +254,7 @@ func newPhraseBranchesDeleteCmd() *cobra.Command {
 				_, err = fmt.Fprintf(cmd.OutOrStdout(), "dry-run action=phrase-branches-delete name=%s\n", in.Branch)
 				return err
 			}
-			if err := client.DeleteBranch(backgroundContext(), in); err != nil {
+			if err := client.DeleteBranch(cmd.Context(), in); err != nil {
 				return err
 			}
 			_, err = fmt.Fprintf(cmd.OutOrStdout(), "deleted name=%s\n", in.Branch)
@@ -291,7 +291,7 @@ func newPhraseKeysListCmd() *cobra.Command {
 				return err
 			}
 			in.Branch = branch
-			keys, err := client.ListProjectKeys(backgroundContext(), phrase.KeyListInput{ProjectInput: in, Query: query})
+			keys, err := client.ListProjectKeys(cmd.Context(), phrase.KeyListInput{ProjectInput: in, Query: query})
 			if err != nil {
 				return err
 			}
@@ -337,7 +337,7 @@ func newPhraseUploadTranslationsCmd() *cobra.Command {
 				return err
 			}
 			for _, file := range files {
-				result, err := client.UploadSourceFile(backgroundContext(), phrase.SourceUploadInput{
+				result, err := client.UploadSourceFile(cmd.Context(), phrase.SourceUploadInput{
 					ProjectID:          in.ProjectID,
 					APIToken:           in.APIToken,
 					LocaleID:           locale,
@@ -390,7 +390,7 @@ func newPhraseGlossaryListCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			glossaries, err := client.ListGlossaries(backgroundContext(), accountID, token)
+			glossaries, err := client.ListGlossaries(cmd.Context(), accountID, token)
 			if err != nil {
 				return err
 			}
@@ -419,7 +419,7 @@ func newPhraseGlossaryCreateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			glossary, err := client.CreateGlossary(backgroundContext(), accountID, token, name, projectIDs)
+			glossary, err := client.CreateGlossary(cmd.Context(), accountID, token, name, projectIDs)
 			if err != nil {
 				return err
 			}
@@ -456,7 +456,7 @@ func newPhraseGlossaryUploadCmd() *cobra.Command {
 				return err
 			}
 			in.APIToken = token
-			result, err := client.UploadGlossaryCSV(backgroundContext(), in, file)
+			result, err := client.UploadGlossaryCSV(cmd.Context(), in, file)
 			if err != nil {
 				if result.TermsCreated+result.TranslationsCreated > 0 {
 					return fmt.Errorf("%w (%d terms and %d translations were created before the error; run the command again to add the rest)", err, result.TermsCreated, result.TranslationsCreated)
@@ -495,7 +495,7 @@ func newPhraseTranslationMemoryListCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			memories, err := client.ListTranslationMemories(backgroundContext(), token, name)
+			memories, err := client.ListTranslationMemories(cmd.Context(), token, name)
 			if err != nil {
 				return err
 			}
@@ -523,7 +523,7 @@ func newPhraseTranslationMemoryCreateCmd() *cobra.Command {
 				return err
 			}
 			in.APIToken = token
-			memory, err := client.CreateTranslationMemory(backgroundContext(), in)
+			memory, err := client.CreateTranslationMemory(cmd.Context(), in)
 			if err != nil {
 				return err
 			}
@@ -561,13 +561,13 @@ func newPhraseTranslationMemoryUploadCmd() *cobra.Command {
 				return err
 			}
 			in.APIToken = token
-			importID, err := client.UploadTranslationMemoryTMX(backgroundContext(), in)
+			importID, err := client.UploadTranslationMemoryTMX(cmd.Context(), in)
 			if err != nil {
 				return err
 			}
 			state := "started"
 			if wait {
-				ctx, cancel := context.WithTimeout(backgroundContext(), waitTimeout)
+				ctx, cancel := context.WithTimeout(cmd.Context(), waitTimeout)
 				defer cancel()
 				if err := client.WaitForTranslationMemoryUpload(ctx, token, importID); err != nil {
 					return err

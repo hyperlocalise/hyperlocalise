@@ -65,7 +65,7 @@ func newSmartlingStatusCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			rows, err := client.GetProjectStatus(backgroundContext(), smartling.ProjectStatusInput{ProjectID: projectID, URIMask: strings.TrimSpace(uriMask)})
+			rows, err := client.GetProjectStatus(cmd.Context(), smartling.ProjectStatusInput{ProjectID: projectID, URIMask: strings.TrimSpace(uriMask)})
 			if err != nil {
 				return wrapSmartlingCommandError(action, err)
 			}
@@ -113,7 +113,7 @@ func newSmartlingStringsListCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			rows, err := client.ListSourceStrings(backgroundContext(), smartling.SourceStringListInput{ProjectID: projectID, FileURI: strings.TrimSpace(fileURI)})
+			rows, err := client.ListSourceStrings(cmd.Context(), smartling.SourceStringListInput{ProjectID: projectID, FileURI: strings.TrimSpace(fileURI)})
 			if err != nil {
 				return wrapSmartlingCommandError(action, err)
 			}

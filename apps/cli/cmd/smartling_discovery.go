@@ -259,7 +259,7 @@ func executeSmartlingFilesList(cmd *cobra.Command, o smartlingFilesListOptions) 
 	if err != nil {
 		return err
 	}
-	files, err := client.ListFiles(backgroundContext(), smartling.FileListInput{
+	files, err := client.ListFiles(cmd.Context(), smartling.FileListInput{
 		ProjectID: strings.TrimSpace(o.projectID),
 		URIMask:   strings.TrimSpace(o.uriMask),
 	})
@@ -295,7 +295,7 @@ func executeSmartlingFilesStatus(cmd *cobra.Command, o smartlingFilesStatusOptio
 	if err != nil {
 		return err
 	}
-	status, err := client.GetFileStatus(backgroundContext(), smartling.FileStatusInput{
+	status, err := client.GetFileStatus(cmd.Context(), smartling.FileStatusInput{
 		ProjectID: strings.TrimSpace(o.projectID),
 		FileURI:   strings.TrimSpace(o.fileURI),
 	})
@@ -323,7 +323,7 @@ func executeSmartlingLocalesList(cmd *cobra.Command, o smartlingLocalesListOptio
 	if err != nil {
 		return err
 	}
-	locales, err := client.ListLocales(backgroundContext(), smartling.LocaleListInput{
+	locales, err := client.ListLocales(cmd.Context(), smartling.LocaleListInput{
 		ProjectID: strings.TrimSpace(o.projectID),
 	})
 	if err != nil {
@@ -360,7 +360,7 @@ func executeSmartlingProjectsList(cmd *cobra.Command, o smartlingProjectsListOpt
 	if err != nil {
 		return err
 	}
-	projects, err := client.ListProjects(backgroundContext(), smartling.ProjectListInput{
+	projects, err := client.ListProjects(cmd.Context(), smartling.ProjectListInput{
 		AccountUID: strings.TrimSpace(o.accountUID),
 	})
 	if err != nil {
@@ -392,7 +392,7 @@ func executeSmartlingProjectsInfo(cmd *cobra.Command, o smartlingProjectsInfoOpt
 	if err != nil {
 		return err
 	}
-	info, err := client.GetProject(backgroundContext(), smartling.ProjectInfoInput{
+	info, err := client.GetProject(cmd.Context(), smartling.ProjectInfoInput{
 		ProjectID: strings.TrimSpace(o.projectID),
 	})
 	if err != nil {
@@ -431,7 +431,7 @@ func executeSmartlingFilesRename(cmd *cobra.Command, o smartlingFilesRenameOptio
 	if err != nil {
 		return err
 	}
-	if err := client.RenameFile(backgroundContext(), smartling.FileRenameInput{
+	if err := client.RenameFile(cmd.Context(), smartling.FileRenameInput{
 		ProjectID:  strings.TrimSpace(o.projectID),
 		FileURI:    strings.TrimSpace(o.fileURI),
 		NewFileURI: strings.TrimSpace(o.newFileURI),
@@ -462,7 +462,7 @@ func executeSmartlingFilesDelete(cmd *cobra.Command, o smartlingFilesDeleteOptio
 	if err != nil {
 		return err
 	}
-	if err := client.DeleteFile(backgroundContext(), smartling.FileDeleteInput{
+	if err := client.DeleteFile(cmd.Context(), smartling.FileDeleteInput{
 		ProjectID: strings.TrimSpace(o.projectID),
 		FileURI:   strings.TrimSpace(o.fileURI),
 	}); err != nil {

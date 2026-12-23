@@ -170,6 +170,7 @@ go_race_test(
         "sync_test.go",
         "sync_tms_e2e_test.go",
         "sync_tms_test.go",
+        "tms-cancel_test.go",
         "tms-collaboration-cmds_test.go",
         "tms-common_test.go",
         "tms-download-files_test.go",

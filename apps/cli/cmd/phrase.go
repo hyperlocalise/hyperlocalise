@@ -577,7 +577,7 @@ func phraseInitSourceLocale(cmd *cobra.Command, o phraseInitOptions, projectID, 
 	if err != nil {
 		return "", err
 	}
-	locales, err := client.ListLocales(backgroundContext(), phrase.LocaleListInput{
+	locales, err := client.ListLocales(cmd.Context(), phrase.LocaleListInput{
 		ProjectID: projectID,
 		APIToken:  initToken.Value,
 	})
@@ -605,7 +605,7 @@ func executePhraseLocalesList(cmd *cobra.Command, o phraseLocalesListOptions) er
 	if err != nil {
 		return err
 	}
-	locales, err := client.ListLocales(backgroundContext(), phrase.LocaleListInput{
+	locales, err := client.ListLocales(cmd.Context(), phrase.LocaleListInput{
 		ProjectID: in.ProjectID,
 		APIToken:  in.APIToken,
 		Branch:    branch,
@@ -638,7 +638,7 @@ func waitForPhraseUploadIfRequested(cmd *cobra.Command, client *phrase.HTTPClien
 	}
 	parent := cmd.Context()
 	if parent == nil {
-		parent = backgroundContext()
+		parent = cmd.Context()
 	}
 	ctx, cancel := context.WithTimeout(parent, o.waitTimeout)
 	defer cancel()
@@ -675,7 +675,7 @@ func executePhraseUploadsCleanup(cmd *cobra.Command, o phraseUploadsCleanupOptio
 	if err != nil {
 		return err
 	}
-	upload, err := client.GetUpload(backgroundContext(), phrase.UploadGetInput{
+	upload, err := client.GetUpload(cmd.Context(), phrase.UploadGetInput{
 		ProjectID: in.ProjectID,
 		APIToken:  in.APIToken,
 		UploadID:  uploadID,
@@ -694,7 +694,7 @@ func executePhraseUploadsCleanup(cmd *cobra.Command, o phraseUploadsCleanupOptio
 		Branch:    branch,
 	}
 	if o.dryRun {
-		keys, err := client.ListUnmentionedKeys(backgroundContext(), input)
+		keys, err := client.ListUnmentionedKeys(cmd.Context(), input)
 		if err != nil {
 			return fmt.Errorf("phrase uploads cleanup: %w", err)
 		}
@@ -706,7 +706,7 @@ func executePhraseUploadsCleanup(cmd *cobra.Command, o phraseUploadsCleanupOptio
 		_, err = fmt.Fprintf(cmd.OutOrStdout(), "dry-run action=phrase-uploads-cleanup upload_id=%s state=%s keys=%d\n", uploadID, upload.State, len(keys))
 		return err
 	}
-	result, err := client.DeleteUnmentionedKeys(backgroundContext(), input)
+	result, err := client.DeleteUnmentionedKeys(cmd.Context(), input)
 	if err != nil {
 		return fmt.Errorf("phrase uploads cleanup: %w", err)
 	}
@@ -780,7 +780,7 @@ func executePhraseTranslationMemoryDownload(cmd *cobra.Command, o phraseTranslat
 		SourceLanguage:      strings.TrimSpace(o.sourceLanguage),
 		TargetLanguages:     targets,
 	}
-	result, writeErr := writePhraseTranslationMemory(backgroundContext(), client, input, outputFormat, out)
+	result, writeErr := writePhraseTranslationMemory(cmd.Context(), client, input, outputFormat, out)
 	if file != nil {
 		if syncErr := file.Sync(); syncErr != nil && writeErr == nil {
 			writeErr = fmt.Errorf("phrase translation memory download: sync output file %q: %w", outputPath, syncErr)
@@ -859,7 +859,7 @@ func executePhraseGlossaryDownload(cmd *cobra.Command, o phraseGlossaryDownloadO
 		out = file
 	}
 
-	result, writeErr := client.WriteGlossaryCSV(backgroundContext(), phrase.GlossaryDownloadInput{
+	result, writeErr := client.WriteGlossaryCSV(cmd.Context(), phrase.GlossaryDownloadInput{
 		AccountID:  strings.TrimSpace(o.accountID),
 		GlossaryID: strings.TrimSpace(o.glossaryID),
 		APIToken:   token,
@@ -926,7 +926,7 @@ func executePhraseUploadSources(cmd *cobra.Command, o phraseUploadSourcesOptions
 
 	processed := 0
 	for _, file := range files {
-		result, err := client.UploadSourceFile(backgroundContext(), phrase.SourceUploadInput{
+		result, err := client.UploadSourceFile(cmd.Context(), phrase.SourceUploadInput{
 			ProjectID:          strings.TrimSpace(o.projectID),
 			APIToken:           token,
 			LocaleID:           strings.TrimSpace(o.sourceLocale),
@@ -998,7 +998,7 @@ func executePhraseDownloadTranslations(cmd *cobra.Command, o phraseDownloadTrans
 	}
 	writtenOutputs := make([]string, 0, len(outputs))
 	for idx, locale := range locales {
-		result, err := client.DownloadTranslationFile(backgroundContext(), phrase.TranslationDownloadInput{
+		result, err := client.DownloadTranslationFile(cmd.Context(), phrase.TranslationDownloadInput{
 			ProjectID:  strings.TrimSpace(o.projectID),
 			APIToken:   token,
 			LocaleID:   locale,
@@ -1068,7 +1068,7 @@ func executePhraseDownloadSources(cmd *cobra.Command, o phraseDownloadSourcesOpt
 	if err != nil {
 		return err
 	}
-	result, err := client.DownloadSourceFile(backgroundContext(), phrase.SourceDownloadInput{
+	result, err := client.DownloadSourceFile(cmd.Context(), phrase.SourceDownloadInput{
 		ProjectID:  strings.TrimSpace(o.projectID),
 		APIToken:   token,
 		LocaleID:   strings.TrimSpace(o.sourceLocale),
@@ -1133,7 +1133,7 @@ func executePhraseUploadSourcesFromConfig(cmd *cobra.Command, o phraseUploadSour
 		if locales, ok := localeCache[key]; ok {
 			return locales, nil
 		}
-		locales, err := client.ListLocales(backgroundContext(), phrase.LocaleListInput{
+		locales, err := client.ListLocales(cmd.Context(), phrase.LocaleListInput{
 			ProjectID: strings.TrimSpace(projectID),
 			APIToken:  token,
 			Branch:    strings.TrimSpace(branch),
@@ -1156,7 +1156,7 @@ func executePhraseUploadSourcesFromConfig(cmd *cobra.Command, o phraseUploadSour
 
 	processed := 0
 	for _, task := range tasks {
-		result, err := client.UploadSourceFile(backgroundContext(), task.input)
+		result, err := client.UploadSourceFile(cmd.Context(), task.input)
 		if err != nil {
 			return fmt.Errorf("phrase upload sources: %w", err)
 		}
@@ -1204,7 +1204,7 @@ func executePhraseDownloadTranslationsFromConfig(cmd *cobra.Command, o phraseDow
 		if locales, ok := localeCache[key]; ok {
 			return locales, nil
 		}
-		locales, err := client.ListLocales(backgroundContext(), phrase.LocaleListInput{
+		locales, err := client.ListLocales(cmd.Context(), phrase.LocaleListInput{
 			ProjectID: strings.TrimSpace(projectID),
 			APIToken:  token,
 			Branch:    strings.TrimSpace(branch),
@@ -1230,7 +1230,7 @@ func executePhraseDownloadTranslationsFromConfig(cmd *cobra.Command, o phraseDow
 
 	writtenOutputs := make([]string, 0, len(tasks))
 	for _, task := range tasks {
-		result, err := client.DownloadTranslationFile(backgroundContext(), task.input)
+		result, err := client.DownloadTranslationFile(cmd.Context(), task.input)
 		if err != nil {
 			removePhraseDownloadedTranslationOutputs(writtenOutputs)
 			return fmt.Errorf("phrase download translations: %w", err)

@@ -35,7 +35,7 @@ func newSmartlingProjectCmd(use, short, action string, run func(smartlingCall) e
 			if err != nil {
 				return err
 			}
-			return wrapSmartlingCommandError(action, run(smartlingCall{ctx: backgroundContext(), cmd: cmd, client: client, projectID: o.projectID}))
+			return wrapSmartlingCommandError(action, run(smartlingCall{ctx: cmd.Context(), cmd: cmd, client: client, projectID: o.projectID}))
 		},
 	}
 	o.addFlags(cmd)
@@ -333,7 +333,7 @@ func newSmartlingMTTranslateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			rows, err := client.MachineTranslate(backgroundContext(), in)
+			rows, err := client.MachineTranslate(cmd.Context(), in)
 			if err != nil {
 				return wrapSmartlingCommandError(action, err)
 			}

@@ -37,7 +37,7 @@ func newSyncPullCmd() *cobra.Command {
 					return fmt.Errorf("initialize sync runtime: %w", err)
 				}
 
-				report, err := runHyperlocalisePull(backgroundContext(), rt, o)
+				report, err := runHyperlocalisePull(cmd.Context(), rt, o)
 				if writeErr := writeHyperlocalisePullReport(cmd.OutOrStdout(), report, o.output); writeErr != nil {
 					return fmt.Errorf("write sync pull report: %w", writeErr)
 				}
@@ -58,7 +58,7 @@ func newSyncPullCmd() *cobra.Command {
 				if err != nil {
 					return err
 				}
-				report, err := runTMSPull(backgroundContext(), adapter, local, syncsvc.LocalReadRequest{Locales: locales}, syncsvc.PullOptions{
+				report, err := runTMSPull(cmd.Context(), adapter, local, syncsvc.LocalReadRequest{Locales: locales}, syncsvc.PullOptions{
 					DryRun:                o.dryRun,
 					FailOnConflict:        failOnConflict,
 					ApplyCuratedOverDraft: applyCuratedOverDraft,

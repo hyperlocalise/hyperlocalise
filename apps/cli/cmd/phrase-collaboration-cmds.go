@@ -31,7 +31,7 @@ func newPhraseProjectCmd(use, short, action string, withBranch bool, run func(ph
 				return err
 			}
 			in.Branch = branch
-			return run(phraseCall{ctx: backgroundContext(), cmd: cmd, client: client, in: in})
+			return run(phraseCall{ctx: cmd.Context(), cmd: cmd, client: client, in: in})
 		},
 	}
 	o.addFlags(cmd)
