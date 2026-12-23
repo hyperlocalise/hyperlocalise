@@ -578,7 +578,7 @@ function AttachFlagSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="sm:max-w-lg">
+      <SheetContent size="lg">
         <SheetHeader>
           <SheetTitle>
             <FormattedMessage {...messages.attachFlagTitle} values={{ variant: variant.key }} />

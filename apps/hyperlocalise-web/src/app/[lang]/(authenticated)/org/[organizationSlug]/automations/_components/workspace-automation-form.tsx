@@ -4272,7 +4272,7 @@ function ToolsSettings({
       </EditorPanel>
 
       <Sheet open={memoriesOpen} onOpenChange={setMemoriesOpen}>
-        <SheetContent className="w-full sm:max-w-xl md:max-w-2xl" scroll="content">
+        <SheetContent size="2xl" scroll="content">
           <SheetHeader>
             <SheetTitle>
               <FormattedMessage {...workspaceAutomationFormMessages.manageMemoriesTitle} />

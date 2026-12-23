@@ -30,6 +30,17 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "./dialog";
+import {
+  Sheet,
+  SheetBody,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "./sheet";
 import { Skeleton } from "./skeleton";
 
 /**
@@ -120,6 +131,53 @@ describe("components without className", () => {
     );
     expect(screen.getByText("Done")).not.toHaveClass("p-9");
   });
+
+  it("ignores styling passed to the sheet parts", () => {
+    render(
+      <Sheet open>
+        {/* @ts-expect-error className is not a prop */}
+        <SheetContent className="max-w-none" showCloseButton={false}>
+          {/* @ts-expect-error className is not a prop */}
+          <SheetHeader data-testid="header" className="p-9">
+            {/* @ts-expect-error className is not a prop */}
+            <SheetTitle className="text-9xl">Activity</SheetTitle>
+            {/* @ts-expect-error className is not a prop */}
+            <SheetDescription className="text-9xl">What changed.</SheetDescription>
+          </SheetHeader>
+          {/* @ts-expect-error className is not a prop */}
+          <SheetBody data-testid="body" className="p-9" />
+          {/* @ts-expect-error className is not a prop */}
+          <SheetFooter data-testid="footer" className="p-9">
+            {/* @ts-expect-error className is not a prop */}
+            <SheetClose className="p-9" render={<button type="button" className="p-1" />}>
+              Done
+            </SheetClose>
+          </SheetFooter>
+        </SheetContent>
+      </Sheet>,
+    );
+    expect(screen.getByRole("dialog")).not.toHaveClass("max-w-none");
+    expect(screen.getByTestId("header")).not.toHaveClass("p-9");
+    expect(screen.getByText("Activity")).not.toHaveClass("text-9xl");
+    expect(screen.getByText("What changed.")).not.toHaveClass("text-9xl");
+    expect(screen.getByTestId("body")).not.toHaveClass("p-9");
+    expect(screen.getByTestId("footer")).not.toHaveClass("p-9");
+    expect(screen.getByText("Done")).toHaveClass("p-1");
+    expect(screen.getByText("Done")).not.toHaveClass("p-9");
+  });
+
+  it("ignores styling passed to a sheet's trigger, but keeps its control's own", () => {
+    render(
+      <Sheet>
+        {/* @ts-expect-error className is not a prop */}
+        <SheetTrigger className="p-9" render={<button type="button" className="p-1" />}>
+          Open
+        </SheetTrigger>
+      </Sheet>,
+    );
+    expect(screen.getByText("Open")).toHaveClass("p-1");
+    expect(screen.getByText("Open")).not.toHaveClass("p-9");
+  });
 });
 
 describe("Skeleton", () => {
@@ -157,5 +215,36 @@ describe("Dialog", () => {
       </Dialog>,
     );
     expect(screen.getByRole("dialog", { name: "Import finished" })).toBeInTheDocument();
+  });
+});
+
+describe("Sheet", () => {
+  it("keeps hidden text available to screen readers", () => {
+    render(
+      <Sheet open>
+        <SheetContent showCloseButton={false}>
+          <SheetTitle visuallyHidden>Assistant</SheetTitle>
+          <SheetDescription visuallyHidden>Ask for a change.</SheetDescription>
+        </SheetContent>
+      </Sheet>,
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Assistant", description: "Ask for a change." }),
+    ).toBeInTheDocument();
+  });
+
+  it("uses its size only at the sides", () => {
+    const { rerender } = render(
+      <Sheet open>
+        <SheetContent size="lg" showCloseButton={false} />
+      </Sheet>,
+    );
+    expect(screen.getByRole("dialog")).toHaveClass("sm:max-w-lg");
+    rerender(
+      <Sheet key="bottom" side="bottom" open>
+        <SheetContent size="lg" showCloseButton={false} />
+      </Sheet>,
+    );
+    expect(screen.getByRole("dialog")).not.toHaveClass("sm:max-w-lg");
   });
 });

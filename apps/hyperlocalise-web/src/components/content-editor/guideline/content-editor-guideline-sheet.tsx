@@ -454,11 +454,8 @@ export function ContentEditorGuidelineSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        className="w-full gap-0 overflow-hidden bg-background p-0 sm:max-w-4xl"
-        aria-busy={guidance.isFetching}
-      >
-        <SheetHeader className="border-b border-border pe-14">
+      <SheetContent size="4xl" aria-busy={guidance.isFetching}>
+        <SheetHeader divider>
           <SheetTitle>
             <FormattedMessage {...messages.title} />
           </SheetTitle>
