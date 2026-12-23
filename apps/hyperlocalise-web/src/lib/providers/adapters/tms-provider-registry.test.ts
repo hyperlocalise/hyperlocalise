@@ -16,25 +16,13 @@ import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
-  getProviderCommentPusher,
-  getProviderReviewPuller,
   getTmsProvider,
   listTmsProviderParityRows,
-  providerSupportsCommentPush,
-  providerSupportsReviewPull,
   tmsProviders,
 } from "@/lib/providers/adapters/tms-provider-registry";
-import {
-  TmsProvider,
-  tmsProviderFeatureIds,
-  type TmsProviderFeatureId,
-} from "@/lib/providers/contracts/tms-provider";
+import { TmsProvider, tmsProviderFeatureIds } from "@/lib/providers/contracts/tms-provider";
 
 const providerKinds = ["crowdin", "phrase", "lokalise", "smartling"] as const;
-
-function providerOverrides(provider: TmsProvider, methodName: "pullReview" | "pushComments") {
-  return provider[methodName] !== TmsProvider.prototype[methodName];
-}
 
 describe("tmsProviders", () => {
   it("registers all known providers as TmsProvider instances", () => {
@@ -68,47 +56,6 @@ describe("tmsProviders", () => {
     for (const providerKind of providerKinds) {
       expect(rows.filter((row) => row.providerKind === providerKind)).toHaveLength(
         tmsProviderFeatureIds.length,
-      );
-    }
-  });
-});
-
-describe("optional provider operations", () => {
-  it("keeps capability helpers aligned with concrete provider method overrides", () => {
-    for (const provider of Object.values(tmsProviders)) {
-      expect(providerSupportsReviewPull(provider.kind)).toBe(
-        provider.features["review.pull"].state === "implemented" &&
-          providerOverrides(provider, "pullReview"),
-      );
-      expect(providerSupportsCommentPush(provider.kind)).toBe(
-        providerOverrides(provider, "pushComments"),
-      );
-    }
-  });
-
-  it.each([
-    ["review.pull", "pullReview"],
-    ["comments.write", "pushComments"],
-  ] as const)(
-    "implemented %s features have a concrete %s method",
-    (featureId: TmsProviderFeatureId, methodName) => {
-      for (const provider of Object.values(tmsProviders)) {
-        if (provider.features[featureId].state !== "implemented") {
-          continue;
-        }
-
-        expect(providerOverrides(provider, methodName)).toBe(true);
-      }
-    },
-  );
-
-  it("returns optional operation wrappers only when implemented", () => {
-    for (const provider of Object.values(tmsProviders)) {
-      expect(getProviderReviewPuller(provider.kind) != null).toBe(
-        providerSupportsReviewPull(provider.kind),
-      );
-      expect(getProviderCommentPusher(provider.kind) != null).toBe(
-        providerSupportsCommentPush(provider.kind),
       );
     }
   });

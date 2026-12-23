@@ -12,19 +12,14 @@
  */
 import type * as schema from "@/lib/database/schema";
 import type { Result } from "@/lib/primitives/result/results";
-import type { ProviderReviewReport } from "@/lib/providers/provider-job-review/types";
 import type {
   ExternalTmsFileKeyMetadata,
   ExternalTmsProjectMetadata,
   ExternalTmsSourceFileUpload,
   ExternalTmsSourceFileUploadError,
   ExternalTmsSourceFileUploadResult,
-  ExternalTmsTaskContent,
 } from "@/lib/providers/jobs/tms-provider-types";
-import type {
-  ProviderCommentChangedItem,
-  ProviderQaFeedbackUpload,
-} from "@/lib/providers/shared/provider-feedback-types";
+import type {} from "@/lib/providers/shared/provider-feedback-types";
 import type { ExternalTmsCredential } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 
 import type { ExternalTmsProviderKind } from "./external-tms-provider-kind";
@@ -45,35 +40,8 @@ export type TmsProviderProjectScope = TmsProviderContext & {
   signal?: AbortSignal;
 };
 
-export type TmsProviderJobScope = TmsProviderProjectScope & {
-  externalJobId: string;
-};
-
-export type TmsProviderPullReviewScope = TmsProviderJobScope & {
-  content: ExternalTmsTaskContent;
-};
-
 export type TmsProviderSourceFileUploadScope = TmsProviderProjectScope & {
   file: ExternalTmsSourceFileUpload;
-};
-
-export type TmsProviderCommentPushScope = {
-  organizationId: string;
-  projectId: string;
-  externalProjectId: string;
-  externalJobId: string;
-  credential: Pick<ExternalTmsCredential, "baseUrl">;
-  secretMaterial: string;
-  feedback: ProviderQaFeedbackUpload[];
-  knownExternalIds: Map<string, { issueUid: string; commentUid?: string | null }>;
-};
-
-export type TmsProviderCommentPushResult = {
-  posted: number;
-  skipped: number;
-  failed: number;
-  changedItems: ProviderCommentChangedItem[];
-  failures: Array<{ findingId: string; message: string }>;
 };
 
 export const tmsProviderFeatureIds = [
@@ -196,14 +164,6 @@ export abstract class TmsProvider {
   abstract uploadSourceFile(
     scope: TmsProviderSourceFileUploadScope,
   ): Promise<Result<ExternalTmsSourceFileUploadResult, ExternalTmsSourceFileUploadError>>;
-
-  pullReview(_scope: TmsProviderPullReviewScope): Promise<ProviderReviewReport | null> {
-    return Promise.resolve(null);
-  }
-
-  pushComments(_scope: TmsProviderCommentPushScope): Promise<TmsProviderCommentPushResult | null> {
-    return Promise.resolve(null);
-  }
 
   getParityRows(): TmsProviderParityRow[] {
     return tmsProviderFeatureIds.map((featureId) => {

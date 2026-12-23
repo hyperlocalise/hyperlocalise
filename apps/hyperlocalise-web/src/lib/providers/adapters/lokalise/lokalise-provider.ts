@@ -14,10 +14,7 @@ import {} from "@/lib/projects/content-editor/project-file-content-editor-pagina
 import { toProgressPercent } from "@/lib/projects/locale-progress/project-locale-progress";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
-import {
-  buildHyperlocaliseFindingMarker,
-  parseHyperlocaliseFindingMarker,
-} from "@/lib/providers/adapters/smartling/smartling-provider";
+import {} from "@/lib/providers/adapters/smartling/smartling-provider";
 import {
   providerFileFormat,
   providerFilename,
@@ -25,31 +22,19 @@ import {
 } from "@/lib/providers/adapters/source-file-upload-shared";
 import {
   TmsProvider,
-  type TmsProviderCommentPushScope,
   type TmsProviderContext,
   type TmsProviderFeature,
   type TmsProviderFeatureId,
   type TmsProviderProjectScope,
-  type TmsProviderPullReviewScope,
   type TmsProviderSourceFileUploadScope,
 } from "@/lib/providers/contracts/tms-provider";
 import type { ExternalTmsFileKeyFetcher } from "@/lib/providers/jobs/tms-provider-types";
-import type { ExternalTmsCommentPusher } from "@/lib/providers/shared/provider-feedback-types";
-import { buildFindingId } from "@/lib/providers/provider-job-qa/build-finding-id";
-import type { ProviderQaFinding } from "@/lib/providers/provider-job-qa/types";
-import { buildProviderReviewReport } from "@/lib/providers/provider-job-review/normalize-provider-review";
-import { buildProviderReviewThreadId } from "@/lib/providers/provider-job-review/build-thread-id";
-import type {
-  ProviderReviewAuthor,
-  ProviderReviewThread,
-} from "@/lib/providers/provider-job-review/types";
 import {
   pixelRectToPercentMarkers,
   type ContentEditorVisualContextScreenshot,
 } from "@/lib/translation/content-editor-visual-context";
 
 import {
-  buildLokaliseKeyCommentProviderUrl,
   buildLokaliseProjectUrl,
   collectLokaliseTaskKeyIds,
   extractLokaliseKeyName,
@@ -61,7 +46,6 @@ import {
   LokaliseApiError,
   partitionLokaliseLocales,
   parseLokaliseExternalJobId,
-  type LokaliseComment,
   type LokaliseKey,
   type LokaliseTranslation,
 } from "./lokalise-api";
@@ -452,224 +436,6 @@ export class LokaliseTmsProvider extends TmsProvider {
     });
   }
 
-  /**
-   * Pulls key comments for task-scoped keys into a normalized provider review report.
-   *
-   * Accepts optional `fetchFn` for test injection.
-   */
-  async pullReview(scope: TmsProviderPullReviewScope & { fetchFn?: typeof fetch }) {
-    const client = this.createClient({
-      credential: scope.credential,
-      secretMaterial: scope.secretMaterial,
-      fetchFn: scope.fetchFn,
-    });
-
-    const projectId = scope.externalProjectId.trim();
-    const parsedJobId = parseLokaliseExternalJobId(scope.externalJobId);
-    if (!projectId || !parsedJobId) {
-      throw new Error("invalid_lokalise_project_or_task_id");
-    }
-    let task: Awaited<ReturnType<typeof client.getTask>>;
-    try {
-      task = await client.getTask(projectId, parsedJobId.taskId);
-    } catch (error) {
-      rethrowLokaliseAuthError(error);
-    }
-
-    const stringKeyById = new Map(
-      scope.content.units.map((unit) => [unit.externalStringId, unit.key] as const),
-    );
-
-    const keyIds = new Set<number>();
-    for (const unit of scope.content.units) {
-      const keyId = Number(unit.externalStringId);
-      if (!Number.isNaN(keyId) && keyId > 0) {
-        keyIds.add(keyId);
-      }
-    }
-
-    for (const keyId of collectLokaliseTaskKeyIds(task)) {
-      keyIds.add(keyId);
-    }
-
-    const keyIdList = [...keyIds];
-    const comments: Awaited<ReturnType<typeof client.listKeyComments>> = [];
-
-    if (keyIdList.length === 0) {
-      return buildProviderReviewReport([]);
-    }
-
-    try {
-      for (const chunk of chunkArray(keyIdList, 25)) {
-        const chunkResults = await Promise.all(
-          chunk.map((keyId) => client.listKeyComments(projectId, keyId)),
-        );
-        for (const keyComments of chunkResults) {
-          comments.push(...keyComments);
-        }
-      }
-    } catch (error) {
-      rethrowLokaliseAuthError(error);
-    }
-
-    const threads = comments.map((comment) =>
-      normalizeLokaliseKeyCommentToThread({
-        comment,
-        externalProjectId: scope.externalProjectId,
-        externalJobId: scope.externalJobId,
-        stringKeyById,
-      }),
-    );
-
-    const deduped = new Map(threads.map((thread) => [thread.threadId, thread] as const));
-
-    return buildProviderReviewReport([...deduped.values()]);
-  }
-
-  /**
-   * Pushes QA findings to Lokalise as key comments tagged with Hyperlocalise finding markers.
-   *
-   * Skips findings whose marker already exists remotely or in `knownExternalIds`.
-   */
-  async pushComments(scope: TmsProviderCommentPushScope) {
-    const client = new LokaliseApiClient({
-      token: scope.secretMaterial,
-      baseUrl: LOKALISE_DEFAULT_BASE_URL,
-    });
-
-    const projectId = scope.externalProjectId.trim();
-    if (!projectId) {
-      throw new Error("invalid_lokalise_project_id");
-    }
-    const locales = new Set(
-      scope.feedback.map((item) => item.finding.item.locale?.trim()).filter(Boolean),
-    );
-    const defaultLocaleId = locales.size === 1 ? ([...locales][0] ?? null) : null;
-
-    const { entries, failures: validationFailures } = buildLokaliseCommentWriteBackEntries({
-      findings: scope.feedback.map((item) => item.finding),
-      defaultLocaleId,
-    });
-
-    const entryByFindingId = new Map(entries.map((entry) => [entry.findingId, entry]));
-    const changedItems: Awaited<ReturnType<ExternalTmsCommentPusher>>["changedItems"] = [];
-    const failures = [...validationFailures];
-    let posted = 0;
-    let skipped = 0;
-    let failed = validationFailures.length;
-
-    const keyIds = [...new Set(entries.map((entry) => entry.request.keyId))];
-    const remoteCommentIdsByFindingId = new Map<string, string>();
-
-    if (keyIds.length > 0) {
-      try {
-        for (const keyId of keyIds) {
-          const remoteComments = await client.listKeyComments(projectId, keyId);
-          for (const remoteComment of remoteComments) {
-            const findingId = parseHyperlocaliseFindingMarker(remoteComment.comment);
-            if (findingId) {
-              remoteCommentIdsByFindingId.set(findingId, String(remoteComment.commentId));
-            }
-          }
-        }
-      } catch (error) {
-        if (error instanceof LokaliseApiError && error.status === 401) {
-          throw new Error("lokalise_auth_invalid");
-        }
-        throw error;
-      }
-    }
-
-    for (const item of scope.feedback) {
-      const findingId = item.findingId || buildFindingId(item.finding);
-      const entry = entryByFindingId.get(findingId);
-      if (!entry) {
-        continue;
-      }
-
-      const known = scope.knownExternalIds.get(findingId) ?? null;
-      const remoteCommentId = remoteCommentIdsByFindingId.get(findingId) ?? null;
-      const existingCommentId = known?.commentUid ?? known?.issueUid ?? remoteCommentId;
-
-      if (existingCommentId) {
-        skipped += 1;
-        changedItems.push({
-          type: "provider_comment",
-          findingId,
-          status: "skipped",
-          externalIssueUid: existingCommentId,
-          externalCommentUid: existingCommentId,
-          hashcode: String(entry.request.keyId),
-          locale: entry.request.locale ?? undefined,
-          message: "provider_comment_already_exists",
-          providerReviewContext: item.providerReviewContext ?? {
-            externalProjectId: projectId,
-            externalJobId: scope.externalJobId,
-            externalThreadId: existingCommentId,
-            externalCommentId: existingCommentId,
-          },
-        });
-        continue;
-      }
-
-      try {
-        const created = await client.createKeyComments(projectId, entry.request.keyId, [
-          { comment: entry.request.comment },
-        ]);
-        const rawCommentId = created[0]?.commentId;
-        if (rawCommentId == null || rawCommentId <= 0) {
-          throw new Error("lokalise_provider_comment_create_failed");
-        }
-        const commentId = String(rawCommentId);
-
-        posted += 1;
-        changedItems.push({
-          type: "provider_comment",
-          findingId,
-          status: "posted",
-          externalIssueUid: commentId,
-          externalCommentUid: commentId,
-          hashcode: String(entry.request.keyId),
-          locale: entry.request.locale ?? undefined,
-          providerReviewContext: item.providerReviewContext ?? {
-            externalProjectId: projectId,
-            externalJobId: scope.externalJobId,
-            externalThreadId: commentId,
-            externalCommentId: commentId,
-            providerUrl: buildLokaliseKeyCommentProviderUrl({
-              projectId,
-              taskId: scope.externalJobId,
-              keyId: entry.request.keyId,
-              commentId: Number(commentId),
-            }),
-          },
-        });
-      } catch (error) {
-        failed += 1;
-        const message =
-          error instanceof Error ? error.message : "lokalise_provider_comment_create_failed";
-        failures.push({ findingId, message });
-        changedItems.push({
-          type: "provider_comment",
-          findingId,
-          status: "failed",
-          hashcode: String(entry.request.keyId),
-          locale: entry.request.locale ?? undefined,
-          message,
-          providerReviewContext: item.providerReviewContext,
-        });
-      }
-    }
-
-    return {
-      posted,
-      skipped,
-      failed,
-      changedItems,
-      failures,
-    };
-  }
-
   /** Loads screenshot visual context for a Lokalise key, enriching marker geometry when needed. */
   async loadCatVisualContext(input: {
     client: LokaliseApiClient;
@@ -909,149 +675,6 @@ function buildLokaliseFileSourcePath(
   return `files/${trimmedPlatform}/${trimmedFilename}`;
 }
 
-function parseLokaliseKeyId(externalStringId: string | null | undefined) {
-  const trimmed = externalStringId?.trim() ?? "";
-  if (!trimmed) {
-    return null;
-  }
-
-  const keyId = Number(trimmed);
-  if (!Number.isInteger(keyId) || keyId <= 0) {
-    return null;
-  }
-
-  return keyId;
-}
-
-type LokaliseCommentWriteBackEntry = {
-  findingId: string;
-  finding: ProviderQaFinding;
-  request: {
-    keyId: number;
-    locale: string | null;
-    comment: string;
-  };
-};
-
-function formatCommentText(finding: ProviderQaFinding, findingId: string) {
-  const lines = [
-    buildHyperlocaliseFindingMarker(findingId),
-    `[${finding.checkType}] ${finding.message}`,
-  ];
-
-  if (finding.suggestedFix) {
-    lines.push(`Suggested fix: ${finding.suggestedFix}`);
-  }
-
-  if (typeof finding.confidence === "number") {
-    lines.push(`Confidence: ${finding.confidence}`);
-  }
-
-  return lines.join("\n");
-}
-
-function buildLokaliseCommentWriteBackEntries(input: {
-  findings: ProviderQaFinding[];
-  defaultLocaleId: string | null;
-}): {
-  entries: LokaliseCommentWriteBackEntry[];
-  failures: Array<{ findingId: string; message: string }>;
-} {
-  const entries: LokaliseCommentWriteBackEntry[] = [];
-  const failures: Array<{ findingId: string; message: string }> = [];
-
-  for (const finding of input.findings) {
-    const findingId = buildFindingId(finding);
-    const keyId = parseLokaliseKeyId(finding.item.externalStringId);
-    const locale = finding.item.locale?.trim() || input.defaultLocaleId?.trim() || null;
-
-    if (keyId == null) {
-      failures.push({
-        findingId,
-        message: "lokalise_comment_missing_key_id",
-      });
-      continue;
-    }
-
-    entries.push({
-      findingId,
-      finding,
-      request: {
-        keyId,
-        locale,
-        comment: formatCommentText(finding, findingId),
-      },
-    });
-  }
-
-  return { entries, failures };
-}
-
-function mapLokaliseCommentAuthor(comment: LokaliseComment): ProviderReviewAuthor | null {
-  if (comment.addedBy == null && !comment.addedByEmail) {
-    return null;
-  }
-
-  return {
-    externalUserId: comment.addedBy != null ? String(comment.addedBy) : null,
-    displayName: comment.addedByEmail,
-    username: comment.addedByEmail,
-  };
-}
-
-function normalizeLokaliseKeyCommentToThread(input: {
-  comment: LokaliseComment;
-  externalProjectId: string;
-  externalJobId: string;
-  stringKeyById: Map<string, string>;
-}): ProviderReviewThread {
-  const externalThreadId = String(input.comment.commentId);
-  const stringKey =
-    input.stringKeyById.get(String(input.comment.keyId)) ?? String(input.comment.keyId);
-
-  return {
-    threadId: buildProviderReviewThreadId({
-      providerKind: "lokalise",
-      externalProjectId: input.externalProjectId,
-      externalJobId: input.externalJobId,
-      kind: "comment",
-      externalThreadId,
-    }),
-    kind: "comment",
-    state: "unknown",
-    subject: input.comment.comment,
-    item: {
-      externalStringId: String(input.comment.keyId),
-      key: stringKey,
-      field: "target",
-    },
-    comments: [
-      {
-        externalCommentId: externalThreadId,
-        body: input.comment.comment,
-        author: mapLokaliseCommentAuthor(input.comment),
-        createdAt: input.comment.addedAt,
-        updatedAt: input.comment.addedAt,
-      },
-    ],
-    author: mapLokaliseCommentAuthor(input.comment),
-    createdAt: input.comment.addedAt,
-    updatedAt: input.comment.addedAt,
-    providerContext: {
-      externalProjectId: input.externalProjectId,
-      externalJobId: input.externalJobId,
-      externalThreadId,
-      externalCommentId: externalThreadId,
-      providerUrl: buildLokaliseKeyCommentProviderUrl({
-        projectId: input.externalProjectId,
-        taskId: input.externalJobId,
-        keyId: input.comment.keyId,
-        commentId: input.comment.commentId,
-      }),
-    },
-  };
-}
-
 type DiscoveredFile = {
   platform: string;
   filename: string;
@@ -1227,13 +850,6 @@ function chunkArray<T>(items: T[], size: number): T[][] {
     chunks.push(items.slice(index, index + size));
   }
   return chunks;
-}
-
-function rethrowLokaliseAuthError(error: unknown): never {
-  if (error instanceof LokaliseApiError && error.status === 401) {
-    throw new Error("lokalise_auth_invalid");
-  }
-  throw error;
 }
 
 function mapLokaliseScreenshot(

@@ -12,46 +12,9 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  buildPhraseExternalJobId,
-  findPhraseTmsJobPart,
-  normalizePhraseTaskLocaleSuffix,
-  parsePhraseExternalJobId,
-  resolvePhraseTmsProjectUid,
-} from "./phrase-provider";
+import { resolvePhraseTmsProjectUid } from "./phrase-provider";
 
 describe("phrase job context", () => {
-  it("parses and builds external job ids", () => {
-    expect(parsePhraseExternalJobId("phrase-job-1-task-fr-fr")).toEqual({
-      innerId: "phrase-job-1",
-      taskLocaleSuffix: "fr-fr",
-    });
-    expect(buildPhraseExternalJobId("phrase-job-1", "fr-FR")).toBe("phrase-job-1-task-fr-fr");
-    expect(normalizePhraseTaskLocaleSuffix("fr_FR")).toBe("fr-fr");
-  });
-
-  it("finds TMS job parts by external job id", () => {
-    const jobPart = findPhraseTmsJobPart({
-      externalJobId: "phrase-job-1-task-fr-fr",
-      jobParts: [
-        {
-          uid: "task-fr",
-          innerId: "phrase-job-1",
-          status: "NEW",
-          targetLang: "fr-FR",
-          filename: "Homepage",
-          dateDue: null,
-          dateCreated: null,
-          workflowStep: null,
-          owner: null,
-          importStatus: null,
-        },
-      ],
-    });
-
-    expect(jobPart?.uid).toBe("task-fr");
-  });
-
   it("prefers tmsProjectUid from metadata and falls back to externalProjectId", () => {
     expect(
       resolvePhraseTmsProjectUid(

@@ -10,10 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { and, eq } from "drizzle-orm";
-
-import { db, schema } from "@/lib/database/client";
-
 import {
   completeAgentRun,
   failAgentRun,
@@ -21,25 +17,10 @@ import {
   listAgentRuns,
   startAgentRun,
 } from "../agent-runs/agent-runs";
-import { getProviderCommentPusher } from "@/lib/providers/adapters/tms-provider-registry";
-import type {
-  ProviderCommentChangedItem,
-  ProviderQaFeedbackUpload,
-} from "@/lib/providers/shared/provider-feedback-types";
-import { buildFindingId } from "../provider-job-qa/build-finding-id";
+import { providerSupportsCommentPush } from "@/lib/providers/adapters/tms-provider-registry";
+import type { ProviderCommentChangedItem } from "@/lib/providers/shared/provider-feedback-types";
+import { postExternalTmsFindings } from "@/lib/providers/shared/tms-provider-findings";
 import type { ProviderQaFinding } from "../provider-job-qa/types";
-import { crowdinAuth } from "@/lib/providers/adapters/crowdin/crowdin-auth";
-import {
-  getPhraseUserConnection,
-  resolvePhraseUserConnectionSecretMaterial,
-} from "@/lib/providers/adapters/phrase/phrase-auth";
-import { lokaliseAuth } from "@/lib/providers/adapters/lokalise/lokalise-auth";
-import {
-  crowdinUsesPerUserAuth,
-  OAUTH_AUTH_MODE,
-  resolveExternalTmsSecretMaterial,
-  type ExternalTmsProviderKind,
-} from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 
 export type ProviderAgentCommentResult =
   | {
@@ -95,36 +76,23 @@ function isProviderCommentChangedItem(
   return item.type === "provider_comment" && typeof item.findingId === "string";
 }
 
-function indexKnownExternalIdsFromChangedItems(
-  changedItems: Record<string, unknown>[],
-): Map<string, { issueUid: string; commentUid?: string | null }> {
-  const map = new Map<string, { issueUid: string; commentUid?: string | null }>();
-
+function indexCommentIdsByFinding(changedItems: Record<string, unknown>[]): Map<string, string> {
+  const commentIds = new Map<string, string>();
   for (const item of changedItems) {
-    if (!isProviderCommentChangedItem(item)) {
-      continue;
+    if (isProviderCommentChangedItem(item) && item.externalIssueUid) {
+      commentIds.set(item.findingId, item.externalIssueUid);
     }
-
-    if (!item.externalIssueUid) {
-      continue;
-    }
-
-    map.set(item.findingId, {
-      issueUid: item.externalIssueUid,
-      commentUid: item.externalCommentUid ?? null,
-    });
   }
-
-  return map;
+  return commentIds;
 }
 
-async function loadKnownProviderCommentExternalIds(input: {
+async function loadKnownProviderCommentIds(input: {
   organizationId: string;
   hyperlocaliseJobId: string | null;
   currentRunId: string;
   currentChangedItems: Record<string, unknown>[];
 }) {
-  const known = indexKnownExternalIdsFromChangedItems(input.currentChangedItems);
+  const known = indexCommentIdsByFinding(input.currentChangedItems);
 
   if (!input.hyperlocaliseJobId) {
     return known;
@@ -147,59 +115,14 @@ async function loadKnownProviderCommentExternalIds(input: {
       ? (run.changedItems as Record<string, unknown>[])
       : [];
 
-    for (const [findingId, external] of indexKnownExternalIdsFromChangedItems(items)) {
+    for (const [findingId, commentId] of indexCommentIdsByFinding(items)) {
       if (!known.has(findingId)) {
-        known.set(findingId, external);
+        known.set(findingId, commentId);
       }
     }
   }
 
   return known;
-}
-
-async function getExternalTmsProject(input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-}) {
-  const [project] = await db
-    .select()
-    .from(schema.projects)
-    .where(
-      and(
-        eq(schema.projects.id, input.projectId),
-        eq(schema.projects.organizationId, input.organizationId),
-        eq(schema.projects.externalProviderKind, input.providerKind),
-        eq(schema.projects.source, "external_tms"),
-      ),
-    )
-    .limit(1);
-
-  return project ?? null;
-}
-
-async function getExternalTmsCredential(input: {
-  organizationId: string;
-  providerKind: ExternalTmsProviderKind;
-  credentialId: string | null;
-}) {
-  if (!input.credentialId) {
-    return null;
-  }
-
-  const [credential] = await db
-    .select()
-    .from(schema.organizationExternalTmsProviderCredentials)
-    .where(
-      and(
-        eq(schema.organizationExternalTmsProviderCredentials.organizationId, input.organizationId),
-        eq(schema.organizationExternalTmsProviderCredentials.providerKind, input.providerKind),
-        eq(schema.organizationExternalTmsProviderCredentials.id, input.credentialId),
-      ),
-    )
-    .limit(1);
-
-  return credential ?? null;
 }
 
 export async function executeProviderAgentComment(input: {
@@ -289,8 +212,7 @@ export async function executeProviderAgentComment(input: {
     };
   }
 
-  const pushComments = getProviderCommentPusher(run.providerKind);
-  if (!pushComments) {
+  if (!providerSupportsCommentPush(run.providerKind)) {
     await failAgentRun({
       runId: run.id,
       organizationId: input.organizationId,
@@ -306,50 +228,6 @@ export async function executeProviderAgentComment(input: {
       agentRunId: input.agentRunId,
       code: "unsupported_provider_comment_push",
       message: `Provider ${run.providerKind} does not support comment write-back yet`,
-    };
-  }
-
-  const project = await getExternalTmsProject({
-    organizationId: input.organizationId,
-    projectId,
-    providerKind: run.providerKind,
-  });
-
-  if (!project?.externalProjectId) {
-    await failAgentRun({
-      runId: run.id,
-      organizationId: input.organizationId,
-      outputSummary: { code: "external_tms_project_not_found" },
-      warnings: ["External TMS project was not found for provider comment write-back"],
-    });
-
-    return {
-      ok: false,
-      agentRunId: input.agentRunId,
-      code: "external_tms_project_not_found",
-      message: "External TMS project was not found for provider comment write-back",
-    };
-  }
-
-  const credential = await getExternalTmsCredential({
-    organizationId: input.organizationId,
-    providerKind: run.providerKind,
-    credentialId: project.externalProviderCredentialId,
-  });
-
-  if (!credential) {
-    await failAgentRun({
-      runId: run.id,
-      organizationId: input.organizationId,
-      outputSummary: { code: "provider_credential_not_found" },
-      warnings: ["Provider credential was not found for comment write-back"],
-    });
-
-    return {
-      ok: false,
-      agentRunId: input.agentRunId,
-      code: "provider_credential_not_found",
-      message: "Provider credential was not found for comment write-back",
     };
   }
 
@@ -380,61 +258,42 @@ export async function executeProviderAgentComment(input: {
     ? (run.changedItems as Record<string, unknown>[])
     : [];
 
-  const knownExternalIds = await loadKnownProviderCommentExternalIds({
+  const knownCommentIds = await loadKnownProviderCommentIds({
     organizationId: input.organizationId,
     hyperlocaliseJobId: run.hyperlocaliseJobId,
     currentRunId: run.id,
     currentChangedItems,
   });
 
-  const feedback: ProviderQaFeedbackUpload[] = selectedFindings.map((finding) => ({
-    findingId: buildFindingId(finding),
-    finding,
-  }));
-
   try {
-    const secretMaterial = await resolveProviderCommentSecretMaterial({
-      credential,
+    const changedItems = await postExternalTmsFindings({
       organizationId: input.organizationId,
-      actorUserId: run.actorUserId,
-    });
-
-    const pushResult = await pushComments({
-      organizationId: input.organizationId,
-      projectId: project.id,
+      projectId,
       providerKind: run.providerKind,
-      externalProjectId: project.externalProjectId,
       externalJobId: run.externalJobId,
-      credential,
-      secretMaterial,
-      feedback,
-      knownExternalIds,
+      actorUserId: run.actorUserId,
+      findings: selectedFindings,
+      knownCommentIds,
     });
-
-    const warnings = pushResult.failures.map(
-      (failure) => `${failure.findingId}: ${failure.message}`,
-    );
+    const countOf = (status: ProviderCommentChangedItem["status"]) =>
+      changedItems.filter((item) => item.status === status).length;
+    const counts = {
+      posted: countOf("posted"),
+      skipped: countOf("skipped"),
+      failed: countOf("failed"),
+    };
 
     await completeAgentRun({
       runId: run.id,
       organizationId: input.organizationId,
-      outputSummary: {
-        posted: pushResult.posted,
-        skipped: pushResult.skipped,
-        failed: pushResult.failed,
-        findingsRequested: feedback.length,
-      },
-      changedItems: pushResult.changedItems,
-      warnings,
+      outputSummary: { ...counts, findingsRequested: selectedFindings.length },
+      changedItems,
+      warnings: changedItems
+        .filter((item) => item.status === "failed")
+        .map((item) => `${item.findingId}: ${item.message}`),
     });
 
-    return {
-      ok: true,
-      agentRunId: input.agentRunId,
-      posted: pushResult.posted,
-      skipped: pushResult.skipped,
-      failed: pushResult.failed,
-    };
+    return { ok: true, agentRunId: input.agentRunId, ...counts };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Provider comment write-back failed";
     await failAgentRun({
@@ -451,67 +310,4 @@ export async function executeProviderAgentComment(input: {
       message,
     };
   }
-}
-
-async function resolveProviderCommentSecretMaterial(input: {
-  credential: typeof schema.organizationExternalTmsProviderCredentials.$inferSelect;
-  organizationId: string;
-  actorUserId?: string | null;
-}) {
-  if (
-    !(
-      input.credential.providerKind === "crowdin" &&
-      crowdinUsesPerUserAuth(input.credential.authMode)
-    ) &&
-    !(
-      input.credential.providerKind === "phrase" && input.credential.authMode === OAUTH_AUTH_MODE
-    ) &&
-    !(input.credential.providerKind === "lokalise" && input.credential.authMode === OAUTH_AUTH_MODE)
-  ) {
-    return resolveExternalTmsSecretMaterial({ credential: input.credential });
-  }
-
-  if (!input.actorUserId) {
-    throw new Error(`${input.credential.providerKind}_user_connection_required`);
-  }
-
-  if (input.credential.providerKind === "phrase") {
-    const connection = await getPhraseUserConnection({
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-    });
-    if (!connection) {
-      throw new Error("phrase_user_connection_required");
-    }
-
-    return resolvePhraseUserConnectionSecretMaterial({
-      connection,
-      baseUrl: input.credential.baseUrl,
-    });
-  }
-
-  if (input.credential.providerKind === "lokalise") {
-    const connection = await lokaliseAuth.getUserConnection({
-      organizationId: input.organizationId,
-      userId: input.actorUserId,
-    });
-    if (!connection) {
-      throw new Error("lokalise_user_connection_required");
-    }
-
-    return lokaliseAuth.resolveUserConnectionSecretMaterial({ connection });
-  }
-
-  const connection = await crowdinAuth.getUserConnection({
-    organizationId: input.organizationId,
-    userId: input.actorUserId,
-  });
-  if (!connection) {
-    throw new Error("crowdin_user_connection_required");
-  }
-
-  return crowdinAuth.resolveUserConnectionSecretMaterial({
-    connection,
-    authMode: input.credential.authMode ?? OAUTH_AUTH_MODE,
-  });
 }

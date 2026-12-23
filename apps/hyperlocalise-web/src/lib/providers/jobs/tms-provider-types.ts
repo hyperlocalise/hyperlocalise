@@ -18,7 +18,6 @@ import type {
   ExternalTmsCredential,
   ExternalTmsProviderKind,
 } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
-import type { ProviderReviewReport } from "@/lib/providers/provider-job-review/types";
 
 type ExternalTmsProject = typeof schema.projects.$inferSelect;
 
@@ -236,18 +235,6 @@ export type ExternalTmsTaskContent = {
   units: ExternalTmsTranslationUnit[];
   providerPayload?: Record<string, unknown>;
 };
-
-export type ExternalTmsReviewPuller = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  externalJobId: string;
-  credential: ExternalTmsCredential;
-  secretMaterial: string;
-  project: ExternalTmsProject;
-  content: ExternalTmsTaskContent;
-}) => Promise<ProviderReviewReport>;
 
 export type ExternalTmsContentSyncFailure = {
   externalStringId: string | null;

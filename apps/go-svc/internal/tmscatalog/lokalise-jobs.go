@@ -192,53 +192,63 @@ func (l *lokalise) ListMembers(context.Context, string) ([]Member, error) {
 	return nil, &ProviderError{Status: http.StatusNotImplemented, Message: "Listing project members is not supported for Lokalise"}
 }
 
-// ListTaskComments: Lokalise comments belong to keys, so a task's comments are
-// those on its keys. They are read from the project's comment list, because one
-// request per key would run into Lokalise's rate limit on larger tasks.
 func (l *lokalise) ListTaskComments(ctx context.Context, projectID, taskID string) ([]TaskComment, error) {
-	projectID = strings.TrimSpace(projectID)
-	task, err := l.task(ctx, projectID, taskID)
+	task, err := l.task(ctx, strings.TrimSpace(projectID), taskID)
 	if err != nil || task == nil {
 		return nil, err
 	}
+	comments, err := l.taskKeyComments(ctx, projectID, task)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]TaskComment, len(comments))
+	for index, comment := range comments {
+		userID := firstNonBlank(comment.AddedByEmail, "unknown")
+		if comment.AddedBy != nil {
+			userID = strconv.FormatInt(*comment.AddedBy, 10)
+		}
+		addedAt := deref(lokaliseTimestamp(comment.AddedAtTimestamp, comment.AddedAt))
+		out[index] = TaskComment{
+			ID:        strconv.FormatInt(comment.CommentID, 10),
+			UserID:    userID,
+			TaskID:    strconv.FormatInt(task.TaskID, 10),
+			Text:      strings.TrimSpace(comment.Comment),
+			CreatedAt: addedAt,
+			UpdatedAt: addedAt,
+		}
+	}
+	return out, nil
+}
+
+// taskKeyComments: Lokalise comments belong to keys, so a task's comments are
+// those on its keys. They are read from the project's comment list, because one
+// request per key would run into Lokalise's rate limit on larger tasks.
+func (l *lokalise) taskKeyComments(ctx context.Context, projectID string, task *lokaliseTask) ([]lokaliseComment, error) {
 	keys := map[int64]bool{}
 	for _, language := range task.Languages {
 		for _, key := range language.Keys {
 			keys[key] = true
 		}
 	}
-	out := []TaskComment{}
+	comments := []lokaliseComment{}
 	if len(keys) == 0 {
-		return out, nil
+		return comments, nil
 	}
 	for page := 1; ; page++ {
 		var body struct {
 			Comments []lokaliseComment `json:"comments"`
 		}
-		path := "/projects/" + url.PathEscape(projectID) + "/comments?page=" + strconv.Itoa(page) + "&limit=" + strconv.Itoa(lokaliseCommentPageLimit)
+		path := "/projects/" + url.PathEscape(strings.TrimSpace(projectID)) + "/comments?page=" + strconv.Itoa(page) + "&limit=" + strconv.Itoa(lokaliseCommentPageLimit)
 		if _, err := l.get(ctx, path, &body); err != nil {
 			return nil, err
 		}
 		for _, comment := range body.Comments {
-			if !keys[comment.KeyID] {
-				continue
+			if keys[comment.KeyID] {
+				comments = append(comments, comment)
 			}
-			userID := firstNonBlank(comment.AddedByEmail, "unknown")
-			if comment.AddedBy != nil {
-				userID = strconv.FormatInt(*comment.AddedBy, 10)
-			}
-			addedAt := deref(lokaliseTimestamp(comment.AddedAtTimestamp, comment.AddedAt))
-			out = append(out, TaskComment{
-				ID:        strconv.FormatInt(comment.CommentID, 10),
-				UserID:    userID,
-				TaskID:    strconv.FormatInt(task.TaskID, 10),
-				Text:      strings.TrimSpace(comment.Comment),
-				CreatedAt: addedAt,
-				UpdatedAt: addedAt,
-			})
 		}
 		if len(body.Comments) < lokaliseCommentPageLimit {
-			return out, nil
+			return comments, nil
 		}
 	}
 }

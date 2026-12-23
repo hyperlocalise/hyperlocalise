@@ -95,7 +95,7 @@ export type TmsStringActionRequest = {
 };
 
 /** What the server does with one TMS job. */
-export type TmsJobAction = "detail" | "files" | "content" | "save";
+export type TmsJobAction = "detail" | "files" | "content" | "save" | "review" | "comment";
 
 export type TmsJobTranslation = {
   externalStringId: string;
@@ -105,6 +105,23 @@ export type TmsJobTranslation = {
   text: string;
 };
 
+/** A problem an agent found in a translation. */
+export type TmsJobFinding = {
+  findingId: string;
+  externalStringId: string;
+  locale?: string;
+  severity: "error" | "warning" | "info";
+  text: string;
+};
+
+/** `skipped` when the TMS already has a comment on the finding. */
+export type TmsJobFindingResult = {
+  findingId: string;
+  status: "posted" | "skipped" | "failed";
+  externalCommentId: string | null;
+  message: string | null;
+};
+
 export type TmsJobActionRequest = {
   organizationId: string;
   actorUserId?: string;
@@ -112,6 +129,8 @@ export type TmsJobActionRequest = {
   jobId: string;
   /** Required by `save`. */
   translations?: TmsJobTranslation[];
+  /** Required by `comment`. */
+  findings?: TmsJobFinding[];
 };
 
 /** Where to look a source text up in a TMS. */

@@ -14,16 +14,6 @@
 import { GlossaryValidationError, selectGlossaryPrimaryTerm } from "@/lib/glossary/glossary";
 import { createLogger } from "@/lib/log";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
-import { buildFindingId } from "@/lib/providers/provider-job-qa/build-finding-id";
-import type { ProviderQaFinding } from "@/lib/providers/provider-job-qa/types";
-import { buildProviderReviewThreadId } from "@/lib/providers/provider-job-review/build-thread-id";
-import { buildProviderReviewReport } from "@/lib/providers/provider-job-review/normalize-provider-review";
-import type {
-  ProviderReviewAuthor,
-  ProviderReviewThread,
-  ProviderReviewThreadKind,
-  ProviderReviewThreadState,
-} from "@/lib/providers/provider-job-review/types";
 import {
   providerFilename,
   providerSourcePath,
@@ -40,10 +30,7 @@ import {
   type CrowdinFile,
   type CrowdinGlossaryPatch,
   type CrowdinProject,
-  type CrowdinShortUser,
   type CrowdinSourceString,
-  type CrowdinStringComment,
-  type CrowdinTaskComment,
   type CrowdinGlossaryTerm,
 } from "@/lib/providers/adapters/crowdin/crowdin-api";
 import {
@@ -59,13 +46,10 @@ import {
 import {} from "@/lib/providers/adapters/crowdin/crowdin-glossary-concordance";
 import {
   TmsProvider,
-  type TmsProviderCommentPushScope,
   type TmsProviderContext,
-  type TmsProviderCommentPushResult,
   type TmsProviderFeature,
   type TmsProviderFeatureId,
   type TmsProviderProjectScope,
-  type TmsProviderPullReviewScope,
   type TmsProviderSourceFileUploadScope,
 } from "@/lib/providers/contracts/tms-provider";
 import type { ExternalTmsProjectMetadata } from "@/lib/providers/jobs/tms-provider-types";
@@ -137,7 +121,6 @@ function isAbortError(error: unknown): boolean {
 }
 
 const SAFE_DATA_IMAGE_PATTERN = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-zA-Z0-9+/=]+$/i;
-const HYPERLOCALISE_FINDING_MARKER_PREFIX = "[hyperlocalise:finding=";
 const MAX_CROWDIN_SCREENSHOTS_PER_SEGMENT = 8;
 
 /** Granularity at which {@link CrowdinTmsProvider.checkProgress} reports translation status. */
@@ -984,212 +967,6 @@ export class CrowdinTmsProvider extends TmsProvider {
     });
   }
 
-  /**
-   * Pulls string comments/issues and task comments into a normalized provider review report.
-   *
-   * Merges review threads from both string-level and task-level Crowdin comment APIs and
-   * deduplicates by computed thread id.
-   */
-  async pullReview(scope: TmsProviderPullReviewScope) {
-    const client = this.createClient(scope);
-    const projectId = Number(scope.externalProjectId);
-    const taskId = Number(scope.externalJobId);
-    if (
-      !scope.externalProjectId.trim() ||
-      !scope.externalJobId.trim() ||
-      Number.isNaN(projectId) ||
-      Number.isNaN(taskId)
-    ) {
-      throw new Error("invalid_crowdin_project_or_task_id");
-    }
-
-    let task: Awaited<ReturnType<CrowdinApiClient["getTask"]>>;
-    let project: Awaited<ReturnType<CrowdinApiClient["getProject"]>>;
-    try {
-      [task, project] = await Promise.all([
-        client.getTask(projectId, taskId),
-        client.getProject(projectId),
-      ]);
-    } catch (error) {
-      this.rethrowAuthError(error);
-      throw error;
-    }
-
-    const stringKeyById = new Map(
-      scope.content.units.map((unit) => [unit.externalStringId, unit.key] as const),
-    );
-    const stringIds = new Set<number>();
-    for (const unit of scope.content.units) {
-      const stringId = Number(unit.externalStringId);
-      if (!Number.isNaN(stringId)) {
-        stringIds.add(stringId);
-      }
-    }
-    if (task.stringIds) {
-      for (const stringId of task.stringIds) {
-        stringIds.add(stringId);
-      }
-    }
-
-    const stringComments: Awaited<ReturnType<CrowdinApiClient["listStringComments"]>> = [];
-    const stringIdList = [...stringIds];
-    for (const chunk of this.chunkArray(stringIdList, 25)) {
-      const chunkResults = await Promise.all(
-        chunk.map((stringId) => client.listStringComments(projectId, { stringId })),
-      );
-      for (const comments of chunkResults) {
-        stringComments.push(...comments);
-      }
-    }
-
-    const taskComments = await client.listTaskComments(projectId, taskId);
-    const threads = [
-      ...stringComments.map((comment) =>
-        this.normalizeStringCommentToThread({
-          comment,
-          externalProjectId: scope.externalProjectId,
-          externalJobId: scope.externalJobId,
-          projectWebUrl: project.webUrl,
-          stringKeyById,
-        }),
-      ),
-      ...taskComments.map((comment) =>
-        this.normalizeTaskCommentToThread({
-          comment,
-          externalProjectId: scope.externalProjectId,
-          externalJobId: scope.externalJobId,
-          taskWebUrl: task.webUrl,
-        }),
-      ),
-    ];
-    const deduped = new Map(threads.map((thread) => [thread.threadId, thread] as const));
-
-    return buildProviderReviewReport([...deduped.values()]);
-  }
-
-  /**
-   * Pushes QA findings to Crowdin as unresolved string issues.
-   *
-   * Skips findings whose Hyperlocalise marker already exists remotely or in `knownExternalIds`.
-   * Issue type is derived from finding severity.
-   */
-  async pushComments(scope: TmsProviderCommentPushScope) {
-    const client = this.createClient(scope);
-    const projectId = Number(scope.externalProjectId.trim());
-    if (!scope.externalProjectId.trim() || Number.isNaN(projectId)) {
-      throw new Error("invalid_crowdin_project_id");
-    }
-
-    const locales = new Set(
-      scope.feedback.map((item) => item.finding.item.locale?.trim()).filter(Boolean),
-    );
-    const defaultLocaleId = locales.size === 1 ? ([...locales][0] ?? null) : null;
-    const { entries, failures: validationFailures } = this.buildCommentWriteBackEntries({
-      findings: scope.feedback.map((item) => item.finding),
-      defaultLocaleId,
-    });
-    const entryByFindingId = new Map(entries.map((entry) => [entry.findingId, entry]));
-    const changedItems: TmsProviderCommentPushResult["changedItems"] = [];
-    const failures = [...validationFailures];
-    let posted = 0;
-    let skipped = 0;
-    let failed = validationFailures.length;
-    const stringIds = [...new Set(entries.map((entry) => entry.request.stringId))];
-    const remoteCommentIdsByFindingId = new Map<string, string>();
-
-    if (stringIds.length > 0) {
-      try {
-        const remoteIssues = await client.listStringComments(projectId, {
-          type: "issue",
-          issueStatus: "unresolved",
-        });
-
-        for (const comment of remoteIssues) {
-          if (!stringIds.includes(comment.stringId)) {
-            continue;
-          }
-          const findingId = this.parseFindingMarker(comment.text);
-          if (findingId) {
-            remoteCommentIdsByFindingId.set(findingId, String(comment.id));
-          }
-        }
-      } catch (error) {
-        this.rethrowAuthError(error);
-        throw error;
-      }
-    }
-
-    for (const item of scope.feedback) {
-      const findingId = item.findingId || buildFindingId(item.finding);
-      const entry = entryByFindingId.get(findingId);
-      if (!entry) {
-        continue;
-      }
-
-      const known = scope.knownExternalIds.get(findingId) ?? null;
-      const remoteCommentId = remoteCommentIdsByFindingId.get(findingId) ?? null;
-      const existingCommentId = known?.commentUid ?? known?.issueUid ?? remoteCommentId;
-
-      if (existingCommentId) {
-        skipped += 1;
-        changedItems.push({
-          type: "provider_comment",
-          findingId,
-          status: "skipped",
-          externalIssueUid: existingCommentId,
-          externalCommentUid: existingCommentId,
-          hashcode: String(entry.request.stringId),
-          locale: entry.request.targetLanguageId,
-          message: "provider_comment_already_exists",
-          providerReviewContext: item.providerReviewContext ?? {
-            externalProjectId: scope.externalProjectId,
-            externalJobId: scope.externalJobId,
-            externalThreadId: existingCommentId,
-            externalCommentId: existingCommentId,
-          },
-        });
-        continue;
-      }
-
-      try {
-        const created = await client.addStringComment(projectId, entry.request);
-        const commentId = String(created.id);
-        posted += 1;
-        changedItems.push({
-          type: "provider_comment",
-          findingId,
-          status: "posted",
-          externalIssueUid: commentId,
-          externalCommentUid: commentId,
-          hashcode: String(entry.request.stringId),
-          locale: entry.request.targetLanguageId,
-          providerReviewContext: item.providerReviewContext ?? {
-            externalProjectId: scope.externalProjectId,
-            externalJobId: scope.externalJobId,
-            externalThreadId: commentId,
-            externalCommentId: commentId,
-          },
-        });
-      } catch (error) {
-        failed += 1;
-        const message =
-          error instanceof Error ? error.message : "crowdin_provider_comment_create_failed";
-        failures.push({ findingId, message });
-        changedItems.push({
-          type: "provider_comment",
-          findingId,
-          status: "failed",
-          hashcode: String(entry.request.stringId),
-          locale: entry.request.targetLanguageId,
-          message,
-          providerReviewContext: item.providerReviewContext,
-        });
-      }
-    }
-
-    return { posted, skipped, failed, changedItems, failures };
-  }
-
   /** Converts Crowdin project language progress rows into locale readiness metadata. */
   mapLanguageProgressToLocaleReadiness(
     progress: Awaited<ReturnType<CrowdinApiClient["listProjectLanguageProgress"]>>,
@@ -1937,14 +1714,6 @@ export class CrowdinTmsProvider extends TmsProvider {
     return stringTranslations;
   }
 
-  private chunkArray<T>(items: T[], size: number): T[][] {
-    const chunks: T[][] = [];
-    for (let index = 0; index < items.length; index += size) {
-      chunks.push(items.slice(index, index + size));
-    }
-    return chunks;
-  }
-
   private sanitizeProjectLogo(value: string | null | undefined): string | null {
     if (!value?.trim()) {
       return null;
@@ -1956,256 +1725,6 @@ export class CrowdinTmsProvider extends TmsProvider {
     }
 
     return sanitizeExternalUrl(trimmed);
-  }
-
-  private buildFindingMarker(findingId: string) {
-    return `${HYPERLOCALISE_FINDING_MARKER_PREFIX}${findingId}]`;
-  }
-
-  private parseFindingMarker(issueText: string | null | undefined) {
-    if (!issueText) {
-      return null;
-    }
-
-    const match = issueText.match(/\[hyperlocalise:finding=([^\]]+)\]/);
-    return match?.[1] ?? null;
-  }
-
-  private mapSeverityToCrowdinIssueType(severity: ProviderQaFinding["severity"]) {
-    switch (severity) {
-      case "error":
-        return "translation_mistake";
-      case "warning":
-        return "general_question";
-      case "info":
-      default:
-        return "context_request";
-    }
-  }
-
-  private formatIssueText(finding: ProviderQaFinding, findingId: string) {
-    const lines = [this.buildFindingMarker(findingId), `[${finding.checkType}] ${finding.message}`];
-
-    if (finding.suggestedFix) {
-      lines.push(`Suggested fix: ${finding.suggestedFix}`);
-    }
-
-    if (typeof finding.confidence === "number") {
-      lines.push(`Confidence: ${finding.confidence}`);
-    }
-
-    return lines.join("\n");
-  }
-
-  private buildCommentWriteBackEntries(input: {
-    findings: ProviderQaFinding[];
-    defaultLocaleId: string | null;
-  }): {
-    entries: Array<{
-      findingId: string;
-      finding: ProviderQaFinding;
-      request: {
-        stringId: number;
-        targetLanguageId: string;
-        text: string;
-        type: "issue";
-        issueType: string;
-      };
-    }>;
-    failures: Array<{ findingId: string; message: string }>;
-  } {
-    const entries: Array<{
-      findingId: string;
-      finding: ProviderQaFinding;
-      request: {
-        stringId: number;
-        targetLanguageId: string;
-        text: string;
-        type: "issue";
-        issueType: string;
-      };
-    }> = [];
-    const failures: Array<{ findingId: string; message: string }> = [];
-
-    for (const finding of input.findings) {
-      const findingId = buildFindingId(finding);
-      const rawStringId = finding.item.externalStringId.trim();
-      const stringId = Number(rawStringId);
-      const targetLanguageId = finding.item.locale?.trim() || input.defaultLocaleId?.trim() || "";
-
-      if (!rawStringId || Number.isNaN(stringId)) {
-        failures.push({
-          findingId,
-          message: "crowdin_comment_missing_string_id",
-        });
-        continue;
-      }
-
-      if (!targetLanguageId) {
-        failures.push({
-          findingId,
-          message: "crowdin_comment_missing_locale",
-        });
-        continue;
-      }
-
-      entries.push({
-        findingId,
-        finding,
-        request: {
-          stringId,
-          targetLanguageId,
-          text: this.formatIssueText(finding, findingId),
-          type: "issue",
-          issueType: this.mapSeverityToCrowdinIssueType(finding.severity),
-        },
-      });
-    }
-
-    return { entries, failures };
-  }
-
-  private mapCrowdinUser(user: CrowdinShortUser | null | undefined): ProviderReviewAuthor | null {
-    if (!user) {
-      return null;
-    }
-
-    return {
-      externalUserId: String(user.id),
-      username: user.username ?? null,
-      displayName: user.fullName?.trim() || user.username || null,
-    };
-  }
-
-  private mapIssueState(issueStatus: string | null | undefined): ProviderReviewThreadState {
-    if (issueStatus === "resolved") {
-      return "resolved";
-    }
-    if (issueStatus === "unresolved") {
-      return "open";
-    }
-    return "unknown";
-  }
-
-  private buildStringCommentProviderUrl(input: {
-    projectWebUrl: string;
-    stringId: number;
-    commentId: number;
-  }) {
-    const base = input.projectWebUrl.replace(/\/+$/g, "");
-    return `${base}/comments?commentId=${input.commentId}&stringId=${input.stringId}`;
-  }
-
-  private buildTaskCommentProviderUrl(input: { taskWebUrl: string; commentId: number }) {
-    const base = input.taskWebUrl.replace(/\/+$/g, "");
-    return `${base}#comment-${input.commentId}`;
-  }
-
-  private normalizeStringCommentToThread(input: {
-    comment: CrowdinStringComment;
-    externalProjectId: string;
-    externalJobId: string;
-    projectWebUrl: string;
-    stringKeyById: Map<string, string>;
-  }): ProviderReviewThread {
-    const kind: ProviderReviewThreadKind = input.comment.type === "issue" ? "issue" : "comment";
-    const externalThreadId = String(input.comment.id);
-    const stringKey =
-      input.stringKeyById.get(String(input.comment.stringId)) ?? String(input.comment.stringId);
-
-    return {
-      threadId: buildProviderReviewThreadId({
-        providerKind: this.kind,
-        externalProjectId: input.externalProjectId,
-        externalJobId: input.externalJobId,
-        kind,
-        externalThreadId,
-      }),
-      kind,
-      state: kind === "issue" ? this.mapIssueState(input.comment.issueStatus) : "unknown",
-      subject: input.comment.text,
-      issueType: input.comment.issueType ?? null,
-      item: {
-        externalStringId: String(input.comment.stringId),
-        key: stringKey,
-        locale: input.comment.languageId || undefined,
-        field: "target",
-      },
-      locale: input.comment.languageId || null,
-      comments: [
-        {
-          externalCommentId: externalThreadId,
-          body: input.comment.text,
-          author: this.mapCrowdinUser(input.comment.user),
-          createdAt: input.comment.createdAt ?? null,
-          updatedAt: input.comment.resolvedAt ?? input.comment.createdAt ?? null,
-        },
-      ],
-      author: this.mapCrowdinUser(input.comment.user),
-      resolver: this.mapCrowdinUser(input.comment.resolver),
-      createdAt: input.comment.createdAt ?? null,
-      updatedAt: input.comment.resolvedAt ?? input.comment.createdAt ?? null,
-      resolvedAt: input.comment.resolvedAt ?? null,
-      providerContext: {
-        externalProjectId: input.externalProjectId,
-        externalJobId: input.externalJobId,
-        externalThreadId,
-        externalCommentId: externalThreadId,
-        providerUrl: this.buildStringCommentProviderUrl({
-          projectWebUrl: input.projectWebUrl,
-          stringId: input.comment.stringId,
-          commentId: input.comment.id,
-        }),
-      },
-    };
-  }
-
-  private normalizeTaskCommentToThread(input: {
-    comment: CrowdinTaskComment;
-    externalProjectId: string;
-    externalJobId: string;
-    taskWebUrl: string;
-  }): ProviderReviewThread {
-    const externalThreadId = String(input.comment.id);
-
-    return {
-      threadId: buildProviderReviewThreadId({
-        providerKind: this.kind,
-        externalProjectId: input.externalProjectId,
-        externalJobId: input.externalJobId,
-        kind: "task_comment",
-        externalThreadId,
-      }),
-      kind: "task_comment",
-      state: "unknown",
-      subject: input.comment.text,
-      comments: [
-        {
-          externalCommentId: externalThreadId,
-          body: input.comment.text,
-          author: {
-            externalUserId: String(input.comment.userId),
-          },
-          createdAt: input.comment.createdAt ?? null,
-          updatedAt: input.comment.updatedAt ?? null,
-        },
-      ],
-      author: {
-        externalUserId: String(input.comment.userId),
-      },
-      createdAt: input.comment.createdAt ?? null,
-      updatedAt: input.comment.updatedAt ?? null,
-      providerContext: {
-        externalProjectId: input.externalProjectId,
-        externalJobId: input.externalJobId,
-        externalThreadId,
-        externalCommentId: externalThreadId,
-        providerUrl: this.buildTaskCommentProviderUrl({
-          taskWebUrl: input.taskWebUrl,
-          commentId: input.comment.id,
-        }),
-      },
-    };
   }
 
   private mapProjectToMetadata(project: CrowdinProject) {
