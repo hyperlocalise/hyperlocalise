@@ -2087,6 +2087,13 @@
       "when": 1797950747312,
       "tag": "0297_fresh_weapon_omega",
       "breakpoints": true
+    },
+    {
+      "idx": 298,
+      "version": "7",
+      "when": 1797996871932,
+      "tag": "0298_light_spirit",
+      "breakpoints": true
     }
   ]
 }
