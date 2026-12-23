@@ -17,7 +17,7 @@ import type { ComponentProps } from "react";
 import { memo } from "react";
 import { Markdown } from "@pierre/words/react";
 
-import { markdownPlugins } from "./markdown-plugins";
+import { markdownPlugins } from "./showing-code/markdown-plugins";
 
 export type MessageResponseProps = ComponentProps<typeof Markdown>;
 

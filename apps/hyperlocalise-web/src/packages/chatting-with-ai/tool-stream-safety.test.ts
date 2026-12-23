@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { normalizeCodeBlockSource } from "./code-block";
+import { normalizeCodeBlockSource } from "./showing-code/code-block";
 import { extractToolInputDetail, getImageToolOutput, serializeToolJson } from "./tool";
 
 describe("getImageToolOutput", () => {

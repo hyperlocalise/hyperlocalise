@@ -19,7 +19,6 @@ import { FormattedMessage } from "react-intl";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { capturePostHogClientException } from "@/lib/analytics/posthog-client";
 import { cn } from "@/lib/primitives/cn";
 import { Text } from "@/components/ui/typography";
 
@@ -37,6 +36,8 @@ type AiElementErrorBoundaryProps = {
   scope: AiElementErrorBoundaryScope;
   className?: string;
   resetKeys?: unknown[];
+  /** Tells the app that a part of the reply could not be drawn, so it can report it. */
+  onError: (error: unknown) => void;
 };
 
 const panelTitleMessageByScope = {
@@ -48,7 +49,7 @@ const panelTitleMessageByScope = {
 } as const;
 
 function logAiElementError(scope: AiElementErrorBoundaryScope, error: Error, info: ErrorInfo) {
-  console.error(`[ai-elements:${scope}]`, {
+  console.error(`[chatting-with-ai:${scope}]`, {
     name: error.name,
     message: error.message,
     stack: error.stack,
@@ -65,12 +66,8 @@ function AiElementErrorFallback({
   const errorMessage = error instanceof Error ? error.message : null;
 
   return (
-    <div
-      className={cn("my-2 w-full min-w-0", className)}
-      role="alert"
-      data-ai-element-error={scope}
-    >
-      <Alert variant="destructive" className="max-w-full">
+    <div className={cn("my-2 w-full min-w-0", className)} data-ai-element-error={scope}>
+      <Alert variant="destructive" announce="urgent" className="max-w-full">
         <WarningCircleIcon />
         <AlertTitle>
           <FormattedMessage {...panelTitleMessageByScope[scope]} />
@@ -84,7 +81,7 @@ function AiElementErrorFallback({
               {errorMessage}
             </Text>
           ) : null}
-          <Button type="button" variant="outline" size="sm" onClick={resetErrorBoundary}>
+          <Button type="button" variant="secondary" size="sm" onClick={resetErrorBoundary}>
             <FormattedMessage {...aiElementErrorBoundaryMessages.retry} />
           </Button>
         </AlertDescription>
@@ -98,6 +95,7 @@ export function AiElementErrorBoundary({
   scope,
   className,
   resetKeys,
+  onError,
 }: AiElementErrorBoundaryProps) {
   return (
     <ErrorBoundary
@@ -108,10 +106,7 @@ export function AiElementErrorBoundary({
         if (error instanceof Error) {
           logAiElementError(scope, error, info);
         }
-        capturePostHogClientException(error, {
-          source: "component_error_boundary",
-          feature: "ai_element",
-        });
+        onError(error);
       }}
       resetKeys={resetKeys}
     >
