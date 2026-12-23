@@ -136,9 +136,15 @@ function membershipSyncActivityEvents(input: {
   return [];
 }
 
-function isUniqueViolation(error: unknown): boolean {
+const UNIQUE_VIOLATION = "23505";
+const DEADLOCK_DETECTED = "40P01";
+
+function isConcurrentSyncError(error: unknown): boolean {
   for (let current = error; current instanceof Error; current = current.cause) {
-    if ("code" in current && current.code === "23505") {
+    if (
+      "code" in current &&
+      (current.code === UNIQUE_VIOLATION || current.code === DEADLOCK_DETECTED)
+    ) {
       return true;
     }
   }
@@ -146,12 +152,16 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 /**
- * Runs a sync in a transaction, and once more when another request saved the same rows first.
+ * Runs a sync in a transaction, and once more when another request got in its way.
  *
  * The first page someone opens sends several requests that each sync them. An upsert only waits
  * for a conflict on its own target, the WorkOS ID, so the second insert can fail on the email
  * instead. By then the first one is saved, and a second try updates its row. An email that is
  * really someone else's fails again.
+ *
+ * Requests can also deadlock, because each locks only the rows it changes: one renames the workspace
+ * and then needs the user, while another updates the user and then needs the workspace. PostgreSQL
+ * ends one of them, and by its second try the other has usually finished.
  */
 async function syncInTransaction<T>(
   database: DatabaseClient,
@@ -160,7 +170,7 @@ async function syncInTransaction<T>(
   try {
     return await database.transaction(sync);
   } catch (error) {
-    if (!isUniqueViolation(error)) {
+    if (!isConcurrentSyncError(error)) {
       throw error;
     }
     return database.transaction(sync);
@@ -273,6 +283,7 @@ export async function syncWorkosIdentity(
 ): Promise<WorkosSyncResult> {
   const activityLogEvents: ActivityLogEventInput[] = [];
   const result = await syncInTransaction(database, async (tx) => {
+    activityLogEvents.length = 0;
     const now = new Date();
 
     const user = await saveWorkosUser(tx, identity.user, now);
