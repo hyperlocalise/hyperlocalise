@@ -656,6 +656,7 @@ go_integration_test(
         "memory-entry-list-filters_test.go",
         "memory-entry-list_benchmark_test.go",
         "memory-entry-list_test.go",
+        "memory-entry-review_benchmark_test.go",
         "memory-entry-review_test.go",
         "memory-interchange-publisher_test.go",
         "memory_activity_test.go",
