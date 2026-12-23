@@ -3,7 +3,7 @@
   "checkpoint_id": "01MAHE2VB03R7CFZRSVXJ9WP37",
   "strategy": "manual-commit",
   "branch": "main",
-  "checkpoints_count": 2,
+  "checkpoints_count": 14,
   "files_touched": [
     "apps/hyperlocalise-web/src/components/marketing/localisation-audit/localisation-audit-leaderboard.tsx",
     "apps/hyperlocalise-web/src/components/marketing/localisation-audit/localisation-audit-score-visuals.tsx"
@@ -15,25 +15,39 @@
       "compact_transcript": "/0/transcript.jsonl",
       "content_hash": "/0/content_hash.txt",
       "prompt": "/0/prompt.txt"
+    },
+    {
+      "metadata": "/1/metadata.json",
+      "transcript": "/1/full.jsonl",
+      "compact_transcript": "/1/transcript.jsonl",
+      "content_hash": "/1/content_hash.txt",
+      "prompt": "/1/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 112,
-    "cache_creation_tokens": 321704,
-    "cache_read_tokens": 11291470,
-    "output_tokens": 52637,
-    "api_call_count": 48
+    "input_tokens": 322,
+    "cache_creation_tokens": 1129126,
+    "cache_read_tokens": 32297488,
+    "output_tokens": 159458,
+    "api_call_count": 147,
+    "subagent_tokens": {
+      "input_tokens": 314,
+      "cache_creation_tokens": 3170573,
+      "cache_read_tokens": 29277170,
+      "output_tokens": 196299,
+      "api_call_count": 157
+    }
   },
   "redaction": {
-    "replacements": 34,
+    "replacements": 625,
     "layers": {
       "betterleaks": 0,
       "connection_string": 0,
       "credential_key": 0,
       "credential_value": 0,
       "credentialed_uri": 0,
-      "entropy": 31,
-      "key_context": 3,
+      "entropy": 618,
+      "key_context": 7,
       "provider_token": 0,
       "shell_stdin": 0
     }

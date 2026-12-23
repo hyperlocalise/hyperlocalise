@@ -1,0 +1,65 @@
+{
+  "cli_version": "0.14.1",
+  "checkpoint_id": "01MAHE2VB03R7CFZRSVXJ9WP37",
+  "session_id": "a383e2cc-84d0-4569-87cd-93ff9d2dda31",
+  "strategy": "manual-commit",
+  "created_at": "2026-12-23T12:30:20.819015Z",
+  "branch": "main",
+  "checkpoints_count": 12,
+  "save_step_count": 1,
+  "files_touched": [
+    "apps/hyperlocalise-web/src/components/marketing/localisation-audit/localisation-audit-leaderboard.tsx",
+    "apps/hyperlocalise-web/src/components/marketing/localisation-audit/localisation-audit-score-visuals.tsx"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-opus-5-6",
+  "turn_id": "4ebeb936356a",
+  "compact_transcript_start": 0,
+  "token_usage": {
+    "input_tokens": 210,
+    "cache_creation_tokens": 807422,
+    "cache_read_tokens": 21006018,
+    "output_tokens": 106821,
+    "api_call_count": 99,
+    "subagent_tokens": {
+      "input_tokens": 314,
+      "cache_creation_tokens": 3170573,
+      "cache_read_tokens": 29277170,
+      "output_tokens": 196299,
+      "api_call_count": 157
+    },
+    "subagent_tokens_complete": true
+  },
+  "session_token_usage": {
+    "input_tokens": 210,
+    "cache_creation_tokens": 807422,
+    "cache_read_tokens": 21006018,
+    "output_tokens": 106821,
+    "api_call_count": 99,
+    "subagent_tokens": {
+      "input_tokens": 314,
+      "cache_creation_tokens": 3170573,
+      "cache_read_tokens": 29277170,
+      "output_tokens": 196299,
+      "api_call_count": 157
+    },
+    "subagent_tokens_complete": true
+  },
+  "redaction": {
+    "replacements": 591,
+    "layers": {
+      "betterleaks": 0,
+      "connection_string": 0,
+      "credential_key": 0,
+      "credential_value": 0,
+      "credentialed_uri": 0,
+      "entropy": 587,
+      "key_context": 4,
+      "provider_token": 0,
+      "shell_stdin": 0
+    }
+  },
+  "session_metrics": {
+    "turn_count": 12
+  }
+}

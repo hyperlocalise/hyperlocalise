@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01MvihTbQCw1v2YGU1kwYayc",
+  "agent_id": "aa913012867257cb5",
+  "subagent_type": "general-purpose",
+  "task_description": "Check Files and Settings boards",
+  "token_usage": {
+    "input_tokens": 38,
+    "cache_creation_tokens": 359070,
+    "cache_read_tokens": 3920542,
+    "output_tokens": 22031,
+    "api_call_count": 19
+  },
+  "started_at": "2026-12-23T15:36:44.774989+11:00",
+  "completed_at": "2026-12-23T15:39:54.679599+11:00"
+}

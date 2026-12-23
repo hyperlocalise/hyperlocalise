@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01Q3vQrrbydvn6UUYBBYfhER",
+  "agent_id": "ad661f74780fee87d",
+  "subagent_type": "general-purpose",
+  "task_description": "Check Report, Guidelines, Glossaries boards",
+  "token_usage": {
+    "input_tokens": 32,
+    "cache_creation_tokens": 324239,
+    "cache_read_tokens": 3172441,
+    "output_tokens": 22976,
+    "api_call_count": 16
+  },
+  "started_at": "2026-12-23T15:36:44.777128+11:00",
+  "completed_at": "2026-12-23T15:39:58.819714+11:00"
+}

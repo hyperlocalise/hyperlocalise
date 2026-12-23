@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_0113LiLmBNiC7VEcqpNCsKVq",
+  "agent_id": "ad9142bebf734bbd0",
+  "subagent_type": "general-purpose",
+  "task_description": "Check Releases boards, second half",
+  "token_usage": {
+    "input_tokens": 22,
+    "cache_creation_tokens": 293567,
+    "cache_read_tokens": 1717109,
+    "output_tokens": 17711,
+    "api_call_count": 11
+  },
+  "started_at": "2026-12-23T15:36:44.743374+11:00",
+  "completed_at": "2026-12-23T15:39:18.017838+11:00"
+}

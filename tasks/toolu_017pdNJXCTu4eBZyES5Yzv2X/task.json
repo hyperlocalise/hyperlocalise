@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_017pdNJXCTu4eBZyES5Yzv2X",
+  "agent_id": "afb9623829ca6d5d1",
+  "subagent_type": "general-purpose",
+  "task_description": "Check Releases boards, first half",
+  "token_usage": {
+    "input_tokens": 26,
+    "cache_creation_tokens": 323769,
+    "cache_read_tokens": 2508843,
+    "output_tokens": 19746,
+    "api_call_count": 13
+  },
+  "started_at": "2026-12-23T15:36:44.760106+11:00",
+  "completed_at": "2026-12-23T15:39:35.165257+11:00"
+}

@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01FNdbqnPRoPSA6gALiB64i3",
+  "agent_id": "a3239a245d7c924d5",
+  "subagent_type": "general-purpose",
+  "task_description": "Check Projects, Overview, Onboarding boards",
+  "token_usage": {
+    "input_tokens": 44,
+    "cache_creation_tokens": 463861,
+    "cache_read_tokens": 4390843,
+    "output_tokens": 22913,
+    "api_call_count": 22
+  },
+  "started_at": "2026-12-23T15:36:44.76214+11:00",
+  "completed_at": "2026-12-23T15:40:07.818609+11:00"
+}

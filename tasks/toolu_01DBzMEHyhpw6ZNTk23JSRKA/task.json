@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01DBzMEHyhpw6ZNTk23JSRKA",
+  "agent_id": "a060d2453e3b87048",
+  "subagent_type": "general-purpose",
+  "task_description": "Check Editor, QA, Screenshots boards",
+  "token_usage": {
+    "input_tokens": 42,
+    "cache_creation_tokens": 320434,
+    "cache_read_tokens": 4074167,
+    "output_tokens": 23911,
+    "api_call_count": 21
+  },
+  "started_at": "2026-12-23T15:36:44.856603+11:00",
+  "completed_at": "2026-12-23T15:40:09.405477+11:00"
+}

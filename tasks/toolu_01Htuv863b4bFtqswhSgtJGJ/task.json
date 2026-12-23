@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01Htuv863b4bFtqswhSgtJGJ",
+  "agent_id": "a4c7b7ddc508d8b13",
+  "subagent_type": "general-purpose",
+  "task_description": "Check Automations, Chat, Domains, Audit boards",
+  "token_usage": {
+    "input_tokens": 40,
+    "cache_creation_tokens": 288099,
+    "cache_read_tokens": 3489582,
+    "output_tokens": 21148,
+    "api_call_count": 20
+  },
+  "started_at": "2026-12-23T15:36:44.778522+11:00",
+  "completed_at": "2026-12-23T15:39:49.566442+11:00"
+}

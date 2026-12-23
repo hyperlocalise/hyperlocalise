@@ -1,0 +1,15 @@
+{
+  "tool_use_id": "toolu_01PHp8zCwRLv4c3xNpZyC4ji",
+  "agent_id": "a0c1b773169cacbe5",
+  "subagent_type": "general-purpose",
+  "task_description": "Check Jobs, Queries, Inbox boards",
+  "token_usage": {
+    "input_tokens": 40,
+    "cache_creation_tokens": 457902,
+    "cache_read_tokens": 2875478,
+    "output_tokens": 22936,
+    "api_call_count": 20
+  },
+  "started_at": "2026-12-23T15:36:44.76166+11:00",
+  "completed_at": "2026-12-23T15:40:38.64619+11:00"
+}
