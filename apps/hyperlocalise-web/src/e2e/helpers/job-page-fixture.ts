@@ -222,6 +222,26 @@ export async function expectActivity(page: Page, text: string) {
   expect(await row.first().locator("time").count()).toBe(1);
 }
 
+/** Checks what the open job page says about one language. */
+export async function expectLanguageCounts(
+  page: Page,
+  locale: string,
+  counts: { translated: number; total: number; held?: number },
+) {
+  const row = activityRow(page, locale).filter({
+    hasText: uiText(jobActivityViewMessages.localeProgress, {
+      translated: counts.translated,
+      total: counts.total,
+    }),
+  });
+  await row.first().waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+  const text = await row.first().innerText();
+  const leftForPeople = uiText(jobActivityViewMessages.localeHeld, { count: counts.held ?? "" });
+  expect(text.includes(leftForPeople.trim()), `${locale} strings left for people: ${text}`).toBe(
+    counts.held !== undefined,
+  );
+}
+
 /** The name the app shows for a person: their full name, else their email address. */
 export async function displayNameOf(userId: string) {
   const [user] = await db
