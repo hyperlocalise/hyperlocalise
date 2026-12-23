@@ -750,7 +750,7 @@ describe("Reports page", () => {
     };
     const { unmount } = renderPage();
     const card = (await screen.findByText("AI credit used")).closest<HTMLElement>(
-      "[data-slot=report-stat-card]",
+      "[data-slot=stat]",
     )!;
     expect(within(card).getByText("No change to show")).toBeInTheDocument();
     expect(within(card).queryByText(/vs previous/)).toBeNull();
@@ -772,7 +772,7 @@ describe("Reports page", () => {
       };
       const view = renderPage();
       const shown = (await screen.findByText("AI credit used")).closest<HTMLElement>(
-        "[data-slot=report-stat-card]",
+        "[data-slot=stat]",
       )!;
       expect(Boolean(within(shown).queryByText(/vs previous/)), String(unrecorded)).toBe(compared);
       view.unmount();

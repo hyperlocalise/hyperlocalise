@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatGroup } from "@/components/ui/stat";
 import { useId, type FormEvent } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -46,7 +47,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 
 import { useDomainResearchShellStore } from "../store/domains-store-context";
-import { DomainMetricCard } from "./domain-metric-card";
+import { DomainStat } from "./domain-stat";
 import { DomainResearchEmpty } from "./domain-research-empty";
 import { DomainSearchConsoleConnect } from "./domain-search-console-connect";
 import { domainSearchConsoleViewMessages as messages } from "./domain-search-console-view.messages";
@@ -239,13 +240,13 @@ export const DomainSearchConsoleView = observer(function DomainSearchConsoleView
         {canMutate ? <ConnectionBar organizationSlug={organizationSlug} /> : null}
       </Row>
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <DomainMetricCard
+      <StatGroup>
+        <DomainStat
           label={intl.formatMessage(messages.clicks)}
           value={intl.formatNumber(snapshot.totals.clicks)}
           history={snapshot.series.map((point) => ({ date: point.date, value: point.clicks }))}
         />
-        <DomainMetricCard
+        <DomainStat
           label={intl.formatMessage(messages.impressions)}
           value={intl.formatNumber(snapshot.totals.impressions)}
           history={snapshot.series.map((point) => ({
@@ -253,23 +254,26 @@ export const DomainSearchConsoleView = observer(function DomainSearchConsoleView
             value: point.impressions,
           }))}
         />
-        <DomainMetricCard
+        <DomainStat
           label={intl.formatMessage(messages.ctr)}
           value={intl.formatNumber(snapshot.totals.ctr, {
             style: "percent",
             maximumFractionDigits: 2,
           })}
           history={snapshot.series.map((point) => ({ date: point.date, value: point.ctr }))}
+          formatOptions={{ style: "percent", maximumFractionDigits: 2 }}
         />
-        <DomainMetricCard
+        <DomainStat
           label={intl.formatMessage(messages.position)}
           value={intl.formatNumber(snapshot.totals.position, { maximumFractionDigits: 1 })}
           history={snapshot.series.map((point) => ({
             date: point.date,
-            value: -point.position,
+            value: point.position,
           }))}
+          goodWhen="down"
+          formatOptions={{ maximumFractionDigits: 1 }}
         />
-      </section>
+      </StatGroup>
 
       <TypographyP size="small" tone="subtle">
         {snapshot.status === "sample" ? (

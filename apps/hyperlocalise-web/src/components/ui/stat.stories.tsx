@@ -1,0 +1,120 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+
+import { Sparkline } from "./sparkline";
+import { Stat, StatGroup, StatGroupSkeleton } from "./stat";
+
+const WORDS = [820, 1140, 960, 1480, 1320, 1710, 1890];
+const DAYS = WORDS.map((words, index) => `Sep ${index + 4}: ${words.toLocaleString("en")}`);
+
+const meta = { title: "UI/Stat", component: Stat } satisfies Meta<typeof Stat>;
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+/** The default: one strip, split by hairlines, with the headline first. */
+export const Strip: Story = {
+  args: { label: "Words finished", value: "9,320" },
+  render: () => (
+    <StatGroup>
+      <Stat
+        featured
+        label="Words finished"
+        value="9,320"
+        change="+18% vs previous 7 days"
+        trend="up"
+        goodWhen="up"
+        hint="Words whose translation was finished in this period."
+        chart={<Sparkline size="small" values={WORDS} />}
+      />
+      <Stat label="Progress" value="82%" change="No change" trend="flat" goodWhen="up" />
+      <Stat
+        label="Open errors"
+        value="12"
+        tone="critical"
+        change="+4 since the last scan"
+        trend="up"
+        goodWhen="down"
+      />
+      <Stat label="Words to translate" value="2,410" change="+310" trend="up" />
+      <Stat label="Languages" value="8" detail="3 with open work" />
+    </StatGroup>
+  ),
+};
+
+/** Every figure with a chart the reader can move through, by mouse, touch or arrow keys. */
+export const WithCharts: Story = {
+  args: Strip.args,
+  render: () => (
+    <StatGroup>
+      <Stat
+        label="Clicks"
+        value="1,890"
+        change="Up 130%"
+        trend="up"
+        goodWhen="up"
+        detail="First to last day, Sep 4 – 10"
+        chart={
+          <Sparkline
+            size="large"
+            baseline="fit"
+            tone="positive"
+            values={WORDS}
+            label="Clicks, Sep 4 – 10"
+            pointLabels={DAYS}
+          />
+        }
+      />
+      <Stat label="Tracked keywords" value="48" change="No history yet" />
+    </StatGroup>
+  ),
+};
+
+/** Separate cards, for figures over an image. */
+export const Cards: Story = {
+  args: Strip.args,
+  render: () => (
+    <div className="rounded-2xl bg-muted p-3">
+      <StatGroup variant="cards">
+        <Stat
+          label="Jobs"
+          value="48"
+          detail="Last 7 days"
+          chart={
+            <Sparkline
+              shape="bars"
+              values={[4, 6, 0, 8, 7, 9, 14]}
+              label="Jobs by day"
+              pointLabels={["4", "6", "0", "8", "7", "9", "14"].map(
+                (count, index) => `Sep ${index + 4}: ${count}`,
+              )}
+            />
+          }
+        />
+        <Stat label="Automations" value="6" detail="All active" />
+        <Stat label="Queries" value="3" detail="No P1 queries" />
+      </StatGroup>
+    </div>
+  ),
+};
+
+export const Loading: Story = {
+  args: Strip.args,
+  render: () => (
+    <div className="flex flex-col gap-6">
+      <StatGroupSkeleton count={5} />
+      <StatGroupSkeleton count={3} variant="cards" charts />
+    </div>
+  ),
+};

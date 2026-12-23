@@ -14,6 +14,8 @@
  */
 import Image from "next/image";
 import Link from "next/link";
+import { Sparkline } from "@/components/ui/sparkline";
+import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
 import { CaretRightIcon, ChatCircleIcon, SquaresFourIcon } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -32,12 +34,10 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Box } from "@/components/ui/layout/box";
-import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -82,18 +82,7 @@ import { formatOverviewJobKind, formatOverviewTitle } from "./overview-titles";
 import type { OverviewAdaptiveState } from "./use-overview-adaptive-state";
 
 const PROGRESS_UNAVAILABLE: OverviewProgressState = { status: "unavailable" };
-const SPARKLINE_MIN_HEIGHT_PX = 10;
 const OVERVIEW_LIST_CLASSES = "gap-0 divide-y divide-border rounded-xl border border-border";
-const SPARKLINE_MAX_HEIGHT_PX = 40;
-const SPARKLINE_BAR_CLASSES = [
-  "bg-blue-300",
-  "bg-blue-500",
-  "bg-blue-500",
-  "bg-primary-solid",
-  "bg-blue-600",
-  "bg-blue-300",
-  "bg-blue-600",
-] as const;
 
 const STATUS_INTENTS: Partial<Record<string, SemanticIntent>> = {
   succeeded: "success",
@@ -192,53 +181,27 @@ function formatOverviewActivitySubtitle(item: OverviewActivityItem, intl: IntlSh
   return [projectName, jobKindLabel].filter(Boolean).join(" · ");
 }
 
-function Sparkline({ label, series }: { label: string; series: readonly number[] }) {
+function DailySparkline({ label, series }: { label: string; series: readonly number[] }) {
   const intl = useIntl();
-  const peak = Math.max(...series, 1);
   const days = dailySeriesDays(undefined, series.length);
-  const chartLabel = intl.formatMessage(dashboardPageViewMessages.sparklineChartAriaLabel, {
-    metric: label,
-    values: series.map((value) => intl.formatNumber(value)).join(", "),
-  });
-
   return (
-    <div className="flex h-10 w-full shrink-0 items-end gap-1" role="group" aria-label={chartLabel}>
-      {series.map((value, index) => {
+    <Sparkline
+      shape="bars"
+      values={series}
+      label={intl.formatMessage(dashboardPageViewMessages.sparklineChartAriaLabel, {
+        metric: label,
+        values: series.map((value) => intl.formatNumber(value)).join(", "),
+      })}
+      pointLabels={series.map((value, index) => {
         const day = days[index];
-        const tooltip = intl.formatMessage(dashboardPageViewMessages.sparklineBarTooltip, {
+        return intl.formatMessage(dashboardPageViewMessages.sparklineBarTooltip, {
           date: day
             ? intl.formatDate(day, { day: "numeric", month: "short", timeZone: "UTC" })
             : "",
           count: intl.formatNumber(value),
         });
-
-        return (
-          <Tooltip key={day?.toISOString() ?? index} delay={0}>
-            <TooltipTrigger
-              render={
-                <button
-                  type="button"
-                  tabIndex={-1}
-                  aria-label={tooltip}
-                  className={cn(
-                    "min-w-0 grow rounded-xs border-0 p-0",
-                    SPARKLINE_BAR_CLASSES[index % SPARKLINE_BAR_CLASSES.length],
-                  )}
-                  style={{
-                    height: `${SPARKLINE_MIN_HEIGHT_PX + (value / peak) * (SPARKLINE_MAX_HEIGHT_PX - SPARKLINE_MIN_HEIGHT_PX)}px`,
-                  }}
-                />
-              }
-            />
-            <TooltipContent>
-              <Text tagName="span" numeric="tabular" size="inherit">
-                {tooltip}
-              </Text>
-            </TooltipContent>
-          </Tooltip>
-        );
       })}
-    </div>
+    />
   );
 }
 
@@ -332,64 +295,6 @@ function OverviewFeed({
     <div className={revealClassName}>
       <Rows spacing="1.5u">{children}</Rows>
     </div>
-  );
-}
-
-function OverviewMetricCard({
-  label,
-  value,
-  detail,
-  series,
-  isLoading,
-}: {
-  label: string;
-  value: number;
-  detail: string;
-  series?: readonly number[];
-  isLoading: boolean;
-}) {
-  const intl = useIntl();
-  // Fade in only when values replace the skeleton, not when cached data renders straight away.
-  const [revealOnLoad] = useState(isLoading);
-
-  return (
-    <Card
-      size="sm"
-      className={cn(
-        "relative min-h-[148px] min-w-0",
-        revealOnLoad && "transition-[background-color,box-shadow] duration-enter ease-out-quint",
-        isLoading && "bg-transparent ring-0",
-      )}
-    >
-      {isLoading ? (
-        <div className="absolute inset-0" aria-hidden>
-          <Skeleton width="full" height="full" />
-        </div>
-      ) : null}
-      <CardContent
-        className={cn(
-          revealOnLoad && "transition-opacity duration-enter ease-out-quint",
-          isLoading && "invisible opacity-0",
-        )}
-        aria-hidden={isLoading}
-      >
-        <Rows spacing="2u">
-          <TypographyP size="small" weight="medium" tone="subtle">
-            {label}
-          </TypographyP>
-          <Rows spacing="0.5u">
-            <TypographyP weight="medium" numeric="tabular" className="text-3xl/loose">
-              {intl.formatNumber(value)}
-            </TypographyP>
-            <TypographyP size="small" tone="subtle">
-              {detail}
-            </TypographyP>
-          </Rows>
-          {series &&
-            (isLoading ? <div className="h-10" /> : <Sparkline label={label} series={series} />)}
-        </Rows>
-      </CardContent>
-    </Card>
   );
 }
 
@@ -565,7 +470,9 @@ function OverviewMetricsTray({
   loadingLabel: string;
   errorMessage: string;
 }) {
-  const columns = Math.min(Math.max(metrics.length, 1), 4) as 1 | 2 | 3 | 4;
+  const intl = useIntl();
+  // Fade in only when values replace the skeleton, not when cached data renders straight away.
+  const [revealOnLoad] = useState(isLoading);
   return (
     <section
       className="relative overflow-clip rounded-2xl border border-border p-3"
@@ -582,7 +489,9 @@ function OverviewMetricsTray({
         priority
       />
       <div className="relative">
-        {!isLoading && (isError || metrics.length === 0) ? (
+        {isLoading ? (
+          <StatGroupSkeleton variant="cards" charts count={Math.max(metrics.length, 1)} />
+        ) : isError || metrics.length === 0 ? (
           <Card size="sm">
             <CardContent>
               <TypographyP size="small" tone="subtle">
@@ -591,14 +500,19 @@ function OverviewMetricsTray({
             </CardContent>
           </Card>
         ) : (
-          <Grid
-            columns={{ base: 1, small: columns === 1 ? 1 : 2, extraLarge: columns }}
-            spacing="1.5u"
-          >
-            {metrics.map(({ key, ...metric }) => (
-              <OverviewMetricCard key={key} {...metric} isLoading={isLoading} />
-            ))}
-          </Grid>
+          <div className={revealOnLoad ? "fade-in-on-mount" : undefined}>
+            <StatGroup variant="cards">
+              {metrics.map(({ key, label, value, detail, series }) => (
+                <Stat
+                  key={key}
+                  label={label}
+                  value={intl.formatNumber(value)}
+                  detail={detail}
+                  chart={series ? <DailySparkline label={label} series={series} /> : undefined}
+                />
+              ))}
+            </StatGroup>
+          </div>
         )}
       </div>
     </section>

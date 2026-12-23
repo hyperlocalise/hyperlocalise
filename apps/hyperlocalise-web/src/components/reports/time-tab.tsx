@@ -31,7 +31,7 @@ import { describeChange } from "@/lib/reporting/report-period";
 import { LogTimeDialog } from "./log-time-dialog";
 import { formatDuration, statCardChange, stepLabel, taskStepLabel } from "./report-format";
 import { DownloadCsvButton, ReportEmpty, ReportPager, ReportSectionState } from "./report-section";
-import { ReportStatCard, ReportStatCards, ReportStatCardsSkeleton } from "./report-stat-card";
+import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
 import {
   loggedTimeQuery,
   useReportCsv,
@@ -58,10 +58,10 @@ export function TimeTab({
   return (
     <Rows spacing="3u">
       {time.isPending && !time.data ? (
-        <ReportStatCardsSkeleton count={3} />
+        <StatGroupSkeleton count={3} />
       ) : time.data ? (
-        <ReportStatCards>
-          <ReportStatCard
+        <StatGroup>
+          <Stat
             featured
             label={intl.formatMessage(messages.timeLogged)}
             value={formatDuration(intl, time.data.logged.totals.minutes)}
@@ -76,7 +76,7 @@ export function TimeTab({
               (minutes) => formatDuration(intl, minutes),
             )}
           />
-          <ReportStatCard
+          <Stat
             label={intl.formatMessage(messages.peopleWhoLogged)}
             value={intl.formatNumber(time.data.logged.totals.people)}
             detail={intl.formatMessage(messages.acrossTasks, {
@@ -85,7 +85,7 @@ export function TimeTab({
           />
           {/* Automated time is workspace activity, shown with the rest of Reports to billing roles. */}
           {time.data.automated ? (
-            <ReportStatCard
+            <Stat
               label={intl.formatMessage(messages.automatedTime)}
               value={formatDuration(
                 intl,
@@ -110,7 +110,7 @@ export function TimeTab({
                 .join(". ")}
             />
           ) : null}
-        </ReportStatCards>
+        </StatGroup>
       ) : null}
       <Row
         spacing="1.5u"
