@@ -27,7 +27,7 @@ export async function runTmsJobAction<T>(
   organizationId: string,
   action: TmsJobAction,
   jobId: string,
-  options?: ActorOptions & Pick<TmsJobActionRequest, "translations">,
+  options?: ActorOptions & Pick<TmsJobActionRequest, "translations" | "findings">,
 ): TmsJobResult<T | null> {
   try {
     return ok(
@@ -36,6 +36,7 @@ export async function runTmsJobAction<T>(
         jobId,
         actorUserId: options?.actorUserId ?? undefined,
         translations: options?.translations,
+        findings: options?.findings,
       }),
     );
   } catch (error) {

@@ -42,6 +42,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -519,6 +520,15 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
           </Tooltip>
         ) : null}
       </div>
+      {group.isApplyingToAll &&
+      !group.variants.some((variant) => variant.pendingAction === "all") ? (
+        <OperationProgress
+          layout="inline"
+          label={
+            <FormattedMessage {...m.applyingToAll} values={{ count: group.allUnlocked.length }} />
+          }
+        />
+      ) : null}
     </aside>
   );
 });
@@ -728,6 +738,14 @@ const VariantEditor = observer(function VariantEditor({
             <FormattedMessage {...m.applyToAll} />
           </Button>
         </div>
+      ) : null}
+      {variant.pendingAction === "all" ? (
+        <OperationProgress
+          layout="inline"
+          label={
+            <FormattedMessage {...m.applyingToAll} values={{ count: group.allUnlocked.length }} />
+          }
+        />
       ) : null}
     </div>
   );

@@ -346,33 +346,6 @@ export interface CrowdinAuthenticatedUser {
   fullName?: string | null;
 }
 
-export interface CrowdinStringComment {
-  id: number;
-  text: string;
-  userId: number;
-  stringId: number;
-  languageId: string;
-  type: string;
-  issueType?: string | null;
-  issueStatus?: string | null;
-  resolverId?: number | null;
-  resolver?: CrowdinShortUser | null;
-  user?: CrowdinShortUser | null;
-  resolvedAt?: string | null;
-  createdAt: string;
-  projectId: number;
-}
-
-export interface CrowdinTaskComment {
-  id: number;
-  userId: number;
-  taskId: number;
-  text: string;
-  timeSpent?: number | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
 export interface CrowdinStorage {
   id: number;
   fileName: string;
@@ -1134,41 +1107,6 @@ export class CrowdinApiClient {
   }
 
   /**
-   * List string comments for a set of strings, chunking requests to stay within API limits.
-   */
-  async listStringCommentsForStrings(
-    projectId: number,
-    stringIds: number[],
-    filter: {
-      type?: "comment" | "issue";
-      issueStatus?: "resolved" | "unresolved";
-      targetLanguageId?: string;
-    },
-  ): Promise<CrowdinStringComment[]> {
-    const comments: CrowdinStringComment[] = [];
-
-    for (let index = 0; index < stringIds.length; index += 25) {
-      const chunk = stringIds.slice(index, index + 25);
-      const chunkResults = await Promise.all(
-        chunk.map((stringId) =>
-          this.listStringComments(projectId, {
-            stringId,
-            type: filter.type,
-            issueStatus: filter.issueStatus,
-            targetLanguageId: filter.targetLanguageId,
-          }),
-        ),
-      );
-
-      for (const page of chunkResults) {
-        comments.push(...page);
-      }
-    }
-
-    return comments;
-  }
-
-  /**
    * List tasks for a given project.
    *
    * Live list views request a single page of the newest tasks. Sync passes
@@ -1223,60 +1161,6 @@ export class CrowdinApiClient {
 
   async listProjectMembers(projectId: number): Promise<CrowdinProjectMember[]> {
     return this.listPaginated<CrowdinProjectMember>(`/projects/${projectId}/members`);
-  }
-
-  async listTaskComments(projectId: number, taskId: number): Promise<CrowdinTaskComment[]> {
-    return this.listPaginated<CrowdinTaskComment>(
-      `/projects/${projectId}/tasks/${taskId}/comments`,
-    );
-  }
-
-  async listStringComments(
-    projectId: number,
-    options?: {
-      stringId?: number;
-      type?: "comment" | "issue";
-      issueStatus?: "resolved" | "unresolved";
-      targetLanguageId?: string;
-    },
-  ): Promise<CrowdinStringComment[]> {
-    const params = new URLSearchParams();
-    if (options?.stringId) {
-      params.set("stringId", String(options.stringId));
-    }
-    if (options?.type) {
-      params.set("type", options.type);
-    }
-    if (options?.issueStatus) {
-      params.set("issueStatus", options.issueStatus);
-    }
-    if (options?.targetLanguageId) {
-      params.set("targetLanguageId", options.targetLanguageId);
-    }
-
-    const query = params.toString();
-    const path = query
-      ? `/projects/${projectId}/comments?${query}`
-      : `/projects/${projectId}/comments`;
-
-    return this.listPaginated<CrowdinStringComment>(path);
-  }
-
-  async addStringComment(
-    projectId: number,
-    request: {
-      text: string;
-      stringId: number;
-      targetLanguageId: string;
-      type: "comment" | "issue";
-      issueType?: string;
-    },
-  ): Promise<CrowdinStringComment> {
-    const response = await this.post<CrowdinGetResponse<CrowdinStringComment>>(
-      `/projects/${projectId}/comments`,
-      request,
-    );
-    return response.data;
   }
 
   /**

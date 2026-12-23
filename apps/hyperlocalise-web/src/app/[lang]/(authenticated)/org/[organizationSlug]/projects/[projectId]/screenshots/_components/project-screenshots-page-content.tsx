@@ -106,7 +106,7 @@ export function ProjectScreenshotsPageContent({
   });
   const [tracked, setTracked] = useState<Record<string, TrackedMatch>>({});
   const bulkRun = useBulkRun<"match" | "delete">();
-  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadingCount, setDownloadingCount] = useState(0);
   const [isRenaming, setIsRenaming] = useState(false);
 
   // Edit mode lives in ?screenshot= so the editor's "Edit tags" link can open it.
@@ -395,7 +395,7 @@ export function ProjectScreenshotsPageContent({
       );
       return;
     }
-    setIsDownloading(true);
+    setDownloadingCount(screenshotIds.length);
     try {
       const download = await client.cat.downloadVisualContextScreenshots(
         organizationSlug,
@@ -406,7 +406,7 @@ export function ProjectScreenshotsPageContent({
     } catch (error) {
       toast.error(goSvcErrorMessage(error, intl.formatMessage(messages.downloadFailed)));
     } finally {
-      setIsDownloading(false);
+      setDownloadingCount(0);
     }
   };
 
@@ -524,7 +524,7 @@ export function ProjectScreenshotsPageContent({
             : null
         }
         onDownload={(ids) => void onDownload(ids)}
-        isDownloading={isDownloading}
+        downloadingCount={downloadingCount}
         onRename={onRename}
         isRenaming={isRenaming}
         onDelete={onDelete}

@@ -17,31 +17,26 @@ import {
   providerSupportsTmsAction,
 } from "@/lib/providers/capabilities/tms-capabilities";
 
-import { getProviderCommentPusher } from "@/lib/providers/adapters/tms-provider-registry";
+import { providerSupportsCommentPush } from "@/lib/providers/adapters/tms-provider-registry";
 
-describe("getProviderCommentPusher", () => {
+describe("providerSupportsCommentPush", () => {
   it.each([
     ["smartling", true],
     ["crowdin", true],
     ["lokalise", true],
     ["phrase", false],
-  ] as const)("returns whether %s has a comment pusher implementation", (provider, supported) => {
-    const pusher = getProviderCommentPusher(provider);
-    if (supported) {
-      expect(pusher).toBeTypeOf("function");
-    } else {
-      expect(pusher).toBeNull();
-    }
+  ] as const)("says whether an agent can comment on %s", (provider, supported) => {
+    expect(providerSupportsCommentPush(provider)).toBe(supported);
   });
 });
 
 describe("unsupported comment capability behavior", () => {
-  it("keeps Phrase comment writing visible but disabled because no pusher exists", () => {
+  it("keeps Phrase comment writing visible but disabled because agents cannot comment there", () => {
     expect(providerSupportsTmsAction("lokalise", "comments.write")).toBe(true);
-    expect(getProviderCommentPusher("lokalise")).not.toBeNull();
+    expect(providerSupportsCommentPush("lokalise")).toBe(true);
 
     expect(providerSupportsTmsAction("phrase", "comments.write")).toBe(true);
-    expect(getProviderCommentPusher("phrase")).toBeNull();
+    expect(providerSupportsCommentPush("phrase")).toBe(false);
     expect(getTmsProviderActionCapability("phrase", "comments.write")).toMatchObject({
       supported: true,
       ui: {

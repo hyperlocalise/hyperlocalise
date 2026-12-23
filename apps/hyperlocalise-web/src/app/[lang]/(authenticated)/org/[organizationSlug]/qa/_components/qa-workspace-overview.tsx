@@ -15,7 +15,7 @@
 import { Stat, StatGroup } from "@/components/ui/stat";
 import { useIntl } from "react-intl";
 
-import { QaExportMenu } from "@/components/qa/qa-export-menu";
+import { QaExportMenu, type QaExportProgress } from "@/components/qa/qa-export-menu";
 import { qaCheckLabel } from "@/components/qa/qa-findings-table";
 import {
   QA_OVERVIEW_MAX_CHART_ROWS,
@@ -39,6 +39,7 @@ export function QaWorkspaceOverview({
   onSelectProject,
   onExport,
   isExporting,
+  exportProgress,
 }: {
   summary: QaWorkspaceSummary;
   isLoading: boolean;
@@ -47,6 +48,7 @@ export function QaWorkspaceOverview({
   onSelectProject: (projectId: string) => void;
   onExport?: (format: QaExportFormat) => void;
   isExporting?: boolean;
+  exportProgress?: QaExportProgress | null;
 }) {
   const intl = useIntl();
   const { stateCounts } = summary;
@@ -84,6 +86,7 @@ export function QaWorkspaceOverview({
             label={intl.formatMessage(messages.exportFindings)}
             exportingLabel={intl.formatMessage(messages.exportingFindings)}
             isExporting={isExporting}
+            progress={exportProgress}
             onExport={onExport}
           />
         ) : undefined

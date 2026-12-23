@@ -67,6 +67,7 @@ import type { ContentEditorBulkAction } from "@/components/content-editor/worksp
 import {
   contentEditorBulkBarMessages,
   contentEditorBulkProgressMessages,
+  contentEditorOverflowMenuMessages,
 } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorQueuePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 
@@ -479,6 +480,18 @@ export function ContentEditorQueueToolbar({
         </>
       )}
 
+      {isDownloadingFilteredView || isImportingBilingualFile ? (
+        <OperationProgress
+          layout="inline"
+          label={
+            <FormattedMessage
+              {...(isImportingBilingualFile
+                ? contentEditorOverflowMenuMessages.importing
+                : contentEditorOverflowMenuMessages.preparingDownload)}
+            />
+          }
+        />
+      ) : null}
       <ViewToolbarControls className="gap-1.5">
         {extensionControls}
         {canEnterSelectionMode && !showBulkBar ? (

@@ -58,9 +58,8 @@ What each TMS can do with a job:
 
 - go-svc must be deployed before the web app that calls the new routes.
 - Still in the web app: the TMS connection status, starting agent runs and recording
-  their results, pulling reviews, posting an agent's comments, moving source files,
-  importing glossaries and editing live memory segments, and the server's own project
-  and file lists.
+  their results, moving source files, importing glossaries and editing live memory
+  segments, and the server's own project and file lists.
 
 ## Content editor strings
 
@@ -117,3 +116,16 @@ editor and for agent runs.
   web app sends 200 translations a request, to stay within the time limit.
 - `POST /internal/tms/translations` is what the web app called before. It can go once
   no deployed web app calls it.
+
+## Reviews and findings
+
+`POST /internal/tms/jobs/review` reads the comments and issues on a job's strings, and
+`POST /internal/tms/jobs/comment` posts the problems an agent found.
+
+- Crowdin and Lokalise can't list comments by job, so go-svc reads the project's and
+  keeps those on the job's strings. Smartling filters its issues by job. Phrase needs a
+  request for each key.
+- A posted finding starts with `[hyperlocalise:finding={id}]`. go-svc looks for that
+  marker first, so running an agent again does not post a finding twice.
+- Findings are issues in Crowdin and Smartling, and key comments in Lokalise, which has
+  no issues. Agents do not comment on Phrase.

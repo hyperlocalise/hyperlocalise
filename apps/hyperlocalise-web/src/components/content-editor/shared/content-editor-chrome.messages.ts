@@ -69,6 +69,16 @@ export const contentEditorOverflowMenuMessages = defineMessages({
     id: "cx3+OxbAb3",
     description: "Overflow menu item that opens the filtered export dialog",
   },
+  preparingDownload: {
+    defaultMessage: "Preparing the download",
+    id: "kKOHr3KJ8a",
+    description: "Label in the string list toolbar while the filtered view is being exported",
+  },
+  importing: {
+    defaultMessage: "Importing the bilingual file",
+    id: "89PTSDHC9i",
+    description: "Label in the string list toolbar while a bilingual file is being imported",
+  },
   importBilingualFile: {
     defaultMessage: "Import bilingual file…",
     id: "cxb+FsoLJb",

@@ -252,6 +252,11 @@ export const projectScreenshotsPageContentMessages = defineMessages({
     id: "C9cSEyY4YM",
     description: "Bulk action that downloads the selected screenshots as a zip file",
   },
+  downloadPreparing: {
+    defaultMessage: "{count, plural, one {Preparing # screenshot} other {Preparing # screenshots}}",
+    id: "fVhZB2LXhE",
+    description: "Label shown while the zip file of the selected screenshots is made",
+  },
   downloadTooMany: {
     defaultMessage: "Select up to {max} screenshots to download at once.",
     id: "WYyehvyLZp",

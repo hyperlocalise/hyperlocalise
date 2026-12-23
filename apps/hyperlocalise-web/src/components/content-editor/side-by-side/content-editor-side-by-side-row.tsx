@@ -138,6 +138,7 @@ import {
 } from "./content-editor-side-by-side-grid";
 import { ContentEditorPresenceField } from "@/components/content-editor/presence/content-editor-presence-field";
 import { ContentEditorPresenceMarker } from "@/components/content-editor/presence/content-editor-presence-marker";
+import { useContentEditorLiveSync } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import {
   ContentEditorSideBySideInlineQa,
   ContentEditorSideBySideQaChecking,
@@ -333,6 +334,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     primaryActionLabel ?? intl.formatMessage(contentEditorEditorPanelMessages.approve);
   const isActive = isFocused || (isHovered ?? isPointerHovered);
   const isCompact = density === "compact";
+  const hasLiveSync = useContentEditorLiveSync() !== null;
   const cellBoxClassName = isCompact ? undefined : CELL_BOX_CLASS_NAME;
   const actionButtonSize = isCompact ? "xs" : "sm";
   const isImageSegment = isImageEditorSegment(segment);
@@ -1134,13 +1136,15 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
           "relative",
           isCompact && "border-s border-border-faint ps-(--editor-cell-px)",
+          // Room for the name flag under a wrapped translation. Kept while nobody is here, so that
+          // rows do not move as people come and go.
+          isCompact && hasLiveSync && "mb-2",
         )}
       >
         {isFocused && canEdit && (!isAssetSegment || isImageSegment || isVideoSegment) ? null : (
           <ContentEditorPresenceMarker
             segmentIds={pluralForms?.map((form) => form.id) ?? [segment.id]}
             targetLocale={segment.targetLocale}
-            tag="corner"
           />
         )}
         {/* In a narrow cell the editor keeps a readable width and its controls drop below it. */}

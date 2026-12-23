@@ -180,7 +180,8 @@ export type ProjectScreenshotsPageContentViewProps = {
   /** The match or delete running over several screenshots, if any. */
   bulkRun: ProjectScreenshotsBulkRun | null;
   onDownload: (screenshotIds: string[]) => void;
-  isDownloading: boolean;
+  /** How many screenshots the zip being prepared holds; 0 when there is none. */
+  downloadingCount: number;
   /** Resolves true once saved; the dialog stays open after a failure. */
   onRename: (screenshotId: string, name: string) => Promise<boolean>;
   isRenaming: boolean;
@@ -262,7 +263,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
     onMatch,
     bulkRun,
     onDownload,
-    isDownloading,
+    downloadingCount,
     onRename,
     isRenaming,
     onDelete,
@@ -450,6 +451,17 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
               ) : null}
               {/* A retry from the toast runs with no dialog open, and maybe nothing selected. */}
               {matchTarget === null && deleteTarget === null ? renderBulkProgress("inline") : null}
+              {downloadingCount > 0 ? (
+                <OperationProgress
+                  layout="inline"
+                  label={
+                    <FormattedMessage
+                      {...messages.downloadPreparing}
+                      values={{ count: downloadingCount }}
+                    />
+                  }
+                />
+              ) : null}
               {selectedIds.size > 0 ? (
                 <>
                   <div className="ms-auto flex flex-wrap items-center gap-2">
@@ -466,7 +478,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
                     <Button
                       size="sm"
                       variant="outline"
-                      pending={isDownloading}
+                      pending={downloadingCount > 0}
                       onClick={() => onDownload([...selectedIds])}
                     >
                       <DownloadSimpleIcon data-icon="inline-start" />
