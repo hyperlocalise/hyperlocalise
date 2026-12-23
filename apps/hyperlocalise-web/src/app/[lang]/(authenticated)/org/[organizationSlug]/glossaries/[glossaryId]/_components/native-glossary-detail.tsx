@@ -55,7 +55,7 @@ import {
 } from "@/lib/glossary/glossary";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import { Button } from "@/components/ui/button";
+import { Button, ButtonIndicator } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -99,6 +99,7 @@ import { getLocaleLabel } from "@/lib/i18n/locales";
 import { apiClient } from "@/lib/api-client-instance";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 import { glossaryDetailPageContentMessages as messages } from "./glossary-detail-page-content.messages";
@@ -112,7 +113,6 @@ import {
   GlossaryTermStatusChips,
   type GlossaryConceptSummary,
 } from "./glossary-concept-status-table";
-import { TOOLBAR_TOOL_CLASS, ToolbarTool } from "../../../_components/toolbar-tool";
 import { leadTermsForBulkStatus } from "./glossary-term-lead";
 import { GlossaryActivityFeed } from "./glossary-activity-feed";
 import { GlossaryProjectsDialog } from "./glossary-projects-dialog";
@@ -1046,28 +1046,23 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   )
                 }
               />
-              <ToolbarTool label={filterLabel}>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  className={cn(
-                    TOOLBAR_TOOL_CLASS,
-                    "relative",
-                    activeDropdownFilterCount > 0 && "text-foreground",
-                  )}
-                  aria-label={filterLabel}
-                  onClick={() => store.openFilterDialog()}
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="pill"
+                      size="icon-compact"
+                      aria-label={filterLabel}
+                      onClick={() => store.openFilterDialog()}
+                    />
+                  }
                 >
                   <FunnelSimpleIcon />
-                  {activeDropdownFilterCount > 0 ? (
-                    <span
-                      aria-hidden
-                      className="absolute end-0.5 top-0.5 size-1.5 rounded-full bg-primary-solid"
-                    />
-                  ) : null}
-                </Button>
-              </ToolbarTool>
+                  {activeDropdownFilterCount > 0 ? <ButtonIndicator /> : null}
+                </TooltipTrigger>
+                <TooltipContent side="bottom">{filterLabel}</TooltipContent>
+              </Tooltip>
             </Row>
           </Row>
           <Dialog
