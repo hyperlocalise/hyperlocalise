@@ -86,10 +86,10 @@ export function JobDetailSkeleton() {
           </Box>
           <Rows tagName="section" spacing="2u">
             <Skeleton height={5} width={24} />
-            <div className="space-y-3">
+            <Rows spacing="1.5u">
               <Skeleton height={16} width="full" />
               <Skeleton height={16} width="full" />
-            </div>
+            </Rows>
           </Rows>
         </Rows>
         <Rows tagName="aside" spacing="2.5u" minWidth="0">

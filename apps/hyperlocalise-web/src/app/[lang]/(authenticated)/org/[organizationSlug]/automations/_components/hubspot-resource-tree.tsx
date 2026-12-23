@@ -100,7 +100,7 @@ function HubspotTreeGroup({
   const selectedCount = resources.filter((item) => selectedIds.includes(item.id)).length;
 
   return (
-    <div>
+    <Box>
       <Box display="flex" alignY="center" spacing="1u" paddingY="0.5u">
         <Button
           type="button"
@@ -163,7 +163,7 @@ function HubspotTreeGroup({
           )}
         </Box>
       ) : null}
-    </div>
+    </Box>
   );
 }
 

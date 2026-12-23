@@ -313,7 +313,11 @@ function BranchPatternSelector({
             </Button>
           </Row>
         </DropdownMenuPanel>
-        {inputError ? <p className="px-2 pb-2 text-xs text-destructive">{inputError}</p> : null}
+        {inputError ? (
+          <Box tagName="p" paddingX="1u" paddingBottom="1u" textSize="xsmall" textTone="critical">
+            {inputError}
+          </Box>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -570,7 +574,7 @@ function ContentfulTriggerDetails(props: TriggerFieldsProps) {
 
   return (
     <TriggerDetailRow>
-      <span className={cn("text-xs", startsNothing ? "text-destructive" : "text-muted-foreground")}>
+      <Text tagName="span" size="xsmall" tone={startsNothing ? "critical" : "subtle"}>
         {startsNothing ? (
           <FormattedMessage {...workspaceAutomationTriggerMessages.contentfulNoStartingType} />
         ) : (
@@ -581,7 +585,7 @@ function ContentfulTriggerDetails(props: TriggerFieldsProps) {
             }}
           />
         )}
-      </span>
+      </Text>
       <Button
         type="button"
         variant="outline"

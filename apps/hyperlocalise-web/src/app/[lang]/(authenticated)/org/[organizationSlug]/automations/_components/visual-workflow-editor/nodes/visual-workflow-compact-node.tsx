@@ -872,11 +872,11 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
 
       {summary.rows.length > 0 ? (
         <div className="mt-2 flex items-center justify-between gap-2 border-t border-border pt-2 text-2xs">
-          <span className={settingsToSet > 0 ? "text-destructive" : "text-muted-foreground"}>
+          <Text tagName="span" size="inherit" tone={settingsToSet > 0 ? "critical" : "subtle"}>
             {settingsToSet > 0
               ? intl.formatMessage(summaryMessages.thingsToSet, { count: settingsToSet })
               : null}
-          </span>
+          </Text>
           <span className="inline-flex items-center gap-1 text-muted-foreground group-hover/card:text-primary">
             <PencilSimpleIcon aria-hidden className="size-3" />
             {intl.formatMessage(summaryMessages.editSettings)}

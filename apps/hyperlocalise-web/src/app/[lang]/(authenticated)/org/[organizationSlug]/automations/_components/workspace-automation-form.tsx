@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Grid } from "@/components/ui/layout/grid";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
@@ -2246,9 +2247,16 @@ function SkillsSettings({
     <EditorSection title={intl.formatMessage(workspaceAutomationFormMessages.skillsSection)}>
       <EditorPanel>
         {attachedSkills.length === 0 ? (
-          <p className="border-b border-border px-3 py-3 text-xs text-muted-foreground">
+          <Box
+            tagName="p"
+            border="bottom"
+            paddingX="1.5u"
+            paddingY="1.5u"
+            textSize="xsmall"
+            textTone="subtle"
+          >
             <FormattedMessage {...workspaceAutomationFormMessages.skillsEmpty} />
-          </p>
+          </Box>
         ) : null}
         {attachedSkills.map((skill) => (
           <EditorRow
@@ -2309,7 +2317,7 @@ function SkillsSettings({
                         return (
                           <Tooltip key={skill.id}>
                             {/* The wrapper takes the hover: a disabled item ignores the pointer. */}
-                            <TooltipTrigger render={<div />}>
+                            <TooltipTrigger render={<Box />}>
                               <DropdownMenuItem
                                 disabled={
                                   availability !== "available" || missingIntegrations.length > 0
@@ -2326,7 +2334,9 @@ function SkillsSettings({
                                   flexDirection="column"
                                   spacing="0.25u"
                                 >
-                                  <span>{skill.name}</span>
+                                  <Text tagName="span" size="inherit">
+                                    {skill.name}
+                                  </Text>
                                   {/* Under the name: beside it, the wording squeezes the name onto two lines. */}
                                   {availability === "trigger_mismatch" ? (
                                     <Text tagName="span" size="xsmall" weight="medium">
@@ -2816,7 +2826,7 @@ function ToolsSettings({
                 onChange={onChange}
                 repositories={repositories}
               />
-              <div className="grid gap-2 md:grid-cols-3">
+              <Grid columns={{ base: 1, medium: 3 }} spacing="1u">
                 <label className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
                   <Text tagName="span" size="xsmall" tone="content">
                     <FormattedMessage {...workspaceAutomationFormMessages.pushSource} />
@@ -2855,7 +2865,7 @@ function ToolsSettings({
                     onCheckedChange={(checked) => onChange({ ...form, validationEnabled: checked })}
                   />
                 </label>
-              </div>
+              </Grid>
             </Box>
           </EditorRow>
         ) : null}
@@ -2866,9 +2876,9 @@ function ToolsSettings({
             tone="external"
             title={
               <>
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...workspaceAutomationFormMessages.commentOnPullRequest} />
-                </span>
+                </Text>
                 {!githubConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -2921,9 +2931,9 @@ function ToolsSettings({
             tone="external"
             title={
               <>
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...workspaceAutomationFormMessages.sendToSlack} />
-                </span>
+                </Text>
                 {!slackConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -2968,9 +2978,9 @@ function ToolsSettings({
             tone="builtIn"
             title={
               <>
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...workspaceAutomationFormMessages.sendEmail} />
-                </span>
+                </Text>
                 {!emailProviderConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.enableFirstBadge} />
@@ -3087,9 +3097,9 @@ function ToolsSettings({
             tone="external"
             title={
               <>
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...workspaceAutomationFormMessages.contentfulTranslate} />
-                </span>
+                </Text>
                 {!contentfulConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3222,7 +3232,7 @@ function ToolsSettings({
                   }
                 />
               </Box>
-              <div className="grid gap-2 md:grid-cols-3">
+              <Grid columns={{ base: 1, medium: 3 }} spacing="1u">
                 <label className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
                   <Text tagName="span" size="xsmall" tone="content">
                     <FormattedMessage {...workspaceAutomationFormMessages.runQa} />
@@ -3260,7 +3270,7 @@ function ToolsSettings({
                     }
                   />
                 </label>
-              </div>
+              </Grid>
             </Box>
           </EditorRow>
         ) : null}
@@ -3271,9 +3281,9 @@ function ToolsSettings({
             tone="external"
             title={
               <>
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...workspaceAutomationFormMessages.syncIntercomTitle} />
-                </span>
+                </Text>
                 {!intercomConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3312,9 +3322,9 @@ function ToolsSettings({
             tone="external"
             title={
               <>
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...workspaceAutomationFormMessages.syncGoogleDriveTitle} />
-                </span>
+                </Text>
                 {!googleDriveConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3350,9 +3360,9 @@ function ToolsSettings({
             tone="external"
             title={
               <>
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...workspaceAutomationFormMessages.syncSanityTitle} />
-                </span>
+                </Text>
                 {!sanityConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3389,9 +3399,9 @@ function ToolsSettings({
             tone="external"
             title={
               <>
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...workspaceAutomationFormMessages.syncWebflowTitle} />
-                </span>
+                </Text>
                 {!webflowConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3429,9 +3439,9 @@ function ToolsSettings({
             tone="external"
             title={
               <>
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...workspaceAutomationFormMessages.syncStoryblokTitle} />
-                </span>
+                </Text>
                 {!storyblokConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3469,9 +3479,9 @@ function ToolsSettings({
             icon={<BrazeToolIcon />}
             title={
               <>
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...workspaceAutomationFormMessages.syncBrazeTitle} />
-                </span>
+                </Text>
                 {!brazeConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3507,9 +3517,9 @@ function ToolsSettings({
             icon={<BrazeToolIcon />}
             title={
               <>
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...workspaceAutomationFormMessages.syncBrazeCampaignsTitle} />
-                </span>
+                </Text>
                 {!brazeConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3547,9 +3557,9 @@ function ToolsSettings({
             icon={<CustomerIoToolIcon />}
             title={
               <>
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...workspaceAutomationFormMessages.syncCustomerIoTitle} />
-                </span>
+                </Text>
                 {!customerIoConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3584,9 +3594,9 @@ function ToolsSettings({
             icon={<IterableToolIcon />}
             title={
               <>
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...workspaceAutomationFormMessages.syncIterableTitle} />
-                </span>
+                </Text>
                 {!iterableConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3624,9 +3634,9 @@ function ToolsSettings({
             icon={<LoopsToolIcon />}
             title={
               <>
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...workspaceAutomationFormMessages.syncLoopsTitle} />
-                </span>
+                </Text>
                 {!loopsConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3653,9 +3663,9 @@ function ToolsSettings({
             icon={<HubspotToolIcon />}
             title={
               <>
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...workspaceAutomationFormMessages.syncHubspotTitle} />
-                </span>
+                </Text>
                 {!hubspotConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3690,9 +3700,9 @@ function ToolsSettings({
             tone="external"
             title={
               <>
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...workspaceAutomationFormMessages.syncMailchimpTitle} />
-                </span>
+                </Text>
                 {!mailchimpConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -3728,9 +3738,9 @@ function ToolsSettings({
             tone="external"
             title={
               <>
-                <span>
+                <Text tagName="span" size="inherit">
                   <FormattedMessage {...workspaceAutomationFormMessages.crowdin} />
-                </span>
+                </Text>
                 {!crowdinConnected ? (
                   <Badge variant="secondary">
                     <FormattedMessage {...workspaceAutomationFormMessages.connectFirstBadge} />
@@ -4910,13 +4920,13 @@ export function WorkspaceAutomationEditor({
                 })
               }
             />
-            <span>
+            <Text tagName="span" size="inherit">
               {form.status === "active" ? (
                 <FormattedMessage {...workspaceAutomationFormMessages.statusActive} />
               ) : (
                 <FormattedMessage {...workspaceAutomationFormMessages.statusPaused} />
               )}
-            </span>
+            </Text>
           </label>
           {mode === "detail" && automationId ? (
             <>
@@ -4944,15 +4954,17 @@ export function WorkspaceAutomationEditor({
           {form.triggerMode !== "manual" ? (
             <>
               <span className="text-border">{METADATA_SEPARATOR}</span>
-              <span>{triggerSummary(intl, form, repositories, projectsQuery.data ?? [])}</span>
+              <Text tagName="span" size="inherit">
+                {triggerSummary(intl, form, repositories, projectsQuery.data ?? [])}
+              </Text>
             </>
           ) : null}
           <span className="text-border">{METADATA_SEPARATOR}</span>
-          <span>
+          <Text tagName="span" size="inherit">
             {intl.formatMessage(workspaceAutomationFormMessages.toolCount, {
               count: toolCount(form),
             })}
-          </span>
+          </Text>
         </div>
         <FieldError className="text-xs">{errors.projectId}</FieldError>
         {!canActivate ? (

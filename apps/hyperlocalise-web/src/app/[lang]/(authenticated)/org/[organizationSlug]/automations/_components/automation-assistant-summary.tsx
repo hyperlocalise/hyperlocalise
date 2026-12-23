@@ -148,13 +148,22 @@ export function AutomationAssistantSummary({ organizationSlug }: { organizationS
       {assistant.appliedCallCount > 0 ? (
         <>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <p className="flex items-center gap-2 font-medium">
+            <Row tagName="p" spacing="1u" alignY="center" textWeight="medium" width="auto">
               <UnicornIcon className="size-4 shrink-0" />
               <FormattedMessage {...header} />
-            </p>
-            <span className="rounded-full border border-border bg-background px-2 py-0.5 text-xs text-muted-foreground">
+            </Row>
+            <Box
+              tagName="span"
+              borderRadius="full"
+              border="standard"
+              background="canvas"
+              paddingX="1u"
+              paddingY="0.25u"
+              textSize="xsmall"
+              textTone="subtle"
+            >
               <FormattedMessage {...messages.notSavedYet} />
-            </span>
+            </Box>
             <Text tagName="span" size="xsmall" tone="subtle">
               <FormattedMessage
                 {...messages.changeCount}
@@ -169,7 +178,9 @@ export function AutomationAssistantSummary({ organizationSlug }: { organizationS
               </Text>
               <ul className="list-disc space-y-1 ps-5">
                 {assistant.steps.map((step) => (
-                  <li key={setupStepKey(step)}>{describeStep(step)}</li>
+                  <Box tagName="li" key={setupStepKey(step)}>
+                    {describeStep(step)}
+                  </Box>
                 ))}
               </ul>
             </>

@@ -43,17 +43,29 @@ const textSizeClassNames = {
   xxsmall: "text-2xs",
 } as const;
 
+const textWeightClassNames = {
+  medium: "font-medium",
+  semibold: "font-semibold",
+} as const;
+
 /** Text styles that everything inside the container inherits. */
 export type LayoutTextProps = {
   textSize?: keyof typeof textSizeClassNames;
   textTone?: TypographyTone;
+  textWeight?: keyof typeof textWeightClassNames;
   textAlign?: TypographyAlignment;
 };
 
-export function layoutTextClassNames({ textSize, textTone, textAlign }: LayoutTextProps) {
+export function layoutTextClassNames({
+  textSize,
+  textTone,
+  textWeight,
+  textAlign,
+}: LayoutTextProps) {
   return [
     textSize && textSizeClassNames[textSize],
     textTone && typographyToneClassNames[textTone],
+    textWeight && textWeightClassNames[textWeight],
     textAlign && typographyAlignmentClassNames[textAlign],
   ];
 }
@@ -75,6 +87,7 @@ export function withoutLayoutOverrides<T extends object>(props: T): T {
     style: _style,
     textSize: _textSize,
     textTone: _textTone,
+    textWeight: _textWeight,
     textAlign: _textAlign,
     ...rest
   } = props as T & {

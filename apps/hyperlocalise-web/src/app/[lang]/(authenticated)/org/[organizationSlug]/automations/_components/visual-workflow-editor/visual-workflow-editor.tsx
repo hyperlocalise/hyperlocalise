@@ -1369,7 +1369,11 @@ export function VisualWorkflowEditor({
       data-undo-root="visual-workflow"
     >
       <VisuallyHidden tagName="div" role="status">
-        {undoAnnouncement ? <span key={undoAnnouncement.id}>{undoAnnouncement.text}</span> : null}
+        {undoAnnouncement ? (
+          <Text tagName="span" size="inherit" key={undoAnnouncement.id}>
+            {undoAnnouncement.text}
+          </Text>
+        ) : null}
       </VisuallyHidden>
       <VisualWorkflowChrome
         name={name}
@@ -1529,14 +1533,16 @@ export function VisualWorkflowEditor({
                 ) : null
               }
             />
-            <div data-testid="visual-workflow-graph-edges" hidden>
+            <Box data-testid="visual-workflow-graph-edges" hidden>
               {edges.map((edge) => (
-                <span
+                <Text
+                  tagName="span"
+                  size="inherit"
                   key={edge.id}
                   data-testid={`visual-workflow-edge-${edge.source}-${edge.target}-${edge.sourceHandle ?? "out"}`}
                 />
               ))}
-            </div>
+            </Box>
           </VisualWorkflowCanvasActionsProvider>
           <VisualWorkflowEditorPanel
             open={mobilePanelOpen}
