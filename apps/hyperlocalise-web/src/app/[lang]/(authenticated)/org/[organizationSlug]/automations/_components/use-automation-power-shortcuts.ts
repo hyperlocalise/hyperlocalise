@@ -12,25 +12,52 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { useIntl, type MessageDescriptor } from "react-intl";
+
+import { isTypingTarget } from "@/components/ui/shortcuts/shortcut-keys";
+import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
+import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
 import { hasOpenShortcutModal, useHotkeys } from "@/hooks/use-hotkeys";
 
-import { hasForeignShortcutModal, isEditableShortcutTarget } from "./automation-shortcut-keys";
 import { useAutomationAssistant } from "./automation-assistant-session-provider";
+import {
+  AUTOMATION_SHORTCUT_KEYS,
+  listAutomationShortcuts,
+  type AutomationShortcutId,
+  type AutomationShortcutSurface,
+} from "./automation-shortcut-keys";
+import { automationShortcutsMessages as messages } from "./automation-shortcuts.messages";
 
 function ignoreWhenModal(): boolean {
   return hasOpenShortcutModal();
 }
 
 function ignoreWhenTypingOrModal(event: KeyboardEvent): boolean {
-  return isEditableShortcutTarget(event.target) || ignoreWhenModal();
+  return isTypingTarget(event.target) || ignoreWhenModal();
+}
+
+function shortcutLabel(
+  shortcut: AutomationShortcutId,
+  surface: AutomationShortcutSurface,
+  mode: "create" | "detail",
+): MessageDescriptor {
+  if (shortcut !== "primary") {
+    return messages[shortcut];
+  }
+  if (surface === "visual_workflow") {
+    return messages.testWorkflow;
+  }
+  return mode === "create" ? messages.create : messages.runNow;
 }
 
 /**
- * Binds the shared automation shortcuts and owns the shortcuts dialog. Save and
+ * Binds the shared automation shortcuts and lists them under `?`. Save and
  * the primary action (run, create, or test) work in fields. Unmodified keys do not.
  */
 export function useAutomationPowerShortcuts({
+  surface,
+  mode = "detail",
+  assistant = false,
   enabled = true,
   onSave,
   onPrimary,
@@ -40,6 +67,10 @@ export function useAutomationPowerShortcuts({
   onCopySelection,
   onPasteSelection,
 }: {
+  surface: AutomationShortcutSurface;
+  mode?: "create" | "detail";
+  /** Lists the assistant's shortcut, where the page offers the assistant. */
+  assistant?: boolean;
   enabled?: boolean;
   onSave?: () => void;
   onPrimary?: () => void;
@@ -48,14 +79,23 @@ export function useAutomationPowerShortcuts({
   onDuplicate?: () => void;
   onCopySelection?: () => void;
   onPasteSelection?: () => void;
-}): {
-  shortcutsOpen: boolean;
-  setShortcutsOpen: (open: boolean) => void;
-} {
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+}) {
+  const intl = useIntl();
+  useShortcutGroup({
+    id: "automation",
+    label: intl.formatMessage(
+      surface === "visual_workflow" ? messages.groupWorkflow : messages.groupAutomation,
+    ),
+    priority: SHORTCUT_PRIORITY.page,
+    shortcuts: listAutomationShortcuts(surface, { assistant }).map((id) => ({
+      id,
+      label: intl.formatMessage(shortcutLabel(id, surface, mode)),
+      keys: AUTOMATION_SHORTCUT_KEYS[id],
+    })),
+  });
 
   useHotkeys(
-    "mod+s",
+    AUTOMATION_SHORTCUT_KEYS.save,
     () => onSave?.(),
     {
       enabled: enabled && Boolean(onSave),
@@ -68,7 +108,7 @@ export function useAutomationPowerShortcuts({
   );
 
   useHotkeys(
-    "mod+enter",
+    AUTOMATION_SHORTCUT_KEYS.primary,
     () => onPrimary?.(),
     {
       enabled: enabled && Boolean(onPrimary),
@@ -81,7 +121,7 @@ export function useAutomationPowerShortcuts({
   );
 
   useHotkeys(
-    "n",
+    AUTOMATION_SHORTCUT_KEYS.addNode,
     () => onAddNode?.(),
     {
       enabled: enabled && Boolean(onAddNode),
@@ -93,7 +133,7 @@ export function useAutomationPowerShortcuts({
   );
 
   useHotkeys(
-    "mod+d",
+    AUTOMATION_SHORTCUT_KEYS.duplicate,
     () => onDuplicate?.(),
     {
       enabled: enabled && Boolean(onDuplicate),
@@ -129,7 +169,7 @@ export function useAutomationPowerShortcuts({
   );
 
   useHotkeys(
-    "f",
+    AUTOMATION_SHORTCUT_KEYS.fitView,
     () => onFitView?.(),
     {
       enabled: enabled && Boolean(onFitView),
@@ -139,28 +179,13 @@ export function useAutomationPowerShortcuts({
     },
     [enabled, onFitView],
   );
-
-  useHotkeys(
-    "?",
-    () => setShortcutsOpen((open) => !open),
-    {
-      enabled,
-      enableOnFormTags: false,
-      preventDefault: true,
-      ignoreEventWhen: (event) =>
-        isEditableShortcutTarget(event.target) || hasForeignShortcutModal(),
-    },
-    [enabled],
-  );
-
-  return { shortcutsOpen, setShortcutsOpen };
 }
 
 export function useAutomationAssistantShortcut(enabled = true) {
   const assistant = useAutomationAssistant();
 
   useHotkeys(
-    "mod+/",
+    AUTOMATION_SHORTCUT_KEYS.assistant,
     () => assistant?.setOpen(!assistant.open),
     {
       enabled: enabled && Boolean(assistant),

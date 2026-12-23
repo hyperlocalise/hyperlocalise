@@ -14,6 +14,8 @@
  */
 import type { DependencyList } from "react";
 import { matchesShortcut } from "@ui-sdk/core/shortcuts";
+import { activeKeys } from "@/components/ui/shortcuts/shortcut-keys";
+import { shortcutStore } from "@/components/ui/shortcuts/shortcut-store";
 import { useHotkeys as useAnyKey, type HotkeyCallback, type Options } from "react-hotkeys-hook";
 
 type HotkeyOptions = Omit<Options, "ignoreEventWhen" | "useKey"> & {
@@ -65,7 +67,12 @@ export function useHotkeys(
     {
       ...options,
       ignoreEventWhen: (event) =>
-        !matchesShortcut(event, shortcut, isApplePlatform()) || (ignoreEventWhen?.(event) ?? false),
+        !matchesShortcut(
+          event,
+          activeKeys(shortcut, shortcutStore.singleKeysEnabled),
+          isApplePlatform(),
+        ) ||
+        (ignoreEventWhen?.(event) ?? false),
     },
     dependencies,
   );

@@ -49,12 +49,7 @@ import {
 } from "@/lib/projects/content-editor/content-editor-filtered-export";
 
 /** Dialogs opened from the queue toolbar's "…" menu. */
-export type ContentEditorChromeDialog =
-  | "export"
-  | "import"
-  | "activity"
-  | "shortcuts"
-  | "findReplace";
+export type ContentEditorChromeDialog = "export" | "import" | "activity" | "findReplace";
 
 /** Tabs on the Details panel's icon rail. */
 export type ContentEditorDetailsTab = "details" | "qa" | "comments" | "unicode" | "activity";

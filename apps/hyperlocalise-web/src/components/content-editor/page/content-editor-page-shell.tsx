@@ -16,7 +16,6 @@ import { useLayoutEffect, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 
 import { ContentEditorPageBody } from "@/components/content-editor/files/content-editor-files-sidebar";
-import { ContentEditorShortcutHintsProvider } from "@/components/content-editor/editor/content-editor-shortcut-hints";
 import { ContentEditorPanelErrorBoundary } from "@/components/content-editor/workspace/content-editor-panel-error-boundary";
 import { useContentEditorWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
 import { useContentEditorChromeHotkeys } from "@/components/content-editor/workspace/use-content-editor-chrome-hotkeys";
@@ -61,38 +60,36 @@ export const ContentEditorPageShell = observer(function ContentEditorPageShell({
   }, [workspace, actions]);
 
   return (
-    <ContentEditorShortcutHintsProvider>
-      <main
-        className={cn(
-          "-mx-4 -my-5 flex h-[var(--app-shell-content-height)] min-h-0 flex-col overflow-hidden bg-background sm:-mx-6 lg:-mx-8",
-          className,
-        )}
-      >
-        <ContentEditorPageHeader
-          backHref={backHref}
-          actions={actions}
-          headerTrailing={headerTrailing}
-        />
-        {banners}
+    <main
+      className={cn(
+        "-mx-4 -my-5 flex h-[var(--app-shell-content-height)] min-h-0 flex-col overflow-hidden bg-background sm:-mx-6 lg:-mx-8",
+        className,
+      )}
+    >
+      <ContentEditorPageHeader
+        backHref={backHref}
+        actions={actions}
+        headerTrailing={headerTrailing}
+      />
+      {banners}
 
-        <ContentEditorPageBody
-          sidebarCollapsed={ui.filesPanelCollapsed}
-          onSidebarCollapsedChange={(collapsed) => ui.setFilesPanelCollapsed(collapsed)}
-          sidebar={
-            // While the dockable workspace is on screen, the files panel is its left sidebar.
-            page.showFileSidebar && !workspace.layout.hostMounted ? (
-              <ContentEditorLayoutPane views={CONTENT_EDITOR_FILES_LAYOUT.panes.files} />
-            ) : undefined
-          }
+      <ContentEditorPageBody
+        sidebarCollapsed={ui.filesPanelCollapsed}
+        onSidebarCollapsedChange={(collapsed) => ui.setFilesPanelCollapsed(collapsed)}
+        sidebar={
+          // While the dockable workspace is on screen, the files panel is its left sidebar.
+          page.showFileSidebar && !workspace.layout.hostMounted ? (
+            <ContentEditorLayoutPane views={CONTENT_EDITOR_FILES_LAYOUT.panes.files} />
+          ) : undefined
+        }
+      >
+        <ContentEditorPanelErrorBoundary
+          scope="workspace"
+          resetKeys={[page.selectedSourcePath, page.allFiles, page.targetLocale]}
         >
-          <ContentEditorPanelErrorBoundary
-            scope="workspace"
-            resetKeys={[page.selectedSourcePath, page.allFiles, page.targetLocale]}
-          >
-            {children}
-          </ContentEditorPanelErrorBoundary>
-        </ContentEditorPageBody>
-      </main>
-    </ContentEditorShortcutHintsProvider>
+          {children}
+        </ContentEditorPanelErrorBoundary>
+      </ContentEditorPageBody>
+    </main>
   );
 });

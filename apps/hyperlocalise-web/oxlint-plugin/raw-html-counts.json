@@ -452,7 +452,6 @@
   "src/components/content-editor/queue/content-editor-queue-toolbar-host.tsx": 1,
   "src/components/content-editor/queue/content-editor-queue-toolbar.tsx": 3,
   "src/components/content-editor/queue/content-editor-queue-virtual-list.tsx": 7,
-  "src/components/content-editor/queue/content-editor-shortcuts-dialog.tsx": 1,
   "src/components/content-editor/queue/content-editor-tag-search.tsx": 4,
   "src/components/content-editor/segment/content-editor-character-meter.tsx": 11,
   "src/components/content-editor/segment/content-editor-segment-edits.tsx": 4,

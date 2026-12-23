@@ -53,7 +53,8 @@ Read this before you build or change UI. Find what you need to do, and use the c
 | Offer a menu of actions, or a right-click menu | [`DropdownMenu`](src/components/ui/dropdown-menu.tsx)                                                                                              | People choose a form value (`Select`).                                                                                                                                  | [Story](src/components/ui/dropdown-menu.stories.tsx)             |
 | Search a list of rows in a popover             | [`Command`](src/components/ui/command.tsx)                                                                                                         | The list sets a form field (`Combobox`).                                                                                                                                | [Story](src/components/ui/command.stories.tsx)                   |
 | Add actions to the Cmd+K menu                  | [`CommandMenu`](src/components/ui/command-menu/command-menu.tsx), [`CommandMenuProvider`](src/components/ui/command-menu/command-menu-context.tsx) | No exceptions. The app has one menu, so add a section to it instead of a second menu.                                                                                   | [Story](src/components/ui/command-menu/command-menu.stories.tsx) |
-| Show a keyboard shortcut                       | [`Kbd`](src/components/ui/kbd.tsx)                                                                                                                 | The shortcut is in a menu row (`DropdownMenuShortcut`).                                                                                                                 | [Story](src/components/ui/kbd.stories.tsx)                       |
+| Show a keyboard shortcut                       | [`Shortcut`, `ShortcutHint`](src/components/ui/shortcuts/shortcut.tsx)                                                                             | It is a key in running text ([`Kbd`](src/components/ui/kbd.tsx)).                                                                                                       | [Story](src/components/ui/shortcuts/shortcuts.stories.tsx)       |
+| Add a keyboard shortcut                        | [`useShortcutGroup`](src/components/ui/shortcuts/use-shortcut-group.ts)                                                                            | The focused control handles the key itself, such as arrows in a list. Don't add a `keydown` listener to the page: shortcuts added this way also show under `?`.         | [Story](src/components/ui/shortcuts/shortcuts.stories.tsx)       |
 
 ## Layers over the page
 
@@ -138,12 +139,14 @@ Read this before you build or change UI. Find what you need to do, and use the c
 
 These support other components or one screen. Don't import them into new feature code.
 
-| File                                                                                       | What it is for                                                       |
-| ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| [`DirectionProvider`](src/components/ui/direction.tsx)                                     | The app shell sets the reading direction once.                       |
-| [`PopoutDocumentContext`](src/components/ui/popout-document.tsx)                           | Makes layers open in the right window when the editor is popped out. |
-| [`ImageLightboxEditLayer`](src/components/ui/image-lightbox/image-lightbox-edit-layer.tsx) | Part of `ImageLightbox`, for editing markers.                        |
-| [`Globe`](src/components/ui/globe.tsx)                                                     | Artwork for the marketing site.                                      |
+| File                                                                                       | What it is for                                                          |
+| ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| [`DirectionProvider`](src/components/ui/direction.tsx)                                     | The app shell sets the reading direction once.                          |
+| [`PopoutDocumentContext`](src/components/ui/popout-document.tsx)                           | Makes layers open in the right window when the editor is popped out.    |
+| [`ImageLightboxEditLayer`](src/components/ui/image-lightbox/image-lightbox-edit-layer.tsx) | Part of `ImageLightbox`, for editing markers.                           |
+| [`Globe`](src/components/ui/globe.tsx)                                                     | Artwork for the marketing site.                                         |
+| [`ShortcutHost`](src/components/ui/shortcuts/shortcut-host.tsx)                            | The app shells mount it once, to run and list shortcuts.                |
+| [`ShortcutsDialog`](src/components/ui/shortcuts/shortcuts-dialog.tsx)                      | Part of `ShortcutHost`. Open it with `shortcutStore.setHelpOpen(true)`. |
 
 ## Raw HTML
 

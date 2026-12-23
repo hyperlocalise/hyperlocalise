@@ -15,20 +15,15 @@
 import { defineMessages } from "react-intl";
 
 export const automationShortcutsMessages = defineMessages({
-  dialogTitle: {
-    defaultMessage: "Keyboard shortcuts",
-    id: "9sp28/HRIS",
-    description: "Title of the automation and visual workflow shortcuts dialog",
+  groupAutomation: {
+    defaultMessage: "This automation",
+    id: "SIcw0KkJLP",
+    description: "Heading for an automation's own keyboard shortcuts in the shortcut list",
   },
-  dialogDescriptionAutomation: {
-    defaultMessage: "These shortcuts work on this automation while you edit it.",
-    id: "GUexEsRfuY",
-    description: "Description of the workspace automation shortcuts dialog",
-  },
-  dialogDescriptionWorkflow: {
-    defaultMessage: "These shortcuts work on this visual workflow while you edit it.",
-    id: "mhEOCKtB8V",
-    description: "Description of the visual workflow shortcuts dialog",
+  groupWorkflow: {
+    defaultMessage: "This workflow",
+    id: "xRdGBp5Ctt",
+    description: "Heading for a visual workflow's own keyboard shortcuts in the shortcut list",
   },
   save: {
     defaultMessage: "Save",
@@ -80,11 +75,6 @@ export const automationShortcutsMessages = defineMessages({
     id: "88+aLtXaNa",
     description: "Shortcut label for fitting a visual workflow to the canvas",
   },
-  shortcuts: {
-    defaultMessage: "Show this list",
-    id: "gxAzRIjGsu",
-    description: "Shortcut label for opening the shortcuts dialog",
-  },
   holdToReveal: {
     defaultMessage: "Hold {key}",
     id: "1921gmdhHh",
@@ -94,11 +84,6 @@ export const automationShortcutsMessages = defineMessages({
     defaultMessage: "Hold {key} to see shortcuts on the actions. Press ? for the full list.",
     id: "QaRsBsCj+7",
     description: "Tooltip on the hold-to-reveal shortcuts affordance",
-  },
-  hintRegion: {
-    defaultMessage: "Keyboard shortcut",
-    id: "CjNPGTfdyg",
-    description: "Accessible name for a hold-to-reveal shortcut hint on an action",
   },
   canvasHints: {
     defaultMessage: "Canvas shortcuts",

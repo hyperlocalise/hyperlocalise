@@ -513,6 +513,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
       {hasAnyProjects ? (
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <SearchField
+            pageSearch
             width="large"
             value={pageStore.searchQuery}
             onValueChange={(value) => pageStore.setSearchQuery(value)}

@@ -203,6 +203,7 @@ function WorkspaceResourceList<T extends { id: string }>({
     <Rows spacing="1.5u">
       <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
         <SearchField
+          pageSearch
           width="medium"
           value={query}
           label={intl.formatMessage(searchLabel)}

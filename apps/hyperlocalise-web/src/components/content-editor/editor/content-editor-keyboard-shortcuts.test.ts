@@ -81,11 +81,9 @@ describe("cat keyboard shortcuts", () => {
     );
 
     expect(new Set(ids).size).toBe(ids.length);
-    expect(ids).toEqual(expect.arrayContaining(["saveDraft", "searchStrings", "openShortcuts"]));
-    const openShortcuts = getCatShortcutDialogRows(false, "workspace").find(
-      (row) => row.id === "openShortcuts",
-    );
-    expect(openShortcuts?.alternateKeys).toEqual(["?"]);
+    expect(ids).toEqual(expect.arrayContaining(["saveDraft", "searchStrings"]));
+    // The app lists its own shortcut list, so the editor doesn't repeat it.
+    expect(ids).not.toContain("openShortcuts");
   });
 
   it("lists layout shortcuts only for the dockable workspace", () => {

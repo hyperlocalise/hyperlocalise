@@ -495,6 +495,7 @@ export function AutomationsPageView({
         {isEmpty ? null : (
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <SearchField
+              pageSearch
               width="large"
               value={filters.query}
               onValueChange={(query) => setFilters((current) => ({ ...current, query }))}
