@@ -36,7 +36,7 @@ import type { LinkedDomainPublic } from "@/lib/linked-domains/types";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
 
 import { PageShell } from "@/components/ui/page-shell";
-import { linkedDomainsQueryKey } from "../store/domains-page-query-bridge";
+import { linkedDomainsQueryKey } from "./use-linked-domains";
 
 import { AddDomainDialog } from "./add-domain-dialog";
 import { DomainResearchEmpty, DomainResearchMissingDomain } from "./domain-research-empty";
