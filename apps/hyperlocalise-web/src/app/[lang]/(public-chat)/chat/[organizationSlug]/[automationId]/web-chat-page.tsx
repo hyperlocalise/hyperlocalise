@@ -364,6 +364,7 @@ export function WebChatPage({
                 <ImageSquareIcon className="size-5" />
               </Button>
               <Textarea
+                aria-label={intl.formatMessage(webChatPageMessages.composerPlaceholder)}
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder={intl.formatMessage(webChatPageMessages.composerPlaceholder)}

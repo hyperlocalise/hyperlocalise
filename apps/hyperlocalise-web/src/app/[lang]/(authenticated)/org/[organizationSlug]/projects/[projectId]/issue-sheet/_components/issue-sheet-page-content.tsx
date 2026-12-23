@@ -410,6 +410,7 @@ function CreateColumnDialog({
             </Field>
           </Row>
           <Input
+            aria-label={intl.formatMessage(messages.columnKeyName)}
             name="key"
             placeholder={intl.formatMessage(messages.columnKeyPlaceholder)}
             required
@@ -430,6 +431,7 @@ function CreateColumnDialog({
             </SelectContent>
           </Select>
           <Input
+            aria-label={intl.formatMessage(messages.columnOptionsName)}
             name="options"
             placeholder={intl.formatMessage(messages.columnOptionsPlaceholder)}
           />

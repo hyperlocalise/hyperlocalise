@@ -138,6 +138,11 @@ export const srxEditorMessages = defineMessages({
     id: "y+bELTU1GC",
     description: "Load Markdown SRX template",
   },
+  generatedXml: {
+    defaultMessage: "Generated XML",
+    id: "t4fgbQTeVS",
+    description: "Name for screen readers of the read-only field that shows serialized SRX",
+  },
   viewXml: {
     defaultMessage: "View generated XML",
     id: "jYA+KoUGAs",

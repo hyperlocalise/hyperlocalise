@@ -167,6 +167,7 @@ export function IssueCustomColumnField({
 
     return (
       <Textarea
+        aria-label={column.label}
         value={draft}
         onChange={(event) => onDraftChange(event.currentTarget.value)}
         onBlur={onCommit}
@@ -181,6 +182,7 @@ export function IssueCustomColumnField({
 
   return (
     <Input
+      aria-label={column.label}
       value={draft}
       onChange={(event) => onDraftChange(event.currentTarget.value)}
       onBlur={onCommit}

@@ -761,6 +761,7 @@ export function WorkspaceAutomationSanitySettings({
                 ))}
               </ComboboxValue>
               <ComboboxChipsInput
+                aria-label={intl.formatMessage(connectorSettingsMessages.searchDocumentTypes)}
                 placeholder={intl.formatMessage(connectorSettingsMessages.searchDocumentTypes)}
               />
             </ComboboxChips>
