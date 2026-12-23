@@ -16,7 +16,7 @@ import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
-import { MarkdownEditor, MarkdownPreview } from "./markdown-editor";
+import { MarkdownEditor, MarkdownPreview, type MarkdownMentionConfig } from "./markdown-editor";
 import { markdownEditorImageMswHandlers } from "./markdown-editor-msw-handlers";
 
 const sampleMarkdown = [
@@ -55,17 +55,82 @@ const markdownWithProxyImage = [
   "Paste or drop another image, or use `/image`.",
 ].join("\n");
 
+const longMentionConfig: MarkdownMentionConfig = {
+  emptyLabel: "No matches",
+  usersSectionLabel: "Users",
+  issuesSectionLabel: "Issues",
+  search: () => ({
+    users: Array.from({ length: 8 }, (_, index) => ({
+      kind: "user" as const,
+      id: `user-${index + 1}`,
+      userId: `user-${index + 1}`,
+      displayName: `Teammate ${index + 1}`,
+      email: `teammate${index + 1}@example.com`,
+      avatarUrl: null,
+    })),
+    issues: Array.from({ length: 8 }, (_, index) => ({
+      kind: "issue" as const,
+      id: `issue-${index + 1}`,
+      issueId: `issue-${index + 1}`,
+      projectId: "project-1",
+      displayKey: `HL-${index + 1}`,
+      title: `Review the launch copy, part ${index + 1}`,
+      status: "todo",
+    })),
+  }),
+};
+
+/** Checks that the highlighted option can be seen in full, clear of the blurred edges. */
+async function expectHighlightInView(menu: HTMLElement, optionIndex: number) {
+  await waitFor(async () => {
+    const options = menu.querySelectorAll<HTMLElement>('[role="option"]');
+    const option = options[optionIndex < 0 ? options.length + optionIndex : optionIndex]!;
+    const viewport = option.closest<HTMLElement>("[data-slot=scroll-area-viewport]")!;
+    const box = option.getBoundingClientRect();
+    const area = viewport.getBoundingClientRect();
+    await expect(option).toHaveAttribute("aria-selected", "true");
+    await expect(box.top).toBeGreaterThanOrEqual(area.top);
+    await expect(box.bottom).toBeLessThanOrEqual(area.bottom);
+  });
+}
+
+/** Walks a menu with the arrow keys, down to its end, around to the start and back. */
+async function walkMenuWithArrowKeys(menuSelector: string) {
+  const menu = await waitFor(() => {
+    const element = document.querySelector<HTMLElement>(menuSelector);
+    if (!element?.querySelector('[role="option"]')) throw new Error("The menu is not open yet");
+    return element;
+  });
+  const viewport = menu.querySelector<HTMLElement>("[data-slot=scroll-area-viewport]")!;
+  const count = menu.querySelectorAll('[role="option"]').length;
+  await expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight);
+
+  for (let index = 1; index < count; index += 1) {
+    await userEvent.keyboard("{ArrowDown}");
+    await expectHighlightInView(menu, index);
+  }
+  await userEvent.keyboard("{ArrowDown}");
+  await expectHighlightInView(menu, 0);
+  // The first section's heading comes back too.
+  await waitFor(() => expect(viewport.scrollTop).toBe(0));
+  await userEvent.keyboard("{ArrowUp}");
+  await expectHighlightInView(menu, -1);
+  return { menu, viewport };
+}
+
 function MarkdownEditorHost({
   initialValue,
   chrome = "default",
   compact = false,
   imageUpload = null,
+  mentionConfig = null,
   onChange = fn(),
 }: {
   initialValue: string;
   chrome?: "default" | "minimal" | "document";
   compact?: boolean;
   imageUpload?: { organizationSlug: string; projectId?: string | null } | null;
+  mentionConfig?: MarkdownMentionConfig | null;
   onChange?: (value: string) => void;
 }) {
   const [value, setValue] = useState(initialValue);
@@ -80,6 +145,7 @@ function MarkdownEditorHost({
       chrome={chrome}
       compact={compact}
       imageUpload={imageUpload}
+      mentionConfig={mentionConfig}
       ariaLabel="Markdown editor"
       placeholder="Write, or type / for blocks…"
     />
@@ -96,6 +162,7 @@ const meta = {
         chrome={args.chrome}
         compact={args.compact}
         imageUpload={args.imageUpload}
+        mentionConfig={args.mentionConfig}
       />
     </div>
   ),
@@ -188,7 +255,7 @@ export const SlashImageCommand: Story = {
     const editor = canvas.getByRole("textbox", { name: "Markdown editor" });
     await userEvent.click(editor);
     await userEvent.keyboard("/");
-    await expect(await canvas.findByText("Image")).toBeInTheDocument();
+    await expect(await screen.findByText("Image")).toBeInTheDocument();
   },
 };
 
@@ -229,5 +296,30 @@ export const SlashListInDialog: Story = {
       expect(document.querySelector("[data-markdown-slash-menu]")).not.toBeInTheDocument(),
     );
     await expect(dialog).toBeVisible();
+  },
+};
+
+/** The slash list is taller than its popup, so it follows the highlighted option. */
+export const SlashListKeyboard: Story = {
+  args: { value: "" },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("textbox", { name: "Markdown editor" }));
+    await userEvent.keyboard("/");
+    const { menu, viewport } = await walkMenuWithArrowKeys("[data-markdown-slash-menu]");
+    // Typing filters the list and highlights its first option again.
+    await expect(viewport.scrollTop).toBeGreaterThan(0);
+    await userEvent.keyboard("e");
+    await expectHighlightInView(menu, 0);
+    await waitFor(() => expect(viewport.scrollTop).toBe(0));
+  },
+};
+
+/** The mention list is taller than its popup, so it follows the highlighted option. */
+export const MentionListKeyboard: Story = {
+  args: { value: "", mentionConfig: longMentionConfig },
+  play: async ({ canvas }) => {
+    await userEvent.click(canvas.getByRole("textbox", { name: "Markdown editor" }));
+    await userEvent.keyboard("@");
+    await walkMenuWithArrowKeys("[data-markdown-mention-menu]");
   },
 };

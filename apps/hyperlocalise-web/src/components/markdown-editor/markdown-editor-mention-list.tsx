@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from "react";
+import { forwardRef, useImperativeHandle, useMemo } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
 
@@ -27,6 +27,7 @@ import { IssueStatusIcon } from "@/app/[lang]/(authenticated)/org/[organizationS
 
 import type { MarkdownMentionSuggestion } from "./markdown-editor-mention-types";
 import { markdownEditorFloatingHost } from "./markdown-editor-floating-host";
+import { useMarkdownSuggestionHighlight } from "./use-markdown-suggestion-highlight";
 
 const MENTION_SKELETON_ROW_COUNT = 5;
 
@@ -79,13 +80,10 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
     { items, loading = false, emptyLabel, usersSectionLabel, issuesSectionLabel, command },
     ref,
   ) {
-    const [selectedIndex, setSelectedIndex] = useState(0);
+    const { listRef, selectedIndex, setSelectedIndex, moveSelection } =
+      useMarkdownSuggestionHighlight(items);
     const users = useMemo(() => items.filter((item) => item.kind === "user"), [items]);
     const issues = useMemo(() => items.filter((item) => item.kind === "issue"), [items]);
-
-    useEffect(() => {
-      setSelectedIndex(0);
-    }, [items]);
 
     useImperativeHandle(ref, () => ({
       onKeyDown: (event: globalThis.KeyboardEvent) => {
@@ -104,13 +102,13 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
 
         if (event.key === "ArrowUp") {
           event.preventDefault();
-          setSelectedIndex((index) => (index + items.length - 1) % items.length);
+          moveSelection(-1);
           return true;
         }
 
         if (event.key === "ArrowDown") {
           event.preventDefault();
-          setSelectedIndex((index) => (index + 1) % items.length);
+          moveSelection(1);
           return true;
         }
 
@@ -140,7 +138,8 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
               ? "bg-muted text-foreground"
               : "text-foreground hover:bg-muted/70",
           )}
-          onMouseEnter={() => setSelectedIndex(index)}
+          // Not onMouseEnter: it also fires when the arrow keys scroll a row under a still pointer.
+          onMouseMove={() => setSelectedIndex(index)}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => command(item)}
         >
@@ -187,7 +186,7 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
         tabStop={false}
         className="max-h-80 w-80 rounded-xl border border-border bg-popover text-popover-foreground shadow-floating"
       >
-        <Box padding="0.75u" role="listbox" data-markdown-mention-menu="">
+        <Box ref={listRef} padding="0.75u" role="listbox" data-markdown-mention-menu="">
           {loading ? (
             <MentionListSkeleton />
           ) : items.length === 0 ? (
