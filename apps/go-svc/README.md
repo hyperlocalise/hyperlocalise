@@ -490,6 +490,7 @@ read-side preview.
 | GET | `/tms/jobs` | Live Crowdin jobs from the connected TMS (`mine`, `recent`) |
 | GET | `/projects/{projectId}/files` | Native repository files, or the TMS file tree for `ext:` ids |
 | GET | `/projects/{projectId}/file-progress?locale=` | Per-file translation and approval progress for one locale |
+| GET | `/projects/{projectId}/source-changes?branch=` | Native strings added or changed since the last content sync or upload, per file, and what is left to translate of them per locale |
 | GET | `/projects/{projectId}/members` | Live Crowdin project members for `ext:` ids |
 | GET | `/workspace-files` | Native repository files across every accessible project |
 

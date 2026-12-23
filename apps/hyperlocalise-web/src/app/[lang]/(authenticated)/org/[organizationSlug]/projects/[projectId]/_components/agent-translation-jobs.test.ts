@@ -59,7 +59,7 @@ describe("selectAgentTranslatableFiles", () => {
           },
         }),
       ]),
-    ).toEqual([{ storedFileId: "json-file", fileFormat: "json" }]);
+    ).toEqual([{ storedFileId: "json-file", sourcePath: expect.any(String), fileFormat: "json" }]);
   });
 });
 

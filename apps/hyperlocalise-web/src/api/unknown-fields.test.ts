@@ -67,7 +67,7 @@ describe("unknownFieldPaths", () => {
 
     expect(unknownFields(result)).toEqual([]);
     expect(result.error?.issues[0]?.message).toBe(
-      "Pick strings with one of stringIds, keys, tags, or sourceFileIds",
+      "Pick strings with one of stringIds, keys, tags, sourceFileIds, or sourceVersionIds",
     );
   });
 

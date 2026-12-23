@@ -195,6 +195,37 @@ export const projectOverviewFocusMessages = defineMessages({
     id: "kpr0D9e630",
     description: "Project overview focus panel: heading when a recent sync brought new source text",
   },
+  newStringsCount: {
+    defaultMessage: "{count, plural, one {# new string} other {# new strings}}",
+    id: "K/moFa5fpU",
+    description:
+      "Project overview focus panel: strings the last sync or upload added; part of the source updated description",
+  },
+  changedStringsCount: {
+    defaultMessage: "{count, plural, one {# changed string} other {# changed strings}}",
+    id: "a+8jEie/Os",
+    description:
+      "Project overview focus panel: strings whose source text the last sync or upload changed; part of the source updated description",
+  },
+  sourceUpdatedDescription: {
+    defaultMessage: "{strings} in {files}. Let the agent draft them, then review.",
+    id: "2LMbznGx1c",
+    description:
+      "Project overview focus panel: what the last sync or upload changed. strings is like '2 new strings and 3 changed strings', files is a file name or a count like '4 files'",
+  },
+  sourceUpdatedDescriptionNoAgent: {
+    defaultMessage: "{strings} in {files}. Translate them in the editor.",
+    id: "/LEQJgsIId",
+    description:
+      "Project overview focus panel: what the last sync or upload changed, when AI is not on the plan",
+  },
+  sourceUpdatedDescriptionTranslated: {
+    defaultMessage:
+      "{strings} in {files}. They have translations already, so check that those still fit.",
+    id: "tVqtSm9k/u",
+    description:
+      "Project overview focus panel: what the last sync or upload changed, when every one of the strings has a translation written for its old text",
+  },
   readyTitle: {
     defaultMessage: "Ready to translate",
     id: "wRfEDTVFbk",
@@ -202,8 +233,20 @@ export const projectOverviewFocusMessages = defineMessages({
   },
   viewChanges: {
     defaultMessage: "View changes",
-    id: "sK8U/3oyTo",
+    id: "Y4OLU8P7UQ",
+    description:
+      "Project overview focus panel: link that opens the strings the last sync or upload changed in the editor",
+  },
+  viewStrings: {
+    defaultMessage: "View strings",
+    id: "SffgHwnKJc",
     description: "Project overview focus panel: link that opens untranslated strings in the editor",
+  },
+  openUntranslatedStrings: {
+    defaultMessage: "Open untranslated strings",
+    id: "uKmagfktkG",
+    description:
+      "Project overview focus panel: button that opens untranslated strings in the editor",
   },
   workDescriptionNoAgent: {
     defaultMessage: "{words} need translating across {languages}. Translate them in the editor.",
@@ -218,9 +261,9 @@ export const projectOverviewFocusMessages = defineMessages({
   },
   openChangedStrings: {
     defaultMessage: "Open changed strings",
-    id: "c5vKHI2A6O",
+    id: "fh41Gc2M3G",
     description:
-      "Project overview focus panel: button that opens untranslated strings in the editor",
+      "Project overview focus panel: button that opens the strings the last sync or upload changed in the editor",
   },
   translateAllLanguages: {
     defaultMessage: "Translate all {count, plural, one {# language} other {# languages}}",
