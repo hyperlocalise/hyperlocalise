@@ -50,6 +50,12 @@ export const jobActivityViewMessages = defineMessages({
     id: "e20COVbVmV",
     description: "Job activity row when a user retries the job",
   },
+  jobRetriedLanguages: {
+    defaultMessage: "{name} retried {languages}",
+    id: "jQ32hPiuGP",
+    description:
+      "Job activity row when a user retries only the languages of the job that did not finish",
+  },
   jobMarkedFailed: {
     defaultMessage: "{name} marked the job as failed",
     id: "RWcK8ZIk5R",

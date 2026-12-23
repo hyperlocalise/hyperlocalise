@@ -21,6 +21,8 @@ export type JobEventData<Kind extends string, Type extends string = string> = {
 
 export type TranslationJobEventData = JobEventData<"translation", "string" | "file" | "keys"> & {
   knowledgeMemoryEnabled?: boolean;
+  /** File jobs: run only these of the job's languages, for a retry of the ones left. */
+  targetLocales?: string[];
 };
 
 export type ReviewJobEventData = JobEventData<"review", "native">;

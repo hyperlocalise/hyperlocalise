@@ -108,6 +108,8 @@ const translationJobStartSchema = z.object({
   jobId: z.string().min(1).max(128),
   projectId: z.string().min(1),
   created: z.boolean().optional(),
+  /** A retry of the languages left. Without it the job runs all of its languages. */
+  targetLocales: z.array(z.string().min(1)).min(1).optional(),
 });
 
 const agentRunStartSchema = z.object({ agentRunId: z.uuid() });
@@ -223,7 +225,7 @@ async function translationJobStart(
   if (!parsed.success) {
     return fail(400, "invalid_request_body", "job and project are required");
   }
-  const { jobId, projectId, created } = parsed.data;
+  const { jobId, projectId, created, targetLocales } = parsed.data;
   const [job] = await db
     .select({ status: schema.jobs.status, type: schema.translationJobDetails.type })
     .from(schema.jobs)
@@ -244,7 +246,13 @@ async function translationJobStart(
     return ok({ started: false });
   }
   try {
-    await deps.jobQueue.enqueue({ kind: "translation", jobId, projectId, type: job.type });
+    await deps.jobQueue.enqueue({
+      kind: "translation",
+      jobId,
+      projectId,
+      type: job.type,
+      ...(targetLocales ? { targetLocales } : {}),
+    });
   } catch (error) {
     logger.error(
       { jobId, err: serializeErrorForLog(error) },

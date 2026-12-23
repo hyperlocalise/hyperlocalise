@@ -321,6 +321,39 @@ func TestJobLifecycle(t *testing.T) {
 	require.True(t, cancelled)
 }
 
+func TestCompleteKeepsFilesOfLanguagesEarlierRunsFinished(t *testing.T) {
+	pool := integrationPool(t)
+	f := seed(t, pool)
+	ctx := context.Background()
+	store := &Store{Pool: pool, Autumn: (&fakeAutumn{}).client(t)}
+	jobID := f.seedJob(t, nil)
+	files := &storedfile.Service{DB: pool, Objects: memoryRegistry(t)}
+	outputFor := func(runID, locale string) OutputFile {
+		filename := "messages." + locale + ".json"
+		id, err := files.CreateJobOutput(ctx, storedfile.JobOutputInput{
+			OrganizationID: f.orgID, ProjectID: f.projectID, JobID: jobID, RunID: runID, Locale: locale,
+			Filename: filename, ContentType: "application/json", Content: []byte(`{}`),
+		})
+		require.NoError(t, err)
+		return OutputFile{FileID: id.ID, Locale: locale, Filename: filename}
+	}
+	french, german := outputFor("run_1", "fr-FR"), outputFor("run_2", "de-DE")
+	require.NoError(t, store.RecordEvents(ctx, RecordEventsInput{JobID: jobID, Events: LocaleOutcomeEvents([]OutputFile{french}, nil, nil)}))
+
+	_, err := store.Claim(ctx, ClaimInput{JobID: jobID, ProjectID: f.projectID, RunID: "run_2"})
+	require.NoError(t, err)
+	require.NoError(t, store.Complete(ctx, CompleteInput{
+		JobID: jobID, ProjectID: f.projectID, WorkflowRunID: "run_2", OutputFiles: []OutputFile{german},
+	}))
+	var raw []byte
+	require.NoError(t, pool.QueryRow(ctx, `select outcome_payload from jobs where id = $1`, jobID).Scan(&raw))
+	var outcome struct {
+		OutputFiles []OutputFile `json:"outputFiles"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &outcome))
+	require.Equal(t, []OutputFile{french, german}, outcome.OutputFiles)
+}
+
 func TestBillingWithoutAutumnLeavesUsagePending(t *testing.T) {
 	pool := integrationPool(t)
 	f := seed(t, pool)
