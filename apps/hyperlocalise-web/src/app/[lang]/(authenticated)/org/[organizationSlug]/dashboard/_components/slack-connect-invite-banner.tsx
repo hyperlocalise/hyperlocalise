@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -72,9 +73,9 @@ export function SlackConnectInviteBannerView({
   return (
     <div className="flex h-full w-full flex-col justify-between gap-3 rounded-xl border border-border bg-card p-4 lg:w-[380px] lg:shrink-0">
       <Row spacing="1.25u" alignY="center">
-        <div className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-background">
+        <IconTile tone="outline" size="sm">
           <IntegrationLogo src="/images/slack-logo.svg" className="size-4" />
-        </div>
+        </IconTile>
         <TypographyP minWidth="0" className="font-semibold" size="small" tone="content">
           {invited ? (
             <FormattedMessage {...slackConnectInviteBannerMessages.invitedTitle} />

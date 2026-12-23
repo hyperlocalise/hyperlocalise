@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import { useId, type ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 import type { Icon } from "@phosphor-icons/react";
@@ -102,9 +103,9 @@ export function WorkspaceEmptyState({
         {features.map(
           ({ icon: FeatureIcon, title: featureTitle, description: featureDescription }, index) => (
             <Rows tagName="li" key={index} spacing="1.5u">
-              <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-foreground">
+              <IconTile tone="content">
                 <FeatureIcon className="size-4" />
-              </span>
+              </IconTile>
               <Rows spacing="0.5u">
                 <Text size="small" weight="medium" tone="content">
                   {featureTitle}

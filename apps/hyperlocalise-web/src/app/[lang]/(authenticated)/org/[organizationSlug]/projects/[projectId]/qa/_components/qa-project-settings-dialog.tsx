@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusDot } from "@/components/ui/status-dot";
 import { observer } from "mobx-react-lite";
 import { useId } from "react";
 import { useIntl, type IntlShape } from "react-intl";
@@ -391,28 +392,19 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
                 <List spacing="0.5u" size="xsmall" tone="subtle">
                   <ListItem>
                     <Row spacing="1u">
-                      <span
-                        aria-hidden
-                        className="mt-1.5 size-2 shrink-0 rounded-full bg-warning-solid"
-                      />
+                      <StatusDot tone="warning" align="text" />
                       {intl.formatMessage(d.legendWarning)}
                     </Row>
                   </ListItem>
                   <ListItem>
                     <Row spacing="1u">
-                      <span
-                        aria-hidden
-                        className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive-solid/60"
-                      />
+                      <StatusDot tone="destructive" appearance="ring" align="text" />
                       {intl.formatMessage(d.legendBlocking)}
                     </Row>
                   </ListItem>
                   <ListItem>
                     <Row spacing="1u">
-                      <span
-                        aria-hidden
-                        className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive-solid"
-                      />
+                      <StatusDot tone="destructive" align="text" />
                       {intl.formatMessage(d.legendMustFix)}
                     </Row>
                   </ListItem>

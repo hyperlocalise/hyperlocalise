@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import { useRef, useState } from "react";
 import { FileTextIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -201,9 +202,9 @@ function ImportForm({
       />
       {file ? (
         <div className="flex items-center gap-3 rounded-lg border border-border bg-muted px-3.5 py-3">
-          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-muted text-primary">
+          <IconTile tone="primary" size="lg">
             <FileTextIcon aria-hidden className="size-4.5" />
-          </span>
+          </IconTile>
           <Box display="grid" minWidth="0" flexSize="grow">
             <Text tagName="span" lineClamp={1} size="small" weight="semibold">
               {file.name}

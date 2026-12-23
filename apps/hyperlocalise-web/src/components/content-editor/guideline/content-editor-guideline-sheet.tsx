@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -114,12 +115,9 @@ function GuidelineEmpty({
         paddingY="8u"
         textAlign="center"
       >
-        <div
-          className="flex size-10 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground"
-          aria-hidden="true"
-        >
+        <IconTile size="xl">
           <BookOpenTextIcon className="size-5" />
-        </div>
+        </IconTile>
         <p className="max-w-xs text-sm text-pretty text-muted-foreground">{emptyMessage}</p>
         {action}
       </Box>

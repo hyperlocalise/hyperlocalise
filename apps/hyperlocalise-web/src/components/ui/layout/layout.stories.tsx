@@ -105,6 +105,23 @@ export const BoxPadding: Story = {
   ),
 };
 
+/** Fixed, shared and content-sized columns. They stack on narrow screens. */
+export const GridColumnWidths: Story = {
+  render: () => (
+    <Rows spacing="2u">
+      <Grid columns={{ base: 1, small: ["10rem", "fill", "auto"] }} spacing="1u" alignY="center">
+        <Cell>10rem</Cell>
+        <Cell>fill</Cell>
+        <Cell>auto</Cell>
+      </Grid>
+      <Grid columns={{ base: 1, large: ["2fr", { min: "14rem", max: "1fr" }] }} spacing="1u">
+        <Cell>2fr</Cell>
+        <Cell>14rem to 1fr</Cell>
+      </Grid>
+    </Rows>
+  ),
+};
+
 export const GridSpacing: Story = {
   render: () => (
     <Rows spacing="3u">

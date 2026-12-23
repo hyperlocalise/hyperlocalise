@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
@@ -211,10 +212,10 @@ function ActionsRow({ children }: { children: ReactNode }) {
 }
 
 const ATTENTION_ICON = {
-  failed: { Icon: InfoIcon, className: "bg-destructive-muted text-destructive" },
-  "retry-queued": { Icon: LightningIcon, className: "bg-primary-muted text-primary" },
-  review: { Icon: NotePencilIcon, className: "bg-primary-muted text-primary" },
-  qa: { Icon: SealCheckIcon, className: "bg-warning-muted text-warning" },
+  failed: { Icon: InfoIcon, tone: "destructive" },
+  "retry-queued": { Icon: LightningIcon, tone: "primary" },
+  review: { Icon: NotePencilIcon, tone: "primary" },
+  qa: { Icon: SealCheckIcon, tone: "warning" },
 } as const;
 
 export type AttentionAction =
@@ -307,18 +308,12 @@ export function AttentionList({
     <List spacing="0">
       {items.slice(0, PROJECT_OVERVIEW_ATTENTION_LIMIT).map((item) => {
         const copy = attentionCopy(item, viewOnly, intl);
-        const { Icon, className } = ATTENTION_ICON[item.kind];
+        const { Icon, tone } = ATTENTION_ICON[item.kind];
         const key = item.kind === "qa" ? "qa" : `${item.kind}:${item.job.id}`;
         const icon = (
-          <span
-            className={cn(
-              "inline-flex size-8 shrink-0 items-center justify-center rounded-lg",
-              className,
-            )}
-            aria-hidden
-          >
+          <IconTile tone={tone}>
             <Icon className="size-4" />
-          </span>
+          </IconTile>
         );
         if (variant === "mobile") {
           return (

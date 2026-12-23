@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusDot, type StatusDotProps } from "@/components/ui/status-dot";
 import type { MessageDescriptor } from "react-intl";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -56,14 +57,14 @@ function segmentStatusPillClassName(status: ContentEditorSegmentStatus) {
   }
 }
 
-function segmentStatusPillDotClassName(status: ContentEditorSegmentStatus) {
+function segmentStatusDotProps(status: ContentEditorSegmentStatus): StatusDotProps {
   switch (status) {
     case "reviewed":
-      return "bg-success-solid";
+      return { tone: "success" };
     case "needs_review":
-      return "bg-warning-solid";
+      return { tone: "warning" };
     default:
-      return "border border-muted-foreground/60 bg-transparent";
+      return { tone: "neutral", appearance: "ring" };
   }
 }
 
@@ -117,10 +118,7 @@ export function SegmentStatusBadge({ status }: { status: ContentEditorSegmentSta
         segmentStatusPillClassName(status),
       )}
     >
-      <span
-        aria-hidden
-        className={cn("size-2 shrink-0 rounded-full", segmentStatusPillDotClassName(status))}
-      />
+      <StatusDot {...segmentStatusDotProps(status)} />
       <FormattedMessage {...getSegmentStatusMessage(status)} />
     </span>
   );

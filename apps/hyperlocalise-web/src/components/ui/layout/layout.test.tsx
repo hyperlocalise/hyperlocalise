@@ -108,6 +108,19 @@ describe("layout components", () => {
     expect(renderToStaticMarkup(<Box position="relative" />)).toContain('class="relative"');
   });
 
+  it("lays a Grid out with column widths, per breakpoint", () => {
+    const fixed = renderToStaticMarkup(<Grid columns={["fill", "7rem", "auto"]} />);
+    expect(fixed).toContain("grid-cols-(--grid-columns)");
+    expect(fixed).toContain("--grid-columns:minmax(0,1fr) 7rem auto");
+
+    const responsive = renderToStaticMarkup(
+      <Grid columns={{ base: 1, large: ["2fr", { min: "14rem", max: "1fr" }] }} />,
+    );
+    expect(responsive).toContain("grid-cols-1 lg:grid-cols-(--grid-columns-large)");
+    expect(responsive).toContain("--grid-columns-large:minmax(0,2fr) minmax(14rem,1fr)");
+    expect(renderToStaticMarkup(<Grid columns={2} />)).not.toContain("style=");
+  });
+
   it("wraps a Row without restyling its children when they are not constrained", () => {
     const constrained = renderToStaticMarkup(<Row spacing="1u" wrap="wrap" />);
     const plain = renderToStaticMarkup(<Row spacing="1u" wrap="wrap" constrainChildren={false} />);

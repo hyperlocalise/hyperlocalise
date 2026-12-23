@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import { type FormEvent, useEffect, useId, useLayoutEffect, useState } from "react";
 import {
   ArrowLeftIcon,
@@ -222,18 +223,14 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       !active && !complete && "border-border text-muted-foreground",
                     )}
                   >
-                    <span
-                      className={cn(
-                        "flex size-7 shrink-0 items-center justify-center rounded-full border text-2xs font-semibold",
-                        complete && "border-primary bg-primary-solid text-primary-foreground",
-                        active && "border-primary bg-primary-muted text-primary",
-                        !active &&
-                          !complete &&
-                          "border-border bg-muted-faint text-muted-foreground",
-                      )}
+                    <IconTile
+                      tone={complete || active ? "primary" : "subtle"}
+                      appearance={complete ? "solid" : "muted"}
+                      size="sm"
+                      shape="circle"
                     >
                       {complete ? <CheckCircleIcon /> : index + 1}
-                    </span>
+                    </IconTile>
                     <Text tagName="span" lineClamp={1} size="inherit">
                       {intl.formatMessage(labels[index]!)}
                     </Text>

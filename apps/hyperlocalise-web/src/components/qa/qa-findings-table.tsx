@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusDot, type StatusDotTone } from "@/components/ui/status-dot";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -101,15 +102,15 @@ export function qaCheckLabel(check: string, intl: ReturnType<typeof useIntl>) {
 }
 
 /** The small dot that marks a finding's severity, or that it was fixed or ignored. */
-function findingDotClass(finding: QaFindingRow) {
-  if (finding.status === "resolved") return "bg-success-solid";
-  if (finding.status === "ignored") return "bg-muted-foreground/40";
+function findingDotTone(finding: QaFindingRow): StatusDotTone {
+  if (finding.status === "resolved") return "success";
+  if (finding.status === "ignored") return "neutral";
   if (finding.mqm?.scored) {
-    if (finding.mqm.severity === "neutral") return "bg-muted-foreground/60";
-    if (finding.mqm.severity === "minor") return "bg-warning-solid";
-    return "bg-destructive-solid";
+    if (finding.mqm.severity === "neutral") return "neutral";
+    if (finding.mqm.severity === "minor") return "warning";
+    return "destructive";
   }
-  return finding.severity === "error" ? "bg-destructive-solid" : "bg-warning-solid";
+  return finding.severity === "error" ? "destructive" : "warning";
 }
 
 /** Body of a classification request from the form's values. */
@@ -532,10 +533,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
               onCheckedChange={(checked) => store.setSelected(finding.id, checked === true)}
             />
           ) : null}
-          <span
-            aria-hidden
-            className={cn("size-2 shrink-0 rounded-full", findingDotClass(finding))}
-          />
+          <StatusDot tone={findingDotTone(finding)} />
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
             {mqm ? (
               <>

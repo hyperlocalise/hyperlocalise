@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { IconTileTone } from "@/components/ui/icon-tile";
 import {
   AlarmIcon,
   ArrowUUpLeftIcon,
@@ -85,6 +86,16 @@ export const INBOX_TONE_CLASS_NAMES: Record<
   },
   neutral: { tile: "bg-muted text-foreground", chip: "bg-muted text-muted-foreground", text: "" },
 };
+
+/** The same tones on an `IconTile`. */
+export const INBOX_ICON_TILE_TONES = {
+  blue: "info",
+  purple: "category-2",
+  amber: "warning",
+  green: "success",
+  red: "destructive",
+  neutral: "content",
+} as const satisfies Record<InboxTone, IconTileTone>;
 
 export type InboxListItemVisual = {
   typeIcon: Icon;

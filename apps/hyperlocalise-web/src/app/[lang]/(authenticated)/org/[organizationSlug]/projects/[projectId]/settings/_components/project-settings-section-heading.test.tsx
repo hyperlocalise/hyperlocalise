@@ -31,9 +31,9 @@ describe("ProjectSettingsSectionHeading", () => {
 
     expect(screen.getByRole("heading", { name: "General" })).toBeInTheDocument();
     expect(screen.getByText("Name the project")).toBeInTheDocument();
-    expect(document.querySelector("[data-slot=project-settings-section-icon]")).toHaveAttribute(
+    expect(document.querySelector("[data-slot=icon-tile]")).toHaveAttribute(
       "data-tone",
-      "dew",
+      "category-1",
     );
   });
 });
