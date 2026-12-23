@@ -241,6 +241,10 @@ export interface ContentEditorWorkspaceServices {
     segment: ContentEditorSegment,
     targetText: string,
     intelligence?: ContentEditorSegmentIntelligence,
+    options?: {
+      /** The segment's source text only needs translating, which Lara can do. */
+      acceptsMachineTranslation?: boolean;
+    },
   ) => Promise<ContentEditorAiRecommendationResult>;
 }
 

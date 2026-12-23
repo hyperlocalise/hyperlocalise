@@ -2034,6 +2034,7 @@ export function ProjectFileContentEditorWorkspace({
       segment: ContentEditorSegment,
       targetText: string,
       intelligence?: ContentEditorSegmentIntelligence,
+      options?: { acceptsMachineTranslation?: boolean },
     ) => {
       const concordancePayload =
         intelligence &&
@@ -2066,6 +2067,7 @@ export function ProjectFileContentEditorWorkspace({
           context: segment.contextLabel ?? intelligence?.productMeaning ?? null,
           agentContext: intelligence?.agentContext ?? null,
           maxLength: segment.maxLength,
+          acceptsMachineTranslation: options?.acceptsMachineTranslation,
           ...concordancePayload,
         },
       });

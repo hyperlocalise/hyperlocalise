@@ -30,7 +30,7 @@ import {
 import { createProjectTestFixture } from "../../api/routes/project/project.fixture";
 import {
   loadOrganizationTranslationGenerator,
-  loadOrganizationTranslationModel,
+  loadContentEditorSuggestionModel,
   OrganizationModelResolver,
 } from "./generation";
 import { setModelPreference } from "@/lib/providers/model-preferences";
@@ -110,7 +110,7 @@ describe("loadOrganizationTranslationGenerator", () => {
     ["with our key set", true],
     ["without our key", false],
   ])(
-    "never runs a workspace on Lara on an LLM, except for editor suggestions, %s",
+    "never runs a workspace on Lara on an LLM, except for editor requests a translation cannot answer, %s",
     async (_name, hasKey) => {
       mocks.getManagedLaraClient.mockReturnValue(hasKey ? {} : null);
       const lara = { source: "managed", provider: "lara", id: "lara" } as const;
@@ -124,7 +124,10 @@ describe("loadOrganizationTranslationGenerator", () => {
       expect(
         await new OrganizationModelResolver().resolve(project.id, organization.id, lara),
       ).toMatchObject(expected);
-      expect(await loadOrganizationTranslationModel(project.id)).toMatchObject({
+      expect(
+        await loadContentEditorSuggestionModel(project.id, { acceptsMachineTranslation: true }),
+      ).toMatchObject(expected);
+      expect(await loadContentEditorSuggestionModel(project.id)).toMatchObject({
         ok: true,
         modelId: "openai/gpt-6-luna",
         credentialSource: "gateway",

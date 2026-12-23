@@ -1248,6 +1248,18 @@ describe("resolveSegmentIntelligenceForDisplay", () => {
       }),
     );
   });
+
+  it("does not explain a segment's own suggestion with the file's reason", () => {
+    const { intelligence } = createContentEditorWorkspaceState();
+    const state = createContentEditorWorkspaceState({
+      intelligence: { ...intelligence, aiReasoning: "File-level reasoning." },
+      segmentIntelligence: {
+        "seg-02": { glossaryTerms: [], aiSuggestion: "From Lara, which gives no reason." },
+      },
+    });
+
+    expect(resolveSegmentIntelligenceForDisplay(state, "seg-02").aiReasoning).toBeUndefined();
+  });
 });
 
 describe("ContentEditorWorkspaceOrchestrator ui state", () => {
