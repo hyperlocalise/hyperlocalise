@@ -101,6 +101,6 @@ A failed call logs `usage_outbox_send_failed`, and a refused record logs `usage_
 
 ## Test the whole way
 
-`TestBillingEndToEnd` in go-svc and in `internal/filetranslation/joblifecycle`, and `billing-end-to-end.test.ts` in the web app, follow usage to the charge and the ledger. They need the private billing service, so its repository starts everything and runs them. Without `BILLING_E2E_URL` they are skipped, as in this repository's CI.
+`TestBillingEndToEnd` in go-svc and in `internal/filetranslation/joblifecycle`, and `billing-end-to-end.test.ts` in the web app, follow usage to the charge and the ledger. They need the private billing service. `make e2e` runs them when `E2E_BILLING_REPO` is a checkout of it: see [End-to-end tests](/contributing/e2e-testing#billing-tests). CI does not run them, and without `BILLING_E2E_URL` they are skipped.
 
 They check that each unit of work is charged once: with the flag off, on, and changed between two attempts, and when Autumn or the billing service fails. They compare the ledger with what the fake Autumn took, and never name a price. Use `testenv.NewBillingWorkspace` for a new Go test.
