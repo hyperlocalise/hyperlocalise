@@ -42,9 +42,9 @@ import { cn } from "@/lib/primitives/cn";
 import { ChatDockEmptyState } from "./chat-dock-empty-state";
 import { buildChatTurnControls } from "./chat-dock-turn-controls";
 import { chatDockMessages } from "./chat-dock.messages";
-import { CHAT_DOCK_MAX_CONCURRENT_STREAMS } from "./chat-dock-persistence";
-import { resolveChatDockMessageProjectId, type ChatDockStore } from "./chat-dock-store";
-import { getChatStreamManager } from "./chat-stream-manager";
+import { CHAT_DOCK_MAX_CONCURRENT_STREAMS } from "./store/chat-dock-persistence";
+import { resolveChatDockMessageProjectId, type ChatDockStore } from "./store/chat-dock-store";
+import { getChatStreamController } from "./chat-stream-controllers";
 
 const COLLAPSE_GLYPH = "−";
 
@@ -93,7 +93,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
   const aiFeaturesAccess = useAiFeaturesAccess();
   const tab = store.activeTab;
   const queryClient = useQueryClient();
-  const streamManager = getChatStreamManager(organizationSlug, store);
+  const streamController = getChatStreamController(organizationSlug, store);
   const panelRef = useRef<HTMLElement>(null);
 
   const conversationId = tab && !tab.isPending ? tab.id : "";
@@ -140,7 +140,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
 
   const startStreamForMessage = useCallback(
     async (input: { conversationId: string; responseToMessageId: string; text: string }) => {
-      const result = await streamManager.start(input);
+      const result = await streamController.start(input);
       if (!result.started && result.reason === "max_streams") {
         toast.error(
           intl.formatMessage(chatDockMessages.maxStreams, {
@@ -149,7 +149,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
         );
       }
     },
-    [intl, streamManager],
+    [intl, streamController],
   );
 
   const messages = messagesQuery.data ?? [];
@@ -160,7 +160,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
       !conversationId ||
       !messagesQuery.isSuccess ||
       lastMessage?.senderType !== "user" ||
-      !streamManager.shouldAutoTriggerResponse(conversationId, lastMessage.id)
+      !streamController.shouldAutoTriggerResponse(conversationId, lastMessage.id)
     ) {
       return;
     }
@@ -177,7 +177,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
     lastMessage?.text,
     messagesQuery.isSuccess,
     startStreamForMessage,
-    streamManager,
+    streamController,
   ]);
 
   const createConversationMutation = useMutation({
@@ -212,7 +212,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
       const pageContext = store.pageContext;
 
       // The agent is still answering: hold the message and send it when the turn ends.
-      if (!tab.isPending && streamManager.isStreaming(tab.id)) {
+      if (!tab.isPending && streamController.isStreaming(tab.id)) {
         store.enqueueMessage(tab.id, { text, files, options, pageContext });
         store.setDraft(tab.id, "");
         return;
@@ -235,7 +235,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
             projectId,
             repositoryFullName: options?.repositoryFullName,
           });
-          streamManager.rememberPageContext(result.message?.id, pageContext);
+          streamController.rememberPageContext(result.message?.id, pageContext);
           store.setDraft(pendingId, "");
           const title = text.trim().slice(0, 48) || result.conversation.title || "Chat";
           store.promotePendingTab(pendingId, result.conversation.id, title);
@@ -262,7 +262,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
           projectId,
           repositoryFullName: options?.repositoryFullName,
         });
-        streamManager.rememberPageContext(sent?.id, pageContext);
+        streamController.rememberPageContext(sent?.id, pageContext);
         store.setDraft(tab.id, "");
         await queryClient.invalidateQueries({ queryKey: messagesQueryKey(tab.id) });
         await queryClient.invalidateQueries({
@@ -282,7 +282,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
       queryClient,
       sendMessageMutation,
       store,
-      streamManager,
+      streamController,
       tab,
       persistedConversation?.projectId,
     ],
@@ -308,7 +308,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
   })();
 
   const isTabStreaming =
-    streamManager.isStreaming(tab.id) || store.getStreamSnapshot(tab.id)?.status === "streaming";
+    streamController.isStreaming(tab.id) || store.getStreamSnapshot(tab.id)?.status === "streaming";
   // A pending tab has no conversation to queue into yet, so it still waits for the reply.
   const isBusy =
     createConversationMutation.isPending ||
@@ -319,7 +319,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
     : buildChatTurnControls({
         conversationId: tab.id,
         store,
-        streamManager,
+        streamController,
         onEditText: (text) => store.setDraft(tab.id, text),
         onStopFailed: () => toast.error(intl.formatMessage(chatDockMessages.stopFailed)),
       });

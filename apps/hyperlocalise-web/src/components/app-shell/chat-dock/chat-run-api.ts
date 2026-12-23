@@ -10,35 +10,33 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { UIMessage } from "ai";
+import { DefaultChatTransport, type UIMessage } from "ai";
 
 import type { createApiClient } from "@/lib/api-client";
 import { readApiResponseError } from "@/lib/api-error";
 
+import type { ChatRunApi } from "./store/chat-stream-controller";
+
 type ApiClient = ReturnType<typeof createApiClient>;
-
-export type ChatRunStatus = "running" | "completed" | "interrupted" | "failed";
-
-/** The server's record of an agent turn, with the reply it has produced so far. */
-export type ChatRunSnapshot = {
-  id: string;
-  userMessageId: string;
-  status: ChatRunStatus;
-  cancelRequested: boolean;
-  parts: UIMessage["parts"];
-};
-
-export type ChatRunApi = {
-  /** The conversation's latest turn, or null when it has none. */
-  getRun(conversationId: string): Promise<ChatRunSnapshot | null>;
-  /** Asks the running turn to stop. Resolves false when nothing was running. */
-  cancelRun(conversationId: string): Promise<boolean>;
-};
 
 export function createChatRunApi(client: ApiClient, organizationSlug: string): ChatRunApi {
   const conversation = client.api.orgs[":organizationSlug"].conversations[":conversationId"];
 
   return {
+    startRun({ conversationId, messageId, text, pageContext, signal }) {
+      const transport = new DefaultChatTransport({
+        api: `/api/orgs/${organizationSlug}/conversations/${conversationId}/chat`,
+      });
+      return transport.sendMessages({
+        abortSignal: signal,
+        chatId: conversationId,
+        messageId: undefined,
+        ...(pageContext ? { body: { pageContext } } : {}),
+        messages: [{ id: messageId, role: "user", parts: [{ type: "text", text }] }],
+        trigger: "submit-message",
+      });
+    },
+
     async getRun(conversationId) {
       const response = await conversation.chat.run.$get({
         param: { organizationSlug, conversationId },

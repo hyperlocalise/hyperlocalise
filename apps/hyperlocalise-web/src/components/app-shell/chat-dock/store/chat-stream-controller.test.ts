@@ -15,35 +15,24 @@ import type { UIMessage } from "ai";
 
 import { CHAT_DOCK_MAX_CONCURRENT_STREAMS } from "./chat-dock-persistence";
 import { ChatDockStore } from "./chat-dock-store";
-import {
-  ChatStreamManager,
-  disposeChatStreamManager,
-  getChatStreamManager,
-} from "./chat-stream-manager";
+import { ChatStreamController } from "./chat-stream-controller";
 
-const { readUIMessageStreamMock, sendMessagesMock, getRunMock, cancelRunMock } = vi.hoisted(() => ({
+const { readUIMessageStreamMock, startRunMock, getRunMock, cancelRunMock } = vi.hoisted(() => ({
   readUIMessageStreamMock: vi.fn(),
-  sendMessagesMock: vi.fn(),
+  startRunMock: vi.fn(),
   getRunMock: vi.fn(),
   cancelRunMock: vi.fn(),
-}));
-
-vi.mock("./chat-run-api", () => ({
-  createChatRunApi: () => ({ getRun: getRunMock, cancelRun: cancelRunMock }),
 }));
 
 vi.mock("ai", async (importOriginal) => {
   const mod = await importOriginal<typeof import("ai")>();
   return {
     ...mod,
-    DefaultChatTransport: class {
-      sendMessages(...args: unknown[]) {
-        return sendMessagesMock(...args);
-      }
-    },
     readUIMessageStream: readUIMessageStreamMock,
   };
 });
+
+const runApi = { startRun: startRunMock, getRun: getRunMock, cancelRun: cancelRunMock };
 
 async function* createMessageStream(messages: UIMessage[]) {
   for (const message of messages) {
@@ -59,7 +48,7 @@ function createAssistantMessage(id: string, text: string): UIMessage {
   };
 }
 
-describe("ChatStreamManager", () => {
+describe("ChatStreamController", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     getRunMock.mockResolvedValue(null);
@@ -69,12 +58,12 @@ describe("ChatStreamManager", () => {
   it("follows a turn another tab already started until it finishes", async () => {
     const store = new ChatDockStore();
     store.setOrganizationSlug("acme");
-    const manager = new ChatStreamManager("acme", store, { pollIntervalMs: 1 });
+    const controller = new ChatStreamController({ store, runApi, pollIntervalMs: 1 });
     const finished: string[] = [];
-    manager.setOnStreamFinished((conversationId) => {
+    controller.setOnStreamFinished((conversationId) => {
       finished.push(conversationId);
     });
-    sendMessagesMock.mockRejectedValueOnce(
+    startRunMock.mockRejectedValueOnce(
       Object.assign(new Error("conflict"), {
         statusCode: 409,
         responseBody: JSON.stringify({ error: "run_in_progress", details: { runId: "run_1" } }),
@@ -100,7 +89,7 @@ describe("ChatStreamManager", () => {
         };
       });
 
-    await manager.start({
+    await controller.start({
       conversationId: "conv_follow",
       responseToMessageId: "msg_1",
       text: "hi",
@@ -108,15 +97,15 @@ describe("ChatStreamManager", () => {
 
     expect(getRunMock).toHaveBeenCalledTimes(2);
     expect(finished).toEqual(["conv_follow"]);
-    expect(manager.isStreaming("conv_follow")).toBe(false);
+    expect(controller.isStreaming("conv_follow")).toBe(false);
   });
 
   it("asks the server to stop and reports the cancel when the turn ends", async () => {
     const store = new ChatDockStore();
     store.setOrganizationSlug("acme");
-    const manager = new ChatStreamManager("acme", store);
+    const controller = new ChatStreamController({ store, runApi });
     const finished: Array<{ conversationId: string; cancelled: boolean }> = [];
-    manager.setOnStreamFinished((conversationId, info) => {
+    controller.setOnStreamFinished((conversationId, info) => {
       finished.push({ conversationId, cancelled: info.cancelled });
     });
 
@@ -124,7 +113,7 @@ describe("ChatStreamManager", () => {
     const streamEnded = new Promise<void>((resolve) => {
       endStream = resolve;
     });
-    sendMessagesMock.mockResolvedValueOnce(createMessageStream([]));
+    startRunMock.mockResolvedValueOnce(createMessageStream([]));
     readUIMessageStreamMock.mockReturnValueOnce(
       (async function* () {
         yield createAssistantMessage("stream-msg_1", "Partial");
@@ -132,28 +121,28 @@ describe("ChatStreamManager", () => {
       })(),
     );
 
-    const startPromise = manager.start({
+    const startPromise = controller.start({
       conversationId: "conv_cancel",
       responseToMessageId: "msg_1",
       text: "go",
     });
-    await vi.waitFor(() => expect(manager.isStreaming("conv_cancel")).toBe(true));
+    await vi.waitFor(() => expect(controller.isStreaming("conv_cancel")).toBe(true));
 
-    await manager.cancel("conv_cancel");
+    await controller.cancel("conv_cancel");
     expect(cancelRunMock).toHaveBeenCalledWith("conv_cancel");
-    expect(manager.isCancelling("conv_cancel")).toBe(true);
+    expect(controller.isCancelling("conv_cancel")).toBe(true);
 
     endStream();
     await startPromise;
 
     expect(finished).toEqual([{ conversationId: "conv_cancel", cancelled: true }]);
-    expect(manager.isCancelling("conv_cancel")).toBe(false);
+    expect(controller.isCancelling("conv_cancel")).toBe(false);
   });
 
   it("sends the string that was focused when the message was sent, once", async () => {
     const store = new ChatDockStore();
     store.setOrganizationSlug("acme");
-    const manager = new ChatStreamManager("acme", store);
+    const controller = new ChatStreamController({ store, runApi });
     const pageContext = {
       kind: "content-editor-segment" as const,
       segmentId: "seg-1",
@@ -162,33 +151,40 @@ describe("ChatStreamManager", () => {
       sourceLocale: "en-US",
       targetLocale: "fr-FR",
     };
-    sendMessagesMock.mockResolvedValue(createMessageStream([]));
+    startRunMock.mockResolvedValue(createMessageStream([]));
     readUIMessageStreamMock.mockImplementation(() => createMessageStream([]));
 
-    manager.rememberPageContext("msg_1", pageContext);
-    await manager.start({ conversationId: "conv_ctx", responseToMessageId: "msg_1", text: "a" });
-    await manager.start({ conversationId: "conv_ctx", responseToMessageId: "msg_2", text: "b" });
+    controller.rememberPageContext("msg_1", pageContext);
+    await controller.start({ conversationId: "conv_ctx", responseToMessageId: "msg_1", text: "a" });
+    await controller.start({ conversationId: "conv_ctx", responseToMessageId: "msg_2", text: "b" });
 
-    expect(sendMessagesMock.mock.calls[0]?.[0]).toMatchObject({ body: { pageContext } });
-    expect(sendMessagesMock.mock.calls[1]?.[0]).not.toHaveProperty("body");
+    expect(startRunMock.mock.calls[0]?.[0]).toMatchObject({ messageId: "msg_1", pageContext });
+    expect(startRunMock.mock.calls[1]?.[0]).toMatchObject({
+      messageId: "msg_2",
+      pageContext: undefined,
+    });
   });
 
   it("treats an already answered turn as finished", async () => {
     const store = new ChatDockStore();
     store.setOrganizationSlug("acme");
-    const manager = new ChatStreamManager("acme", store);
+    const controller = new ChatStreamController({ store, runApi });
     const finished: string[] = [];
-    manager.setOnStreamFinished((conversationId) => {
+    controller.setOnStreamFinished((conversationId) => {
       finished.push(conversationId);
     });
-    sendMessagesMock.mockRejectedValueOnce(
+    startRunMock.mockRejectedValueOnce(
       Object.assign(new Error("conflict"), {
         statusCode: 409,
         responseBody: JSON.stringify({ error: "turn_already_processed" }),
       }),
     );
 
-    await manager.start({ conversationId: "conv_done", responseToMessageId: "msg_1", text: "hi" });
+    await controller.start({
+      conversationId: "conv_done",
+      responseToMessageId: "msg_1",
+      text: "hi",
+    });
 
     expect(finished).toEqual(["conv_done"]);
     expect(getRunMock).not.toHaveBeenCalled();
@@ -201,9 +197,9 @@ describe("ChatStreamManager", () => {
       store.openTab({ id, title: id });
     }
 
-    const manager = new ChatStreamManager("acme", store);
+    const controller = new ChatStreamController({ store, runApi });
     const activeStreams = (
-      manager as unknown as {
+      controller as unknown as {
         activeStreams: Map<string, { conversationId: string; controller: AbortController }>;
       }
     ).activeStreams;
@@ -218,9 +214,9 @@ describe("ChatStreamManager", () => {
       });
     }
 
-    expect(manager.activeCount).toBe(CHAT_DOCK_MAX_CONCURRENT_STREAMS);
+    expect(controller.activeCount).toBe(CHAT_DOCK_MAX_CONCURRENT_STREAMS);
 
-    const result = await manager.start({
+    const result = await controller.start({
       conversationId: "d",
       responseToMessageId: "msg_d",
       text: "hello",
@@ -230,15 +226,15 @@ describe("ChatStreamManager", () => {
       started: false,
       reason: "max_streams",
     });
-    expect(manager.isStreaming("d")).toBe(false);
+    expect(controller.isStreaming("d")).toBe(false);
   });
 
   it("does not restart an in-flight stream for the same conversation", async () => {
     const store = new ChatDockStore();
     store.setOrganizationSlug("acme");
-    const manager = new ChatStreamManager("acme", store);
+    const controller = new ChatStreamController({ store, runApi });
     const activeStreams = (
-      manager as unknown as {
+      controller as unknown as {
         activeStreams: Map<string, { conversationId: string; controller: AbortController }>;
       }
     ).activeStreams;
@@ -254,7 +250,7 @@ describe("ChatStreamManager", () => {
       status: "streaming",
     });
 
-    const result = await manager.start({
+    const result = await controller.start({
       conversationId: "conv_1",
       responseToMessageId: "msg_2",
       text: "again",
@@ -267,7 +263,7 @@ describe("ChatStreamManager", () => {
   it("stores stream snapshots without a dock tab", async () => {
     const store = new ChatDockStore();
     store.setOrganizationSlug("acme");
-    const manager = new ChatStreamManager("acme", store);
+    const controller = new ChatStreamController({ store, runApi });
 
     store.setStreamSnapshot("conv_orphan", {
       conversationId: "conv_orphan",
@@ -277,7 +273,7 @@ describe("ChatStreamManager", () => {
     });
 
     expect(store.hasTabs).toBe(false);
-    expect(manager.getSnapshot("conv_orphan")?.status).toBe("streaming");
+    expect(controller.getSnapshot("conv_orphan")?.status).toBe("streaming");
     expect(store.streamingCount).toBe(1);
   });
 
@@ -292,9 +288,9 @@ describe("ChatStreamManager", () => {
       status: "streaming",
     });
 
-    const manager = new ChatStreamManager("acme", store);
+    const controller = new ChatStreamController({ store, runApi });
     const activeStreams = (
-      manager as unknown as {
+      controller as unknown as {
         activeStreams: Map<string, { conversationId: string; controller: AbortController }>;
       }
     ).activeStreams;
@@ -303,8 +299,8 @@ describe("ChatStreamManager", () => {
       controller: new AbortController(),
     });
 
-    manager.stop("conv_1");
-    expect(manager.isStreaming("conv_1")).toBe(false);
+    controller.stop("conv_1");
+    expect(controller.isStreaming("conv_1")).toBe(false);
     expect(store.tabs[0]?.isStreaming).toBe(false);
     expect(store.getStreamSnapshot("conv_1")).toBeNull();
     expect(store.tabs[0]?.streamSnapshot).toBeNull();
@@ -313,17 +309,17 @@ describe("ChatStreamManager", () => {
   it("clears inbox-only error snapshots via onStreamFinished", async () => {
     const store = new ChatDockStore();
     store.setOrganizationSlug("acme");
-    const manager = new ChatStreamManager("acme", store);
+    const controller = new ChatStreamController({ store, runApi });
     const finished: string[] = [];
-    manager.setOnStreamFinished((conversationId) => {
+    controller.setOnStreamFinished((conversationId) => {
       finished.push(conversationId);
       store.clearStreamSnapshot(conversationId);
     });
 
-    sendMessagesMock.mockRejectedValueOnce(new Error("network down"));
+    startRunMock.mockRejectedValueOnce(new Error("network down"));
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    const result = await manager.start({
+    const result = await controller.start({
       conversationId: "conv_orphan_error",
       responseToMessageId: "msg_1",
       text: "hello",
@@ -332,10 +328,10 @@ describe("ChatStreamManager", () => {
     expect(result).toEqual({ started: true });
     expect(finished).toEqual(["conv_orphan_error"]);
     expect(store.getStreamSnapshot("conv_orphan_error")).toBeNull();
-    expect(manager.isStreaming("conv_orphan_error")).toBe(false);
+    expect(controller.isStreaming("conv_orphan_error")).toBe(false);
     expect(store.hasTabs).toBe(false);
     // Failed attempts still count so remounts do not auto-retry the same user message.
-    expect(manager.shouldAutoTriggerResponse("conv_orphan_error", "msg_1")).toBe(false);
+    expect(controller.shouldAutoTriggerResponse("conv_orphan_error", "msg_1")).toBe(false);
 
     consoleError.mockRestore();
   });
@@ -344,15 +340,15 @@ describe("ChatStreamManager", () => {
     const store = new ChatDockStore();
     store.setOrganizationSlug("acme");
     store.openTab({ id: "conv_no_credit", title: "No credit" });
-    const manager = new ChatStreamManager("acme", store);
+    const controller = new ChatStreamController({ store, runApi });
     const finished: string[] = [];
-    manager.setOnStreamFinished((conversationId) => {
+    controller.setOnStreamFinished((conversationId) => {
       finished.push(conversationId);
       store.clearStreamSnapshot(conversationId);
     });
 
     // The AI SDK chat transport keeps the refused response's body on its call error.
-    sendMessagesMock.mockRejectedValueOnce(
+    startRunMock.mockRejectedValueOnce(
       Object.assign(new Error("refused"), {
         statusCode: 402,
         responseBody: JSON.stringify({
@@ -363,7 +359,7 @@ describe("ChatStreamManager", () => {
     );
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    const result = await manager.start({
+    const result = await controller.start({
       conversationId: "conv_no_credit",
       responseToMessageId: "msg_1",
       text: "hello",
@@ -378,7 +374,7 @@ describe("ChatStreamManager", () => {
     });
     expect(store.tabs[0]?.lastError).toBeNull();
     expect(consoleError).not.toHaveBeenCalled();
-    expect(manager.shouldAutoTriggerResponse("conv_no_credit", "msg_1")).toBe(false);
+    expect(controller.shouldAutoTriggerResponse("conv_no_credit", "msg_1")).toBe(false);
 
     consoleError.mockRestore();
   });
@@ -386,19 +382,19 @@ describe("ChatStreamManager", () => {
   it("calls onStreamFinished after a successful stream so callers can refresh and clear", async () => {
     const store = new ChatDockStore();
     store.setOrganizationSlug("acme");
-    const manager = new ChatStreamManager("acme", store);
+    const controller = new ChatStreamController({ store, runApi });
     const finished: string[] = [];
-    manager.setOnStreamFinished((conversationId) => {
+    controller.setOnStreamFinished((conversationId) => {
       finished.push(conversationId);
       expect(store.getStreamSnapshot(conversationId)?.status).toBe("complete");
       store.clearStreamSnapshot(conversationId);
     });
 
     const finalMessage = createAssistantMessage("stream-msg_1", "Done");
-    sendMessagesMock.mockResolvedValueOnce(createMessageStream([]));
+    startRunMock.mockResolvedValueOnce(createMessageStream([]));
     readUIMessageStreamMock.mockReturnValueOnce(createMessageStream([finalMessage]));
 
-    const result = await manager.start({
+    const result = await controller.start({
       conversationId: "conv_success",
       responseToMessageId: "msg_1",
       text: "hello",
@@ -406,17 +402,17 @@ describe("ChatStreamManager", () => {
 
     expect(result).toEqual({ started: true });
     expect(finished).toEqual(["conv_success"]);
-    expect(manager.isStreaming("conv_success")).toBe(false);
+    expect(controller.isStreaming("conv_success")).toBe(false);
     expect(store.getStreamSnapshot("conv_success")).toBeNull();
-    expect(manager.shouldAutoTriggerResponse("conv_success", "msg_1")).toBe(false);
+    expect(controller.shouldAutoTriggerResponse("conv_success", "msg_1")).toBe(false);
   });
 
   it("does not call onStreamFinished after a user-initiated stop aborts the stream", async () => {
     const store = new ChatDockStore();
     store.setOrganizationSlug("acme");
-    const manager = new ChatStreamManager("acme", store);
+    const controller = new ChatStreamController({ store, runApi });
     const finished: string[] = [];
-    manager.setOnStreamFinished((conversationId) => {
+    controller.setOnStreamFinished((conversationId) => {
       finished.push(conversationId);
     });
 
@@ -425,8 +421,8 @@ describe("ChatStreamManager", () => {
       streamStarted = resolve;
     });
 
-    sendMessagesMock.mockImplementationOnce(async (input: { abortSignal: AbortSignal }) => ({
-      signal: input.abortSignal,
+    startRunMock.mockImplementationOnce(async (input: { signal: AbortSignal }) => ({
+      signal: input.signal,
     }));
     readUIMessageStreamMock.mockImplementationOnce(
       ({ stream }: { stream: { signal: AbortSignal } }) => {
@@ -451,50 +447,50 @@ describe("ChatStreamManager", () => {
       },
     );
 
-    const startPromise = manager.start({
+    const startPromise = controller.start({
       conversationId: "conv_abort",
       responseToMessageId: "msg_abort",
       text: "stop please",
     });
     await streamStartedPromise;
 
-    manager.stop("conv_abort");
+    controller.stop("conv_abort");
     await expect(startPromise).resolves.toEqual({ started: true });
 
     expect(finished).toEqual([]);
-    expect(manager.isStreaming("conv_abort")).toBe(false);
+    expect(controller.isStreaming("conv_abort")).toBe(false);
     expect(store.getStreamSnapshot("conv_abort")).toBeNull();
-    expect(manager.shouldAutoTriggerResponse("conv_abort", "msg_abort")).toBe(false);
+    expect(controller.shouldAutoTriggerResponse("conv_abort", "msg_abort")).toBe(false);
   });
 
   it("blocks auto-trigger after a successful response even when the snapshot is cleared", () => {
     const store = new ChatDockStore();
     store.setOrganizationSlug("acme");
-    const manager = new ChatStreamManager("acme", store);
+    const controller = new ChatStreamController({ store, runApi });
 
-    manager.markAttemptedUserMessage("conv_1", "msg_1");
+    controller.markAttemptedUserMessage("conv_1", "msg_1");
     store.clearStreamSnapshot("conv_1");
 
-    expect(manager.shouldAutoTriggerResponse("conv_1", "msg_1")).toBe(false);
+    expect(controller.shouldAutoTriggerResponse("conv_1", "msg_1")).toBe(false);
   });
 
   it("allows auto-trigger for a new user message after a prior attempted response", () => {
     const store = new ChatDockStore();
     store.setOrganizationSlug("acme");
-    const manager = new ChatStreamManager("acme", store);
+    const controller = new ChatStreamController({ store, runApi });
 
-    manager.markAttemptedUserMessage("conv_1", "msg_1");
+    controller.markAttemptedUserMessage("conv_1", "msg_1");
     store.clearStreamSnapshot("conv_1");
 
-    expect(manager.shouldAutoTriggerResponse("conv_1", "msg_2")).toBe(true);
+    expect(controller.shouldAutoTriggerResponse("conv_1", "msg_2")).toBe(true);
   });
 
   it("blocks auto-trigger after a failed response even when the snapshot is cleared", () => {
     const store = new ChatDockStore();
     store.setOrganizationSlug("acme");
-    const manager = new ChatStreamManager("acme", store);
+    const controller = new ChatStreamController({ store, runApi });
 
-    manager.markAttemptedUserMessage("conv_retry", "msg_retry");
+    controller.markAttemptedUserMessage("conv_retry", "msg_retry");
     store.setStreamSnapshot("conv_retry", {
       conversationId: "conv_retry",
       responseToMessageId: "msg_retry",
@@ -502,15 +498,15 @@ describe("ChatStreamManager", () => {
       status: "error",
     });
 
-    expect(manager.shouldAutoTriggerResponse("conv_retry", "msg_retry")).toBe(false);
+    expect(controller.shouldAutoTriggerResponse("conv_retry", "msg_retry")).toBe(false);
     store.clearStreamSnapshot("conv_retry");
-    expect(manager.shouldAutoTriggerResponse("conv_retry", "msg_retry")).toBe(false);
+    expect(controller.shouldAutoTriggerResponse("conv_retry", "msg_retry")).toBe(false);
   });
 
   it("blocks auto-trigger while a snapshot is still tied to the user message", () => {
     const store = new ChatDockStore();
     store.setOrganizationSlug("acme");
-    const manager = new ChatStreamManager("acme", store);
+    const controller = new ChatStreamController({ store, runApi });
 
     store.setStreamSnapshot("conv_1", {
       conversationId: "conv_1",
@@ -519,26 +515,6 @@ describe("ChatStreamManager", () => {
       status: "complete",
     });
 
-    expect(manager.shouldAutoTriggerResponse("conv_1", "msg_1")).toBe(false);
-  });
-
-  it("replaces a cached manager when a different store is passed", () => {
-    const firstStore = new ChatDockStore();
-    const secondStore = new ChatDockStore();
-    const slug = `store-identity-${Date.now()}`;
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-
-    const first = getChatStreamManager(slug, firstStore);
-    expect(getChatStreamManager(slug, firstStore)).toBe(first);
-
-    const second = getChatStreamManager(slug, secondStore);
-    expect(second).not.toBe(first);
-    expect(second.isBoundToStore(secondStore)).toBe(true);
-    expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining("replacing manager bound to a different ChatDockStore"),
-    );
-
-    disposeChatStreamManager(slug);
-    warn.mockRestore();
+    expect(controller.shouldAutoTriggerResponse("conv_1", "msg_1")).toBe(false);
   });
 });

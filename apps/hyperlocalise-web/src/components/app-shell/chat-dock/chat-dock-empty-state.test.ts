@@ -14,7 +14,7 @@ import { describe, expect, it } from "vite-plus/test";
 import type { MessageDescriptor } from "react-intl";
 
 import { buildChatDockSuggestions } from "./chat-dock-empty-state";
-import type { ChatDockPageContext } from "./chat-dock-store";
+import type { ChatDockPageContext } from "./store/chat-dock-store";
 
 function formatMessage(descriptor: MessageDescriptor, values?: Record<string, string>) {
   let message = typeof descriptor.defaultMessage === "string" ? descriptor.defaultMessage : "";

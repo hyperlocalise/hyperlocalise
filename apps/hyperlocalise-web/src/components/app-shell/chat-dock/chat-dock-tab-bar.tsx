@@ -22,7 +22,7 @@ import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { Text } from "@/components/ui/typography";
 
 import { chatDockMessages } from "./chat-dock.messages";
-import type { ChatDockTab } from "./chat-dock-store";
+import type { ChatDockTab } from "./store/chat-dock-store";
 
 export const ChatDockTabBar = observer(function ChatDockTabBar({
   tabs,
