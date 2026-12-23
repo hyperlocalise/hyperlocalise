@@ -397,16 +397,15 @@ export async function completeProviderAgentQaRun(input: {
     });
 
     try {
-      reviewReport =
-        (await pullProviderReviewForJob({
-          organizationId: input.organizationId,
-          projectId: input.projectId,
-          providerKind: input.providerKind,
-          externalJobId: input.externalJobId,
-          content: input.content,
-          previousReport,
-          actorUserId: input.actorUserId,
-        })) ?? buildProviderReviewReport([]);
+      reviewReport = await pullProviderReviewForJob({
+        organizationId: input.organizationId,
+        projectId: input.projectId,
+        providerKind: input.providerKind,
+        externalJobId: input.externalJobId,
+        content: input.content,
+        previousReport,
+        actorUserId: input.actorUserId,
+      });
     } catch (error) {
       const message =
         error instanceof Error ? error.message : "Provider review comment sync failed";

@@ -20,11 +20,9 @@ import {
   TmsProvider,
   type TmsProviderFeatureId,
 } from "@/lib/providers/contracts/tms-provider";
-import type { ExternalTmsCommentPusher } from "@/lib/providers/shared/provider-feedback-types";
 import type {
   ExternalTmsFileKeyFetcher,
   ExternalTmsProjectFetcher,
-  ExternalTmsReviewPuller,
 } from "@/lib/providers/jobs/tms-provider-types";
 
 export const tmsProviders: Record<ExternalTmsProviderKind, TmsProvider> = {
@@ -36,13 +34,6 @@ export const tmsProviders: Record<ExternalTmsProviderKind, TmsProvider> = {
 
 export function getTmsProvider(providerKind: ExternalTmsProviderKind): TmsProvider {
   return tmsProviders[providerKind];
-}
-
-function hasProviderMethodOverride(
-  provider: TmsProvider,
-  methodName: "pullReview" | "pushComments",
-): boolean {
-  return provider[methodName] !== TmsProvider.prototype[methodName];
 }
 
 export function getTmsProviderFeature(
@@ -85,46 +76,6 @@ function asFileKeyFetcher(provider: TmsProvider): ExternalTmsFileKeyFetcher {
     });
 }
 
-function asReviewPuller(provider: TmsProvider): ExternalTmsReviewPuller {
-  const bound = provider.pullReview.bind(provider);
-  return async (input) => {
-    const report = await bound({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      externalProjectId: input.externalProjectId,
-      externalJobId: input.externalJobId,
-      credential: input.credential,
-      project: input.project,
-      secretMaterial: input.secretMaterial,
-      content: input.content,
-    });
-    if (!report) {
-      throw new Error(`review_pull_unsupported:${provider.kind}`);
-    }
-    return report;
-  };
-}
-
-function asCommentPusher(provider: TmsProvider): ExternalTmsCommentPusher {
-  const bound = provider.pushComments.bind(provider);
-  return async (input) => {
-    const result = await bound({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      externalProjectId: input.externalProjectId,
-      externalJobId: input.externalJobId,
-      credential: input.credential,
-      secretMaterial: input.secretMaterial,
-      feedback: input.feedback,
-      knownExternalIds: input.knownExternalIds,
-    });
-    if (!result) {
-      throw new Error(`comment_push_unsupported:${provider.kind}`);
-    }
-    return result;
-  };
-}
-
 export const tmsProviderProjectFetchers: Partial<
   Record<ExternalTmsProviderKind, ExternalTmsProjectFetcher>
 > = Object.fromEntries(
@@ -135,31 +86,6 @@ export const tmsProviderFileKeyFetchers = Object.fromEntries(
   Object.entries(tmsProviders).map(([kind, provider]) => [kind, asFileKeyFetcher(provider)]),
 ) as Record<ExternalTmsProviderKind, ExternalTmsFileKeyFetcher>;
 
-export function providerSupportsReviewPull(providerKind: ExternalTmsProviderKind): boolean {
-  return (
-    providerSupportsFeature(providerKind, "review.pull") &&
-    hasProviderMethodOverride(tmsProviders[providerKind], "pullReview")
-  );
-}
-
 export function providerSupportsCommentPush(providerKind: ExternalTmsProviderKind): boolean {
-  return hasProviderMethodOverride(tmsProviders[providerKind], "pushComments");
-}
-
-export function getProviderReviewPuller(
-  providerKind: ExternalTmsProviderKind,
-): ExternalTmsReviewPuller | null {
-  if (!providerSupportsReviewPull(providerKind)) {
-    return null;
-  }
-  return asReviewPuller(tmsProviders[providerKind]);
-}
-
-export function getProviderCommentPusher(
-  providerKind: ExternalTmsProviderKind,
-): ExternalTmsCommentPusher | null {
-  if (!providerSupportsCommentPush(providerKind)) {
-    return null;
-  }
-  return asCommentPusher(tmsProviders[providerKind]);
+  return getTmsProviderFeature(providerKind, "comments.write").state === "implemented";
 }

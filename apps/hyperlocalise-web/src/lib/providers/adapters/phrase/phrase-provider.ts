@@ -23,50 +23,31 @@ import {
   type TmsProviderFeature,
   type TmsProviderFeatureId,
   type TmsProviderProjectScope,
-  type TmsProviderPullReviewScope,
   type TmsProviderSourceFileUploadScope,
 } from "@/lib/providers/contracts/tms-provider";
 import type {
   ExternalTmsFileKeyMetadata,
   ExternalTmsSourceFileUpload,
 } from "@/lib/providers/jobs/tms-provider-types";
-import { buildProviderReviewReport } from "@/lib/providers/provider-job-review/normalize-provider-review";
-import type { ProviderReviewReport } from "@/lib/providers/provider-job-review/types";
 import {
   type ContentEditorVisualContext,
   type ContentEditorVisualContextMarker,
   type ContentEditorVisualContextScreenshot,
 } from "@/lib/translation/content-editor-visual-context";
 
-import type {} from "@/api/routes/project/project.schema";
 import {} from "@/lib/projects/content-editor/project-file-content-editor-pagination";
 import { toProgressPercent } from "@/lib/projects/locale-progress/project-locale-progress";
-import { buildProviderReviewThreadId } from "@/lib/providers/provider-job-review/build-thread-id";
-import type {
-  ProviderReviewAuthor,
-  ProviderReviewComment,
-  ProviderReviewThread,
-  ProviderReviewThreadState,
-} from "@/lib/providers/provider-job-review/types";
 
 import {
   createPhraseStringsApiClient,
   PhraseApiClient,
   PhraseApiError,
   type PhraseKey,
-  type PhraseKeyComment,
   type PhraseKeyScreenshot,
   type PhraseLocale,
   type PhraseTranslation,
-  type PhraseUserPreview,
 } from "./phrase-api";
-import {
-  PhraseTmsApiClient,
-  PhraseTmsApiError,
-  type PhraseTmsConversation,
-  type PhraseTmsConversationUser,
-  type PhraseTmsJobPart,
-} from "./phrase-tms-api";
+import {} from "./phrase-tms-api";
 
 export {
   PHRASE_OAUTH_SCOPE_GUIDE,
@@ -78,15 +59,8 @@ export {
 /**
  * Phrase TMS provider adapter.
  *
- * Bridges Hyperlocalise to two Phrase APIs:
- * - **Phrase Strings** (`PhraseApiClient`) for projects, keys, uploads, translations, comments,
- *   screenshots, and live CAT.
- * - **Phrase TMS** (`PhraseTmsApiClient`) for job parts, term bases, translation memories, LQA
- *   conversations, and TM segment search.
- *
- * Hyperlocalise external job ids encode `{innerId}-task-{localeSuffix}` so Strings and TMS job
- * parts can be correlated. Job-scoped content is filtered via `hyperlocalise:job:{innerId}` tags
- * on keys when TMS metadata is available.
+ * Talks to Phrase Strings (`PhraseApiClient`) for projects, keys, uploads and screenshots.
+ * go-svc reads and writes jobs, their strings, translations and comments.
  *
  * Glossary import exposes TMS term bases for live search; TM import stores metadata only.
  * Automated comment push to Phrase is intentionally partial/not wired.
@@ -100,7 +74,6 @@ const FILE_LOCALE_FETCH_CONCURRENCY = 8;
 const MAX_PHRASE_SCREENSHOTS_TO_SCAN = 50;
 const MAX_PHRASE_SCREENSHOTS_PER_SEGMENT = 8;
 const PHRASE_MARKER_FETCH_CONCURRENCY = 5;
-const PHRASE_REVIEW_KEY_COMMENT_CHUNK_SIZE = 10;
 
 /**
  * Phrase implementation of the shared TMS provider contract.
@@ -185,19 +158,6 @@ export class PhraseTmsProvider extends TmsProvider {
     }
 
     return client;
-  }
-
-  /** Builds a Phrase TMS API client from workspace credential base URL. */
-  private createTmsClient(input: {
-    credential: { baseUrl?: string | null };
-    secretMaterial: string;
-    fetchFn?: typeof fetch;
-  }) {
-    return new PhraseTmsApiClient({
-      token: input.secretMaterial,
-      baseUrl: input.credential.baseUrl,
-      fetchFn: input.fetchFn,
-    });
   }
 
   /** Lists Phrase Strings projects with locale metadata when available. */
@@ -579,162 +539,6 @@ export class PhraseTmsProvider extends TmsProvider {
   }
 
   /**
-   * Pulls TMS LQA/plain conversations and Strings key comments into one review report.
-   *
-   * Key comment threads include reply chains when Phrase exposes them.
-   */
-  async pullReview(scope: TmsProviderPullReviewScope): Promise<ProviderReviewReport> {
-    if (!scope.externalProjectId.trim() || !scope.externalJobId.trim()) {
-      throw new Error("invalid_phrase_project_or_job_id");
-    }
-
-    if (!parsePhraseExternalJobId(scope.externalJobId)) {
-      throw new Error("invalid_phrase_external_job_id");
-    }
-
-    const stringsProjectId = resolvePhraseStringsProjectId(scope.project, scope.externalProjectId);
-    const tmsProjectUid = resolvePhraseTmsProjectUid(scope.project, scope.externalProjectId);
-    const branch = resolvePhraseBranch(scope.project);
-    const { accountSlug, projectSlug } = this.resolvePhraseProjectSlugs(scope.project);
-
-    const stringsClient = this.createStringsClient(scope);
-    const tmsClient = this.createTmsClient(scope);
-
-    const stringKeyById = new Map(
-      scope.content.units.map((unit) => [unit.externalStringId, unit.key] as const),
-    );
-
-    const keyIds = new Set<string>();
-    for (const unit of scope.content.units) {
-      const keyId = unit.externalStringId.trim();
-      if (keyId) {
-        keyIds.add(keyId);
-      }
-    }
-
-    let jobProviderUrl: string | null = null;
-    let targetLocale: string | null = scope.content.targetLocales[0]?.trim() || null;
-
-    const tmsThreads: ReturnType<typeof normalizePhraseLqaConversationToThread>[] = [];
-
-    if (tmsProjectUid) {
-      try {
-        const jobParts = await tmsClient.listAllJobParts(tmsProjectUid);
-        const jobPart = findPhraseTmsJobPart({
-          externalJobId: scope.externalJobId,
-          jobParts,
-        });
-
-        if (jobPart) {
-          targetLocale = jobPart.targetLang.trim() || targetLocale;
-          jobProviderUrl = buildPhraseTmsJobProviderUrl({
-            tmsBaseUrl: tmsClient.resolvedBaseUrl,
-            projectUid: tmsProjectUid,
-            jobUid: jobPart.uid,
-          });
-
-          const [lqaConversations, plainConversations] = await Promise.all([
-            tmsClient.listLqaConversations(jobPart.uid),
-            tmsClient.listPlainConversations(jobPart.uid),
-          ]);
-
-          for (const conversation of lqaConversations) {
-            tmsThreads.push(
-              normalizePhraseLqaConversationToThread({
-                conversation,
-                externalProjectId: scope.externalProjectId,
-                externalJobId: scope.externalJobId,
-                jobProviderUrl,
-                targetLocale,
-              }),
-            );
-          }
-
-          for (const conversation of plainConversations) {
-            tmsThreads.push(
-              normalizePhrasePlainConversationToThread({
-                conversation,
-                externalProjectId: scope.externalProjectId,
-                externalJobId: scope.externalJobId,
-                jobProviderUrl,
-                targetLocale,
-              }),
-            );
-          }
-        }
-      } catch (error) {
-        this.rethrowPhraseReviewPullError(error);
-      }
-    }
-
-    const keyCommentThreads: ReturnType<typeof normalizePhraseKeyCommentToThread>[] = [];
-    const keyIdList = [...keyIds];
-
-    if (keyIdList.length > 0 && stringsProjectId) {
-      try {
-        const listOptions = { branch };
-
-        for (const chunk of this.chunkArray(keyIdList, PHRASE_REVIEW_KEY_COMMENT_CHUNK_SIZE)) {
-          const chunkResults = await Promise.all(
-            chunk.map(async (keyId) => {
-              const comments = await stringsClient.listKeyComments(
-                stringsProjectId,
-                keyId,
-                listOptions,
-              );
-              const keyProviderUrl = buildPhraseStringsKeyProviderUrl({
-                accountSlug,
-                projectSlug,
-                keyId,
-              });
-
-              const threadsForKey = await Promise.all(
-                comments.map(async (comment) => {
-                  const replies =
-                    comment.hasReplies && comment.id.trim()
-                      ? await stringsClient.listCommentReplies(
-                          stringsProjectId,
-                          keyId,
-                          comment.id,
-                          listOptions,
-                        )
-                      : [];
-
-                  return normalizePhraseKeyCommentToThread({
-                    comment,
-                    replies,
-                    keyId,
-                    externalProjectId: scope.externalProjectId,
-                    externalJobId: scope.externalJobId,
-                    stringKeyById,
-                    keyProviderUrl,
-                  });
-                }),
-              );
-
-              return threadsForKey;
-            }),
-          );
-
-          for (const threads of chunkResults) {
-            keyCommentThreads.push(...threads);
-          }
-        }
-      } catch (error) {
-        this.rethrowPhraseReviewPullError(error);
-      }
-    }
-
-    const threads = [...tmsThreads, ...keyCommentThreads].filter(
-      (thread): thread is NonNullable<typeof thread> => thread != null,
-    );
-
-    const deduped = new Map(threads.map((thread) => [thread.threadId, thread] as const));
-
-    return buildProviderReviewReport([...deduped.values()]);
-  }
-
-  /**
    * Loads screenshot visual context for a Phrase key.
    *
    * Prefers key-scoped screenshots; falls back to scanning project screenshots and markers.
@@ -824,33 +628,12 @@ export class PhraseTmsProvider extends TmsProvider {
     throw error;
   }
 
-  private rethrowPhraseReviewPullError(error: unknown): never {
-    if (error instanceof PhraseTmsApiError || error instanceof PhraseApiError) {
-      if (error.status === 401) {
-        throw new Error("phrase_auth_invalid");
-      }
-      if (error.status === 429) {
-        throw new Error("phrase_rate_limited");
-      }
-    }
-
-    throw error;
-  }
-
   private mapPhraseFetcherError(error: unknown) {
     if (error instanceof PhraseApiError && error.status === 401) {
       return new Error("phrase_auth_invalid");
     }
 
     return error instanceof Error ? error : new Error("phrase_fetch_failed");
-  }
-
-  private chunkArray<T>(items: T[], size: number): T[][] {
-    const chunks: T[][] = [];
-    for (let index = 0; index < items.length; index += size) {
-      chunks.push(items.slice(index, index + size));
-    }
-    return chunks;
   }
 
   private partitionProjectLocales(locales: PhraseLocale[]) {
@@ -1070,15 +853,6 @@ export class PhraseTmsProvider extends TmsProvider {
     return locales.find((locale) => locale.default) ?? null;
   }
 
-  private resolvePhraseProjectSlugs(project: TmsProviderProjectScope["project"]) {
-    const metadata = project.providerMetadata ?? {};
-    const accountSlug =
-      typeof metadata.accountSlug === "string" ? metadata.accountSlug.trim() : null;
-    const projectSlug = typeof metadata.slug === "string" ? metadata.slug.trim() : null;
-
-    return { accountSlug: accountSlug || null, projectSlug: projectSlug || null };
-  }
-
   private async loadPhraseKeyScreenshots(input: {
     client: PhraseApiClient;
     externalProjectId: string;
@@ -1148,20 +922,6 @@ export class PhraseTmsProvider extends TmsProvider {
 // --- Module-level helpers (exported for unit tests) ---
 
 /** Pattern for Hyperlocalise-encoded Phrase external job ids: `{innerId}-task-{localeSuffix}`. */
-const PHRASE_EXTERNAL_JOB_ID_PATTERN = /^(.+)-task-([a-z0-9]+(?:-[a-z0-9]+)*)$/;
-
-/** Parses {@link buildPhraseExternalJobId} values back into inner id and locale suffix. */
-export function parsePhraseExternalJobId(externalJobId: string) {
-  const match = externalJobId.trim().match(PHRASE_EXTERNAL_JOB_ID_PATTERN);
-  if (!match) {
-    return null;
-  }
-
-  return {
-    innerId: match[1],
-    taskLocaleSuffix: match[2],
-  };
-}
 
 /** Normalizes a TMS target language code into the locale suffix used in external job ids. */
 export function normalizePhraseTaskLocaleSuffix(targetLang: string) {
@@ -1176,21 +936,6 @@ export function normalizePhraseTaskLocaleSuffix(targetLang: string) {
 /** Builds the Hyperlocalise external job id for a Phrase TMS job part. */
 export function buildPhraseExternalJobId(innerId: string, targetLang: string) {
   return `${innerId.trim()}-task-${normalizePhraseTaskLocaleSuffix(targetLang)}`;
-}
-
-/** Resolves Phrase Strings project id from provider metadata, falling back to external id. */
-export function resolvePhraseStringsProjectId(
-  project: { providerMetadata: Record<string, unknown> },
-  externalProjectId: string,
-) {
-  const metadata = project.providerMetadata ?? {};
-  const stringsProjectId =
-    typeof metadata.stringsProjectId === "string" ? metadata.stringsProjectId.trim() : "";
-  if (stringsProjectId) {
-    return stringsProjectId;
-  }
-
-  return externalProjectId.trim();
 }
 
 /**
@@ -1217,38 +962,6 @@ export function resolvePhraseTmsProjectUid(
 
   const fallback = externalProjectId.trim();
   return fallback || null;
-}
-
-/** Reads default branch name from project provider metadata, if configured. */
-export function resolvePhraseBranch(project: { providerMetadata: Record<string, unknown> }) {
-  const metadata = project.providerMetadata ?? {};
-  if (typeof metadata.defaultBranch === "string" && metadata.defaultBranch.trim()) {
-    return metadata.defaultBranch.trim();
-  }
-  if (typeof metadata.branch === "string" && metadata.branch.trim()) {
-    return metadata.branch.trim();
-  }
-
-  return null;
-}
-
-/** Finds the TMS job part corresponding to a Hyperlocalise external job id. */
-export function findPhraseTmsJobPart(input: {
-  externalJobId: string;
-  jobParts: PhraseTmsJobPart[];
-}) {
-  const parsed = parsePhraseExternalJobId(input.externalJobId);
-  if (!parsed) {
-    return null;
-  }
-
-  return (
-    input.jobParts.find(
-      (jobPart) =>
-        jobPart.innerId === parsed.innerId &&
-        normalizePhraseTaskLocaleSuffix(jobPart.targetLang) === parsed.taskLocaleSuffix,
-    ) ?? null
-  );
 }
 
 /** Readiness state derived from Phrase translation fields for sync and CAT UI. */
@@ -1329,317 +1042,6 @@ export function buildPhraseUploadSourcePath(
 }
 
 /** Normalizes Phrase TMS TM search hits into translation context snapshot matches. */
-
-/** Deep link to a Phrase TMS job in the web UI. */
-export function buildPhraseTmsJobProviderUrl(input: {
-  tmsBaseUrl: string;
-  projectUid: string;
-  jobUid: string;
-}) {
-  const base = input.tmsBaseUrl.replace(/\/+$/g, "");
-  return `${base}/project2/translate/${encodeURIComponent(input.projectUid)}/job/${encodeURIComponent(input.jobUid)}`;
-}
-
-/** Deep link to a Phrase Strings key in the web UI. */
-export function buildPhraseStringsKeyProviderUrl(input: {
-  accountSlug: string | null;
-  projectSlug: string | null;
-  keyId: string;
-}) {
-  if (!input.accountSlug || !input.projectSlug) {
-    return null;
-  }
-
-  return `https://app.phrase.com/accounts/${input.accountSlug}/projects/${input.projectSlug}/keys/${encodeURIComponent(input.keyId)}`;
-}
-
-function mapPhraseTmsUser(
-  user: PhraseTmsConversationUser | null | undefined,
-): ProviderReviewAuthor | null {
-  if (!user) {
-    return null;
-  }
-
-  const externalUserId = user.uid?.trim() || user.userName?.trim() || null;
-  if (!externalUserId) {
-    return null;
-  }
-
-  const displayName = [user.firstName, user.lastName]
-    .map((part) => part?.trim())
-    .filter((part): part is string => Boolean(part))
-    .join(" ");
-
-  return {
-    externalUserId,
-    username: user.userName?.trim() || null,
-    displayName: displayName || user.userName?.trim() || null,
-  };
-}
-
-function mapPhraseStringsUser(
-  user: PhraseUserPreview | null | undefined,
-): ProviderReviewAuthor | null {
-  if (!user?.id) {
-    return null;
-  }
-
-  return {
-    externalUserId: user.id,
-    username: user.username?.trim() || null,
-    displayName: user.name?.trim() || user.username?.trim() || null,
-  };
-}
-
-function mapTmsConversationState(state: PhraseTmsConversation["state"]): ProviderReviewThreadState {
-  if (state === "resolved") {
-    return "resolved";
-  }
-  if (state === "open") {
-    return "open";
-  }
-  return "unknown";
-}
-
-function buildTmsConversationComments(
-  conversation: PhraseTmsConversation,
-): ProviderReviewComment[] {
-  return conversation.comments.map((comment) => ({
-    externalCommentId: comment.id,
-    body: comment.text,
-    author: mapPhraseTmsUser(comment.author),
-    createdAt: comment.createdAt ?? null,
-    updatedAt: comment.updatedAt ?? comment.createdAt ?? null,
-  }));
-}
-
-function buildLqaIssueType(conversation: PhraseTmsConversation): string | null {
-  const lqa = conversation.lqaReference;
-  if (!lqa) {
-    return null;
-  }
-
-  const parts: string[] = [];
-  if (lqa.errorCategoryId != null) {
-    parts.push(`category:${lqa.errorCategoryId}`);
-  }
-  if (lqa.severityId != null) {
-    parts.push(`severity:${lqa.severityId}`);
-  }
-  if (lqa.repeated) {
-    parts.push(`repeated:${lqa.repeated}`);
-  }
-
-  return parts.length > 0 ? parts.join(",") : null;
-}
-
-function pickConversationSubject(conversation: PhraseTmsConversation): string | null {
-  if (conversation.description?.trim()) {
-    return conversation.description.trim();
-  }
-
-  return conversation.comments[0]?.text ?? null;
-}
-
-function pickLatestTimestamp(conversation: PhraseTmsConversation): string | null {
-  const timestamps = [
-    conversation.updatedAt,
-    conversation.resolvedAt,
-    conversation.createdAt,
-    ...conversation.comments.flatMap((comment) => [comment.updatedAt, comment.createdAt]),
-  ].filter((value): value is string => Boolean(value?.trim()));
-
-  if (timestamps.length === 0) {
-    return null;
-  }
-
-  return timestamps.sort().at(-1) ?? null;
-}
-
-function buildTmsSegmentItemReference(input: {
-  segmentId: string | null;
-  targetLocale?: string | null;
-}) {
-  if (!input.segmentId) {
-    return null;
-  }
-
-  return {
-    externalStringId: input.segmentId,
-    key: input.segmentId,
-    locale: input.targetLocale ?? undefined,
-    field: "target" as const,
-  };
-}
-
-/** Normalizes a Phrase TMS LQA conversation into a provider review issue thread. */
-export function normalizePhraseLqaConversationToThread(input: {
-  conversation: PhraseTmsConversation;
-  externalProjectId: string;
-  externalJobId: string;
-  jobProviderUrl: string | null;
-  targetLocale?: string | null;
-}): ProviderReviewThread | null {
-  if (input.conversation.deleted || !input.conversation.id.trim()) {
-    return null;
-  }
-
-  const externalThreadId = `tms-lqa:${input.conversation.id}`;
-  const segmentId = input.conversation.lqaReference?.segmentId?.trim() || null;
-  const comments = buildTmsConversationComments(input.conversation);
-  const firstCommentId = comments[0]?.externalCommentId ?? input.conversation.id;
-
-  return {
-    threadId: buildProviderReviewThreadId({
-      providerKind: "phrase",
-      externalProjectId: input.externalProjectId,
-      externalJobId: input.externalJobId,
-      kind: "issue",
-      externalThreadId,
-    }),
-    kind: "issue",
-    state: mapTmsConversationState(input.conversation.state),
-    subject: pickConversationSubject(input.conversation),
-    issueType: buildLqaIssueType(input.conversation),
-    item: buildTmsSegmentItemReference({
-      segmentId,
-      targetLocale: input.targetLocale,
-    }),
-    locale: input.targetLocale ?? null,
-    comments,
-    author: mapPhraseTmsUser(input.conversation.author),
-    resolver: mapPhraseTmsUser(input.conversation.resolver),
-    createdAt: input.conversation.createdAt ?? null,
-    updatedAt: pickLatestTimestamp(input.conversation),
-    resolvedAt: input.conversation.resolvedAt ?? null,
-    providerContext: {
-      externalProjectId: input.externalProjectId,
-      externalJobId: input.externalJobId,
-      externalThreadId,
-      externalCommentId: firstCommentId,
-      providerUrl: input.jobProviderUrl,
-    },
-  };
-}
-
-/** Normalizes a Phrase TMS plain conversation into a provider review comment thread. */
-export function normalizePhrasePlainConversationToThread(input: {
-  conversation: PhraseTmsConversation;
-  externalProjectId: string;
-  externalJobId: string;
-  jobProviderUrl: string | null;
-  targetLocale?: string | null;
-}): ProviderReviewThread | null {
-  if (input.conversation.deleted || !input.conversation.id.trim()) {
-    return null;
-  }
-
-  const externalThreadId = `tms-plain:${input.conversation.id}`;
-  const segmentId = input.conversation.lqaReference?.segmentId?.trim() || null;
-  const comments = buildTmsConversationComments(input.conversation);
-  const firstCommentId = comments[0]?.externalCommentId ?? input.conversation.id;
-
-  return {
-    threadId: buildProviderReviewThreadId({
-      providerKind: "phrase",
-      externalProjectId: input.externalProjectId,
-      externalJobId: input.externalJobId,
-      kind: "comment",
-      externalThreadId,
-    }),
-    kind: "comment",
-    state: mapTmsConversationState(input.conversation.state),
-    subject: pickConversationSubject(input.conversation),
-    item: buildTmsSegmentItemReference({
-      segmentId,
-      targetLocale: input.targetLocale,
-    }),
-    locale: segmentId ? (input.targetLocale ?? null) : null,
-    comments,
-    author: mapPhraseTmsUser(input.conversation.author),
-    resolver: mapPhraseTmsUser(input.conversation.resolver),
-    createdAt: input.conversation.createdAt ?? null,
-    updatedAt: pickLatestTimestamp(input.conversation),
-    resolvedAt: input.conversation.resolvedAt ?? null,
-    providerContext: {
-      externalProjectId: input.externalProjectId,
-      externalJobId: input.externalJobId,
-      externalThreadId,
-      externalCommentId: firstCommentId,
-      providerUrl: input.jobProviderUrl,
-    },
-  };
-}
-
-/** Normalizes a Phrase Strings key comment (and replies) into a provider review thread. */
-export function normalizePhraseKeyCommentToThread(input: {
-  comment: PhraseKeyComment;
-  replies: PhraseKeyComment[];
-  keyId: string;
-  externalProjectId: string;
-  externalJobId: string;
-  stringKeyById: Map<string, string>;
-  keyProviderUrl: string | null;
-}): ProviderReviewThread | null {
-  if (!input.comment.id.trim() || !input.comment.message.trim()) {
-    return null;
-  }
-
-  const externalThreadId = `strings-key:${input.keyId}:${input.comment.id}`;
-  const stringKey = input.stringKeyById.get(input.keyId) ?? input.keyId;
-  const locale =
-    input.comment.locales[0]?.code?.trim() || input.comment.locales[0]?.name?.trim() || null;
-
-  const comments: ProviderReviewComment[] = [
-    {
-      externalCommentId: input.comment.id,
-      body: input.comment.message,
-      author: mapPhraseStringsUser(input.comment.user),
-      createdAt: input.comment.createdAt ?? null,
-      updatedAt: input.comment.updatedAt ?? input.comment.createdAt ?? null,
-    },
-    ...input.replies
-      .filter((reply) => reply.id.trim() && reply.message.trim())
-      .map((reply) => ({
-        externalCommentId: reply.id,
-        body: reply.message,
-        author: mapPhraseStringsUser(reply.user),
-        createdAt: reply.createdAt ?? null,
-        updatedAt: reply.updatedAt ?? reply.createdAt ?? null,
-      })),
-  ];
-
-  return {
-    threadId: buildProviderReviewThreadId({
-      providerKind: "phrase",
-      externalProjectId: input.externalProjectId,
-      externalJobId: input.externalJobId,
-      kind: "comment",
-      externalThreadId,
-    }),
-    kind: "comment",
-    state: "unknown",
-    subject: input.comment.message,
-    item: {
-      externalStringId: input.keyId,
-      key: stringKey,
-      locale: locale ?? undefined,
-      field: "target",
-    },
-    locale,
-    comments,
-    author: mapPhraseStringsUser(input.comment.user),
-    createdAt: input.comment.createdAt ?? null,
-    updatedAt: input.comment.updatedAt ?? input.comment.createdAt ?? null,
-    providerContext: {
-      externalProjectId: input.externalProjectId,
-      externalJobId: input.externalJobId,
-      externalThreadId,
-      externalCommentId: input.comment.id,
-      providerUrl: input.keyProviderUrl,
-    },
-  };
-}
 
 /** Typed error surfaced by live CAT operations when Phrase auth or input validation fails. */
 export class PhraseLiveCatError extends Error {
