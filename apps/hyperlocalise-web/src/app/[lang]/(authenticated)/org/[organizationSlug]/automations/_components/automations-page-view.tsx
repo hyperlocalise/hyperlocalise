@@ -469,7 +469,7 @@ export function AutomationsPageView({
                 }
               >
                 <SelectTrigger
-                  className="sm:w-36"
+                  width="xs"
                   aria-label={intl.formatMessage(automationsPageViewMessages.filterTypeLabel)}
                 >
                   <SelectValue>

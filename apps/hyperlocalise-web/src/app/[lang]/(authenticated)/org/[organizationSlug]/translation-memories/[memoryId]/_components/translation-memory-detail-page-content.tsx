@@ -652,7 +652,7 @@ const TranslationMemoryDetailPageContentView = observer(
                   value={selectedProjectId || null}
                   onValueChange={(value) => pageStore.setSelectedProjectId(value ?? "")}
                 >
-                  <SelectTrigger className="sm:max-w-sm">
+                  <SelectTrigger width="xl">
                     <SelectValue
                       placeholder={intl.formatMessage(messages.selectProjectPlaceholder)}
                     />

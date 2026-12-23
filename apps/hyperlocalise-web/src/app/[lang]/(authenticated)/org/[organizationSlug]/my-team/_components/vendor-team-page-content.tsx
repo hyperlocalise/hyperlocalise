@@ -300,7 +300,7 @@ function VendorTeamInviteDialog({
               }}
               disabled={isSaving}
             >
-              <SelectTrigger id={roleId} className="border-border bg-muted">
+              <SelectTrigger id={roleId}>
                 <SelectValue>{intl.formatMessage(ROLE_LABELS[role])}</SelectValue>
               </SelectTrigger>
               <SelectContent>

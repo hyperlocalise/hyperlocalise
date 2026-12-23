@@ -18,7 +18,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { LoadError } from "@/components/ui/load-error";
 import { FileDropArea } from "@/components/ui/file-drop-area";
-import { useState, type ReactNode } from "react";
+import { type ComponentProps, useState, type ReactNode } from "react";
 import {
   CheckCircleIcon,
   DotsThreeIcon,
@@ -1042,16 +1042,17 @@ function Toolbar({
           value={query.sourcePath ?? ""}
           items={fileItems}
           onChange={(sourcePath) => onQueryChange({ sourcePath: sourcePath || null })}
-          className="max-w-64"
+          width="md"
         />
       ) : null}
-      <LabeledSelect
-        label={intl.formatMessage(messages.sortLabel)}
-        value={query.sort}
-        items={sortItems}
-        onChange={(sort) => onQueryChange({ sort })}
-        className="ms-auto"
-      />
+      <Box pushToEnd>
+        <LabeledSelect
+          label={intl.formatMessage(messages.sortLabel)}
+          value={query.sort}
+          items={sortItems}
+          onChange={(sort) => onQueryChange({ sort })}
+        />
+      </Box>
     </Row>
   );
 }
@@ -1061,13 +1062,13 @@ function LabeledSelect<T extends string>({
   value,
   items,
   onChange,
-  className,
+  width,
 }: {
   label: string;
   value: T;
   items: Array<{ value: T; label: string }>;
   onChange: (value: T) => void;
-  className?: string;
+  width?: ComponentProps<typeof SelectTrigger>["width"];
 }) {
   return (
     <Select
@@ -1078,11 +1079,7 @@ function LabeledSelect<T extends string>({
         if (match) onChange(match.value);
       }}
     >
-      <SelectTrigger
-        size="sm"
-        aria-label={label}
-        className={cn("w-auto max-w-full min-w-24", className)}
-      >
+      <SelectTrigger size="sm" aria-label={label} width={width}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

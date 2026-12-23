@@ -86,7 +86,7 @@ export function HyperlabCriterionBuilder({
           }}
           disabled={disabled}
         >
-          <SelectTrigger className="w-48">
+          <SelectTrigger width="sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

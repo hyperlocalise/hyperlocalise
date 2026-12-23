@@ -77,9 +77,6 @@ import {
   TermTypeDisplay,
   TermTypePicker,
   statusBadgeClass,
-  statusPickerContentClassName,
-  statusPickerItemClass,
-  statusPickerTriggerClass,
 } from "@/components/glossary/glossary-term-property-pickers";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -822,19 +819,16 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                           >
                                             <SelectTrigger
                                               showIcon={false}
-                                              className={statusPickerTriggerClass()}
+                                              variant="ghost"
+                                              size="sm"
                                             >
                                               <SelectValue>
                                                 <StatusLabel status={term.status} />
                                               </SelectValue>
                                             </SelectTrigger>
-                                            <SelectContent className={statusPickerContentClassName}>
+                                            <SelectContent>
                                               {statusOptions.map((option) => (
-                                                <SelectItem
-                                                  key={option}
-                                                  value={option}
-                                                  className={statusPickerItemClass(option)}
-                                                >
+                                                <SelectItem key={option} value={option}>
                                                   <StatusLabel status={option} />
                                                 </SelectItem>
                                               ))}
@@ -1136,21 +1130,14 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                             })
                                           }
                                         >
-                                          <SelectTrigger
-                                            showIcon={false}
-                                            className={statusPickerTriggerClass()}
-                                          >
+                                          <SelectTrigger showIcon={false} variant="ghost" size="sm">
                                             <SelectValue>
                                               <StatusLabel status={draft.status} />
                                             </SelectValue>
                                           </SelectTrigger>
-                                          <SelectContent className={statusPickerContentClassName}>
+                                          <SelectContent>
                                             {statusOptions.map((option) => (
-                                              <SelectItem
-                                                key={option}
-                                                value={option}
-                                                className={statusPickerItemClass(option)}
-                                              >
+                                              <SelectItem key={option} value={option}>
                                                 <StatusLabel status={option} />
                                               </SelectItem>
                                             ))}
@@ -1377,21 +1364,14 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                         })
                                       }
                                     >
-                                      <SelectTrigger
-                                        showIcon={false}
-                                        className={statusPickerTriggerClass()}
-                                      >
+                                      <SelectTrigger showIcon={false} variant="ghost" size="sm">
                                         <SelectValue>
                                           <StatusLabel status={store.newTermDraft.status} />
                                         </SelectValue>
                                       </SelectTrigger>
-                                      <SelectContent className={statusPickerContentClassName}>
+                                      <SelectContent>
                                         {statusOptions.map((option) => (
-                                          <SelectItem
-                                            key={option}
-                                            value={option}
-                                            className={statusPickerItemClass(option)}
-                                          >
+                                          <SelectItem key={option} value={option}>
                                             <StatusLabel status={option} />
                                           </SelectItem>
                                         ))}

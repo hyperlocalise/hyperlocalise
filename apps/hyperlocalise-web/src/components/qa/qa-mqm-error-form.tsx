@@ -388,28 +388,15 @@ export function QaMqmErrorForm({
           >
             <SelectValue>{mqmDimensionLabel(dimension, intl)}</SelectValue>
           </SelectTrigger>
-          <SelectContent className="max-w-sm">
+          <SelectContent width="content">
             {mqmDimensions.map((value) => (
               <SelectItem
                 key={value}
                 value={value}
                 label={mqmDimensionLabel(value, intl)}
-                className="items-start py-2 [&>:first-child]:w-full [&>:first-child]:min-w-0 [&>:first-child]:shrink [&>:first-child]:whitespace-normal"
+                description={mqmDimensionHelp(value, intl)}
               >
-                <Rows spacing="0.25u" minWidth="0" textAlign="start">
-                  <Text tagName="span" weight="medium" size="inherit">
-                    {mqmDimensionLabel(value, intl)}
-                  </Text>
-                  <Text
-                    tagName="span"
-                    lineHeight="loose"
-                    wrapStyle="pretty"
-                    size="xsmall"
-                    tone="subtle"
-                  >
-                    {mqmDimensionHelp(value, intl)}
-                  </Text>
-                </Rows>
+                {mqmDimensionLabel(value, intl)}
               </SelectItem>
             ))}
           </SelectContent>

@@ -349,7 +349,7 @@ const ContentStep = observer(function ContentStep({
               }
             }}
           >
-            <SelectTrigger id="hyperlab-new-experiment-kind" width="full" className="max-w-md">
+            <SelectTrigger id="hyperlab-new-experiment-kind" width="xl">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

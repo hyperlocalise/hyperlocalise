@@ -137,7 +137,7 @@ const pillClassName = "h-8 max-w-xs rounded-lg";
 /** A select styled like the other inline controls, caret included. */
 function PillSelectTrigger({ children, ...props }: React.ComponentProps<typeof SelectTrigger>) {
   return (
-    <SelectTrigger size="sm" showIcon={false} className={pillClassName} {...props}>
+    <SelectTrigger size="sm" showIcon={false} {...props}>
       {children}
       <CaretDownIcon className="size-3.5 shrink-0 opacity-60" />
     </SelectTrigger>
@@ -462,7 +462,7 @@ function ScheduledTriggerFields({ disabled, errors, form, onChange }: TriggerFie
                 {formatHour(form.scheduledHourUtc)}
               </Text>
             </PillSelectTrigger>
-            <SelectContent className="max-h-72">
+            <SelectContent maxHeight="medium">
               {Array.from({ length: 24 }, (_, hour) => (
                 <SelectItem key={hour} value={String(hour)}>
                   {formatHour(hour)}
