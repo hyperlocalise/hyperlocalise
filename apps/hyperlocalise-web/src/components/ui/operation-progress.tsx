@@ -23,7 +23,6 @@ import { operationProgressMessages as messages } from "@/components/ui/operation
 import { Progress } from "@/components/ui/progress";
 import { Spinner } from "@/components/ui/spinner";
 import { Text } from "@/components/ui/typography";
-import { cn } from "@/lib/primitives/cn";
 
 /** A run this short needs no count: showing one would only flash. */
 export const OPERATION_PROGRESS_DELAY_MS = 400;
@@ -111,7 +110,8 @@ export function OperationProgress({
         <Progress
           value={Math.min(100, (completed / total) * 100)}
           aria-labelledby={labelId}
-          className={cn("**:data-[slot=progress-track]:h-1.5", inline ? "w-24" : "w-full")}
+          size="medium"
+          className={inline ? "w-24" : "w-full"}
         />
       ) : null}
       {failed > 0 ? (

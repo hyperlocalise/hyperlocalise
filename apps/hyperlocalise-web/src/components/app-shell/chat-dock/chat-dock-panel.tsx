@@ -330,7 +330,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
       className={cn(
         "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-50 flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating [&>div>section]:max-h-full [&>div>section]:overflow-y-auto [&>div>section]:overscroll-contain sm:inset-x-auto sm:end-3 sm:w-[30rem]",
         // Grows up out of the footer tab that opened it. Enter only; closing is instant.
-        "origin-bottom transition-[opacity,translate,scale] duration-150 ease-out-quint motion-safe:starting:translate-y-1 motion-safe:starting:scale-98 starting:opacity-0 motion-reduce:transition-opacity sm:origin-bottom-right",
+        "origin-bottom transition-[opacity,translate,scale] duration-enter ease-out-quint motion-safe:starting:translate-y-1 motion-safe:starting:scale-98 starting:opacity-0 motion-reduce:transition-opacity sm:origin-bottom-right",
       )}
       aria-label={tab.title}
     >

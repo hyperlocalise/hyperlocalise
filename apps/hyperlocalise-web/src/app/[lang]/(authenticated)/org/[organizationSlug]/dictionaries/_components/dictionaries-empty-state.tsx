@@ -128,7 +128,7 @@ export function DictionariesEmptyState({ onCreate }: { onCreate: () => void }) {
               <Row spacing="1.25u" alignY="center" width="auto">
                 <span
                   aria-hidden
-                  className="grid size-7 shrink-0 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary"
+                  className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-muted text-sm font-semibold text-primary"
                 >
                   <FormattedNumber value={index + 1} />
                 </span>

@@ -230,7 +230,7 @@ export function useContentEditorTagSearch({
                     role="option"
                     aria-selected={index === highlight}
                     className={cn(
-                      "flex min-w-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-sm px-2 py-2 font-mono transition-colors duration-75 select-none active:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent/60 [@media(pointer:fine)]:py-1.5",
+                      "flex min-w-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-sm px-2 py-2 font-mono select-none active:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent/60 [@media(pointer:fine)]:py-1.5",
                       index === highlight && "bg-accent text-accent-foreground",
                     )}
                     onMouseDown={(event) => {
@@ -282,7 +282,7 @@ export function useContentEditorTagSearch({
               </Text>
               <button
                 type="button"
-                className="shrink-0 touch-manipulation rounded-sm opacity-70 transition-[opacity,transform] duration-100 ease-out focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-95 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100"
+                className="shrink-0 touch-manipulation rounded-sm opacity-70 transition-[opacity,transform] duration-feedback ease-out-quint focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-95 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100"
                 aria-label={intl.formatMessage(messages.removeTag, { tag })}
                 onClick={() => onQueueAdvancedChange?.(withoutIncludedTag(queueAdvanced, tag))}
               >

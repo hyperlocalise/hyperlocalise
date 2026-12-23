@@ -38,7 +38,6 @@ import { Text, TypographyH4 } from "@/components/ui/typography";
 
 import type { JobDetailField } from "@/lib/job-events/job-events-contract";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
-import { cn } from "@/lib/primitives/cn";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
@@ -321,11 +320,14 @@ function LocaleRow({ locale, runActive }: { locale: JobActivityLocale; runActive
         <Progress
           value={percent}
           aria-label={locale.locale}
-          className={cn(
-            "[&_[data-slot=progress-track]]:h-1.5",
-            locale.status === "completed" && "[&_[data-slot=progress-indicator]]:bg-success-solid",
-            locale.status === "failed" && "[&_[data-slot=progress-indicator]]:bg-destructive-solid",
-          )}
+          size="medium"
+          tone={
+            locale.status === "completed"
+              ? "positive"
+              : locale.status === "failed"
+                ? "critical"
+                : "primary"
+          }
         />
       )}
       <span className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">

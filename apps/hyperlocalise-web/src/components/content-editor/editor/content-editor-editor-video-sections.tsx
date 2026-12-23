@@ -183,7 +183,7 @@ export const ContentEditorEditorVideoTargetSection = observer(
 
           {onUpload ? (
             <label
-              className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded border border-input bg-background px-2.5 text-xs font-medium shadow-resting transition-colors hover:bg-accent hover:text-accent-foreground ${
+              className={`inline-flex h-6 cursor-pointer items-center gap-1 rounded-sm border border-input bg-background px-2.5 text-xs font-medium shadow-resting transition-colors hover:bg-accent hover:text-accent-foreground ${
                 !canEdit || isBusy ? "pointer-events-none opacity-50" : ""
               }`}
             >

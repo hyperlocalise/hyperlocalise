@@ -295,7 +295,7 @@ const VideoCapture = observer(function VideoCapture(
                     lang={line.locale || undefined}
                     dir="auto"
                     className={cn(
-                      "max-w-full rounded bg-black/75 px-2 py-0.5 text-center text-sm whitespace-pre-line text-white",
+                      "max-w-full rounded-sm bg-black/75 px-2 py-0.5 text-center text-sm whitespace-pre-line text-white",
                       line.isActive && "ring-2 ring-primary",
                     )}
                   >

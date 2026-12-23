@@ -356,7 +356,7 @@ export function ReplyComposerView({
               <PromptInputSubmit
                 size="sm"
                 disabled={(!replyText.trim() && attachments.files.length === 0) || disabled}
-                className="shrink-0 rounded-full bg-primary-solid text-primary-foreground hover:bg-primary-solid/90"
+                className="shrink-0 rounded-full bg-primary-solid text-primary-foreground hover:bg-primary-solid-hover"
                 aria-label={sendReplyLabel}
                 tooltip={{
                   content: sendReplyLabel,

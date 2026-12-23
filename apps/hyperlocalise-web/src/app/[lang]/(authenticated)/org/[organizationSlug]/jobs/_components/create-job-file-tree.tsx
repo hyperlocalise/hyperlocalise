@@ -85,7 +85,7 @@ function FolderCheckbox({
       checked={state === "all"}
       disabled={disabled}
       aria-label={label}
-      className="size-3.5 shrink-0 rounded border border-input accent-primary"
+      className="size-3.5 shrink-0 rounded-sm border border-input accent-primary"
       onChange={onToggle}
       onClick={(event) => event.stopPropagation()}
     />
@@ -229,14 +229,18 @@ function FileTreeNode({
   return (
     <label
       style={{ paddingInlineStart: 20 + depth * 12 }}
-      className={cn(ROW_CLASS, "cursor-pointer", checked && "bg-primary-muted hover:bg-primary/10")}
+      className={cn(
+        ROW_CLASS,
+        "cursor-pointer",
+        checked && "bg-primary-muted hover:bg-primary-muted-hover",
+      )}
     >
       <input
         type="checkbox"
         checked={checked}
         disabled={disabled}
         aria-label={node.path}
-        className="size-3.5 shrink-0 rounded border border-input accent-primary"
+        className="size-3.5 shrink-0 rounded-sm border border-input accent-primary"
         onChange={() => onToggleIds([node.id], !checked)}
       />
       <FileIcon className="size-3.5 shrink-0 text-muted-foreground" />
@@ -245,7 +249,7 @@ function FileTreeNode({
       </Text>
       {meta?.inOpenJob ? (
         <span
-          className="shrink-0 rounded bg-warning-muted px-1.5 py-0.5 text-2xs leading-none text-warning"
+          className="shrink-0 rounded-sm bg-warning-muted px-1.5 py-0.5 text-2xs leading-none text-warning"
           title={intl.formatMessage(createJobDialogMessages.fileInOpenJobTitle)}
         >
           {intl.formatMessage(createJobDialogMessages.fileInOpenJob)}

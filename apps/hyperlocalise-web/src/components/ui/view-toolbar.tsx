@@ -576,7 +576,7 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
                 >
                   <span
                     className={cn(
-                      "flex size-3.5 shrink-0 items-center justify-center rounded border transition-colors duration-feedback",
+                      "flex size-3.5 shrink-0 items-center justify-center rounded-sm border transition-colors duration-feedback",
                       checked
                         ? "border-primary-solid bg-primary-solid text-primary-foreground"
                         : "border-border bg-background",

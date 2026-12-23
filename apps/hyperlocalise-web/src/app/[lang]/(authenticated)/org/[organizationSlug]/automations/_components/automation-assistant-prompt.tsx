@@ -119,7 +119,7 @@ export function AutomationAssistantPrompt({
           size="sm"
           aria-label={submitText}
           disabled={disabled || !prompt.trim()}
-          className="shrink-0 rounded-full bg-primary-solid text-primary-foreground hover:bg-primary-solid/90"
+          className="shrink-0 rounded-full bg-primary-solid text-primary-foreground hover:bg-primary-solid-hover"
         >
           <ArrowUpIcon />
           {submitText}

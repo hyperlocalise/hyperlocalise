@@ -66,7 +66,7 @@ const WorkspaceSetupScreen = observer(function WorkspaceSetupScreen({
           leaves at once, so Continue never waits on motion. */}
       <div
         key={store.step}
-        className="flex flex-col gap-10 transition-[opacity,translate] duration-250 ease-out-quint starting:translate-y-2 starting:opacity-0 motion-reduce:transition-opacity"
+        className="flex flex-col gap-10 transition-[opacity,translate] duration-enter ease-out-quint starting:translate-y-2 starting:opacity-0 motion-reduce:transition-opacity"
       >
         {store.step === "project" ? <ProjectStep /> : null}
         {store.step === "knowledge" ? <KnowledgeStep /> : null}

@@ -72,7 +72,7 @@ function LocaleTag({ locale }: { locale?: string }) {
   }
   const flag = getLocaleFlagEmoji(locale);
   return (
-    <span className="inline-flex items-center gap-1 rounded bg-muted px-1 py-px font-mono text-2xs font-normal tracking-normal normal-case">
+    <span className="inline-flex items-center gap-1 rounded-sm bg-muted px-1 py-px font-mono text-2xs font-normal tracking-normal normal-case">
       {flag ? <span aria-hidden="true">{flag}</span> : null}
       {locale}
     </span>
@@ -229,7 +229,7 @@ export const ContentEditorSideBySidePanelSkeleton = observer(
           paddingX="2u"
           paddingY="1u"
         >
-          <div className="h-7 w-32 rounded bg-skeleton" />
+          <div className="h-7 w-32 rounded-sm bg-skeleton" />
         </Box>
         <SideBySideColumnHeader
           sourceLocale={fileContext.sourceLocale}

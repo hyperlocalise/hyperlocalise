@@ -524,7 +524,7 @@ function TypographyInlineCode({
     <code
       data-slot="inline-code"
       className={cn(
-        "bg-muted relative rounded px-[0.3rem] py-[0.2rem] font-mono text-sm font-normal",
+        "bg-muted relative rounded-sm px-[0.3rem] py-[0.2rem] font-mono text-sm font-normal",
         typographyUtilityClasses({
           alignment,
           breakBehavior,

@@ -24,7 +24,13 @@ const twMerge = extendTailwindMerge({
     },
     classGroups: {
       z: ["z-popover"],
-      duration: ["duration-enter", "duration-exit", "duration-feedback", "duration-move"],
+      duration: [
+        "duration-enter",
+        "duration-exit",
+        "duration-feedback",
+        "duration-move",
+        "duration-progress",
+      ],
     },
   },
 });

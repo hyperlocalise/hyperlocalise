@@ -322,10 +322,12 @@ inherit the pinned palette.
 | `--duration-enter`    | 160ms                            | Elements entering                                       |
 | `--duration-feedback` | 150ms                            | Hover, press and selected states                        |
 | `--duration-move`     | 200ms                            | Things that change size or position: accordion, sidebar |
+| `--duration-progress` | 300ms                            | Progress bars, meters and rings filling up              |
 | `--ease-out-quint`    | `cubic-bezier(0.23, 1, 0.32, 1)` | The default curve for all of the above                  |
 
 Use `duration-enter` and `duration-exit` for overlay entry and exit. DropdownMenu (100ms) and Tooltip (125ms)
-stay faster on purpose, because people open them all day. Never use `ease-in`. With reduced motion, keep the opacity change and drop movement.
+stay faster on purpose, because people open them all day. Things that follow the pointer, such as a drag preview or zoom, may use
+75ms, and marketing pages may run longer. Never use `ease-in`. With reduced motion, keep the opacity change and drop movement.
 
 ## Spacing and layout
 

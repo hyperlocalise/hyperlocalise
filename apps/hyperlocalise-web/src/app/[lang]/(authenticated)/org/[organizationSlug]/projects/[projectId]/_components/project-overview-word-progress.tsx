@@ -61,7 +61,7 @@ function WordProgressRing({ totals }: { totals: WordProgressTotals }) {
             strokeWidth={RING_STROKE}
             strokeDasharray={`${awaitingLength} ${circumference}`}
             strokeDashoffset={-approvedLength}
-            className="stroke-primary-solid transition-[stroke-dasharray,stroke-dashoffset] duration-500 ease-out-quint"
+            className="stroke-primary-solid transition-[stroke-dasharray,stroke-dashoffset] duration-progress ease-out-quint motion-reduce:transition-none"
           />
         ) : null}
         {approvedLength > 0 ? (
@@ -72,7 +72,7 @@ function WordProgressRing({ totals }: { totals: WordProgressTotals }) {
             fill="none"
             strokeWidth={RING_STROKE}
             strokeDasharray={`${approvedLength} ${circumference}`}
-            className="stroke-success-solid transition-[stroke-dasharray] duration-500 ease-out-quint"
+            className="stroke-success-solid transition-[stroke-dasharray] duration-progress ease-out-quint motion-reduce:transition-none"
           />
         ) : null}
       </svg>

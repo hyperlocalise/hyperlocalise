@@ -739,7 +739,7 @@ function LoadingWorkspace({ model }: { model: ContentEditorLayoutModel }) {
         renderSeparator={renderSeparator}
         renderTab={(_tab, props) => (
           <div {...props}>
-            <span className="size-4 rounded bg-skeleton" />
+            <span className="size-4 rounded-sm bg-skeleton" />
           </div>
         )}
         renderTabContent={renderLoadingPanel}

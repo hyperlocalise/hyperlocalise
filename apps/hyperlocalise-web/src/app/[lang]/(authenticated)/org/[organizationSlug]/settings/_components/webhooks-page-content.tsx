@@ -463,7 +463,7 @@ function WebhookEmptyState({ onAdd }: { onAdd: () => void }) {
             <Text tagName="span" size="small" weight="medium" tone="content">
               <FormattedMessage {...messages.emptyDiagramTitle} />
             </Text>
-            <span className="rounded-full bg-success/10 px-2.5 py-1 text-xs font-medium text-success">
+            <span className="rounded-full bg-success-muted px-2.5 py-1 text-xs font-medium text-success">
               HTTPS
             </span>
           </Row>
@@ -477,7 +477,7 @@ function WebhookEmptyState({ onAdd }: { onAdd: () => void }) {
               </span>
             </Box>
             <ArrowRightIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-            <div className="grid justify-items-center gap-2 rounded-lg bg-primary/10 px-3 py-4 text-center text-primary">
+            <div className="grid justify-items-center gap-2 rounded-lg bg-primary-muted px-3 py-4 text-center text-primary">
               <ShieldCheckIcon className="size-5" aria-hidden="true" />
               <Text tagName="span" size="xsmall" weight="semibold">
                 <FormattedMessage {...messages.emptySignedPost} />
@@ -501,7 +501,7 @@ function WebhookEmptyState({ onAdd }: { onAdd: () => void }) {
           [messages.emptyStepThree, messages.emptyStepThreeDescription],
         ].map(([title, description], index) => (
           <Row tagName="li" key={title.id} spacing="1.5u" alignY="start" width="auto">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-muted text-xs font-semibold text-primary">
               {index + 1}
             </span>
             <Box display="grid" spacing="0.5u">

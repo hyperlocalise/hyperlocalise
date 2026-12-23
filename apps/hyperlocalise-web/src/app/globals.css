@@ -764,6 +764,7 @@ html {
   --duration-enter: 160ms;
   --duration-feedback: 150ms;
   --duration-move: 200ms;
+  --duration-progress: 300ms;
   /* Named apart from Tailwind's --ease-out theme token, which this must not override. */
   --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
 }
@@ -786,6 +787,10 @@ html {
 @utility duration-move {
   --tw-duration: var(--duration-move);
   transition-duration: var(--duration-move);
+}
+@utility duration-progress {
+  --tw-duration: var(--duration-progress);
+  transition-duration: var(--duration-progress);
 }
 @utility ease-out-quint {
   --tw-ease: var(--ease-out-quint);

@@ -63,7 +63,7 @@ export const ContentEditorSegmentCheckbox = observer(function ContentEditorSegme
       <input
         type="checkbox"
         {...{ [CONTENT_EDITOR_SEGMENT_CHECKBOX_ATTRIBUTE]: "true" }}
-        className="size-4 rounded border-input accent-foreground"
+        className="size-4 rounded-sm border-input accent-foreground"
         checked={checkedSegmentIds?.has(segmentId) ?? false}
         aria-label={intl.formatMessage(contentEditorQueuePanelMessages.selectSegmentAria, {
           key: segmentKey,

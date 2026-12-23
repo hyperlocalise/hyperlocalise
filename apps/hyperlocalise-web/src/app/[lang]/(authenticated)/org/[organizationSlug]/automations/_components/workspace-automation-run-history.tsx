@@ -342,7 +342,7 @@ function RunRow({ run }: { run: WorkspaceAutomationRunRecord }) {
           aria-expanded={open}
           className={cn(
             ROW_GRID,
-            "w-full px-4 py-4 text-start text-sm outline-none hover:bg-gray-alpha-100 focus-visible:bg-gray-alpha-100",
+            "w-full px-4 py-4 text-start text-sm outline-none hover:bg-accent-muted focus-visible:bg-accent-muted",
           )}
           onClick={() => setOpen((current) => !current)}
         >

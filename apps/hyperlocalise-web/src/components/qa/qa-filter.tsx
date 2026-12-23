@@ -304,7 +304,7 @@ export function QaFindingFilterBar({
                 size="icon-xs"
                 aria-label={intl.formatMessage(m.removeFilter, chip)}
                 onClick={() => onChange(chip.key, QA_FILTER_ALL)}
-                className="size-5 rounded hover:bg-background/60"
+                className="size-5 rounded-sm hover:bg-background/60"
               >
                 <XIcon aria-hidden className="size-3" />
               </Button>

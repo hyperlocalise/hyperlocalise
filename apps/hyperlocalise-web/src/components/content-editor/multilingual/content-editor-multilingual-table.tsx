@@ -502,7 +502,7 @@ function LocaleColumnHeader({
       {isSource ? (
         <span
           aria-hidden
-          className="shrink-0 rounded bg-muted px-1.5 py-px text-2xs font-medium tracking-wide text-muted-foreground uppercase"
+          className="shrink-0 rounded-sm bg-muted px-1.5 py-px text-2xs font-medium tracking-wide text-muted-foreground uppercase"
         >
           {intl.formatMessage(messages.sourceTag)}
         </span>

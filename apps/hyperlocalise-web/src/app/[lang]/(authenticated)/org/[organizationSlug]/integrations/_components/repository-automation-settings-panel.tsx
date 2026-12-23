@@ -1012,7 +1012,6 @@ export function RepositoryAutomationSettingsPanel({
             }
             disabled={formDisabled}
             onClick={handleSave}
-            className="bg-primary-solid text-primary-foreground hover:bg-primary-solid/80"
           >
             <FormattedMessage {...repositoryAutomationSettingsPanelMessages.saveSettings} />
           </Button>

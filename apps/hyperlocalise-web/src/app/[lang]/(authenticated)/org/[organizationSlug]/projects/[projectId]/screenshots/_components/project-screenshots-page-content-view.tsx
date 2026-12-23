@@ -1134,7 +1134,7 @@ function ScreenshotCard({
             className="size-full object-contain"
           />
         </button>
-        <div className="absolute start-2 top-2 flex rounded bg-background/90 p-1">
+        <div className="absolute start-2 top-2 flex rounded-sm bg-background/90 p-1">
           <Checkbox
             checked={isSelected}
             disabled={isBulkRunning}

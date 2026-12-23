@@ -720,7 +720,7 @@ export function ContentEditorIcuStructureSummary({
               {block.options.map((option) => (
                 <span
                   key={option}
-                  className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-2xs text-subtle-foreground"
+                  className="rounded-sm border border-border bg-background px-1.5 py-0.5 font-mono text-2xs text-subtle-foreground"
                 >
                   {option}
                 </span>

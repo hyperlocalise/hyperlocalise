@@ -25,7 +25,29 @@ type SlotProps<T extends React.ElementType> = Omit<
   className?: string;
 };
 
-function Progress({ className, children, value, ...props }: SlotProps<typeof SDK.Progress>) {
+const TONES = {
+  primary: "bg-primary-solid",
+  positive: "bg-success-solid",
+  critical: "bg-destructive-solid",
+} as const;
+
+const SIZES = { medium: "h-1.5", large: "h-2", xlarge: "h-3" } as const;
+
+type ProgressProps = SlotProps<typeof SDK.Progress> & {
+  /** How thick the bar is. */
+  size?: keyof typeof SIZES;
+  tone?: keyof typeof TONES;
+};
+
+/** How far along a running task is. Pass `value={null}` while that is unknown. */
+function Progress({
+  className,
+  children,
+  value,
+  size = "xlarge",
+  tone = "primary",
+  ...props
+}: ProgressProps) {
   return (
     <SDK.Progress
       value={value}
@@ -34,8 +56,8 @@ function Progress({ className, children, value, ...props }: SlotProps<typeof SDK
       {...props}
     >
       {children}
-      <ProgressTrack>
-        <ProgressIndicator />
+      <ProgressTrack className={SIZES[size]}>
+        <ProgressIndicator className={TONES[tone]} />
       </ProgressTrack>
     </SDK.Progress>
   );
@@ -58,7 +80,10 @@ function ProgressIndicator({ className, ...props }: SlotProps<typeof SDK.Progres
   return (
     <SDK.ProgressIndicator
       data-slot="progress-indicator"
-      className={cn("h-full bg-primary-solid transition-[width]", className)}
+      className={cn(
+        "h-full bg-primary-solid transition-[width] duration-progress ease-out-quint data-indeterminate:w-1/4 data-indeterminate:animate-pulse motion-reduce:transition-none",
+        className,
+      )}
       {...props}
     />
   );
