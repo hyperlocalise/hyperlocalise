@@ -34,6 +34,10 @@ import {
   ArrowCounterClockwiseIcon,
   ArrowUUpLeftIcon,
   StopCircleIcon,
+  CubeIcon,
+  LinkIcon,
+  PlugsIcon,
+  UsersIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -66,19 +70,18 @@ import {
   canOpenJobContentEditor,
 } from "@/lib/projects/job-content-editor-routing";
 import {
+  isAgentAssignedJob,
   readJobFailureDetails,
   shouldShowJobFailureDetails,
 } from "@/lib/projects/jobs/job-failure-details";
 
+import { getJobDisplayStatusMessage } from "../../../../../jobs/_components/jobs-page-view.messages";
 import { getProviderPayloadString } from "../../../../../jobs/_components/provider-crowdin-job-display";
 import { buildJobDetailHref } from "../../../../../jobs/_components/jobs-view-helpers";
 
 import { isJobStatusActive } from "./build-job-activity";
-import {
-  hasJobActivityFeed,
-  JOB_ACTIVITY_POLL_INTERVAL_MS,
-  JobActivitySection,
-} from "./job-activity-section";
+import { hasJobActivityFeed, JobActivitySection } from "./job-activity-section";
+import { JobAgentStatusPanel } from "./job-agent-status-panel";
 import { NativeJobOwnerField, TeamTaskHandOutField } from "./job-detail-assignee-field";
 import { JobDetailEditableTitle } from "./job-detail-editable-title";
 import {
@@ -103,6 +106,7 @@ import { isWaitingTask, taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import { readJobTargetLocales } from "@/lib/projects/jobs/job-target-locales";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
+import { JOB_ACTIVITY_POLL_INTERVAL_MS, useJobActivity } from "./use-job-activity";
 import { JobOpenQueriesNotice } from "./job-open-queries-notice";
 import { TaskAudienceDialog } from "./task-audience-dialog";
 import { nativeJobDetailContentMessages as messages } from "./native-job-detail-content.messages";
@@ -469,6 +473,9 @@ export function NativeJobDetailContent({
 
   const job = jobQuery.data;
   const layout = job ? jobDetailTaskLayoutFromRecord(job, intl) : null;
+  const hasActivity = Boolean(job && !taskOwnerOnly && hasJobActivityFeed(job));
+  const activity = useJobActivity({ organizationSlug, job: job && hasActivity ? job : null });
+  const showStatusPanel = Boolean(job && hasActivity && isAgentAssignedJob(job));
   const claimTask = useMutation({
     mutationFn: async (action: "claim" | "release") => {
       try {
@@ -674,6 +681,7 @@ export function NativeJobDetailContent({
           ...editableProperties,
           {
             id: "audience",
+            icon: UsersIcon,
             label: intl.formatMessage(messages.taskAudienceLabel),
             value: (
               <Row
@@ -710,6 +718,7 @@ export function NativeJobDetailContent({
     ? [
         {
           id: "model",
+          icon: CubeIcon,
           label: intl.formatMessage(modelMessages.model),
           value: (
             <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
@@ -720,6 +729,7 @@ export function NativeJobDetailContent({
         },
         {
           id: "connection",
+          icon: PlugsIcon,
           label: intl.formatMessage(modelMessages.connection),
           value:
             chosen.data.source === "managed"
@@ -747,6 +757,7 @@ export function NativeJobDetailContent({
           ...withAudience,
           {
             id: "comes-after",
+            icon: LinkIcon,
             label: intl.formatMessage(jobComesAfterFieldMessages.label),
             value: (
               <JobComesAfterField
@@ -941,7 +952,22 @@ export function NativeJobDetailContent({
           />
         }
         metrics={layout?.metrics ?? []}
-        properties={[...properties, ...modelProperties]}
+        // The panel says these two, so they are not repeated under it.
+        properties={[...properties, ...modelProperties].filter(
+          (property) =>
+            !showStatusPanel || (property.id !== "status" && property.id !== "progress"),
+        )}
+        statusPanel={
+          job && showStatusPanel ? (
+            <JobAgentStatusPanel
+              jobStatus={job.status}
+              jobStatusLabel={intl.formatMessage(getJobDisplayStatusMessage(job))}
+              targetLocales={readJobTargetLocales(job.inputPayload)}
+              laterOpenJobCount={laterOpenJobCount}
+              activity={activity}
+            />
+          ) : undefined
+        }
         secondaryProperties={layout?.secondaryProperties ?? []}
         headerActions={headerActions}
         isLoading={jobQuery.isLoading || taskNoLongerOpen}
@@ -996,7 +1022,7 @@ export function NativeJobDetailContent({
         renderExtraMain={
           showFailureNotice ||
           openQueryLocales.length > 0 ||
-          (job && (isProviderBackedJob(job) || (!taskOwnerOnly && hasJobActivityFeed(job))))
+          (job && (isProviderBackedJob(job) || hasActivity))
             ? () => (
                 <>
                   {openQueryLocales.length > 0 ? (
@@ -1006,11 +1032,12 @@ export function NativeJobDetailContent({
                       targetLocales={openQueryLocales}
                     />
                   ) : null}
-                  {job && !taskOwnerOnly && hasJobActivityFeed(job) ? (
+                  {job && hasActivity ? (
                     <JobActivitySection
                       organizationSlug={organizationSlug}
                       projectId={projectId}
                       job={job}
+                      activity={activity}
                       failureNotice={failureNotice}
                     />
                   ) : failureNotice ? (

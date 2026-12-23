@@ -453,21 +453,6 @@ export const jobActivityViewMessages = defineMessages({
     id: "NwkHm8aAEP",
     description: "Translation run timeline · volume",
   },
-  lastCheckpoint: {
-    defaultMessage: "Last progress",
-    id: "JAr/Zs56hq",
-    description: "Translation run timeline · lastCheckpoint",
-  },
-  retryStarted: {
-    defaultMessage: "Retry started",
-    id: "VWJ/yMGkfE",
-    description: "Translation run timeline · retryStarted",
-  },
-  savedLocale: {
-    defaultMessage: "Saved {locale}",
-    id: "k05QHdPsCO",
-    description: "Translation run timeline · savedLocale",
-  },
   retryFinished: {
     defaultMessage: "Retried {locale} separately",
     id: "25B3nQ3xqU",

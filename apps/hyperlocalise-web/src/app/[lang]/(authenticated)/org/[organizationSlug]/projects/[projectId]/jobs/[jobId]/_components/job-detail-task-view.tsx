@@ -81,6 +81,7 @@ export function JobDetailTaskView({
   renderReportSection,
   secondaryProperties = [],
   showComments = false,
+  statusPanel,
   title,
 }: {
   buildJobsListHref?: typeof buildJobsListHref;
@@ -104,6 +105,7 @@ export function JobDetailTaskView({
   renderReportSection?: () => ReactNode;
   secondaryProperties?: JobDetailViewProperty[];
   showComments?: boolean;
+  statusPanel?: ReactNode;
   title?: ReactNode;
 }) {
   const [activeTab, setActiveTab] = useState<JobDetailTaskTab>("overview");
@@ -242,6 +244,7 @@ export function JobDetailTaskView({
       metrics={metrics}
       properties={properties}
       secondaryProperties={secondaryProperties}
+      statusPanel={statusPanel}
       headerActions={headerActions}
       isLoading={isLoading}
       error={error}
