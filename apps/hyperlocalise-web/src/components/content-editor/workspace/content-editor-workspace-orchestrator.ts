@@ -90,8 +90,9 @@ import {
 
 import { strictestMaxLength } from "../groups/content-editor-group-copies";
 import { ContentEditorGroupVariantsRegistry } from "../groups/store/content-editor-group-variants-registry";
-import { ContentEditorImageGenerationStore } from "../multilingual/content-editor-image-generation-store";
 import { MultilingualDrafts } from "../multilingual/content-editor-multilingual-drafts";
+import { ContentEditorImageGenerationController } from "../multilingual/store/content-editor-image-generation-controller";
+import { ContentEditorImageGenerationStore } from "../multilingual/store/content-editor-image-generation-store";
 import { ContentEditorPanelLocaleStore } from "./store/content-editor-panel-locale-store";
 import {
   createContentEditorGuidanceStore,
@@ -162,6 +163,9 @@ export class ContentEditorWorkspaceOrchestrator {
   readonly panelLocale = new ContentEditorPanelLocaleStore(this.multilingualDrafts);
   readonly panelLocaleController = new ContentEditorPanelLocaleController(this);
   readonly imageGenerations = new ContentEditorImageGenerationStore();
+  readonly imageGenerationController = new ContentEditorImageGenerationController(
+    this.imageGenerations,
+  );
   readonly groupVariants = new ContentEditorGroupVariantsRegistry();
   readonly queue = new ContentEditorQueueStore();
   readonly segments = new ContentEditorSegmentStore();
@@ -250,6 +254,7 @@ export class ContentEditorWorkspaceOrchestrator {
         hydrator: false,
         segmentQueries: false,
         panelLocaleController: false,
+        imageGenerationController: false,
         fileScopedStores: false,
         controllers: false,
         queueViewCache: false,
@@ -323,7 +328,7 @@ export class ContentEditorWorkspaceOrchestrator {
       controller.dispose();
     }
     this.segmentQueries.dispose();
-    this.imageGenerations.dispose();
+    this.imageGenerationController.dispose();
   }
 
   /** Reads clean targets from a lazy cache. Returns a function that detaches it. */
@@ -765,6 +770,7 @@ export class ContentEditorWorkspaceOrchestrator {
     }
     this.segmentQueries.invalidateFileScope();
     this.panelLocaleController.invalidateFileScope();
+    this.imageGenerationController.invalidateFileScope();
   }
 
   isFileScopeCurrent(generation: number) {
@@ -1086,7 +1092,7 @@ export class ContentEditorWorkspaceOrchestrator {
   confirmUnsavedNavigation() {
     const proceed = this.unsavedNavigationPrompt?.proceed;
     this.multilingualDrafts.clear();
-    this.imageGenerations.cancelAll();
+    this.imageGenerationController.cancelAll();
     this.unsavedNavigationPrompt = null;
     proceed?.();
   }

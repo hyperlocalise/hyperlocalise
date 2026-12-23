@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { useCallback, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { useContentEditorLiveLocales } from "@/components/content-editor/project-file/live-sync/content-editor-live-sync-context";
 import { CheckIcon, ImageIcon } from "@phosphor-icons/react";
@@ -46,18 +46,16 @@ import { useImageNaturalSize } from "@/components/content-editor/shared/use-imag
 import { isCatImageFileSegment } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 
-import type { ContentEditorImageGenerationStore } from "./content-editor-image-generation-store";
 import type { ContentEditorMultilingualConfig } from "./content-editor-multilingual-table";
 import { ContentEditorImageEditActions } from "./image-edit/content-editor-image-edit-actions";
-import {
-  imageEditRequest,
-  prepareImageEdit,
-  type ImageEditDrawing,
-} from "./image-edit/content-editor-image-edit-canvas";
+import { prepareImageEdit } from "./image-edit/content-editor-image-edit-canvas";
 import { ContentEditorImageEditOverlay } from "./image-edit/content-editor-image-edit-overlay";
 import { ContentEditorImageEditStore } from "./image-edit/content-editor-image-edit-store";
 import { imageEditMessages } from "./image-edit/content-editor-image-edit.messages";
 import { multilingualImageGalleryMessages as messages } from "./content-editor-multilingual-image-gallery.messages";
+import type { ImageEditDrawing } from "./store/content-editor-image-edit-drawing";
+import type { ContentEditorImageGenerationController } from "./store/content-editor-image-generation-controller";
+import type { ContentEditorImageGenerationStore } from "./store/content-editor-image-generation-store";
 import { multilingualMessages } from "./content-editor-multilingual.messages";
 
 const DEFAULT_ASPECT_RATIO = 4 / 3;
@@ -150,6 +148,12 @@ function GalleryCard({
       ) : null}
     </Box>
   );
+}
+
+async function loadImage(src: string, signal: AbortSignal) {
+  const response = await fetch(src, { signal });
+  if (!response.ok) throw new Error("Could not load the image to edit");
+  return response.blob();
 }
 
 const LocaleImageCard = observer(function LocaleImageCard({
@@ -499,6 +503,7 @@ export const ContentEditorMultilingualImageGallery = observer(
     onLoadMore,
     onOpenTranslation,
     generations,
+    generationController,
   }: {
     config: ContentEditorMultilingualConfig;
     segments: ContentEditorSegment[];
@@ -508,6 +513,7 @@ export const ContentEditorMultilingualImageGallery = observer(
     onLoadMore?: () => void;
     onOpenTranslation?: (segment: ContentEditorSegment, locale: string) => void;
     generations: ContentEditorImageGenerationStore;
+    generationController: ContentEditorImageGenerationController;
   }) {
     const intl = useIntl();
     const [hiddenLocales, setHiddenLocales] = useState<ReadonlySet<string>>(() => new Set());
@@ -528,43 +534,6 @@ export const ContentEditorMultilingualImageGallery = observer(
           }),
         ),
       [segments],
-    );
-    const generate = useCallback(
-      async (segment: ContentEditorSegment, locale: string, options?: { force?: boolean }) => {
-        if (!onRegenerateImage) return;
-        await generations.run(segment.id, locale, (signal) =>
-          onRegenerateImage(segment, locale, { ...options, signal }),
-        );
-      },
-      [generations, onRegenerateImage],
-    );
-    const edit = useCallback(
-      async (
-        segment: ContentEditorSegment,
-        locale: string,
-        imageSrc: string,
-        drawing: ImageEditDrawing,
-        options?: { force?: boolean },
-      ) => {
-        if (!onEditImage) return;
-        await generations.run(segment.id, locale, async (signal) => {
-          const response = await fetch(imageSrc, { signal });
-          if (!response.ok) throw new Error("Could not load the image to edit");
-          const { image, mask, references } = await prepareImageEdit(
-            await response.blob(),
-            drawing,
-          );
-          await onEditImage(segment, locale, {
-            request: imageEditRequest(drawing),
-            image,
-            mask,
-            references,
-            force: options?.force,
-            signal,
-          });
-        });
-      },
-      [generations, onEditImage],
     );
     const runningCount = generations.runningCount;
 
@@ -651,13 +620,23 @@ export const ContentEditorMultilingualImageGallery = observer(
                   onEdit={
                     onEditImage
                       ? (nextSegment, locale, imageSrc, drawing, options) =>
-                          void edit(nextSegment, locale, imageSrc, drawing, options)
+                          void generationController.edit(
+                            nextSegment,
+                            locale,
+                            { imageSrc, drawing, force: options?.force },
+                            { loadImage, prepareEdit: prepareImageEdit, editImage: onEditImage },
+                          )
                       : undefined
                   }
                   onGenerate={
                     onRegenerateImage
                       ? (nextSegment, locale, options) =>
-                          void generate(nextSegment, locale, options)
+                          void generationController.generate(
+                            nextSegment,
+                            locale,
+                            onRegenerateImage,
+                            options,
+                          )
                       : undefined
                   }
                   onOpenTranslation={onOpenTranslation}

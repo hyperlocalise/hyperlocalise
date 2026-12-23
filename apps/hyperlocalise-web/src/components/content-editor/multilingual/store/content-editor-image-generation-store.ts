@@ -10,28 +10,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { makeAutoObservable, observable, runInAction } from "mobx";
-
-import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
+import { makeAutoObservable, observable } from "mobx";
 
 export type ContentEditorImageGenerationStatus = "running" | "failed";
-
-export type ContentEditorImageGenerationWork = (signal: AbortSignal) => Promise<void>;
 
 function contentEditorImageGenerationKey(segmentId: string, locale: string) {
   return JSON.stringify([segmentId, locale]);
 }
 
-/**
- * One generation attempt for a segment image in one target locale.
- * Owns its abort controller so cancelling the attempt also cancels its request.
- */
+/** One generation attempt for a segment image in one target locale. */
 export class ContentEditorImageGeneration {
   status: ContentEditorImageGenerationStatus = "running";
   /** The attempt was refused because the workspace's AI credit is used up. */
   aiCreditExhausted = false;
   readonly startedAt = Date.now();
-  readonly #abort = new AbortController();
 
   constructor(
     readonly segmentId: string,
@@ -39,35 +31,28 @@ export class ContentEditorImageGeneration {
   ) {
     makeAutoObservable(
       this,
-      { segmentId: false, locale: false, startedAt: false, signal: false },
+      { segmentId: false, locale: false, startedAt: false },
       { autoBind: true },
     );
-  }
-
-  get signal() {
-    return this.#abort.signal;
   }
 
   get isRunning() {
     return this.status === "running";
   }
 
-  fail(error?: unknown) {
+  fail(aiCreditExhausted: boolean) {
     this.status = "failed";
-    this.aiCreditExhausted = isAiCreditExhaustedError(error);
-  }
-
-  cancel() {
-    this.#abort.abort();
+    this.aiCreditExhausted = aiCreditExhausted;
   }
 }
 
 /**
  * Per-locale image generation progress for the multilingual gallery.
  * Lives on the workspace so switching File ↔ Multilingual does not drop in-flight work.
+ * {@link ContentEditorImageGenerationController} runs the requests.
  *
  * Only the current attempt for a segment and locale may settle: once an attempt is
- * cancelled or replaced, its late success or failure is ignored.
+ * cleared or replaced, its late success or failure is ignored.
  */
 export class ContentEditorImageGenerationStore {
   readonly #generations = observable.map<string, ContentEditorImageGeneration>({}, { deep: false });
@@ -90,51 +75,43 @@ export class ContentEditorImageGenerationStore {
     return count;
   }
 
-  /** Starts `work` unless this segment and locale already has a running attempt. */
-  async run(segmentId: string, locale: string, work: ContentEditorImageGenerationWork) {
-    const key = contentEditorImageGenerationKey(segmentId, locale);
-    if (this.#generations.get(key)?.isRunning) {
-      return;
+  /** Starts an attempt, or returns null when this segment and locale already has one running. */
+  start(segmentId: string, locale: string) {
+    if (this.get(segmentId, locale)?.isRunning) {
+      return null;
     }
     const generation = new ContentEditorImageGeneration(segmentId, locale);
-    this.#generations.set(key, generation);
-
-    let succeeded: boolean;
-    let failure: unknown;
-    try {
-      await work(generation.signal);
-      succeeded = true;
-    } catch (error) {
-      succeeded = false;
-      failure = error;
-    }
-
-    runInAction(() => {
-      if (this.#generations.get(key) !== generation) {
-        return;
-      }
-      if (succeeded) {
-        this.#generations.delete(key);
-      } else {
-        generation.fail(failure);
-      }
-    });
+    this.#generations.set(contentEditorImageGenerationKey(segmentId, locale), generation);
+    return generation;
   }
 
-  /** Aborts every in-flight attempt and drops all progress, including failures. */
-  cancelAll() {
-    for (const generation of this.#generations.values()) {
-      generation.cancel();
+  finish(generation: ContentEditorImageGeneration) {
+    if (this.isCurrent(generation)) {
+      this.#generations.delete(
+        contentEditorImageGenerationKey(generation.segmentId, generation.locale),
+      );
     }
+  }
+
+  fail(
+    generation: ContentEditorImageGeneration,
+    { aiCreditExhausted }: { aiCreditExhausted: boolean },
+  ) {
+    if (this.isCurrent(generation)) {
+      generation.fail(aiCreditExhausted);
+    }
+  }
+
+  /** Drops all progress, including failures. */
+  clear() {
     this.#generations.clear();
   }
 
-  /** Aborts rather than orphans attempts, so returning to the file cannot start a second one. */
   resetForFileScope() {
-    this.cancelAll();
+    this.clear();
   }
 
-  dispose() {
-    this.cancelAll();
+  private isCurrent(generation: ContentEditorImageGeneration) {
+    return this.get(generation.segmentId, generation.locale) === generation;
   }
 }

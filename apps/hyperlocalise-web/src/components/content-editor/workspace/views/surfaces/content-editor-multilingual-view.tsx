@@ -88,6 +88,7 @@ const ContentEditorMultilingualView = observer(function ContentEditorMultilingua
       config={multilingualConfig}
       segments={contentEditorMultilingualGallerySegments(queueSegments, selectedSegment)}
       generations={store.imageGenerations}
+      generationController={store.imageGenerationController}
       isLoading={isLoading}
       onOpenTranslation={
         multilingual.onOpenTranslation

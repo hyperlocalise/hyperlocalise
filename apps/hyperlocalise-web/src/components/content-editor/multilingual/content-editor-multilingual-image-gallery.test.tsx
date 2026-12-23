@@ -19,9 +19,10 @@ import { renderWithContentEditorProviders } from "@/components/content-editor/sh
 import { contentEditorSegmentsFixture } from "@/components/content-editor/shared/content-editor.fixture";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 
-import { ContentEditorImageGenerationStore } from "./content-editor-image-generation-store";
 import { ContentEditorMultilingualImageGallery } from "./content-editor-multilingual-image-gallery";
 import type { ContentEditorMultilingualConfig } from "./content-editor-multilingual-table";
+import { ContentEditorImageGenerationController } from "./store/content-editor-image-generation-controller";
+import { ContentEditorImageGenerationStore } from "./store/content-editor-image-generation-store";
 
 const { targetQuery, prepareImageEdit } = vi.hoisted(() => ({
   targetQuery: vi.fn(),
@@ -61,12 +62,14 @@ function show(
   onOpenTranslation = vi.fn<(segment: ContentEditorSegment, locale: string) => void>(),
   segments: ContentEditorSegment[] = [segment],
   generations = new ContentEditorImageGenerationStore(),
+  generationController = new ContentEditorImageGenerationController(generations),
 ) {
   const view = renderWithContentEditorProviders(
     <ContentEditorMultilingualImageGallery
       config={config}
       segments={segments}
       generations={generations}
+      generationController={generationController}
       onOpenTranslation={onOpenTranslation}
     />,
   );
