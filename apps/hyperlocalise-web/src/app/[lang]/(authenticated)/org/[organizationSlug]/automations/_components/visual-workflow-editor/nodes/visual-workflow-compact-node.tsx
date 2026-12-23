@@ -53,6 +53,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import {
   useVisualWorkflowCanvasActions,
@@ -384,60 +385,67 @@ function DataPortLabel({
   const connected = port.connectionCount > 0;
 
   return (
-    <div
-      className={cn(
-        "relative flex min-h-6 items-center gap-1.5 text-2xs",
-        direction === "output" ? "justify-end text-right" : null,
-      )}
-      title={`${port.label}: ${
-        port.optional ? intl.formatMessage(messages.optionalType, { type: port.type }) : port.type
-      }${value === undefined ? "" : ` = ${previewPortValue(value)}`}`}
-    >
-      {direction === "input" ? (
-        <DataHandle
-          id={canvasDataHandleId(port.id)}
-          type="target"
-          position={Position.Left}
-          connected={connected}
-          className={cn(DATA_PORT_EDGE_CLASS.input, DATA_TYPE_CLASS[port.type])}
-          aria-label={intl.formatMessage(
-            port.optional ? messages.dataInputOptional : messages.dataInput,
-            { name: port.label, type: port.type },
-          )}
-        />
-      ) : null}
-
-      <Text tagName="span" minWidth="0" lineClamp={1} weight="medium" size="inherit">
-        {port.label}
-      </Text>
-      <Text tagName="span" flexSize="fixed" tone="subtle" size="inherit">
-        {port.type}
-      </Text>
-
-      {direction === "output" ? (
-        <>
-          {onAdd && addLabel ? (
-            <VisualWorkflowQuickAddButton
-              className="pointer-events-auto size-4"
-              handleId={canvasDataHandleId(port.id)}
-              label={addLabel}
-              onAdd={onAdd}
-            />
-          ) : null}
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <div
+            data-testid={`visual-workflow-port-${port.id}`}
+            className={cn(
+              "relative flex min-h-6 items-center gap-1.5 text-2xs",
+              direction === "output" ? "justify-end text-right" : null,
+            )}
+          />
+        }
+      >
+        {direction === "input" ? (
           <DataHandle
             id={canvasDataHandleId(port.id)}
-            type="source"
-            position={Position.Right}
+            type="target"
+            position={Position.Left}
             connected={connected}
-            className={cn(DATA_PORT_EDGE_CLASS.output, DATA_TYPE_CLASS[port.type])}
+            className={cn(DATA_PORT_EDGE_CLASS.input, DATA_TYPE_CLASS[port.type])}
             aria-label={intl.formatMessage(
-              port.optional ? messages.dataOutputOptional : messages.dataOutput,
+              port.optional ? messages.dataInputOptional : messages.dataInput,
               { name: port.label, type: port.type },
             )}
           />
-        </>
-      ) : null}
-    </div>
+        ) : null}
+
+        <Text tagName="span" minWidth="0" lineClamp={1} weight="medium" size="inherit">
+          {port.label}
+        </Text>
+        <Text tagName="span" flexSize="fixed" tone="subtle" size="inherit">
+          {port.type}
+        </Text>
+
+        {direction === "output" ? (
+          <>
+            {onAdd && addLabel ? (
+              <VisualWorkflowQuickAddButton
+                className="pointer-events-auto size-4"
+                handleId={canvasDataHandleId(port.id)}
+                label={addLabel}
+                onAdd={onAdd}
+              />
+            ) : null}
+            <DataHandle
+              id={canvasDataHandleId(port.id)}
+              type="source"
+              position={Position.Right}
+              connected={connected}
+              className={cn(DATA_PORT_EDGE_CLASS.output, DATA_TYPE_CLASS[port.type])}
+              aria-label={intl.formatMessage(
+                port.optional ? messages.dataOutputOptional : messages.dataOutput,
+                { name: port.label, type: port.type },
+              )}
+            />
+          </>
+        ) : null}
+      </TooltipTrigger>
+      <TooltipContent>{`${port.label}: ${
+        port.optional ? intl.formatMessage(messages.optionalType, { type: port.type }) : port.type
+      }${value === undefined ? "" : ` = ${previewPortValue(value)}`}`}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -636,29 +644,31 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
         />
       ) : null}
       {hasIssue ? (
-        <span
-          className="absolute top-2 right-2 text-destructive"
-          title={intl.formatMessage(messages.stepHasIssue)}
-        >
-          <WarningCircleIcon className="size-3.5" />
-        </span>
+        <Tooltip>
+          <TooltipTrigger render={<span className="absolute top-2 right-2 text-destructive" />}>
+            <WarningCircleIcon className="size-3.5" />
+            <VisuallyHidden>{intl.formatMessage(messages.stepHasIssue)}</VisuallyHidden>
+          </TooltipTrigger>
+          <TooltipContent>{intl.formatMessage(messages.stepHasIssue)}</TooltipContent>
+        </Tooltip>
       ) : null}
       {runsForReal ? (
-        <span
-          className="absolute top-2 left-2 text-warning"
-          title={intl.formatMessage(messages.stepRunsForReal)}
-        >
-          <BroadcastIcon weight="bold" className="size-3.5" />
-          <VisuallyHidden>{intl.formatMessage(messages.stepRunsForReal)}</VisuallyHidden>
-        </span>
+        <Tooltip>
+          <TooltipTrigger render={<span className="absolute top-2 left-2 text-warning" />}>
+            <BroadcastIcon weight="bold" className="size-3.5" />
+            <VisuallyHidden>{intl.formatMessage(messages.stepRunsForReal)}</VisuallyHidden>
+          </TooltipTrigger>
+          <TooltipContent>{intl.formatMessage(messages.stepRunsForReal)}</TooltipContent>
+        </Tooltip>
       ) : null}
       {isTrigger ? (
-        <span
-          className="absolute top-2 left-2 text-primary"
-          title={intl.formatMessage(messages.triggerBadge)}
-        >
-          {createElement(TRIGGER_BADGE_ICON, { className: "size-3.5" })}
-        </span>
+        <Tooltip>
+          <TooltipTrigger render={<span className="absolute top-2 left-2 text-primary" />}>
+            {createElement(TRIGGER_BADGE_ICON, { className: "size-3.5" })}
+            <VisuallyHidden>{intl.formatMessage(messages.triggerBadge)}</VisuallyHidden>
+          </TooltipTrigger>
+          <TooltipContent>{intl.formatMessage(messages.triggerBadge)}</TooltipContent>
+        </Tooltip>
       ) : data.config.kind === "logic.merge" ? (
         mergeInputs.map((input, index) => (
           <Fragment key={input.id}>
@@ -738,12 +748,22 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
         }
       >
         {createElement(catalog.icon, { className: "size-7 text-foreground" })}
-        <p className="max-w-full truncate text-sm font-medium text-foreground" title={title}>
-          {title}
-        </p>
-        <p className="max-w-full truncate text-xs text-muted-foreground" title={subtitle}>
-          {subtitle}
-        </p>
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={<p className="max-w-full truncate text-sm font-medium text-foreground" />}
+          >
+            {title}
+          </TooltipTrigger>
+          <TooltipContent>{title}</TooltipContent>
+        </Tooltip>
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={<p className="max-w-full truncate text-xs text-muted-foreground" />}
+          >
+            {subtitle}
+          </TooltipTrigger>
+          <TooltipContent>{subtitle}</TooltipContent>
+        </Tooltip>
       </div>
 
       {summary.rows.length > 0 ? (
@@ -757,18 +777,27 @@ export function VisualWorkflowCompactNode({ id, data, selected }: NodeProps<Visu
               width="auto"
               minWidth="0"
             >
-              <dt className="min-w-0 truncate text-muted-foreground" title={row.label}>
-                {row.label}
-              </dt>
-              <dd
-                className={cn(
-                  "max-w-[60%] shrink-0 truncate text-right",
-                  row.needsChoice ? "text-destructive" : "text-foreground",
-                )}
-                title={row.value}
-              >
-                {row.value}
-              </dd>
+              <Tooltip whenTruncated>
+                <TooltipTrigger render={<dt className="min-w-0 truncate text-muted-foreground" />}>
+                  {row.label}
+                </TooltipTrigger>
+                <TooltipContent>{row.label}</TooltipContent>
+              </Tooltip>
+              <Tooltip whenTruncated>
+                <TooltipTrigger
+                  render={
+                    <dd
+                      className={cn(
+                        "max-w-[60%] shrink-0 truncate text-right",
+                        row.needsChoice ? "text-destructive" : "text-foreground",
+                      )}
+                    />
+                  }
+                >
+                  {row.value}
+                </TooltipTrigger>
+                <TooltipContent>{row.value}</TooltipContent>
+              </Tooltip>
             </Row>
           ))}
         </dl>

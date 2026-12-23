@@ -252,7 +252,7 @@ function FilterSelect({
   const intl = useIntl();
   const items = [{ value: ALL, label: intl.formatMessage(messages.filterAll) }, ...options];
   return (
-    <Field className="w-full sm:w-44">
+    <Field width="sm">
       <FieldLabel>
         <FormattedMessage {...label} />
       </FieldLabel>

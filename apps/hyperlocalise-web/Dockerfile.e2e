@@ -12,8 +12,9 @@
 FROM node:24.24.0-bookworm-slim AS deps
 # docker-compose.e2e.yml uses socat to forward localhost ports to the other containers. `hl validate`
 # checks spelling with hunspell. gawk is for fetch-dictionaries.sh.
+# src/e2e/sandbox runs git here for the sandboxes.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates curl gawk hunspell socat \
+    && apt-get install -y --no-install-recommends ca-certificates curl gawk git hunspell socat \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./

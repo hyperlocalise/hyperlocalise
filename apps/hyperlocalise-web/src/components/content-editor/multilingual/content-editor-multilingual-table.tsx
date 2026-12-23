@@ -84,6 +84,7 @@ import { useHasGroupTranslationVariants } from "../groups/use-content-editor-gro
 import { ContentEditorOccurrenceBadge } from "../groups/content-editor-occurrence-badge";
 import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
 import { Meter } from "@/components/ui/meter";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const KEY_WIDTH = 224;
 const LANGUAGE_WIDTH = 320;
@@ -381,14 +382,21 @@ const TranslationCell = observer(function TranslationCell({
           />
         </ContentEditorPresenceField>
         {draft.error ? (
-          <p role="alert" className="px-3 py-1 text-xs text-destructive">
+          <Box
+            tagName="p"
+            role="alert"
+            paddingX="1.5u"
+            paddingY="0.5u"
+            textSize="xsmall"
+            textTone="critical"
+          >
             {draft.error}
-          </p>
+          </Box>
         ) : null}
         {draft.saving ? (
-          <p role="status" className="px-3 text-xs text-muted-foreground">
+          <Box tagName="p" role="status" paddingX="1.5u" textSize="xsmall" textTone="subtle">
             {intl.formatMessage(messages.saving)}
-          </p>
+          </Box>
         ) : null}
       </div>
     );
@@ -424,7 +432,6 @@ const TranslationCell = observer(function TranslationCell({
         drafts.get(cellKey, query.data?.text ?? "");
         onActivate();
       }}
-      title={draft?.error ?? text ?? intl.formatMessage(messages.missing)}
     >
       {statusBarClassName ? (
         <span
@@ -433,15 +440,22 @@ const TranslationCell = observer(function TranslationCell({
         />
       ) : null}
       {text ? (
-        <span
-          dir="auto"
-          className={cn(
-            "row-start-2 min-w-0 self-start whitespace-pre-wrap break-words",
-            lines === 2 ? "line-clamp-2" : "line-clamp-1",
-          )}
-        >
-          {formatInternalMarkupForDisplay(text)}
-        </span>
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={
+              <span
+                dir="auto"
+                className={cn(
+                  "row-start-2 min-w-0 self-start whitespace-pre-wrap break-words",
+                  lines === 2 ? "line-clamp-2" : "line-clamp-1",
+                )}
+              />
+            }
+          >
+            {formatInternalMarkupForDisplay(text)}
+          </TooltipTrigger>
+          <TooltipContent>{text}</TooltipContent>
+        </Tooltip>
       ) : (
         <span className="row-start-2 min-w-0">
           <span className="inline-flex items-center rounded-md border border-dashed border-border px-1.5 py-0.5 text-xs">
@@ -455,9 +469,12 @@ const TranslationCell = observer(function TranslationCell({
         </span>
       ) : null}
       {draft?.error ? (
-        <span role="alert" className="row-start-2 text-destructive">
-          {intl.formatMessage(messages.retry)}
-        </span>
+        <Tooltip>
+          <TooltipTrigger render={<span role="alert" className="row-start-2 text-destructive" />}>
+            {intl.formatMessage(messages.retry)}
+          </TooltipTrigger>
+          <TooltipContent>{draft.error}</TooltipContent>
+        </Tooltip>
       ) : null}
     </button>
   );
@@ -484,7 +501,11 @@ function LocaleColumnHeader({
     : null;
   return (
     <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u" title={language}>
-      {flag ? <span aria-hidden>{flag}</span> : null}
+      {flag ? (
+        <Text tagName="span" size="inherit" aria-hidden>
+          {flag}
+        </Text>
+      ) : null}
       <Text
         tagName="span"
         aria-hidden
@@ -508,31 +529,38 @@ function LocaleColumnHeader({
         </span>
       ) : null}
       {progress && progressLabel ? (
-        <div className="ms-auto flex shrink-0 items-center gap-1.5" title={progressLabel}>
-          <span className="w-12">
-            <Meter
-              size="small"
-              label={progressLabel}
-              segments={[
-                { value: approved, tone: "positive" },
-                { value: progress.translated - approved, tone: "primary" },
-              ]}
-            />
-          </span>
-          <Text
-            tagName="span"
-            aria-hidden
-            size="xxsmall"
-            weight="regular"
-            tone="subtle"
-            numeric="tabular"
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="0.75u" />
+            }
           >
-            {intl.formatNumber(progress.translated / 100, {
-              style: "percent",
-              maximumFractionDigits: 0,
-            })}
-          </Text>
-        </div>
+            <span className="w-12">
+              <Meter
+                size="small"
+                label={progressLabel}
+                segments={[
+                  { value: approved, tone: "positive" },
+                  { value: progress.translated - approved, tone: "primary" },
+                ]}
+              />
+            </span>
+            <Text
+              tagName="span"
+              aria-hidden
+              size="xxsmall"
+              weight="regular"
+              tone="subtle"
+              numeric="tabular"
+            >
+              {intl.formatNumber(progress.translated / 100, {
+                style: "percent",
+                maximumFractionDigits: 0,
+              })}
+            </Text>
+          </TooltipTrigger>
+          <TooltipContent>{progressLabel}</TooltipContent>
+        </Tooltip>
       ) : null}
     </Box>
   );
@@ -801,7 +829,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
             </Button>
           ))}
         </ButtonGroup>
-        <div className="ms-auto flex items-center gap-1.5">
+        <Row spacing="0.75u" pushToEnd alignY="center" width="auto">
           <ButtonGroup aria-label={intl.formatMessage(messages.density)}>
             {(
               [
@@ -854,7 +882,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
+        </Row>
       </Box>
       <ContentEditorNewStringsNotice />
       <div
@@ -950,7 +978,6 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                   aria-colindex={1}
                   // In Select mode, named by the key alone, not the tick box's "Select …" label.
                   aria-labelledby={showSelection ? `${keyIdPrefix}-${row.index}` : undefined}
-                  title={rowKey}
                   className={cn(
                     "sticky start-0 z-10 col-start-1 row-span-full isolate flex h-full items-center gap-1.5 border-e bg-background px-3 font-mono text-xs transition-shadow",
                     isScrolledX && KEY_COLUMN_SHADOW_CLASS_NAME,
@@ -979,14 +1006,21 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                       }}
                     />
                   ) : null}
-                  <Text
-                    tagName="span"
-                    id={`${keyIdPrefix}-${row.index}`}
-                    lineClamp={1}
-                    size="inherit"
-                  >
-                    {rowKey}
-                  </Text>
+                  <Tooltip whenTruncated>
+                    <TooltipTrigger
+                      render={
+                        <Text
+                          tagName="span"
+                          id={`${keyIdPrefix}-${row.index}`}
+                          lineClamp={1}
+                          size="inherit"
+                        />
+                      }
+                    >
+                      {rowKey}
+                    </TooltipTrigger>
+                    <TooltipContent>{rowKey}</TooltipContent>
+                  </Tooltip>
                   {contentEditorRepeatCount(segment) > 0 ? (
                     <ContentEditorOccurrenceBadge
                       count={contentEditorRepeatCount(segment)}
@@ -1014,16 +1048,22 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                         className="row-span-full space-y-0.5 self-center px-4 py-2"
                       />
                     ) : column.index === 0 ? (
-                      <span
-                        dir="auto"
-                        title={segment.sourceText}
-                        className={cn(
-                          "row-start-2 min-w-0 self-start whitespace-pre-wrap break-words px-4",
-                          lines === 2 ? "line-clamp-2" : "line-clamp-1",
-                        )}
-                      >
-                        {formatInternalMarkupForDisplay(segment.sourceText)}
-                      </span>
+                      <Tooltip whenTruncated>
+                        <TooltipTrigger
+                          render={
+                            <span
+                              dir="auto"
+                              className={cn(
+                                "row-start-2 min-w-0 self-start whitespace-pre-wrap break-words px-4",
+                                lines === 2 ? "line-clamp-2" : "line-clamp-1",
+                              )}
+                            />
+                          }
+                        >
+                          {formatInternalMarkupForDisplay(segment.sourceText)}
+                        </TooltipTrigger>
+                        <TooltipContent>{segment.sourceText}</TooltipContent>
+                      </Tooltip>
                     ) : pluralForms ? (
                       <ContentEditorMultilingualKeyPluralCell
                         config={config}
@@ -1092,9 +1132,9 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
           })}
         </div>
         {items.length === 0 ? (
-          <p role="status" className="p-6 text-sm text-muted-foreground">
+          <Box tagName="p" role="status" padding="3u" textSize="small" textTone="subtle">
             {intl.formatMessage(isLoading ? messages.loading : messages.empty)}
-          </p>
+          </Box>
         ) : null}
       </div>
       <div className="flex min-h-10 shrink-0 items-center justify-between gap-3 border-t px-3 py-1 text-xs text-muted-foreground">

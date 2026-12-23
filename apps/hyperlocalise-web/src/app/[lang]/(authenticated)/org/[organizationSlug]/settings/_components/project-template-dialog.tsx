@@ -27,7 +27,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldContent,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Row } from "@/components/ui/layout/row";
@@ -170,7 +176,7 @@ export function ProjectTemplateDialog({
           </DialogHeader>
           <ScrollArea overscroll="contain" height="fill">
             <Box display="grid" spacing="2.5u" paddingX="3u" paddingY="2u">
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor={ids.name}>
                   <FormattedMessage {...messages.nameLabel} />
                 </FieldLabel>
@@ -184,7 +190,7 @@ export function ProjectTemplateDialog({
                 />
                 <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
               </Field>
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor={ids.description}>
                   <FormattedMessage {...messages.descriptionLabel} />
                 </FieldLabel>
@@ -224,7 +230,7 @@ export function ProjectTemplateDialog({
                 onChange={(targetLocales) => update({ targetLocales })}
               />
 
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor={ids.team}>
                   <FormattedMessage {...messages.teamLabel} />
                 </FieldLabel>
@@ -318,7 +324,7 @@ export function ProjectTemplateDialog({
                 onToggle={(id) => update({ glossaryIds: toggleOrderedId(values.glossaryIds, id) })}
               />
 
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor={ids.projectDescription}>
                   <FormattedMessage {...messages.projectDescriptionLabel} />
                 </FieldLabel>
@@ -336,7 +342,7 @@ export function ProjectTemplateDialog({
                   }
                 />
               </Field>
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel htmlFor={ids.translationContext}>
                   <FormattedMessage {...messages.translationContextLabel} />
                 </FieldLabel>
@@ -357,15 +363,15 @@ export function ProjectTemplateDialog({
               </Field>
 
               <Box display="grid" spacing="2u" borderRadius="medium" border="standard" padding="2u">
-                <Field orientation="horizontal" className="items-start justify-between gap-4">
-                  <Box display="grid" spacing="0.5u">
+                <Field orientation="horizontal">
+                  <FieldContent>
                     <FieldLabel htmlFor={ids.sourceTextEditable}>
                       <FormattedMessage {...messages.sourceTextEditableLabel} />
                     </FieldLabel>
                     <FieldDescription>
                       <FormattedMessage {...messages.sourceTextEditableHint} />
                     </FieldDescription>
-                  </Box>
+                  </FieldContent>
                   <Switch
                     id={ids.sourceTextEditable}
                     checked={values.sourceTextEditable}
@@ -373,15 +379,15 @@ export function ProjectTemplateDialog({
                     onCheckedChange={(checked) => update({ sourceTextEditable: checked })}
                   />
                 </Field>
-                <Field orientation="horizontal" className="items-start justify-between gap-4">
-                  <Box display="grid" spacing="0.5u">
+                <Field orientation="horizontal">
+                  <FieldContent>
                     <FieldLabel htmlFor={ids.grouping}>
                       <FormattedMessage {...messages.groupingLabel} />
                     </FieldLabel>
                     <FieldDescription>
                       <FormattedMessage {...messages.groupingHint} />
                     </FieldDescription>
-                  </Box>
+                  </FieldContent>
                   <Switch
                     id={ids.grouping}
                     checked={values.automaticallyGroupIdenticalStrings}
@@ -391,7 +397,7 @@ export function ProjectTemplateDialog({
                     }
                   />
                 </Field>
-                <Field className="gap-1.5">
+                <Field density="compact">
                   <FieldLabel htmlFor={ids.sourceChange}>
                     <FormattedMessage {...messages.sourceChangeLabel} />
                   </FieldLabel>
@@ -539,7 +545,7 @@ function ProjectTemplateQualityFields({
           </Button>
         ) : null}
       </Row>
-      <Field className="gap-1.5">
+      <Field density="compact">
         <FieldLabel htmlFor={placeholderPatternsId}>
           <FormattedMessage {...messages.placeholderPatternsLabel} />
         </FieldLabel>
@@ -615,9 +621,11 @@ function ResourcePicker({
                     disabled={disabled}
                     onCheckedChange={() => onToggle(option.id)}
                   />
-                  <Label htmlFor={checkboxId} className="min-w-0 flex-1 truncate font-normal">
-                    {option.name}
-                  </Label>
+                  <Box flexSize="fill">
+                    <Label htmlFor={checkboxId} weight="regular" lineClamp={1}>
+                      {option.name}
+                    </Label>
+                  </Box>
                   {position >= 0 && renderSelected ? renderSelected(option) : null}
                   {position >= 0 ? (
                     <Text tagName="span" numeric="tabular" size="xsmall" tone="subtle">

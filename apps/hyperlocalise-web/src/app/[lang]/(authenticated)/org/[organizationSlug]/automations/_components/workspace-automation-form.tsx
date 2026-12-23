@@ -60,8 +60,8 @@ import {
   siGoogledrive,
 } from "simple-icons";
 
-import { SimpleBrandIcon } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/simple-brand-icon";
-import { IntegrationLogo } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/integration-logo";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { buildOrganizationPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
 import { Box } from "@/components/ui/layout/box";
@@ -751,7 +751,7 @@ function GithubRepositorySelect({
 
   return (
     <Box display="grid" spacing="0.75u">
-      <Label htmlFor={triggerId} className="text-xs text-muted-foreground">
+      <Label htmlFor={triggerId} size="xsmall" tone="subtle">
         <FormattedMessage {...workspaceAutomationFormMessages.repositoryLabel} />
       </Label>
       <Select
@@ -787,7 +787,7 @@ function GithubRepositorySelect({
           ))}
         </SelectContent>
       </Select>
-      <FieldError className="text-xs">{error}</FieldError>
+      <FieldError size="xsmall">{error}</FieldError>
     </Box>
   );
 }
@@ -813,7 +813,7 @@ function GitlabProjectSelect({
 
   return (
     <Box display="grid" spacing="0.75u">
-      <Label htmlFor={triggerId} className="text-xs text-muted-foreground">
+      <Label htmlFor={triggerId} size="xsmall" tone="subtle">
         <FormattedMessage {...workspaceAutomationFormMessages.gitlabProjectLabel} />
       </Label>
       <Select
@@ -861,7 +861,7 @@ function GitlabProjectSelect({
           ))}
         </SelectContent>
       </Select>
-      <FieldError className="text-xs">{error}</FieldError>
+      <FieldError size="xsmall">{error}</FieldError>
     </Box>
   );
 }
@@ -894,7 +894,7 @@ function BitbucketRepositorySelect({
 
   return (
     <Box display="grid" spacing="0.75u">
-      <Label htmlFor={triggerId} className="text-xs text-muted-foreground">
+      <Label htmlFor={triggerId} size="xsmall" tone="subtle">
         <FormattedMessage {...workspaceAutomationFormMessages.bitbucketRepositoryLabel} />
       </Label>
       <Select
@@ -931,7 +931,7 @@ function BitbucketRepositorySelect({
           ))}
         </SelectContent>
       </Select>
-      <FieldError className="text-xs">{error}</FieldError>
+      <FieldError size="xsmall">{error}</FieldError>
     </Box>
   );
 }
@@ -2109,7 +2109,7 @@ function ContentfulTargetLocalesPicker({
           );
         })}
       </Row>
-      <FieldError className="text-xs">{error}</FieldError>
+      <FieldError size="xsmall">{error}</FieldError>
     </>
   );
 }
@@ -2383,7 +2383,7 @@ function SkillsSettings({
           </DropdownMenuContent>
         </DropdownMenu>
       </EditorPanel>
-      <FieldError className="text-xs">{error}</FieldError>
+      <FieldError size="xsmall">{error}</FieldError>
     </EditorSection>
   );
 }
@@ -3017,7 +3017,7 @@ function ToolsSettings({
           >
             <Box display="grid" spacing="1.5u">
               <Box display="grid" spacing="0.75u">
-                <Label className="text-xs text-muted-foreground">
+                <Label size="xsmall" tone="subtle">
                   <FormattedMessage {...workspaceAutomationFormMessages.emailProviderLabel} />
                 </Label>
                 <Select
@@ -3050,7 +3050,7 @@ function ToolsSettings({
                 </Select>
               </Box>
               <Box display="grid" spacing="0.75u">
-                <Label htmlFor="email-from" className="text-xs text-muted-foreground">
+                <Label htmlFor="email-from" size="xsmall" tone="subtle">
                   <FormattedMessage {...workspaceAutomationFormMessages.emailFromLabel} />
                 </Label>
                 <Input
@@ -3063,10 +3063,10 @@ function ToolsSettings({
                   )}
                   onChange={(event) => onChange({ ...form, emailFrom: event.target.value })}
                 />
-                <FieldError className="text-xs">{errors.emailFrom}</FieldError>
+                <FieldError size="xsmall">{errors.emailFrom}</FieldError>
               </Box>
               <Box display="grid" spacing="0.75u">
-                <Label htmlFor="email-recipients" className="text-xs text-muted-foreground">
+                <Label htmlFor="email-recipients" size="xsmall" tone="subtle">
                   <FormattedMessage {...workspaceAutomationFormMessages.recipientsLabel} />
                 </Label>
                 <Textarea
@@ -3085,7 +3085,7 @@ function ToolsSettings({
                     })
                   }
                 />
-                <FieldError className="text-xs">{errors.emailRecipients}</FieldError>
+                <FieldError size="xsmall">{errors.emailRecipients}</FieldError>
               </Box>
             </Box>
           </EditorRow>
@@ -3136,7 +3136,7 @@ function ToolsSettings({
           >
             <Box display="grid" spacing="1.5u">
               <Box display="grid" spacing="0.75u">
-                <Label className="text-xs text-muted-foreground">
+                <Label size="xsmall" tone="subtle">
                   <FormattedMessage {...workspaceAutomationFormMessages.connectionLabel} />
                 </Label>
                 <Select
@@ -3188,11 +3188,11 @@ function ToolsSettings({
                     ))}
                   </SelectContent>
                 </Select>
-                <FieldError className="text-xs">{errors.contentfulConnectionId}</FieldError>
+                <FieldError size="xsmall">{errors.contentfulConnectionId}</FieldError>
               </Box>
               {showContentfulEntryId ? (
                 <Box display="grid" spacing="0.75u">
-                  <Label htmlFor="contentful-entry-id" className="text-xs text-muted-foreground">
+                  <Label htmlFor="contentful-entry-id" size="xsmall" tone="subtle">
                     <FormattedMessage {...workspaceAutomationFormMessages.entryIdLabel} />
                   </Label>
                   <Input
@@ -3208,14 +3208,11 @@ function ToolsSettings({
                       onChange({ ...form, contentfulEntryId: event.target.value })
                     }
                   />
-                  <FieldError className="text-xs">{errors.contentfulEntryId}</FieldError>
+                  <FieldError size="xsmall">{errors.contentfulEntryId}</FieldError>
                 </Box>
               ) : null}
               <Box display="grid" spacing="0.75u">
-                <Label
-                  id={contentfulTargetLocalesFieldId}
-                  className="text-xs text-muted-foreground"
-                >
+                <Label id={contentfulTargetLocalesFieldId} size="xsmall" tone="subtle">
                   <FormattedMessage {...workspaceAutomationFormMessages.targetLocalesLabel} />
                 </Label>
                 <ContentfulTargetLocalesPicker
@@ -3312,7 +3309,7 @@ function ToolsSettings({
               projectTargetLocales={selectedProject?.targetLocales}
               onChange={onChange}
             />
-            <FieldError className="text-xs">{errors.intercom}</FieldError>
+            <FieldError size="xsmall">{errors.intercom}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3350,7 +3347,7 @@ function ToolsSettings({
               setForm={onChange}
               fieldErrors={errors}
             />
-            <FieldError className="text-xs">{errors.googleDrive}</FieldError>
+            <FieldError size="xsmall">{errors.googleDrive}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3389,7 +3386,7 @@ function ToolsSettings({
               projectTargetLocales={selectedProject?.targetLocales}
               onChange={onChange}
             />
-            <FieldError className="text-xs">{errors.sanity}</FieldError>
+            <FieldError size="xsmall">{errors.sanity}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3429,7 +3426,7 @@ function ToolsSettings({
               projectTargetLocales={selectedProject?.targetLocales}
               onChange={onChange}
             />
-            <FieldError className="text-xs">{errors.webflow}</FieldError>
+            <FieldError size="xsmall">{errors.webflow}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3470,7 +3467,7 @@ function ToolsSettings({
               projectTargetLocales={selectedProject?.targetLocales}
               onChange={onChange}
             />
-            <FieldError className="text-xs">{errors.storyblok}</FieldError>
+            <FieldError size="xsmall">{errors.storyblok}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3508,7 +3505,7 @@ function ToolsSettings({
               projectTargetLocales={selectedProject?.targetLocales}
               onChange={onChange}
             />
-            <FieldError className="text-xs">{errors.braze}</FieldError>
+            <FieldError size="xsmall">{errors.braze}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3548,7 +3545,7 @@ function ToolsSettings({
               projectTargetLocales={selectedProject?.targetLocales}
               onChange={onChange}
             />
-            <FieldError className="text-xs">{errors.braze}</FieldError>
+            <FieldError size="xsmall">{errors.braze}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3585,7 +3582,7 @@ function ToolsSettings({
               customerIoConnected={customerIoConnected}
               onChange={onChange}
             />
-            <FieldError className="text-xs">{errors.customerIo}</FieldError>
+            <FieldError size="xsmall">{errors.customerIo}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3625,7 +3622,7 @@ function ToolsSettings({
               projectTargetLocales={selectedProject?.targetLocales}
               onChange={onChange}
             />
-            <FieldError className="text-xs">{errors.iterable}</FieldError>
+            <FieldError size="xsmall">{errors.iterable}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3654,7 +3651,7 @@ function ToolsSettings({
               />
             }
           >
-            <FieldError className="text-xs">{errors.loops}</FieldError>
+            <FieldError size="xsmall">{errors.loops}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3690,7 +3687,7 @@ function ToolsSettings({
               disabled={disabled}
               onChange={onChange}
             />
-            <FieldError className="text-xs">{errors.hubspot}</FieldError>
+            <FieldError size="xsmall">{errors.hubspot}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -3778,7 +3775,7 @@ function ToolsSettings({
             }
           >
             <Box display="grid" spacing="0.75u">
-              <Label className="text-xs text-muted-foreground">
+              <Label size="xsmall" tone="subtle">
                 <FormattedMessage {...workspaceAutomationFormMessages.selectProject} />
               </Label>
               <Select
@@ -3807,7 +3804,7 @@ function ToolsSettings({
                   ))}
                 </SelectContent>
               </Select>
-              <FieldError className="text-xs">{errors.crowdinProjectId}</FieldError>
+              <FieldError size="xsmall">{errors.crowdinProjectId}</FieldError>
             </Box>
           </EditorRow>
         ) : null}
@@ -3862,10 +3859,7 @@ function ToolsSettings({
               </label>
               {!form.createNativeTmsJobUseProjectTargetLocales ? (
                 <Box display="grid" spacing="0.75u">
-                  <Label
-                    id={createNativeTmsJobTargetLocalesFieldId}
-                    className="text-xs text-muted-foreground"
-                  >
+                  <Label id={createNativeTmsJobTargetLocalesFieldId} size="xsmall" tone="subtle">
                     <FormattedMessage {...workspaceAutomationFormMessages.targetLocalesLabel} />
                   </Label>
                   <ContentfulTargetLocalesPicker
@@ -3978,7 +3972,7 @@ function ToolsSettings({
             }
           >
             <Box display="grid" spacing="0.75u">
-              <Label className="text-xs text-muted-foreground">
+              <Label size="xsmall" tone="subtle">
                 <FormattedMessage {...workspaceAutomationFormMessages.selectConnection} />
               </Label>
               <Select
@@ -4015,7 +4009,7 @@ function ToolsSettings({
                   ))}
                 </SelectContent>
               </Select>
-              <FieldError className="text-xs">{errors.mcpConnectionId}</FieldError>
+              <FieldError size="xsmall">{errors.mcpConnectionId}</FieldError>
             </Box>
           </EditorRow>
         ) : null}
@@ -4045,7 +4039,7 @@ function ToolsSettings({
             }
           >
             <Box display="grid" spacing="0.75u">
-              <Label className="text-xs text-muted-foreground">
+              <Label size="xsmall" tone="subtle">
                 <FormattedMessage {...workspaceAutomationFormMessages.selectConnection} />
               </Label>
               <Select
@@ -4082,7 +4076,7 @@ function ToolsSettings({
                   ))}
                 </SelectContent>
               </Select>
-              <FieldError className="text-xs">{errors.semrushConnectionId}</FieldError>
+              <FieldError size="xsmall">{errors.semrushConnectionId}</FieldError>
             </Box>
           </EditorRow>
         ) : null}
@@ -4112,7 +4106,7 @@ function ToolsSettings({
             }
           >
             <Box display="grid" spacing="0.75u">
-              <Label className="text-xs text-muted-foreground">
+              <Label size="xsmall" tone="subtle">
                 <FormattedMessage {...workspaceAutomationFormMessages.selectConnection} />
               </Label>
               <Select
@@ -4149,7 +4143,7 @@ function ToolsSettings({
                   ))}
                 </SelectContent>
               </Select>
-              <FieldError className="text-xs">{errors.zernioConnectionId}</FieldError>
+              <FieldError size="xsmall">{errors.zernioConnectionId}</FieldError>
             </Box>
           </EditorRow>
         ) : null}
@@ -4177,7 +4171,7 @@ function ToolsSettings({
               />
             }
           >
-            <FieldError className="text-xs">{errors.ahrefs}</FieldError>
+            <FieldError size="xsmall">{errors.ahrefs}</FieldError>
           </EditorRow>
         ) : null}
 
@@ -4203,7 +4197,7 @@ function ToolsSettings({
             }
           >
             <Box display="grid" spacing="0.75u">
-              <Label className="text-xs text-muted-foreground">
+              <Label size="xsmall" tone="subtle">
                 <FormattedMessage {...workspaceAutomationFormMessages.webSearchProvider} />
               </Label>
               <Select
@@ -4888,7 +4882,7 @@ export function WorkspaceAutomationEditor({
           constrainChildren={false}
         >
           <div className="min-w-64 flex-1">
-            <Label htmlFor="automation-name" className="sr-only">
+            <Label htmlFor="automation-name" visuallyHidden>
               <FormattedMessage {...workspaceAutomationFormMessages.automationNameLabel} />
             </Label>
             <Input
@@ -4901,7 +4895,7 @@ export function WorkspaceAutomationEditor({
               className="h-auto rounded-none border-0 bg-transparent px-0 py-0 text-2xl font-medium shadow-none ring-0 focus-visible:ring-0 md:text-2xl"
               onChange={(event) => onChange({ ...form, name: event.target.value })}
             />
-            <FieldError className="text-xs">{errors.name}</FieldError>
+            <FieldError size="xsmall">{errors.name}</FieldError>
           </div>
           {actions ? (
             <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>
@@ -4966,13 +4960,13 @@ export function WorkspaceAutomationEditor({
             })}
           </Text>
         </div>
-        <FieldError className="text-xs">{errors.projectId}</FieldError>
+        <FieldError size="xsmall">{errors.projectId}</FieldError>
         {!canActivate ? (
           <Text size="xsmall" tone="subtle">
             <FormattedMessage {...workspaceAutomationFormMessages.activateRequiresTool} />
           </Text>
         ) : null}
-        <FieldError className="text-xs">{errors.form}</FieldError>
+        <FieldError size="xsmall">{errors.form}</FieldError>
       </Rows>
 
       <AutomationAssistantSummary organizationSlug={organizationSlug} />
@@ -5041,7 +5035,7 @@ export function WorkspaceAutomationEditor({
               )}
               onChange={(event) => onChange({ ...form, instructions: event.target.value })}
             />
-            <FieldError className="text-xs">{errors.instructions}</FieldError>
+            <FieldError size="xsmall">{errors.instructions}</FieldError>
           </EditorSection>
 
           <SkillsSettings

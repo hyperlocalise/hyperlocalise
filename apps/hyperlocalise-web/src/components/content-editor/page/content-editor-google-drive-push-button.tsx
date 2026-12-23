@@ -18,7 +18,7 @@ import { siGoogledrive } from "simple-icons";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import { SimpleBrandIcon } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import {

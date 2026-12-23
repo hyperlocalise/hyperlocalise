@@ -17,6 +17,7 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Title } from "@/components/ui/typography";
 import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
@@ -64,17 +65,17 @@ export const ContentEditorEditorImageSourceSection = observer(
           : null;
 
     return (
-      <section className="space-y-3">
+      <Rows tagName="section" spacing="1.5u">
         <Rows spacing="0.5u">
           {showKey ? (
             <ContentEditorSegmentKeyMeta segmentKey={segment.key} sourcePath={segment.sourcePath} />
           ) : null}
-          <h3 className="text-xs font-medium text-muted-foreground">
+          <Title tagName="h3" typographyRole="label-title" tone="subtle">
             <FormattedMessage
               {...contentEditorEditorPanelMessages.sourceHeading}
               values={{ locale: segment.sourceLocale }}
             />
-          </h3>
+          </Title>
         </Rows>
 
         {isImageMode(segment) || treatAsImage ? (
@@ -122,7 +123,7 @@ export const ContentEditorEditorImageSourceSection = observer(
             </Button>
           ) : null}
         </Row>
-      </section>
+      </Rows>
     );
   },
 );
@@ -162,13 +163,13 @@ export const ContentEditorEditorImageTargetSection = observer(
     );
 
     return (
-      <section className="space-y-3">
-        <h3 className="text-xs font-medium text-muted-foreground">
+      <Rows tagName="section" spacing="1.5u">
+        <Title tagName="h3" typographyRole="label-title" tone="subtle">
           <FormattedMessage
             {...contentEditorEditorPanelMessages.targetHeading}
             values={{ locale: segment.targetLocale }}
           />
-        </h3>
+        </Title>
 
         {generationReveal.showLoader ? (
           <ImageGenerationLoadingCard
@@ -230,7 +231,7 @@ export const ContentEditorEditorImageTargetSection = observer(
             </label>
           ) : null}
         </Row>
-      </section>
+      </Rows>
     );
   },
 );

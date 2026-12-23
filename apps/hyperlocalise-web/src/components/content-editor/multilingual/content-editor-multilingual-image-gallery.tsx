@@ -252,7 +252,9 @@ const LocaleImageCard = observer(function LocaleImageCard({
           textSize="small"
           textTone="subtle"
         >
-          <span>{intl.formatMessage(multilingualMessages.failed)}</span>
+          <Text tagName="span" size="inherit">
+            {intl.formatMessage(multilingualMessages.failed)}
+          </Text>
           <Button size="xs" variant="outline" onClick={() => void query.refetch()}>
             {intl.formatMessage(multilingualMessages.retry)}
           </Button>
@@ -284,7 +286,9 @@ const LocaleImageCard = observer(function LocaleImageCard({
           textTone="subtle"
         >
           <ImageIcon className="size-6 opacity-60" aria-hidden />
-          <span>{intl.formatMessage(messages.missing)}</span>
+          <Text tagName="span" size="inherit">
+            {intl.formatMessage(messages.missing)}
+          </Text>
         </Box>
       </ImageFrame>
     );
@@ -628,11 +632,11 @@ export const ContentEditorMultilingualImageGallery = observer(
           aria-busy={isLoading}
         >
           {imageSegments.length === 0 ? (
-            <p role="status" className="p-6 text-sm text-muted-foreground">
+            <Box tagName="p" role="status" padding="3u" textSize="small" textTone="subtle">
               {intl.formatMessage(
                 isLoading ? multilingualMessages.loading : multilingualMessages.empty,
               )}
-            </p>
+            </Box>
           ) : (
             <div className="mx-auto flex max-w-[96rem] flex-col gap-8 p-4 sm:p-6">
               {imageSegments.map((segment) => (
@@ -664,11 +668,11 @@ export const ContentEditorMultilingualImageGallery = observer(
         </div>
         {runningCount > 0 || hasMore ? (
           <div className="flex min-h-10 shrink-0 items-center justify-between gap-3 border-t px-3 py-1 text-xs text-muted-foreground">
-            <span role="status">
+            <Text tagName="span" size="inherit" role="status">
               {runningCount > 0
                 ? intl.formatMessage(messages.generatingCount, { count: runningCount })
                 : null}
-            </span>
+            </Text>
             {hasMore ? (
               <Button
                 size="sm"

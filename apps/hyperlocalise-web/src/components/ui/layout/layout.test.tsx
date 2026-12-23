@@ -186,6 +186,12 @@ describe("layout components", () => {
     }
   });
 
+  it("draws lines between the children of Rows", () => {
+    const markup = renderToStaticMarkup(<Rows spacing="0" dividers />);
+    expect(markup).toContain("divide-y divide-border");
+    expect(markup).not.toContain("dividers");
+  });
+
   it("spaces wrapped lines apart from items and pushes a Row to the end", () => {
     const markup = renderToStaticMarkup(
       <Row spacing="1.5u" spacingY="0.5u" wrap="wrap" pushToEnd textNumeric="tabular" />,

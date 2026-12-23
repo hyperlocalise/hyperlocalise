@@ -238,7 +238,8 @@ Google Sans Flex (`font-sans`) for UI copy and headings, with Google Sans Code (
 
 Use `Title` with `tagName` for the document outline and `typographyRole` for the visual scale.
 The product roles `page-title`, `section-title`, and `card-title` use the same size across
-viewport widths. Use `card-title` for card and dialog typography. The marketing `display`
+viewport widths. Use `card-title` for card and dialog typography, and
+`label-title` for the quiet heading over a small group inside a panel. The marketing `display`
 role grows at the `md` breakpoint and balances wrapping by default.
 
 ```tsx

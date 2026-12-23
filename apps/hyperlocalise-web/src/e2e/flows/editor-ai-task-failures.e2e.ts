@@ -13,7 +13,7 @@
 /**
  * AI translation of ticked strings goes wrong in two places. The app can refuse to start it: the
  * dialog says why and nothing runs. Or the start is accepted and the model fails later, in the job:
- * the dialog is closed by then, so the job's page says why.
+ * the dialog is closed by then, so a toast in the editor and the job's page say why.
  *
  * docker/ai-mock-e2e/server.mjs plays the model. It refuses a text with MOCK_AI_FAIL in it, and turns
  * one with MOCK_AI_BUSY_3 away three times, which is how often a job asks before it gives up.
@@ -29,6 +29,7 @@ import { jobFailureCodeMessages } from "@/app/[lang]/(authenticated)/org/[organi
 import { jobFailureNoticeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/job-failure-notice.messages";
 import { nativeJobDetailContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/jobs/[jobId]/_components/native-job-detail-content.messages";
 import { contentEditorKeyTaskDialogMessages as dialogMessages } from "@/components/content-editor/project-file/content-editor-key-task-dialog.messages";
+import { keyTranslationJobToastMessages as toastMessages } from "@/components/content-editor/project-file/key-translation-job-toast.messages";
 import { AI_FEATURES_REQUIRED_CODE, AI_FEATURES_REQUIRED_MESSAGE } from "@/lib/billing/ai-features";
 import { db, schema } from "@/lib/database/client";
 import { keyJobSelectionMessages } from "@/lib/projects/jobs/key-job";
@@ -123,6 +124,19 @@ async function answersFor(sourceText: string) {
   return (await aiRequestsWithText(sourceText)).map(({ status }) => status);
 }
 
+/** Waits until the editor says that a job it started has this problem, for this reason. */
+async function waitForProblemToast(
+  page: Page,
+  title: string,
+  reason: Parameters<typeof uiText>[0],
+) {
+  const toast = page.locator("[data-sonner-toast]").filter({ hasText: title });
+  // The editor asks for the job's state every few seconds.
+  await toast.waitFor({ state: "visible", timeout: BACKGROUND_WORK.timeout });
+  expect(await toast.textContent()).toContain(uiText(reason));
+  return toast;
+}
+
 /** Waits until the open job page says that the job failed, and for this reason. */
 async function expectFailureNotice(page: Page, reason: Parameters<typeof uiText>[0]) {
   const notice = page
@@ -160,10 +174,15 @@ describe("AI translation of ticked strings that goes wrong", () => {
           .click();
         const jobId = await startTranslation(page, project, dialog);
 
-        // The editor says that it started, with the way to the job.
         await expectToast(page, uiText(dialogMessages.aiStarted, { count: strings.length }));
-        await page
-          .getByRole("button", { name: uiText(dialogMessages.openJob), exact: true })
+        // Once it failed, the editor says so and why, with the way to the job.
+        const problem = await waitForProblemToast(
+          page,
+          uiText(toastMessages.failed),
+          jobFailureCodeMessages.modelRequestRejected,
+        );
+        await problem
+          .getByRole("button", { name: uiText(toastMessages.openJob), exact: true })
           .click({ timeout: UI_TIMEOUT_MS });
         await page.waitForURL((url) => url.pathname.endsWith(`/jobs/${jobId}`), {
           timeout: UI_TIMEOUT_MS,
@@ -245,6 +264,12 @@ describe("AI translation of ticked strings that goes wrong", () => {
         await editorRow(page, refused.sourceText)
           .filter({ hasText: "Votre panier" })
           .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });
+        // It also says that one is missing, and why.
+        await waitForProblemToast(
+          page,
+          uiText(toastMessages.partial, { count: 1 }),
+          jobFailureCodeMessages.modelRequestRejected,
+        );
 
         await openJobPage(page, project, jobId);
         const french = activityRow(

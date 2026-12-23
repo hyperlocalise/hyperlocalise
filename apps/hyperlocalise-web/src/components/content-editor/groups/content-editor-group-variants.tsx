@@ -37,6 +37,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
@@ -446,7 +447,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
           </Text>
         )}
       </div>
-      <div className="ms-auto flex shrink-0 items-center gap-0.5">
+      <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="0.25u">
         {suggestion && !ai.error && hasEditableVariant ? (
           <>
             <Button
@@ -521,7 +522,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
             <TooltipContent>{regenerateLabel}</TooltipContent>
           </Tooltip>
         ) : null}
-      </div>
+      </Box>
       {group.isApplyingToAll &&
       !group.variants.some((variant) => variant.pendingAction === "all") ? (
         <OperationProgress
@@ -632,7 +633,7 @@ const VariantEditor = observer(function VariantEditor({
           {occurrences.map((occurrence) => occurrence.key).join(", ")}
         </Text>
       ) : (
-        <ul className="space-y-0.5 text-muted-foreground text-xs">
+        <List tone="subtle" size="xsmall" spacing="0.25u">
           {occurrences.slice(0, VISIBLE_OCCURRENCE_KEYS).map((occurrence) => (
             <Row
               tagName="li"
@@ -654,11 +655,11 @@ const VariantEditor = observer(function VariantEditor({
             </Row>
           ))}
           {hidden > 0 ? (
-            <li>
+            <Box tagName="li">
               <FormattedMessage {...m.moreOccurrences} values={{ count: hidden }} />
-            </li>
+            </Box>
           ) : null}
-        </ul>
+        </List>
       )}
       <ContentEditorPresenceField
         segmentIds={occurrences.map((occurrence) => occurrence.id)}

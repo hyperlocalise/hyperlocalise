@@ -72,10 +72,12 @@ import {
   registerContentEditorTargetInsert,
 } from "@/components/content-editor/editor/content-editor-target-insert";
 import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Rows } from "@/components/ui/layout/rows";
 import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 const TEXT_BLOCK_SEPARATOR = "\n";
 const TEXT_LEAF_TEXT = "\n";
@@ -478,8 +480,37 @@ function renderHighlightedPlainText(
         </mark>
       )
     ) : (
-      <span key={part.key}>{part.text}</span>
+      <Text tagName="span" size="inherit" key={part.key}>
+        {part.text}
+      </Text>
     ),
+  );
+}
+
+/** Markup shows as a short chip, so hovering it gives the tag as written. */
+function ContentEditorMessageTokenChip({
+  token,
+  text,
+}: {
+  token: ContentEditorMessageToken;
+  text: string;
+}) {
+  const chip = (
+    <span
+      className={cn(
+        "rounded-md border px-1 py-0.5 font-mono text-[0.9em]",
+        contentEditorMessageTokenToneClass(tokenVisualKind(token)),
+      )}
+    >
+      {text}
+    </span>
+  );
+  if (token.kind !== "markup") return chip;
+  return (
+    <Tooltip>
+      <TooltipTrigger render={chip} />
+      <TooltipContent>{token.literal}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -548,18 +579,9 @@ function ContentEditorMessageFormatParts({
 
   return parts.map((part) =>
     part.token ? (
-      <span
-        key={part.key}
-        className={cn(
-          "rounded-md border px-1 py-0.5 font-mono text-[0.9em]",
-          contentEditorMessageTokenToneClass(tokenVisualKind(part.token)),
-        )}
-        title={part.token.kind === "markup" ? part.token.literal : undefined}
-      >
-        {part.text}
-      </span>
+      <ContentEditorMessageTokenChip key={part.key} token={part.token} text={part.text} />
     ) : (
-      <span key={part.key}>
+      <Text tagName="span" size="inherit" key={part.key}>
         {renderHighlightedPlainText(
           part.text,
           highlightTokens,
@@ -567,7 +589,7 @@ function ContentEditorMessageFormatParts({
           part.key,
           highlightWholeTerm,
         )}
-      </span>
+      </Text>
     ),
   );
 }
@@ -626,24 +648,29 @@ export function ContentEditorMessagePreview({
       <span className={className}>
         {markdown.spans.map((span, index) =>
           span.type === "link" ? (
-            <a
-              key={`link-${index}`}
-              href={span.href || undefined}
-              title={span.href}
-              className="text-primary underline"
-              onClick={(event) => event.preventDefault()}
-            >
-              <ContentEditorMessageFormatParts
-                message={span.label}
-                companionMessage={companionMessage}
-                placeholderPatterns={placeholderPatterns}
-                highlightTokens={highlightTokens}
-                highlightStatus={highlightStatus}
-                highlightWholeTerm={highlightWholeTerm}
-              />
-            </a>
+            <Tooltip key={`link-${index}`}>
+              <TooltipTrigger
+                render={
+                  <a
+                    href={span.href || undefined}
+                    className="text-primary underline"
+                    onClick={(event) => event.preventDefault()}
+                  />
+                }
+              >
+                <ContentEditorMessageFormatParts
+                  message={span.label}
+                  companionMessage={companionMessage}
+                  placeholderPatterns={placeholderPatterns}
+                  highlightTokens={highlightTokens}
+                  highlightStatus={highlightStatus}
+                  highlightWholeTerm={highlightWholeTerm}
+                />
+              </TooltipTrigger>
+              <TooltipContent>{span.href}</TooltipContent>
+            </Tooltip>
           ) : (
-            <span key={`text-${index}`}>
+            <Text tagName="span" size="inherit" key={`text-${index}`}>
               <ContentEditorMessageFormatParts
                 message={span.text}
                 companionMessage={companionMessage}
@@ -652,7 +679,7 @@ export function ContentEditorMessagePreview({
                 highlightStatus={highlightStatus}
                 highlightWholeTerm={highlightWholeTerm}
               />
-            </span>
+            </Text>
           ),
         )}
       </span>
@@ -697,7 +724,7 @@ export function ContentEditorIcuStructureSummary({
       </Text>
       <List spacing="1u">
         {blocks.map((block) => (
-          <li key={block.id} className="space-y-1">
+          <Rows tagName="li" key={block.id} spacing="0.5u">
             <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono text-muted-foreground">
               <FormattedMessage
                 {...contentEditorTargetEditorMessages.icuBlockSummary}
@@ -726,7 +753,7 @@ export function ContentEditorIcuStructureSummary({
                 </span>
               ))}
             </Row>
-          </li>
+          </Rows>
         ))}
       </List>
     </Box>

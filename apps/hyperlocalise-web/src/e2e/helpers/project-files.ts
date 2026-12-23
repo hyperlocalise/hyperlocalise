@@ -14,7 +14,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import type { Download, FileChooser, Locator, Page } from "playwright";
 import type { MessageDescriptor } from "react-intl";
 import { expect, vi } from "vite-plus/test";
@@ -29,6 +29,7 @@ import { db, schema } from "@/lib/database/client";
 import { e2eUrl, organizationPath } from "../constants";
 import { waitForSettledPage } from "../fixtures/browser";
 import type { NativeProjectFixture } from "./issue-sheet-fixture";
+import { BACKGROUND_WORK } from "./public-api";
 import { uiText } from "./ui-text";
 
 const FILES_PAGE_TIMEOUT_MS = 60_000;
@@ -215,6 +216,38 @@ export async function uploadPickedFiles(page: Page, filenames: string[]) {
   for (const filename of filenames) {
     await fileRow(page, filename).waitFor({ state: "visible", timeout: FILES_PAGE_TIMEOUT_MS });
   }
+}
+
+/** The versions of a file, newest first. */
+export async function readVersions(projectId: string, path: string, branch = "main") {
+  const { repositorySourceFiles: files, repositorySourceFileVersions: versions } = schema;
+  return db
+    .select({ id: versions.id, ingestState: versions.ingestState })
+    .from(versions)
+    .innerJoin(files, eq(files.id, versions.repositorySourceFileId))
+    .where(
+      and(eq(files.projectId, projectId), eq(files.sourcePath, path), eq(files.branchName, branch)),
+    )
+    .orderBy(desc(versions.createdAt), desc(versions.id));
+}
+
+/**
+ * Runs `upload` and waits until the version it adds is imported. The strings alone would not show
+ * that an upload which changes nothing is done.
+ */
+export async function waitForImport(
+  projectId: string,
+  path: string,
+  branch: string | undefined,
+  upload: () => Promise<void>,
+) {
+  const before = await readVersions(projectId, path, branch);
+  await upload();
+  await vi.waitFor(async () => {
+    const versions = await readVersions(projectId, path, branch);
+    expect(versions).toHaveLength(before.length + 1);
+    expect(versions[0]!.ingestState).toBe("ingested");
+  }, BACKGROUND_WORK);
 }
 
 /**

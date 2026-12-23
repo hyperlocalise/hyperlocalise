@@ -369,7 +369,7 @@ export function TmEntryDetailSheet({
                         )
                       }
                     />
-                    <Field className="gap-1.5">
+                    <Field density="compact">
                       <FieldLabel>
                         <FormattedMessage {...messages.sourceTextLabel} />
                       </FieldLabel>
@@ -382,7 +382,7 @@ export function TmEntryDetailSheet({
                         }
                       />
                     </Field>
-                    <Field className="gap-1.5">
+                    <Field density="compact">
                       <FieldLabel>
                         <FormattedMessage {...messages.targetTextLabel} />
                       </FieldLabel>
@@ -395,7 +395,7 @@ export function TmEntryDetailSheet({
                         }
                       />
                     </Field>
-                    <Field className="gap-1.5">
+                    <Field density="compact">
                       <FieldLabel>
                         <FormattedMessage {...messages.reviewStatusLabel} />
                       </FieldLabel>
@@ -421,7 +421,7 @@ export function TmEntryDetailSheet({
                         </SelectContent>
                       </Select>
                     </Field>
-                    <Field className="gap-1.5">
+                    <Field density="compact">
                       <FieldLabel>
                         <FormattedMessage {...messages.contextLabel} />
                       </FieldLabel>

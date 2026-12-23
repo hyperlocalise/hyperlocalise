@@ -149,9 +149,9 @@ function LabelMultiSelect({
                 <div className="h-8 w-2/3 rounded-md bg-muted-faint" />
               </Rows>
             ) : labels.length === 0 ? (
-              <p className="px-2 py-1.5 text-sm text-muted-foreground">
+              <Box tagName="p" paddingX="1u" paddingY="0.75u" textSize="small" textTone="subtle">
                 <FormattedMessage {...messages.noLabels} />
-              </p>
+              </Box>
             ) : (
               labels.map((label) => {
                 const checked = selected.has(label.id);
@@ -185,12 +185,19 @@ function LabelMultiSelect({
           </Rows>
         </ScrollArea>
         {atLimit ? (
-          <p className="px-2 pt-2 text-xs text-muted-foreground tabular-nums">
+          <Box
+            tagName="p"
+            paddingX="1u"
+            paddingTop="1u"
+            textSize="xsmall"
+            textTone="subtle"
+            textNumeric="tabular"
+          >
             <FormattedMessage
               {...messages.labelSelectionLimit}
               values={{ count: contentEditorAdvancedQueueFilterLabelLimit }}
             />
-          </p>
+          </Box>
         ) : null}
       </PopoverContent>
     </Popover>
@@ -208,7 +215,7 @@ function FilterRow({
 }) {
   return (
     <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:items-center sm:gap-3">
-      <Label htmlFor={htmlFor} className="min-w-0 text-xs font-medium text-muted-foreground">
+      <Label htmlFor={htmlFor} size="xsmall" tone="subtle">
         {label}
       </Label>
       <Box minWidth="0">{children}</Box>
@@ -481,7 +488,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
                       }))
                     }
                   />
-                  <Label htmlFor="cat-without-labels" className="text-xs font-medium">
+                  <Label htmlFor="cat-without-labels" size="xsmall">
                     <FormattedMessage {...messages.withoutLabels} />
                   </Label>
                 </Row>

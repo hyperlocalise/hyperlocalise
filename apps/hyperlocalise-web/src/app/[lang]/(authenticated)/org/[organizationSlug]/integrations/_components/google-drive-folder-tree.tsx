@@ -34,7 +34,7 @@ import { GOOGLE_MIME } from "@/lib/google-drive/constants";
 import { cn } from "@/lib/primitives/cn";
 
 import { googleDriveFolderManagementMessages } from "./google-drive-folder-management.messages";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 
 export type GoogleDriveTreeNode = {
   id: string;

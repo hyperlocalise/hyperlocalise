@@ -3,6 +3,6 @@
 FROM node:24-alpine
 COPY docker/lara-mock-e2e/server.mjs /app/server.mjs
 USER node
-# 4141: the Lara API. 4140: the test controls.
-EXPOSE 4141 4140
+# 4161: the Lara API. 4160: the test controls.
+EXPOSE 4161 4160
 CMD ["node", "/app/server.mjs"]

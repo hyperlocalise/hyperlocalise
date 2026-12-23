@@ -225,7 +225,7 @@ export function CdnDestinationFormSheet(props: FormProps) {
             onSubmit={(event) => void handleSubmit(event)}
           >
             {destination ? null : (
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel>
                   <FormattedMessage {...messages.providerLabel} />
                 </FieldLabel>

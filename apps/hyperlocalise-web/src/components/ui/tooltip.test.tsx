@@ -64,6 +64,16 @@ describe("Tooltip", () => {
     expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull();
   });
 
+  it("shows no bubble when it has nothing to say", () => {
+    render(
+      <Tooltip open>
+        <TooltipTrigger>Bold</TooltipTrigger>
+        <TooltipContent>{undefined}</TooltipContent>
+      </Tooltip>,
+    );
+    expect(document.querySelector('[data-slot="tooltip-content"]')).toBeNull();
+  });
+
   it("opens in the popped-out window its trigger is in", async () => {
     const popout = document.implementation.createHTMLDocument();
     render(

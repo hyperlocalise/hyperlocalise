@@ -275,7 +275,7 @@ export function TranslationMemoriesPageView({
               {!useLiveProviderMemories && projects.length > 0 ? (
                 <WorkspaceFilterField
                   label={intl.formatMessage(translationMemoriesPageViewMessages.projectLabel)}
-                  className="w-full sm:w-52"
+                  width="sm"
                 >
                   <Select
                     value={projectFilter}
@@ -300,7 +300,7 @@ export function TranslationMemoriesPageView({
               {hasExternalMemories && sourceFilter !== "native" ? (
                 <WorkspaceFilterField
                   label={intl.formatMessage(translationMemoriesPageViewMessages.providerLabel)}
-                  className="w-full sm:w-40"
+                  width="sm"
                 >
                   <Select
                     value={providerFilter}
@@ -329,7 +329,7 @@ export function TranslationMemoriesPageView({
               {hasExternalMemories && sourceFilter !== "native" && !useLiveProviderMemories ? (
                 <WorkspaceFilterField
                   label={intl.formatMessage(translationMemoriesPageViewMessages.syncLabel)}
-                  className="w-full sm:w-40"
+                  width="sm"
                 >
                   <Select
                     value={syncFilter}
@@ -506,7 +506,7 @@ export function TranslationMemoriesPageView({
             </DialogDescription>
           </DialogHeader>
           <Box display="grid" spacing="2u">
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...translationMemoriesPageViewMessages.nameLabel} />
               </FieldLabel>
@@ -524,7 +524,7 @@ export function TranslationMemoriesPageView({
                 errors={createErrors.name ? [{ message: createErrors.name }] : undefined}
               />
             </Field>
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...translationMemoriesPageViewMessages.descriptionLabel} />
               </FieldLabel>
@@ -539,7 +539,7 @@ export function TranslationMemoriesPageView({
                 )}
               />
             </Field>
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor="create-translation-memory-file">
                 <FormattedMessage {...translationMemoriesPageViewMessages.importFileLabel} />
               </FieldLabel>

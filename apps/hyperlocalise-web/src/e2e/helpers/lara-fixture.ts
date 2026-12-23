@@ -22,7 +22,7 @@ import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 import { uiPattern, uiText } from "./ui-text";
 
 /** The test controls of docker/lara-mock-e2e/server.mjs, published on the host. */
-const LARA_MOCK_URL = process.env.E2E_LARA_MOCK_URL ?? "http://localhost:4140";
+const LARA_MOCK_URL = process.env.E2E_LARA_MOCK_URL ?? "http://localhost:4160";
 const UI_TIMEOUT_MS = 30_000;
 
 /** Lara on Hyperlocalise's account. */

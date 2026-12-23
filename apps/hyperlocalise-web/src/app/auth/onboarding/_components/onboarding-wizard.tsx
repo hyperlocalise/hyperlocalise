@@ -139,7 +139,7 @@ const WorkspaceForm = observer(function WorkspaceForm({ cancelHref }: { cancelHr
       ) : null}
 
       <Field>
-        <FieldContent className="gap-2">
+        <FieldContent>
           <FieldLabel htmlFor={organizationNameId}>
             <FormattedMessage {...onboardingWizardMessages.workspaceNameLabel} />
           </FieldLabel>

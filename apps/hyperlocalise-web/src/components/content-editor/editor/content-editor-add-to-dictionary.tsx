@@ -105,7 +105,7 @@ export function ContentEditorAddToDictionary({ word }: { word: string }) {
             checked={allLocales}
             onCheckedChange={(checked) => setAllLocales(checked === true)}
           />
-          <Label htmlFor={allLocalesId} className="text-sm font-normal">
+          <Label htmlFor={allLocalesId} weight="regular">
             <FormattedMessage {...messages.allLocales} />
           </Label>
         </Row>

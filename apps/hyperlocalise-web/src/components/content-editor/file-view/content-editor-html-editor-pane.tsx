@@ -36,6 +36,7 @@ import {
 import { DocumentSaveStatus } from "@/components/document-editor/document-editor-save-status";
 import { documentEditorMessages as messages } from "@/components/document-editor/document-editor.messages";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
@@ -289,7 +290,7 @@ export function ContentEditorHtmlEditorPane({
       <div className="@container relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-background scrollbar-gutter-stable">
         <div className="sticky top-0 z-20 flex items-center gap-1 border-b border-border-faint bg-background/90 px-4 py-1.5 backdrop-blur">
           {!saveActionsContainer ? saveStatus : null}
-          <div className="ms-auto flex items-center gap-1">
+          <Row spacing="0.5u" pushToEnd alignY="center" width="auto">
             {editable ? (
               <Button size="xs" variant="ghost" aria-pressed={codeMode} onClick={toggleCodeMode}>
                 {codeMode ? (
@@ -300,7 +301,7 @@ export function ContentEditorHtmlEditorPane({
                 {intl.formatMessage(codeMode ? messages.viewDocument : messages.viewCode)}
               </Button>
             ) : null}
-          </div>
+          </Row>
         </div>
 
         <div

@@ -266,7 +266,7 @@ export function ManageRatesSheet({
                   />
                 ) : null}
                 {canManage && creating ? (
-                  <Field className="w-full sm:w-56">
+                  <Field width="md">
                     <FieldLabel htmlFor={nameId}>
                       {intl.formatMessage(messages.cardName)}
                     </FieldLabel>
@@ -357,12 +357,18 @@ export function ManageRatesSheet({
                     {intl.formatMessage(messages.noLines)}
                   </Text>
                 ) : (
-                  <Table density="compact" rowHover>
+                  <Table density="compact" rowHover minWidth="xlarge">
                     <TableHeader>
                       <TableRow>
-                        <TableHead>{intl.formatMessage(messages.sourceColumn)}</TableHead>
-                        <TableHead>{intl.formatMessage(messages.targetColumn)}</TableHead>
-                        <TableHead>{intl.formatMessage(messages.stepColumn)}</TableHead>
+                        <TableHead width="compact">
+                          {intl.formatMessage(messages.sourceColumn)}
+                        </TableHead>
+                        <TableHead width="compact">
+                          {intl.formatMessage(messages.targetColumn)}
+                        </TableHead>
+                        <TableHead width="compact">
+                          {intl.formatMessage(messages.stepColumn)}
+                        </TableHead>
                         <TableHead>{intl.formatMessage(messages.basisColumn)}</TableHead>
                         <TableHead>{intl.formatMessage(messages.pricingColumn)}</TableHead>
                         <TableHead numeric>{intl.formatMessage(messages.rateColumn)}</TableHead>
@@ -466,12 +472,11 @@ function EditableLine({
   onRemove: () => void;
 }) {
   const intl = useIntl();
-  const narrow = "w-full min-w-28";
   return (
     <TableRow>
       <TableCell>
         <ReportSelect
-          className={narrow}
+          width="full"
           hideLabel
           label={intl.formatMessage(messages.sourceColumn)}
           value={line.sourceLocale}
@@ -481,7 +486,7 @@ function EditableLine({
       </TableCell>
       <TableCell>
         <ReportSelect
-          className={narrow}
+          width="full"
           hideLabel
           label={intl.formatMessage(messages.targetColumn)}
           value={line.targetLocale}
@@ -491,7 +496,7 @@ function EditableLine({
       </TableCell>
       <TableCell>
         <ReportSelect
-          className={narrow}
+          width="full"
           hideLabel
           label={intl.formatMessage(messages.stepColumn)}
           value={line.step}
@@ -501,7 +506,7 @@ function EditableLine({
       </TableCell>
       <TableCell>
         <ReportSelect
-          className="w-full min-w-40"
+          width="xs"
           hideLabel
           label={intl.formatMessage(messages.basisColumn)}
           value={line.basis}
@@ -514,7 +519,7 @@ function EditableLine({
       </TableCell>
       <TableCell>
         <ReportSelect
-          className="w-full min-w-40"
+          width="xs"
           hideLabel
           label={intl.formatMessage(messages.pricingColumn)}
           value={line.pricing}

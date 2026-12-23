@@ -37,7 +37,10 @@ describe("project pages", () => {
       waitUntil: "domcontentloaded",
       timeout: 60_000,
     });
-    await page.getByTitle(fixture.projectName).waitFor({ state: "visible", timeout: 30_000 });
+    await page
+      .locator('[data-slot="breadcrumb"]')
+      .getByText(fixture.projectName, { exact: true })
+      .waitFor({ state: "visible", timeout: 30_000 });
     await page
       .getByText(uiText(projectOverviewFocusMessages.addSourceFiles), { exact: true })
       .waitFor({ state: "visible", timeout: 30_000 });

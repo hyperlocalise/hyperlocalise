@@ -60,7 +60,7 @@ export function DictionaryVariantsPanel({
             paddingX="1.5u"
             paddingY="1.25u"
           >
-            <Label htmlFor={`${id}-${group.key}`} className="min-w-0 leading-5 font-normal">
+            <Label htmlFor={`${id}-${group.key}`} weight="regular">
               {group.variants.length > 0
                 ? intl.formatMessage(messages.share, {
                     base: group.base,

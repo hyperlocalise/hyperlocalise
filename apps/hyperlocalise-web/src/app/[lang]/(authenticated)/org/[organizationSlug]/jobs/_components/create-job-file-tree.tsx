@@ -25,6 +25,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 
 import { createJobDialogMessages } from "./create-job-dialog.messages";
@@ -248,12 +249,18 @@ function FileTreeNode({
         {node.name}
       </Text>
       {meta?.inOpenJob ? (
-        <span
-          className="shrink-0 rounded-sm bg-warning-muted px-1.5 py-0.5 text-2xs leading-none text-warning"
-          title={intl.formatMessage(createJobDialogMessages.fileInOpenJobTitle)}
-        >
-          {intl.formatMessage(createJobDialogMessages.fileInOpenJob)}
-        </span>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <span className="shrink-0 rounded-sm bg-warning-muted px-1.5 py-0.5 text-2xs leading-none text-warning" />
+            }
+          >
+            {intl.formatMessage(createJobDialogMessages.fileInOpenJob)}
+          </TooltipTrigger>
+          <TooltipContent>
+            {intl.formatMessage(createJobDialogMessages.fileInOpenJobTitle)}
+          </TooltipContent>
+        </Tooltip>
       ) : null}
       {meta?.strings != null ? (
         <Text tagName="span" flexSize="fixed" size="xxsmall" tone="subtle" numeric="tabular">

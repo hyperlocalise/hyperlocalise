@@ -15,6 +15,7 @@
 import { useState, type ReactNode } from "react";
 import { Slider, SliderControl, SliderThumb } from "@ui-sdk/react/slider";
 import { useIntl } from "react-intl";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 import type { ImageTextRegion } from "@/lib/projects/files/image-text-layers";
@@ -59,9 +60,9 @@ export function ImageCanvas({
   return (
     <div className="min-h-72 overflow-auto bg-muted-faint scrollbar-gutter-both p-4 sm:p-6">
       {failed ? (
-        <p role="alert" className="p-6 text-sm text-destructive">
+        <Box tagName="p" role="alert" padding="3u" textSize="small" textTone="critical">
           {intl.formatMessage(messages.imageError)}
-        </p>
+        </Box>
       ) : null}
       {!loaded && !sourceFailed ? (
         <div className="flex min-h-56 items-center justify-center">
@@ -164,9 +165,9 @@ export function ImageCanvas({
         {overlay}
       </div>
       {mismatched ? (
-        <p className="pt-3 text-xs text-muted-foreground">
+        <Box tagName="p" paddingTop="1.5u" textSize="xsmall" textTone="subtle">
           {intl.formatMessage(messages.differentSizes)}
-        </p>
+        </Box>
       ) : null}
     </div>
   );

@@ -22,6 +22,8 @@ import { cn } from "@/lib/primitives/cn";
 import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { documentEditorMessages as messages } from "./document-editor.messages";
 
@@ -222,10 +224,20 @@ export function DocumentEditorOutline({
                       {entry.text}
                     </Text>
                     {entry.flagged ? (
-                      <span
-                        className="size-1.5 shrink-0 rounded-full bg-warning-solid"
-                        title={intl.formatMessage(messages.outlineUntranslated)}
-                      />
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <span className="size-1.5 shrink-0 rounded-full bg-warning-solid" />
+                          }
+                        >
+                          <VisuallyHidden>
+                            {intl.formatMessage(messages.outlineUntranslated)}
+                          </VisuallyHidden>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          {intl.formatMessage(messages.outlineUntranslated)}
+                        </TooltipContent>
+                      </Tooltip>
                     ) : null}
                   </button>
                 </li>

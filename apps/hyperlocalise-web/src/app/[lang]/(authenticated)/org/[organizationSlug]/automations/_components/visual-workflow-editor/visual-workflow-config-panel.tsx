@@ -2487,7 +2487,7 @@ export function VisualWorkflowConfigPanel({
                   })
                 }
               />
-              <Label htmlFor="vw-retry-ack-dup" className="text-sm font-normal">
+              <Label htmlFor="vw-retry-ack-dup" weight="regular">
                 {intl.formatMessage(messages.retryAcknowledgeDuplicateRisk)}
               </Label>
             </Row>
@@ -2730,7 +2730,7 @@ export function VisualWorkflowConfigPanel({
         {config.kind === "action.notify_email" ? (
           <>
             <Box display="grid" spacing="0.75u">
-              <Label className="text-xs text-muted-foreground">
+              <Label size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.emailProvider} />
               </Label>
               <Select
@@ -3442,7 +3442,7 @@ export function VisualWorkflowConfigPanel({
                   onChangeConfig({ ...config, allowAnyProject: checked === true })
                 }
               />
-              <Label htmlFor="vw-translation-as-source-any-project" className="text-sm font-normal">
+              <Label htmlFor="vw-translation-as-source-any-project" weight="regular">
                 {intl.formatMessage(messages.translationAsSourceAnyProject)}
               </Label>
             </Row>
@@ -3523,7 +3523,7 @@ export function VisualWorkflowConfigPanel({
                   onChangeConfig({ ...config, refresh: checked === true })
                 }
               />
-              <Label htmlFor="vw-find-string-context-refresh" className="text-sm font-normal">
+              <Label htmlFor="vw-find-string-context-refresh" weight="regular">
                 {intl.formatMessage(messages.findStringContextRefresh)}
               </Label>
             </Row>

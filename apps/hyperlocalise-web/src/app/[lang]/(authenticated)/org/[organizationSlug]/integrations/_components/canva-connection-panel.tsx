@@ -50,7 +50,7 @@ import type { CanvaConnectionSummary } from "@/lib/canva/types";
 
 import { canvaConnectionPanelMessages } from "./canva-connection-panel.messages";
 import { CollapsibleIntegrationRow } from "./integration-row";
-import { IntegrationLogo } from "./integration-logo";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 
 const api = createApiClient();
 const REQUIRED_API_KEY_PERMISSIONS = ["files:read", "files:write", "jobs:read", "jobs:write"];

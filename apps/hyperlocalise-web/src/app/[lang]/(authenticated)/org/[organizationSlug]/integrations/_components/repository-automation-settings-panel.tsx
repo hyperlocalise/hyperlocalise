@@ -145,7 +145,7 @@ function ProjectSelectField({
           ))}
         </SelectContent>
       </Select>
-      <FieldError className="text-xs">{error}</FieldError>
+      <FieldError size="xsmall">{error}</FieldError>
     </Rows>
   );
 }
@@ -473,9 +473,7 @@ export function RepositoryAutomationSettingsPanel({
               <FormattedMessage {...repositoryAutomationSettingsPanelMessages.openFullPageEditor} />
             </Link>
           ) : null}
-          {fieldErrors.form ? (
-            <FieldError className="text-xs">{fieldErrors.form}</FieldError>
-          ) : null}
+          {fieldErrors.form ? <FieldError size="xsmall">{fieldErrors.form}</FieldError> : null}
         </Rows>
 
         <Box
@@ -663,7 +661,7 @@ export function RepositoryAutomationSettingsPanel({
               </Button>
             ))}
           </Row>
-          <FieldError className="text-xs">{fieldErrors.trigger}</FieldError>
+          <FieldError size="xsmall">{fieldErrors.trigger}</FieldError>
 
           {form.triggerMode === "push" ? (
             <Rows spacing="1.5u">
@@ -713,9 +711,7 @@ export function RepositoryAutomationSettingsPanel({
                   />
                 </Button>
               </Row>
-              <FieldError className="text-xs">
-                {branchInputError ?? fieldErrors.pushBranches}
-              </FieldError>
+              <FieldError size="xsmall">{branchInputError ?? fieldErrors.pushBranches}</FieldError>
               {form.pushBranches.length > 0 ? (
                 <Row spacing="1u" wrap="wrap" constrainChildren={false}>
                   {form.pushBranches.map((branch) => (
@@ -838,7 +834,7 @@ export function RepositoryAutomationSettingsPanel({
                       ))}
                     </SelectContent>
                   </Select>
-                  <FieldError className="text-xs">{fieldErrors.scheduledDayOfWeek}</FieldError>
+                  <FieldError size="xsmall">{fieldErrors.scheduledDayOfWeek}</FieldError>
                 </div>
               ) : null}
 
@@ -855,7 +851,7 @@ export function RepositoryAutomationSettingsPanel({
                   disabled={formDisabled}
                   className="w-full"
                 />
-                <FieldError className="text-xs">{fieldErrors.scheduledTimezone}</FieldError>
+                <FieldError size="xsmall">{fieldErrors.scheduledTimezone}</FieldError>
               </div>
             </div>
           ) : null}

@@ -180,6 +180,13 @@ export type ContentEditorAiRecommendationInput = {
   targetLocale: string;
   /** Locale for reviewer-facing reasoning text (UI/display locale), not the translation target. */
   displayLocale?: string;
+  /**
+   * A plain translation of `sourceText` answers the request, so it can run on Lara. Leave it out
+   * when the request depends on instructions, the current draft or a reason, which need an LLM.
+   */
+  acceptsMachineTranslation?: boolean;
+  /** Our user ID, a UUID. */
+  actorUserId?: string;
   key: string;
   sourceText: string;
   targetText?: string;
@@ -202,7 +209,8 @@ export type ContentEditorAiRecommendationInput = {
 
 export type ContentEditorAiRecommendationResult = {
   aiSuggestion: string;
-  aiReasoning: string;
+  /** Missing from a machine translation: Lara gives no reason for its choices. */
+  aiReasoning?: string;
 };
 
 export type ContentEditorAiRecommendationError = {

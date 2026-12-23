@@ -124,7 +124,7 @@ export function LogTimeDialog({
         <Box display="grid" spacing="2u">
           {fixedJobId ? null : (
             <TaskPicker
-              className="w-full"
+              width="full"
               placeholder={intl.formatMessage(messages.chooseTask)}
               organizationSlug={organizationSlug}
               projectId={projectId}
@@ -137,14 +137,14 @@ export function LogTimeDialog({
           )}
           <div className="grid gap-4 sm:grid-cols-2">
             <ReportSelect
-              className="w-full"
+              width="full"
               label={intl.formatMessage(messages.stepColumn)}
               value={step}
               options={REPORT_STEPS.map((value) => ({ value, label: stepLabel(intl, value) }))}
               onChange={(value) => setStep(value as ReportStep)}
             />
             <ReportSelect
-              className="w-full"
+              width="full"
               label={intl.formatMessage(messages.languageColumn)}
               placeholder={intl.formatMessage(messages.chooseLanguage)}
               value={targetLocale ?? ""}

@@ -67,7 +67,10 @@ export function resolveSegmentIntelligenceForDisplay(
   return {
     ...segmentIntelligence,
     aiSuggestion: getAiSuggestionForSegment(state, segmentId),
-    aiReasoning: segmentIntelligence.aiReasoning ?? state.intelligence.aiReasoning,
+    // The file's reason explains the file's suggestion, never the segment's own.
+    aiReasoning: segmentIntelligence.aiSuggestion
+      ? segmentIntelligence.aiReasoning
+      : (segmentIntelligence.aiReasoning ?? state.intelligence.aiReasoning),
   };
 }
 

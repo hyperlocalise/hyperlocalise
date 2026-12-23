@@ -18,6 +18,7 @@ import { FormattedMessage } from "react-intl";
 import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 
 export function ContentEditorVideoPreview({
@@ -52,9 +53,9 @@ export function ContentEditorVideoPreview({
           textAlign="center"
         >
           <VideoIcon className="size-6 opacity-60" aria-hidden />
-          <span>
+          <Text tagName="span" size="inherit">
             {emptyLabel ?? <FormattedMessage {...contentEditorEditorPanelMessages.videoEmpty} />}
-          </span>
+          </Text>
         </Box>
       </div>
     );

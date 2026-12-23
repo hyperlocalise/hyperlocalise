@@ -134,7 +134,7 @@ See [`docs/adr/2026-08-04-workos-emulator-e2e-auth-design.md`](../../docs/adr/20
 From the repository root:
 
 ```bash
-docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock gitlab-mock hubspot-mock lara-mock linear-mock resend-mock slack-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api workers
+docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock github-mock gitlab-mock hubspot-mock lara-mock linear-mock resend-mock slack-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api workers
 docker compose -f docker-compose.e2e.yml build web
 docker compose -f docker-compose.e2e.yml up --detach --wait
 ```
@@ -159,6 +159,7 @@ Helpers in [`src/e2e/fixtures/browser.ts`](src/e2e/fixtures/browser.ts) provisio
 
 - **Do not add barrel files** (`index.ts` / `index.tsx`) that re-export a folder’s public API. Import the concrete module instead, for example `@/components/theme-toggle/theme-toggle` rather than `@/components/theme-toggle`.
 - **Prefer direct file paths** for components, hooks, messages, and utilities so bundlers and static analysis see explicit dependencies.
+- **Shared code never imports from `src/app`.** Pages use `src/components`, `src/hooks` and `src/lib`, not the other way round. When a page's component is needed somewhere else, move it to `src/components` first. `hyperlocalise/no-page-imports` fails `vp check` on new cases; older ones are listed in [`page-imports.json`](oxlint-plugin/page-imports.json), and that list only gets shorter.
 - **Colocate related files in folders** when a feature has multiple modules (component, messages, tests), but export from the implementation file, not an `index.ts` shim.
 
 # Internationalization (react-intl)
@@ -191,6 +192,8 @@ Error: Failed to collect configuration for /[lang]/blog
 ## Message catalogs (`lang/*.json`)
 
 Text that people see belongs in a messages file. `hyperlocalise/no-hard-coded-text` fails `vp check` when it is written straight into JSX or into props such as `placeholder` and `aria-label`. For text that is the same in every language, add the word to the rule's `allow` list in `vite.config.ts`, or disable the rule on that line and say why. Marketing, legal pages and emails are left out on purpose.
+
+Don't use em dashes in text that people or agents read. Use a full stop, comma, colon or parentheses. `hyperlocalise/no-em-dash-copy` checks this.
 
 A message with a number in front of a noun needs a plural: `{count, plural, one {# file} other {# files}}`, with `count` passed as a number. `hyperlocalise/require-plural` checks this.
 

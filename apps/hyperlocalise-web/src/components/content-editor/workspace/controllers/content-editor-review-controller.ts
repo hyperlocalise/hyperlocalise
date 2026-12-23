@@ -680,6 +680,7 @@ export class ContentEditorReviewController {
             segmentForReview,
             segmentForReview.targetText,
             intelligence,
+            { acceptsMachineTranslation: true },
           );
         } catch (error) {
           if (this.disposed || !this.workspace.isReviewCurrent(sequence)) {

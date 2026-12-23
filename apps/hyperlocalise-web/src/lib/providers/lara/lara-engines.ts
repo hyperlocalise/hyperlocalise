@@ -30,7 +30,7 @@ type LaraEngine = {
  * What each of Lara's engines asks of Lara and is billed as. The effort is part of the id, so a
  * saved choice never changes price. To offer another effort, add it here, to
  * `managedMachineTranslationEngines`, to the line items, to its customer rate in
- * `machine-translation-estimate.ts` and to `reportingLaraLineItems` in go-svc's reports.
+ * `lara-customer-rate.ts` and to `reportingLaraLineItems` in go-svc's reports.
  */
 export const laraEngines: Record<LaraEngineId, LaraEngine> = {
   lara: { reasoningEffort: null, lineItemId: "mt.lara.characters" },

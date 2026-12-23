@@ -548,7 +548,7 @@ export function TmImportExportPanel({
                       })
                     }
                   />
-                  <Label htmlFor={`tm-export-metadata-${field}`} className="text-sm font-normal">
+                  <Label htmlFor={`tm-export-metadata-${field}`} weight="regular">
                     <FormattedMessage {...exportMetadataMessages[field]} />
                   </Label>
                 </Row>

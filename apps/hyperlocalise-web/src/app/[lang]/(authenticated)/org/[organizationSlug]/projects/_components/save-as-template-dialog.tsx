@@ -93,7 +93,7 @@ export function SaveAsTemplateDialog({
               <FormattedMessage {...messages.description} />
             </DialogDescription>
           </DialogHeader>
-          <Field className="gap-1.5">
+          <Field density="compact">
             <FieldLabel htmlFor={nameId}>
               <FormattedMessage {...messages.nameLabel} />
             </FieldLabel>

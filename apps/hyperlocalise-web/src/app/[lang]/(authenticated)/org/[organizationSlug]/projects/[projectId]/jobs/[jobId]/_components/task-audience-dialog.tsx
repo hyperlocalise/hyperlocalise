@@ -357,7 +357,7 @@ export function TaskAudienceDialog({
                                 })
                               }
                             />
-                            <Label htmlFor={id} className="text-xs font-normal">
+                            <Label htmlFor={id} size="xsmall" weight="regular">
                               {intl.formatMessage(role.label)}
                             </Label>
                           </Row>

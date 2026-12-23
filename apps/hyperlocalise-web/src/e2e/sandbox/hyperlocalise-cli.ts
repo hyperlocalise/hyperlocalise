@@ -23,7 +23,7 @@ const CLI_PATH = process.env.E2E_HL_PATH ?? "/usr/local/bin/hl";
 const COMMAND_TIMEOUT_MS = 10 * 60 * 1000;
 const COMMAND_MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
 
-type SandboxExec = NonNullable<CommandHandlerContext["exec"]>;
+export type SandboxExec = NonNullable<CommandHandlerContext["exec"]>;
 
 export function shellQuote(value: string): string {
   return `'${value.replaceAll("'", `'\\''`)}'`;
@@ -54,7 +54,7 @@ export function runInContainer(
   });
 }
 
-async function execOrThrow(exec: SandboxExec, script: string): Promise<string> {
+export async function execOrThrow(exec: SandboxExec, script: string): Promise<string> {
   const result = await exec(script);
   if (result.exitCode !== 0) {
     throw new Error(`sandbox mock command failed: ${result.stderr}`);
@@ -63,9 +63,13 @@ async function execOrThrow(exec: SandboxExec, script: string): Promise<string> {
 }
 
 /** Copies the sandbox's files under `root` and returns their contents by sandbox path. */
-async function copyFromSandbox(exec: SandboxExec, root: string): Promise<Map<string, Buffer>> {
+export async function copyFromSandbox(
+  exec: SandboxExec,
+  root: string,
+  directories = SHARED_DIRECTORIES,
+): Promise<Map<string, Buffer>> {
   const files = new Map<string, Buffer>();
-  for (const directory of SHARED_DIRECTORIES) {
+  for (const directory of directories) {
     await mkdir(join(root, directory), { recursive: true });
     const listing = await exec(`find ${directory} -type f`);
     for (const path of listing.stdout.split("\n").filter(Boolean)) {
@@ -79,14 +83,21 @@ async function copyFromSandbox(exec: SandboxExec, root: string): Promise<Map<str
   return files;
 }
 
-/** Writes the files the CLI added or changed back to the sandbox. */
-async function copyToSandbox(exec: SandboxExec, root: string, before: Map<string, Buffer>) {
-  for (const directory of SHARED_DIRECTORIES) {
+/** Writes the files a command added or changed back to the sandbox, and removes the ones it deleted. */
+export async function copyToSandbox(
+  exec: SandboxExec,
+  root: string,
+  before: Map<string, Buffer>,
+  directories = SHARED_DIRECTORIES,
+) {
+  const deleted = new Set(before.keys());
+  for (const directory of directories) {
     const entries = await readdir(join(root, directory), { recursive: true, withFileTypes: true });
     for (const entry of entries.filter((candidate) => candidate.isFile())) {
       const localPath = join(entry.parentPath, entry.name);
       const path = localPath.slice(root.length);
       const content = await readFile(localPath);
+      deleted.delete(path);
       if (before.get(path)?.equals(content)) {
         continue;
       }
@@ -96,6 +107,9 @@ async function copyToSandbox(exec: SandboxExec, root: string, before: Map<string
           `printf %s '${content.toString("base64")}' | base64 -d > ${shellQuote(path)}`,
       );
     }
+  }
+  for (const path of deleted) {
+    await execOrThrow(exec, `rm -f ${shellQuote(path)}`);
   }
 }
 

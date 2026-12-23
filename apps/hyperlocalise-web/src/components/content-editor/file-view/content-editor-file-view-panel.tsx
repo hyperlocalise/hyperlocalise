@@ -438,7 +438,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                       : contentEditorFileViewMessages.showSource)}
                 />
               </Button>
-              {isDocumentViewer || officeKind ? <div ref={setSaveActionsContainer} /> : null}
+              {isDocumentViewer || officeKind ? <Box ref={setSaveActionsContainer} /> : null}
               {!isMediaViewer && hasTargetFileActions ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger

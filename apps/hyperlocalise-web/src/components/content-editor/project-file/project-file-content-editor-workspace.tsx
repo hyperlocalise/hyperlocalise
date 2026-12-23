@@ -28,6 +28,7 @@ import { useHarmoniaReads } from "@/lib/harmonia/harmonia-provider";
 import { invalidateContentEditorTargets } from "./live-sync/content-editor-live-registry";
 import { parseProjectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
 import { ContentEditorKeyTaskDialog } from "./content-editor-key-task-dialog";
+import { toastKeyTranslationJobProblem } from "./key-translation-job-toast";
 import { useKeyTranslationJobRefresh } from "./use-key-translation-job-refresh";
 import { ContentEditorKeyTagsDialog } from "./content-editor-key-tags-dialog";
 import {
@@ -316,6 +317,14 @@ export function ProjectFileContentEditorWorkspace({
     organizationSlug,
     projectId,
     goSvcClient,
+    onJobEnded: (jobId, job) =>
+      toastKeyTranslationJobProblem(intl, jobId, job, () =>
+        attemptCatPageNavigation(resolvedPageNavigationGuardRef, () =>
+          router.push(
+            `/org/${organizationSlug}/projects/${encodeURIComponent(projectId)}/jobs/${encodeURIComponent(jobId)}`,
+          ),
+        ),
+      ),
   });
   const isExternalProject = isExternalTmsContentEditorProject({
     projectId,
@@ -2025,6 +2034,7 @@ export function ProjectFileContentEditorWorkspace({
       segment: ContentEditorSegment,
       targetText: string,
       intelligence?: ContentEditorSegmentIntelligence,
+      options?: { acceptsMachineTranslation?: boolean },
     ) => {
       const concordancePayload =
         intelligence &&
@@ -2057,6 +2067,7 @@ export function ProjectFileContentEditorWorkspace({
           context: segment.contextLabel ?? intelligence?.productMeaning ?? null,
           agentContext: intelligence?.agentContext ?? null,
           maxLength: segment.maxLength,
+          acceptsMachineTranslation: options?.acceptsMachineTranslation,
           ...concordancePayload,
         },
       });

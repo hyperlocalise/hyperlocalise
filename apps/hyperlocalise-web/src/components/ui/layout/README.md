@@ -50,7 +50,8 @@ labels, as the integration badges and filters do.
 
 To stack a row on small screens, set `collapseBelow` to `small`, `medium` or `large`
 (as on Columns). Below that breakpoint the children stack and stretch to full width.
-Use Rows for groups that are always vertical.
+Use Rows for groups that are always vertical. Its `dividers` prop draws a line between the
+children, for a panel of settings or results that bring their own padding.
 
 Box's `borderRadius` is `none`, `standard` (6px), `medium` (8px), `panel` (`rounded-xl`),
 `large` (16px) or `full`. Its `border` is `standard` for all sides, or `top`, `bottom`, `start` or

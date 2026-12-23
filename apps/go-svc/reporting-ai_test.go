@@ -575,12 +575,13 @@ func TestReportingAiUsagePlacesLaraWorkOutsideJobsByWhereItRan(t *testing.T) {
 	f.lara("agent-run:"+run, "fr-FR", 40, "0.01", `{}`, at)
 	f.lara("translate_string:"+f.scope.OrganizationID+":call_1", "fr-FR", 30, "0.01", inProject, at)
 	f.lara("contentful-run:"+uuid.NewString()+":entry:title", "fr-FR", 20, "0.01", inProject, at)
+	f.lara("editor-suggestion:"+uuid.NewString(), "fr-FR", 5, "0.01", inProject, at)
 
 	usage := func(groupBy string) [][]any {
 		return aiRows(aiUsage(t, f, "groupBy="+groupBy+"&rankBy=characters&projectId="+f.scope.ProjectID), "key", "characters")
 	}
-	require.Equal(t, [][]any{{"agent_run_create", float64(40)}, {"chat_translate_string", float64(30)}, {"contentful_field_translation", float64(20)}}, usage("feature"))
-	require.Equal(t, [][]any{{"connected_tms", float64(40)}, {"app", float64(30)}, {"contentful", float64(20)}}, usage("channel"))
-	require.Equal(t, [][]any{{"translation", float64(60)}, {"assistants_and_chat", float64(30)}}, usage("area"))
+	require.Equal(t, [][]any{{"agent_run_create", float64(40)}, {"chat_translate_string", float64(30)}, {"contentful_field_translation", float64(20)}, {"content_editor_ai_suggestion", float64(5)}}, usage("feature"))
+	require.Equal(t, [][]any{{"connected_tms", float64(40)}, {"app", float64(35)}, {"contentful", float64(20)}}, usage("channel"))
+	require.Equal(t, [][]any{{"translation", float64(65)}, {"assistants_and_chat", float64(30)}}, usage("area"))
 	require.Contains(t, usage("task"), []any{job, float64(40)})
 }

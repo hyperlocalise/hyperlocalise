@@ -6,7 +6,7 @@
 //   POST /v2/translate  translations, streamed as JSON lines
 //
 // - Both callers use https://api.laratranslate.com. docker/mock-gateway-e2e answers there and passes
-//   each call on to port 4141, so the code under test is unchanged.
+//   each call on to port 4161, so the code under test is unchanged.
 // - The key is LARA_ACCESS_KEY_ID and LARA_ACCESS_KEY_SECRET, the same as on web. Any other key, and a
 //   token this mock did not give out, gets 401.
 // - Every reply is worked out from the request, so a test knows what to expect:
@@ -15,7 +15,7 @@
 //     MOCK_LARA_BUSY_2 is turned away twice with 429, then translated. Each list of texts is counted
 //     on its own, for each language
 //     MOCK_LARA_DROP_PLACEHOLDERS comes back without its {placeholders}
-// - Tests use the control API on plain HTTP port 4140:
+// - Tests use the control API on plain HTTP port 4160:
 //     GET /requests?contains=<text>  the translate requests with this in one of their texts, oldest
 //     first, as { texts, source, target, adaptTo, glossaries, noTrace, reasoning, sdk, status }.
 //     `adaptTo` and `glossaries` are null when the request does not name them: Lara then uses every
@@ -28,8 +28,8 @@
 import { createHash, createHmac, randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 
-const API_PORT = 4141;
-const CONTROL_PORT = 4140;
+const API_PORT = 4161;
+const CONTROL_PORT = 4160;
 const TOKEN_LIFETIME_SECONDS = 3600;
 const MAX_TEXTS_PER_REQUEST = 128;
 const MAX_RECORDED_REQUESTS = 5_000;

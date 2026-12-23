@@ -299,7 +299,7 @@ export function GuidelineTextDocumentDialog({
         </DialogHeader>
         <ScrollArea overscroll="contain" height="fill">
           <Box display="grid" spacing="2u" paddingX="1u">
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor="guideline-text-title">
                 <FormattedMessage {...messages.titleLabel} />
               </FieldLabel>
@@ -322,7 +322,7 @@ export function GuidelineTextDocumentDialog({
               />
             ) : null}
             {contentEditable ? (
-              <Field className="min-h-0 gap-1.5">
+              <Field density="compact">
                 <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                   <FieldLabel htmlFor="guideline-text-content">
                     <FormattedMessage {...messages.contentLabel} />

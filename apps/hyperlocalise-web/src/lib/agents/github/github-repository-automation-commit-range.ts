@@ -53,6 +53,8 @@ export async function resolveGithubRepositoryAutomationCommitRange(
   const previousCommit = await findLatestSucceededCommitAfter({
     githubInstallationRepositoryId: job.githubInstallationRepositoryId,
     triggerBranch: branch,
+    configVersion: job.configVersion,
+    workflows: job.workflows,
   });
 
   return {

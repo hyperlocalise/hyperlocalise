@@ -10,8 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { updateGithubRepositoryAutomationJobStatus } from "./github-repository-automation-jobs";
+import { isErr, type Result } from "@/lib/primitives/result/results";
 
+import type { GithubRepositoryAutomationWorkflowOutcome } from "./github-repository-automation-outcome";
 import type { GithubRepositoryAutomationPushSourceSummary } from "./github-repository-automation-push-source.types";
 
 export type GithubRepositoryAutomationPushSourceError =
@@ -24,6 +25,7 @@ export type GithubRepositoryAutomationPushSourceError =
       summary: GithubRepositoryAutomationPushSourceSummary;
     }
   | { code: "failed_to_list_commits" }
+  | { code: "failed_to_read_commit_changes" }
   | {
       code: "push_source_failed";
       summary: GithubRepositoryAutomationPushSourceSummary;
@@ -40,43 +42,27 @@ export function isPushSourceSkipError(error: GithubRepositoryAutomationPushSourc
   );
 }
 
-export async function persistPushSourceSkippedJob(input: {
-  jobId: string;
-  error: GithubRepositoryAutomationPushSourceError;
-}): Promise<void> {
-  const resultSummary =
-    input.error.code === "no_relevant_source_file_changes" ? input.error.summary : null;
+export function describePushSourceOutcome(
+  result: Result<
+    GithubRepositoryAutomationPushSourceSummary,
+    GithubRepositoryAutomationPushSourceError
+  >,
+): GithubRepositoryAutomationWorkflowOutcome {
+  if (!isErr(result)) {
+    return {
+      status: "succeeded",
+      skipReason: null,
+      lastError: null,
+      resultSummary: result.value,
+    };
+  }
 
-  await updateGithubRepositoryAutomationJobStatus({
-    jobId: input.jobId,
-    status: "skipped",
-    skipReason: input.error.code,
-    resultSummary,
-  });
-}
-
-export async function persistPushSourceFailedJob(input: {
-  jobId: string;
-  error: GithubRepositoryAutomationPushSourceError;
-  lastError?: string | null;
-}): Promise<void> {
-  const resultSummary =
-    input.error.code === "push_source_failed" ||
-    input.error.code === "no_relevant_source_file_changes"
-      ? input.error.summary
-      : null;
-
-  await updateGithubRepositoryAutomationJobStatus({
-    jobId: input.jobId,
-    status: "failed",
-    skipReason: null,
-    resultSummary,
-    lastError:
-      input.lastError ??
-      (input.error.code === "infrastructure"
-        ? input.error.message
-        : input.error.code === "push_source_failed"
-          ? "push_source_failed"
-          : input.error.code),
-  });
+  const { error } = result;
+  const skipped = isPushSourceSkipError(error);
+  return {
+    status: skipped ? "skipped" : "failed",
+    skipReason: skipped ? error.code : null,
+    lastError: skipped ? null : error.code === "infrastructure" ? error.message : error.code,
+    resultSummary: "summary" in error ? error.summary : null,
+  };
 }
