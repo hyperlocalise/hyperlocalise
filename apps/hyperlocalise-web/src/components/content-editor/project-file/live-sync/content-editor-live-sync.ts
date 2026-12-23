@@ -189,6 +189,11 @@ export class ContentEditorRejectedSaveError extends Error {
   }
 }
 
+/** The server did not answer in time. The save is kept, and may still be accepted or refused. */
+export class ContentEditorUnansweredSaveError extends Error {
+  override readonly name = "ContentEditorUnansweredSaveError";
+}
+
 type LiveScope = { organizationSlug: string; projectId: string };
 
 /** A newer translation, and what its query showed under the unsaved text. */
@@ -528,11 +533,12 @@ export class ContentEditorLiveSync {
   /**
    * Saves a translation through Harmonia, which shows it at once. Resolves with what the editor
    * shows once the browser has stored the save, or, with `waitForAnswer`, once the server has
-   * answered or cannot be reached. Resolves with undefined when the save has to go over REST.
+   * answered or cannot be reached. With `requireAnswer`, no answer is an error. Resolves with
+   * undefined when the save has to go over REST.
    */
   async save(
     save: ContentEditorLiveSave,
-    options?: { waitForAnswer?: boolean },
+    options?: { waitForAnswer?: boolean; requireAnswer?: boolean },
   ): Promise<Target | undefined> {
     const { externalStringId: keyId, targetLocale, text, approve, group, qa } = save;
     const file = this.file(save.sourcePath, targetLocale);
@@ -550,9 +556,12 @@ export class ContentEditorLiveSync {
     const saved: Target = record
       ? withVersion(targetFromRecord(record), save.baseVersion)
       : { text, externalTranslationId: null, isApproved: approve, version: save.baseVersion };
-    if (!options?.waitForAnswer) return saved;
+    if (!options?.waitForAnswer && !options?.requireAnswer) return saved;
     const outcome = await this.answer(mutationId);
-    if (!outcome) return saved;
+    if (!outcome) {
+      if (options.requireAnswer) throw new ContentEditorUnansweredSaveError();
+      return saved;
+    }
     if ("rejection" in outcome) throw new ContentEditorRejectedSaveError(outcome.rejection);
     return withVersion(saved, Number(outcome.version));
   }

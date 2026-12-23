@@ -184,7 +184,7 @@ import {
 } from "./project-file-content-editor-mapper";
 import {
   isParseBackDocumentPath,
-  saveDocumentParseBackDrafts,
+  saveDocumentCopyAndDrafts,
   type DocumentParseBackResult,
 } from "./content-editor-document-parse-back";
 import type { CatDocumentParseBackResponse } from "@/lib/go-svc/go-svc-cat-document.types";
@@ -1452,22 +1452,29 @@ export function ProjectFileContentEditorWorkspace({
     }
 
     // No base: the strings are compared one by one, so two people can save different paragraphs.
-    const uploadCopy = (copy: File) => uploadImage({ externalStringId: segmentId, file: copy });
-    let parsed: CatDocumentParseBackResponse;
-    try {
-      parsed = await goSvcClient.cat.parseBackDocument(
+    const text = await file.text();
+    const uploadCopy = (copy: string) =>
+      uploadImage({
+        externalStringId: segmentId,
+        file: new File([copy], file.name, { type: file.type }),
+      });
+    const compare = (keepMine?: boolean) =>
+      goSvcClient.cat.parseBackDocument(
         organizationSlug,
         projectId,
         {
           sourcePath,
           targetLocale,
-          content: await file.text(),
+          content: text,
           baseContent: options.baseContent,
           openedContent: options.openedContent,
-          keepMine: options.keepMine,
+          keepMine,
         },
         withCatBranch(branch),
       );
+    let parsed: CatDocumentParseBackResponse;
+    try {
+      parsed = await compare(options.keepMine);
     } catch (error) {
       const isUnreadable =
         error instanceof GoSvcClientError && error.code === "document_parse_failed";
@@ -1475,19 +1482,22 @@ export function ProjectFileContentEditorWorkspace({
         // Nothing was compared, so saving the copy could put back text someone else changed.
         throw error;
       }
-      await uploadCopy(file);
+      await uploadCopy(text);
       toast.error(intl.formatMessage(projectFileCatWorkspaceMessages.documentParseBackFailed));
       return { hasUnsavedParagraphs: true };
     }
 
-    // The file goes first: a string saved after it is what makes the download use the strings.
-    await uploadCopy(
-      parsed.content ? new File([parsed.content], file.name, { type: file.type }) : file,
-    );
-    const result = await saveDocumentParseBackDrafts({
+    const result = await saveDocumentCopyAndDrafts({
+      text,
       parsed,
+      compareAgain: options.baseContent === undefined ? undefined : () => compare(),
+      uploadCopy,
       saveDraft: (externalStringId, targetText, baseVersion) =>
-        handleSaveDraft(externalStringId, targetText, { allowQaOverride: false, baseVersion }),
+        handleSaveDraft(externalStringId, targetText, {
+          allowQaOverride: false,
+          baseVersion,
+          requireAnswer: true,
+        }),
     });
     reportDocumentDrafts(result);
     if (result.conflicts > 0) {
@@ -1501,7 +1511,12 @@ export function ProjectFileContentEditorWorkspace({
         },
       );
     }
-    return { hasUnsavedParagraphs: result.failed.length > 0 };
+    const [failed] = result.failed;
+    if (options.keepMine && failed) {
+      // The copy now has the other person's text, so the draft is the only place with this one.
+      throw new Error(failed.message);
+    }
+    return { hasUnsavedParagraphs: failed !== undefined };
   };
 
   const handleSaveDraft = useCallback(
@@ -1512,6 +1527,7 @@ export function ProjectFileContentEditorWorkspace({
         formatChecks?: readonly ContentEditorFormatCheck[];
         allowQaOverride?: boolean;
         baseVersion?: number;
+        requireAnswer?: boolean;
       },
     ) => {
       if (!contentEditorFile?.canEditTranslations) {
@@ -1536,6 +1552,7 @@ export function ProjectFileContentEditorWorkspace({
         approve: false,
         qa,
         baseVersion: options?.baseVersion,
+        requireAnswer: options?.requireAnswer,
       });
       return "needs_review" as const;
     },

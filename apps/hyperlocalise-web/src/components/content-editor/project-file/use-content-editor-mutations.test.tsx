@@ -141,7 +141,12 @@ vi.mock("./use-content-editor-segment-comments", async (importOriginal) => ({
 }));
 
 import { ContentEditorStaleFileError } from "@/components/content-editor/shared/content-editor-file-save";
-import type { ContentEditorLiveSync } from "./live-sync/content-editor-live-sync";
+import { RejectReason } from "@/lib/harmonia/gen/harmonia/v1/mutation_pb";
+import {
+  ContentEditorRejectedSaveError,
+  ContentEditorUnansweredSaveError,
+  type ContentEditorLiveSync,
+} from "./live-sync/content-editor-live-sync";
 import { useContentEditorMutations } from "./use-content-editor-mutations";
 import { projectFileCatSegmentTargetQueryKey } from "./content-editor-segment-target-key";
 import type { ContentEditorQueueRowSync } from "./queue-sync/content-editor-queue-sync";
@@ -1764,6 +1769,29 @@ describe("useContentEditorMutations optimistic queue rows", () => {
       expect(live.addComment).toHaveBeenCalledTimes(1);
       expect(rest.saveTranslation).not.toHaveBeenCalled();
       expect(rest.saveComment).not.toHaveBeenCalled();
+    });
+
+    it("refuses a document's paragraph that the server refused or did not answer", async () => {
+      const { result } = renderLive("live");
+      const saveParagraph = () =>
+        result.current.saveTranslation({ ...variables, baseVersion: 2, requireAnswer: true });
+      live.save.mockRejectedValueOnce(
+        new ContentEditorRejectedSaveError({
+          reason: RejectReason.CONFLICT,
+          message: "stale_base",
+        } as ContentEditorRejectedSaveError["rejection"]),
+      );
+      await act(async () => {
+        await expect(saveParagraph()).rejects.toBeInstanceOf(ContentEditorStaleTranslationError);
+      });
+      expect(live.save).toHaveBeenLastCalledWith(
+        expect.objectContaining({ baseVersion: 2 }),
+        expect.objectContaining({ requireAnswer: true }),
+      );
+      live.save.mockRejectedValueOnce(new ContentEditorUnansweredSaveError());
+      await act(async () => {
+        await expect(saveParagraph()).rejects.toThrow();
+      });
     });
 
     it("keeps a save that REST could not deliver", async () => {

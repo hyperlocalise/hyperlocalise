@@ -86,3 +86,34 @@ export async function saveDocumentParseBackDrafts(input: {
   }
   return result;
 }
+
+/** How often a copy is written again because someone saved while it was being stored. */
+const MAX_COPY_REWRITES = 3;
+
+/**
+ * Stores the document's copy, then the strings it changes. The copy goes first: a string saved
+ * after it is what makes the download use the strings.
+ *
+ * Someone may save a string between the comparison and the upload. Their text is then newer than
+ * the comparison but older than the copy, and the download would show the copy. So the document
+ * is compared again, and the copy is written again with their text.
+ */
+export async function saveDocumentCopyAndDrafts(input: {
+  text: string;
+  parsed: CatDocumentParseBackResponse;
+  /** Compares the same text with the strings as they are now, without keeping the person's. */
+  compareAgain?: () => Promise<CatDocumentParseBackResponse>;
+  uploadCopy: (text: string) => Promise<unknown>;
+  saveDraft: Parameters<typeof saveDocumentParseBackDrafts>[0]["saveDraft"];
+}): Promise<DocumentParseBackResult> {
+  let copy = input.parsed.content || input.text;
+  await input.uploadCopy(copy);
+  const result = await saveDocumentParseBackDrafts(input);
+  for (let rewrites = 0; input.compareAgain && rewrites < MAX_COPY_REWRITES; rewrites += 1) {
+    const latest = (await input.compareAgain()).content || input.text;
+    if (latest === copy) break;
+    copy = latest;
+    await input.uploadCopy(copy);
+  }
+  return result;
+}

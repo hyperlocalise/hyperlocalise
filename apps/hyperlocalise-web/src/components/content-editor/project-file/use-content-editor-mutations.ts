@@ -59,6 +59,7 @@ import {
 } from "./use-content-editor-segment-target";
 import {
   ContentEditorRejectedSaveError,
+  ContentEditorUnansweredSaveError,
   type ContentEditorLiveSync,
   type ContentEditorSettledEdit,
 } from "./live-sync/content-editor-live-sync";
@@ -519,6 +520,8 @@ export function useContentEditorMutations(input: {
       qa?: TranslationSaveQaReport;
       /** The version the text was compared with, when that is not the one the editor loaded. */
       baseVersion?: number;
+      /** Fails the save unless the server accepted it, also while live edits are on. */
+      requireAnswer?: boolean;
       /**
        * The string's file, for a string the queue does not hold, such as a plural form only
        * another language uses that All languages shows.
@@ -591,9 +594,13 @@ export function useContentEditorMutations(input: {
             },
             // A group's other strings are only known once it is saved, and a bulk approval counts
             // what the server refused.
-            { waitForAnswer: Boolean(group || mutationInput.deferQueueRefresh) },
+            {
+              waitForAnswer: Boolean(group || mutationInput.deferQueueRefresh),
+              ...(mutationInput.requireAnswer ? { requireAnswer: true } : {}),
+            },
           );
         } catch (error) {
+          if (error instanceof ContentEditorUnansweredSaveError) throw new Error(fallback);
           if (!(error instanceof ContentEditorRejectedSaveError)) throw error;
           const message = rejectionMessage(intl, error.rejection);
           if (error.rejection.reason !== RejectReason.CONFLICT) throw new Error(message);

@@ -16,6 +16,7 @@ import { ContentEditorStaleTranslationError } from "@/components/content-editor/
 
 import {
   isParseBackDocumentPath,
+  saveDocumentCopyAndDrafts,
   saveDocumentParseBackDrafts,
 } from "./content-editor-document-parse-back";
 
@@ -70,6 +71,50 @@ describe("saveDocumentParseBackDrafts", () => {
       ["b", "Deux", 0],
     ]);
     expect(result).toEqual({ saved: 1, failed: [], unmapped: [], conflicts: 2 });
+  });
+});
+
+describe("saveDocumentCopyAndDrafts", () => {
+  const parsed = {
+    changes: [{ externalStringId: "a", key: "md.p", targetText: "Mine", baseVersion: 1 }],
+    unmapped: [],
+  };
+
+  it("writes the copy again when someone saved while it was being stored", async () => {
+    const steps: string[] = [];
+    const compareAgain = vi.fn(async () => ({
+      changes: [],
+      unmapped: [],
+      conflicts: [{ key: "md.p", text: "Mine" }],
+      content: "Theirs",
+    }));
+
+    const result = await saveDocumentCopyAndDrafts({
+      text: "Mine",
+      parsed,
+      compareAgain,
+      uploadCopy: async (text) => steps.push(`copy ${text}`),
+      saveDraft: async () => {
+        steps.push("draft");
+        throw new ContentEditorStaleTranslationError("changed");
+      },
+    });
+
+    expect(steps).toEqual(["copy Mine", "draft", "copy Theirs"]);
+    expect(compareAgain).toHaveBeenCalledTimes(2);
+    expect(result).toMatchObject({ saved: 0, conflicts: 1 });
+  });
+
+  it("writes it once when nobody did", async () => {
+    const uploadCopy = vi.fn(async () => undefined);
+    await saveDocumentCopyAndDrafts({
+      text: "Mine",
+      parsed,
+      compareAgain: async () => ({ changes: [], unmapped: [] }),
+      uploadCopy,
+      saveDraft: async () => undefined,
+    });
+    expect(uploadCopy).toHaveBeenCalledExactlyOnceWith("Mine");
   });
 });
 
