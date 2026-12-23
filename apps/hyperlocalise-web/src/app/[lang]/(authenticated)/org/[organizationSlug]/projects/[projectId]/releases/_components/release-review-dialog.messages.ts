@@ -239,8 +239,9 @@ export const releaseReviewDialogMessages = defineMessages({
     description: "Button that clears the release review filters",
   },
   truncated: {
-    defaultMessage: "Showing the first {count, number} changes. The summary counts every change.",
-    id: "oraVydsz2U",
+    defaultMessage:
+      "Showing the first {count, plural, one {# change} other {# changes}}. The summary counts every change.",
+    id: "/8xvsypA4m",
     description: "Shown when the review lists only part of the changes",
   },
   fileRemoved: {

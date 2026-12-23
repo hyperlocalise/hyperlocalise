@@ -558,6 +558,7 @@ export function WorkflowTemplateEditor({
                       {group.title}
                     </p>
                     {group.items.map(({ field, index }) => (
+                      // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- Focus stays in the editor, which handles the keys.
                       <div
                         key={`${field.nodeId}.${field.path}`}
                         role="option"

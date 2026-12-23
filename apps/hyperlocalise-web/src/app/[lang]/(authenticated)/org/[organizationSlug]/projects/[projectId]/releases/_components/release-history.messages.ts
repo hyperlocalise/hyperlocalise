@@ -324,8 +324,9 @@ export const releaseHistoryMessages = defineMessages({
     description: "Shown in a release comparison when the published value is an empty string",
   },
   truncated: {
-    defaultMessage: "Showing the first {count, number} changes. The counts include every change.",
-    id: "D3pRo+gmeO",
+    defaultMessage:
+      "Showing the first {count, plural, one {# change} other {# changes}}. The counts include every change.",
+    id: "CqCdl1E7Gx",
     description: "Note when a release comparison has too many changes to list",
   },
   noChangesTitle: {

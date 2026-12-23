@@ -534,8 +534,9 @@ export const tmEntryExplorerMessages = defineMessages({
     description: "Accessible label for the bar of actions on selected translation memory entries",
   },
   allVisibleSelected: {
-    defaultMessage: "All {count} entries on this page are selected.",
-    id: "vkACKrX6ns",
+    defaultMessage:
+      "{count, plural, one {# entry on this page is selected.} other {All # entries on this page are selected.}}",
+    id: "jdiydyrQyA",
     description: "Selection bar text when every entry on the current page is selected",
   },
   allMatchingSelected: {

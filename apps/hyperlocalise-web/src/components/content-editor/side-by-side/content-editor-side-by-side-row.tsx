@@ -1193,8 +1193,19 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
                   )}
                 </Rows>
               ) : (
-                // Clicking the forms opens the row, like an ordinary row's preview.
-                <div className={cn("cursor-text", cellBoxClassName)} onClick={onFocus}>
+                // Opens the row, like an ordinary row's preview. A list can't go inside a <button>.
+                <div
+                  role="button"
+                  tabIndex={0}
+                  className={cn("cursor-text", cellBoxClassName)}
+                  onClick={onFocus}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter" && event.key !== " ") return;
+                    event.preventDefault();
+                    onFocus();
+                  }}
+                  {...ROW_PREVIEW_PROPS}
+                >
                   <ContentEditorKeyPluralTargetForms
                     forms={pluralForms}
                     locale={segment.targetLocale}

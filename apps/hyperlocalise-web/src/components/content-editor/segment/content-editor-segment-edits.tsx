@@ -263,6 +263,7 @@ export function ContentEditorSegmentSplitDialog({
                       className="mx-0.5 inline-block h-5 w-0.5 translate-y-1 rounded-full bg-primary"
                     />
                   ) : null}
+                  {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The listbox around it handles the keys. */}
                   <span
                     id={`segment-split-piece-${index}`}
                     role={index > 0 ? "option" : undefined}

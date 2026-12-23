@@ -81,6 +81,7 @@ const accessibilityRules: DummyRuleMap = {
   "jsx-a11y/aria-role": ["error", { ignoreNonDOM: true }],
   "jsx-a11y/aria-unsupported-elements": "error",
   "jsx-a11y/autocomplete-valid": "error",
+  "jsx-a11y/click-events-have-key-events": "error",
   "jsx-a11y/heading-has-content": "error",
   "jsx-a11y/html-has-lang": "error",
   "jsx-a11y/iframe-has-title": "error",
@@ -99,7 +100,6 @@ const accessibilityRules: DummyRuleMap = {
 // On by default with the jsx-a11y plugin. We don't follow these yet, so they would only warn.
 const accessibilityRulesOff: DummyRuleMap = {
   "jsx-a11y/anchor-has-content": "off",
-  "jsx-a11y/click-events-have-key-events": "off",
   "jsx-a11y/control-has-associated-label": "off",
   "jsx-a11y/interactive-supports-focus": "off",
   "jsx-a11y/label-has-associated-control": "off",
@@ -163,6 +163,7 @@ export default defineConfig({
       "hyperlocalise/require-centered-scroll-gutter": "error",
       "hyperlocalise/require-format-locale": "error",
       "hyperlocalise/require-icon-button-name": "error",
+      "hyperlocalise/require-plural": "error",
     },
     overrides: [
       {

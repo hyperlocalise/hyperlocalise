@@ -272,8 +272,8 @@ export const createJobDialogMessages = defineMessages({
     description: "Toast when a single job is created successfully",
   },
   createSuccessMany: {
-    defaultMessage: "{count} jobs created",
-    id: "8L0EFFuXJa",
+    defaultMessage: "{count, plural, one {# job created} other {# jobs created}}",
+    id: "ZWcPNOLEZG",
     description: "Toast when multiple jobs are created successfully",
   },
   partialCreateWarning: {
@@ -405,8 +405,9 @@ export const createJobDialogMessages = defineMessages({
     description: "Action that deselects files that already have open jobs",
   },
   splitHint: {
-    defaultMessage: "Files are split between {count} people by string count.",
-    id: "DnFY4NvwJp",
+    defaultMessage:
+      "{count, plural, one {Files are split between # person by string count.} other {Files are split between # people by string count.}}",
+    id: "wEzE8Pgeqa",
     description: "Hint shown when several assignees are picked for a native job",
   },
   summaryJobs: {

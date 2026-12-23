@@ -821,6 +821,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
           const leadStatus = lead.status ?? "open";
           return (
             <div key={groupId} role="listitem" className={cn(expanded && "bg-muted/20")}>
+              {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The expand button in the row does the same. */}
               <div
                 className={cn(
                   "group flex cursor-pointer items-center gap-3 px-3 py-2 text-sm transition-colors hover:bg-muted/40",

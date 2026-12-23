@@ -231,6 +231,7 @@ export const ContentEditorImageEditOverlay = observer(function ContentEditorImag
   }, [store]);
 
   return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The click handler only keeps clicks from the cell underneath.
     <div
       ref={container}
       data-testid="image-edit-overlay"

@@ -325,8 +325,9 @@ export const hyperlabExperimentMessages = defineMessages({
     description: "Shown when one side has no release",
   },
   comparisonTruncated: {
-    defaultMessage: "Only the first {count, number} differences are listed.",
-    id: "JVO+fWI9GH",
+    defaultMessage:
+      "{count, plural, one {Only the first # difference is listed.} other {Only the first # differences are listed.}}",
+    id: "ry4PPYGRzW",
     description: "Shown when the list of differences was cut",
   },
   comparisonKey: {

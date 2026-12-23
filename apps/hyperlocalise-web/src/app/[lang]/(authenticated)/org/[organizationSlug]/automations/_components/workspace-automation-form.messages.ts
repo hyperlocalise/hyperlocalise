@@ -1408,8 +1408,8 @@ export const workspaceAutomationFormMessages = defineMessages({
     description: "Accessible label to delete one knowledge file",
   },
   knowledgeFileExtracted: {
-    defaultMessage: "{count, number} characters extracted",
-    id: "24Fv+29H+S",
+    defaultMessage: "{count, plural, one {# character extracted} other {# characters extracted}}",
+    id: "V19VqiDxE3",
     description: "Extracted text size for a knowledge file",
   },
   knowledgeFileNoText: {

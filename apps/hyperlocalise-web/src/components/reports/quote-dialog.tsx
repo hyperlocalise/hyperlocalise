@@ -278,14 +278,14 @@ export function quoteNotes(intl: IntlShape, estimate: CostEstimate): string[] {
   if (estimate.totals.unpricedUnits > 0) {
     notes.push(
       intl.formatMessage(messages.unpricedNote, {
-        count: formatCount(intl, estimate.totals.unpricedUnits),
+        count: Math.round(estimate.totals.unpricedUnits),
       }),
     );
   }
   if (estimate.totals.unavailableUnits > 0) {
     notes.push(
       intl.formatMessage(messages.unavailableNote, {
-        count: formatCount(intl, estimate.totals.unavailableUnits),
+        count: Math.round(estimate.totals.unavailableUnits),
       }),
     );
   }
