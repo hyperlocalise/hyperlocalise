@@ -17,7 +17,6 @@ import {
   buildLokaliseTaskUrl,
   collectLokaliseTaskAssignees,
   collectLokaliseTaskKeyIds,
-  collectLokaliseTaskTargetLocales,
   extractLokaliseKeyName,
   getLokaliseTaskCompletionMs,
   isLokaliseTaskCompletedAfter,
@@ -29,7 +28,6 @@ import {
   parseLokaliseTaskDueDate,
   partitionLokaliseLocales,
   resolveLokaliseBaseUrl,
-  summarizeLokaliseBulkUpdateChunkResult,
 } from "./lokalise-api";
 
 describe("LokaliseApiClient", () => {
@@ -366,7 +364,6 @@ describe("LokaliseApiClient", () => {
       status: "queued",
       taskType: "translation",
     });
-    expect(collectLokaliseTaskTargetLocales(tasks[0]!)).toEqual(["de"]);
     expect(collectLokaliseTaskAssignees(tasks[0]!)).toEqual(["DE User"]);
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.lokalise.test/api2/projects/proj.123/tasks?page=1&limit=500&filter_statuses=created%2Cqueued%2Cin_progress",
@@ -649,33 +646,6 @@ describe("LokaliseApiClient", () => {
     expect(listed[0]).toMatchObject({ commentId: 10, comment: "Existing note" });
     expect(createCalls).toBe(1);
     expect(created[0]).toMatchObject({ commentId: 11, comment: "New note" });
-  });
-});
-
-describe("summarizeLokaliseBulkUpdateChunkResult", () => {
-  it("counts only successful keys when the bulk response reports per-key errors", () => {
-    const chunk = [
-      {
-        keyId: 4242,
-        translations: [{ languageIso: "fr", translation: "Bonjour" }],
-      },
-      {
-        keyId: 9999,
-        translations: [{ languageIso: "fr", translation: "Échec" }],
-      },
-    ];
-
-    const result = summarizeLokaliseBulkUpdateChunkResult(chunk, {
-      keys: [{ key_id: 4242 }],
-      errors: [{ message: "Key not found", key: { key_id: 9999 } }],
-    });
-
-    expect(result).toMatchObject({
-      uploaded: 1,
-      failed: 1,
-      failedKeyCount: 1,
-      failures: [{ locale: "fr", message: "Key not found" }],
-    });
   });
 });
 

@@ -23,13 +23,9 @@ import type {
   ExternalTmsTaskContent,
 } from "@/lib/providers/jobs/tms-provider-types";
 import type { ExternalTmsProviderKind } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
-import {
-  defaultGlossaryMatchResolution,
-  defaultTranslationMemoryMatchResolution,
-} from "@/lib/providers/capabilities/match-resolution";
+import { defaultTranslationMemoryMatchResolution } from "@/lib/providers/capabilities/match-resolution";
 import { collectGlossaryUsageForUnits } from "@/lib/translation/concordance";
 import { collectTranslationMemoryUsageForUnits } from "@/lib/translation/concordance";
-import { getProviderContentPuller } from "@/lib/providers/adapters/tms-provider-registry";
 import { loadProjectGlossaryTerms } from "@/lib/providers/provider-job-qa/load-glossary-terms";
 import { resolveProjectGlossarySourceLocale } from "@/lib/glossary/query-glossary-terms";
 import {
@@ -266,8 +262,6 @@ export async function prepareProviderAgentQaRun(input: {
     };
   }
 
-  const pullContent = getProviderContentPuller(run.providerKind);
-
   if (run.status === "queued") {
     try {
       await startAgentRun({
@@ -297,7 +291,6 @@ export async function prepareProviderAgentQaRun(input: {
       projectId,
       providerKind: run.providerKind,
       externalJobId: run.externalJobId,
-      pullContent,
       actorUserId: run.actorUserId,
     });
 
@@ -367,6 +360,7 @@ export async function completeProviderAgentQaRun(input: {
         sourceText: unit.sourceText,
       })),
       translationMemoryMatchResolution: defaultTranslationMemoryMatchResolution,
+      actorUserId: input.actorUserId,
     }),
     collectGlossaryUsageForUnits({
       projectId: input.projectId,
@@ -379,7 +373,6 @@ export async function completeProviderAgentQaRun(input: {
         key: unit.key,
         sourceText: unit.sourceText,
       })),
-      glossaryMatchResolution: defaultGlossaryMatchResolution,
       actorUserId: input.actorUserId,
     }),
   ]);

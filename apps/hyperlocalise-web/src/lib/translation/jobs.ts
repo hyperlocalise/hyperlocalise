@@ -29,10 +29,7 @@ import {
 } from "@/lib/billing/usage-control";
 import { isErr } from "@/lib/primitives/result/results";
 import { captureAnalysis, captureCompletions, captureJobStatus } from "@/lib/reporting/capture";
-import {
-  defaultGlossaryMatchResolution,
-  defaultTranslationMemoryMatchResolution,
-} from "@/lib/providers/capabilities/match-resolution";
+import { defaultTranslationMemoryMatchResolution } from "@/lib/providers/capabilities/match-resolution";
 import { TranslationContextBuilder } from "@/lib/translation/context";
 import { OrganizationModelResolver } from "@/lib/translation/generation";
 import { generationModelFromGatewayId } from "@/lib/translation/generation-provenance";
@@ -319,7 +316,6 @@ class TranslationJobExecutor {
       {
         knowledgeMemoryEnabled: claimedJob.knowledgeMemoryEnabled,
         translationMemoryMatchResolution: defaultTranslationMemoryMatchResolution,
-        glossaryMatchResolution: defaultGlossaryMatchResolution,
       },
     );
 

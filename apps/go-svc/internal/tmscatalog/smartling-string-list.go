@@ -12,7 +12,10 @@ type smartlingListedString struct {
 	Hashcode string  `json:"hashcode"`
 	Text     string  `json:"stringText"`
 	Variant  *string `json:"stringVariant"`
-	Keys     []struct {
+	Metadata struct {
+		Instruction *string `json:"instruction"`
+	} `json:"metadata"`
+	Keys []struct {
 		Key     string `json:"key"`
 		FileURI string `json:"fileUri"`
 	} `json:"keys"`

@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createHash } from "node:crypto";
 
 import { GlossaryValidationError, selectGlossaryPrimaryTerm } from "@/lib/glossary/glossary";
 import { createLogger } from "@/lib/log";
@@ -45,20 +44,19 @@ import {
   type CrowdinSourceString,
   type CrowdinStringComment,
   type CrowdinTaskComment,
-  type CrowdinTaskDetails,
   type CrowdinGlossaryTerm,
 } from "@/lib/providers/adapters/crowdin/crowdin-api";
 import {
   toCrowdinGlossaryLanguageId,
   toNativeGlossaryLocale,
 } from "@/lib/providers/adapters/crowdin/crowdin-glossary-language";
-import { crowdinAuth } from "@/lib/providers/adapters/crowdin/crowdin-auth";
+import type { TmsGlossaryMatch, TmsGlossaryMatchTerm } from "@/lib/go-svc/go-svc-tms-api";
+import { searchTmsGlossary, searchTmsMemory } from "@/lib/providers/capabilities/tms-match-search";
 import {
-  loadCrowdinConcordanceTranslatableByConceptId,
-  mapCrowdinGlossaryConcordanceSearchResult,
-  resolveCrowdinConcordanceTranslatableFromResult,
-  sortCrowdinConcordanceMatches,
-} from "@/lib/providers/adapters/crowdin/crowdin-glossary-concordance";
+  crowdinAuth,
+  type CrowdinProjectCredential,
+} from "@/lib/providers/adapters/crowdin/crowdin-auth";
+import {} from "@/lib/providers/adapters/crowdin/crowdin-glossary-concordance";
 import {
   TmsProvider,
   type TmsProviderCommentPushScope,
@@ -66,18 +64,10 @@ import {
   type TmsProviderCommentPushResult,
   type TmsProviderFeature,
   type TmsProviderFeatureId,
-  type TmsProviderJobScope,
   type TmsProviderProjectScope,
   type TmsProviderPullReviewScope,
-  type TmsProviderPushTranslationsScope,
   type TmsProviderSourceFileUploadScope,
 } from "@/lib/providers/contracts/tms-provider";
-import type { ExternalTmsGlossaryMatcherInput } from "@/lib/providers/contracts/glossary-matcher";
-import { normalizeProviderGlossaryMatch } from "@/lib/providers/contracts/glossary-match";
-import type { NormalizedGlossaryMatch } from "@/lib/providers/contracts/glossary-match";
-import type { ExternalTmsTranslationMemoryMatcherInput } from "@/lib/providers/contracts/translation-memory-matcher";
-import { normalizeProviderTranslationMemoryMatch } from "@/lib/providers/contracts/translation-memory-match";
-import type { NormalizedTranslationMemoryMatch } from "@/lib/providers/contracts/translation-memory-match";
 import type { ExternalTmsProjectMetadata } from "@/lib/providers/jobs/tms-provider-types";
 import { TmsProviderLiveError } from "@/lib/providers/jobs/tms-provider-live-error";
 import { resolveExternalTmsSecretMaterialForActor } from "@/lib/providers/shared/tms-provider-content";
@@ -219,6 +209,44 @@ export type CrowdinAgentGlossaryMatch = {
   status: string | null;
   description: string | null;
 };
+
+/** Every source and target term pair of the matches, up to `limit`. */
+function toAgentGlossaryMatches(
+  matches: TmsGlossaryMatch[],
+  locales: { sourceLocale: string; targetLocale: string },
+  limit: number,
+): CrowdinAgentGlossaryMatch[] {
+  const termsIn = (terms: TmsGlossaryMatchTerm[], locale: string) => {
+    const languageId = toCrowdinGlossaryLanguageId(locale);
+    return terms.filter((term) => term.language === languageId && term.text.trim());
+  };
+
+  return matches
+    .flatMap((match) => {
+      const targetTerms = termsIn(match.targetTerms, locales.targetLocale);
+      return termsIn(match.sourceTerms, locales.sourceLocale).flatMap((sourceTerm) =>
+        targetTerms.map((targetTerm) => ({
+          glossaryId: Number(match.externalGlossaryId),
+          glossaryName: match.glossaryName,
+          sourceTerm: sourceTerm.text.trim(),
+          targetTerm: targetTerm.text.trim(),
+          status: targetTerm.status ?? sourceTerm.status,
+          description: (targetTerm.description ?? sourceTerm.description)?.trim() || null,
+        })),
+      );
+    })
+    .slice(0, limit);
+}
+
+function toAgentSearchError(error: TmsProviderLiveError) {
+  return {
+    code: "crowdin_api_error" as const,
+    message:
+      error.code === "crowdin_auth_invalid"
+        ? "Crowdin authentication failed. Reconnect Crowdin and try again."
+        : error.message,
+  };
+}
 
 /** Successful Crowdin glossary search for the conversational agent. */
 export type SearchCrowdinGlossaryResult = {
@@ -886,139 +914,6 @@ export class CrowdinTmsProvider extends TmsProvider {
   }
 
   /**
-   * Pulls source strings, target translations, and approval state for a Crowdin task.
-   *
-   * String resolution order: taskId filter → task.stringIds → task.fileIds. A best-effort
-   * task export artifact URL is included when Crowdin exposes one.
-   */
-  async pullTaskContent(scope: TmsProviderJobScope) {
-    const client = this.createClient(scope);
-    const projectId = Number(scope.externalProjectId);
-    const taskId = Number(scope.externalJobId);
-    if (Number.isNaN(projectId) || Number.isNaN(taskId)) {
-      throw new Error("invalid_crowdin_project_or_task_id");
-    }
-
-    let task: CrowdinTaskDetails;
-    try {
-      task = await client.getTask(projectId, taskId);
-    } catch (error) {
-      this.rethrowAuthError(error);
-      throw error;
-    }
-
-    const targetLanguageId = task.targetLanguageId ?? task.languageId;
-    if (!targetLanguageId) {
-      throw new Error("crowdin_task_missing_target_language");
-    }
-
-    const { sourceStrings, pullStrategy, countsByFileId } = await this.resolveTaskSourceStrings(
-      client,
-      projectId,
-      taskId,
-      task,
-    );
-
-    const approvals = await client.listTranslationApprovalsForSourceStrings(
-      projectId,
-      targetLanguageId,
-      sourceStrings,
-    );
-    const approvedTranslationIds = new Set(approvals.map((approval) => approval.translationId));
-    const translationsByStringId = new Map<
-      number,
-      Awaited<ReturnType<CrowdinApiClient["listLanguageTranslations"]>>
-    >();
-    const sourceStringIds = sourceStrings.map((sourceString) => sourceString.id);
-
-    for (const chunk of this.chunkArray(sourceStringIds, 25)) {
-      const batch = await client.listLanguageTranslations(projectId, targetLanguageId, {
-        stringIds: chunk,
-      });
-
-      for (const translation of batch) {
-        const existing = translationsByStringId.get(translation.stringId) ?? [];
-        existing.push(translation);
-        translationsByStringId.set(translation.stringId, existing);
-      }
-    }
-
-    const units = sourceStrings.map((sourceString) => {
-      const translations = translationsByStringId.get(sourceString.id) ?? [];
-
-      return {
-        externalStringId: String(sourceString.id),
-        key: crowdinSourceStringKey(sourceString),
-        sourceText: this.sourceTextValue(sourceString.text),
-        context: sourceString.context,
-        fileId: sourceString.fileId ? String(sourceString.fileId) : null,
-        translations: translations
-          .filter((translation) => translation.text != null)
-          .map((translation) => ({
-            locale: targetLanguageId,
-            text: translation.text as string,
-            externalTranslationId:
-              translation.translationId != null ? String(translation.translationId) : null,
-            isApproved:
-              translation.translationId != null &&
-              approvedTranslationIds.has(translation.translationId),
-          })),
-        providerPayload: {
-          type: sourceString.type,
-          branchId: sourceString.branchId,
-          directoryId: sourceString.directoryId,
-        },
-      };
-    });
-
-    logger.info(
-      {
-        crowdinProjectId: projectId,
-        crowdinTaskId: taskId,
-        pullStrategy,
-        stringCount: sourceStrings.length,
-        unitCount: units.length,
-        unitsWithSourceText: units.filter((unit) => unit.sourceText.trim().length > 0).length,
-        translationCount: units.reduce((total, unit) => total + unit.translations.length, 0),
-        ...(countsByFileId ? { countsByFileId } : {}),
-      },
-      "crowdin task content pull completed",
-    );
-
-    let exportArtifact = null;
-    try {
-      const exportLink = await client.exportTaskStrings(projectId, taskId);
-      if (exportLink?.url) {
-        const bytes = await client.downloadUrl(exportLink.url);
-        exportArtifact = {
-          url: exportLink.url,
-          byteLength: bytes.byteLength,
-        };
-      }
-    } catch {
-      // Task export is best-effort for agent workflows.
-    }
-
-    return {
-      externalJobId: String(task.id),
-      externalTaskId: null,
-      sourceLocale: task.sourceLanguageId ?? null,
-      targetLocales: [targetLanguageId],
-      units,
-      exportArtifact,
-      providerPayload: {
-        status: task.status,
-        title: task.title,
-        fileIds: task.fileIds,
-        stringIds: task.stringIds,
-        webUrl: task.webUrl,
-        stringPullStrategy: pullStrategy,
-        ...(countsByFileId ? { stringPullCountsByFileId: countsByFileId } : {}),
-      },
-    };
-  }
-
-  /**
    * Uploads or updates a source file in Crowdin via temporary storage.
    *
    * Creates missing directory segments under the optional branch. Returns
@@ -1087,157 +982,6 @@ export class CrowdinTmsProvider extends TmsProvider {
         status: uploaded.status,
       },
     });
-  }
-
-  /**
-   * Writes approved translations back to Crowdin and triggers a translation build.
-   *
-   * Groups uploads by `(fileId, locale)` JSON bundles, auto-approves imported strings, then
-   * requests an approved-only project translation build for the task target language.
-   */
-  async pushTranslations(scope: TmsProviderPushTranslationsScope) {
-    const client = this.createClient(scope);
-    const projectId = Number(scope.externalProjectId);
-    const taskId = Number(scope.externalJobId);
-    if (Number.isNaN(projectId) || Number.isNaN(taskId)) {
-      throw new Error("invalid_crowdin_project_or_task_id");
-    }
-
-    let task: Awaited<ReturnType<CrowdinApiClient["getTask"]>>;
-    try {
-      task = await client.getTask(projectId, taskId);
-    } catch (error) {
-      this.rethrowAuthError(error);
-      throw error;
-    }
-
-    const targetLanguageId = task.targetLanguageId ?? task.languageId;
-    if (!targetLanguageId) {
-      throw new Error("crowdin_task_missing_target_language");
-    }
-
-    let uploaded = 0;
-    let failed = 0;
-    const failures: Array<{ locale: string; message: string; fileId?: string | null }> = [];
-    const asyncOperations: Array<Record<string, unknown>> = [];
-    const groups = new Map<
-      string,
-      {
-        fileId: number;
-        locale: string;
-        fileName: string;
-        entries: Array<{ key: string; text: string }>;
-      }
-    >();
-
-    for (const translation of scope.translations) {
-      const fileId = Number(translation.fileId ?? task.fileIds?.[0]);
-      if (Number.isNaN(fileId)) {
-        failed += 1;
-        failures.push({
-          locale: translation.locale,
-          fileId: translation.fileId ?? null,
-          message: "crowdin_translation_missing_file_id",
-        });
-        continue;
-      }
-
-      const key = `${fileId}:${translation.locale}`;
-      const existing = groups.get(key) ?? {
-        fileId,
-        locale: translation.locale,
-        fileName: translation.fileName ?? `hyperlocalise-${fileId}-${translation.locale}.json`,
-        entries: [],
-      };
-      const entryKey = translation.key ?? translation.externalStringId;
-      if (!entryKey) {
-        failed += 1;
-        failures.push({
-          locale: translation.locale,
-          fileId: translation.fileId ?? null,
-          message: "crowdin_translation_missing_key",
-        });
-        continue;
-      }
-
-      existing.entries.push({ key: entryKey, text: translation.text });
-      groups.set(key, existing);
-    }
-
-    if (groups.size === 0) {
-      return { uploaded, failed, failures, asyncOperations };
-    }
-
-    for (const group of groups.values()) {
-      try {
-        const storage = await client.addStorage({
-          fileName: group.fileName,
-          content: this.buildJsonUpload(group.entries),
-          contentType: "application/json",
-        });
-        const importResult = await client.uploadTranslations(projectId, group.locale, {
-          storageId: storage.id,
-          fileId: group.fileId,
-          autoApproveImported: true,
-        });
-
-        uploaded += group.entries.length;
-        asyncOperations.push({
-          type: "crowdin_upload_translations",
-          storageId: storage.id,
-          fileId: group.fileId,
-          languageId: group.locale,
-          importResult,
-        });
-      } catch (error) {
-        failed += group.entries.length;
-        failures.push({
-          locale: group.locale,
-          fileId: String(group.fileId),
-          message: error instanceof Error ? error.message : "crowdin translation upload failed",
-        });
-        asyncOperations.push({
-          type: "crowdin_upload_translations",
-          fileId: group.fileId,
-          languageId: group.locale,
-          status: "failed",
-          error: error instanceof Error ? error.message : "crowdin translation upload failed",
-        });
-      }
-    }
-
-    if (groups.size > 0 && uploaded === 0 && failed > 0) {
-      return { uploaded, failed, failures, asyncOperations };
-    }
-
-    try {
-      const build = await client.buildProjectTranslation(projectId, {
-        targetLanguageIds: [targetLanguageId],
-        exportApprovedOnly: true,
-      });
-      const finishedBuild = await client.waitForTranslationBuild(projectId, build.id);
-      const downloadLink = await client.downloadTranslationBuild(projectId, finishedBuild.id);
-      asyncOperations.push({
-        type: "crowdin_translation_build",
-        buildId: finishedBuild.id,
-        status: finishedBuild.status,
-        downloadUrl: downloadLink.url,
-      });
-    } catch (error) {
-      asyncOperations.push({
-        type: "crowdin_translation_build",
-        status: "failed",
-        error: error instanceof Error ? error.message : "crowdin translation build failed",
-        responseBody: error instanceof CrowdinApiError ? error.responseBody : undefined,
-      });
-      failures.push({
-        locale: targetLanguageId,
-        fileId: null,
-        message: error instanceof Error ? error.message : "crowdin translation build failed",
-      });
-    }
-
-    return { uploaded, failed, failures, asyncOperations };
   }
 
   /**
@@ -1446,124 +1190,6 @@ export class CrowdinTmsProvider extends TmsProvider {
     return { posted, skipped, failed, changedItems, failures };
   }
 
-  /** Live glossary concordance search scoped to glossaries already synced into Hyperlocalise. */
-  async searchGlossaryMatches(input: ExternalTmsGlossaryMatcherInput) {
-    const projectId = Number(input.externalProjectId);
-    if (Number.isNaN(projectId)) {
-      return [];
-    }
-
-    const client = this.createClient(input);
-    const sourceLanguageId = toCrowdinGlossaryLanguageId(input.sourceLocale);
-    const targetLanguageId = toCrowdinGlossaryLanguageId(input.targetLocale);
-    let results: Awaited<ReturnType<CrowdinApiClient["glossaryConcordanceSearch"]>>;
-    try {
-      results = await client.glossaryConcordanceSearch(projectId, {
-        sourceLanguageId,
-        targetLanguageId,
-        expressions: [input.sourceText],
-      });
-    } catch (error) {
-      this.rethrowAuthError(error);
-      throw error;
-    }
-
-    const glossaryByExternalId = new Map(
-      input.glossaries
-        .filter((glossary) => glossary.externalGlossaryId)
-        .map((glossary) => [glossary.externalGlossaryId, glossary]),
-    );
-    const liveMatches = [];
-
-    for (const [index, result] of results.entries()) {
-      const glossary = glossaryByExternalId.get(String(result.glossary.id));
-      if (!glossary) {
-        continue;
-      }
-
-      const sourceTerm = this.pickTermText(result.sourceTerms, sourceLanguageId);
-      const targetTerm = this.pickTermText(result.targetTerms, targetLanguageId);
-      if (!sourceTerm || !targetTerm) {
-        continue;
-      }
-
-      const status =
-        this.pickTermStatus(result.targetTerms, targetLanguageId) ??
-        this.pickTermStatus(result.sourceTerms, sourceLanguageId);
-      const providerTermId = result.sourceTerms[0]?.id ?? result.targetTerms[0]?.id;
-      const externalTermId =
-        providerTermId != null
-          ? String(providerTermId)
-          : this.stableConcordanceTermId(glossary.id, sourceTerm, input.targetLocale);
-
-      liveMatches.push(
-        normalizeProviderGlossaryMatch({
-          sourceTerm,
-          targetTerm,
-          sourceLocale: input.sourceLocale,
-          targetLocale: input.targetLocale,
-          providerKind: this.kind,
-          resourceId: glossary.id,
-          externalResourceId: String(result.glossary.id),
-          externalTermId,
-          glossaryName: glossary.name,
-          rank: 1 - index * 0.01,
-          status: { status },
-        }),
-      );
-    }
-
-    return liveMatches.slice(0, input.limit);
-  }
-
-  /** Live translation memory concordance search against Crowdin TM segments. */
-  async searchTranslationMemoryMatches(input: ExternalTmsTranslationMemoryMatcherInput) {
-    const projectId = Number(input.externalProjectId);
-    if (Number.isNaN(projectId)) {
-      return [];
-    }
-
-    const client = this.createClient(input);
-    const sourceLanguageId = toCrowdinGlossaryLanguageId(input.sourceLocale);
-    const targetLanguageId = toCrowdinGlossaryLanguageId(input.targetLocale);
-    let results: Awaited<ReturnType<CrowdinApiClient["concordanceSearch"]>>;
-    try {
-      results = await client.concordanceSearch(projectId, {
-        sourceLanguageId,
-        targetLanguageId,
-        expressions: [input.sourceText],
-        minRelevant: 50,
-        autoSubstitution: false,
-      });
-    } catch (error) {
-      this.rethrowAuthError(error);
-      throw error;
-    }
-
-    const externalMemoryId = input.memory.externalMemoryId
-      ? Number(input.memory.externalMemoryId)
-      : null;
-
-    return results
-      .filter((result) => externalMemoryId === null || result.tm.id === externalMemoryId)
-      .slice(0, input.limit)
-      .map((result, index) =>
-        normalizeProviderTranslationMemoryMatch({
-          sourceText: result.source,
-          targetText: result.target,
-          sourceLocale: input.sourceLocale,
-          targetLocale: input.targetLocale,
-          matchScore: result.relevant,
-          providerKind: this.kind,
-          resourceId: input.memory.id,
-          externalResourceId: String(result.tm.id),
-          externalSegmentId: String(result.recordId),
-          memoryName: input.memory.name,
-          rank: 1 - index * 0.01,
-        }),
-      );
-  }
-
   /** Converts Crowdin project language progress rows into locale readiness metadata. */
   mapLanguageProgressToLocaleReadiness(
     progress: Awaited<ReturnType<CrowdinApiClient["listProjectLanguageProgress"]>>,
@@ -1765,120 +1391,37 @@ export class CrowdinTmsProvider extends TmsProvider {
     expressions: string[];
     limit?: number;
   }): Promise<Result<SearchCrowdinGlossaryResult, CrowdinGlossarySearchError>> {
+    const scope = input.projectId ? ("project" as const) : ("organization" as const);
     const expressions = input.expressions.map((expression) => expression.trim()).filter(Boolean);
     if (expressions.length === 0) {
-      return ok({
-        scope: input.projectId ? "project" : "organization",
-        crowdinProjectId: null,
-        matches: [],
-      });
+      return ok({ scope, crowdinProjectId: null, matches: [] });
+    }
+
+    const connection = await this.loadAgentSearchConnection(input);
+    if (isErr(connection)) {
+      return connection;
+    }
+
+    const { credential, crowdinProjectId } = connection.value;
+    const found = await searchTmsGlossary({
+      organizationId: input.organizationId,
+      credential,
+      actorUserId: input.actorUserId,
+      externalProjectId: crowdinProjectId === null ? undefined : String(crowdinProjectId),
+      sourceLocale: input.sourceLocale,
+      targetLocale: input.targetLocale,
+      expressions,
+    });
+    if (isErr(found)) {
+      return err(toAgentSearchError(found.error));
     }
 
     const limit = Math.min(Math.max(input.limit ?? 20, 1), 50);
-    let client: CrowdinApiClient;
-    let crowdinProjectId: number | null;
-
-    if (input.projectId) {
-      const clientResult = await this.createProgressClient({
-        organizationId: input.organizationId,
-        projectId: input.projectId,
-        actorUserId: input.actorUserId,
-      });
-      if (isErr(clientResult)) {
-        return err({
-          code:
-            clientResult.error.code === "crowdin_not_configured"
-              ? "crowdin_not_configured"
-              : "crowdin_api_error",
-          message: clientResult.error.message,
-        });
-      }
-      client = clientResult.value.client;
-      crowdinProjectId = clientResult.value.crowdinProjectId;
-    } else {
-      const clientResult = await this.createOrganizationGlossaryClient({
-        organizationId: input.organizationId,
-        actorUserId: input.actorUserId,
-      });
-      if (isErr(clientResult)) {
-        return err({
-          code:
-            clientResult.error.code === "crowdin_not_configured"
-              ? "crowdin_not_configured"
-              : "crowdin_api_error",
-          message: clientResult.error.message,
-        });
-      }
-      client = clientResult.value.client;
-      crowdinProjectId = null;
-    }
-
-    const sourceLanguageId = toCrowdinGlossaryLanguageId(input.sourceLocale);
-    const targetLanguageId = toCrowdinGlossaryLanguageId(input.targetLocale);
-    try {
-      const results = crowdinProjectId
-        ? await client.glossaryConcordanceSearch(crowdinProjectId, {
-            sourceLanguageId,
-            targetLanguageId,
-            expressions,
-          })
-        : await client.organizationGlossaryConcordanceSearch({
-            sourceLanguageId,
-            targetLanguageId,
-            expressions,
-          });
-
-      const matches: CrowdinAgentGlossaryMatch[] = [];
-      resultsLoop: for (const result of results) {
-        const sourceTerms = result.sourceTerms
-          .filter((term) => term.languageId === sourceLanguageId)
-          .map((term) => ({ ...term, text: term.text.trim() }))
-          .filter((term) => term.text);
-        const targetTerms = result.targetTerms
-          .filter((term) => term.languageId === targetLanguageId)
-          .map((term) => ({ ...term, text: term.text.trim() }))
-          .filter((term) => term.text);
-        if (sourceTerms.length === 0 || targetTerms.length === 0) {
-          continue;
-        }
-
-        for (const sourceTerm of sourceTerms) {
-          for (const targetTerm of targetTerms) {
-            const description = targetTerm.description ?? sourceTerm.description ?? null;
-            matches.push({
-              glossaryId: result.glossary.id,
-              glossaryName: result.glossary.name,
-              sourceTerm: sourceTerm.text,
-              targetTerm: targetTerm.text,
-              status: targetTerm.status ?? sourceTerm.status ?? null,
-              description: description?.trim() ? description.trim() : null,
-            });
-
-            if (matches.length >= limit) {
-              break resultsLoop;
-            }
-          }
-        }
-      }
-
-      return ok({
-        scope: crowdinProjectId ? "project" : "organization",
-        crowdinProjectId,
-        matches,
-      });
-    } catch (error) {
-      if (error instanceof CrowdinApiError && error.status === 401) {
-        return err({
-          code: "crowdin_api_error",
-          message: "Crowdin authentication failed. Reconnect Crowdin and try again.",
-        });
-      }
-
-      return err({
-        code: "crowdin_api_error",
-        message: error instanceof Error ? error.message : "Crowdin glossary search failed.",
-      });
-    }
+    return ok({
+      scope,
+      crowdinProjectId,
+      matches: toAgentGlossaryMatches(found.value, input, limit),
+    });
   }
 
   /**
@@ -1901,114 +1444,50 @@ export class CrowdinTmsProvider extends TmsProvider {
     const glossaryLimit = Math.min(Math.max(input.glossaryLimit ?? 20, 1), 50);
     const translationMemoryLimit = Math.min(Math.max(input.translationMemoryLimit ?? 10, 1), 50);
 
-    const clientResult = await this.createProgressClient({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      actorUserId: input.actorUserId,
-      signal: input.signal,
-    });
-    if (isErr(clientResult)) {
-      return err({
-        code:
-          clientResult.error.code === "crowdin_not_configured"
-            ? "crowdin_not_configured"
-            : "crowdin_api_error",
-        message: clientResult.error.message,
-      });
+    const connection = await this.loadAgentSearchConnection(input);
+    if (isErr(connection)) {
+      return connection;
     }
 
-    const { client, crowdinProjectId } = clientResult.value;
+    const { credential } = connection.value;
+    const crowdinProjectId = connection.value.crowdinProjectId!;
     if (expressions.length === 0) {
-      return ok({
-        crowdinProjectId,
-        glossaryMatches: [],
-        translationMemoryMatches: [],
-      });
+      return ok({ crowdinProjectId, glossaryMatches: [], translationMemoryMatches: [] });
     }
 
-    const sourceLanguageId = toCrowdinGlossaryLanguageId(input.sourceLocale);
-    const targetLanguageId = toCrowdinGlossaryLanguageId(input.targetLocale);
-    try {
-      const [glossaryResults, translationMemoryResults] = await Promise.all([
-        client.glossaryConcordanceSearch(crowdinProjectId, {
-          sourceLanguageId,
-          targetLanguageId,
-          expressions,
-        }),
-        client.concordanceSearch(crowdinProjectId, {
-          sourceLanguageId,
-          targetLanguageId,
-          expressions,
-          minRelevant: 50,
-          autoSubstitution: false,
-        }),
-      ]);
-
-      const glossaryMatches: CrowdinAgentGlossaryMatch[] = [];
-      resultsLoop: for (const result of glossaryResults) {
-        const sourceTerms = result.sourceTerms
-          .filter((term) => term.languageId === sourceLanguageId)
-          .map((term) => ({ ...term, text: term.text.trim() }))
-          .filter((term) => term.text);
-        const targetTerms = result.targetTerms
-          .filter((term) => term.languageId === targetLanguageId)
-          .map((term) => ({ ...term, text: term.text.trim() }))
-          .filter((term) => term.text);
-        if (sourceTerms.length === 0 || targetTerms.length === 0) {
-          continue;
-        }
-
-        for (const sourceTerm of sourceTerms) {
-          for (const targetTerm of targetTerms) {
-            const description = targetTerm.description ?? sourceTerm.description ?? null;
-            glossaryMatches.push({
-              glossaryId: result.glossary.id,
-              glossaryName: result.glossary.name,
-              sourceTerm: sourceTerm.text,
-              targetTerm: targetTerm.text,
-              status: targetTerm.status ?? sourceTerm.status ?? null,
-              description: description?.trim() ? description.trim() : null,
-            });
-            if (glossaryMatches.length >= glossaryLimit) {
-              break resultsLoop;
-            }
-          }
-        }
-      }
-
-      const translationMemoryMatches = translationMemoryResults
-        .slice(0, translationMemoryLimit)
-        .map((result) => ({
-          memoryId: result.tm.id,
-          memoryName: result.tm.name,
-          recordId: result.recordId,
-          sourceText: result.source,
-          targetText: result.target,
-          matchScore: result.relevant,
-        }));
-
-      return ok({
-        crowdinProjectId,
-        glossaryMatches,
-        translationMemoryMatches,
-      });
-    } catch (error) {
-      if (isAbortError(error)) {
-        throw error;
-      }
-
-      if (error instanceof CrowdinApiError && error.status === 401) {
-        return err({
-          code: "crowdin_api_error",
-          message: "Crowdin authentication failed. Reconnect Crowdin and try again.",
-        });
-      }
-
-      return err({
-        code: "crowdin_api_error",
-        message: error instanceof Error ? error.message : "Crowdin concordance search failed.",
-      });
+    const query = {
+      organizationId: input.organizationId,
+      credential,
+      actorUserId: input.actorUserId,
+      externalProjectId: String(crowdinProjectId),
+      sourceLocale: input.sourceLocale,
+      targetLocale: input.targetLocale,
+      expressions,
+      signal: input.signal,
+    };
+    const [glossary, memory] = await Promise.all([
+      searchTmsGlossary(query),
+      searchTmsMemory({ ...query, limit: translationMemoryLimit }),
+    ]);
+    if (isErr(glossary)) {
+      return err(toAgentSearchError(glossary.error));
     }
+    if (isErr(memory)) {
+      return err(toAgentSearchError(memory.error));
+    }
+
+    return ok({
+      crowdinProjectId,
+      glossaryMatches: toAgentGlossaryMatches(glossary.value, input, glossaryLimit),
+      translationMemoryMatches: memory.value.map((match) => ({
+        memoryId: Number(match.externalMemoryId),
+        memoryName: match.memoryName,
+        recordId: Number(match.externalSegmentId),
+        sourceText: match.sourceText,
+        targetText: match.targetText,
+        matchScore: match.matchScore ?? 0,
+      })),
+    });
   }
 
   /**
@@ -2095,105 +1574,6 @@ export class CrowdinTmsProvider extends TmsProvider {
   }
 
   /**
-   * Live CAT concordance: parallel glossary and TM search for a source expression.
-   *
-   * Throws {@link TmsProviderLiveError} on auth, permission, or fetch failures.
-   */
-  async searchCatConcordance(input: {
-    client: CrowdinApiClient;
-    externalProjectId: string;
-    sourceLocale: string;
-    targetLocale: string;
-    sourceText: string;
-    glossaryLimit?: number;
-    translationMemoryLimit?: number;
-  }): Promise<{
-    glossaryTerms: NormalizedGlossaryMatch[];
-    translationMemoryMatches: NormalizedTranslationMemoryMatch[];
-  }> {
-    const projectId = Number(input.externalProjectId);
-    if (Number.isNaN(projectId)) {
-      return { glossaryTerms: [], translationMemoryMatches: [] };
-    }
-
-    const glossaryLimit = input.glossaryLimit ?? 20;
-    const translationMemoryLimit = input.translationMemoryLimit ?? 10;
-
-    let glossaryResults: Awaited<ReturnType<CrowdinApiClient["glossaryConcordanceSearch"]>>;
-    let translationMemoryResults: Awaited<ReturnType<CrowdinApiClient["concordanceSearch"]>>;
-    const sourceLanguageId = toCrowdinGlossaryLanguageId(input.sourceLocale);
-    const targetLanguageId = toCrowdinGlossaryLanguageId(input.targetLocale);
-
-    try {
-      [glossaryResults, translationMemoryResults] = await Promise.all([
-        input.client.glossaryConcordanceSearch(projectId, {
-          sourceLanguageId,
-          targetLanguageId,
-          expressions: [input.sourceText],
-        }),
-        input.client.concordanceSearch(projectId, {
-          sourceLanguageId,
-          targetLanguageId,
-          expressions: [input.sourceText],
-          minRelevant: 50,
-          autoSubstitution: false,
-        }),
-      ]);
-    } catch (error) {
-      this.rethrowCatConcordanceError(error);
-    }
-
-    const glossaryTerms: NormalizedGlossaryMatch[] = [];
-    const translatableByConceptId = await loadCrowdinConcordanceTranslatableByConceptId({
-      client: input.client,
-      results: glossaryResults,
-    });
-
-    for (const [index, result] of glossaryResults.entries()) {
-      const externalGlossaryId = String(result.glossary.id);
-      const match = mapCrowdinGlossaryConcordanceSearchResult({
-        result,
-        index,
-        resourceId: externalGlossaryId,
-        glossaryName: result.glossary.name,
-        sourceLocale: input.sourceLocale,
-        targetLocale: input.targetLocale,
-        stableTermIdGlossaryKey: externalGlossaryId,
-        translatable: resolveCrowdinConcordanceTranslatableFromResult(
-          result,
-          translatableByConceptId,
-        ),
-      });
-      if (match) {
-        glossaryTerms.push(match);
-      }
-    }
-
-    const translationMemoryMatches = translationMemoryResults
-      .slice(0, translationMemoryLimit)
-      .map((result, index) =>
-        normalizeProviderTranslationMemoryMatch({
-          sourceText: result.source,
-          targetText: result.target,
-          sourceLocale: input.sourceLocale,
-          targetLocale: input.targetLocale,
-          matchScore: result.relevant,
-          providerKind: this.kind,
-          resourceId: String(result.tm.id),
-          externalResourceId: String(result.tm.id),
-          externalSegmentId: String(result.recordId),
-          memoryName: result.tm.name,
-          rank: 1 - index * 0.01,
-        }),
-      );
-
-    return {
-      glossaryTerms: sortCrowdinConcordanceMatches(glossaryTerms, glossaryLimit),
-      translationMemoryMatches,
-    };
-  }
-
-  /**
    * Loads screenshot visual context for a Crowdin source string.
    *
    * Maps screenshot tags into percent-based CAT markers when position data is present.
@@ -2219,33 +1599,6 @@ export class CrowdinTmsProvider extends TmsProvider {
         this.mapCatVisualContextScreenshot(screenshot, stringId),
       ),
     };
-  }
-
-  private rethrowCatConcordanceError(error: unknown): never {
-    if (error instanceof CrowdinApiError) {
-      if (error.status === 401 || error.status === 403) {
-        throw new TmsProviderLiveError(
-          "crowdin_auth_invalid",
-          "Crowdin credentials are invalid or lack permission for this project.",
-        );
-      }
-      if (error.status === 404) {
-        throw new TmsProviderLiveError(
-          "invalid_crowdin_project_or_file_id",
-          "The Crowdin project could not be found.",
-        );
-      }
-      throw new TmsProviderLiveError(
-        "provider_fetch_failed",
-        "Failed to fetch glossary and translation memory from Crowdin.",
-      );
-    }
-
-    if (error instanceof Error && error.message === "crowdin_auth_invalid") {
-      throw new TmsProviderLiveError("crowdin_auth_invalid", "Crowdin credentials are invalid.");
-    }
-
-    throw error;
   }
 
   private mapCatVisualContextScreenshot(
@@ -2283,51 +1636,47 @@ export class CrowdinTmsProvider extends TmsProvider {
     ];
   }
 
-  private async createOrganizationGlossaryClient(input: {
+  /** The connection to search through, for one project or the whole account. */
+  private async loadAgentSearchConnection(input: {
     organizationId: string;
-    actorUserId?: string | null;
+    projectId?: string;
   }): Promise<
     Result<
-      { client: CrowdinApiClient },
-      Extract<CrowdinGlossarySearchError, { code: "crowdin_not_configured" | "crowdin_api_error" }>
+      { credential: CrowdinProjectCredential["credential"]; crowdinProjectId: number | null },
+      { code: "crowdin_not_configured"; message: string }
     >
   > {
-    const credential = await crowdinAuth.loadOrganizationCredential(input.organizationId);
-    if (!credential) {
-      return err({
-        code: "crowdin_not_configured" as const,
-        message:
-          "Crowdin is not connected for this workspace. Connect Crowdin before searching glossaries.",
-      });
-    }
-
-    let token: string;
-    try {
-      token = await resolveExternalTmsSecretMaterialForActor({
-        credential,
-        organizationId: input.organizationId,
-        actorUserId: input.actorUserId,
-      });
-    } catch (error) {
-      if (error instanceof Error) {
-        const message = CROWDIN_USER_CONNECTION_ERROR_MESSAGES[error.message];
-        if (message) {
-          return err({
-            code: "crowdin_api_error" as const,
-            message: message.replace("checking Crowdin progress", "searching Crowdin glossaries"),
+    if (!input.projectId) {
+      const credential = await crowdinAuth.loadOrganizationCredential(input.organizationId);
+      return credential
+        ? ok({ credential, crowdinProjectId: null })
+        : err({
+            code: "crowdin_not_configured",
+            message:
+              "Crowdin is not connected for this workspace. Connect Crowdin before searching glossaries.",
           });
-        }
-      }
-
-      throw error;
     }
 
-    return ok({
-      client: this.createClient({
-        credential,
-        secretMaterial: token,
-      }),
+    const project = await crowdinAuth.loadProjectCredential({
+      organizationId: input.organizationId,
+      projectId: input.projectId,
     });
+    if (!project) {
+      return err({
+        code: "crowdin_not_configured",
+        message:
+          "This project is not linked to Crowdin. Connect a Crowdin TMS project before searching it.",
+      });
+    }
+
+    const crowdinProjectId = Number.parseInt(project.externalProjectId, 10);
+    if (!Number.isFinite(crowdinProjectId)) {
+      return err({
+        code: "crowdin_not_configured",
+        message: "The linked Crowdin project ID is invalid.",
+      });
+    }
+    return ok({ credential: project.credential, crowdinProjectId });
   }
 
   private async createProgressClient(input: {
@@ -2594,186 +1943,6 @@ export class CrowdinTmsProvider extends TmsProvider {
       chunks.push(items.slice(index, index + size));
     }
     return chunks;
-  }
-
-  private async resolveTaskSourceStrings(
-    client: CrowdinApiClient,
-    projectId: number,
-    taskId: number,
-    task: CrowdinTaskDetails,
-  ): Promise<{
-    sourceStrings: CrowdinSourceString[];
-    pullStrategy: "taskId" | "stringIds" | "fileIds" | "none";
-    countsByFileId?: Record<string, number>;
-  }> {
-    const logContext = {
-      crowdinProjectId: projectId,
-      crowdinTaskId: taskId,
-      taskFileIdCount: task.fileIds?.length ?? 0,
-      taskStringIdCount: task.stringIds?.length ?? 0,
-    };
-    const taskIdStrings = await client.listSourceStrings(projectId, { taskId });
-
-    if (taskIdStrings.length > 0) {
-      logger.info(
-        { ...logContext, pullStrategy: "taskId", stringCount: taskIdStrings.length },
-        "crowdin task source strings loaded via taskId filter",
-      );
-      return { sourceStrings: taskIdStrings, pullStrategy: "taskId" };
-    }
-
-    logger.info(
-      { ...logContext, pullStrategy: "taskId", stringCount: 0 },
-      "crowdin taskId string filter returned no strings; trying fallbacks",
-    );
-
-    const taskStringIds = (task.stringIds ?? []).filter(
-      (stringId): stringId is number => typeof stringId === "number" && Number.isFinite(stringId),
-    );
-    if (taskStringIds.length > 0) {
-      const stringIdStrings = await client.getSourceStringsByIds(projectId, taskStringIds);
-
-      if (stringIdStrings.length > 0) {
-        logger.info(
-          {
-            ...logContext,
-            pullStrategy: "stringIds",
-            requestedStringIdCount: taskStringIds.length,
-            stringCount: stringIdStrings.length,
-          },
-          "crowdin task source strings loaded via task stringIds fallback",
-        );
-        return { sourceStrings: stringIdStrings, pullStrategy: "stringIds" };
-      }
-
-      logger.warn(
-        {
-          ...logContext,
-          pullStrategy: "stringIds",
-          requestedStringIdCount: taskStringIds.length,
-          stringCount: 0,
-        },
-        "crowdin task stringIds fallback returned no strings",
-      );
-    }
-
-    const taskFileIds = (task.fileIds ?? []).filter(
-      (fileId): fileId is number => typeof fileId === "number" && Number.isFinite(fileId),
-    );
-    if (taskFileIds.length > 0) {
-      const { strings, countsByFileId } = await this.listSourceStringsByFileIds(
-        client,
-        projectId,
-        taskFileIds,
-      );
-
-      if (strings.length > 0) {
-        logger.info(
-          {
-            ...logContext,
-            pullStrategy: "fileIds",
-            fileIds: taskFileIds,
-            countsByFileId,
-            stringCount: strings.length,
-          },
-          "crowdin task source strings loaded via task fileIds fallback",
-        );
-        return { sourceStrings: strings, pullStrategy: "fileIds", countsByFileId };
-      }
-
-      logger.warn(
-        {
-          ...logContext,
-          pullStrategy: "fileIds",
-          fileIds: taskFileIds,
-          countsByFileId,
-          stringCount: 0,
-        },
-        "crowdin task fileIds fallback returned no strings",
-      );
-    }
-
-    logger.warn(
-      { ...logContext, pullStrategy: "none", stringCount: 0 },
-      "crowdin task string pull exhausted all strategies with no strings",
-    );
-
-    return { sourceStrings: [], pullStrategy: "none" };
-  }
-
-  private async listSourceStringsByFileIds(
-    client: CrowdinApiClient,
-    projectId: number,
-    fileIds: number[],
-  ): Promise<{ strings: CrowdinSourceString[]; countsByFileId: Record<string, number> }> {
-    const uniqueFileIds = [...new Set(fileIds)];
-    const results: CrowdinSourceString[] = [];
-    const countsByFileId: Record<string, number> = {};
-
-    for (const fileId of uniqueFileIds) {
-      const fileStrings = await client.listSourceStrings(projectId, { fileId });
-      countsByFileId[String(fileId)] = fileStrings.length;
-      results.push(...fileStrings);
-    }
-
-    return {
-      strings: this.dedupeSourceStringsById(results),
-      countsByFileId,
-    };
-  }
-
-  private dedupeSourceStringsById(strings: CrowdinSourceString[]): CrowdinSourceString[] {
-    const byId = new Map<number, CrowdinSourceString>();
-    for (const sourceString of strings) {
-      byId.set(sourceString.id, sourceString);
-    }
-    return [...byId.values()];
-  }
-
-  private sourceTextValue(text: string | Record<string, string>): string {
-    if (typeof text === "string") {
-      return text;
-    }
-
-    return text.one ?? text.other ?? Object.values(text)[0] ?? "";
-  }
-
-  private buildJsonUpload(entries: Array<{ key: string; text: string }>) {
-    const payload: Record<string, string> = {};
-    for (const entry of entries) {
-      if (Object.prototype.hasOwnProperty.call(payload, entry.key)) {
-        console.warn(`buildJsonUpload: duplicate key "${entry.key}" - later value kept`);
-      }
-      payload[entry.key] = entry.text;
-    }
-    const serialized = `${JSON.stringify(payload, null, 2)}\n`;
-    return new TextEncoder().encode(serialized);
-  }
-
-  private stableConcordanceTermId(
-    glossaryId: string,
-    sourceTerm: string,
-    targetLocale: string,
-  ): string {
-    return createHash("sha256")
-      .update(`${glossaryId}\0${sourceTerm}\0${targetLocale}`, "utf8")
-      .digest("hex");
-  }
-
-  private pickTermText(
-    terms: Array<{ languageId: string; text: string }>,
-    locale: string,
-  ): string | null {
-    const match = terms.find((term) => term.languageId === locale);
-    return match?.text?.trim() ? match.text.trim() : null;
-  }
-
-  private pickTermStatus(
-    terms: Array<{ languageId: string; status?: string | null }>,
-    locale: string,
-  ): string | null {
-    const match = terms.find((term) => term.languageId === locale);
-    return match?.status ?? null;
   }
 
   private sanitizeProjectLogo(value: string | null | undefined): string | null {

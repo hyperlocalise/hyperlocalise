@@ -14,6 +14,7 @@ import (
 )
 
 type crowdinTranslation struct {
+	StringID      int     `json:"stringId"`
 	TranslationID int     `json:"translationId"`
 	Text          *string `json:"text"`
 	CreatedAt     string  `json:"createdAt"`

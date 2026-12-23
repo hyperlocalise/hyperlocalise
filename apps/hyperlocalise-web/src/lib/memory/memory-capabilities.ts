@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Memory } from "@/lib/database/types";
-import { providerSupportsTranslationMemoryMatch } from "@/lib/providers/adapters/tms-provider-registry";
+import { providerSupportsFeature } from "@/lib/providers/adapters/tms-provider-registry";
 
 export const MEMORY_CAPABILITY_ACTIONS = [
   "read",
@@ -72,6 +72,6 @@ export function isMemorySearchableForExecution(
   return (
     memory.capabilityMode !== "reference_only" &&
     memory.externalProviderKind != null &&
-    providerSupportsTranslationMemoryMatch(memory.externalProviderKind)
+    providerSupportsFeature(memory.externalProviderKind, "translation_memory.search")
   );
 }

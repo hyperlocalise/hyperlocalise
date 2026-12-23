@@ -25,34 +25,42 @@ func (k phraseListedKey) live(sourceTexts map[string]string) LiveString {
 	}
 }
 
-// sourceTexts reads the default locale's text of keys, by key ID.
-func (p *phraseStrings) sourceTexts(ctx context.Context, ref StringRef, sourceLocaleID string, keys []phraseListedKey) (map[string]string, error) {
-	texts := map[string]string{}
-	if sourceLocaleID == "" || len(keys) == 0 {
-		return texts, nil
+// localeTranslations reads a locale's translations of keys, by key ID. A plural
+// key has one per form; the last is what StringTranslation shows too.
+func (p *phraseStrings) localeTranslations(ctx context.Context, ref StringRef, localeID string, keys []phraseListedKey) (map[string]*phraseTranslation, error) {
+	byKey := map[string]*phraseTranslation{}
+	if localeID == "" || len(keys) == 0 {
+		return byKey, nil
 	}
 	ids := make([]string, len(keys))
 	for i, key := range keys {
 		ids[i] = key.ID
 	}
-	params := url.Values{"locale_id": {sourceLocaleID}, "q": {"key.id:" + strings.Join(ids, ",")}}
+	params := url.Values{"locale_id": {localeID}, "q": {"key.id:" + strings.Join(ids, ",")}}
 	if branch := phraseBranch(ref); branch != "" {
 		params.Set("branch", branch)
 	}
-	translations, err := phraseStringsList[struct {
-		Content *string `json:"content"`
-		Key     struct {
-			ID string `json:"id"`
-		} `json:"key"`
-	}](ctx, p.client, "/projects/"+url.PathEscape(ref.ProjectID)+"/translations?"+params.Encode())
+	translations, err := phraseStringsList[phraseTranslation](ctx, p.client, "/projects/"+url.PathEscape(ref.ProjectID)+"/translations?"+params.Encode())
 	if err != nil {
 		return nil, err
 	}
-	for _, translation := range translations {
-		// A plural key has a text per form; the last is what StringTranslation shows too.
-		if content := deref(translation.Content); !blank(content) {
-			texts[translation.Key.ID] = content
+	for i := range translations {
+		if !blank(deref(translations[i].Content)) {
+			byKey[translations[i].Key.ID] = &translations[i]
 		}
+	}
+	return byKey, nil
+}
+
+// sourceTexts reads the source locale's text of keys, by key ID.
+func (p *phraseStrings) sourceTexts(ctx context.Context, ref StringRef, sourceLocaleID string, keys []phraseListedKey) (map[string]string, error) {
+	translations, err := p.localeTranslations(ctx, ref, sourceLocaleID, keys)
+	if err != nil {
+		return nil, err
+	}
+	texts := make(map[string]string, len(translations))
+	for id, translation := range translations {
+		texts[id] = *translation.Content
 	}
 	return texts, nil
 }

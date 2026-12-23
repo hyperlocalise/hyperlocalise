@@ -20,15 +20,11 @@ import {
   TmsProvider,
   type TmsProviderFeatureId,
 } from "@/lib/providers/contracts/tms-provider";
-import type { ExternalTmsGlossaryMatcher } from "@/lib/providers/contracts/glossary-matcher";
-import type { ExternalTmsTranslationMemoryMatcher } from "@/lib/providers/contracts/translation-memory-matcher";
 import type { ExternalTmsCommentPusher } from "@/lib/providers/shared/provider-feedback-types";
 import type {
-  ExternalTmsContentPuller,
   ExternalTmsFileKeyFetcher,
   ExternalTmsProjectFetcher,
   ExternalTmsReviewPuller,
-  ExternalTmsTranslationPusher,
 } from "@/lib/providers/jobs/tms-provider-types";
 
 export const tmsProviders: Record<ExternalTmsProviderKind, TmsProvider> = {
@@ -44,11 +40,7 @@ export function getTmsProvider(providerKind: ExternalTmsProviderKind): TmsProvid
 
 function hasProviderMethodOverride(
   provider: TmsProvider,
-  methodName:
-    | "pullReview"
-    | "pushComments"
-    | "searchGlossaryMatches"
-    | "searchTranslationMemoryMatches",
+  methodName: "pullReview" | "pushComments",
 ): boolean {
   return provider[methodName] !== TmsProvider.prototype[methodName];
 }
@@ -93,33 +85,6 @@ function asFileKeyFetcher(provider: TmsProvider): ExternalTmsFileKeyFetcher {
     });
 }
 
-function asContentPuller(provider: TmsProvider): ExternalTmsContentPuller {
-  return (input) =>
-    provider.pullTaskContent({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      externalProjectId: input.externalProjectId,
-      externalJobId: input.externalJobId,
-      credential: input.credential,
-      project: input.project,
-      secretMaterial: input.secretMaterial,
-    });
-}
-
-function asTranslationPusher(provider: TmsProvider): ExternalTmsTranslationPusher {
-  return (input) =>
-    provider.pushTranslations({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      externalProjectId: input.externalProjectId,
-      externalJobId: input.externalJobId,
-      credential: input.credential,
-      project: input.project,
-      secretMaterial: input.secretMaterial,
-      translations: input.translations,
-    });
-}
-
 function asReviewPuller(provider: TmsProvider): ExternalTmsReviewPuller {
   const bound = provider.pullReview.bind(provider);
   return async (input) => {
@@ -160,28 +125,6 @@ function asCommentPusher(provider: TmsProvider): ExternalTmsCommentPusher {
   };
 }
 
-function asGlossaryMatcher(provider: TmsProvider): ExternalTmsGlossaryMatcher {
-  const bound = provider.searchGlossaryMatches.bind(provider);
-  return async (input) => {
-    const matches = await bound(input);
-    if (!matches) {
-      throw new Error(`glossary_match_unsupported:${provider.kind}`);
-    }
-    return matches;
-  };
-}
-
-function asTranslationMemoryMatcher(provider: TmsProvider): ExternalTmsTranslationMemoryMatcher {
-  const bound = provider.searchTranslationMemoryMatches.bind(provider);
-  return async (input) => {
-    const matches = await bound(input);
-    if (!matches) {
-      throw new Error(`translation_memory_match_unsupported:${provider.kind}`);
-    }
-    return matches;
-  };
-}
-
 export const tmsProviderProjectFetchers: Partial<
   Record<ExternalTmsProviderKind, ExternalTmsProjectFetcher>
 > = Object.fromEntries(
@@ -192,18 +135,6 @@ export const tmsProviderFileKeyFetchers = Object.fromEntries(
   Object.entries(tmsProviders).map(([kind, provider]) => [kind, asFileKeyFetcher(provider)]),
 ) as Record<ExternalTmsProviderKind, ExternalTmsFileKeyFetcher>;
 
-export function getProviderContentPuller(
-  providerKind: ExternalTmsProviderKind,
-): ExternalTmsContentPuller {
-  return asContentPuller(tmsProviders[providerKind]);
-}
-
-export function getProviderTranslationPusher(
-  providerKind: ExternalTmsProviderKind,
-): ExternalTmsTranslationPusher {
-  return asTranslationPusher(tmsProviders[providerKind]);
-}
-
 export function providerSupportsReviewPull(providerKind: ExternalTmsProviderKind): boolean {
   return (
     providerSupportsFeature(providerKind, "review.pull") &&
@@ -213,22 +144,6 @@ export function providerSupportsReviewPull(providerKind: ExternalTmsProviderKind
 
 export function providerSupportsCommentPush(providerKind: ExternalTmsProviderKind): boolean {
   return hasProviderMethodOverride(tmsProviders[providerKind], "pushComments");
-}
-
-export function providerSupportsGlossaryMatch(providerKind: ExternalTmsProviderKind): boolean {
-  return (
-    providerSupportsFeature(providerKind, "glossary.search") &&
-    hasProviderMethodOverride(tmsProviders[providerKind], "searchGlossaryMatches")
-  );
-}
-
-export function providerSupportsTranslationMemoryMatch(
-  providerKind: ExternalTmsProviderKind,
-): boolean {
-  return (
-    providerSupportsFeature(providerKind, "translation_memory.search") &&
-    hasProviderMethodOverride(tmsProviders[providerKind], "searchTranslationMemoryMatches")
-  );
 }
 
 export function getProviderReviewPuller(
@@ -247,22 +162,4 @@ export function getProviderCommentPusher(
     return null;
   }
   return asCommentPusher(tmsProviders[providerKind]);
-}
-
-export function getProviderGlossaryMatcher(
-  providerKind: ExternalTmsProviderKind,
-): ExternalTmsGlossaryMatcher | null {
-  if (!providerSupportsGlossaryMatch(providerKind)) {
-    return null;
-  }
-  return asGlossaryMatcher(tmsProviders[providerKind]);
-}
-
-export function getProviderTranslationMemoryMatcher(
-  providerKind: ExternalTmsProviderKind,
-): ExternalTmsTranslationMemoryMatcher | null {
-  if (!providerSupportsTranslationMemoryMatch(providerKind)) {
-    return null;
-  }
-  return asTranslationMemoryMatcher(tmsProviders[providerKind]);
 }

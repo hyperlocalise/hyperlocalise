@@ -94,14 +94,79 @@ export type TmsStringActionRequest = {
   list?: ProjectFileContentEditorPaginationInput;
 };
 
-/** What the server reads of one TMS job. */
-export type TmsJobAction = "detail" | "files";
+/** What the server does with one TMS job. */
+export type TmsJobAction = "detail" | "files" | "content" | "save";
+
+export type TmsJobTranslation = {
+  externalStringId: string;
+  /** Smartling saves by file. */
+  fileId?: string;
+  locale: string;
+  text: string;
+};
 
 export type TmsJobActionRequest = {
   organizationId: string;
   actorUserId?: string;
   /** `ext:{provider}:{project}:{job}` */
   jobId: string;
+  /** Required by `save`. */
+  translations?: TmsJobTranslation[];
+};
+
+/** Where to look a source text up in a TMS. */
+export type TmsMatchSearch = "glossary" | "memory";
+
+export type TmsMatchSearchRequest = {
+  organizationId: string;
+  providerKind: string;
+  credentialId: string;
+  actorUserId?: string;
+  /** Only a Crowdin glossary search can go without. */
+  externalProjectId?: string;
+  expressions: string[];
+  /** The TMS's own language ids. */
+  sourceLanguage: string;
+  targetLanguage: string;
+  externalMemoryId?: string;
+  externalJobId?: string;
+  checkTranslatable?: boolean;
+  /** Required by `memory`, up to 50. */
+  limit?: number;
+};
+
+export type TmsGlossaryMatchTerm = {
+  id: string;
+  language: string;
+  text: string;
+  description: string | null;
+  status: string | null;
+  type: string | null;
+  partOfSpeech: string | null;
+  gender: string | null;
+};
+
+export type TmsGlossaryMatch = {
+  externalGlossaryId: string;
+  glossaryName: string;
+  externalConceptId: string | null;
+  subject: string | null;
+  definition: string | null;
+  translatable: boolean;
+  forbidden: boolean;
+  caseSensitive: boolean;
+  sourceTerms: TmsGlossaryMatchTerm[];
+  targetTerms: TmsGlossaryMatchTerm[];
+};
+
+export type TmsMemoryMatch = {
+  externalMemoryId: string;
+  memoryName: string;
+  externalSegmentId: string;
+  sourceText: string;
+  targetText: string;
+  /** From 0 to 100. */
+  matchScore: number | null;
 };
 
 export class GoSvcTmsApi {
@@ -252,13 +317,6 @@ export class GoSvcTmsApi {
    * Saves translations of one file and locale to the TMS. Server only: it needs the service token,
    * and the caller checks access. Strings the TMS did not take come back in `failures`.
    */
-  saveTranslations(body: SaveTmsTranslationsRequest, options: GoSvcRequestOptions = {}) {
-    return this.request.json<{ failures: Array<{ externalStringId: string; message: string }> }>(
-      "/internal/tms/translations",
-      { method: "POST", body, ...options },
-    );
-  }
-
   /** Server only: it needs the service token, and the caller checks access. */
   runJobAction<T>(
     action: TmsJobAction,
@@ -266,6 +324,19 @@ export class GoSvcTmsApi {
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<T>(`/internal/tms/jobs/${action}`, {
+      method: "POST",
+      body,
+      ...options,
+    });
+  }
+
+  /** Server only: it needs the service token, and the caller checks access. */
+  searchMatches<T>(
+    search: TmsMatchSearch,
+    body: TmsMatchSearchRequest,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ matches: T[] }>(`/internal/tms/matches/${search}`, {
       method: "POST",
       body,
       ...options,

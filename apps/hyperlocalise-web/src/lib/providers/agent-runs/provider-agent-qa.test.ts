@@ -32,35 +32,6 @@ vi.mock("@/lib/providers/jobs/provider-review-for-job", () => ({
   pullProviderReviewForJob: (...args: unknown[]) => pullProviderReviewForJobMock(...args),
 }));
 
-const providerContentPullerMocks = vi.hoisted(() => {
-  type GetProviderContentPuller = (
-    providerKind: import("@/lib/providers/credentials/organization-external-tms-provider-credentials").ExternalTmsProviderKind,
-  ) => import("@/lib/providers/jobs/tms-provider-types").ExternalTmsContentPuller | null;
-
-  const state: { actual: GetProviderContentPuller } = {
-    actual: () => null,
-  };
-  const getProviderContentPullerMock = vi.fn((...args: Parameters<GetProviderContentPuller>) =>
-    state.actual(...args),
-  );
-
-  return { state, getProviderContentPullerMock };
-});
-
-vi.mock("@/lib/providers/adapters/tms-provider-registry", async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import("@/lib/providers/adapters/tms-provider-registry")>();
-  providerContentPullerMocks.state.actual = actual.getProviderContentPuller;
-  providerContentPullerMocks.getProviderContentPullerMock.mockImplementation(
-    actual.getProviderContentPuller,
-  );
-  return {
-    ...actual,
-    getProviderContentPuller: (...args: Parameters<typeof actual.getProviderContentPuller>) =>
-      providerContentPullerMocks.getProviderContentPullerMock(...args),
-  };
-});
-
 vi.mock("@/lib/providers/provider-job-qa/run-hl-check", () => ({
   runHlCheckOnProviderContent: (...args: unknown[]) => runHlCheckOnProviderContentMock(...args),
 }));
@@ -91,9 +62,6 @@ afterEach(async () => {
   pullExternalTmsTaskContentMock.mockReset();
   runHlCheckOnProviderContentMock.mockReset();
   pullProviderReviewForJobMock.mockReset();
-  providerContentPullerMocks.getProviderContentPullerMock.mockImplementation(
-    providerContentPullerMocks.state.actual,
-  );
 });
 
 async function createExternalTmsProject() {

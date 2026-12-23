@@ -17,23 +17,18 @@ import {
   providerFilename,
   providerSourcePath,
 } from "@/lib/providers/adapters/source-file-upload-shared";
-import type { ExternalTmsTranslationMemoryMatcherInput } from "@/lib/providers/contracts/translation-memory-matcher";
-import { normalizeProviderTranslationMemoryMatch } from "@/lib/providers/contracts/translation-memory-match";
 import {
   TmsProvider,
   type TmsProviderContext,
   type TmsProviderFeature,
   type TmsProviderFeatureId,
-  type TmsProviderJobScope,
   type TmsProviderProjectScope,
   type TmsProviderPullReviewScope,
-  type TmsProviderPushTranslationsScope,
   type TmsProviderSourceFileUploadScope,
 } from "@/lib/providers/contracts/tms-provider";
 import type {
   ExternalTmsFileKeyMetadata,
   ExternalTmsSourceFileUpload,
-  ExternalTmsTaskContent,
 } from "@/lib/providers/jobs/tms-provider-types";
 import { buildProviderReviewReport } from "@/lib/providers/provider-job-review/normalize-provider-review";
 import type { ProviderReviewReport } from "@/lib/providers/provider-job-review/types";
@@ -46,7 +41,6 @@ import {
 import type {} from "@/api/routes/project/project.schema";
 import {} from "@/lib/projects/content-editor/project-file-content-editor-pagination";
 import { toProgressPercent } from "@/lib/projects/locale-progress/project-locale-progress";
-import type { ExternalTmsApprovedTranslationUpload } from "@/lib/providers/jobs/tms-provider-types";
 import { buildProviderReviewThreadId } from "@/lib/providers/provider-job-review/build-thread-id";
 import type {
   ProviderReviewAuthor,
@@ -54,7 +48,6 @@ import type {
   ProviderReviewThread,
   ProviderReviewThreadState,
 } from "@/lib/providers/provider-job-review/types";
-import type { StringTranslationContextSnapshot } from "@/lib/translation/domain";
 
 import {
   createPhraseStringsApiClient,
@@ -68,13 +61,11 @@ import {
   type PhraseUserPreview,
 } from "./phrase-api";
 import {
-  mapPhraseTmsFetcherError,
   PhraseTmsApiClient,
   PhraseTmsApiError,
   type PhraseTmsConversation,
   type PhraseTmsConversationUser,
   type PhraseTmsJobPart,
-  type PhraseTmsSearchSegmentResult,
 } from "./phrase-tms-api";
 
 export {
@@ -106,13 +97,10 @@ const unsupported = { state: "unsupported" } as const satisfies TmsProviderFeatu
 
 const LOCALE_FETCH_CONCURRENCY = 15;
 const FILE_LOCALE_FETCH_CONCURRENCY = 8;
-const CONTENT_LOCALE_FETCH_CONCURRENCY = 8;
 const MAX_PHRASE_SCREENSHOTS_TO_SCAN = 50;
 const MAX_PHRASE_SCREENSHOTS_PER_SEGMENT = 8;
 const PHRASE_MARKER_FETCH_CONCURRENCY = 5;
 const PHRASE_REVIEW_KEY_COMMENT_CHUNK_SIZE = 10;
-
-type KeysByName = Map<string, { id: string; tags: string[] }>;
 
 /**
  * Phrase implementation of the shared TMS provider contract.
@@ -529,142 +517,6 @@ export class PhraseTmsProvider extends TmsProvider {
     return results;
   }
 
-  /**
-   * Pulls job-scoped key content from Phrase Strings, correlating TMS job parts when linked.
-   *
-   * Keys are filtered by job tag when TMS inner id is known. Target locale is resolved from
-   * the TMS job part or encoded external job id suffix.
-   */
-  async pullTaskContent(scope: TmsProviderJobScope) {
-    const stringsProjectId = resolvePhraseStringsProjectId(scope.project, scope.externalProjectId);
-    if (!stringsProjectId) {
-      throw new Error("invalid_phrase_project_id");
-    }
-
-    const stringsClient = this.createStringsClient(scope);
-    const branch = resolvePhraseBranch(scope.project);
-    const listOptions = branch ? { branch } : {};
-
-    let locales: PhraseLocale[];
-    let keys: PhraseKey[];
-    try {
-      [locales, keys] = await Promise.all([
-        stringsClient.listLocales(stringsProjectId, listOptions),
-        stringsClient.listKeys(stringsProjectId, listOptions),
-      ]);
-    } catch (error) {
-      throw this.mapPhraseStringsError(error);
-    }
-
-    const parsedJobId = parsePhraseExternalJobId(scope.externalJobId);
-    if (!parsedJobId) {
-      throw new Error("invalid_phrase_job_id");
-    }
-
-    let jobPart = null;
-    const tmsProjectUid = resolvePhraseTmsProjectUid(scope.project, scope.externalProjectId);
-    if (tmsProjectUid) {
-      const tmsClient = this.createTmsClient(scope);
-
-      try {
-        const jobParts = await tmsClient.listAllJobParts(tmsProjectUid);
-        jobPart = findPhraseTmsJobPart({ externalJobId: scope.externalJobId, jobParts });
-      } catch (error) {
-        throw mapPhraseTmsFetcherError(error);
-      }
-    }
-
-    const targetLocale =
-      (jobPart ? matchPhraseTargetLocale(jobPart.targetLang, locales) : null) ??
-      locales.find(
-        (locale) =>
-          !locale.default &&
-          normalizePhraseTaskLocaleSuffix(locale.code ?? locale.name) ===
-            parsedJobId.taskLocaleSuffix,
-      );
-    if (!targetLocale) {
-      throw new Error("phrase_task_missing_target_language");
-    }
-
-    const sourceLocaleRef = locales.find((locale) => locale.default) ?? null;
-    const jobTag = buildPhraseJobScopeTag(parsedJobId.innerId);
-    const scopedKeys = filterPhraseKeysForJobScope({ keys, jobTag });
-
-    const localesToLoad = [sourceLocaleRef, targetLocale].filter(
-      (locale): locale is PhraseLocale => locale != null,
-    );
-
-    const translationsByKeyId = await this.loadContentTranslationsByKeyId({
-      client: stringsClient,
-      projectId: stringsProjectId,
-      locales: localesToLoad,
-      branch,
-      keyIds: scopedKeys.map((key) => key.id),
-    });
-
-    const units: ExternalTmsTaskContent["units"] = scopedKeys.map((key) => {
-      const translationsByLocale = translationsByKeyId.get(key.id);
-      const sourceTranslation = sourceLocaleRef
-        ? translationsByLocale?.get(sourceLocaleRef.name)
-        : null;
-      const targetTranslation = translationsByLocale?.get(targetLocale.name);
-
-      const sourceText = sourceTranslation?.content?.trim() || key.name;
-      const targetEntries = [];
-
-      if (targetTranslation?.content?.trim()) {
-        const readiness = mapPhraseTranslationReadiness({
-          content: targetTranslation.content,
-          state: targetTranslation.state,
-          unverified: targetTranslation.unverified,
-          excluded: targetTranslation.excluded,
-        });
-
-        targetEntries.push({
-          locale: targetLocale.code?.trim() || targetLocale.name,
-          text: targetTranslation.content.trim(),
-          externalTranslationId: targetTranslation.id,
-          isApproved: readiness === "ready",
-        });
-      }
-
-      return {
-        externalStringId: key.id,
-        key: key.name,
-        sourceText,
-        context: key.description,
-        fileId: null,
-        translations: targetEntries,
-        providerPayload: {
-          branch,
-          jobTag,
-          tags: key.tags,
-          dataType: key.dataType,
-          customMetadata: key.customMetadata,
-        },
-      };
-    });
-
-    return {
-      externalJobId: scope.externalJobId,
-      externalTaskId: jobPart?.uid ?? null,
-      sourceLocale: sourceLocaleRef?.code?.trim() || sourceLocaleRef?.name || null,
-      targetLocales: [targetLocale.code?.trim() || targetLocale.name],
-      units,
-      exportArtifact: null,
-      providerPayload: {
-        stringsProjectId,
-        tmsProjectUid,
-        branch,
-        jobTag,
-        innerId: parsedJobId.innerId,
-        filename: jobPart?.filename ?? null,
-        targetLang: jobPart?.targetLang ?? targetLocale.name,
-        workflowStep: jobPart?.workflowStep?.name ?? null,
-      },
-    };
-  }
-
   /** Uploads a source file to Phrase Strings for the resolved source locale and branch. */
   async uploadSourceFile(
     scope: TmsProviderSourceFileUploadScope,
@@ -724,109 +576,6 @@ export class PhraseTmsProvider extends TmsProvider {
         branch: scope.file.branch?.trim() || null,
       },
     });
-  }
-
-  /**
-   * Writes approved translations via Phrase Strings upsert API.
-   *
-   * Creates missing keys by name when needed and tags them with the job scope tag.
-   */
-  async pushTranslations(scope: TmsProviderPushTranslationsScope) {
-    const stringsProjectId = resolvePhraseStringsProjectId(scope.project, scope.externalProjectId);
-    if (!stringsProjectId) {
-      throw new Error("invalid_phrase_project_id");
-    }
-
-    const parsedJobId = parsePhraseExternalJobId(scope.externalJobId);
-    if (!parsedJobId) {
-      throw new Error("invalid_phrase_job_id");
-    }
-
-    const branch = resolvePhraseBranch(scope.project);
-    let defaultTargetLocale: string | null = null;
-
-    const tmsProjectUid = resolvePhraseTmsProjectUid(scope.project, scope.externalProjectId);
-    if (tmsProjectUid) {
-      const tmsClient = this.createTmsClient(scope);
-
-      try {
-        const jobParts = await tmsClient.listAllJobParts(tmsProjectUid);
-        const jobPart = findPhraseTmsJobPart({ externalJobId: scope.externalJobId, jobParts });
-        defaultTargetLocale = jobPart?.targetLang?.trim() || null;
-      } catch (error) {
-        throw mapPhraseTmsFetcherError(error);
-      }
-    }
-
-    const jobTag = buildPhraseJobScopeTag(parsedJobId.innerId);
-    const { groups, failures: payloadFailures } = buildPhraseTranslationWriteBackGroups({
-      translations: scope.translations,
-      branch,
-      jobTag,
-      defaultTargetLocale,
-    });
-
-    const client = this.createStringsClient(scope);
-
-    let uploaded = 0;
-    let failed = payloadFailures.length;
-    const failures = [...payloadFailures];
-    const asyncOperations: Array<Record<string, unknown>> = [];
-
-    let keysByName: KeysByName;
-    try {
-      keysByName = await this.loadKeysByName(client, stringsProjectId, branch);
-    } catch (error) {
-      throw this.mapPhraseStringsError(error);
-    }
-
-    for (const group of groups) {
-      for (const entry of group.entries) {
-        try {
-          const resolvedKeyId = await this.resolvePhraseKeyId({
-            client,
-            projectId: stringsProjectId,
-            keysByName,
-            entry,
-          });
-
-          await client.upsertTranslation(stringsProjectId, {
-            keyId: resolvedKeyId,
-            localeName: entry.locale,
-            content: entry.text,
-            branch: entry.branch,
-            unverified: false,
-          });
-
-          uploaded += 1;
-          asyncOperations.push({
-            type: "phrase_upsert_translation",
-            keyId: resolvedKeyId,
-            locale: entry.locale,
-            branch: entry.branch,
-            jobTag: entry.jobTag,
-            status: "succeeded",
-          });
-        } catch (error) {
-          failed += 1;
-          failures.push({
-            locale: entry.locale,
-            fileId: null,
-            message: error instanceof Error ? error.message : "phrase translation upload failed",
-          });
-          asyncOperations.push({
-            type: "phrase_upsert_translation",
-            locale: entry.locale,
-            branch: entry.branch,
-            jobTag: entry.jobTag,
-            status: "failed",
-            error: error instanceof Error ? error.message : "phrase translation upload failed",
-          });
-        }
-      }
-    }
-
-    return { uploaded, failed, failures, asyncOperations };
   }
 
   /**
@@ -985,67 +734,6 @@ export class PhraseTmsProvider extends TmsProvider {
     return buildProviderReviewReport([...deduped.values()]);
   }
 
-  /** Live TM search via Phrase TMS job segment search API (`externalJobUid` required). */
-  async searchTranslationMemoryMatches(input: ExternalTmsTranslationMemoryMatcherInput) {
-    const jobUid = input.externalJobUid?.trim();
-    if (!jobUid || !input.project) {
-      return [];
-    }
-
-    const tmsProjectUid = resolvePhraseTmsProjectUid(input.project, input.externalProjectId);
-    if (!tmsProjectUid) {
-      return [];
-    }
-
-    const client = this.createTmsClient(input);
-
-    let results;
-    try {
-      results = await client.searchJobTranslationMemorySegment({
-        projectUid: tmsProjectUid,
-        jobUid,
-        segment: input.sourceText,
-        maxSegments: Math.min(input.limit, 5),
-      });
-    } catch (error) {
-      if (error instanceof PhraseTmsApiError && error.status === 401) {
-        throw new Error("phrase_auth_invalid");
-      }
-      return [];
-    }
-
-    const externalMemoryId = input.memory.externalMemoryId;
-    const filtered = externalMemoryId
-      ? results.filter((result) => result.transMemoryUid === externalMemoryId)
-      : results;
-
-    const memoryIdByExternalUid = new Map<string, string>();
-    if (externalMemoryId) {
-      memoryIdByExternalUid.set(externalMemoryId, input.memory.id);
-    }
-
-    const normalized = normalizePhraseTranslationMemorySearchMatches(filtered, {
-      targetLocale: input.targetLocale,
-      memoryIdByExternalUid,
-    });
-
-    return normalized.slice(0, input.limit).map((match, index) =>
-      normalizeProviderTranslationMemoryMatch({
-        sourceText: match.sourceText,
-        targetText: match.targetText,
-        sourceLocale: input.sourceLocale,
-        targetLocale: input.targetLocale,
-        matchScore: normalizePhraseMatchScore(match.matchScore),
-        providerKind: this.kind,
-        resourceId: input.memory.id,
-        externalResourceId: match.externalResourceId,
-        externalSegmentId: match.id,
-        memoryName: input.memory.name,
-        rank: 1 - index * 0.01,
-      }),
-    );
-  }
-
   /**
    * Loads screenshot visual context for a Phrase key.
    *
@@ -1147,14 +835,6 @@ export class PhraseTmsProvider extends TmsProvider {
     }
 
     throw error;
-  }
-
-  private mapPhraseStringsError(error: unknown) {
-    if (error instanceof PhraseApiError && error.status === 401) {
-      return new Error("phrase_auth_invalid");
-    }
-
-    return error instanceof Error ? error : new Error("phrase_fetch_failed");
   }
 
   private mapPhraseFetcherError(error: unknown) {
@@ -1368,44 +1048,6 @@ export class PhraseTmsProvider extends TmsProvider {
     return localeReadiness;
   }
 
-  private async loadContentTranslationsByKeyId(input: {
-    client: PhraseApiClient;
-    projectId: string;
-    locales: PhraseLocale[];
-    branch: string | null;
-    keyIds: string[];
-  }) {
-    const keyIdSet = new Set(input.keyIds);
-    const translationsByKeyId = new Map<string, Map<string, PhraseTranslation>>();
-    const listOptions = input.branch ? { branch: input.branch } : {};
-    if (keyIdSet.size === 0) return translationsByKeyId;
-
-    await mapWithConcurrency(input.locales, CONTENT_LOCALE_FETCH_CONCURRENCY, async (locale) => {
-      try {
-        const translations = await input.client.listTranslations(
-          input.projectId,
-          locale.name,
-          listOptions,
-        );
-
-        for (const translation of translations) {
-          if (!translation.keyId || !keyIdSet.has(translation.keyId)) {
-            continue;
-          }
-
-          const byLocale =
-            translationsByKeyId.get(translation.keyId) ?? new Map<string, PhraseTranslation>();
-          byLocale.set(locale.name, translation);
-          translationsByKeyId.set(translation.keyId, byLocale);
-        }
-      } catch (error) {
-        throw this.mapPhraseStringsError(error);
-      }
-    });
-
-    return translationsByKeyId;
-  }
-
   private resolvePhraseSourceLocale(
     file: ExternalTmsSourceFileUpload,
     locales: PhraseLocale[],
@@ -1426,75 +1068,6 @@ export class PhraseTmsProvider extends TmsProvider {
     }
 
     return locales.find((locale) => locale.default) ?? null;
-  }
-
-  private async loadKeysByName(client: PhraseApiClient, projectId: string, branch: string | null) {
-    const listOptions = branch ? { branch } : {};
-    const keys = await client.listKeys(projectId, listOptions);
-    const keysByName = new Map<string, { id: string; tags: string[] }>();
-
-    for (const key of keys) {
-      keysByName.set(this.buildKeyLookup(key.name), {
-        id: key.id,
-        tags: key.tags,
-      });
-    }
-
-    return keysByName;
-  }
-
-  private async resolvePhraseKeyId(input: {
-    client: PhraseApiClient;
-    projectId: string;
-    keysByName: KeysByName;
-    entry: {
-      key: string;
-      keyId: string | null;
-      branch: string | null;
-      jobTag: string | null;
-    };
-  }) {
-    if (input.entry.keyId) {
-      const lookup = this.buildKeyLookup(input.entry.key);
-      const byName = input.keysByName.get(lookup);
-      if (byName && byName.id !== input.entry.keyId) {
-        throw new Error("phrase_translation_key_id_mismatch");
-      }
-
-      let keyNameForId: string | null = null;
-      for (const [name, key] of input.keysByName) {
-        if (key.id === input.entry.keyId) {
-          keyNameForId = name;
-          break;
-        }
-      }
-
-      if (keyNameForId !== null && keyNameForId !== lookup) {
-        throw new Error("phrase_translation_key_id_mismatch");
-      }
-
-      return input.entry.keyId;
-    }
-
-    const lookup = this.buildKeyLookup(input.entry.key);
-    const existing = input.keysByName.get(lookup);
-    if (existing) {
-      return existing.id;
-    }
-
-    const tags = input.entry.jobTag ? [input.entry.jobTag] : [];
-    const created = await input.client.createKey(input.projectId, {
-      name: input.entry.key,
-      tags,
-      branch: input.entry.branch,
-    });
-
-    input.keysByName.set(lookup, { id: created.id, tags: created.tags });
-    return created.id;
-  }
-
-  private buildKeyLookup(name: string) {
-    return name.trim();
   }
 
   private resolvePhraseProjectSlugs(project: TmsProviderProjectScope["project"]) {
@@ -1605,11 +1178,6 @@ export function buildPhraseExternalJobId(innerId: string, targetLang: string) {
   return `${innerId.trim()}-task-${normalizePhraseTaskLocaleSuffix(targetLang)}`;
 }
 
-/** Tag applied to Phrase keys created or updated during job-scoped write-back. */
-export function buildPhraseJobScopeTag(innerId: string) {
-  return `hyperlocalise:job:${innerId.trim()}`;
-}
-
 /** Resolves Phrase Strings project id from provider metadata, falling back to external id. */
 export function resolvePhraseStringsProjectId(
   project: { providerMetadata: Record<string, unknown> },
@@ -1664,32 +1232,6 @@ export function resolvePhraseBranch(project: { providerMetadata: Record<string, 
   return null;
 }
 
-/** Matches a TMS target language string to a Phrase Strings locale record. */
-export function matchPhraseTargetLocale(targetLang: string, locales: PhraseLocale[]) {
-  const normalized = targetLang.trim().toLowerCase();
-  if (!normalized) {
-    return null;
-  }
-
-  for (const locale of locales) {
-    if (locale.name.trim().toLowerCase() === normalized) {
-      return locale;
-    }
-    if (locale.code?.trim().toLowerCase() === normalized) {
-      return locale;
-    }
-  }
-
-  const suffix = normalizePhraseTaskLocaleSuffix(targetLang);
-  for (const locale of locales) {
-    if (normalizePhraseTaskLocaleSuffix(locale.code ?? locale.name) === suffix) {
-      return locale;
-    }
-  }
-
-  return null;
-}
-
 /** Finds the TMS job part corresponding to a Hyperlocalise external job id. */
 export function findPhraseTmsJobPart(input: {
   externalJobId: string;
@@ -1707,18 +1249,6 @@ export function findPhraseTmsJobPart(input: {
         normalizePhraseTaskLocaleSuffix(jobPart.targetLang) === parsed.taskLocaleSuffix,
     ) ?? null
   );
-}
-
-/** Filters keys to those tagged for a job scope, or returns all keys when tag is absent. */
-export function filterPhraseKeysForJobScope<T extends { tags: string[] }>(input: {
-  keys: T[];
-  jobTag: string | null;
-}) {
-  if (!input.jobTag) {
-    return input.keys;
-  }
-
-  return input.keys.filter((key) => key.tags.includes(input.jobTag as string));
 }
 
 /** Readiness state derived from Phrase translation fields for sync and CAT UI. */
@@ -1798,66 +1328,7 @@ export function buildPhraseUploadSourcePath(
   return buildPhraseBranchScopedPath(branch, basePath);
 }
 
-/** Normalizes Phrase TMS match scores to 0–100 integer percentages. */
-export function normalizePhraseMatchScore(score: number | null | undefined): number | null {
-  if (score == null || !Number.isFinite(score)) {
-    return null;
-  }
-
-  if (score <= 1) {
-    return Math.max(0, Math.min(100, Math.round(score * 100)));
-  }
-
-  return Math.max(0, Math.min(100, Math.round(score)));
-}
-
 /** Normalizes Phrase TMS TM search hits into translation context snapshot matches. */
-export function normalizePhraseTranslationMemorySearchMatches(
-  matches: PhraseTmsSearchSegmentResult[],
-  input: {
-    targetLocale: string;
-    memoryIdByExternalUid: Map<string, string>;
-    rankOffset?: number;
-  },
-): StringTranslationContextSnapshot["translationMemoryMatches"] {
-  const normalized: StringTranslationContextSnapshot["translationMemoryMatches"] = [];
-  let index = input.rankOffset ?? 0;
-
-  for (const match of matches) {
-    if (input.targetLocale && match.targetLocale && match.targetLocale !== input.targetLocale) {
-      continue;
-    }
-
-    const externalMemoryUid = match.transMemoryUid;
-    if (!externalMemoryUid) {
-      continue;
-    }
-
-    const memoryId = input.memoryIdByExternalUid.get(externalMemoryUid);
-    if (!memoryId) {
-      continue;
-    }
-
-    normalized.push({
-      id: `phrase:tm:${externalMemoryUid}:${match.segmentId ?? index}:${input.targetLocale}`,
-      memoryId,
-      memoryName: match.transMemoryName ?? externalMemoryUid,
-      sourceText: match.sourceText,
-      targetText: match.targetText,
-      targetLocale: input.targetLocale,
-      provenance: "phrase_tm_search",
-      matchScore: normalizePhraseMatchScore(match.score),
-      rank: Math.max(1, 100 - index),
-      matchSource: "live_provider",
-      providerKind: "phrase",
-      resourceId: memoryId,
-      externalResourceId: externalMemoryUid,
-    });
-    index += 1;
-  }
-
-  return normalized;
-}
 
 /** Deep link to a Phrase TMS job in the web UI. */
 export function buildPhraseTmsJobProviderUrl(input: {
@@ -2167,94 +1638,6 @@ export function normalizePhraseKeyCommentToThread(input: {
       externalCommentId: input.comment.id,
       providerUrl: input.keyProviderUrl,
     },
-  };
-}
-
-/** One translation entry prepared for Phrase Strings upsert during write-back. */
-export type PhraseTranslationWriteBackEntry = {
-  key: string;
-  keyId: string | null;
-  locale: string;
-  text: string;
-  branch: string | null;
-  jobTag: string | null;
-};
-
-/** Batch of write-back entries sharing locale and branch scope. */
-export type PhraseTranslationWriteBackGroup = {
-  locale: string;
-  branch: string | null;
-  jobTag: string | null;
-  entries: PhraseTranslationWriteBackEntry[];
-};
-
-/** Validates and groups approved translation uploads for Phrase Strings upsert. */
-export function buildPhraseTranslationWriteBackGroups(input: {
-  translations: ExternalTmsApprovedTranslationUpload[];
-  branch: string | null;
-  jobTag: string | null;
-  defaultTargetLocale: string | null;
-}): {
-  groups: PhraseTranslationWriteBackGroup[];
-  failures: Array<{ locale: string; message: string; fileId?: string | null }>;
-} {
-  const groups = new Map<string, PhraseTranslationWriteBackGroup>();
-  const failures: Array<{ locale: string; message: string; fileId?: string | null }> = [];
-
-  for (const translation of input.translations) {
-    const locale = translation.locale.trim() || input.defaultTargetLocale?.trim() || "";
-    const key = translation.key?.trim() || translation.externalStringId?.trim() || "";
-    const text = translation.text.trim();
-
-    if (!locale) {
-      failures.push({
-        locale: translation.locale,
-        fileId: translation.fileId ?? null,
-        message: "phrase_translation_missing_locale",
-      });
-      continue;
-    }
-
-    if (!key) {
-      failures.push({
-        locale,
-        fileId: translation.fileId ?? null,
-        message: "phrase_translation_missing_key",
-      });
-      continue;
-    }
-
-    if (!text) {
-      failures.push({
-        locale,
-        fileId: translation.fileId ?? null,
-        message: "phrase_translation_missing_text",
-      });
-      continue;
-    }
-
-    const groupKey = `${locale}::${input.branch ?? ""}`;
-    const existing = groups.get(groupKey) ?? {
-      locale,
-      branch: input.branch,
-      jobTag: input.jobTag,
-      entries: [],
-    };
-
-    existing.entries.push({
-      key,
-      keyId: translation.externalStringId?.trim() || null,
-      locale,
-      text,
-      branch: input.branch,
-      jobTag: input.jobTag,
-    });
-    groups.set(groupKey, existing);
-  }
-
-  return {
-    groups: [...groups.values()],
-    failures,
   };
 }
 

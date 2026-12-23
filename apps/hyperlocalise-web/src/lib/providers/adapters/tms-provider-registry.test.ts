@@ -17,17 +17,11 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   getProviderCommentPusher,
-  getProviderContentPuller,
-  getProviderGlossaryMatcher,
   getProviderReviewPuller,
-  getProviderTranslationMemoryMatcher,
-  getProviderTranslationPusher,
   getTmsProvider,
   listTmsProviderParityRows,
   providerSupportsCommentPush,
-  providerSupportsGlossaryMatch,
   providerSupportsReviewPull,
-  providerSupportsTranslationMemoryMatch,
   tmsProviders,
 } from "@/lib/providers/adapters/tms-provider-registry";
 import {
@@ -38,14 +32,7 @@ import {
 
 const providerKinds = ["crowdin", "phrase", "lokalise", "smartling"] as const;
 
-function providerOverrides(
-  provider: TmsProvider,
-  methodName:
-    | "pullReview"
-    | "pushComments"
-    | "searchGlossaryMatches"
-    | "searchTranslationMemoryMatches",
-) {
+function providerOverrides(provider: TmsProvider, methodName: "pullReview" | "pushComments") {
   return provider[methodName] !== TmsProvider.prototype[methodName];
 }
 
@@ -64,9 +51,7 @@ describe("tmsProviders", () => {
     for (const provider of Object.values(tmsProviders)) {
       expect(typeof provider.fetchProjects).toBe("function");
       expect(typeof provider.fetchFileKeys).toBe("function");
-      expect(typeof provider.pullTaskContent).toBe("function");
       expect(typeof provider.uploadSourceFile).toBe("function");
-      expect(typeof provider.pushTranslations).toBe("function");
     }
   });
 
@@ -98,22 +83,12 @@ describe("optional provider operations", () => {
       expect(providerSupportsCommentPush(provider.kind)).toBe(
         providerOverrides(provider, "pushComments"),
       );
-      expect(providerSupportsGlossaryMatch(provider.kind)).toBe(
-        provider.features["glossary.search"].state === "implemented" &&
-          providerOverrides(provider, "searchGlossaryMatches"),
-      );
-      expect(providerSupportsTranslationMemoryMatch(provider.kind)).toBe(
-        provider.features["translation_memory.search"].state === "implemented" &&
-          providerOverrides(provider, "searchTranslationMemoryMatches"),
-      );
     }
   });
 
   it.each([
     ["review.pull", "pullReview"],
     ["comments.write", "pushComments"],
-    ["glossary.search", "searchGlossaryMatches"],
-    ["translation_memory.search", "searchTranslationMemoryMatches"],
   ] as const)(
     "implemented %s features have a concrete %s method",
     (featureId: TmsProviderFeatureId, methodName) => {
@@ -135,19 +110,6 @@ describe("optional provider operations", () => {
       expect(getProviderCommentPusher(provider.kind) != null).toBe(
         providerSupportsCommentPush(provider.kind),
       );
-      expect(getProviderGlossaryMatcher(provider.kind) != null).toBe(
-        providerSupportsGlossaryMatch(provider.kind),
-      );
-      expect(getProviderTranslationMemoryMatcher(provider.kind) != null).toBe(
-        providerSupportsTranslationMemoryMatch(provider.kind),
-      );
-    }
-  });
-
-  it("always exposes content pull and translation push for all providers", () => {
-    for (const provider of providerKinds) {
-      expect(getProviderContentPuller(provider)).toBeTypeOf("function");
-      expect(getProviderTranslationPusher(provider)).toBeTypeOf("function");
     }
   });
 });
