@@ -17,8 +17,6 @@ import {
   providerFilename,
   providerSourcePath,
 } from "@/lib/providers/adapters/source-file-upload-shared";
-import type { ExternalTmsTranslationMemoryMatcherInput } from "@/lib/providers/contracts/translation-memory-matcher";
-import { normalizeProviderTranslationMemoryMatch } from "@/lib/providers/contracts/translation-memory-match";
 import {
   TmsProvider,
   type TmsProviderContext,
@@ -54,7 +52,6 @@ import type {
   ProviderReviewThread,
   ProviderReviewThreadState,
 } from "@/lib/providers/provider-job-review/types";
-import type { StringTranslationContextSnapshot } from "@/lib/translation/domain";
 
 import {
   createPhraseStringsApiClient,
@@ -74,7 +71,6 @@ import {
   type PhraseTmsConversation,
   type PhraseTmsConversationUser,
   type PhraseTmsJobPart,
-  type PhraseTmsSearchSegmentResult,
 } from "./phrase-tms-api";
 
 export {
@@ -985,67 +981,6 @@ export class PhraseTmsProvider extends TmsProvider {
     return buildProviderReviewReport([...deduped.values()]);
   }
 
-  /** Live TM search via Phrase TMS job segment search API (`externalJobUid` required). */
-  async searchTranslationMemoryMatches(input: ExternalTmsTranslationMemoryMatcherInput) {
-    const jobUid = input.externalJobUid?.trim();
-    if (!jobUid || !input.project) {
-      return [];
-    }
-
-    const tmsProjectUid = resolvePhraseTmsProjectUid(input.project, input.externalProjectId);
-    if (!tmsProjectUid) {
-      return [];
-    }
-
-    const client = this.createTmsClient(input);
-
-    let results;
-    try {
-      results = await client.searchJobTranslationMemorySegment({
-        projectUid: tmsProjectUid,
-        jobUid,
-        segment: input.sourceText,
-        maxSegments: Math.min(input.limit, 5),
-      });
-    } catch (error) {
-      if (error instanceof PhraseTmsApiError && error.status === 401) {
-        throw new Error("phrase_auth_invalid");
-      }
-      return [];
-    }
-
-    const externalMemoryId = input.memory.externalMemoryId;
-    const filtered = externalMemoryId
-      ? results.filter((result) => result.transMemoryUid === externalMemoryId)
-      : results;
-
-    const memoryIdByExternalUid = new Map<string, string>();
-    if (externalMemoryId) {
-      memoryIdByExternalUid.set(externalMemoryId, input.memory.id);
-    }
-
-    const normalized = normalizePhraseTranslationMemorySearchMatches(filtered, {
-      targetLocale: input.targetLocale,
-      memoryIdByExternalUid,
-    });
-
-    return normalized.slice(0, input.limit).map((match, index) =>
-      normalizeProviderTranslationMemoryMatch({
-        sourceText: match.sourceText,
-        targetText: match.targetText,
-        sourceLocale: input.sourceLocale,
-        targetLocale: input.targetLocale,
-        matchScore: normalizePhraseMatchScore(match.matchScore),
-        providerKind: this.kind,
-        resourceId: input.memory.id,
-        externalResourceId: match.externalResourceId,
-        externalSegmentId: match.id,
-        memoryName: input.memory.name,
-        rank: 1 - index * 0.01,
-      }),
-    );
-  }
-
   /**
    * Loads screenshot visual context for a Phrase key.
    *
@@ -1798,66 +1733,7 @@ export function buildPhraseUploadSourcePath(
   return buildPhraseBranchScopedPath(branch, basePath);
 }
 
-/** Normalizes Phrase TMS match scores to 0–100 integer percentages. */
-export function normalizePhraseMatchScore(score: number | null | undefined): number | null {
-  if (score == null || !Number.isFinite(score)) {
-    return null;
-  }
-
-  if (score <= 1) {
-    return Math.max(0, Math.min(100, Math.round(score * 100)));
-  }
-
-  return Math.max(0, Math.min(100, Math.round(score)));
-}
-
 /** Normalizes Phrase TMS TM search hits into translation context snapshot matches. */
-export function normalizePhraseTranslationMemorySearchMatches(
-  matches: PhraseTmsSearchSegmentResult[],
-  input: {
-    targetLocale: string;
-    memoryIdByExternalUid: Map<string, string>;
-    rankOffset?: number;
-  },
-): StringTranslationContextSnapshot["translationMemoryMatches"] {
-  const normalized: StringTranslationContextSnapshot["translationMemoryMatches"] = [];
-  let index = input.rankOffset ?? 0;
-
-  for (const match of matches) {
-    if (input.targetLocale && match.targetLocale && match.targetLocale !== input.targetLocale) {
-      continue;
-    }
-
-    const externalMemoryUid = match.transMemoryUid;
-    if (!externalMemoryUid) {
-      continue;
-    }
-
-    const memoryId = input.memoryIdByExternalUid.get(externalMemoryUid);
-    if (!memoryId) {
-      continue;
-    }
-
-    normalized.push({
-      id: `phrase:tm:${externalMemoryUid}:${match.segmentId ?? index}:${input.targetLocale}`,
-      memoryId,
-      memoryName: match.transMemoryName ?? externalMemoryUid,
-      sourceText: match.sourceText,
-      targetText: match.targetText,
-      targetLocale: input.targetLocale,
-      provenance: "phrase_tm_search",
-      matchScore: normalizePhraseMatchScore(match.score),
-      rank: Math.max(1, 100 - index),
-      matchSource: "live_provider",
-      providerKind: "phrase",
-      resourceId: memoryId,
-      externalResourceId: externalMemoryUid,
-    });
-    index += 1;
-  }
-
-  return normalized;
-}
 
 /** Deep link to a Phrase TMS job in the web UI. */
 export function buildPhraseTmsJobProviderUrl(input: {

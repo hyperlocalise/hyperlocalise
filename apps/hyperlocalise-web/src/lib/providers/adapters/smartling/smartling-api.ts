@@ -1175,65 +1175,6 @@ export class SmartlingApiClient {
     return glossaries;
   }
 
-  async listGlossaryEntries(
-    accountUid: string,
-    glossaryUid: string,
-  ): Promise<SmartlingGlossaryEntry[]> {
-    const entries: SmartlingGlossaryEntry[] = [];
-
-    await paginateSmartlingList({
-      fetchPage: async (offset, limit) => {
-        const token = await this.getAccessToken();
-        const params = new URLSearchParams({
-          limit: String(limit),
-          offset: String(offset),
-        });
-        const data = await this.get<{
-          items?: Array<Record<string, unknown>>;
-          totalCount?: number;
-        }>(
-          `${this.glossaryBaseUrl}/accounts/${encodeURIComponent(accountUid)}/glossaries/${encodeURIComponent(glossaryUid)}/entries?${params.toString()}`,
-          token,
-        );
-        return {
-          items: (data.items ?? []).map(normalizeSmartlingGlossaryEntry),
-          totalCount: data.totalCount,
-        };
-      },
-      onPage: (page) => entries.push(...page),
-    });
-
-    return entries;
-  }
-
-  async searchGlossaryEntries(input: {
-    accountUid: string;
-    glossaryUid: string;
-    query: string;
-  }): Promise<SmartlingGlossaryEntry[]> {
-    const query = input.query.trim();
-    if (!query) {
-      return [];
-    }
-
-    const token = await this.getAccessToken();
-    try {
-      const data = await this.post<{ items?: Array<Record<string, unknown>> }>(
-        `${this.glossaryV3BaseUrl}/accounts/${encodeURIComponent(input.accountUid)}/glossaries/${encodeURIComponent(input.glossaryUid)}/entries/search`,
-        token,
-        { query },
-      );
-      return (data.items ?? []).map(normalizeSmartlingGlossaryEntry);
-    } catch (error) {
-      if (!(error instanceof SmartlingApiError) || (error.status !== 404 && error.status !== 405)) {
-        throw error;
-      }
-    }
-
-    const entries = await this.listGlossaryEntries(input.accountUid, input.glossaryUid);
-    return entries.filter((entry) => matchesSmartlingGlossaryQuery(query, entry));
-  }
-
   async listAccountTranslationMemories(
     accountUid: string,
   ): Promise<SmartlingTranslationMemorySummary[]> {
@@ -1262,54 +1203,6 @@ export class SmartlingApiClient {
     });
 
     return memories;
-  }
-
-  async listTranslationMemoryEntries(
-    accountUid: string,
-    translationMemoryUid: string,
-    options: {
-      sourceLocaleId: string;
-      targetLocaleIds: string[];
-      shouldStop?: (page: SmartlingTranslationMemoryEntry[]) => boolean;
-    },
-  ): Promise<SmartlingTranslationMemoryEntry[]> {
-    const entries: SmartlingTranslationMemoryEntry[] = [];
-    const targetLocaleIds = uniqueLocales(options.targetLocaleIds);
-    const targetLocaleParam = targetLocaleIds.length > 0 ? targetLocaleIds.join(",") : "";
-
-    await paginateSmartlingList({
-      fetchPage: async (offset, limit) => {
-        const token = await this.getAccessToken();
-        const params = new URLSearchParams({
-          sourceLocaleId: options.sourceLocaleId,
-          limit: String(limit),
-          offset: String(offset),
-        });
-        if (targetLocaleParam) {
-          params.set("targetLocaleIds", targetLocaleParam);
-        }
-        const data = await this.get<{
-          items?: Array<Record<string, unknown>>;
-          totalCount?: number;
-        }>(
-          `${this.tmBaseUrl}/accounts/${encodeURIComponent(accountUid)}/translation-memories/${encodeURIComponent(translationMemoryUid)}/entries?${params.toString()}`,
-          token,
-        );
-        return {
-          items: (data.items ?? []).map(normalizeSmartlingTranslationMemoryEntry),
-          totalCount: data.totalCount,
-        };
-      },
-      onPage: (page) => {
-        entries.push(...page);
-        if (options.shouldStop?.(page)) {
-          return true;
-        }
-        return false;
-      },
-    });
-
-    return entries;
   }
 
   async searchAccountGlossaries(
@@ -2203,37 +2096,6 @@ function normalizeSmartlingGlossarySummary(
   };
 }
 
-function normalizeSmartlingGlossaryEntry(item: Record<string, unknown>): SmartlingGlossaryEntry {
-  const translationsRaw = item.translations;
-  const translations = Array.isArray(translationsRaw)
-    ? translationsRaw
-        .filter(
-          (translation): translation is Record<string, unknown> =>
-            typeof translation === "object" && translation !== null,
-        )
-        .map(normalizeSmartlingGlossaryTranslation)
-    : [];
-
-  return {
-    entryUid: readSmartlingUid(item, "entryUid", "entryUID", "uid"),
-    term: readSmartlingString(item, "term") ?? "",
-    definition: readSmartlingString(item, "definition"),
-    partOfSpeech: readSmartlingString(item, "partOfSpeech"),
-    translations,
-  };
-}
-
-function normalizeSmartlingGlossaryTranslation(
-  item: Record<string, unknown>,
-): SmartlingGlossaryTranslation {
-  return {
-    localeId: readSmartlingString(item, "localeId") ?? "",
-    term: readSmartlingString(item, "term") ?? "",
-    notes: readSmartlingString(item, "notes"),
-    definition: readSmartlingString(item, "definition"),
-  };
-}
-
 function normalizeSmartlingTranslationMemorySummary(
   item: Record<string, unknown>,
 ): SmartlingTranslationMemorySummary {
@@ -2252,102 +2114,6 @@ function normalizeSmartlingTranslationMemorySummary(
     sourceLocaleId: readSmartlingString(item, "sourceLocaleId"),
     localeIds: readSmartlingLocaleIds(item),
   };
-}
-
-function normalizeSmartlingTranslationMemoryEntry(
-  item: Record<string, unknown>,
-): SmartlingTranslationMemoryEntry {
-  const translationsRaw = item.translations;
-  const translations = Array.isArray(translationsRaw)
-    ? translationsRaw
-        .filter(
-          (translation): translation is Record<string, unknown> =>
-            typeof translation === "object" && translation !== null,
-        )
-        .map(normalizeSmartlingTranslationMemoryTranslation)
-    : [];
-
-  return {
-    entryUid: readSmartlingUid(item, "entryUid", "entryUID", "uid"),
-    sourceText: readSmartlingString(item, "sourceText") ?? "",
-    sourceLocaleId: readSmartlingString(item, "sourceLocaleId") ?? "",
-    translations,
-  };
-}
-
-function normalizeSmartlingTranslationMemoryTranslation(
-  item: Record<string, unknown>,
-): SmartlingTranslationMemoryTranslation {
-  return {
-    targetLocaleId:
-      readSmartlingString(item, "targetLocaleId") ?? readSmartlingString(item, "localeId") ?? "",
-    translationText: readSmartlingString(item, "translationText") ?? "",
-  };
-}
-
-export function scoreSmartlingTextMatch(sourceText: string, candidateText: string) {
-  const source = sourceText.trim();
-  const candidate = candidateText.trim();
-  if (!source || !candidate) {
-    return 0;
-  }
-
-  if (source === candidate) {
-    return 100;
-  }
-
-  const sourceLower = source.toLowerCase();
-  const candidateLower = candidate.toLowerCase();
-  if (sourceLower === candidateLower) {
-    return 98;
-  }
-
-  if (candidateLower.includes(sourceLower) || sourceLower.includes(candidateLower)) {
-    const ratio =
-      Math.min(source.length, candidate.length) / Math.max(source.length, candidate.length);
-    return Math.round(70 + ratio * 25);
-  }
-
-  const sourceTokens = tokenizeSmartlingText(sourceLower);
-  const candidateTokens = tokenizeSmartlingText(candidateLower);
-  if (sourceTokens.length === 0 || candidateTokens.length === 0) {
-    return 0;
-  }
-
-  const overlap = sourceTokens.filter((token) => candidateTokens.includes(token)).length;
-  if (overlap === 0) {
-    return 0;
-  }
-
-  const coverage = overlap / Math.max(sourceTokens.length, candidateTokens.length);
-  return Math.round(50 + coverage * 40);
-}
-
-function tokenizeSmartlingText(value: string) {
-  return value.split(/\s+/).filter(Boolean);
-}
-
-function matchesSmartlingGlossaryQuery(query: string, entry: SmartlingGlossaryEntry) {
-  return scoreSmartlingTextMatch(query, entry.term) >= 55;
-}
-
-export function pickSmartlingGlossaryTranslation(
-  entry: SmartlingGlossaryEntry,
-  targetLocale: string,
-) {
-  const normalizedTarget = targetLocale.trim().toLowerCase();
-  for (const translation of entry.translations) {
-    if (translation.localeId.trim().toLowerCase() !== normalizedTarget) {
-      continue;
-    }
-
-    const targetTerm = translation.term.trim();
-    if (targetTerm) {
-      return targetTerm;
-    }
-  }
-
-  return null;
 }
 
 function normalizeSmartlingFileSummary(item: SmartlingFileSummary): SmartlingFileSummary {

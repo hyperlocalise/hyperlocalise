@@ -20,8 +20,6 @@ import {
   TmsProvider,
   type TmsProviderFeatureId,
 } from "@/lib/providers/contracts/tms-provider";
-import type { ExternalTmsGlossaryMatcher } from "@/lib/providers/contracts/glossary-matcher";
-import type { ExternalTmsTranslationMemoryMatcher } from "@/lib/providers/contracts/translation-memory-matcher";
 import type { ExternalTmsCommentPusher } from "@/lib/providers/shared/provider-feedback-types";
 import type {
   ExternalTmsContentPuller,
@@ -44,11 +42,7 @@ export function getTmsProvider(providerKind: ExternalTmsProviderKind): TmsProvid
 
 function hasProviderMethodOverride(
   provider: TmsProvider,
-  methodName:
-    | "pullReview"
-    | "pushComments"
-    | "searchGlossaryMatches"
-    | "searchTranslationMemoryMatches",
+  methodName: "pullReview" | "pushComments",
 ): boolean {
   return provider[methodName] !== TmsProvider.prototype[methodName];
 }
@@ -160,28 +154,6 @@ function asCommentPusher(provider: TmsProvider): ExternalTmsCommentPusher {
   };
 }
 
-function asGlossaryMatcher(provider: TmsProvider): ExternalTmsGlossaryMatcher {
-  const bound = provider.searchGlossaryMatches.bind(provider);
-  return async (input) => {
-    const matches = await bound(input);
-    if (!matches) {
-      throw new Error(`glossary_match_unsupported:${provider.kind}`);
-    }
-    return matches;
-  };
-}
-
-function asTranslationMemoryMatcher(provider: TmsProvider): ExternalTmsTranslationMemoryMatcher {
-  const bound = provider.searchTranslationMemoryMatches.bind(provider);
-  return async (input) => {
-    const matches = await bound(input);
-    if (!matches) {
-      throw new Error(`translation_memory_match_unsupported:${provider.kind}`);
-    }
-    return matches;
-  };
-}
-
 export const tmsProviderProjectFetchers: Partial<
   Record<ExternalTmsProviderKind, ExternalTmsProjectFetcher>
 > = Object.fromEntries(
@@ -215,22 +187,6 @@ export function providerSupportsCommentPush(providerKind: ExternalTmsProviderKin
   return hasProviderMethodOverride(tmsProviders[providerKind], "pushComments");
 }
 
-export function providerSupportsGlossaryMatch(providerKind: ExternalTmsProviderKind): boolean {
-  return (
-    providerSupportsFeature(providerKind, "glossary.search") &&
-    hasProviderMethodOverride(tmsProviders[providerKind], "searchGlossaryMatches")
-  );
-}
-
-export function providerSupportsTranslationMemoryMatch(
-  providerKind: ExternalTmsProviderKind,
-): boolean {
-  return (
-    providerSupportsFeature(providerKind, "translation_memory.search") &&
-    hasProviderMethodOverride(tmsProviders[providerKind], "searchTranslationMemoryMatches")
-  );
-}
-
 export function getProviderReviewPuller(
   providerKind: ExternalTmsProviderKind,
 ): ExternalTmsReviewPuller | null {
@@ -247,22 +203,4 @@ export function getProviderCommentPusher(
     return null;
   }
   return asCommentPusher(tmsProviders[providerKind]);
-}
-
-export function getProviderGlossaryMatcher(
-  providerKind: ExternalTmsProviderKind,
-): ExternalTmsGlossaryMatcher | null {
-  if (!providerSupportsGlossaryMatch(providerKind)) {
-    return null;
-  }
-  return asGlossaryMatcher(tmsProviders[providerKind]);
-}
-
-export function getProviderTranslationMemoryMatcher(
-  providerKind: ExternalTmsProviderKind,
-): ExternalTmsTranslationMemoryMatcher | null {
-  if (!providerSupportsTranslationMemoryMatch(providerKind)) {
-    return null;
-  }
-  return asTranslationMemoryMatcher(tmsProviders[providerKind]);
 }

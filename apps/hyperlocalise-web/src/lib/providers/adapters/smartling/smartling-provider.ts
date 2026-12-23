@@ -19,10 +19,6 @@ import {
   providerFilename,
   providerSourcePath,
 } from "@/lib/providers/adapters/source-file-upload-shared";
-import type { ExternalTmsGlossaryMatcherInput } from "@/lib/providers/contracts/glossary-matcher";
-import { normalizeProviderGlossaryMatch } from "@/lib/providers/contracts/glossary-match";
-import type { ExternalTmsTranslationMemoryMatcherInput } from "@/lib/providers/contracts/translation-memory-matcher";
-import { normalizeProviderTranslationMemoryMatch } from "@/lib/providers/contracts/translation-memory-match";
 import {
   TmsProvider,
   type TmsProviderCommentPushScope,
@@ -56,17 +52,12 @@ import {
 
 import {
   parseSmartlingCredentials,
-  pickSmartlingGlossaryTranslation,
-  scoreSmartlingTextMatch,
-  SMARTLING_TM_SYNC_MAX_ENTRIES,
   SmartlingApiClient,
   SmartlingApiError,
   type SmartlingContextBinding,
   type SmartlingFileLocaleStatus,
-  type SmartlingGlossaryEntry,
   type SmartlingIssue,
   type SmartlingIssueTemplate,
-  type SmartlingTranslationMemoryEntry,
 } from "./smartling-api";
 
 /**
@@ -116,12 +107,6 @@ export function parseHyperlocaliseFindingMarker(issueText: string | null | undef
   const match = issueText.match(/\[hyperlocalise:finding=([^\]]+)\]/);
   return match?.[1] ?? null;
 }
-
-type SmartlingProjectLike = {
-  sourceLocale?: string | null;
-  targetLocales?: string[] | null;
-  providerMetadata?: Record<string, unknown> | null;
-};
 
 /** One QA finding mapped to a Smartling issue create payload. */
 export type SmartlingCommentWriteBackEntry = {
@@ -215,42 +200,6 @@ export class SmartlingTmsProvider extends TmsProvider {
       }
     }
     return error instanceof Error ? error : new Error("smartling_request_failed");
-  }
-
-  /**
-   * Resolves the Smartling account UID from credentials, cached project metadata, or project details.
-   */
-  private async resolveAccountUid(input: {
-    secretMaterial: string;
-    authBaseUrl?: string;
-    externalProjectId: string;
-    project?: SmartlingProjectLike;
-  }): Promise<string | null> {
-    const credentials = parseSmartlingCredentials(input.secretMaterial);
-    if (credentials.accountUid?.trim()) {
-      return credentials.accountUid.trim();
-    }
-
-    const metadataAccountUid = readMetadataAccountUid(input.project?.providerMetadata);
-    if (metadataAccountUid) {
-      return metadataAccountUid;
-    }
-
-    const projectId = input.externalProjectId.trim() || credentials.projectId?.trim();
-    if (!projectId) {
-      return null;
-    }
-
-    const client = new SmartlingApiClient({
-      credentials,
-      authBaseUrl: input.authBaseUrl,
-    });
-    try {
-      const details = await client.getProjectDetails(projectId);
-      return details.accountUid?.trim() || null;
-    } catch {
-      return null;
-    }
   }
 
   /** Lists discoverable Smartling projects and enriches locale metadata when summaries are sparse. */
@@ -939,147 +888,6 @@ export class SmartlingTmsProvider extends TmsProvider {
     };
   }
 
-  /** Live glossary matching against synced Smartling glossaries using Smartling glossary search. */
-  async searchGlossaryMatches(input: ExternalTmsGlossaryMatcherInput) {
-    const authBaseUrl = input.credential.baseUrl ?? undefined;
-    const accountUid = await this.resolveAccountUid({
-      secretMaterial: input.secretMaterial,
-      externalProjectId: input.externalProjectId,
-      authBaseUrl,
-    });
-    if (!accountUid) {
-      return [];
-    }
-
-    const searchableGlossaries = input.glossaries.filter((glossary) => glossary.externalGlossaryId);
-    if (searchableGlossaries.length === 0) {
-      return [];
-    }
-
-    const client = new SmartlingApiClient({ credentials: input.secretMaterial, authBaseUrl });
-    const normalizedTargetLocale = input.targetLocale.trim();
-    const liveMatches = [];
-
-    for (const glossary of searchableGlossaries) {
-      const glossaryUid = glossary.externalGlossaryId;
-      if (!glossaryUid) {
-        continue;
-      }
-
-      if (
-        glossary.targetLocale?.trim() &&
-        glossary.targetLocale.trim() !== normalizedTargetLocale
-      ) {
-        continue;
-      }
-
-      let entries;
-      try {
-        entries = await client.searchGlossaryEntries({
-          accountUid,
-          glossaryUid,
-          query: input.sourceText,
-        });
-      } catch (error) {
-        if (error instanceof SmartlingApiError && error.status === 401) {
-          throw new Error("smartling_auth_invalid");
-        }
-        continue;
-      }
-
-      for (const [index, entry] of entries.entries()) {
-        if (!matchesSmartlingGlossaryEntry(input.sourceText, entry)) {
-          continue;
-        }
-
-        const sourceTerm = entry.term.trim();
-        const targetTerm = pickSmartlingGlossaryTranslation(entry, normalizedTargetLocale);
-        if (!sourceTerm || !targetTerm) {
-          continue;
-        }
-
-        liveMatches.push(
-          normalizeProviderGlossaryMatch({
-            sourceTerm,
-            targetTerm,
-            sourceLocale: input.sourceLocale,
-            targetLocale: normalizedTargetLocale,
-            description: entry.definition,
-            providerKind: "smartling",
-            resourceId: glossary.id,
-            externalResourceId: glossaryUid,
-            externalTermId: entry.entryUid,
-            glossaryName: glossary.name,
-            rank: Math.max(0, 1 - index * 0.01),
-          }),
-        );
-      }
-    }
-
-    return liveMatches.toSorted((left, right) => right.rank - left.rank).slice(0, input.limit);
-  }
-
-  /** Live TM matching using fuzzy text scoring over Smartling translation memory entries. */
-  async searchTranslationMemoryMatches(input: ExternalTmsTranslationMemoryMatcherInput) {
-    const externalMemoryId = input.memory.externalMemoryId?.trim();
-    if (!externalMemoryId) {
-      return [];
-    }
-
-    const accountUid = await this.resolveAccountUid({
-      secretMaterial: input.secretMaterial,
-      externalProjectId: input.externalProjectId,
-      project: input.project ?? undefined,
-    });
-    if (!accountUid) {
-      return [];
-    }
-
-    const client = new SmartlingApiClient({ credentials: input.secretMaterial });
-
-    let entries;
-    try {
-      let fetchedSegmentCount = 0;
-
-      entries = await client.listTranslationMemoryEntries(accountUid, externalMemoryId, {
-        sourceLocaleId: input.sourceLocale,
-        targetLocaleIds: [input.targetLocale],
-        shouldStop: (page) => {
-          fetchedSegmentCount += page.length;
-          return fetchedSegmentCount >= SMARTLING_TM_SYNC_MAX_ENTRIES;
-        },
-      });
-    } catch (error) {
-      if (error instanceof SmartlingApiError && error.status === 401) {
-        throw new Error("smartling_auth_invalid");
-      }
-      return [];
-    }
-
-    const candidates = buildSmartlingTranslationMemoryCandidates(entries, {
-      sourceLocale: input.sourceLocale,
-      targetLocale: input.targetLocale,
-      sourceText: input.sourceText,
-      limit: input.limit,
-    });
-
-    return candidates.map((candidate, index) =>
-      normalizeProviderTranslationMemoryMatch({
-        sourceText: candidate.sourceText,
-        targetText: candidate.targetText,
-        sourceLocale: input.sourceLocale,
-        targetLocale: input.targetLocale,
-        matchScore: candidate.matchScore,
-        providerKind: "smartling",
-        resourceId: input.memory.id,
-        externalResourceId: externalMemoryId,
-        externalSegmentId: candidate.entryUid,
-        memoryName: input.memory.name,
-        rank: Math.max(0, 1 - index * 0.01),
-      }),
-    );
-  }
-
   /**
    * Loads screenshot visual context bindings for a Smartling source string hashcode.
    *
@@ -1228,11 +1036,6 @@ function chunkArray<T>(items: T[], size: number): T[][] {
     chunks.push(items.slice(index, index + size));
   }
   return chunks;
-}
-
-function readMetadataAccountUid(metadata: Record<string, unknown> | null | undefined) {
-  const accountUid = metadata?.accountUid;
-  return typeof accountUid === "string" && accountUid.trim() ? accountUid.trim() : null;
 }
 
 function normalizeSmartlingProject(
@@ -1455,60 +1258,6 @@ export function buildSmartlingCommentWriteBackEntries(input: {
   }
 
   return { entries, failures };
-}
-
-/** Returns whether a glossary entry term is a strong enough match for live search. */
-export function matchesSmartlingGlossaryEntry(sourceText: string, entry: SmartlingGlossaryEntry) {
-  return scoreSmartlingTextMatch(sourceText, entry.term) >= 55;
-}
-
-/** Ranks translation memory entries by text similarity for live TM search. */
-export function buildSmartlingTranslationMemoryCandidates(
-  entries: SmartlingTranslationMemoryEntry[],
-  input: {
-    sourceLocale: string;
-    targetLocale: string;
-    sourceText: string;
-    limit: number;
-  },
-) {
-  const candidates: Array<{
-    entryUid: string;
-    sourceText: string;
-    targetText: string;
-    matchScore: number;
-  }> = [];
-
-  for (const entry of entries) {
-    const sourceText = entry.sourceText.trim();
-    if (!sourceText) {
-      continue;
-    }
-
-    const matchScore = scoreSmartlingTextMatch(input.sourceText, sourceText);
-    if (matchScore < 55) {
-      continue;
-    }
-
-    const translation = entry.translations.find(
-      (item) => item.targetLocaleId.trim() === input.targetLocale.trim(),
-    );
-    const targetText = translation?.translationText.trim();
-    if (!targetText) {
-      continue;
-    }
-
-    candidates.push({
-      entryUid: entry.entryUid,
-      sourceText,
-      targetText,
-      matchScore,
-    });
-  }
-
-  return candidates
-    .toSorted((left, right) => right.matchScore - left.matchScore)
-    .slice(0, input.limit);
 }
 
 function mapSmartlingFileLocaleStatusToReadiness(

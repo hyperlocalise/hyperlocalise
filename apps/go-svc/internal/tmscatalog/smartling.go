@@ -229,6 +229,11 @@ func (s *smartling) account(ctx context.Context) (string, error) {
 }
 
 func smartlingList[T any](ctx context.Context, s *smartling, path string, query url.Values, limit int) ([]T, error) {
+	return smartlingListUpTo[T](ctx, s, path, query, limit, 0)
+}
+
+// smartlingListUpTo stops at the page that reaches maxItems, when it is above 0.
+func smartlingListUpTo[T any](ctx context.Context, s *smartling, path string, query url.Values, limit, maxItems int) ([]T, error) {
 	items := []T{}
 	for offset := 0; ; offset += limit {
 		params := url.Values{}
@@ -242,7 +247,7 @@ func smartlingList[T any](ctx context.Context, s *smartling, path string, query 
 			return nil, err
 		}
 		items = append(items, page.Items...)
-		if len(page.Items) < limit || (page.TotalCount != nil && len(items) >= *page.TotalCount) {
+		if len(page.Items) < limit || (page.TotalCount != nil && len(items) >= *page.TotalCount) || (maxItems > 0 && len(items) >= maxItems) {
 			return items, nil
 		}
 	}

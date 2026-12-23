@@ -46,10 +46,7 @@ import {
   assembleStringTranslationContextSnapshot,
   loadTranslationContextProject,
 } from "@/lib/translation/context";
-import {
-  defaultGlossaryMatchResolution,
-  defaultTranslationMemoryMatchResolution,
-} from "@/lib/providers/capabilities/match-resolution";
+import { defaultTranslationMemoryMatchResolution } from "@/lib/providers/capabilities/match-resolution";
 import type { AgentRunGlossaryMatchUsage } from "@/lib/providers/contracts/glossary-match";
 import type { AgentRunTranslationMemoryMatchUsage } from "@/lib/providers/contracts/translation-memory-match";
 import { loadOrganizationTranslationGenerator } from "@/lib/translation/generation";
@@ -284,7 +281,6 @@ async function translateProviderUnits(input: {
         actorUserId: input.actorUserId,
         externalJobUid: input.content.externalTaskId,
         translationMemoryMatchResolution: defaultTranslationMemoryMatchResolution,
-        glossaryMatchResolution: defaultGlossaryMatchResolution,
       },
     );
     if (!contextSnapshot.ok) {

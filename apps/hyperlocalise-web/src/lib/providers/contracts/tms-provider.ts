@@ -29,10 +29,6 @@ import type {
 import type { ExternalTmsCredential } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 
 import type { ExternalTmsProviderKind } from "./external-tms-provider-kind";
-import type { ExternalTmsGlossaryMatcherInput } from "./glossary-matcher";
-import type { NormalizedGlossaryMatch } from "./glossary-match";
-import type { ExternalTmsTranslationMemoryMatcherInput } from "./translation-memory-matcher";
-import type { NormalizedTranslationMemoryMatch } from "./translation-memory-match";
 
 type ExternalTmsProject = typeof schema.projects.$inferSelect;
 
@@ -224,18 +220,6 @@ export abstract class TmsProvider {
   }
 
   pushComments(_scope: TmsProviderCommentPushScope): Promise<TmsProviderCommentPushResult | null> {
-    return Promise.resolve(null);
-  }
-
-  searchGlossaryMatches(
-    _input: ExternalTmsGlossaryMatcherInput,
-  ): Promise<NormalizedGlossaryMatch[] | null> {
-    return Promise.resolve(null);
-  }
-
-  searchTranslationMemoryMatches(
-    _input: ExternalTmsTranslationMemoryMatcherInput,
-  ): Promise<NormalizedTranslationMemoryMatch[] | null> {
     return Promise.resolve(null);
   }
 

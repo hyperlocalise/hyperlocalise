@@ -14,45 +14,20 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { ApiAuthContext } from "@/api/auth/workos";
 import type { Glossary as GlossaryRecord } from "@/lib/database/types";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
 const mocks = vi.hoisted(() => ({
-  glossaryConcordanceSearch: vi.fn(),
-  resolveCrowdinContext: vi.fn(),
+  searchMatches: vi.fn(),
+  resolveCrowdinCredential: vi.fn(),
 }));
 
-vi.mock("@/lib/providers/adapters/crowdin/crowdin-api", () => ({
-  CrowdinApiClient: class {
-    glossaryConcordanceSearch = mocks.glossaryConcordanceSearch;
-  },
+vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
+  createGoSvcServerClient: () => ({ tms: { searchMatches: mocks.searchMatches } }),
 }));
 
-vi.mock("./glossary-provider-context", () => ({
-  parseId: (value: string, label: string) => {
-    const id = Number(value);
-    if (!Number.isSafeInteger(id) || id < 1) {
-      throw new Error(`invalid_crowdin_${label}`);
-    }
-    return id;
-  },
-  resolveCrowdinContext: (...args: unknown[]) => mocks.resolveCrowdinContext(...args),
-  toCrowdinContext: (input: {
-    organizationId: string;
-    externalProjectId: string;
-    sourceLocale: string;
-    targetLocales: string[];
-    credential: unknown;
-    secretMaterial: string;
-    signal?: AbortSignal;
-  }) => ({
-    organizationId: input.organizationId,
-    projectId: input.externalProjectId,
-    externalProjectId: input.externalProjectId,
-    credential: input.credential,
-    sourceLocale: input.sourceLocale,
-    targetLocales: input.targetLocales,
-    secretMaterial: input.secretMaterial,
-    signal: input.signal,
-  }),
+vi.mock("./glossary-provider-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./glossary-provider-context")>()),
+  resolveCrowdinCredential: (...args: unknown[]) => mocks.resolveCrowdinCredential(...args),
 }));
 
 import { searchAttachedCrowdinGlossaryConcordance } from "./crowdin-glossary";
@@ -102,28 +77,46 @@ function crowdinGlossary(overrides: Partial<GlossaryRecord> = {}): GlossaryRecor
   };
 }
 
+function concept(externalGlossaryId: string, text: string, targetLanguage: string) {
+  const term = {
+    id: "1",
+    text,
+    description: null,
+    status: "preferred",
+    type: null,
+    partOfSpeech: null,
+    gender: null,
+  };
+  return {
+    externalGlossaryId,
+    glossaryName: "Crowdin name",
+    externalConceptId: null,
+    subject: null,
+    definition: null,
+    translatable: true,
+    forbidden: false,
+    caseSensitive: false,
+    sourceTerms: [{ ...term, language: "en" }],
+    targetTerms: [{ ...term, language: targetLanguage }],
+  };
+}
+
 describe("searchAttachedCrowdinGlossaryConcordance", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.resolveCrowdinContext.mockResolvedValue({
+    mocks.resolveCrowdinCredential.mockResolvedValue({
       organizationId: "org-1",
       externalProjectId: "902807",
-      sourceLocale: "en",
-      credential: { baseUrl: null },
-      secretMaterial: "secret",
+      credential: { id: "cred-1", providerKind: "crowdin" },
+      actorUserId: "user-1",
     });
-    mocks.glossaryConcordanceSearch.mockResolvedValue([
-      {
-        glossary: { id: 718785, webUrl: "https://crowdin.com/glossary/718785" },
-        sourceTerms: [{ id: 1, languageId: "en", text: "Save", status: "preferred" }],
-        targetTerms: [{ id: 2, languageId: "fr", text: "Enregistrer", status: "preferred" }],
-      },
-      {
-        glossary: { id: 900001, webUrl: "https://crowdin.com/glossary/900001" },
-        sourceTerms: [{ id: 3, languageId: "en", text: "Cancel", status: "preferred" }],
-        targetTerms: [{ id: 4, languageId: "fr", text: "Annuler", status: "preferred" }],
-      },
-    ]);
+    mocks.searchMatches.mockImplementation(async (_search, body: { targetLanguage: string }) => ({
+      matches: [
+        concept("718785", "Save", body.targetLanguage),
+        concept("900001", "Cancel", body.targetLanguage),
+        concept("5", "Not attached", body.targetLanguage),
+      ],
+    }));
   });
 
   it("calls project-wide concordance search once per target locale for multiple glossaries", async () => {
@@ -150,7 +143,16 @@ describe("searchAttachedCrowdinGlossaryConcordance", () => {
       },
     });
 
-    expect(mocks.glossaryConcordanceSearch).toHaveBeenCalledTimes(2);
+    expect(mocks.searchMatches).toHaveBeenCalledTimes(2);
+    expect(mocks.searchMatches).toHaveBeenCalledWith(
+      "glossary",
+      expect.objectContaining({
+        actorUserId: "user-1",
+        externalProjectId: "902807",
+        checkTranslatable: true,
+      }),
+      expect.anything(),
+    );
     expect(matches).toHaveLength(4);
     expect(matches.map((match) => match.glossaryId)).toEqual(
       expect.arrayContaining([
@@ -161,5 +163,26 @@ describe("searchAttachedCrowdinGlossaryConcordance", () => {
       ]),
     );
     expect(new Set(matches.map((match) => match.targetLocale))).toEqual(new Set(["fr", "de"]));
+  });
+
+  it("keeps the other locales' matches when one locale fails", async () => {
+    const found = mocks.searchMatches.getMockImplementation()!;
+    mocks.searchMatches.mockImplementation(async (search, body: { targetLanguage: string }) => {
+      if (body.targetLanguage === "fr") {
+        throw new GoSvcClientError({ code: "tms_timeout", message: "Slow.", status: 504 });
+      }
+      return found(search, body);
+    });
+    const glossary = crowdinGlossary();
+
+    const matches = await searchAttachedCrowdinGlossaryConcordance({
+      providerContext: { auth: authContext(), glossary },
+      attachedGlossaries: [glossary],
+      query: { sourceLocale: "en", targetLocales: ["fr", "de"], sourceText: "Save" },
+    });
+
+    expect(matches.map((match) => [match.targetLocale, match.glossaryName])).toEqual([
+      ["de", "Product terms"],
+    ]);
   });
 });

@@ -104,6 +104,61 @@ export type TmsJobActionRequest = {
   jobId: string;
 };
 
+/** Where to look a source text up in a TMS. */
+export type TmsMatchSearch = "glossary" | "memory";
+
+export type TmsMatchSearchRequest = {
+  organizationId: string;
+  providerKind: string;
+  credentialId: string;
+  actorUserId?: string;
+  /** Only a Crowdin glossary search can go without. */
+  externalProjectId?: string;
+  expressions: string[];
+  /** The TMS's own language ids. */
+  sourceLanguage: string;
+  targetLanguage: string;
+  externalMemoryId?: string;
+  externalJobId?: string;
+  checkTranslatable?: boolean;
+  /** Required by `memory`, up to 50. */
+  limit?: number;
+};
+
+export type TmsGlossaryMatchTerm = {
+  id: string;
+  language: string;
+  text: string;
+  description: string | null;
+  status: string | null;
+  type: string | null;
+  partOfSpeech: string | null;
+  gender: string | null;
+};
+
+export type TmsGlossaryMatch = {
+  externalGlossaryId: string;
+  glossaryName: string;
+  externalConceptId: string | null;
+  subject: string | null;
+  definition: string | null;
+  translatable: boolean;
+  forbidden: boolean;
+  caseSensitive: boolean;
+  sourceTerms: TmsGlossaryMatchTerm[];
+  targetTerms: TmsGlossaryMatchTerm[];
+};
+
+export type TmsMemoryMatch = {
+  externalMemoryId: string;
+  memoryName: string;
+  externalSegmentId: string;
+  sourceText: string;
+  targetText: string;
+  /** From 0 to 100. */
+  matchScore: number | null;
+};
+
 export class GoSvcTmsApi {
   constructor(private readonly request: GoSvcRequest) {}
 
@@ -266,6 +321,19 @@ export class GoSvcTmsApi {
     options: GoSvcRequestOptions = {},
   ) {
     return this.request.json<T>(`/internal/tms/jobs/${action}`, {
+      method: "POST",
+      body,
+      ...options,
+    });
+  }
+
+  /** Server only: it needs the service token, and the caller checks access. */
+  searchMatches<T>(
+    search: TmsMatchSearch,
+    body: TmsMatchSearchRequest,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ matches: T[] }>(`/internal/tms/matches/${search}`, {
       method: "POST",
       body,
       ...options,

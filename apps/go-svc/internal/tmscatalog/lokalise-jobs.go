@@ -68,10 +68,10 @@ type lokaliseComment struct {
 }
 
 type lokaliseKeyTranslation struct {
-	LanguageISO  string `json:"language_iso"`
-	Translation  string `json:"translation"`
-	IsReviewed   bool   `json:"is_reviewed"`
-	IsUnverified bool   `json:"is_unverified"`
+	LanguageISO  string       `json:"language_iso"`
+	Translation  lokaliseText `json:"translation"`
+	IsReviewed   bool         `json:"is_reviewed"`
+	IsUnverified bool         `json:"is_unverified"`
 }
 
 func (l *lokalise) UsesPerUserAuth() bool {
@@ -275,7 +275,7 @@ func (l *lokalise) LocaleReadiness(ctx context.Context, projectID, languageID st
 				if !strings.EqualFold(strings.TrimSpace(translation.LanguageISO), locale) {
 					continue
 				}
-				if strings.TrimSpace(translation.Translation) != "" {
+				if strings.TrimSpace(string(translation.Translation)) != "" {
 					counts.Translated++
 					if translation.IsReviewed && !translation.IsUnverified {
 						counts.Approved++

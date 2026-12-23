@@ -44,9 +44,10 @@ export function parseId(value: string, label: string): number {
   return id;
 }
 
-export async function resolveCrowdinContext(
+/** The connection a Crowdin glossary is read through, without its secret. */
+export async function resolveCrowdinCredential(
   input: GlossaryProviderContext,
-): Promise<CrowdinContext> {
+): Promise<Omit<CrowdinContext, "secretMaterial">> {
   const { glossary, auth } = input;
   if (glossary.externalProviderKind !== "crowdin" || !glossary.externalGlossaryId) {
     throw new Error("glossary_provider_not_supported");
@@ -103,13 +104,18 @@ export async function resolveCrowdinContext(
       (locale): locale is string => Boolean(locale),
     ),
     credential,
-    secretMaterial: await resolveExternalTmsSecretMaterialForActor({
-      credential,
-      organizationId,
-      actorUserId,
-    }),
     actorUserId,
     signal: input.signal,
+  };
+}
+
+export async function resolveCrowdinContext(
+  input: GlossaryProviderContext,
+): Promise<CrowdinContext> {
+  const context = await resolveCrowdinCredential(input);
+  return {
+    ...context,
+    secretMaterial: await resolveExternalTmsSecretMaterialForActor(context),
   };
 }
 

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
-	"os"
 	"strings"
 	"time"
 
@@ -216,23 +215,7 @@ var tmsStringActions = map[string]tmsStringAction{
 }
 
 func (api *projectAPI) registerInternalTMSStrings(mux *http.ServeMux) {
-	mux.HandleFunc("POST /internal/tms/strings/{action}", func(w http.ResponseWriter, r *http.Request) {
-		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
-			writeUnauthorized(w, "service authentication unavailable")
-			return
-		}
-		if !requireServerCallToken(w, r) {
-			return
-		}
-		w.Header().Set("Cache-Control", "no-store")
-		r.Body = http.MaxBytesReader(w, r.Body, tmsTranslationsBodyLimit)
-		result, err := api.runTMSStringAction(r)
-		if err != nil {
-			writeProjectError(w, r, "tms_strings", err)
-			return
-		}
-		projectJSON(r.Context(), w, http.StatusOK, result)
-	})
+	mux.HandleFunc("POST /internal/tms/strings/{action}", internalTMSRoute("tms_strings", api.runTMSStringAction))
 }
 
 func (api *projectAPI) runTMSStringAction(r *http.Request) (any, error) {

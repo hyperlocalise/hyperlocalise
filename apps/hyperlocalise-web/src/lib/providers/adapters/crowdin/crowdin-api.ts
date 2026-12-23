@@ -593,27 +593,6 @@ export function crowdinTmSegmentRemoveRecordOperation(recordId: number): Crowdin
   return { op: "remove", path: `/records/${recordId}` };
 }
 
-export interface CrowdinTmConcordanceSearchRequest {
-  sourceLanguageId: string;
-  targetLanguageId: string;
-  autoSubstitution: boolean;
-  minRelevant: number;
-  expressions: string[];
-}
-
-export interface CrowdinTmConcordanceSearchResult {
-  tm: {
-    id: number;
-    name: string;
-  };
-  recordId: number;
-  source: string;
-  target: string;
-  relevant: number;
-  substituted: string;
-  updatedAt: string;
-}
-
 export type CrowdinAiPromptAction = "pre_translate" | "assist";
 
 export interface CrowdinAiPromptConfig {
@@ -631,43 +610,6 @@ export interface CrowdinAiPrompt {
   isEnabled: boolean;
   enabledProjectIds?: number[] | null;
   config?: CrowdinAiPromptConfig | null;
-}
-
-export interface CrowdinGlossaryConcordanceSearchRequest {
-  sourceLanguageId: string;
-  targetLanguageId: string;
-  expressions: string[];
-  /** Owner whose glossaries to search for org-level concordance. Defaults to the authenticated account. */
-  userId?: number | null;
-}
-
-export interface CrowdinGlossaryConcordanceTerm {
-  id: number;
-  languageId: string;
-  text: string;
-  description?: string | null;
-  status?: string | null;
-  partOfSpeech?: string | null;
-  type?: string | null;
-  gender?: string | null;
-  conceptId?: number | null;
-}
-
-export interface CrowdinGlossaryConcordanceSearchResult {
-  glossary: {
-    id: number;
-    name: string;
-    webUrl?: string | null;
-  };
-  sourceTerms: CrowdinGlossaryConcordanceTerm[];
-  targetTerms: CrowdinGlossaryConcordanceTerm[];
-  concept?: {
-    id: number;
-    subject?: string | null;
-    definition?: string | null;
-    url?: string | null;
-    translatable?: boolean;
-  } | null;
 }
 
 interface CrowdinListResponse<T> {
@@ -1412,67 +1354,6 @@ export class CrowdinApiClient {
   }
 
   /**
-   * Search translation memory concordance for source expressions.
-   */
-  async concordanceSearch(
-    projectId: number,
-    input: CrowdinTmConcordanceSearchRequest,
-  ): Promise<CrowdinTmConcordanceSearchResult[]> {
-    const response = await this.post<CrowdinListResponse<CrowdinTmConcordanceSearchResult>>(
-      `/projects/${projectId}/tms/concordance`,
-      {
-        sourceLanguageId: input.sourceLanguageId,
-        targetLanguageId: input.targetLanguageId,
-        autoSubstitution: input.autoSubstitution,
-        minRelevant: input.minRelevant,
-        expressions: input.expressions,
-      },
-    );
-
-    return response.data.map((item) => item.data);
-  }
-
-  /**
-   * Search glossary concordance for source expressions within a Crowdin project.
-   */
-  async glossaryConcordanceSearch(
-    projectId: number,
-    input: CrowdinGlossaryConcordanceSearchRequest,
-  ): Promise<CrowdinGlossaryConcordanceSearchResult[]> {
-    const response = await this.post<CrowdinListResponse<CrowdinGlossaryConcordanceSearchResult>>(
-      `/projects/${projectId}/glossaries/concordance`,
-      {
-        sourceLanguageId: input.sourceLanguageId,
-        targetLanguageId: input.targetLanguageId,
-        expressions: input.expressions,
-      },
-    );
-
-    return response.data.map((item) => item.data);
-  }
-
-  /**
-   * Search glossary concordance across organization glossaries (not project-scoped).
-   *
-   * @see https://support.crowdin.com/developer/api/v2/#operation/api.glossaries.concordance.post
-   */
-  async organizationGlossaryConcordanceSearch(
-    input: CrowdinGlossaryConcordanceSearchRequest,
-  ): Promise<CrowdinGlossaryConcordanceSearchResult[]> {
-    const response = await this.post<CrowdinListResponse<CrowdinGlossaryConcordanceSearchResult>>(
-      `/glossaries/concordance`,
-      {
-        sourceLanguageId: input.sourceLanguageId,
-        targetLanguageId: input.targetLanguageId,
-        expressions: input.expressions,
-        ...(input.userId !== undefined ? { userId: input.userId } : {}),
-      },
-    );
-
-    return response.data.map((item) => item.data);
-  }
-
-  /**
    * List language-scoped translations for a project.
    */
   async listLanguageTranslations(
@@ -2017,13 +1898,6 @@ export class CrowdinApiClient {
 
   async listGlossaryConcepts(glossaryId: number): Promise<CrowdinGlossaryConcept[]> {
     return this.listPaginated<CrowdinGlossaryConcept>(`/glossaries/${glossaryId}/concepts`);
-  }
-
-  async getGlossaryConcept(glossaryId: number, conceptId: number): Promise<CrowdinGlossaryConcept> {
-    const response = await this.get<CrowdinGetResponse<CrowdinGlossaryConcept>>(
-      `/glossaries/${glossaryId}/concepts/${conceptId}`,
-    );
-    return response.data;
   }
 
   async updateGlossaryConcept(

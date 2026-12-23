@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"net/http"
-	"os"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmscatalog"
 )
@@ -31,23 +30,7 @@ var tmsJobActions = map[string]tmsJobAction{
 }
 
 func (api *projectAPI) registerInternalTMSJobs(mux *http.ServeMux) {
-	mux.HandleFunc("POST /internal/tms/jobs/{action}", func(w http.ResponseWriter, r *http.Request) {
-		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
-			writeUnauthorized(w, "service authentication unavailable")
-			return
-		}
-		if !requireServerCallToken(w, r) {
-			return
-		}
-		w.Header().Set("Cache-Control", "no-store")
-		r.Body = http.MaxBytesReader(w, r.Body, tmsTranslationsBodyLimit)
-		result, err := api.runTMSJobAction(r)
-		if err != nil {
-			writeProjectError(w, r, "tms_jobs", err)
-			return
-		}
-		projectJSON(r.Context(), w, http.StatusOK, result)
-	})
+	mux.HandleFunc("POST /internal/tms/jobs/{action}", internalTMSRoute("tms_jobs", api.runTMSJobAction))
 }
 
 func (api *projectAPI) runTMSJobAction(r *http.Request) (any, error) {
