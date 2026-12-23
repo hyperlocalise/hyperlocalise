@@ -11,7 +11,7 @@
  * Version 2.0 or later.
  */
 import { QueryClient } from "@tanstack/react-query";
-import { action, makeAutoObservable, observableShallow } from "mobx";
+import { action, makeAutoObservable, observableShallow, runInAction } from "mobx";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import {
@@ -28,6 +28,7 @@ function createWorkspace() {
   const state = makeAutoObservable(
     {
       selectedSegmentId: "",
+      showsFileViewFields: false,
       showsGrid: false,
       showsMultilingual: false,
       layout: { visibleViews: ["editor"] },
@@ -53,11 +54,15 @@ function createWorkspace() {
       get selectedSegmentId() {
         return state.selectedSegmentId;
       },
+      segments: SEGMENT_IDS.map((id) => ({ id })),
     },
     segments: {
       get drafts() {
         return state.drafts;
       },
+    },
+    get showsFileViewFields() {
+      return state.showsFileViewFields;
     },
     get showsGrid() {
       return state.showsGrid;
@@ -250,6 +255,24 @@ describe("ContentEditorSegmentQueryController", () => {
     }
     // The selected row's query is shared with the neighbours': one request each.
     expect(fetchTarget).toHaveBeenCalledTimes(4);
+    controller.dispose();
+  });
+
+  it("loads every string's target while File view has a field for each", async () => {
+    const queryClient = createQueryClient();
+    const { workspace, state, select } = createWorkspace();
+    const controller = new ContentEditorSegmentQueryController(workspace);
+    controller.start();
+    controller.configure(createPorts(queryClient, async (segmentId) => ({ text: segmentId })));
+
+    select("seg-01");
+    await vi.waitFor(() => expect(state.queueLoading).toEqual([]));
+    expect(state.targets.has("seg-05")).toBe(false);
+
+    runInAction(() => {
+      state.showsFileViewFields = true;
+    });
+    await vi.waitFor(() => expect([...state.targets.keys()].sort()).toEqual(SEGMENT_IDS));
     controller.dispose();
   });
 

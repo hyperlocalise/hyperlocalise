@@ -55,6 +55,9 @@ export interface CatDocumentParseBackResponse {
   unmapped: CatDocumentUnmapped[];
   /** Paragraphs the person edited and someone else changed. Not in `changes`. */
   conflicts?: { key: string; text: string }[];
-  /** The edited Markdown with the paragraphs other people changed, when there are any. */
+  /**
+   * The edited document to store when it is not the one sent: with the paragraphs other people
+   * changed, and without the person's edits of strings they may not change.
+   */
   content?: string;
 }
