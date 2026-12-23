@@ -150,9 +150,10 @@ func TestNativeMemoryEntryStatsKeepMemoriesApart(t *testing.T) {
 	mustMemoryEntry(t, scope, blank, "", "", "No languages", "No languages")
 	mustMemoryEntry(t, scope, unlisted, "en-US", "de-DE", "Hello", "Hallo")
 
+	reported := 7
 	records := []memoryRecord{
 		{ID: second, Source: "native"},
-		{ID: uuid.NewString(), Source: "external_tms"},
+		{ID: uuid.NewString(), Source: "external_tms", SegmentCount: &reported, LocaleCoverage: []string{"es-ES"}},
 		{ID: blank, Source: "native"},
 		{ID: first, Source: "native"},
 	}
@@ -173,8 +174,9 @@ func TestNativeMemoryEntryStatsKeepMemoriesApart(t *testing.T) {
 		require.Equal(t, want.count, *records[i].SegmentCount)
 		require.Equal(t, want.locales, records[i].LocaleCoverage)
 	}
-	require.Nil(t, records[1].SegmentCount, "a TMS memory keeps the values its provider reported")
-	require.Nil(t, records[1].LocaleCoverage)
+	require.NotNil(t, records[1].SegmentCount, "a TMS memory keeps the values its provider reported")
+	require.Equal(t, 7, *records[1].SegmentCount)
+	require.Equal(t, []string{"es-ES"}, records[1].LocaleCoverage)
 }
 
 func TestMemoryUnavailableWithoutPool(t *testing.T) {
