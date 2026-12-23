@@ -18,8 +18,6 @@ import { TranslateIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { useIntl } from "react-intl";
 
-import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
-import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -152,12 +150,9 @@ export function RewritePopover({
       setResult(response);
     } catch (cause) {
       if (requestVersion.current === version) {
-        setRefused(isAiCreditExhaustedError(cause));
-        setError(
-          intl.formatMessage(
-            isAiCreditExhaustedError(cause) ? aiCreditExhaustedMessages.exhausted : messages.failed,
-          ),
-        );
+        const refusal = config.getErrorMessage?.(cause) ?? null;
+        setRefused(refusal !== null);
+        setError(refusal ?? intl.formatMessage(messages.failed));
       }
     } finally {
       if (requestVersion.current === version) setPending(false);

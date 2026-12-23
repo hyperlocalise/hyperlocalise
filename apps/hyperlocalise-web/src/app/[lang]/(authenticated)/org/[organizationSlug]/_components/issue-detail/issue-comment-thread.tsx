@@ -22,9 +22,10 @@ import {
   extractMentionIdsFromMarkdown,
   MarkdownEditor,
   MarkdownPreview,
-  type MarkdownMentionConfig,
+  type MarkdownMentions,
   type ParsedMarkdownMention,
 } from "@/packages/editing-markdown/markdown-editor";
+import { organizationImages } from "@/lib/files/organization-images";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { AgentAvatar } from "@/components/unicorn-icon/agent-avatar";
 import { Button } from "@/components/ui/button";
@@ -53,7 +54,7 @@ import { IssueRelationshipKindIcon } from "./issue-relationship-kind";
 import { IssueStatusIcon } from "./issue-status-icon";
 import { useIssueCommentMutations, type IssueComment } from "./use-issue-comments";
 import { useIssueFeedQuery } from "./use-issue-feed";
-import { useIssueMentionConfig } from "./use-issue-mention-config";
+import { useIssueMentionSearch } from "./use-issue-mention-search";
 import type { IssueRelationshipPresentedKind } from "./use-issue-relationships-query";
 
 type IssueFeedActivity = Extract<
@@ -103,13 +104,13 @@ function IssueCommentRow({
 
 function IssueCommentBody({
   comment,
-  mentionConfig,
+  searchMentions,
   organizationSlug,
   projectId,
   issueId,
 }: {
   comment: IssueComment;
-  mentionConfig: MarkdownMentionConfig;
+  searchMentions: MarkdownMentions["search"];
   organizationSlug: string;
   projectId: string;
   issueId: string;
@@ -192,11 +193,9 @@ function IssueCommentBody({
             <MarkdownEditor
               value={draft}
               onChange={setDraft}
-              chrome="minimal"
-              compact
-              mentionConfig={mentionConfig}
-              onMentionNavigate={handleMentionNavigate}
-              imageUpload={{ organizationSlug, projectId }}
+              variant="compact"
+              mentions={{ search: searchMentions, onOpen: handleMentionNavigate }}
+              images={organizationImages({ organizationSlug, projectId })}
               placeholder={intl.formatMessage(messages.editPlaceholder)}
               disabled={updateComment.isPending}
             />
@@ -226,9 +225,9 @@ function IssueCommentBody({
         ) : (
           <MarkdownPreview
             value={comment.body}
-            chrome="minimal"
+            variant="minimal"
             className="mt-0.5 text-sm"
-            onMentionNavigate={handleMentionNavigate}
+            onOpenMention={handleMentionNavigate}
           />
         )}
 
@@ -312,7 +311,7 @@ function IssueCommentThreadCard({
   organizationSlug,
   projectId,
   issueId,
-  mentionConfig,
+  searchMentions,
   onReply,
 }: {
   root: IssueComment;
@@ -320,7 +319,7 @@ function IssueCommentThreadCard({
   organizationSlug: string;
   projectId: string;
   issueId: string;
-  mentionConfig: MarkdownMentionConfig;
+  searchMentions: MarkdownMentions["search"];
   onReply: (input: {
     body: string;
     parentId?: string;
@@ -356,7 +355,7 @@ function IssueCommentThreadCard({
             <IssueCommentBody
               key={comment.id}
               comment={comment}
-              mentionConfig={mentionConfig}
+              searchMentions={searchMentions}
               organizationSlug={organizationSlug}
               projectId={projectId}
               issueId={issueId}
@@ -659,7 +658,7 @@ export function IssueCommentThread({
     issueId,
   });
 
-  const mentionConfig = useIssueMentionConfig({ organizationSlug, projectId, issueId });
+  const searchMentions = useIssueMentionSearch({ organizationSlug, projectId, issueId });
 
   const feedItems = feedQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const hasMore = Boolean(feedQuery.hasNextPage);
@@ -727,7 +726,7 @@ export function IssueCommentThread({
                 organizationSlug={organizationSlug}
                 projectId={projectId}
                 issueId={issueId}
-                mentionConfig={mentionConfig}
+                searchMentions={searchMentions}
                 onReply={handleCreate}
               />
             );

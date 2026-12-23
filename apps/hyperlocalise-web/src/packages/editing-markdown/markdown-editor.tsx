@@ -22,7 +22,7 @@ import { TableKit } from "@tiptap/extension-table";
 import TaskItem from "@tiptap/extension-task-item";
 import TaskList from "@tiptap/extension-task-list";
 import { Markdown } from "@tiptap/markdown";
-import type { MarkdownSelectionAiConfig } from "./markdown-editor.types";
+import type { MarkdownImages, MarkdownSelectionAiConfig } from "./markdown-editor.types";
 import type { Editor, Extensions } from "@tiptap/core";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -38,7 +38,6 @@ import {
   createMarkdownEditorMappedPosTracker,
   insertMarkdownEditorImage,
   uploadMarkdownEditorImage,
-  type MarkdownEditorImageUploadConfig,
 } from "./adding-images/image-upload";
 import {
   buildMarkdownSlashCommandItems,
@@ -51,9 +50,10 @@ import {
 import { createMarkdownMentionExtension } from "./mentioning/mention-extension";
 import {
   parseMentionHref,
-  type MarkdownMentionConfig,
+  type MarkdownMentions,
   type ParsedMarkdownMention,
 } from "./mention-links";
+import type { MentionListLabels } from "./mentioning/mention-list";
 import { EditorToolbar } from "./formatting/editor-toolbar";
 
 /** Whether the editor has focus; false while it isn't mounted, when it has no view. */
@@ -61,8 +61,7 @@ function editorHasFocus(editor: Editor | null) {
   return Boolean(editor && !editor.isDestroyed && editor.view.hasFocus());
 }
 
-export type { MarkdownMentionConfig, ParsedMarkdownMention } from "./mention-links";
-export type { MarkdownEditorImageUploadConfig } from "./adding-images/image-upload";
+export type { MarkdownMentions, ParsedMarkdownMention } from "./mention-links";
 export { extractMentionIdsFromMarkdown, parseMentionHref } from "./mention-links";
 
 function isMarkdownEditorChromeTarget(target: EventTarget | null) {
@@ -120,7 +119,7 @@ const markdownPlaceholderStyles = cn(
 
 function tryHandleMentionClick(
   event: MouseEvent,
-  onMentionNavigate: ((mention: ParsedMarkdownMention) => void) | undefined,
+  onOpenMention: ((mention: ParsedMarkdownMention) => void) | undefined,
 ) {
   const target = event.target;
   if (!(target instanceof Element)) {
@@ -139,7 +138,7 @@ function tryHandleMentionClick(
   event.stopPropagation();
   const mention = parseMentionHref(href);
   if (mention) {
-    onMentionNavigate?.(mention);
+    onOpenMention?.(mention);
   }
   return true;
 }
@@ -188,7 +187,8 @@ const markdownBaseExtensions = [
 
 function useMarkdownEditorExtensions(
   getSlashConfig: () => MarkdownSlashCommandConfig,
-  getMentionConfig: () => MarkdownMentionConfig | null,
+  getMentions: () => MarkdownMentions | null,
+  getMentionLabels: () => MentionListLabels,
   getPlaceholder: () => string,
 ) {
   return useMemo(
@@ -202,9 +202,9 @@ function useMarkdownEditorExtensions(
           showOnlyCurrent: false,
         }),
         createMarkdownSlashCommandExtension(getSlashConfig),
-        createMarkdownMentionExtension(getMentionConfig),
+        createMarkdownMentionExtension({ getMentions, getLabels: getMentionLabels }),
       ] as unknown as Extensions,
-    [getSlashConfig, getMentionConfig, getPlaceholder],
+    [getSlashConfig, getMentions, getMentionLabels, getPlaceholder],
   );
 }
 
@@ -219,11 +219,9 @@ export function MarkdownEditor({
   className,
   placeholder,
   ariaLabel,
-  chrome = "default",
-  compact = false,
-  mentionConfig = null,
-  onMentionNavigate,
-  imageUpload = null,
+  variant = "default",
+  mentions = null,
+  images = null,
 }: {
   id?: string;
   value: string;
@@ -236,14 +234,15 @@ export function MarkdownEditor({
   className?: string;
   placeholder?: string;
   ariaLabel?: string;
-  /** Minimal inline chrome omits the bordered shell; toolbar still shows when editable. */
-  chrome?: "default" | "minimal" | "document";
-  /** Shorter min-height for single-line composers (e.g. comment reply footer). */
-  compact?: boolean;
-  mentionConfig?: MarkdownMentionConfig | null;
-  onMentionNavigate?: (mention: ParsedMarkdownMention) => void;
-  /** When set, paste/drop and slash/toolbar can upload images to org file storage. */
-  imageUpload?: MarkdownEditorImageUploadConfig | null;
+  /**
+   * `default` has a border and a toolbar. `minimal` has neither, for a field inside a form or a
+   * card. `compact` is `minimal` at one line high, for replies.
+   */
+  variant?: "default" | "minimal" | "compact";
+  /** Suggests people and issues after @. Leave it out to turn mentions off. */
+  mentions?: MarkdownMentions | null;
+  /** Lets people paste, drop and upload images. */
+  images?: MarkdownImages | null;
 }) {
   const intl = useIntl();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -253,12 +252,11 @@ export function MarkdownEditor({
   const isUploadingImageRef = useRef(false);
   const onBlurRef = useRef(onBlur);
   onBlurRef.current = onBlur;
-  const onMentionNavigateRef = useRef(onMentionNavigate);
-  onMentionNavigateRef.current = onMentionNavigate;
-  const imageUploadRef = useRef<MarkdownEditorImageUploadConfig | null>(null);
-  imageUploadRef.current = imageUpload;
+  const imagesRef = useRef<MarkdownImages | null>(null);
+  imagesRef.current = images;
   const slashConfigRef = useRef<MarkdownSlashCommandConfig>({
     resolveItems: () => [],
+    name: "",
     emptyLabel: "",
   });
   const uploadImageFilesRef = useRef<
@@ -268,36 +266,47 @@ export function MarkdownEditor({
     resolveItems: (query: string) =>
       filterMarkdownSlashCommandItems(
         buildMarkdownSlashCommandItems(intl, {
-          imageUpload: imageUploadRef.current,
-          uploadImageFiles: uploadImageFilesRef.current,
+          uploadImageFiles: imagesRef.current ? uploadImageFilesRef.current : null,
         }),
         query,
       ),
+    name: intl.formatMessage(markdownEditorMessages.slashMenuName),
     emptyLabel: intl.formatMessage(markdownEditorMessages.slashEmpty),
   };
-  const mentionConfigRef = useRef<MarkdownMentionConfig | null>(null);
-  mentionConfigRef.current = mentionConfig;
+  const mentionsRef = useRef<MarkdownMentions | null>(null);
+  mentionsRef.current = mentions;
+  const openMention = useCallback((mention: ParsedMarkdownMention) => {
+    mentionsRef.current?.onOpen?.(mention);
+  }, []);
+  const mentionLabels: MentionListLabels = {
+    name: intl.formatMessage(markdownEditorMessages.mentionListName),
+    empty: intl.formatMessage(markdownEditorMessages.mentionEmpty),
+    users: intl.formatMessage(markdownEditorMessages.mentionUsersSection),
+    issues: intl.formatMessage(markdownEditorMessages.mentionIssuesSection),
+    agent: intl.formatMessage(markdownEditorMessages.mentionAgent),
+  };
+  const mentionLabelsRef = useRef(mentionLabels);
+  mentionLabelsRef.current = mentionLabels;
   const getSlashConfig = useCallback(() => slashConfigRef.current, []);
-  const getMentionConfig = useCallback(() => mentionConfigRef.current, []);
+  const getMentions = useCallback(() => mentionsRef.current, []);
+  const getMentionLabels = useCallback(() => mentionLabelsRef.current, []);
   const resolvedPlaceholder = placeholder ?? intl.formatMessage(markdownEditorMessages.placeholder);
   const placeholderRef = useRef(resolvedPlaceholder);
   placeholderRef.current = resolvedPlaceholder;
   const getPlaceholder = useCallback(() => placeholderRef.current, []);
   const editorExtensions = useMarkdownEditorExtensions(
     getSlashConfig,
-    getMentionConfig,
+    getMentions,
+    getMentionLabels,
     getPlaceholder,
   );
   const resolvedAriaLabel =
     ariaLabel ?? intl.formatMessage(markdownEditorMessages.taskDescriptionAria);
-  const isDocument = chrome === "document";
-  const isMinimal = chrome === "minimal";
-  const minimalMinHeightClassName = compact ? "min-h-6" : "min-h-[3rem]";
+  const isMinimal = variant !== "default";
+  const minimalMinHeightClassName = variant === "compact" ? "min-h-6" : "min-h-[3rem]";
   const editorContentClassName = cn(
     isMinimal ? markdownEditorMinimalContentClassName : markdownEditorContentClassName,
     isMinimal ? minimalMinHeightClassName : "min-h-[8rem]",
-    isDocument &&
-      "px-6 py-10 text-base leading-7 text-foreground sm:px-12 sm:py-14 [&_h1]:text-3xl [&_h2]:mt-8 [&_p]:my-4",
   );
 
   const scheduleBlurCommit = useCallback((hasEditorFocus: () => boolean) => {
@@ -329,8 +338,8 @@ export function MarkdownEditor({
 
   const uploadImageFiles = useCallback(
     async (editorInstance: Editor, files: File[], options?: { pos?: number }) => {
-      const upload = imageUploadRef.current;
-      if (!upload || files.length === 0 || isUploadingImageRef.current) {
+      const currentImages = imagesRef.current;
+      if (!currentImages || files.length === 0 || isUploadingImageRef.current) {
         return false;
       }
       isUploadingImageRef.current = true;
@@ -342,7 +351,7 @@ export function MarkdownEditor({
       try {
         for (const file of files) {
           try {
-            const uploaded = await uploadMarkdownEditorImage({ file, upload });
+            const uploaded = await uploadMarkdownEditorImage(file, currentImages);
             const alt = file.name.replace(/\.[^.]+$/, "");
             const nextPos = insertMarkdownEditorImage(editorInstance, {
               src: uploaded.url,
@@ -356,7 +365,7 @@ export function MarkdownEditor({
             const code = error instanceof Error ? error.message : "image_upload_failed";
             if (code === "unsupported_image_type") {
               toast.error(intl.formatMessage(markdownEditorMessages.imageUnsupportedType));
-            } else if (code === "image_too_large" || code === "file_upload_too_large") {
+            } else if (code === "image_too_large") {
               toast.error(intl.formatMessage(markdownEditorMessages.imageTooLarge));
             } else {
               toast.error(intl.formatMessage(markdownEditorMessages.imageUploadFailed));
@@ -392,13 +401,13 @@ export function MarkdownEditor({
       attributes: {
         class: editorContentClassName,
         "aria-label": resolvedAriaLabel,
+        ...(disabled ? { "aria-disabled": "true" } : {}),
         ...(id ? { id } : {}),
       },
-      handleClick: (_view, _pos, event) =>
-        tryHandleMentionClick(event, onMentionNavigateRef.current),
+      handleClick: (_view, _pos, event) => tryHandleMentionClick(event, openMention),
       handlePaste: (_view, event) => {
         const files = collectImageFilesFromDataTransfer(event.clipboardData);
-        if (files.length === 0 || !imageUploadRef.current) {
+        if (files.length === 0 || !imagesRef.current) {
           return false;
         }
         event.preventDefault();
@@ -413,7 +422,7 @@ export function MarkdownEditor({
       },
       handleDrop: (view, event) => {
         const files = collectImageFilesFromDataTransfer(event.dataTransfer);
-        if (files.length === 0 || !imageUploadRef.current) {
+        if (files.length === 0 || !imagesRef.current) {
           return false;
         }
         event.preventDefault();
@@ -490,13 +499,13 @@ export function MarkdownEditor({
         attributes: {
           class: editorContentClassName,
           "aria-label": resolvedAriaLabel,
+          ...(disabled ? { "aria-disabled": "true" } : {}),
           ...(id ? { id } : {}),
         },
-        handleClick: (_view, _pos, event) =>
-          tryHandleMentionClick(event, onMentionNavigateRef.current),
+        handleClick: (_view, _pos, event) => tryHandleMentionClick(event, openMention),
         handlePaste: (_view, event) => {
           const files = collectImageFilesFromDataTransfer(event.clipboardData);
-          if (files.length === 0 || !imageUploadRef.current) {
+          if (files.length === 0 || !imagesRef.current) {
             return false;
           }
           event.preventDefault();
@@ -511,7 +520,7 @@ export function MarkdownEditor({
         },
         handleDrop: (view, event) => {
           const files = collectImageFilesFromDataTransfer(event.dataTransfer);
-          if (files.length === 0 || !imageUploadRef.current) {
+          if (files.length === 0 || !imagesRef.current) {
             return false;
           }
           event.preventDefault();
@@ -533,7 +542,15 @@ export function MarkdownEditor({
         },
       },
     });
-  }, [editor, editorContentClassName, id, resolvedAriaLabel, scheduleBlurCommit]);
+  }, [
+    disabled,
+    editor,
+    editorContentClassName,
+    id,
+    openMention,
+    resolvedAriaLabel,
+    scheduleBlurCommit,
+  ]);
 
   // Editable TipTap leaves Link clicks to the browser when openOnClick is false.
   // Capture mention: navigation so drafts don't open raw mention URLs. The wrapper takes
@@ -545,13 +562,13 @@ export function MarkdownEditor({
     }
 
     const onClick = (event: MouseEvent) => {
-      tryHandleMentionClick(event, onMentionNavigateRef.current);
+      tryHandleMentionClick(event, openMention);
     };
     dom.addEventListener("click", onClick, true);
     return () => {
       dom.removeEventListener("click", onClick, true);
     };
-  }, [editor]);
+  }, [editor, openMention]);
 
   if (!editor) {
     return (
@@ -574,36 +591,30 @@ export function MarkdownEditor({
       aria-busy={isUploadingImage || undefined}
       className={cn(
         "relative",
-        isDocument
-          ? "bg-card [&_.tiptap]:min-h-[40rem]"
-          : isMinimal
-            ? compact
-              ? "[&_.tiptap]:min-h-6"
-              : "[&_.tiptap]:min-h-[3rem]"
-            : "rounded-lg border border-border bg-muted [&_.tiptap]:min-h-[8rem]",
+        isMinimal
+          ? variant === "compact"
+            ? "[&_.tiptap]:min-h-6"
+            : "[&_.tiptap]:min-h-[3rem]"
+          : "rounded-lg border border-border bg-muted [&_.tiptap]:min-h-[8rem]",
         markdownPlaceholderStyles,
         disabled && "opacity-60",
         className,
       )}
     >
-      {(!disabled || isDocument) && !isMinimal ? (
+      {!disabled && !isMinimal ? (
         <EditorToolbar
-          document={isDocument}
           editor={editor}
           disabled={disabled}
-          imageUpload={imageUpload}
-          uploadImageFiles={uploadImageFiles}
+          uploadImageFiles={images ? uploadImageFiles : null}
           isUploadingImage={isUploadingImage}
         />
       ) : null}
       <EditorContent
         editor={editor}
         className={cn(
-          isDocument
-            ? "min-h-[40rem]"
-            : isMinimal
-              ? minimalMinHeightClassName
-              : "max-h-[32rem] min-h-[8rem] resize-y overflow-auto",
+          isMinimal
+            ? minimalMinHeightClassName
+            : "max-h-[32rem] min-h-[8rem] resize-y overflow-auto",
         )}
       />
       {isUploadingImage ? (
@@ -648,19 +659,19 @@ export function MarkdownContent({
   className,
   contentClassName,
   ariaLabel,
-  onMentionNavigate,
+  onOpenMention,
 }: {
   value: string;
   className?: string;
   contentClassName?: string;
   ariaLabel?: string;
-  onMentionNavigate?: (mention: ParsedMarkdownMention) => void;
+  onOpenMention?: (mention: ParsedMarkdownMention) => void;
 }) {
   const intl = useIntl();
   const resolvedAriaLabel =
     ariaLabel ?? intl.formatMessage(markdownEditorMessages.markdownContentAria);
-  const onMentionNavigateRef = useRef(onMentionNavigate);
-  onMentionNavigateRef.current = onMentionNavigate;
+  const onOpenMentionRef = useRef(onOpenMention);
+  onOpenMentionRef.current = onOpenMention;
   const rootRef = useRef<HTMLDivElement>(null);
 
   const editor = useEditor({
@@ -674,8 +685,7 @@ export function MarkdownContent({
         class: cn(markdownEditorContentClassName, contentClassName),
         "aria-label": resolvedAriaLabel,
       },
-      handleClick: (_view, _pos, event) =>
-        tryHandleMentionClick(event, onMentionNavigateRef.current),
+      handleClick: (_view, _pos, event) => tryHandleMentionClick(event, onOpenMentionRef.current),
     },
   });
 
@@ -703,8 +713,7 @@ export function MarkdownContent({
           class: cn(markdownEditorContentClassName, contentClassName),
           "aria-label": resolvedAriaLabel,
         },
-        handleClick: (_view, _pos, event) =>
-          tryHandleMentionClick(event, onMentionNavigateRef.current),
+        handleClick: (_view, _pos, event) => tryHandleMentionClick(event, onOpenMentionRef.current),
       },
     });
   }, [contentClassName, editor, resolvedAriaLabel]);
@@ -719,7 +728,7 @@ export function MarkdownContent({
     }
 
     const onClick = (event: MouseEvent) => {
-      tryHandleMentionClick(event, onMentionNavigateRef.current);
+      tryHandleMentionClick(event, onOpenMentionRef.current);
     };
     dom.addEventListener("click", onClick, true);
     return () => {
@@ -749,21 +758,21 @@ export function MarkdownPreview({
   className,
   contentClassName,
   emptyMessage,
-  chrome = "default",
-  onMentionNavigate,
+  variant = "default",
+  onOpenMention,
 }: {
   value: string;
   className?: string;
   contentClassName?: string;
   emptyMessage?: string;
-  chrome?: "default" | "minimal";
-  onMentionNavigate?: (mention: ParsedMarkdownMention) => void;
+  variant?: "default" | "minimal";
+  onOpenMention?: (mention: ParsedMarkdownMention) => void;
 }) {
   const intl = useIntl();
   const resolvedEmptyMessage =
     emptyMessage ?? intl.formatMessage(markdownEditorMessages.noDescription);
   const previewAriaLabel = intl.formatMessage(markdownEditorMessages.taskDescriptionPreviewAria);
-  const isMinimal = chrome === "minimal";
+  const isMinimal = variant === "minimal";
 
   if (!value.trim()) {
     return (
@@ -789,7 +798,7 @@ export function MarkdownPreview({
         contentClassName,
       )}
       ariaLabel={previewAriaLabel}
-      onMentionNavigate={onMentionNavigate}
+      onOpenMention={onOpenMention}
     />
   );
 }

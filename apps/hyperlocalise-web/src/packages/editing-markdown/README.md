@@ -3,13 +3,24 @@
 Write markdown with a visual editor, and show it.
 
 - `markdown-editor.tsx`: `MarkdownEditor` to write, `MarkdownContent` and `MarkdownPreview` to read
-- `markdown-editor.types.ts`: the settings for rewriting text with AI
-- `mention-links.ts`: the mention settings, and how to read mentions out of saved markdown
+- `markdown-editor.types.ts`: the settings for images and for rewriting text with AI
+- `mention-links.ts`: the settings for mentions, and how to read mentions out of saved markdown
 
-The app passes in the text, the mention search, where images are uploaded and the AI request.
+```tsx
+<MarkdownEditor
+  value={description}
+  onChange={setDescription}
+  variant="minimal"
+  mentions={{ search, onOpen }}
+  images={{ upload }}
+/>
+```
+
+The app passes in the text and what each feature needs. Leave a setting out to turn its feature
+off. In the web app, `organizationImages` in `src/lib/files` stores the images.
+
 Files at the top of this folder are for the app to use. Each subfolder is one thing a person does
 in the editor, and is private to this package.
 
-Two things are left to fix. The document editor still imports from `linking`,
-`inserting-blocks` and `rewriting-with-ai`. The package still imports the issue status icon, the
-billing message and the upload address from the app, which should pass them in.
+The document editor still imports from `linking`, `inserting-blocks` and `rewriting-with-ai`. That
+ends when it becomes a package too.

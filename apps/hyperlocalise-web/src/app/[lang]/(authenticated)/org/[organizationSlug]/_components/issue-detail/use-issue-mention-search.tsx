@@ -14,15 +14,15 @@ import { useMemo } from "react";
 import { useIntl } from "react-intl";
 
 import { useOptionalAppShellSession } from "@/components/app-shell/store/app-shell-session-context";
-import type { MarkdownMentionConfig } from "@/packages/editing-markdown/markdown-editor";
-import { markdownEditorMessages } from "@/packages/editing-markdown/markdown-editor.messages";
+import type { MarkdownMentions } from "@/packages/editing-markdown/markdown-editor";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { AGENT_DISPLAY_NAME } from "@/lib/projects/issue-sheet/issue-comment-agent";
 
+import { IssueStatusIcon } from "./issue-status-icon";
 import { issueCommentMessages as messages } from "./issue-comment.messages";
 
 /** Whom and what a query comment can mention: people, other queries and, where it is on, the agent. */
-export function useIssueMentionConfig({
+export function useIssueMentionSearch({
   organizationSlug,
   projectId,
   issueId,
@@ -30,13 +30,13 @@ export function useIssueMentionConfig({
   organizationSlug: string;
   projectId: string;
   issueId: string;
-}): MarkdownMentionConfig {
+}): MarkdownMentions["search"] {
   const intl = useIntl();
   const { client: goSvcClient } = useGoSvcClient();
   const canAskAgent = useOptionalAppShellSession()?.canAskAgentInQueries ?? false;
 
   return useMemo(() => {
-    const agentLabel = intl.formatMessage(markdownEditorMessages.mentionAgent);
+    const agentLabel = intl.formatMessage(messages.agentName);
     const agentNames = [AGENT_DISPLAY_NAME, agentLabel].map((name) => name.toLowerCase());
     const agentFor = (query: string) =>
       canAskAgent && agentNames.some((name) => name.startsWith(query.trim().toLowerCase()))
@@ -50,39 +50,33 @@ export function useIssueMentionConfig({
           ]
         : [];
 
-    return {
-      emptyLabel: intl.formatMessage(markdownEditorMessages.mentionEmpty),
-      agentLabel,
-      usersSectionLabel: intl.formatMessage(markdownEditorMessages.mentionUsersSection),
-      issuesSectionLabel: intl.formatMessage(markdownEditorMessages.mentionIssuesSection),
-      search: async (query) => {
-        const body = await goSvcClient.inbox
-          .mentions(organizationSlug, { q: query, projectId, issueId, limit: 5 })
-          .catch(() => null);
-        return {
-          users: [
-            ...agentFor(query),
-            ...(body?.mentionSuggestions.users ?? []).map((user) => ({
-              kind: "user" as const,
-              id: `user:${user.userId}`,
-              userId: user.userId,
-              displayName: user.displayName,
-              email: user.email,
-              avatarUrl: user.avatarUrl,
-              isAgent: false,
-            })),
-          ],
-          issues: (body?.mentionSuggestions.issues ?? []).map((issue) => ({
-            kind: "issue" as const,
-            id: `issue:${issue.issueId}`,
-            issueId: issue.issueId,
-            projectId: issue.projectId,
-            displayKey: issue.displayKey,
-            title: issue.title,
-            status: issue.status,
+    return async (query) => {
+      const body = await goSvcClient.inbox
+        .mentions(organizationSlug, { q: query, projectId, issueId, limit: 5 })
+        .catch(() => null);
+      return {
+        users: [
+          ...agentFor(query),
+          ...(body?.mentionSuggestions.users ?? []).map((user) => ({
+            kind: "user" as const,
+            id: `user:${user.userId}`,
+            userId: user.userId,
+            displayName: user.displayName,
+            email: user.email,
+            avatarUrl: user.avatarUrl,
+            isAgent: false,
           })),
-        };
-      },
+        ],
+        issues: (body?.mentionSuggestions.issues ?? []).map((issue) => ({
+          kind: "issue" as const,
+          id: `issue:${issue.issueId}`,
+          issueId: issue.issueId,
+          projectId: issue.projectId,
+          displayKey: issue.displayKey,
+          title: issue.title,
+          icon: <IssueStatusIcon status={issue.status} className="size-3.5" />,
+        })),
+      };
     };
   }, [canAskAgent, goSvcClient, intl, issueId, organizationSlug, projectId]);
 }

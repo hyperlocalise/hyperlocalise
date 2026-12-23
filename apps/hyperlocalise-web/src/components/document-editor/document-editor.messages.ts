@@ -145,6 +145,11 @@ export const documentEditorMessages = defineMessages({
     id: "QJgGonieS0",
     description: "Document editor: toolbar action that adds the selected term to the glossary",
   },
+  slashMenuName: {
+    defaultMessage: "Blocks to insert",
+    id: "34bqxXCUzz",
+    description: "Name of the / menu in the text editor, for screen readers",
+  },
   slashEmpty: {
     defaultMessage: "No matching blocks",
     id: "UpOzRnLOTf",

@@ -14,10 +14,7 @@
  */
 import type { Editor } from "@tiptap/core";
 
-export type MarkdownEditorImageUploadConfig = {
-  organizationSlug: string;
-  projectId?: string | null;
-};
+import type { MarkdownImages } from "../markdown-editor.types";
 
 export type MarkdownEditorUploadImageFiles = (
   editor: Editor,
@@ -48,7 +45,8 @@ export function isValidMarkdownEditorImageSrc(src: string) {
   if (!trimmed) {
     return false;
   }
-  if (trimmed.startsWith("/api/orgs/") && trimmed.includes("/files/")) {
+  // An address in the app itself, which is what an upload usually returns.
+  if (trimmed.startsWith("/") && !/^\/[/\\]/.test(trimmed)) {
     return true;
   }
   try {
@@ -126,48 +124,14 @@ export function insertMarkdownEditorImage(
   return nextPos;
 }
 
-export async function uploadMarkdownEditorImage(input: {
-  file: File;
-  upload: MarkdownEditorImageUploadConfig;
-}): Promise<{ id: string; url: string; filename: string }> {
-  if (!isAllowedMarkdownEditorImageFile(input.file)) {
+export async function uploadMarkdownEditorImage(file: File, images: MarkdownImages) {
+  if (!isAllowedMarkdownEditorImageFile(file)) {
     throw new Error("unsupported_image_type");
   }
-  if (input.file.size > MARKDOWN_EDITOR_IMAGE_MAX_BYTES) {
+  if (file.size > MARKDOWN_EDITOR_IMAGE_MAX_BYTES) {
     throw new Error("image_too_large");
   }
-
-  const formData = new FormData();
-  formData.set("file", input.file);
-  if (input.upload.projectId) {
-    formData.set("projectId", input.upload.projectId);
-  }
-
-  const response = await fetch(
-    `/api/orgs/${encodeURIComponent(input.upload.organizationSlug)}/files`,
-    {
-      method: "POST",
-      body: formData,
-    },
-  );
-
-  if (!response.ok) {
-    let errorCode = "image_upload_failed";
-    try {
-      const body = (await response.json()) as { error?: string };
-      if (body.error) {
-        errorCode = body.error;
-      }
-    } catch {
-      // Keep the generic failure code when the body is not JSON.
-    }
-    throw new Error(errorCode);
-  }
-
-  const body = (await response.json()) as {
-    file: { id: string; url: string; filename: string };
-  };
-  return body.file;
+  return images.upload(file);
 }
 
 export function pickMarkdownEditorImageFile(): Promise<File | null> {
@@ -198,24 +162,6 @@ export function pickMarkdownEditorImageFile(): Promise<File | null> {
     };
     window.addEventListener("focus", onWindowFocus, { once: true });
     input.click();
-  });
-}
-
-export async function insertMarkdownEditorImageFromUpload(input: {
-  editor: Editor;
-  file: File;
-  upload: MarkdownEditorImageUploadConfig;
-  pos?: number;
-}) {
-  const uploaded = await uploadMarkdownEditorImage({
-    file: input.file,
-    upload: input.upload,
-  });
-  const alt = input.file.name.replace(/\.[^.]+$/, "");
-  return insertMarkdownEditorImage(input.editor, {
-    src: uploaded.url,
-    alt,
-    pos: input.pos,
   });
 }
 

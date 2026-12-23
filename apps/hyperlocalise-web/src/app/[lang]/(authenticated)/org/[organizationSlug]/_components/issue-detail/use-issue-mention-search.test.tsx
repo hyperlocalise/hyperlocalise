@@ -18,7 +18,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { AppShellSessionProvider } from "@/components/app-shell/store/app-shell-session-context";
 
-import { useIssueMentionConfig } from "./use-issue-mention-config";
+import { useIssueMentionSearch } from "./use-issue-mention-search";
 
 const mentions = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/go-svc/use-go-svc-client", () => {
@@ -31,7 +31,7 @@ const ada = { userId: "user_1", displayName: "Ada", email: "ada@example.com", av
 async function names(query: string, canAskAgent: boolean) {
   const { result } = renderHook(
     () =>
-      useIssueMentionConfig({
+      useIssueMentionSearch({
         organizationSlug: "acme",
         projectId: "project_1",
         issueId: "issue_1",
@@ -50,10 +50,10 @@ async function names(query: string, canAskAgent: boolean) {
       ),
     },
   );
-  return (await result.current.search(query)).users.map((user) => user.displayName);
+  return (await result.current(query)).users.map((user) => user.displayName);
 }
 
-describe("useIssueMentionConfig", () => {
+describe("useIssueMentionSearch", () => {
   it("lists the agent first, by its name or as an agent, only for people who may ask it", async () => {
     mentions.mockResolvedValue({ mentionSuggestions: { users: [ada], issues: [] } });
     expect(await names("", true)).toEqual(["Hyperlocalise", "Ada"]);

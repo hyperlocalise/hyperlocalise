@@ -10,14 +10,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { Box } from "@/components/ui/layout/box";
 
-import { MarkdownEditor, MarkdownPreview, type MarkdownMentionConfig } from "./markdown-editor";
-import { markdownEditorImageMswHandlers } from "./markdown-editor-msw-handlers";
+import { MarkdownEditor, MarkdownPreview, type MarkdownMentions } from "./markdown-editor";
+import type { MarkdownImages } from "./markdown-editor.types";
 
 const sampleMarkdown = [
   "## Launch notes",
@@ -33,7 +34,7 @@ const markdownWithImage = [
   "",
   "Draft hero for the German launch page:",
   "",
-  "![Launch banner](https://placehold.co/640x360/png?text=Launch+banner)",
+  "![Launch banner](/images/claude.png)",
   "",
   "Keep the product name in English.",
 ].join("\n");
@@ -50,16 +51,16 @@ const markdownWithTable = [
 const markdownWithProxyImage = [
   "## Uploaded asset",
   "",
-  "![Story upload](/api/orgs/acme/files/file_story_demo)",
+  "![Story upload](/images/claude.png)",
   "",
   "Paste or drop another image, or use `/image`.",
 ].join("\n");
 
-const longMentionConfig: MarkdownMentionConfig = {
-  emptyLabel: "No matches",
-  agentLabel: "Agent",
-  usersSectionLabel: "Users",
-  issuesSectionLabel: "Issues",
+const sampleImages: MarkdownImages = {
+  upload: async () => ({ url: "/images/claude.png" }),
+};
+
+const longMentions: MarkdownMentions = {
   search: () => ({
     users: Array.from({ length: 8 }, (_, index) => ({
       kind: "user" as const,
@@ -76,7 +77,6 @@ const longMentionConfig: MarkdownMentionConfig = {
       projectId: "project-1",
       displayKey: `HL-${index + 1}`,
       title: `Review the launch copy, part ${index + 1}`,
-      status: "todo",
     })),
   }),
 };
@@ -121,58 +121,36 @@ async function walkMenuWithArrowKeys(menuSelector: string) {
 
 function MarkdownEditorHost({
   initialValue,
-  chrome = "default",
-  compact = false,
-  imageUpload = null,
-  mentionConfig = null,
   onChange = fn(),
-}: {
-  initialValue: string;
-  chrome?: "default" | "minimal" | "document";
-  compact?: boolean;
-  imageUpload?: { organizationSlug: string; projectId?: string | null } | null;
-  mentionConfig?: MarkdownMentionConfig | null;
-  onChange?: (value: string) => void;
-}) {
+  ...props
+}: Partial<ComponentProps<typeof MarkdownEditor>> & { initialValue: string }) {
   const [value, setValue] = useState(initialValue);
 
   return (
     <MarkdownEditor
+      ariaLabel="Markdown editor"
+      placeholder="Write, or type / for blocks…"
+      {...props}
       value={value}
       onChange={(next) => {
         setValue(next);
         onChange(next);
       }}
-      chrome={chrome}
-      compact={compact}
-      imageUpload={imageUpload}
-      mentionConfig={mentionConfig}
-      ariaLabel="Markdown editor"
-      placeholder="Write, or type / for blocks…"
     />
   );
 }
 
 const meta = {
-  title: "Components/Markdown Editor",
+  title: "Packages/Editing markdown/Markdown Editor",
   component: MarkdownEditor,
-  render: (args) => (
-    <div className="max-w-2xl p-6">
-      <MarkdownEditorHost
-        initialValue={typeof args.value === "string" ? args.value : sampleMarkdown}
-        chrome={args.chrome}
-        compact={args.compact}
-        imageUpload={args.imageUpload}
-        mentionConfig={args.mentionConfig}
-      />
-    </div>
+  render: ({ value, ...args }) => (
+    <Box maxWidth="form" padding="3u">
+      <MarkdownEditorHost {...args} initialValue={value} />
+    </Box>
   ),
   args: {
     value: sampleMarkdown,
     onChange: fn(),
-    chrome: "default",
-    compact: false,
-    imageUpload: null,
   },
 } satisfies Meta<typeof MarkdownEditor>;
 
@@ -209,12 +187,7 @@ export const WithTable: Story = {
 export const WithImageUpload: Story = {
   args: {
     value: markdownWithProxyImage,
-    imageUpload: { organizationSlug: "acme", projectId: "proj_demo" },
-  },
-  parameters: {
-    msw: {
-      handlers: markdownEditorImageMswHandlers,
-    },
+    images: sampleImages,
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("textbox", { name: "Markdown editor" })).toBeInTheDocument();
@@ -223,15 +196,46 @@ export const WithImageUpload: Story = {
   },
 };
 
-export const MinimalChrome: Story = {
+export const Minimal: Story = {
   args: {
     value: markdownWithImage,
-    chrome: "minimal",
+    variant: "minimal",
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("textbox", { name: "Markdown editor" })).toBeInTheDocument();
     await expect(canvas.queryByRole("button", { name: "Insert image" })).not.toBeInTheDocument();
     await expect(await canvas.findByRole("img", { name: "Launch banner" })).toBeInTheDocument();
+  },
+};
+
+/** One line high, for replies. */
+export const Compact: Story = {
+  args: { value: "", variant: "compact", mentions: longMentions },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("textbox", { name: "Markdown editor" })).toBeInTheDocument();
+  },
+};
+
+export const Disabled: Story = {
+  args: { disabled: true },
+  play: async ({ canvas }) => {
+    const editor = await canvas.findByLabelText("Markdown editor");
+    await expect(editor).toHaveAttribute("contenteditable", "false");
+    await expect(canvas.queryByRole("button", { name: "Bold" })).not.toBeInTheDocument();
+  },
+};
+
+/** A long word and an address wrap instead of widening the editor. */
+export const LongText: Story = {
+  args: {
+    value: [
+      "Donaudampfschifffahrtselektrizitätenhauptbetriebswerkbauunterbeamtengesellschaft".repeat(3),
+      `https://example.com/${"campaign-".repeat(30)}`,
+    ].join("\n\n"),
+  },
+  play: async ({ canvas }) => {
+    const editor = canvas.getByRole("textbox", { name: "Markdown editor" });
+    await expect(editor.scrollWidth).toBeLessThanOrEqual(editor.clientWidth);
   },
 };
 
@@ -250,7 +254,6 @@ export const Preview: Story = {
 export const SlashImageCommand: Story = {
   args: {
     value: "",
-    imageUpload: null,
   },
   play: async ({ canvas }) => {
     const editor = canvas.getByRole("textbox", { name: "Markdown editor" });
@@ -317,7 +320,7 @@ export const SlashListKeyboard: Story = {
 
 /** The mention list is taller than its popup, so it follows the highlighted option. */
 export const MentionListKeyboard: Story = {
-  args: { value: "", mentionConfig: longMentionConfig },
+  args: { value: "", mentions: longMentions },
   play: async ({ canvas }) => {
     await userEvent.click(canvas.getByRole("textbox", { name: "Markdown editor" }));
     await userEvent.keyboard("@");

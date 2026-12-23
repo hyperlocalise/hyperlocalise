@@ -40,6 +40,7 @@ import { toast } from "sonner";
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { useJobTemplateAssigneeOptions } from "@/components/job-templates/job-template-assignment-fields";
 import { MarkdownEditor } from "@/packages/editing-markdown/markdown-editor";
+import { organizationImages } from "@/lib/files/organization-images";
 import { Column } from "@/components/ui/layout/column";
 import { Row } from "@/components/ui/layout/row";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -1298,8 +1299,7 @@ export function CreateJobDialog({
                 disabled={createJob.isPending}
                 placeholder={intl.formatMessage(createJobDialogMessages.descriptionPlaceholder)}
                 ariaLabel={intl.formatMessage(createJobDialogMessages.descriptionLabel)}
-                chrome="default"
-                imageUpload={{ organizationSlug, projectId }}
+                images={organizationImages({ organizationSlug, projectId })}
                 className="min-h-28"
               />
 

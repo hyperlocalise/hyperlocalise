@@ -31,12 +31,14 @@ export type SlashMenuHandle = {
 
 type SlashMenuProps = {
   items: MarkdownSlashCommandItem[];
+  /** What screen readers call the list. */
+  name: string;
   emptyLabel: string;
   command: (item: MarkdownSlashCommandItem) => void;
 };
 
 export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function SlashMenu(
-  { items, emptyLabel, command },
+  { items, name, emptyLabel, command },
   ref,
 ) {
   const isMac = useIsMac();
@@ -71,7 +73,7 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
 
   return (
     <ScrollArea overscroll="contain" tabStop={false} frame="popover" maxHeight="large">
-      <Box ref={listRef} padding="0.75u" role="listbox">
+      <Box ref={listRef} padding="0.75u" role="listbox" aria-label={name}>
         {items.length === 0 ? (
           <p className="px-2.5 py-2 text-sm text-muted-foreground">{emptyLabel}</p>
         ) : (
@@ -128,7 +130,9 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
   );
 });
 
-export function createMarkdownSlashCommandSuggestionRender(getEmptyLabel: () => string) {
+export function createMarkdownSlashCommandSuggestionRender(
+  getLabels: () => { name: string; emptyLabel: string },
+) {
   let root: Root | null = null;
   let listHandle: SlashMenuHandle | null = null;
   let unmountFloating: (() => void) | null = null;
@@ -148,7 +152,7 @@ export function createMarkdownSlashCommandSuggestionRender(getEmptyLabel: () => 
           listHandle = instance;
         }}
         items={props.items}
-        emptyLabel={getEmptyLabel()}
+        {...getLabels()}
         command={props.command}
       />,
     );

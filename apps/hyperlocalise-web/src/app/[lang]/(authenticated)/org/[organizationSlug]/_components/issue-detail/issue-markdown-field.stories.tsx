@@ -13,7 +13,7 @@
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent } from "storybook/test";
 
-import { markdownEditorImageMswHandlers } from "@/packages/editing-markdown/markdown-editor-msw-handlers";
+import { organizationImagesMswHandlers } from "@/lib/files/organization-images-msw-handlers";
 
 import { IssueMarkdownField } from "./issue-markdown-field";
 
@@ -70,7 +70,7 @@ export const PreviewWithImage: Story = {
   },
   parameters: {
     msw: {
-      handlers: markdownEditorImageMswHandlers,
+      handlers: organizationImagesMswHandlers,
     },
   },
   play: async ({ canvas }) => {
@@ -104,7 +104,7 @@ export const EditingWithImageUpload: Story = {
   },
   parameters: {
     msw: {
-      handlers: markdownEditorImageMswHandlers,
+      handlers: organizationImagesMswHandlers,
     },
   },
   play: async ({ canvas }) => {

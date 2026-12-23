@@ -320,7 +320,7 @@ function GuidelineDocumentRow({
             {contentQuery.data?.trim() ? (
               <MarkdownPreview
                 value={contentQuery.data}
-                chrome="minimal"
+                variant="minimal"
                 className="bg-transparent"
               />
             ) : null}
@@ -507,7 +507,7 @@ export function ContentEditorGuidelineSheet({
                   <Box paddingX="2.5u" paddingY="2.5u">
                     <MarkdownPreview
                       value={styleGuide.content}
-                      chrome="minimal"
+                      variant="minimal"
                       className="bg-transparent"
                     />
                   </Box>
