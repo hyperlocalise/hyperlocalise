@@ -33,7 +33,13 @@ import { useKeyTranslationJobRefresh } from "./use-key-translation-job-refresh";
 
 const scope = { organizationSlug: "acme", projectId: "project-1" };
 
-function setup(statuses: string[], options?: { rowsCanMove?: boolean }) {
+function setup(
+  statuses: string[],
+  options?: {
+    rowsCanMove?: boolean;
+    onJobEnded?: (jobId: string, job: { status: string }) => void;
+  },
+) {
   const get = vi.fn(async () => ({ job: { status: statuses.shift() ?? "succeeded" } }));
   const goSvcClient = { job: { get } } as unknown as GoSvcClient;
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -71,6 +77,7 @@ function setup(statuses: string[], options?: { rowsCanMove?: boolean }) {
         organizationSlug: "acme",
         projectId: "project-1",
         goSvcClient,
+        onJobEnded: options?.onJobEnded,
       }),
     { wrapper },
   );
@@ -162,5 +169,32 @@ describe("useKeyTranslationJobRefresh", () => {
     await waitFor(() =>
       expect(sync.prepareFetch(openKey, { offset: 3 }).param).toEqual({ offset: 1 }),
     );
+  });
+
+  it("reports each job once, when it ends", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const onJobEnded = vi.fn();
+    // The polls of the two jobs take turns, job-1 first.
+    const { follow } = setup(["running", "running", "failed", "running", "succeeded"], {
+      onJobEnded,
+    });
+
+    act(() => {
+      follow("job-1");
+      follow("job-2");
+    });
+    await advance(100);
+    expect(onJobEnded).not.toHaveBeenCalled();
+
+    await advance(3000);
+    await waitFor(() => expect(onJobEnded).toHaveBeenCalledTimes(1));
+    expect(onJobEnded).toHaveBeenCalledWith("job-1", { status: "failed" });
+
+    await advance(3000);
+    await waitFor(() => expect(onJobEnded).toHaveBeenCalledTimes(2));
+    expect(onJobEnded).toHaveBeenLastCalledWith("job-2", { status: "succeeded" });
+
+    await advance(9000);
+    expect(onJobEnded).toHaveBeenCalledTimes(2);
   });
 });
