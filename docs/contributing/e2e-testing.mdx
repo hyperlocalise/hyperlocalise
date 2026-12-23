@@ -374,7 +374,7 @@ Here the pipeline differs from production in two ways:
 
 ### Live updates in the editor
 
-[`harmonia`](#harmonia) always serves live editing here. The editor uses it in workspaces with the `workspace-harmonia-reads` flag, which you turn on as above. `content-editor-live.e2e.ts` covers it as one flow: two people in one file see each other, save, comment, lose the connection and change the same string. It saves a picture of each step in `test-results/e2e/content-editor-live/`. Add a step there for a new live behaviour, instead of a new file.
+[`harmonia`](#harmonia) always serves live editing here. The editor uses it in workspaces with the `workspace-harmonia-reads` flag, which you turn on as above. `content-editor-live.e2e.ts` covers it as one flow: two people in one file see each other, save, comment, lose the connection and change the same string. It saves a picture of each step in `test-results/e2e/content-editor-live/`. Add a step there for a new live behaviour, instead of a new file. `content-editor-live-documents.e2e.ts` covers who is in a document that opens as a whole: Markdown, HTML, AsciiDoc, Word, Excel and PowerPoint. It also covers two people saving the same document.
 
 ### Test Iris offline
 

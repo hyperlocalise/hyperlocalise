@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { ContentEditorPresenceStore } from "./content-editor-presence-store";
+import { ContentEditorPresenceStore, presenceFileKey } from "./content-editor-presence-store";
 
 const peer = (userId: string, keyId = "", editing = false) => ({
   userId,
@@ -34,5 +34,19 @@ describe("ContentEditorPresenceStore", () => {
     expect(store.peopleOn(["k1"], "fr")).toEqual([]);
     store.clear();
     expect(store.peopleIn("de")).toEqual([]);
+  });
+
+  it("lists the people of one file and language, and the strings they are on", () => {
+    const store = new ContentEditorPresenceStore();
+    store.setPeers(presenceFileKey("f1", "fr"), "fr", [
+      peer("ada", "k2"),
+      peer("bo", "k1", true),
+      peer("cy"),
+    ]);
+    store.setPeers(presenceFileKey("f1", "de"), "de", [peer("dee", "k3")]);
+    store.setPeers(presenceFileKey("f2", "fr"), "fr", [peer("eve", "k4")]);
+    expect(store.peopleInFile("f1", "fr").map(({ userId }) => userId)).toEqual(["bo", "ada", "cy"]);
+    expect(store.stringsWithPeople("f1", "fr")).toEqual(["k1", "k2"]);
+    expect(store.peopleInFile("f3", "fr")).toEqual([]);
   });
 });

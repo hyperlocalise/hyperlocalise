@@ -91,6 +91,23 @@ func TestEditorCatQueueNamesEachStringsSyncScope(t *testing.T) {
 	}
 }
 
+func TestEditorCatQueueNamesAWholeFilesSyncScope(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	for _, path := range []string{"hero.png", "deck.pptx", "guide.adoc"} {
+		fileID := mustEditorCatSourceFile(t, scope, path)
+		query := url.Values{"sourcePath": {path}, "targetLocale": {"fr"}}
+		rec := editorCatRequestScope(api, scope, http.MethodGet, editorCatPathFor(scope, "/files/detail/cat/queue?"+query.Encode()), "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body struct {
+			ContentEditorQueue editorCatQueueFile `json:"contentEditorQueue"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		require.Len(t, body.ContentEditorQueue.Segments, 1, path)
+		require.NotNil(t, body.ContentEditorQueue.Segments[0].SourceFileID, path)
+		require.Equal(t, fileID, *body.ContentEditorQueue.Segments[0].SourceFileID)
+	}
+}
+
 func TestEditorCatQueueListsPluralFormsOfOtherLocalesOnOther(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	sourcePath := "res/values/strings.xml"

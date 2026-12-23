@@ -158,6 +158,61 @@ func TestEditorCatImageUpload(t *testing.T) {
 	_ = fileID
 }
 
+// Two people open the same file: the second save says which file it started from.
+func TestEditorCatFileUploadRefusesAStaleBase(t *testing.T) {
+	const sourcePath = "docs/guide.adoc"
+	api, scope := editorCatTestAPI(t, "translator")
+	api.objects = visualContextObjectRegistry(t)
+	mustEditorCatSourceFile(t, scope, sourcePath)
+	type answer struct {
+		Error   string `json:"error"`
+		Details struct {
+			TargetAssetURL string `json:"targetAssetUrl"`
+		} `json:"details"`
+		ImageVariant struct {
+			StoredFileID string `json:"storedFileId"`
+		} `json:"imageVariant"`
+	}
+	save := func(content string, base *string, status int) answer {
+		t.Helper()
+		fields := map[string]string{"sourcePath": sourcePath, "targetLocale": "fr-FR"}
+		if base != nil {
+			fields["baseFileId"] = *base
+		}
+		rec := editorCatMultipartScope(t, api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/images/upload"),
+			fields, map[string][]byte{"file": []byte(content)}, map[string]string{"file": "guide.adoc"})
+		require.Equal(t, status, rec.Code, rec.Body.String())
+		var body answer
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		return body
+	}
+	stored := func() string {
+		var id string
+		require.NoError(t, scope.Pool.QueryRow(t.Context(), `
+            select stored_file_id from project_image_variants
+            where organization_id=$1 and project_id=$2 and source_path=$3 and target_locale='fr-FR'`,
+			scope.OrganizationID, scope.ProjectID, sourcePath).Scan(&id))
+		return id
+	}
+
+	none := ""
+	first := save("= Un", &none, http.StatusOK).ImageVariant.StoredFileID
+
+	refused := save("= Deux", &none, http.StatusConflict)
+	require.Equal(t, "stale_base", refused.Error)
+	require.Contains(t, refused.Details.TargetAssetURL, first)
+	require.Equal(t, first, stored(), "the first save is still there")
+
+	save("= Un", &none, http.StatusOK) // The same text is not a conflict.
+	current := stored()
+	second := save("= Deux", &current, http.StatusOK).ImageVariant.StoredFileID
+	require.Equal(t, second, stored())
+
+	// An older client does not say what it started from, so its save replaces the file.
+	third := save("= Trois", nil, http.StatusOK).ImageVariant.StoredFileID
+	require.Equal(t, third, stored())
+}
+
 func TestEditorCatImageRegenerate(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	provider := &stubIrisProvider{outputs: []irisProviderOutput{{

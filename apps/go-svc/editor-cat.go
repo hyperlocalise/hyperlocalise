@@ -103,7 +103,11 @@ func writeEditorCatError(w http.ResponseWriter, r *http.Request, phase string, e
 		attrs := append(editorCatFailureAttrs(r), "status", failure.Status, "code", failure.Code)
 		logRequestFailure(r, "editor_cat_request_failed", phase, err, attrs...)
 	}
-	editorJSON(r.Context(), w, failure.Status, map[string]string{"error": failure.Code, "message": failure.Message})
+	body := map[string]any{"error": failure.Code, "message": failure.Message}
+	if failure.Details != nil {
+		body["details"] = failure.Details
+	}
+	editorJSON(r.Context(), w, failure.Status, body)
 }
 
 func (api *editorCatAPI) register(mux *http.ServeMux, verifier SessionVerifier) {

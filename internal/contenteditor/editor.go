@@ -199,6 +199,8 @@ type Project struct {
 type Error struct {
 	Status        int
 	Code, Message string
+	// Details is extra data for the client, sent as "details" when set.
+	Details map[string]any
 }
 
 func (e *Error) Error() string { return e.Code }

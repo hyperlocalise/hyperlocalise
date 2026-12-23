@@ -414,6 +414,48 @@ describe("image variant approved locks", () => {
   });
 });
 
+describe("saving a file someone else also changed", () => {
+  it("refuses a save made from an older file, and keeps the one that is stored", async () => {
+    const { organization, project } = await createStoredProjectFixture();
+    const save = (content: string, baseStoredFileId?: string | null) =>
+      replaceImageVariantBytes({
+        organizationId: organization.id,
+        projectId: project.id,
+        sourcePath: "docs/guide.adoc",
+        targetLocale: "fr-FR",
+        content: Buffer.from(content),
+        contentType: "text/asciidoc",
+        filename: "guide.adoc",
+        baseStoredFileId,
+      });
+    const saved = async (...input: Parameters<typeof save>) => {
+      const result = await save(...input);
+      if (isErr(result)) throw new Error(`expected the save to work: ${result.error.code}`);
+      return result.value.storedFileId;
+    };
+
+    const first = await saved("= Un", null);
+    const refused = await save("= Deux", null);
+    expect(isErr(refused) && refused.error).toEqual({
+      code: "stale_base",
+      currentStoredFileId: first,
+    });
+
+    // The same text is not a conflict.
+    const same = await saved("= Un", null);
+    const second = await saved("= Deux", same);
+    expect(isErr(await save("= Trois", same))).toBe(true);
+
+    // An older client, or a job, does not say what it started from.
+    const [variant] = await db
+      .select()
+      .from(schema.projectImageVariants)
+      .where(eq(schema.projectImageVariants.projectId, project.id));
+    expect(variant?.storedFileId).toBe(second);
+    expect(await saved("= Trois")).not.toBe(second);
+  });
+});
+
 describe("image variant generation billing", () => {
   async function localizeFromFetchedUrl(input: { force?: boolean } = {}) {
     const { organization, project } = await createStoredProjectFixture();
