@@ -1525,15 +1525,40 @@ describe("ContentEditorWorkspaceOrchestrator queue snapshot ingest", () => {
 });
 
 describe("ContentEditorWorkspaceOrchestrator file scope", () => {
+  const generatedSegment = (store: ReturnType<typeof createCatWorkspace>) =>
+    store.getSegmentView("seg-02")!;
+
   it("aborts in-flight image generation when the workspace is disposed", () => {
     const store = createCatWorkspace(createContentEditorWorkspaceState());
     let generationSignal!: AbortSignal;
-    void store.imageGenerations.run("seg-02", "vi", (signal) => {
-      generationSignal = signal;
-      return new Promise<void>(() => {});
-    });
+    void store.imageGenerationController.generate(
+      generatedSegment(store),
+      "vi",
+      (_, __, options) => {
+        generationSignal = options!.signal!;
+        return new Promise<void>(() => {});
+      },
+    );
 
     store.dispose();
+
+    expect(generationSignal.aborted).toBe(true);
+    expect(store.imageGenerations.runningCount).toBe(0);
+  });
+
+  it("aborts in-flight image generation when unsaved changes are discarded to leave", () => {
+    const store = createCatWorkspace(createContentEditorWorkspaceState());
+    let generationSignal!: AbortSignal;
+    void store.imageGenerationController.generate(
+      generatedSegment(store),
+      "vi",
+      (_, __, options) => {
+        generationSignal = options!.signal!;
+        return new Promise<void>(() => {});
+      },
+    );
+
+    store.confirmUnsavedNavigation();
 
     expect(generationSignal.aborted).toBe(true);
     expect(store.imageGenerations.runningCount).toBe(0);
@@ -1560,10 +1585,14 @@ describe("ContentEditorWorkspaceOrchestrator file scope", () => {
 
     expect(store.queue.segments.length).toBeGreaterThan(0);
     let generationSignal!: AbortSignal;
-    void store.imageGenerations.run("seg-02", "vi", (signal) => {
-      generationSignal = signal;
-      return new Promise<void>(() => {});
-    });
+    void store.imageGenerationController.generate(
+      generatedSegment(store),
+      "vi",
+      (_, __, options) => {
+        generationSignal = options!.signal!;
+        return new Promise<void>(() => {});
+      },
+    );
     expect(store.imageGenerations.runningCount).toBe(1);
     expect(generationSignal.aborted).toBe(false);
 

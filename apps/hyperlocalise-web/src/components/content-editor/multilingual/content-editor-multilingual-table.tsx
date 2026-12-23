@@ -12,7 +12,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type { ImageEditRequest } from "@/lib/projects/files/image-edit";
 import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { reaction } from "mobx";
@@ -79,6 +78,10 @@ import {
 import { ContentEditorTargetEditor } from "../editor/content-editor-target-editor";
 import { ContentEditorPluralFormsGate } from "../editor/content-editor-plural-forms-gate";
 import { MultilingualDrafts } from "./content-editor-multilingual-drafts";
+import type {
+  ContentEditorEditImage,
+  ContentEditorRegenerateImage,
+} from "./store/content-editor-image-generation-controller";
 import { ContentEditorGroupVariantsCell } from "../groups/content-editor-group-variants";
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 import { ContentEditorOccurrenceBadge } from "../groups/content-editor-occurrence-badge";
@@ -179,24 +182,9 @@ export interface ContentEditorMultilingualConfig {
   ) => Promise<void>;
   onOpenTranslation?: (segment: ContentEditorSegment, locale: string) => void;
   /** Generates the localised image for one locale; used by the multilingual image gallery. */
-  onRegenerateImage?: (
-    segment: ContentEditorSegment,
-    locale: string,
-    options?: { force?: boolean; signal?: AbortSignal },
-  ) => Promise<void>;
+  onRegenerateImage?: ContentEditorRegenerateImage;
   /** Runs a targeted AI edit on one locale's image; used by the multilingual image gallery. */
-  onEditImage?: (
-    segment: ContentEditorSegment,
-    locale: string,
-    input: {
-      request: ImageEditRequest;
-      image: Blob;
-      mask: Blob | null;
-      references: Blob[];
-      force?: boolean;
-      signal?: AbortSignal;
-    },
-  ) => Promise<void>;
+  onEditImage?: ContentEditorEditImage;
 }
 
 function GroupedTranslationCell(props: Parameters<typeof TranslationCell>[0]) {
