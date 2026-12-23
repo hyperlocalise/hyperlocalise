@@ -47,7 +47,9 @@ import {
   redeliverGithubEvent,
   sendForgedGithubEvent,
   setUpGithubSync,
+  setUpGithubValidation,
   waitForGithubSync,
+  waitForGithubValidation,
   type GithubRepository,
 } from "../helpers/github-fixture";
 import { provisionNativeProjectFixture } from "../helpers/issue-sheet-fixture";
@@ -60,15 +62,20 @@ const UI_TIMEOUT_MS = 30_000;
 const TEST_TIMEOUT_MS = 900_000;
 const SOURCE_PATH = "locales/en-US.json";
 const TRANSLATION_PATH = "locales/fr-FR.json";
-const I18N_CONFIG = `version: 1
-locales:
+const I18N_CONFIG = `locales:
   source: en-US
   targets: [fr-FR]
 buckets:
   ui:
     files:
-      - from: ${SOURCE_PATH}
+      - from: locales/{{source}}.json
         to: locales/[locale].json
+llm:
+  profiles:
+    default:
+      provider: openai
+      model: gpt-5.2
+      prompt: Translate from {{source}} to {{target}}.
 `;
 
 function jsonFile(strings: Record<string, string>) {
@@ -303,6 +310,61 @@ describe("GitHub sync", () => {
       // An event that was already on its way is ignored.
       const late = await redeliverGithubEvent(delivery!);
       expect(pushAnswer(late)).toMatchObject({ ignored: true });
+    },
+    TEST_TIMEOUT_MS,
+  );
+
+  it(
+    "checks the files of a repository's first commit, and the translation that corrects them",
+    async () => {
+      const page = getE2ePage();
+      const admin = await loginAsAdmin(page);
+      // The first commit's translation lost its placeholder.
+      const repository = await createGithubRepository({
+        "i18n.yml": I18N_CONFIG,
+        [SOURCE_PATH]: jsonFile({ greeting: "Welcome back, {name}" }),
+        [TRANSLATION_PATH]: jsonFile({ greeting: "Bon retour" }),
+      });
+      await connectGithub(page, admin, repository);
+      await enableGithubRepository(page, repository);
+      await setUpGithubValidation(page, ["release"]);
+
+      // A new branch, so every commit on it is checked, from the first one.
+      const pushed = await pushToGithub(
+        repository,
+        { [TRANSLATION_PATH]: jsonFile({ greeting: "Bon retour, {name}" }) },
+        "release",
+      );
+
+      const { commits, ...run } = await waitForGithubValidation(pushed.deliveries[0]);
+      expect(run).toEqual({ status: "failed", lastError: "localization_validation_failed" });
+      expect(commits).toEqual([
+        {
+          commitSha: expect.any(String),
+          parentCommitSha: null,
+          status: "failed",
+          skipReason: null,
+          changedPaths: [SOURCE_PATH, TRANSLATION_PATH],
+          report: expect.objectContaining({
+            findings: [
+              expect.objectContaining({
+                type: "placeholder_mismatch",
+                severity: "error",
+                locale: "fr-FR",
+                key: "greeting",
+              }),
+            ],
+          }),
+        },
+        {
+          commitSha: pushed.commit,
+          parentCommitSha: commits[0]!.commitSha,
+          status: "passed",
+          skipReason: null,
+          changedPaths: [TRANSLATION_PATH],
+          report: expect.objectContaining({ findings: [] }),
+        },
+      ]);
     },
     TEST_TIMEOUT_MS,
   );

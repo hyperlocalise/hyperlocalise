@@ -26,7 +26,7 @@ export type AutomationCommitRef = {
 const ZERO_SHA = "0000000000000000000000000000000000000000";
 
 /** Git's name for a tree without files, which every repository knows. */
-const EMPTY_TREE_SHA = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+export const EMPTY_TREE_SHA = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
 
 export const GITHUB_REPOSITORY_AUTOMATION_COMMIT_LOG_LIMIT = 50;
 

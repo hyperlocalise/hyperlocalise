@@ -24,6 +24,7 @@ import {
   buildCommitScopedPatchArgs,
   buildSuggestedFixesFromHlCheckReport,
   classifyHlCheckReport,
+  EMPTY_TREE_SHA,
   parseCommitLogLines,
   parseNameOnlyDiffPaths,
   shouldSkipCommitForPaths,
@@ -46,6 +47,7 @@ import type { GithubRepositoryAutomationWorkflowOutcome } from "./github-reposit
 import {
   checkoutCommitInSandbox,
   createGithubRepositoryAutomationSandbox,
+  isFirstCommitInSandbox,
   runGitDiffInSandbox,
   runGitLogInSandbox,
   disposeGithubRepositoryAutomationSandbox,
@@ -234,12 +236,27 @@ export async function runGithubRepositoryAutomationValidation(input: {
     }
 
     for (const commit of commits) {
+      // What the oldest commit of a clone changed is unknown. Checking all its files would blame it
+      // for older problems.
+      if (!commit.parentSha && !(await isFirstCommitInSandbox(sandboxId, commit.sha))) {
+        await upsertGithubRepositoryAutomationCommitResult({
+          jobId: job.id,
+          commitSha: commit.sha,
+          parentCommitSha: null,
+          status: "skipped",
+          skipReason: "parent_commit_not_cloned",
+        });
+        continue;
+      }
+
+      // Every file of a repository's first commit is new.
+      const diffFrom = commit.parentSha ?? EMPTY_TREE_SHA;
       await checkoutCommitInSandbox(sandboxId, commit.sha);
 
       const nameOnlyDiff = await runGitDiffInSandbox(
         sandboxId,
         buildCommitScopedDiffArgs({
-          parentSha: commit.parentSha,
+          parentSha: diffFrom,
           commitSha: commit.sha,
           paths: [...i18nConfig.patterns.sourcePatterns, ...i18nConfig.patterns.targetPatterns],
         }),
@@ -268,7 +285,7 @@ export async function runGithubRepositoryAutomationValidation(input: {
       const patchDiff = await runGitDiffInSandbox(
         sandboxId,
         buildCommitScopedPatchArgs({
-          parentSha: commit.parentSha,
+          parentSha: diffFrom,
           commitSha: commit.sha,
           paths: skipDecision.paths,
         }),
