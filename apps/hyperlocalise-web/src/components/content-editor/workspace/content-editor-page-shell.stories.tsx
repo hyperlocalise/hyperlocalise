@@ -323,9 +323,9 @@ export const Docked: Story = {
     await expect(canvas.queryByRole("button", { name: "Layout" })).toBeNull();
     // Rail icons carry what each panel holds for the focused string.
     await waitFor(() =>
-      expect(canvas.getByRole("tab", { name: "QA checks (2)" })).toBeInTheDocument(),
+      expect(canvas.getByRole("tab", { name: "QA checks, 2" })).toBeInTheDocument(),
     );
-    await expect(canvas.getByRole("tab", { name: "TM (3)" })).toBeInTheDocument();
+    await expect(canvas.getByRole("tab", { name: "TM, 3" })).toBeInTheDocument();
     await expect(canvas.getByRole("tab", { name: /^Comments\b/ })).toBeInTheDocument();
   },
 };

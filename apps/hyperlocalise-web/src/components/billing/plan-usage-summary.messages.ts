@@ -20,12 +20,6 @@ export const planUsageSummaryMessages = defineMessages({
     id: "irXfth6Sy9",
     description: "Label on the app footer button that shows AI credit usage for the billing cycle",
   },
-  openAiCreditAriaLabel: {
-    defaultMessage: "Open AI credit usage: {usage}",
-    id: "uOuNhrow7e",
-    description:
-      "Accessible name for the footer AI credit button; usage is the credit used against the allowance",
-  },
   creditUsedOfGranted: {
     defaultMessage: "{used} / {granted}",
     id: "1KJbsUnbXE",

@@ -271,7 +271,8 @@ export function AppShellFooter({
                         weight="medium"
                         tone="critical"
                       >
-                        {issueGuidanceStatus.openIssueCount}
+                        {/* The space keeps "Queries" and the count two words. */}
+                        {` ${issueGuidanceStatus.openIssueCount}`}
                       </Text>
                     ) : null}
                   </Button>

@@ -56,7 +56,7 @@ export const Default: Story = {
     await expect(canvas.getByLabelText("Description")).toBeInTheDocument();
     await expect(canvas.queryByLabelText("Source locale")).not.toBeInTheDocument();
     await expect(canvas.getByLabelText("Task type")).toHaveTextContent("Translation");
-    await expect(canvas.getByLabelText("Target locales")).toHaveTextContent("All locales");
+    await expect(canvas.getByLabelText(/^Target locales:/)).toHaveTextContent("All locales");
     await expect(canvas.getByLabelText("Assignee")).toHaveTextContent("Unassigned");
     await expect(canvas.getByRole("button", { name: "Create job" })).toBeInTheDocument();
 

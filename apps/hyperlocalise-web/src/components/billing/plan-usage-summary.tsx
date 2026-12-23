@@ -175,14 +175,7 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
-          <Button
-            variant="secondary"
-            size="compact"
-            className="gap-2.25 px-2"
-            aria-label={intl.formatMessage(planUsageSummaryMessages.openAiCreditAriaLabel, {
-              usage: triggerValue ?? intl.formatMessage(planUsageSummaryMessages.loadingPlan),
-            })}
-          >
+          <Button variant="secondary" size="compact" className="gap-2.25 px-2">
             <Text tagName="span" weight="semibold" tone="content" size="inherit">
               <FormattedMessage {...planUsageSummaryMessages.aiCreditLabel} />
             </Text>

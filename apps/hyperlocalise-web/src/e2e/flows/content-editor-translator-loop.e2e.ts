@@ -173,10 +173,7 @@ async function openEditorWithSegmentEditor(
   const visual = CONTENT_EDITOR_LAYOUT_PRESET_LABELS.visual;
   await page
     .getByRole("button", {
-      name: uiText(contentEditorLayoutOnboardingMessages.pickerChoice, {
-        name: uiText(visual.name),
-        hint: uiText(visual.hint),
-      }),
+      name: `${uiText(visual.name)} ${uiText(visual.hint)}`,
     })
     .click({ timeout: UI_TIMEOUT_MS });
   await page

@@ -118,7 +118,7 @@ export const ContentEditorFooter: Story = {
 export const AiCreditQuickView: Story = {
   play: async ({ canvas, canvasElement }) => {
     const trigger = await canvas.findByRole("button", {
-      name: "Open AI credit usage: $42.10 / $100.00",
+      name: /^AI credit.*\$42\.10 \/ \$100\.00/,
     });
     await userEvent.click(trigger);
     const body = within(canvasElement.ownerDocument.body);

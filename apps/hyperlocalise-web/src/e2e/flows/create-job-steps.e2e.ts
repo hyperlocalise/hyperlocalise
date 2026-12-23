@@ -198,7 +198,8 @@ async function readOpenedNotices(projectId: string) {
 /** Opens one of the dialog's pickers; its choices show outside the dialog. */
 async function openPicker(page: Page, dialog: Locator, label: Parameters<typeof uiText>[0]) {
   const name = uiText(label);
-  await dialog.getByRole("button", { name, exact: true }).click();
+  // The button also names the current choice.
+  await dialog.getByRole("button", { name: `${name}:` }).click();
   const list = page.getByRole("listbox", { name, exact: true });
   await list.waitFor({ state: "visible" });
   return list;

@@ -286,7 +286,7 @@ function CreateJobPropertyPicker({
             type="button"
             variant="ghost"
             disabled={disabled || isLoading}
-            aria-label={ariaLabel}
+            aria-label={`${ariaLabel}: ${triggerLabel}`}
             className={cn(propertyTriggerClassName, "max-w-48")}
           />
         }

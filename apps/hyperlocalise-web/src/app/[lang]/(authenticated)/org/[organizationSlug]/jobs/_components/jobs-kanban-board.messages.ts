@@ -65,11 +65,6 @@ export const jobsKanbanBoardMessages = defineMessages({
     id: "Ce+Nk9+zQq",
     description: "Accessible label for the button that collapses a kanban column",
   },
-  expandColumn: {
-    defaultMessage: "Expand {status} column",
-    id: "glq4HgwVfm",
-    description: "Accessible label for the collapsed kanban column rail",
-  },
   showMore: {
     defaultMessage: "Show {count} more",
     id: "3x/TR5Dx/U",

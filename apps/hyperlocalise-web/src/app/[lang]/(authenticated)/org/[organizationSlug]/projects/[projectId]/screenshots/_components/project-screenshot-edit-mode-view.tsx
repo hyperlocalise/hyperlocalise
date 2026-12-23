@@ -593,7 +593,6 @@ function BindingRow({
           type="button"
           className="min-w-0 flex-1 text-start"
           aria-pressed={isSelected}
-          aria-label={intl.formatMessage(messages.selectLabel, { key: binding.key })}
           onClick={onSelect}
         >
           <Text tagName="span" lineClamp={2} size="small" weight="medium">

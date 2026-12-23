@@ -40,7 +40,7 @@ describe("ContentEditorIntelligencePanel", () => {
 
     expect(screen.getByRole("heading", { name: "Translation Intelligence" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Unicode table" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Show unicode characters" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Unicode/ })).toBeInTheDocument();
   });
 
   it("hides the unicode table for image and video segments", () => {
@@ -55,9 +55,7 @@ describe("ContentEditorIntelligencePanel", () => {
     );
 
     expect(screen.queryByRole("heading", { name: "Unicode table" })).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Show unicode characters" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Unicode/ })).not.toBeInTheDocument();
 
     rerender(
       <ContentEditorIntelligencePanel

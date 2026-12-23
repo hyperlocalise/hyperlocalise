@@ -73,7 +73,7 @@ export function IssueSourcePathPicker({
             type="button"
             variant="ghost"
             disabled={disabled}
-            aria-label={intl.formatMessage(messages.triggerAria)}
+            aria-label={`${intl.formatMessage(messages.triggerAria)}: ${triggerLabel}`}
             className={cn("justify-between gap-2 font-normal", triggerClassName)}
           />
         }

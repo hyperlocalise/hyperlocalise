@@ -28,12 +28,6 @@ export const contentEditorLayoutOnboardingMessages = defineMessages({
     description:
       "Content editor: text under the title of the first-run card that offers starting layouts",
   },
-  pickerChoice: {
-    defaultMessage: "{name}: {hint}",
-    id: "NzOzVmGk5P",
-    description:
-      "Content editor: accessible name of a starting layout on the first-run card. {name} is the layout's name and {hint} says when it fits",
-  },
   tourCenterTitle: {
     defaultMessage: "This is where you translate",
     id: "NtbpfOImxq",

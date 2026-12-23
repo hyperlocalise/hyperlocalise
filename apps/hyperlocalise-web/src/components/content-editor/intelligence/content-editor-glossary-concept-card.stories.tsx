@@ -77,7 +77,7 @@ export const MatchedConcept: Story = {
     await expect(canvas.getByText("Preferred")).toBeInTheDocument();
     await expect(canvas.queryByText("Untranslatable")).not.toBeInTheDocument();
 
-    await userEvent.click(canvas.getByRole("button", { name: "Show glossary concept details" }));
+    await userEvent.click(canvas.getByRole("button", { expanded: false }));
     await expect(canvas.getByText("Nhà bán lại")).toBeInTheDocument();
     await expect(canvas.getByText("Not recommended")).toBeInTheDocument();
     await expect(canvas.getByText("en-US")).toBeInTheDocument();
@@ -96,7 +96,7 @@ export const UntranslatableConcept: Story = {
     await expect(canvas.queryByText("Hyperlocalise FR")).not.toBeInTheDocument();
     await expect(canvas.queryByText("Preferred")).not.toBeInTheDocument();
 
-    await userEvent.click(canvas.getByRole("button", { name: "Show glossary concept details" }));
+    await userEvent.click(canvas.getByRole("button", { expanded: false }));
     await expect(canvas.getByText("Brand name that must stay in English.")).toBeInTheDocument();
     await expect(canvas.queryByText("Hyperlocalise FR")).not.toBeInTheDocument();
   },
@@ -111,7 +111,7 @@ export const SourceOnlyConcept: Story = {
     await expect(canvas.getByText("Draft")).toBeInTheDocument();
     await expect(canvas.queryByText("Untranslatable")).not.toBeInTheDocument();
 
-    await userEvent.click(canvas.getByRole("button", { name: "Show glossary concept details" }));
+    await userEvent.click(canvas.getByRole("button", { expanded: false }));
     await expect(canvas.getAllByText("Dashboard")).toHaveLength(2);
     await expect(canvas.queryByText("Untranslatable")).not.toBeInTheDocument();
   },

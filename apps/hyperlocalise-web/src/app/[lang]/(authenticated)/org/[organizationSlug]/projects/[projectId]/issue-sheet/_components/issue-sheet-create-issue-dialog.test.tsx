@@ -254,7 +254,9 @@ describe("IssueSheetCreateIssueDialog", () => {
     await waitFor(() => {
       expect(screen.getByLabelText("Set template")).toHaveTextContent("No template");
     });
-    expect(screen.getByRole("button", { name: "Select assignee" })).toHaveTextContent("Unassigned");
+    expect(screen.getByRole("button", { name: /^Select assignee:/ })).toHaveTextContent(
+      "Unassigned",
+    );
   });
 
   it("reassigns to the newly selected template's configured assignee instead of keeping the previous one", async () => {
@@ -297,7 +299,7 @@ describe("IssueSheetCreateIssueDialog", () => {
     const { rerenderWith } = renderDialog({ initialTemplateKey: "tpl_qa_failure" });
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Select assignee" })).toHaveTextContent(
+      expect(screen.getByRole("button", { name: /^Select assignee:/ })).toHaveTextContent(
         "Mina Chen",
       );
     });
@@ -305,7 +307,7 @@ describe("IssueSheetCreateIssueDialog", () => {
     rerenderWith({ initialTemplateKey: "tpl_source_mistake" });
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Select assignee" })).toHaveTextContent(
+      expect(screen.getByRole("button", { name: /^Select assignee:/ })).toHaveTextContent(
         "Otto Klein",
       );
     });
@@ -332,7 +334,7 @@ describe("IssueSheetCreateIssueDialog", () => {
     );
 
     const { rerenderWith } = renderDialog();
-    const assignee = () => screen.getByRole("button", { name: "Select assignee" });
+    const assignee = () => screen.getByRole("button", { name: /^Select assignee:/ });
     await waitFor(() => expect(assignee()).toHaveTextContent("Mina Chen"));
 
     projectQueryState.isFetching = false;
@@ -380,7 +382,7 @@ describe("IssueSheetCreateIssueDialog", () => {
     renderDialog({ initialTemplateKey: "tpl_qa_failure", createMore: true });
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Select assignee" })).toHaveTextContent(
+      expect(screen.getByRole("button", { name: /^Select assignee:/ })).toHaveTextContent(
         "Mina Chen",
       );
     });
@@ -389,7 +391,9 @@ describe("IssueSheetCreateIssueDialog", () => {
     await user.click(screen.getByRole("button", { name: "Create query" }));
 
     await waitFor(() => expect(screen.getByLabelText("Title")).toHaveValue(""));
-    expect(screen.getByRole("button", { name: "Select assignee" })).toHaveTextContent("Mina Chen");
+    expect(screen.getByRole("button", { name: /^Select assignee:/ })).toHaveTextContent(
+      "Mina Chen",
+    );
   });
 
   it("composes the CAT segment source into the description below the (absent) skeleton", () => {

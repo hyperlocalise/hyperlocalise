@@ -50,6 +50,11 @@ export const imageLightboxMessages = defineMessages({
     id: "SsZcubKg7j",
     description: "Accessible label for the screenshot area when tags cannot be changed",
   },
+  numberedMarkerLabel: {
+    defaultMessage: "Box {number, number} for {label}",
+    id: "ToUy78xq2Q",
+    description: "Accessible label for a numbered box drawn over an image, naming what it marks",
+  },
   markerLabel: {
     defaultMessage: "Box for {label}",
     id: "X4yKD9iGKy",

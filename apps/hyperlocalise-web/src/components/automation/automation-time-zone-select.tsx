@@ -83,7 +83,7 @@ export function AutomationTimeZoneSelect({
             variant="outline"
             size={size}
             disabled={disabled}
-            aria-label={ariaLabel}
+            aria-label={ariaLabel ? `${ariaLabel}: ${selectedLabel}` : undefined}
             aria-expanded={open}
             aria-haspopup="listbox"
             className={cn(
