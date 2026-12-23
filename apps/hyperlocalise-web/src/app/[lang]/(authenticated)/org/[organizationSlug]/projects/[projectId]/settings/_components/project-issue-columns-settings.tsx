@@ -40,7 +40,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -500,7 +500,7 @@ export function ProjectIssueColumnsSettings({
                 <FormattedMessage {...messages.description} />
               </DialogDescription>
             </DialogHeader>
-            <FieldGroup className="flex-row items-start gap-3">
+            <Row spacing="1.5u" alignY="start">
               <Box
                 display="flex"
                 flexSize="fixed"
@@ -513,20 +513,20 @@ export function ProjectIssueColumnsSettings({
                 </FieldLabel>
                 <IssueColumnIconPicker value={createIcon} onChange={setCreateIcon} />
               </Box>
-              <Field className="min-w-0 flex-1 gap-1.5">
+              <Field density="compact" width="fill">
                 <FieldLabel htmlFor="issue-column-label">
                   <FormattedMessage {...messages.labelField} />
                 </FieldLabel>
                 <Input id="issue-column-label" name="label" required />
               </Field>
-            </FieldGroup>
-            <Field className="gap-1.5">
+            </Row>
+            <Field density="compact">
               <FieldLabel htmlFor="issue-column-key">
                 <FormattedMessage {...messages.keyField} />
               </FieldLabel>
               <Input id="issue-column-key" name="key" required pattern="^[a-z][a-z0-9_]*$" />
             </Field>
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...messages.typeField} />
               </FieldLabel>
@@ -550,7 +550,7 @@ export function ProjectIssueColumnsSettings({
                 </SelectContent>
               </Select>
             </Field>
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor="issue-column-options">
                 <FormattedMessage {...messages.optionsField} />
               </FieldLabel>
@@ -598,7 +598,7 @@ export function ProjectIssueColumnsSettings({
                 <FormattedMessage {...messages.renameTitle} />
               </DialogTitle>
             </DialogHeader>
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor="rename-issue-column-label">
                 <FormattedMessage {...messages.labelField} />
               </FieldLabel>
@@ -658,7 +658,7 @@ export function ProjectIssueColumnsSettings({
                 <FormattedMessage {...messages.editOptionsTitle} />
               </DialogTitle>
             </DialogHeader>
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor="edit-issue-column-options">
                 <FormattedMessage {...messages.optionsField} />
               </FieldLabel>

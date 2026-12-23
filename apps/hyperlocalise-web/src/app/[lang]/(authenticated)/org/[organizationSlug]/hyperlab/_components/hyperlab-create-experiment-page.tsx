@@ -577,7 +577,7 @@ const FlagDraftRow = observer(function FlagDraftRow({
 
   return (
     <div className="flex flex-wrap items-end gap-3 rounded-lg p-3 ring-1 ring-border">
-      <Field className="w-60">
+      <Field width="md">
         <FieldLabel htmlFor={`${flag.id}-key`}>
           <FormattedMessage
             {...(flag.isNew ? sharedMessages.flagKeyLabel : sharedMessages.pickFlagLabel)}
@@ -613,7 +613,7 @@ const FlagDraftRow = observer(function FlagDraftRow({
         )}
         <Problem code={keyProblem} />
       </Field>
-      <Field className="w-48">
+      <Field width="sm">
         <FieldLabel htmlFor={`${flag.id}-value`}>
           <FormattedMessage {...messages.flagValueLabel} />
         </FieldLabel>

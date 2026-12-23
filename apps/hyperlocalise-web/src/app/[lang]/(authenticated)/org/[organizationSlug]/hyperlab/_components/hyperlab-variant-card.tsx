@@ -414,8 +414,8 @@ const AssignmentRow = observer(function AssignmentRow({
       constrainChildren={false}
       width="auto"
     >
-      <Field className="w-72 max-w-full">
-        <FieldLabel htmlFor={id} className="break-all">
+      <Field width="lg">
+        <FieldLabel htmlFor={id} breakBehavior="all">
           {name}
         </FieldLabel>
         <Input

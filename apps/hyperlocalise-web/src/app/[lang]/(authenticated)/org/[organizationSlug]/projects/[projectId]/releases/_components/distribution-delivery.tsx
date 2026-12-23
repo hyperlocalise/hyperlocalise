@@ -562,7 +562,7 @@ function DisplayNameDialog({
               />
             </DialogDescription>
           </DialogHeader>
-          <Field className="gap-1.5">
+          <Field density="compact">
             <FieldLabel htmlFor="locale-display-name">
               <FormattedMessage {...messages.nameLabel} />
             </FieldLabel>

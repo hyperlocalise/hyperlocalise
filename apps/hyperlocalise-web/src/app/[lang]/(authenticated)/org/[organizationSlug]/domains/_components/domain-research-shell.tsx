@@ -175,7 +175,7 @@ const DomainResearchShellView = observer(function DomainResearchShellView({
 
       {store.showLocaleSelector && locale ? (
         <Row spacing="1.5u" alignY="end" wrap="wrap" constrainChildren={false} width="auto">
-          <Field className="w-full sm:w-72">
+          <Field width="lg">
             <FieldLabel htmlFor={localeSelectId}>
               <FormattedMessage {...messages.localeLabel} />
             </FieldLabel>

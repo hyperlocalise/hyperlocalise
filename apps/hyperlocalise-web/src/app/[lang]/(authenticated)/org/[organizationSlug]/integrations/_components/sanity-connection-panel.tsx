@@ -394,7 +394,7 @@ export function SanityConnectionPanel({
               ) : null}
 
               {showAuthMethodSelect ? (
-                <Field className="gap-2">
+                <Field density="compact">
                   <FieldLabel htmlFor={authMethodFieldId}>
                     {intl.formatMessage(sanityConnectionPanelMessages.authenticationMethodLabel)}
                   </FieldLabel>
@@ -462,7 +462,7 @@ export function SanityConnectionPanel({
                       <FormattedMessage {...sanityConnectionPanelMessages.apiTokenConnectIntro} />
                     </Text>
                   ) : null}
-                  <Field className="gap-2">
+                  <Field density="compact">
                     <FieldLabel htmlFor={apiTokenFieldId}>
                       {intl.formatMessage(sanityConnectionPanelMessages.apiTokenLabel)}
                     </FieldLabel>

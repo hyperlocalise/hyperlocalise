@@ -353,8 +353,8 @@ export function WebflowConnectionPanel({
         ) : null}
 
         {collections.length > 0 ? (
-          <FieldSet className="gap-3">
-            <FieldLegend variant="label" className="mb-3">
+          <FieldSet density="compact">
+            <FieldLegend variant="label">
               <FormattedMessage {...webflowConnectionPanelMessages.collectionsLabel} />
             </FieldLegend>
             <ScrollArea overscroll="contain" maxHeight="small" frame="outline">

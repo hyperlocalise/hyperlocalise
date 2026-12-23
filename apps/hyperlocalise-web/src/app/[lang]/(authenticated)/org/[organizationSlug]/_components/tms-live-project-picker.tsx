@@ -52,7 +52,7 @@ export function TmsLiveProjectPicker({
   return (
     <WorkspaceFilterField
       label={intl.formatMessage(messages.fieldLabel)}
-      className="w-full sm:max-w-sm"
+      width="xl"
       renderControl={(controlProps) => (
         <Select
           value={value || null}

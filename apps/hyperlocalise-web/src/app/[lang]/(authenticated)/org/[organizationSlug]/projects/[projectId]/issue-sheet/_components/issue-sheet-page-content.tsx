@@ -28,7 +28,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -384,7 +384,7 @@ function CreateColumnDialog({
               <FormattedMessage {...messages.addColumnDescription} />
             </DialogDescription>
           </DialogHeader>
-          <FieldGroup className="flex-row items-start gap-3">
+          <Row spacing="1.5u" alignY="start">
             <Box
               display="flex"
               flexSize="fixed"
@@ -397,7 +397,7 @@ function CreateColumnDialog({
               </FieldLabel>
               <IssueColumnIconPicker value={icon} onChange={setIcon} />
             </Box>
-            <Field className="min-w-0 flex-1 gap-1.5">
+            <Field density="compact" width="fill">
               <FieldLabel htmlFor="issue-sheet-column-label">
                 <FormattedMessage {...messages.columnLabelField} />
               </FieldLabel>
@@ -408,7 +408,7 @@ function CreateColumnDialog({
                 required
               />
             </Field>
-          </FieldGroup>
+          </Row>
           <Input
             name="key"
             placeholder={intl.formatMessage(messages.columnKeyPlaceholder)}

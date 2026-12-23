@@ -129,7 +129,7 @@ const GlossaryProjectsForm = observer(function GlossaryProjectsForm({
       <ScrollArea overscroll="contain" bleed="0.5u" height="fill">
         <div className="grid content-start gap-5 py-0.5">
           <Box display="grid" spacing="1u">
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor={searchId}>
                 <FormattedMessage {...messages.search} />
               </FieldLabel>

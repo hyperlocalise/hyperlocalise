@@ -54,7 +54,7 @@ export function HyperlabRolloutControl({
           onChange={(event) => onChange(Number(event.target.value))}
           className="h-2 w-full flex-1 cursor-pointer appearance-none rounded-full bg-muted accent-primary disabled:cursor-not-allowed"
         />
-        <Field className="w-20 shrink-0">
+        <Field width="2xs">
           <Input
             type="number"
             min={0}

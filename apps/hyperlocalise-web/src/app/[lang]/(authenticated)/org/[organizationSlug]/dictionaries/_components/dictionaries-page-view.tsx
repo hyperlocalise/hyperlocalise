@@ -163,7 +163,7 @@ export function DictionariesPageView({
             </DialogDescription>
           </DialogHeader>
           <Box display="grid" spacing="2u">
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor={nameId}>
                 <FormattedMessage {...dictionariesPageViewMessages.nameLabel} />
               </FieldLabel>
@@ -177,7 +177,7 @@ export function DictionariesPageView({
               />
               {createErrors.name ? <FieldError>{createErrors.name}</FieldError> : null}
             </Field>
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel htmlFor={descriptionId}>
                 <FormattedMessage {...dictionariesPageViewMessages.descriptionLabel} />
               </FieldLabel>

@@ -425,7 +425,7 @@ export function GlossariesPageView({
             </DialogDescription>
           </DialogHeader>
           <Box display="grid" spacing="2u">
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...glossariesPageViewMessages.nameLabel} />
               </FieldLabel>
@@ -457,7 +457,7 @@ export function GlossariesPageView({
               }
               disabled={isCreating}
             />
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...glossariesPageViewMessages.projectLabel} />
               </FieldLabel>
@@ -539,7 +539,7 @@ export function GlossariesPageView({
                 <FormattedMessage {...glossariesPageViewMessages.projectOptional} />
               </Text>
             </Field>
-            <Field className="gap-1.5">
+            <Field density="compact">
               <FieldLabel>
                 <FormattedMessage {...glossariesPageViewMessages.descriptionLabel} />
               </FieldLabel>

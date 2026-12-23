@@ -312,7 +312,7 @@ function KeyTags({
         ) : null}
         {isPending ? <Spinner size="xs" tone="subtle" /> : null}
       </Row>
-      {error ? <FieldError className="mt-1 text-xs">{error}</FieldError> : null}
+      {error ? <FieldError size="xsmall">{error}</FieldError> : null}
     </div>
   );
 }
@@ -428,7 +428,7 @@ function DesignLink({
           {isPending ? <Spinner size="xs" tone="subtle" placement="fieldEnd" /> : null}
         </Box>
         {error ? (
-          <FieldError className="mt-1 text-xs">{error}</FieldError>
+          <FieldError size="xsmall">{error}</FieldError>
         ) : (
           <p id={hintId} className="mt-1 text-2xs text-subtle-foreground">
             <FormattedMessage {...messages.designUrlHint} />
@@ -532,7 +532,7 @@ function DesignLink({
           </span>
         ) : null}
       </div>
-      {error ? <FieldError className="mt-1 text-xs">{error}</FieldError> : null}
+      {error ? <FieldError size="xsmall">{error}</FieldError> : null}
     </div>
   );
 }

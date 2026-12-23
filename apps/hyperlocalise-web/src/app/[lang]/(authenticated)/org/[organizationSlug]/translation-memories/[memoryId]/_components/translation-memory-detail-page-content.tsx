@@ -577,7 +577,7 @@ const TranslationMemoryDetailPageContentView = observer(
                 })}
                 onValueChange={(locale) => pageStore.patchEntryForm({ targetLocale: locale })}
               />
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel>
                   <FormattedMessage {...messages.sourceTextLabel} />
                 </FieldLabel>
@@ -586,7 +586,7 @@ const TranslationMemoryDetailPageContentView = observer(
                   onChange={(event) => pageStore.patchEntryForm({ sourceText: event.target.value })}
                 />
               </Field>
-              <Field className="gap-1.5">
+              <Field density="compact">
                 <FieldLabel>
                   <FormattedMessage {...messages.targetTextLabel} />
                 </FieldLabel>

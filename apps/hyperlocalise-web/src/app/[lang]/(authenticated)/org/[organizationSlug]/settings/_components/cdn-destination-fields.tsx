@@ -53,7 +53,7 @@ export function DestinationTextField({
 }) {
   const id = useId();
   return (
-    <Field className="gap-1.5" invalid={Boolean(error)}>
+    <Field density="compact" invalid={Boolean(error)}>
       <FieldLabel htmlFor={id}>
         <FormattedMessage {...label} />
       </FieldLabel>
@@ -99,7 +99,7 @@ function SecretField({
   const id = useId();
   const field = intl.formatMessage(label);
   return (
-    <Field className="gap-1.5" invalid={Boolean(error)}>
+    <Field density="compact" invalid={Boolean(error)}>
       <FieldLabel htmlFor={id}>{field}</FieldLabel>
       <PasswordInput
         id={id}
@@ -167,7 +167,7 @@ export function CredentialFields({
   const accessKeyId = useId();
   return (
     <>
-      <Field className="gap-1.5" invalid={Boolean(errors.accessKeyId)}>
+      <Field density="compact" invalid={Boolean(errors.accessKeyId)}>
         <FieldLabel htmlFor={accessKeyId}>
           <FormattedMessage {...messages.accessKeyLabel} />
         </FieldLabel>
