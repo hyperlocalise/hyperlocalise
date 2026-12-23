@@ -348,8 +348,8 @@ type RecordRequest struct {
 	// The Hyperlocalise organization ID, not a billing provider's customer ID.
 	// Required.
 	OrganizationId string `protobuf:"bytes,2,opt,name=organization_id,json=organizationId,proto3" json:"organization_id,omitempty"`
-	// What was used, for example "ai.translate.tokens" or "mt.lara.words". A
-	// string, not an enum, so a new line item needs no new client. The billing
+	// What was used, for example "ai.translate.tokens" or "mt.lara.characters".
+	// A string, not an enum, so a new line item needs no new client. The billing
 	// service refuses an ID it does not know. Required.
 	LineItemId string `protobuf:"bytes,3,opt,name=line_item_id,json=lineItemId,proto3" json:"line_item_id,omitempty"`
 	// How much was used, as a plain decimal such as "1250" or "0.75". A string,

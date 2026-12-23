@@ -73,8 +73,8 @@ message RecordRequest {
   // The Hyperlocalise organization ID, not a billing provider's customer ID.
   // Required.
   string organization_id = 2;
-  // What was used, for example "ai.translate.tokens" or "mt.lara.words". A
-  // string, not an enum, so a new line item needs no new client. The billing
+  // What was used, for example "ai.translate.tokens" or "mt.lara.characters".
+  // A string, not an enum, so a new line item needs no new client. The billing
   // service refuses an ID it does not know. Required.
   string line_item_id = 3;
   // How much was used, as a plain decimal such as "1250" or "0.75". A string,
