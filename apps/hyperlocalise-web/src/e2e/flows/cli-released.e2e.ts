@@ -38,6 +38,7 @@ import {
   type HlWorkspace,
   installHl,
   OLDER_API_RELEASE,
+  runHlReport,
   SOURCE_FORMAT_RELEASE,
   type SyncedFile,
 } from "../helpers/hl-cli";
@@ -74,14 +75,6 @@ async function waitForSourceTexts(projectId: string, path: string, expected: rea
 async function translate(project: NativeProjectFixture, path: string) {
   const jobs = await translateFileAndWait(getE2ePage(), project, path);
   expect(jobs.map(({ status }) => status)).toEqual(["succeeded"]);
-}
-
-/** Runs a push or a pull that must work, and returns its report. */
-async function sync(workspace: HlWorkspace, apiKey: string, args: string[]) {
-  const result = await workspace.run(apiKey, args);
-  // Compared with stderr, so a failed run shows its reason.
-  expect(result).toMatchObject({ exitCode: 0, stderr: "" });
-  return JSON.parse(result.stdout) as Record<string, unknown>;
 }
 
 async function readText(workspace: HlWorkspace, path: string) {
@@ -128,7 +121,7 @@ describe("released hl CLIs", () => {
         [STRINGS_FILE, GUIDE_FILE],
       );
       try {
-        expect(await sync(workspace, secret, PUSH)).toEqual({
+        expect(await runHlReport(workspace, secret, PUSH)).toEqual({
           action: "push",
           complete: true,
           plannedFiles: 2,
@@ -143,7 +136,7 @@ describe("released hl CLIs", () => {
 
         // Before the translation, strings come as their source text. A document has no file yet.
         const pulled = { action: "pull", complete: true, plannedFiles: 2, dryRun: false };
-        expect(await sync(workspace, secret, PULL)).toEqual({
+        expect(await runHlReport(workspace, secret, PULL)).toEqual({
           ...pulled,
           downloaded: 1,
           skipped: 1,
@@ -165,7 +158,7 @@ describe("released hl CLIs", () => {
           });
         }, SAVED);
 
-        expect(await sync(workspace, secret, PULL)).toEqual({
+        expect(await runHlReport(workspace, secret, PULL)).toEqual({
           ...pulled,
           downloaded: 2,
           skipped: 0,
@@ -207,7 +200,7 @@ describe("released hl CLIs", () => {
         [STRINGS_PATH]: nestedFile(texts),
       });
       try {
-        expect(await sync(workspace, secret, PUSH)).toMatchObject({
+        expect(await runHlReport(workspace, secret, PUSH)).toMatchObject({
           complete: true,
           uploadedFiles: 1,
           failedItems: 0,
@@ -215,7 +208,7 @@ describe("released hl CLIs", () => {
         await waitForSourceTexts(projectId, STRINGS_PATH, texts);
         await translate(project, STRINGS_PATH);
 
-        expect(await sync(workspace, secret, PULL)).toMatchObject({
+        expect(await runHlReport(workspace, secret, PULL)).toMatchObject({
           complete: true,
           downloaded: 1,
           skipped: 0,
@@ -252,7 +245,7 @@ describe("released hl CLIs", () => {
       expect(await readSourceFiles(project.projectId)).toEqual([]);
 
       // The read-only key may pull. The project has no such file, which this release skips.
-      expect(await sync(workspace, readOnly, PULL)).toMatchObject({
+      expect(await runHlReport(workspace, readOnly, PULL)).toMatchObject({
         complete: true,
         downloaded: 0,
         skipped: 1,
