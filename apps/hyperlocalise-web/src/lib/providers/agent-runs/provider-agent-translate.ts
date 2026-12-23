@@ -48,6 +48,8 @@ import {
 import { defaultTranslationMemoryMatchResolution } from "@/lib/providers/capabilities/match-resolution";
 import type { AgentRunGlossaryMatchUsage } from "@/lib/providers/contracts/glossary-match";
 import type { AgentRunTranslationMemoryMatchUsage } from "@/lib/providers/contracts/translation-memory-match";
+import { mergeLaraCharacters, type LaraCharacters } from "@/lib/billing/lara-usage";
+import { billLaraUsage } from "@/lib/translation/lara-string-translation";
 import { failureCauseMessage } from "@/lib/job-events/failure-cause";
 import { loadOrganizationTranslationGenerator } from "@/lib/translation/generation";
 import type { ExternalTmsProviderKind } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
@@ -230,6 +232,7 @@ async function translateProviderUnits(input: {
   let unitsProcessed = 0;
   let skippedExistingLocales = 0;
   let tokenUsage: ProviderAgentStringTokenUsage | null = null;
+  let laraCharacters: LaraCharacters = {};
 
   const project = await loadTranslationContextProject(input.projectId);
   if (!project) {
@@ -242,6 +245,7 @@ async function translateProviderUnits(input: {
       translationMemoryUsageByUnit: [],
       glossaryUsageByUnit: [],
       tokenUsage: null,
+      laraCharacters,
     };
   }
 
@@ -334,6 +338,7 @@ async function translateProviderUnits(input: {
         contextSnapshot: contextSnapshot.snapshot,
       });
 
+      laraCharacters = mergeLaraCharacters(laraCharacters, result.laraCharacters ?? {});
       if (result.tokenUsage) {
         tokenUsage = accumulateProviderAgentStringTokenUsage(tokenUsage, result.tokenUsage);
       }
@@ -437,6 +442,7 @@ async function translateProviderUnits(input: {
     translationMemoryUsageByUnit,
     glossaryUsageByUnit,
     tokenUsage,
+    laraCharacters,
   };
 }
 
@@ -905,6 +911,14 @@ export async function executeProviderAgentTranslation(input: {
     },
     changedItems: translationResult.changedItems,
     warnings: translationResult.warnings,
+  });
+
+  const { db } = await import("@/lib/database/client");
+  await billLaraUsage(db, {
+    organizationId: input.organizationId,
+    workKey: `agent-run:${run.id}`,
+    characters: translationResult.laraCharacters,
+    projectId,
   });
 
   logger.info(

@@ -12,6 +12,7 @@
  */
 import type { GlossarySourceTerm } from "@/lib/glossary/glossary-term-match";
 import type { StringTranslationJobInput } from "@/api/routes/project/job.schema";
+import type { LaraCharacters } from "@/lib/billing/lara-usage";
 import type * as schema from "@/lib/database/schema";
 import type { MessageFormat } from "@/lib/i18n/message-format";
 import type { FailureCause } from "@/lib/job-events/failure-cause";
@@ -153,7 +154,7 @@ export type StringTranslationJobResult = {
    * Source characters Lara translated, by target language: the text as sent, with its tags and
    * placeholders, for each language in `translations`. Set only by Lara, which uses no tokens.
    */
-  laraCharacters?: Record<string, number>;
+  laraCharacters?: LaraCharacters;
   tokenUsage?: {
     inputTokens: number;
     outputTokens: number;

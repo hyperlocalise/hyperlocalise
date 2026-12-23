@@ -134,6 +134,12 @@ describe("a string job on Lara", () => {
         failureCounts: { model_rate_limited: 1, model_language_unsupported: 1 },
       },
     });
+    const billed = await db
+      .select({ operationKey: schema.usageOutbox.operationKey })
+      .from(schema.usageOutbox)
+      .innerJoin(schema.jobs, eq(schema.jobs.organizationId, schema.usageOutbox.organizationId))
+      .where(eq(schema.jobs.id, job.jobId));
+    expect(billed).toEqual([{ operationKey: `job:${job.jobId}:run:run_1:lara:fr-FR` }]);
   });
 
   it("fails without another paid request when the only answer breaks the checks", async () => {

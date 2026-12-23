@@ -22,7 +22,10 @@ import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { assembleStringTranslationContextSnapshot } from "@/lib/translation/context";
 import { failureCauseMessage } from "@/lib/job-events/failure-cause";
 import { loadOrganizationTranslationGenerator } from "@/lib/translation/generation";
-import { reportingEveryLaraFailure } from "@/lib/translation/lara-string-translation";
+import {
+  billLaraUsage,
+  reportingEveryLaraFailure,
+} from "@/lib/translation/lara-string-translation";
 import type { StringTranslationGenerator } from "@/lib/translation/domain";
 
 import { createLogger, serializeErrorForLog } from "@/lib/log";
@@ -515,6 +518,16 @@ export async function translateTextUnit(input: {
       qaFindings: findings,
     });
   }
+
+  const kept = new Set(translations.map((translation) => translation.locale));
+  await billLaraUsage(db, {
+    organizationId: input.organizationId,
+    workKey: `contentful-run:${input.runId}:${input.unit.externalStringId}`,
+    characters: Object.fromEntries(
+      Object.entries(result.laraCharacters ?? {}).filter(([locale]) => kept.has(locale)),
+    ),
+    projectId: input.projectId,
+  });
 
   return {
     translations,

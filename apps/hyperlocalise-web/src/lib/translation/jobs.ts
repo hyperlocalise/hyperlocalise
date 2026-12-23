@@ -54,6 +54,7 @@ import type {
   TranslationFileSettings,
 } from "@/lib/translation/domain";
 import {
+  billLaraUsage,
   LaraStringTranslationError,
   translationFailureCounts,
 } from "@/lib/translation/lara-string-translation";
@@ -497,7 +498,7 @@ class TranslationJobCompletionService {
     result: StringTranslationJobResult;
   }) {
     // Languages Lara could not translate are recorded as a key job records its own.
-    const { failures = [], ...outcome } = input.result;
+    const { failures = [], laraCharacters, ...outcome } = input.result;
     const didSucceed = await db.transaction(async (tx) => {
       const [updatedJob] = await updateJobs(tx, {
         set: {
@@ -519,7 +520,7 @@ class TranslationJobCompletionService {
           eq(schema.jobs.projectId, input.projectId),
           eq(schema.jobs.workflowRunId, input.workflowRunId),
         ),
-        returning: { id: schema.jobs.id },
+        returning: { id: schema.jobs.id, organizationId: schema.jobs.organizationId },
       });
 
       if (!updatedJob) {
@@ -530,6 +531,13 @@ class TranslationJobCompletionService {
         .update(schema.translationJobDetails)
         .set({ outcomeKind: "string_result" })
         .where(eq(schema.translationJobDetails.jobId, input.jobId));
+      await billLaraUsage(tx, {
+        organizationId: updatedJob.organizationId,
+        workKey: `job:${input.jobId}:run:${input.workflowRunId}`,
+        characters: laraCharacters,
+        projectId: input.projectId,
+        jobId: input.jobId,
+      });
 
       return true;
     });

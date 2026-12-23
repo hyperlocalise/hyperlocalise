@@ -1455,6 +1455,49 @@ describe("chargeFailedKeyTranslationRun", () => {
   });
 });
 
+describe("Lara usage of a key job", () => {
+  it.each(["completed", "cancelled"])("is recorded once per language when %s", async (ending) => {
+    mocks.completeAndTrackBillableUsage.mockResolvedValue(ok({ status: "tracking_succeeded" }));
+    const { jobId, projectId, organizationId } = await createJob([{ key: "a" }]);
+    const run = {
+      jobId,
+      projectId,
+      organizationId,
+      workflowRunId: "run_1",
+      tokenUsage: null,
+      laraCharacters: { "fr-FR": 12, "de-DE": 30 },
+    };
+    const finish = () =>
+      ending === "completed"
+        ? completeKeyTranslationJob({
+            ...run,
+            madeModelCalls: true,
+            outcome: {
+              kind: "key_translation_result",
+              stringCount: 1,
+              translated: {},
+              failed: {},
+            },
+          })
+        : chargeFailedKeyTranslationRun({ ...run, reason: "cancelled" });
+    await finish();
+    await finish();
+
+    const rows = await db
+      .select({ key: schema.usageOutbox.operationKey, payload: schema.usageOutbox.payload })
+      .from(schema.usageOutbox)
+      .where(eq(schema.usageOutbox.organizationId, organizationId))
+      .orderBy(schema.usageOutbox.operationKey);
+    expect(
+      rows.map(({ key, payload }) => [key, (payload as { quantity: string }).quantity]),
+    ).toEqual([
+      [`job:${jobId}:run:run_1:lara:de-DE`, "30"],
+      [`job:${jobId}:run:run_1:lara:fr-FR`, "12"],
+    ]);
+    expect(mocks.trackAiCreditUsageInAutumn).not.toHaveBeenCalled();
+  });
+});
+
 describe("completeKeyTranslationJob", () => {
   it("charges the job once with its tokens, and not at all when no model was called", async () => {
     const charged = await createJob([{ key: "a" }]);

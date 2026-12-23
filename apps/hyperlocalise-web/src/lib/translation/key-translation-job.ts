@@ -99,7 +99,11 @@ import {
   type KeyTranslationJobOutcome,
   type KeyTranslationTokenUsage,
 } from "@/lib/translation/key-translation-job-results";
-import { reportingEveryLaraFailure } from "@/lib/translation/lara-string-translation";
+import type { LaraCharacters } from "@/lib/billing/lara-usage";
+import {
+  billLaraUsage,
+  reportingEveryLaraFailure,
+} from "@/lib/translation/lara-string-translation";
 import {
   generationModelFromGatewayId,
   laraGenerationProvenance,
@@ -1483,22 +1487,27 @@ export async function completeKeyTranslationJob(input: {
   organizationId: string;
   outcome: KeyTranslationJobOutcome;
   tokenUsage: KeyTranslationTokenUsage | null;
+  laraCharacters?: LaraCharacters;
   madeModelCalls: boolean;
 }): Promise<{ completed: boolean }> {
-  const [updated] = await updateJobs(db, {
-    set: {
-      status: "succeeded",
-      outcomePayload: input.outcome,
-      lastError: null,
-      completedAt: new Date(),
-    },
-    where: and(
-      eq(schema.jobs.kind, "translation"),
-      eq(schema.jobs.id, input.jobId),
-      eq(schema.jobs.projectId, input.projectId),
-      eq(schema.jobs.workflowRunId, input.workflowRunId),
-    ),
-    returning: { id: schema.jobs.id },
+  const updated = await db.transaction(async (tx) => {
+    const [job] = await updateJobs(tx, {
+      set: {
+        status: "succeeded",
+        outcomePayload: input.outcome,
+        lastError: null,
+        completedAt: new Date(),
+      },
+      where: and(
+        eq(schema.jobs.kind, "translation"),
+        eq(schema.jobs.id, input.jobId),
+        eq(schema.jobs.projectId, input.projectId),
+        eq(schema.jobs.workflowRunId, input.workflowRunId),
+      ),
+      returning: { id: schema.jobs.id },
+    });
+    if (job) await billLaraUsage(tx, keyJobLaraUsage(input));
+    return job;
   });
   if (!updated) {
     return { completed: false };
@@ -1531,18 +1540,38 @@ export async function completeKeyTranslationJob(input: {
   return { completed: true };
 }
 
+function keyJobLaraUsage(input: {
+  jobId: string;
+  projectId?: string;
+  workflowRunId: string;
+  organizationId: string;
+  laraCharacters?: LaraCharacters;
+}) {
+  return {
+    organizationId: input.organizationId,
+    workKey: `job:${input.jobId}:run:${input.workflowRunId}`,
+    characters: input.laraCharacters,
+    projectId: input.projectId,
+    jobId: input.jobId,
+  };
+}
+
 /**
  * Charges the AI tokens of a run that ends without succeeding although its model calls answered:
- * every answer failed the checks, or the job was cancelled while it ran. The job itself is not
- * charged; each run is charged once.
+ * every answer failed the checks, or the job was cancelled while it ran. With Lara it charges the
+ * translations the run saved. The job itself is not charged; each run is charged once.
  */
 export async function chargeFailedKeyTranslationRun(input: {
   jobId: string;
   workflowRunId: string;
   organizationId: string;
-  tokenUsage: KeyTranslationTokenUsage;
+  projectId?: string;
+  tokenUsage: KeyTranslationTokenUsage | null;
+  laraCharacters?: LaraCharacters;
   reason?: "failed" | "cancelled";
 }) {
+  await billLaraUsage(db, keyJobLaraUsage(input));
+  if (!input.tokenUsage) return;
   const parentOperationKey = `job:${input.jobId}:run:${input.workflowRunId}`;
   const result = await trackAiCreditUsageInAutumn({
     organizationId: input.organizationId,

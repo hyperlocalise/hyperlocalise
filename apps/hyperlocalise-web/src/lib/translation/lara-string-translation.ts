@@ -17,12 +17,18 @@ import {
   type FailureCause,
   type FailureCounts,
 } from "@/lib/job-events/failure-cause";
+import {
+  addLaraCharacters,
+  recordLaraUsage,
+  type LaraCharacters,
+  type LaraUsage,
+} from "@/lib/billing/lara-usage";
+import type { DatabaseClient } from "@/lib/database/client";
 import { createLogger } from "@/lib/log";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import type { LaraClient } from "@/lib/providers/lara/lara-client";
 import { LaraError } from "@/lib/providers/lara/lara-error";
 import { laraLanguageFor } from "@/lib/providers/lara/lara-languages";
-import { countRunes } from "@/lib/qa/count-runes";
 import { checkTranslation } from "@/lib/translation/accept-translations";
 import type {
   StringTranslationFailure,
@@ -91,14 +97,14 @@ export class LaraStringTranslationEngine {
 
     const translations: StringTranslationJobResult["translations"] = [];
     const failures: StringTranslationFailure[] = [];
-    const laraCharacters: Record<string, number> = {};
+    let laraCharacters: LaraCharacters = {};
     for (const { locale, result } of results) {
       if ("cause" in result) {
         failures.push({ locale, cause: result.cause });
         continue;
       }
       translations.push({ locale, text: result.text });
-      laraCharacters[locale] = countRunes(sourceText);
+      laraCharacters = addLaraCharacters(laraCharacters, locale, sourceText);
     }
     if (translations.length === 0) throw new LaraStringTranslationError(failures);
     return { translations, laraCharacters, ...(failures.length > 0 ? { failures } : {}) };
@@ -146,6 +152,22 @@ export class LaraStringTranslationEngine {
     });
     if (check.ok) return { text };
     return { cause: check.copy ? "answer_rejected" : "validation_failed" };
+  }
+}
+
+/** Bills the Lara translations a piece of work kept, if any. A record we can't write never fails it. */
+export async function billLaraUsage(
+  database: DatabaseClient,
+  usage: Omit<LaraUsage, "characters"> & { characters: LaraCharacters | null | undefined },
+): Promise<void> {
+  const { characters, ...work } = usage;
+  if (!characters) return;
+  const recorded = await recordLaraUsage(database, { ...work, characters });
+  if (!recorded.ok) {
+    logger.error(
+      { workKey: work.workKey, code: recorded.error.code },
+      "Lara usage could not be recorded",
+    );
   }
 }
 

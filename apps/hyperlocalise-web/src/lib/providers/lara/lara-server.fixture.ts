@@ -61,7 +61,9 @@ export async function startLaraServer() {
       state.signIns += 1;
       const md5 = createHash("md5").update(raw).digest("base64");
       const signature = createHmac("sha256", KEY.accessKeySecret)
-        .update(`POST\n/v2/auth\n${md5}\napplication/json\n${String(request.headers["x-lara-date"])}`)
+        .update(
+          `POST\n/v2/auth\n${md5}\napplication/json\n${String(request.headers["x-lara-date"])}`,
+        )
         .digest("base64");
       const known =
         !state.refuseKey &&

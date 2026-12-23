@@ -10,12 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { randomUUID } from "node:crypto";
+
 import { z } from "zod";
 
 import { defineAgentTool } from "@/agents/_runtime/define-agent-tool";
 import { loadSharedSkill } from "@/agents/_runtime/loader";
 import type { ToolContext } from "@/lib/agent-contracts/tool-context";
 import { trackStringTranslationTokenUsage } from "@/lib/billing/agent-runtime-usage";
+import { db } from "@/lib/database/client";
+import { billLaraUsage } from "@/lib/translation/lara-string-translation";
 import { failureCauseMessage } from "@/lib/job-events/failure-cause";
 import { loadOrganizationTranslationGenerator } from "@/lib/translation/generation";
 import { assembleStringTranslationContextSnapshot } from "@/lib/translation/context";
@@ -47,6 +51,8 @@ export type TranslateStringOutput = z.infer<typeof translateStringOutputSchema>;
 export async function executeTranslateString(
   input: TranslateStringInput & { projectId: string },
   organizationId: string,
+  /** The model's id for this tool call, so running it again is not charged twice. */
+  toolCallId: string = randomUUID(),
 ): Promise<TranslateStringOutput> {
   const generator = await loadOrganizationTranslationGenerator(input.projectId, organizationId);
   if (!generator.ok) {
@@ -82,6 +88,13 @@ export async function executeTranslateString(
     tokenUsage: result.tokenUsage,
   });
 
+  await billLaraUsage(db, {
+    organizationId,
+    workKey: `translate_string:${organizationId}:${toolCallId}`,
+    characters: result.laraCharacters,
+    projectId: input.projectId,
+  });
+
   const failures = (result.failures ?? []).map(({ locale, cause }) => ({
     locale,
     reason: failureCauseMessage(cause) ?? "The translation failed.",
@@ -95,7 +108,7 @@ export function createTranslateStringTool(ctx: ToolContext) {
       "Translate source text into one or more target locales using project translation context, glossary, and translation memory.",
     inputSchema: translateStringInputSchema,
     outputSchema: translateStringOutputSchema,
-    execute: async (input) => {
+    execute: async (input, options) => {
       const projectId = input.projectId ?? ctx.projectId;
       if (!projectId) {
         throw new Error("translate_string requires projectId in tool input or agent context.");
@@ -105,7 +118,11 @@ export function createTranslateStringTool(ctx: ToolContext) {
         throw new Error("Project not found or not accessible.");
       }
 
-      return executeTranslateString({ ...input, projectId }, ctx.organizationId);
+      return executeTranslateString(
+        { ...input, projectId },
+        ctx.organizationId,
+        options?.toolCallId,
+      );
     },
   });
 }
