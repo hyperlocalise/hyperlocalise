@@ -18,6 +18,7 @@ import type {
   ContentEditorAdvancedQueueFilter,
   ContentEditorScreenshotFilter,
 } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
+import { DEFAULT_PROJECT_BRANCH_NAME } from "@/lib/projects/branches/project-branch-name";
 import { isTranslationOrigin } from "@/lib/projects/translations/translation-origin-rule";
 import { parseTranslatedByQualifier } from "@/lib/projects/translations/translated-by-qualifier";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -36,6 +37,51 @@ function translationMatchSql(input: {
     and ${schema.projectTranslations.projectId} = ${input.projectId}
     and ${schema.projectTranslations.targetLocale} = ${input.targetLocale}
   `;
+}
+
+/**
+ * The strings added or changed since the last source sync, or by the last upload when nothing
+ * synced. go-svc's `sourceChangeVersionsSQL` (project-source-changes.go) picks the same versions
+ * and says why. `branch` is a name, or a query for one.
+ */
+export function changedSinceSyncSql(input: {
+  organizationId: string;
+  projectId: string;
+  branch: string | SQL;
+}) {
+  const versions = sql`from repository_source_file_versions v
+    join repository_source_files vf on vf.id = v.repository_source_file_id
+    where v.organization_id = ${input.organizationId}
+      and v.project_id = ${input.projectId}
+      and vf.branch_name = ${input.branch}`;
+  return sql`${schema.projectTranslationKeys.sourceChangedVersionId} in (
+    with last_sync as (
+      select r.id, r.started_at
+      from project_content_sync_runs r
+      where r.organization_id = ${input.organizationId}
+        and r.project_id = ${input.projectId}
+        and r.status = 'succeeded'
+        and ${DEFAULT_PROJECT_BRANCH_NAME} = ${input.branch}
+      order by r.started_at desc
+      limit 1
+    ), last_upload as (
+      select v.id, v.workflow_run_id
+      ${versions} and not exists (select 1 from last_sync)
+      order by v.created_at desc, v.id desc
+      limit 1
+    )
+    select v.id
+    ${versions} and (
+      exists (
+        select 1 from last_sync s
+        where v.created_at >= s.started_at or v.workflow_run_id = s.id::text
+      )
+      or exists (
+        select 1 from last_upload u
+        where v.id = u.id or v.workflow_run_id = u.workflow_run_id
+      )
+    )
+  )`;
 }
 
 function latestQaRunSql(input: { organizationId: string; projectId: string }) {
@@ -354,6 +400,8 @@ export function nativeQueueFilterCondition(input: {
   queueFilter?: ProjectFileContentEditorQueueFilter;
   queueFilterQualifier?: string;
   advancedFilter?: ContentEditorAdvancedQueueFilter;
+  /** The branch whose strings are listed, or a query for it. The default branch when omitted. */
+  branch?: string | SQL;
   /** The IANA zone the filter's days are counted in. UTC when missing or unknown. */
   timeZone?: string;
 }) {
@@ -415,6 +463,14 @@ export function nativeQueueFilterCondition(input: {
         break;
       case "with_comments":
         fragments.push(nativeCommentsSql(input, "with"));
+        break;
+      case "changed_since_sync":
+        fragments.push(
+          changedSinceSyncSql({ ...input, branch: input.branch ?? DEFAULT_PROJECT_BRANCH_NAME }),
+        );
+        if (!showsHidden) {
+          fragments.push(sql`${schema.projectTranslationKeys.isHidden} = false`);
+        }
         break;
       case "source_changed":
         fragments.push(sql`exists (

@@ -203,6 +203,12 @@ export const contentEditorQueuePanelMessages = defineMessages({
     description:
       "CAT queue filter option for translations whose source text changed after they were written or approved",
   },
+  filterChangedSinceSync: {
+    defaultMessage: "New or changed since last sync",
+    id: "4JkCpcKYhX",
+    description:
+      "CAT queue filter option for source strings that the last repository sync, or the last file upload, added or changed",
+  },
   filterWithComments: {
     defaultMessage: "With comments",
     id: "DU3T9+E0+x",

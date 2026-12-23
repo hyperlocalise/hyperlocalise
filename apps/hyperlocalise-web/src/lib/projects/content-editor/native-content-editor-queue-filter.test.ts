@@ -46,6 +46,17 @@ describe("nativeQueueFilterCondition", () => {
     targetLocale: "fr",
   };
 
+  it("lists the strings changed since the last sync on the asked branch", () => {
+    const sqlText = filterSql({
+      ...scope,
+      queueFilter: "changed_since_sync",
+      branch: "feature",
+    });
+    expect(sqlText).toContain("from project_content_sync_runs r");
+    expect(sqlText).toContain("vf.branch_name = feature");
+    expect(sqlText).not.toContain("branch_name = main");
+  });
+
   it("includes native string entries in the plain string-type filter", () => {
     const sqlText = filterSql({
       ...scope,

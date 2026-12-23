@@ -444,6 +444,12 @@ export const projectOverviewPanelsMessages = defineMessages({
     id: "yhD6I1Fvto",
     description: "Project overview dialog: description",
   },
+  changesJobTitle: {
+    defaultMessage: "Source changes in {file}",
+    id: "jC+qQf7PJ5",
+    description:
+      "Project overview dialog: title of the agent job that translates only the strings that changed in one file",
+  },
   fieldSource: {
     defaultMessage: "Source",
     id: "rLnx/NhwYy",

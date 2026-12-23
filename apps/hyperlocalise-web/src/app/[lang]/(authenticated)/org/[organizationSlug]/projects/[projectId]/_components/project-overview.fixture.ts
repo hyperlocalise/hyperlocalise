@@ -13,6 +13,7 @@
 import type { ApiJob } from "../../../jobs/_components/job-row";
 import type { ProjectListRow } from "../../_components/project-list";
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
+import type { ProjectSourceChanges } from "@/lib/go-svc/go-svc-project-api";
 
 export const projectOverviewFixture: ProjectListRow = {
   id: "project_website",
@@ -273,3 +274,35 @@ export const projectOverviewAgentJobsFixture: ApiJob[] = [
     updatedAt: new Date(Date.now() - 2 * 60 * 1000).toISOString(),
   },
 ];
+
+export const projectOverviewSourceChangesFixture: ProjectSourceChanges = {
+  sync: { runId: "run_1", startedAt: "2026-03-18T13:00:00Z" },
+  firstImport: false,
+  strings: 5,
+  newStrings: 2,
+  changedStrings: 3,
+  words: 24,
+  files: [
+    {
+      sourcePath: "locales/en/cart.json",
+      newStrings: 1,
+      changedStrings: 1,
+      words: 9,
+      versionIds: ["7f0f3c54-6f53-4c0e-9a53-0a4a3a3c1a01"],
+      untranslatedLocales: ["de-DE"],
+    },
+    {
+      sourcePath: "locales/en/checkout.json",
+      newStrings: 1,
+      changedStrings: 2,
+      words: 15,
+      versionIds: ["7f0f3c54-6f53-4c0e-9a53-0a4a3a3c1a02"],
+      untranslatedLocales: ["de-DE", "es-ES"],
+    },
+  ],
+  locales: [
+    { locale: "fr-FR", untranslatedStrings: 0, untranslatedWords: 0, outdatedStrings: 3 },
+    { locale: "de-DE", untranslatedStrings: 5, untranslatedWords: 24, outdatedStrings: 0 },
+    { locale: "es-ES", untranslatedStrings: 2, untranslatedWords: 11, outdatedStrings: 1 },
+  ],
+};

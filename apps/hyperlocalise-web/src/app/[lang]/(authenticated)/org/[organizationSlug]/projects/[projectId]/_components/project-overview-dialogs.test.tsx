@@ -42,6 +42,7 @@ vi.mock("sonner", () => ({
 }));
 
 import { TranslateConfirmDialog } from "./project-overview-dialogs";
+import { projectOverviewSourceChangesFixture } from "./project-overview.fixture";
 
 describe("TranslateConfirmDialog", () => {
   it("carries on after a file fails, then starts only the file left", async () => {
@@ -99,5 +100,53 @@ describe("TranslateConfirmDialog", () => {
         .map(([request]): string => request.json.fileInput.sourceFileId)
         .toSorted((left, right) => left.localeCompare(right)),
     ).toEqual(["home", "home", "pricing"]);
+  });
+
+  it("makes jobs for the changed strings only", async () => {
+    const user = userEvent.setup();
+    const onStarted = vi.fn();
+    mocks.files.mockClear();
+    mocks.jobsPost.mockReset();
+    mocks.jobsPost.mockImplementation(
+      async () => new Response(JSON.stringify({ job: { id: "job" } }), { status: 201 }),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <IntlProvider locale="en" messages={{}}>
+          <TranslateConfirmDialog
+            open
+            onOpenChange={vi.fn()}
+            organizationSlug="acme"
+            projectId="project_1"
+            sourceLocale="en"
+            branch="feature"
+            targets={[{ locale: "es-ES", words: 11 }]}
+            fromSelection={false}
+            changes={projectOverviewSourceChangesFixture}
+            onBack={vi.fn()}
+            onStarted={onStarted}
+          />
+        </IntlProvider>
+      </QueryClientProvider>,
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Start translation" }));
+    await waitFor(() => expect(onStarted).toHaveBeenCalledTimes(1));
+    expect(mocks.files).not.toHaveBeenCalled();
+    // cart.json is translated in Spanish already.
+    expect(mocks.jobsPost.mock.calls.map(([request]) => request.json)).toEqual([
+      {
+        type: "keys",
+        kind: "translation",
+        assignToAgent: true,
+        title: "Source changes in checkout.json",
+        keysInput: {
+          sourceLocale: "en",
+          targetLocales: ["es-ES"],
+          sourceVersionIds: projectOverviewSourceChangesFixture.files[1]!.versionIds,
+          branch: "feature",
+        },
+      },
+    ]);
   });
 });

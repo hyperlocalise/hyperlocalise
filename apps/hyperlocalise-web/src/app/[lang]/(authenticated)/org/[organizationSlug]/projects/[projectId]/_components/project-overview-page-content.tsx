@@ -25,6 +25,7 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
+import type { ProjectSourceChanges } from "@/lib/go-svc/go-svc-project-api";
 import { supportsContentEditorAllFilesProvider } from "@/lib/projects/content-editor-all-files";
 import { useProjectLocaleProgressQuery } from "@/lib/projects/use-project-locale-progress";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
@@ -52,11 +53,14 @@ import {
   ProjectOverviewFocusPanel,
   ProjectOverviewSetup,
   ProjectOverviewSetupViewOnly,
+  PROJECT_OVERVIEW_FILE_LIMIT,
   type AttentionAction,
+  type FileChip,
 } from "./project-overview-focus";
 import {
   deriveProjectOverviewFocus,
   isAgentJob,
+  sourceFileName,
   type JobProgressSummary,
   type ProjectOverviewFocus,
   type QaAttention,
@@ -99,6 +103,7 @@ import {
   useLocaleFileProgress,
   useProjectFiles,
   useProjectQaAttention,
+  useProjectSourceChanges,
 } from "./use-project-overview-data";
 import {
   useProjectOverviewJobsQuery,
@@ -142,14 +147,21 @@ export type ProjectOverviewPageContentViewProps = {
   /** The TMS asks this person to sign in again. */
   needsTmsReconnect?: boolean;
   tmsProviderLabel?: string | null;
-  changedFiles?: readonly { name: string; count?: number }[];
+  changedFiles?: readonly FileChip[];
+  /** What the last content sync or upload changed; null while loading and for TMS projects. */
+  sourceChanges?: ProjectSourceChanges | null;
   selection?: LanguageSelection;
   onSelectionChange?: (selection: LanguageSelection) => void;
   onCreateJob?: () => void;
   onAttentionAction?: (action: AttentionAction) => void;
   onLanguageAction?: (action: LanguageRowAction) => void;
   onOpenLanguage?: (row: ProjectLocaleProgressRow) => void;
-  onTranslate?: (targets: TranslateTarget[], fromSelection: boolean) => void;
+  /** `changes` limits the work to the strings the last sync or upload changed. */
+  onTranslate?: (
+    targets: TranslateTarget[],
+    fromSelection: boolean,
+    changes: ProjectSourceChanges | null,
+  ) => void;
   onReviewJob?: (job: ApiJob) => void;
   onDownloadTranslations?: () => void;
   onRetrySync?: () => void;
@@ -203,6 +215,16 @@ export function translateTargets(
     .map((row) => ({ locale: row.locale, words: untranslatedWords(row) }));
 }
 
+/** The languages whose changed strings lack a translation, with the words left in each. */
+export function changeTranslateTargets(
+  changes: ProjectSourceChanges,
+  pick?: ReadonlySet<string>,
+): TranslateTarget[] {
+  return changes.locales
+    .filter((row) => row.untranslatedStrings > 0 && (!pick || pick.has(row.locale)))
+    .map((row) => ({ locale: row.locale, words: row.untranslatedWords }));
+}
+
 export function ProjectOverviewPageContentView({
   organizationSlug,
   projectId,
@@ -231,6 +253,7 @@ export function ProjectOverviewPageContentView({
   needsTmsReconnect = false,
   tmsProviderLabel = null,
   changedFiles = [],
+  sourceChanges = null,
   selection = NO_SELECTION,
   onSelectionChange = noop,
   onCreateJob = noop,
@@ -271,6 +294,7 @@ export function ProjectOverviewPageContentView({
             localesLoaded: !isLocaleProgressLoading && !isLocaleProgressError,
             qa,
             needsTmsReconnect,
+            sourceChanges,
           })
         : null,
     [
@@ -281,6 +305,7 @@ export function ProjectOverviewPageContentView({
       openJobs,
       project,
       qa,
+      sourceChanges,
     ],
   );
   const totals = useMemo(() => wordProgressTotals(locales), [locales]);
@@ -292,6 +317,22 @@ export function ProjectOverviewPageContentView({
     stringsHref && firstRemaining
       ? buildLocaleEditorHref({ stringsHref, locale: firstRemaining, queueFilter: "untranslated" })
       : stringsHref;
+  const changes = focus?.kind === "source-updated" ? focus.changes : null;
+  const firstChanged = focus?.kind === "source-updated" ? (focus.locales[0] ?? null) : null;
+  const changesHref =
+    stringsHref && firstChanged
+      ? buildLocaleEditorHref({
+          stringsHref,
+          locale: firstChanged,
+          queueFilter: "changed_since_sync",
+        })
+      : null;
+  // A language can be picked for older work; then the whole project is translated in it.
+  const translate = (pick?: ReadonlySet<string>) => {
+    const changeTargets = changes ? changeTranslateTargets(changes, pick) : [];
+    if (changeTargets.length > 0) onTranslate(changeTargets, Boolean(pick), changes);
+    else onTranslate(translateTargets(locales, pick), Boolean(pick), null);
+  };
   const firstToReview = focus?.kind === "ready-to-review" ? (focus.locales[0] ?? null) : null;
   const reviewHref =
     stringsHref && firstToReview
@@ -354,6 +395,7 @@ export function ProjectOverviewPageContentView({
       languageCount={project.targetLocales.length}
       editorHref={stringsHref}
       untranslatedHref={untranslatedHref}
+      changesHref={changesHref}
       reviewHref={reviewHref}
       changedFiles={changedFiles}
       agentProgress={agentProgress}
@@ -361,7 +403,7 @@ export function ProjectOverviewPageContentView({
       selectingLanguages={selection.active}
       upgradeAction={<UpgradePlanButton organizationSlug={organizationSlug} size="default" />}
       onAttentionAction={onAttentionAction}
-      onTranslateAll={() => onTranslate(translateTargets(locales), false)}
+      onTranslateAll={() => translate()}
       onChooseLanguages={() => onSelectionChange({ active: true, selected: new Set() })}
       onReviewJob={onReviewJob}
       onDownloadTranslations={onDownloadTranslations}
@@ -434,8 +476,7 @@ export function ProjectOverviewPageContentView({
                           onSelectedChange: (selected) =>
                             onSelectionChange({ active: true, selected }),
                           onCancel: () => onSelectionChange(NO_SELECTION),
-                          onConfirm: () =>
-                            onTranslate(translateTargets(locales, selection.selected), true),
+                          onConfirm: () => translate(selection.selected),
                         }
                       : null
                   }
@@ -473,7 +514,11 @@ export function ProjectOverviewPageContentView({
   );
 }
 
-type TranslateRequest = { targets: TranslateTarget[]; fromSelection: boolean };
+type TranslateRequest = {
+  targets: TranslateTarget[];
+  fromSelection: boolean;
+  changes: ProjectSourceChanges | null;
+};
 
 export function ProjectOverviewPageContent({
   organizationSlug,
@@ -552,13 +597,21 @@ export function ProjectOverviewPageContent({
     () =>
       (fileProgressQuery.data ?? [])
         .filter((file) => file.phrases.translated < file.phrases.total)
-        .slice(0, 4)
-        .map((file) => ({
-          name: (file.sourcePath ?? file.externalResourceId ?? "").split("/").at(-1) ?? "",
-          count: file.phrases.total - file.phrases.translated,
-        })),
+        .slice(0, PROJECT_OVERVIEW_FILE_LIMIT)
+        .map((file) => {
+          const path = file.sourcePath ?? file.externalResourceId ?? "";
+          return {
+            key: path,
+            name: sourceFileName(path),
+            count: file.phrases.total - file.phrases.translated,
+          };
+        }),
     [fileProgressQuery.data],
   );
+  const sourceChangesQuery = useProjectSourceChanges(organizationSlug, projectId, {
+    enabled: isNative,
+    branch: selectedBranch,
+  });
   const filesQuery = useProjectFiles(organizationSlug, projectId, {
     enabled: downloadOpen,
     branch: selectedBranch,
@@ -583,13 +636,17 @@ export function ProjectOverviewPageContent({
   const jobHref = (job: ApiJob) => `${jobsHref}/${encodeURIComponent(job.id)}`;
   const mode: LanguagesMode = project ? languagesMode(project, canEdit) : "edit";
 
-  const requestTranslation = (targets: TranslateTarget[], fromSelection: boolean) => {
+  const requestTranslation = (
+    targets: TranslateTarget[],
+    fromSelection: boolean,
+    changes: ProjectSourceChanges | null,
+  ) => {
     if (targets.length === 0) return;
     if (creditMeter && !creditMeter.unlimited && creditMeter.remaining <= 0) {
       setNoCredits(targets);
       return;
     }
-    setTranslateRequest({ targets, fromSelection });
+    setTranslateRequest({ targets, fromSelection, changes });
   };
 
   const handleLanguageAction = (action: LanguageRowAction) => {
@@ -613,7 +670,7 @@ export function ProjectOverviewPageContent({
         return;
       case "translate": {
         const row = locales.find((item) => item.locale === action.locale);
-        if (row) requestTranslation(translateTargets([row]), false);
+        if (row) requestTranslation(translateTargets([row]), false, null);
         return;
       }
       case "view-files":
@@ -669,10 +726,12 @@ export function ProjectOverviewPageContent({
         onSelectedBranchChange={setSelectedBranch}
         qa={qa}
         agentProgress={agentProgress}
-        aiAccess={aiAccess}
+        // Until the changes load, "Translate changes" would start the whole project.
+        aiAccess={aiAccess === "allowed" && sourceChangesQuery.isLoading ? "loading" : aiAccess}
         needsTmsReconnect={Boolean(tmsCta?.showConnectCta)}
         tmsProviderLabel={tmsCta?.showConnectCta ? tmsCta.providerDisplayName : null}
         changedFiles={changedFiles}
+        sourceChanges={sourceChangesQuery.data ?? null}
         selection={selection}
         onSelectionChange={setSelection}
         onCreateJob={() => setCreateJobOpen(true)}
@@ -759,6 +818,7 @@ export function ProjectOverviewPageContent({
         branch={selectedBranch}
         targets={translateRequest?.targets ?? []}
         fromSelection={translateRequest?.fromSelection ?? false}
+        changes={translateRequest?.changes ?? null}
         onBack={() => setTranslateRequest(null)}
         onStarted={() => {
           setTranslateRequest(null);

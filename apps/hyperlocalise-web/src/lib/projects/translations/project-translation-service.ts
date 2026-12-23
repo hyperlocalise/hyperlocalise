@@ -19,7 +19,10 @@ import type {
   ProjectSourceStringEntry,
 } from "@/api/routes/project/project.schema";
 import type { ContentEditorAdvancedQueueFilter } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
-import { nativeQueueFilterCondition } from "@/lib/projects/content-editor/native-content-editor-queue-filter";
+import {
+  changedSinceSyncSql,
+  nativeQueueFilterCondition,
+} from "@/lib/projects/content-editor/native-content-editor-queue-filter";
 import { db, schema, type DatabaseClient, type DatabaseTransaction } from "@/lib/database/client";
 import {
   DEFAULT_PROJECT_BRANCH_NAME,
@@ -257,14 +260,25 @@ function translationKeysQueueFilterCondition(input: {
   queueFilter?: ProjectFileContentEditorQueueFilter;
   queueFilterQualifier?: string;
   advancedFilter?: ContentEditorAdvancedQueueFilter;
+  /** The branch of the listed strings; their file's branch when they are one file's. */
+  branchName?: string | null;
+  repositorySourceFileId?: string;
 }) {
+  const branch = input.repositorySourceFileId
+    ? sql`(select branch_name from repository_source_files where id = ${input.repositorySourceFileId})`
+    : resolvedProjectBranchName(input.branchName);
   if (!input.targetLocale) {
-    // Hidden / not hidden are source-key flags, independent of the CAT locale.
+    // These are flags of the source string, independent of the CAT locale.
     switch (input.queueFilter) {
       case "hidden":
         return eq(schema.projectTranslationKeys.isHidden, true);
       case "not_hidden":
         return eq(schema.projectTranslationKeys.isHidden, false);
+      case "changed_since_sync":
+        return and(
+          changedSinceSyncSql({ ...input, branch }),
+          eq(schema.projectTranslationKeys.isHidden, false),
+        );
       default:
         return undefined;
     }
@@ -277,6 +291,7 @@ function translationKeysQueueFilterCondition(input: {
     queueFilter: input.queueFilter,
     queueFilterQualifier: input.queueFilterQualifier,
     advancedFilter: input.advancedFilter,
+    branch,
   });
 }
 
@@ -912,6 +927,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
             queueFilter: input.queueFilter,
             queueFilterQualifier: input.queueFilterQualifier,
             advancedFilter: input.advancedFilter,
+            repositorySourceFileId: input.repositorySourceFileId,
           }),
         ),
       );
@@ -960,6 +976,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
             queueFilter: input.queueFilter,
             queueFilterQualifier: input.queueFilterQualifier,
             advancedFilter: input.advancedFilter,
+            repositorySourceFileId: input.repositorySourceFileId,
           }),
         ),
       )
@@ -1005,6 +1022,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
             queueFilter: input.queueFilter,
             queueFilterQualifier: input.queueFilterQualifier,
             advancedFilter: input.advancedFilter,
+            branchName: input.branchName,
           }),
         ),
       );
@@ -1039,6 +1057,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
         queueFilter: input.queueFilter,
         queueFilterQualifier: input.queueFilterQualifier,
         advancedFilter: input.advancedFilter,
+        branchName: input.branchName,
       }),
     );
     const orderBy = translationKeysQueueOrderBy({
@@ -1122,6 +1141,7 @@ export class ProjectTranslationService extends ProjectServiceBase {
             queueFilter: input.queueFilter,
             queueFilterQualifier: input.queueFilterQualifier,
             advancedFilter: input.advancedFilter,
+            branchName: input.branchName,
           }),
         ),
       )

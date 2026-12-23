@@ -125,8 +125,8 @@ export type KeyJobNeeding = z.infer<typeof keyJobNeedingSchema>;
 export const keyTagSchema = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 
 /**
- * A key job's strings, picked one way only: by id, by key name (in any file), or by tags (the
- * strings carrying every tag at creation). The job stores its languages; the keys go in
+ * A key job's strings, picked one way only: by id, by key name (in any file), by tags (the
+ * strings carrying every tag at creation), by file, or by the file versions that changed them. The job stores its languages; the keys go in
  * `translation_job_keys`.
  */
 export const keysTranslationJobInputSchema = z
@@ -147,6 +147,11 @@ export const keysTranslationJobInputSchema = z
      * at least one of `targetLocales`. Every string of the files when omitted.
      */
     needing: keyJobNeedingSchema.optional(),
+    /**
+     * The strings these source file versions added or changed, as the project's source changes
+     * list them. A string changed again by a later version belongs to that version only.
+     */
+    sourceVersionIds: z.array(z.string().uuid()).min(1).max(maxKeyJobFiles).optional(),
     /** AI translation only: also replace translations that are not approved yet. */
     overwriteUnapproved: z.boolean().optional(),
     /** AI translation only: changes to the project's pre-translation settings for this job. */
@@ -159,10 +164,12 @@ export const keysTranslationJobInputSchema = z
   })
   .refine(
     (input) =>
-      [input.stringIds, input.keys, input.tags, input.sourceFileIds].filter(
+      [input.stringIds, input.keys, input.tags, input.sourceFileIds, input.sourceVersionIds].filter(
         (list) => list !== undefined,
       ).length === 1,
-    { message: "Pick strings with one of stringIds, keys, tags, or sourceFileIds" },
+    {
+      message: "Pick strings with one of stringIds, keys, tags, sourceFileIds, or sourceVersionIds",
+    },
   )
   .refine((input) => input.needing === undefined || input.sourceFileIds !== undefined, {
     message: "needing applies to sourceFileIds only",

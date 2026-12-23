@@ -43,10 +43,16 @@ import type { AiCreditMeter } from "@/lib/billing/plan-usage";
 import { buildPlanUsageHref } from "@/lib/billing/plan-usage";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import type { TmsUserConnectProviderKind } from "@/lib/providers/credentials/tms-user-connection-shared";
+import { inferSupportedTranslationFileFormat } from "@/lib/translation/file-formats";
+import type {
+  ProjectSourceChanges,
+  ProjectSourceChangesFile,
+} from "@/lib/go-svc/go-svc-project-api";
 import type { ModelChoice } from "@/lib/providers/shared/model-preferences";
 
 import type { ProjectListRow } from "../../_components/project-list";
 
+import { sourceFileName } from "./project-overview-focus-model";
 import { projectOverviewPanelsMessages as messages } from "./project-overview-panels.messages";
 import { FieldList } from "./project-overview-sheets";
 import { selectAgentTranslatableFiles, type AgentTranslatableFile } from "./agent-translation-jobs";
@@ -56,9 +62,29 @@ const CREATE_JOB_CONCURRENCY = 4;
 
 export type TranslateTarget = { locale: string; words: number };
 
+/** One job to create: a whole source file, or only the strings that changed in it. */
+type JobUnit =
+  | { id: string; file: AgentTranslatableFile }
+  | { id: string; change: ProjectSourceChangesFile };
+
+/** The changed files the agent has something to translate in, in any of the languages. */
+function changedFileUnits(
+  changes: ProjectSourceChanges,
+  targetLocales: readonly string[],
+): JobUnit[] {
+  return changes.files
+    .filter(
+      (change) =>
+        inferSupportedTranslationFileFormat(change.sourcePath) &&
+        change.untranslatedLocales.some((locale) => targetLocales.includes(locale)),
+    )
+    .map((change) => ({ id: change.sourcePath, change }));
+}
+
 /**
  * Confirms agent translation for one language, all of them, or a selection. One job per
- * source file covers every chosen language.
+ * source file covers every chosen language. With `changes`, the jobs hold only the strings the
+ * last content sync or upload added or changed.
  */
 export function TranslateConfirmDialog({
   open,
@@ -69,6 +95,7 @@ export function TranslateConfirmDialog({
   branch,
   targets,
   fromSelection,
+  changes = null,
   onBack,
   onStarted,
 }: {
@@ -81,6 +108,7 @@ export function TranslateConfirmDialog({
   targets: readonly TranslateTarget[];
   /** The dialog opened from language selection; Back returns to it. */
   fromSelection: boolean;
+  changes?: ProjectSourceChanges | null;
   onBack: () => void;
   onStarted: () => void;
 }) {
@@ -94,39 +122,65 @@ export function TranslateConfirmDialog({
     setModel(null);
     setStartedFileIds(new Set());
   }, [open]);
-  const filesQuery = useProjectFiles(organizationSlug, projectId, { enabled: open, branch });
+  const filesQuery = useProjectFiles(organizationSlug, projectId, {
+    enabled: open && !changes,
+    branch,
+  });
+  const totalWords = targets.reduce((sum, target) => sum + target.words, 0);
+  const targetLocales = useMemo(() => targets.map((target) => target.locale), [targets]);
   const files = useMemo(
     () =>
-      selectAgentTranslatableFiles(filesQuery.data ?? []).filter(
-        (file) => !startedFileIds.has(file.storedFileId),
-      ),
-    [filesQuery.data, startedFileIds],
+      (changes
+        ? changedFileUnits(changes, targetLocales)
+        : selectAgentTranslatableFiles(filesQuery.data ?? []).map((file): JobUnit => ({
+            id: file.storedFileId,
+            file,
+          }))
+      ).filter((unit) => !startedFileIds.has(unit.id)),
+    [changes, filesQuery.data, startedFileIds, targetLocales],
   );
-  const totalWords = targets.reduce((sum, target) => sum + target.words, 0);
-  const targetLocales = targets.map((target) => target.locale);
   const failedMessage = intl.formatMessage(messages.translationFailed);
 
   const startRun = useBulkRun<"start">();
   const progress = startRun.progress;
 
-  const createJob = async (file: AgentTranslatableFile) => {
+  const createJob = async (unit: JobUnit) => {
     const response = await apiClient.api.orgs[":organizationSlug"].projects[
       ":projectId"
     ].jobs.$post({
       param: { organizationSlug, projectId },
-      json: {
-        type: "file",
-        assignToAgent: true,
-        ...(model ? { model } : {}),
-        fileInput: {
-          sourceFileId: file.storedFileId,
-          fileFormat: file.fileFormat,
-          sourceLocale,
-          targetLocales,
-          ignoreTranslationMemory: true,
-          ...(branch ? { branch } : {}),
-        },
-      },
+      json:
+        "change" in unit
+          ? {
+              type: "keys",
+              kind: "translation",
+              assignToAgent: true,
+              title: intl.formatMessage(messages.changesJobTitle, {
+                file: sourceFileName(unit.change.sourcePath),
+              }),
+              ...(model ? { model } : {}),
+              keysInput: {
+                sourceLocale,
+                targetLocales: targetLocales.filter((locale) =>
+                  unit.change.untranslatedLocales.includes(locale),
+                ),
+                sourceVersionIds: unit.change.versionIds,
+                ...(branch ? { branch } : {}),
+              },
+            }
+          : {
+              type: "file",
+              assignToAgent: true,
+              ...(model ? { model } : {}),
+              fileInput: {
+                sourceFileId: unit.file.storedFileId,
+                fileFormat: unit.file.fileFormat,
+                sourceLocale,
+                targetLocales,
+                ignoreTranslationMemory: true,
+                ...(branch ? { branch } : {}),
+              },
+            },
     });
     if (!response.ok) throw await readApiResponseError(response, failedMessage);
   };
@@ -163,7 +217,7 @@ export function TranslateConfirmDialog({
     }
     // The dialog stays open on the files without a job, so Start makes only theirs.
     setStartedFileIds(
-      (current) => new Set([...current, ...result.succeeded.map((file) => file.storedFileId)]),
+      (current) => new Set([...current, ...result.succeeded.map((unit) => unit.id)]),
     );
   };
 
