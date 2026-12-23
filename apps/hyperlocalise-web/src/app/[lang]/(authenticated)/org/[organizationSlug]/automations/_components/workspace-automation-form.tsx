@@ -751,7 +751,7 @@ function GithubRepositorySelect({
 
   return (
     <Box display="grid" spacing="0.75u">
-      <Label htmlFor={triggerId} className="text-xs text-muted-foreground">
+      <Label htmlFor={triggerId} size="xsmall" tone="subtle">
         <FormattedMessage {...workspaceAutomationFormMessages.repositoryLabel} />
       </Label>
       <Select
@@ -813,7 +813,7 @@ function GitlabProjectSelect({
 
   return (
     <Box display="grid" spacing="0.75u">
-      <Label htmlFor={triggerId} className="text-xs text-muted-foreground">
+      <Label htmlFor={triggerId} size="xsmall" tone="subtle">
         <FormattedMessage {...workspaceAutomationFormMessages.gitlabProjectLabel} />
       </Label>
       <Select
@@ -894,7 +894,7 @@ function BitbucketRepositorySelect({
 
   return (
     <Box display="grid" spacing="0.75u">
-      <Label htmlFor={triggerId} className="text-xs text-muted-foreground">
+      <Label htmlFor={triggerId} size="xsmall" tone="subtle">
         <FormattedMessage {...workspaceAutomationFormMessages.bitbucketRepositoryLabel} />
       </Label>
       <Select
@@ -3017,7 +3017,7 @@ function ToolsSettings({
           >
             <Box display="grid" spacing="1.5u">
               <Box display="grid" spacing="0.75u">
-                <Label className="text-xs text-muted-foreground">
+                <Label size="xsmall" tone="subtle">
                   <FormattedMessage {...workspaceAutomationFormMessages.emailProviderLabel} />
                 </Label>
                 <Select
@@ -3050,7 +3050,7 @@ function ToolsSettings({
                 </Select>
               </Box>
               <Box display="grid" spacing="0.75u">
-                <Label htmlFor="email-from" className="text-xs text-muted-foreground">
+                <Label htmlFor="email-from" size="xsmall" tone="subtle">
                   <FormattedMessage {...workspaceAutomationFormMessages.emailFromLabel} />
                 </Label>
                 <Input
@@ -3066,7 +3066,7 @@ function ToolsSettings({
                 <FieldError size="xsmall">{errors.emailFrom}</FieldError>
               </Box>
               <Box display="grid" spacing="0.75u">
-                <Label htmlFor="email-recipients" className="text-xs text-muted-foreground">
+                <Label htmlFor="email-recipients" size="xsmall" tone="subtle">
                   <FormattedMessage {...workspaceAutomationFormMessages.recipientsLabel} />
                 </Label>
                 <Textarea
@@ -3136,7 +3136,7 @@ function ToolsSettings({
           >
             <Box display="grid" spacing="1.5u">
               <Box display="grid" spacing="0.75u">
-                <Label className="text-xs text-muted-foreground">
+                <Label size="xsmall" tone="subtle">
                   <FormattedMessage {...workspaceAutomationFormMessages.connectionLabel} />
                 </Label>
                 <Select
@@ -3192,7 +3192,7 @@ function ToolsSettings({
               </Box>
               {showContentfulEntryId ? (
                 <Box display="grid" spacing="0.75u">
-                  <Label htmlFor="contentful-entry-id" className="text-xs text-muted-foreground">
+                  <Label htmlFor="contentful-entry-id" size="xsmall" tone="subtle">
                     <FormattedMessage {...workspaceAutomationFormMessages.entryIdLabel} />
                   </Label>
                   <Input
@@ -3212,10 +3212,7 @@ function ToolsSettings({
                 </Box>
               ) : null}
               <Box display="grid" spacing="0.75u">
-                <Label
-                  id={contentfulTargetLocalesFieldId}
-                  className="text-xs text-muted-foreground"
-                >
+                <Label id={contentfulTargetLocalesFieldId} size="xsmall" tone="subtle">
                   <FormattedMessage {...workspaceAutomationFormMessages.targetLocalesLabel} />
                 </Label>
                 <ContentfulTargetLocalesPicker
@@ -3778,7 +3775,7 @@ function ToolsSettings({
             }
           >
             <Box display="grid" spacing="0.75u">
-              <Label className="text-xs text-muted-foreground">
+              <Label size="xsmall" tone="subtle">
                 <FormattedMessage {...workspaceAutomationFormMessages.selectProject} />
               </Label>
               <Select
@@ -3862,10 +3859,7 @@ function ToolsSettings({
               </label>
               {!form.createNativeTmsJobUseProjectTargetLocales ? (
                 <Box display="grid" spacing="0.75u">
-                  <Label
-                    id={createNativeTmsJobTargetLocalesFieldId}
-                    className="text-xs text-muted-foreground"
-                  >
+                  <Label id={createNativeTmsJobTargetLocalesFieldId} size="xsmall" tone="subtle">
                     <FormattedMessage {...workspaceAutomationFormMessages.targetLocalesLabel} />
                   </Label>
                   <ContentfulTargetLocalesPicker
@@ -3978,7 +3972,7 @@ function ToolsSettings({
             }
           >
             <Box display="grid" spacing="0.75u">
-              <Label className="text-xs text-muted-foreground">
+              <Label size="xsmall" tone="subtle">
                 <FormattedMessage {...workspaceAutomationFormMessages.selectConnection} />
               </Label>
               <Select
@@ -4045,7 +4039,7 @@ function ToolsSettings({
             }
           >
             <Box display="grid" spacing="0.75u">
-              <Label className="text-xs text-muted-foreground">
+              <Label size="xsmall" tone="subtle">
                 <FormattedMessage {...workspaceAutomationFormMessages.selectConnection} />
               </Label>
               <Select
@@ -4112,7 +4106,7 @@ function ToolsSettings({
             }
           >
             <Box display="grid" spacing="0.75u">
-              <Label className="text-xs text-muted-foreground">
+              <Label size="xsmall" tone="subtle">
                 <FormattedMessage {...workspaceAutomationFormMessages.selectConnection} />
               </Label>
               <Select
@@ -4203,7 +4197,7 @@ function ToolsSettings({
             }
           >
             <Box display="grid" spacing="0.75u">
-              <Label className="text-xs text-muted-foreground">
+              <Label size="xsmall" tone="subtle">
                 <FormattedMessage {...workspaceAutomationFormMessages.webSearchProvider} />
               </Label>
               <Select
@@ -4888,7 +4882,7 @@ export function WorkspaceAutomationEditor({
           constrainChildren={false}
         >
           <div className="min-w-64 flex-1">
-            <Label htmlFor="automation-name" className="sr-only">
+            <Label htmlFor="automation-name" visuallyHidden>
               <FormattedMessage {...workspaceAutomationFormMessages.automationNameLabel} />
             </Label>
             <Input

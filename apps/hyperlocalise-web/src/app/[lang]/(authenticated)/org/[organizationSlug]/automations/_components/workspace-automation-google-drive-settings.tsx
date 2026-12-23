@@ -192,7 +192,7 @@ export function WorkspaceAutomationGoogleDriveSettings({
           </SelectContent>
         </Select>
       </Rows>
-      <Label className="flex items-center gap-2 font-normal">
+      <Label weight="regular">
         <Checkbox
           checked={form.googleDriveIncludeTranslatedFiles}
           onCheckedChange={(value) =>

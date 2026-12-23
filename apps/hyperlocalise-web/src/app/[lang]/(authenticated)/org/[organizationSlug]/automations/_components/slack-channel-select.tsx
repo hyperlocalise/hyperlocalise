@@ -163,7 +163,7 @@ export function SlackChannelSelect({
 
   return (
     <Box display="grid" spacing="0.75u">
-      <Label className="text-xs text-muted-foreground">
+      <Label size="xsmall" tone="subtle">
         <FormattedMessage {...workspaceAutomationFormMessages.channelLabel} />
       </Label>
       <Input

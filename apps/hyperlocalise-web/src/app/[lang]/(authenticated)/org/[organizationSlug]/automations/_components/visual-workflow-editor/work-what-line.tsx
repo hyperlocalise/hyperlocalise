@@ -392,7 +392,7 @@ function FileChecklist({
                       )
                     }
                   />
-                  <Label htmlFor={id} className="min-w-0 truncate font-mono text-xs font-normal">
+                  <Label htmlFor={id} lineClamp={1} font="mono" size="xsmall" weight="regular">
                     {file.path}
                   </Label>
                 </Row>
@@ -427,7 +427,7 @@ function FileChecklist({
                         }
                       }}
                     />
-                    <Label htmlFor={id} className="min-w-0 truncate font-mono text-xs font-normal">
+                    <Label htmlFor={id} lineClamp={1} font="mono" size="xsmall" weight="regular">
                       {sourceFileId}
                     </Label>
                   </Row>
@@ -523,14 +523,16 @@ function LocaleChecklist({
                       )
                     }
                   />
-                  <Label htmlFor={id} className="min-w-0 font-normal">
-                    <Text tagName="span" lineClamp={1} size="inherit">
-                      {localeName(intl, code)}
-                    </Text>
-                    <Text tagName="span" font="mono" size="xxsmall" tone="subtle">
-                      {code}
-                    </Text>
-                  </Label>
+                  <Box minWidth="0">
+                    <Label htmlFor={id} weight="regular">
+                      <Text tagName="span" lineClamp={1} size="inherit">
+                        {localeName(intl, code)}
+                      </Text>
+                      <Text tagName="span" font="mono" size="xxsmall" tone="subtle">
+                        {code}
+                      </Text>
+                    </Label>
+                  </Box>
                 </Row>
               );
             })}
@@ -910,7 +912,7 @@ function StringsChoices({
             checked={strings.changedInBatch === true}
             onCheckedChange={(value) => set({ changedInBatch: value === true })}
           />
-          <Label htmlFor="vw-what-strings-changed" className="font-normal">
+          <Label htmlFor="vw-what-strings-changed" weight="regular">
             <FormattedMessage {...messages.stringsChangedOption} />
           </Label>
         </Row>

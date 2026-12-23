@@ -138,7 +138,7 @@ export function ContentEditorVisualEditorCanvas({
             onCheckedChange={onHighlightTranslatableChange}
             size="sm"
           />
-          <Label htmlFor="visual-editor-highlight" className="text-xs text-muted-foreground">
+          <Label htmlFor="visual-editor-highlight" size="xsmall" tone="subtle">
             <FormattedMessage {...contentEditorVisualEditorMessages.highlightToggle} />
           </Label>
         </Row>

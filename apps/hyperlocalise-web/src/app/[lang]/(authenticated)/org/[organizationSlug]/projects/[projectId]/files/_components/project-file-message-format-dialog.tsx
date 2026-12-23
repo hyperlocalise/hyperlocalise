@@ -246,7 +246,7 @@ export function ProjectFileMessageFormatDialog({
                   setUsesProjectDraft(next);
                 }}
               />
-              <Label htmlFor={useProjectFieldId} className="font-normal">
+              <Label htmlFor={useProjectFieldId} weight="regular">
                 <FormattedMessage {...messages.useProjectPatterns} />
               </Label>
             </Box>

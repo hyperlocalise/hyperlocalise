@@ -168,7 +168,7 @@ function MenuTextField({
   return (
     <DropdownMenuPanel>
       <Rows spacing="0.75u">
-        <Label htmlFor={htmlFor} className="text-xs text-muted-foreground">
+        <Label htmlFor={htmlFor} size="xsmall" tone="subtle">
           {label}
         </Label>
         {children}

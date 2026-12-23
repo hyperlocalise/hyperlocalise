@@ -16,15 +16,50 @@ import * as React from "react";
 
 import { cn } from "@/lib/primitives/cn";
 
-function Label({ className, ...props }: React.ComponentProps<"label">) {
+import { type WithoutStyling, withoutLayoutOverrides } from "./layout/tokens";
+
+const SIZE_CLASS_NAMES = { small: "text-sm", xsmall: "text-xs" } as const;
+
+function Label({
+  size = "small",
+  tone = "default",
+  weight = "medium",
+  font = "sans",
+  lineClamp,
+  visuallyHidden = false,
+  ...props
+}: WithoutStyling<React.ComponentProps<"label">> & {
+  size?: keyof typeof SIZE_CLASS_NAMES;
+  tone?: "default" | "subtle";
+  /** `regular` suits an option next to a checkbox or switch. `medium` names a control below it. */
+  weight?: "regular" | "medium";
+  /** `mono` suits a file path or an identifier. */
+  font?: "sans" | "mono";
+  /** Cuts a long label to one line. The parent decides how wide it can get. */
+  lineClamp?: 1;
+  /** Only screen readers get the label. For a control whose placeholder already names it. */
+  visuallyHidden?: boolean;
+}) {
+  // A label above its control is one short line. The others can wrap, so they need line height.
+  const tightLine = size === "small" && weight === "medium" && !lineClamp;
   return (
     <label
       data-slot="label"
-      className={cn(
-        "flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
-        className,
-      )}
-      {...props}
+      {...withoutLayoutOverrides(props)}
+      className={
+        visuallyHidden
+          ? "sr-only"
+          : cn(
+              "select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
+              SIZE_CLASS_NAMES[size],
+              tightLine && "leading-none",
+              tone === "subtle" && "text-muted-foreground",
+              weight === "regular" ? "font-normal" : "font-medium",
+              font === "mono" && "font-mono",
+              // An ellipsis needs a block: a flex label cuts its text without one.
+              lineClamp ? "block min-w-0 truncate" : "flex items-center gap-2",
+            )
+      }
     />
   );
 }

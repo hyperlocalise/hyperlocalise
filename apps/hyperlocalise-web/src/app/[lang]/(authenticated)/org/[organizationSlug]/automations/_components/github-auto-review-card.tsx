@@ -124,7 +124,7 @@ function GithubAutoReviewSettingsForm({
   return (
     <Rows spacing="2.5u">
       <Row spacing="2u" alignX="spaceBetween" alignY="center">
-        <Label htmlFor="github-auto-review-enabled" className="text-sm font-medium">
+        <Label htmlFor="github-auto-review-enabled">
           <FormattedMessage {...messages.enabledLabel} />
         </Label>
         <Switch
@@ -141,7 +141,7 @@ function GithubAutoReviewSettingsForm({
       </TypographyP>
 
       <Rows spacing="1u">
-        <Label className="text-sm font-medium">
+        <Label>
           <FormattedMessage {...messages.repositoriesLabel} />
         </Label>
         {!hasAnyRepositories ? (
@@ -176,7 +176,7 @@ function GithubAutoReviewSettingsForm({
                     disabled={isSaving}
                     onCheckedChange={(checked) => toggleRepository(repository.id, checked === true)}
                   />
-                  <Label htmlFor={checkboxId} className="text-sm font-normal">
+                  <Label htmlFor={checkboxId} weight="regular">
                     {repository.fullName}
                   </Label>
                 </Row>
@@ -187,7 +187,7 @@ function GithubAutoReviewSettingsForm({
       </Rows>
 
       <Rows spacing="1u">
-        <Label htmlFor="github-auto-review-prompt" className="text-sm font-medium">
+        <Label htmlFor="github-auto-review-prompt">
           <FormattedMessage {...messages.additionalPromptLabel} />
         </Label>
         <Textarea
