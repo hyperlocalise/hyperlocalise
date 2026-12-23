@@ -31,7 +31,10 @@ type PasswordInputProps = Omit<ComponentProps<typeof InputGroupInput>, "type"> &
   icon?: ReactNode;
 };
 
-/** The text is hidden again once the form empties the field, for example after saving. */
+/**
+ * A field for a secret, with a button that shows it. The text is hidden again once the form empties the field, for example
+ * after saving.
+ */
 export function PasswordInput({
   showLabel,
   hideLabel,
