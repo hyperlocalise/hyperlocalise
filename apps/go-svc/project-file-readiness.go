@@ -21,10 +21,11 @@ package main
 // readiness_key_counts reads each key's translations in every locale with one index lookup, and
 // only then are the locales matched. Joined the plain way, the planner expects far fewer keys than
 // there are and looks up every key once per locale. "offset 0" keeps it from flattening the lateral
-// query back into that join.
+// query back into that join. "materialized" makes it run once: with the same low estimate, the
+// planner otherwise repeats the count for every listed file.
 //
-// The last expression, file_locale_readiness, has one row
-// per file with target locales: (file_id, locale_readiness). Join it on file_id.
+// The last expression, file_locale_readiness, has one row per file with target locales:
+// (file_id, locale_readiness). Join it on file_id.
 func nativeFileLocaleReadinessCTEs(filesSQL, organizationIDExpr string) string {
 	return `readiness_files as (
 			select distinct f.file_id, f.project_id, f.target_locales
@@ -57,7 +58,7 @@ func nativeFileLocaleReadinessCTEs(filesSQL, organizationIDExpr string) string {
 			where ` + pluralFormAppliesSQL("g", "l.target_locale") + `
 			group by l.file_id, l.target_locale
 		),
-		readiness_key_counts as (
+		readiness_key_counts as materialized (
 			select k.file_id, t.target_locale, k.plural_target_only, k.plural_category,
 				count(*) filter (where ` + nativeTranslatedSQL + `)::int as translated,
 				count(*) filter (where ` + nativeApprovedSQL + `)::int as approved
