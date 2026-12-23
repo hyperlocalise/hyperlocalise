@@ -199,6 +199,12 @@ export const jobsBulkActionBarMessages = defineMessages({
     id: "4UcveL+/Ux",
     description: "Warning after a bulk delete when some selected jobs could not be deleted",
   },
+  stoppedToast: {
+    defaultMessage:
+      "{count, plural, one {Stopped. # job was changed. The rest are still selected.} other {Stopped. # jobs were changed. The rest are still selected.}}",
+    id: "XGJmaQCv8v",
+    description: "Toast after the person stops a bulk change to jobs part way",
+  },
   actionFailed: {
     defaultMessage: "Couldn't update the selected jobs",
     id: "SC87TwYlVI",

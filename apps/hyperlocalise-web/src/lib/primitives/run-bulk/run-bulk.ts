@@ -33,16 +33,19 @@ export type BulkResult<T> = {
  * one. A batch that throws counts its items as failed and the run goes on, so one bad item never
  * costs the rest. Aborting `signal` stops before the next batch; what is saved stays saved.
  */
-export async function runBulk<T>({
+export async function runBulk<T, Response = unknown>({
   items,
   run,
+  failedItems,
   batchSize = 1,
   concurrency = 1,
   onProgress,
   signal,
 }: {
   items: readonly T[];
-  run: (batch: T[]) => Promise<unknown>;
+  run: (batch: T[]) => Promise<Response>;
+  /** For a request that reports each item: the items of the batch it could not do. */
+  failedItems?: (response: Response, batch: T[]) => T[];
   /** How many items one request takes. Use the API's own limit. */
   batchSize?: number;
   concurrency?: number;
@@ -63,28 +66,28 @@ export async function runBulk<T>({
   const outcomes = await mapWithConcurrency(
     batches,
     concurrency,
-    async (batch): Promise<"succeeded" | "failed" | "skipped"> => {
-      if (signal?.aborted) return "skipped";
-      let outcome: "succeeded" | "failed" = "succeeded";
+    async (batch): Promise<Pick<BulkResult<T>, "succeeded" | "failed" | "skipped">> => {
+      if (signal?.aborted) return { succeeded: [], failed: [], skipped: batch };
+      let failed: T[];
       try {
-        await run(batch);
+        const response = await run(batch);
+        failed = failedItems?.(response, batch) ?? [];
       } catch (error) {
         firstError ??= error;
-        failedCount += batch.length;
-        outcome = "failed";
+        failed = batch;
       }
       completed += batch.length;
+      failedCount += failed.length;
       report();
-      return outcome;
+      const failedSet = new Set(failed);
+      return { succeeded: batch.filter((item) => !failedSet.has(item)), failed, skipped: [] };
     },
   );
 
-  const itemsWith = (outcome: (typeof outcomes)[number]) =>
-    batches.flatMap((batch, index) => (outcomes[index] === outcome ? batch : []));
   return {
-    succeeded: itemsWith("succeeded"),
-    failed: itemsWith("failed"),
-    skipped: itemsWith("skipped"),
+    succeeded: outcomes.flatMap((outcome) => outcome.succeeded),
+    failed: outcomes.flatMap((outcome) => outcome.failed),
+    skipped: outcomes.flatMap((outcome) => outcome.skipped),
     firstError,
   };
 }

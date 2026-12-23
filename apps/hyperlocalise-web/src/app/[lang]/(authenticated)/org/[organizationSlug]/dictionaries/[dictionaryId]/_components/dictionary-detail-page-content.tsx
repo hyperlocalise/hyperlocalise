@@ -816,7 +816,14 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
             moveLocales={moveLocales}
             onBulkDelete={bulkDelete}
             onBulkMove={bulkMove}
-            bulkPending={bulkWords.isPending}
+            bulkPending={
+              bulkWords.isPending
+                ? {
+                    action: bulkWords.variables.action,
+                    count: bulkWords.variables.wordIds.length,
+                  }
+                : null
+            }
             hasMore={wordsQuery.hasNextPage}
             loadingMore={wordsQuery.isFetchingNextPage}
             pageSize={DICTIONARY_WORDS_PAGE_SIZE}

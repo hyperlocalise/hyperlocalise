@@ -47,6 +47,21 @@ describe("runBulk", () => {
     expect(onProgress).toHaveBeenLastCalledWith({ completed: 3, failed: 1, total: 3 });
   });
 
+  it("counts the items a request reports as failed, and keeps the rest of its batch", async () => {
+    const onProgress = vi.fn();
+
+    const result = await runBulk({
+      items: ["a", "b", "c"],
+      batchSize: 2,
+      run: async (batch) => ({ refused: batch.filter((item) => item === "b") }),
+      failedItems: (response) => response.refused,
+      onProgress,
+    });
+
+    expect(result).toMatchObject({ succeeded: ["a", "c"], failed: ["b"], skipped: [] });
+    expect(onProgress).toHaveBeenLastCalledWith({ completed: 3, failed: 1, total: 3 });
+  });
+
   it("stops before the next batch when aborted and says what was not tried", async () => {
     const controller = new AbortController();
 

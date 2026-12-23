@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { ClockCounterClockwiseIcon, GearIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -25,7 +25,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
-import { triggerQaExportDownload } from "@/components/qa/qa-export-menu";
+import { triggerQaExportDownload, type QaExportProgress } from "@/components/qa/qa-export-menu";
 import { QaFindingsTable } from "@/components/qa/qa-findings-table";
 import { QaFindingFilterBar } from "@/components/qa/qa-filter";
 import { QaNotice, QaRunStatus } from "@/components/qa/qa-status";
@@ -172,7 +172,9 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
     },
   });
   const findings = detail.data?.pages.flatMap((page) => page.findings) ?? [];
+  const [exportProgress, setExportProgress] = useState<QaExportProgress | null>(null);
   const exportScorecard = useMutation({
+    onMutate: () => setExportProgress(null),
     mutationFn: async ({ target, format }: { target: ProjectQaReport; format: QaExportFormat }) => {
       const all: ProjectQaFinding[] = [];
       let total = 0;
@@ -183,6 +185,8 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
         });
         total = page.total;
         all.push(...page.findings);
+        const exported = Math.min(total, QA_SCORECARD_MAX_FINDINGS);
+        setExportProgress({ completed: Math.min(all.length, exported), total: exported });
         if (page.findings.length === 0) break;
       } while (all.length < total && all.length < QA_SCORECARD_MAX_FINDINGS);
       const input = {
@@ -351,6 +355,7 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
           onSelectRun={(runId) => pageStore.selectRun(runId, reports[0]?.id)}
           onExportScorecard={(format) => exportScorecard.mutate({ target: report, format })}
           isExportingScorecard={exportScorecard.isPending}
+          exportProgress={exportProgress}
         />
       ) : null}
       {list.isSuccess ? (

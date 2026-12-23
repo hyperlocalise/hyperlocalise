@@ -59,6 +59,15 @@ function useElapsed(milliseconds: number) {
 }
 
 /**
+ * The line that appears after ten seconds. `OperationProgress` has it built in; use this alone only
+ * where another component, such as a busy `FileDropArea`, already names the work.
+ */
+export function OperationSlowHint({ children }: { children?: ReactNode }) {
+  const isSlow = useElapsed(OPERATION_PROGRESS_SLOW_MS);
+  return isSlow ? (children ?? <FormattedMessage {...messages.slow} />) : null;
+}
+
+/**
  * Shows a bulk action or a slow operation while it runs. Mount it when the work starts and unmount
  * it when it ends: it holds the count back for a moment so quick work does not flash, and adds a
  * line after ten seconds so slow work does not look stuck.

@@ -406,8 +406,8 @@ export const qaProjectMessages = defineMessages({
     description: "Project QA overview: downloads the scan's quality scorecard as a CSV file",
   },
   exportingScorecard: {
-    defaultMessage: "Exporting…",
-    id: "ANlet8ze24",
+    defaultMessage: "Preparing the scorecard",
+    id: "JXvqtzh0iA",
     description: "Project QA overview: the scorecard CSV is being prepared",
   },
   scorecardExportFailed: {

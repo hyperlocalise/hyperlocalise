@@ -64,7 +64,7 @@ Rules for building and changing UI in Hyperlocalise. Each rule records why it ex
   | One slow request (publish, import preview, export)  | The work in the label, and a line after ten seconds          | `label`, `slowHint`   |
   | A page or list that is loading                      | `Skeleton` in the shape of the content, not this component   |                       |
 
-  Never move a bar on a timer or pass an estimate as `total`. To get a real count, send the work in batches or have the server report progress.
+  Never move a bar on a timer or pass an estimate as `total`. To get a real count, send the work in batches or have the server report progress. When the server saves each item on its own, sending about ten at a time is enough: see the issue and job bulk actions.
   Why: "is it stuck?" is the question a spinner cannot answer, and a bar that lies once is not believed again.
   Example: [`operation-progress.stories.tsx`](apps/hyperlocalise-web/src/components/ui/operation-progress.stories.tsx).
   <!-- 2026-12-22: "it's just a simple loading, can we have a pattern to show progress", then "i mean progress pattern for bulk or slow loading" -->
