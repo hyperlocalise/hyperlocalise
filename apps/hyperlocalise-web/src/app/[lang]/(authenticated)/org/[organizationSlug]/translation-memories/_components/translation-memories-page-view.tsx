@@ -41,7 +41,8 @@ import {
 
 import { TmsLiveProjectPicker } from "../../_components/tms-live-project-picker";
 import { groupByTmsProvider } from "../../_components/tms-resource-groups";
-import { WorkspaceGroupedTable } from "../../_components/workspace-grouped-table";
+import { GroupedTable } from "@/components/ui/grouped-table";
+import { TmsProviderGroupIcon } from "@/lib/providers/shared/tms-provider-group-icon";
 import { FilterField, FilterSelectTrigger } from "@/components/ui/filter-field";
 import { PageShell } from "@/components/ui/page-shell";
 import {
@@ -384,7 +385,7 @@ export function TranslationMemoriesPageView({
       ) : null}
 
       {showTable ? (
-        <WorkspaceGroupedTable
+        <GroupedTable
           ariaLabel={intl.formatMessage(translationMemoriesPageViewMessages.pageTitle)}
           columns={columns}
           getRowId={(memory) => memory.id}
@@ -394,7 +395,7 @@ export function TranslationMemoriesPageView({
                   {
                     id: "hyperlocalise",
                     title: nativeSectionTitle,
-                    providerKind: "native",
+                    icon: <TmsProviderGroupIcon providerKind="native" />,
                     count: nativeTotal,
                     items: nativeMemories,
                     query: nativeQuery,
@@ -434,7 +435,7 @@ export function TranslationMemoriesPageView({
               ? providerGroups.map((group, index) => ({
                   id: group.id,
                   title: group.title,
-                  providerKind: group.id,
+                  icon: <TmsProviderGroupIcon providerKind={group.id} />,
                   isFiltered: hasActiveFilters && !liveProjectSelectionRequired,
                   noResults: groupNoResults,
                   count: liveProjectSelectionRequired ? 0 : group.items.length,

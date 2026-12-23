@@ -38,10 +38,7 @@ import {
 import type { GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
-import {
-  WorkspaceGroupedTable,
-  type WorkspaceGroupedTableColumn,
-} from "../../_components/workspace-grouped-table";
+import { GroupedTable, type GroupedTableColumn } from "@/components/ui/grouped-table";
 import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
 import { knowledgePageViewMessages } from "./knowledge-page-view.messages";
 import { guidelineDocumentAssignmentsQueryKey } from "./guideline-document-assignments";
@@ -382,7 +379,7 @@ export function GuidelineDocumentsSection({
       ),
   );
   const title = intl.formatMessage(messages.title);
-  const columns: WorkspaceGroupedTableColumn<GuidelineDocument>[] = [
+  const columns: GroupedTableColumn<GuidelineDocument>[] = [
     {
       id: "name",
       label: intl.formatMessage(messages.nameColumn),
@@ -515,7 +512,7 @@ export function GuidelineDocumentsSection({
       {showFirstRun ? (
         <GuidelinesEmptyState uploadHref={showFirstRun} />
       ) : (
-        <WorkspaceGroupedTable
+        <GroupedTable
           ariaLabel={title}
           columns={columns}
           getRowId={(document) => document.id}

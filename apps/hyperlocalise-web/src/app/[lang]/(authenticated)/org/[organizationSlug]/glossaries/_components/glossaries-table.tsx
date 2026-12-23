@@ -21,7 +21,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import type { WorkspaceGroupedTableColumn } from "../../_components/workspace-grouped-table";
+import type { GroupedTableColumn } from "@/components/ui/grouped-table";
 import { ResourceIdentity } from "@/packages/choosing-project-icons/resource-identity";
 import { providerLabel, type GlossaryListRow } from "./glossary-list";
 import { glossariesTableMessages } from "./glossaries-table.messages";
@@ -36,7 +36,7 @@ export type GlossariesTableQuery = {
 
 export function useGlossariesTableColumns(
   organizationSlug: string,
-): WorkspaceGroupedTableColumn<GlossaryListRow>[] {
+): GroupedTableColumn<GlossaryListRow>[] {
   const intl = useIntl();
 
   return [

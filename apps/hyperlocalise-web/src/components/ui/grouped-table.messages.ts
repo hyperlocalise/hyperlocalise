@@ -14,7 +14,7 @@
  */
 import { defineMessages } from "react-intl";
 
-export const workspaceGroupedTableMessages = defineMessages({
+export const groupedTableMessages = defineMessages({
   loadMore: {
     defaultMessage: "Load more",
     id: "A9V2j23Vmp",

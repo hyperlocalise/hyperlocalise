@@ -12,7 +12,6 @@
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/project-access-path.tsx": 3,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-empty-state.tsx": 8,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-files-shared.tsx": 1,
-  "src/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-grouped-table.tsx": 3,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/ai-engine/_components/ai-engine-agent-capability-row.tsx": 3,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/ai-engine/_components/ai-engine-current-setup-panel.tsx": 1,
   "src/app/[lang]/(authenticated)/org/[organizationSlug]/ai-engine/_components/ai-engine-page-content.tsx": 2,
