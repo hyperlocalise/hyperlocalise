@@ -232,6 +232,179 @@ describe("syncing an account that has not changed", () => {
       .where(eq(schema.users.id, first.user.id));
     expect(saved).toEqual({ firstName: "Grace", avatarUrl: null });
   });
+
+  it("writes no row", async () => {
+    const identity = createWorkosIdentity();
+    const { user, organization } = await syncWorkosIdentity(db, identity);
+    // PostgreSQL gives a row a new version on every write, even one that sets the same values.
+    const rowVersions = async () => {
+      const { rows } = await db.$client.query(
+        `select u.xmin as "user", o.xmin as organization, m.xmin as membership
+         from users u, organizations o, organization_memberships m
+         where u.id = $1 and o.id = $2 and m.user_id = u.id and m.organization_id = o.id`,
+        [user.id, organization.id],
+      );
+      expect(rows).toHaveLength(1);
+      return rows[0];
+    };
+    const before = await rowVersions();
+
+    await syncWorkosIdentity(db, identity);
+    await syncWorkosUser(db, identity.user);
+
+    expect(await rowVersions()).toEqual(before);
+  });
+
+  it.each([
+    { firstName: "Grace" },
+    { lastName: "Hopper" },
+    { avatarUrl: "https://example.com/new.png" },
+    { email: `changed-${randomUUID()}@example.com` },
+  ])("saves a change to one field of the user: %o", async (change) => {
+    const { user } = createWorkosIdentity();
+    const profile = {
+      ...user,
+      firstName: "Ada",
+      lastName: "Lovelace",
+      avatarUrl: "https://example.com/a.png",
+    };
+    await syncWorkosUser(db, profile);
+
+    await syncWorkosUser(db, { ...profile, ...change });
+
+    const [saved] = await db
+      .select()
+      .from(schema.users)
+      .where(eq(schema.users.workosUserId, user.workosUserId));
+    expect(saved).toMatchObject({ ...profile, ...change });
+  });
+
+  it.each(["name", "slug"] as const)("saves a change to only the workspace %s", async (field) => {
+    const identity = createWorkosIdentity();
+    await syncWorkosIdentity(db, identity);
+    const organization = {
+      ...identity.organization,
+      [field]: `${identity.organization[field]}-changed`,
+    };
+
+    await syncWorkosIdentity(db, { ...identity, organization });
+
+    const [saved] = await db
+      .select()
+      .from(schema.organizations)
+      .where(
+        eq(schema.organizations.workosOrganizationId, identity.organization.workosOrganizationId),
+      );
+    expect(saved).toMatchObject(organization);
+  });
+});
+
+describe("a sync that another request got in the way of", () => {
+  /** Rolls back the first `failures` transactions with `code`, once their work is done. */
+  function databaseFailingWith(code: string, failures: number) {
+    let attempts = 0;
+    const database = {
+      transaction: (sync: Parameters<typeof db.transaction>[0]) => {
+        attempts += 1;
+        const fails = attempts <= failures;
+        return db.transaction(async (tx) => {
+          const result = await sync(tx);
+          if (fails) {
+            throw new Error("Failed query", { cause: Object.assign(new Error(code), { code }) });
+          }
+          return result;
+        });
+      },
+    } as unknown as typeof db;
+    return { database, attempts: () => attempts };
+  }
+
+  it("finishes after PostgreSQL ends it to break a deadlock", async () => {
+    const identity = createWorkosIdentity();
+    const { user, organization } = await syncWorkosIdentity(db, identity);
+    enqueueActivityLogEventsMock.mockClear();
+    const other = await db.$client.connect();
+    let sync: ReturnType<typeof syncWorkosIdentity> | undefined;
+    try {
+      // The other request has saved the user, and needs the workspace next.
+      await other.query("begin");
+      await other.query("update users set first_name = 'Other' where id = $1", [user.id]);
+      const { rows } = await other.query("select pg_backend_pid() as pid");
+
+      // This one renames the workspace, and then waits for the user.
+      sync = syncWorkosIdentity(
+        db,
+        {
+          ...identity,
+          organization: { ...identity.organization, name: "Renamed" },
+          membership: { ...identity.membership, role: "translator" },
+        },
+        { recordActivity: true },
+      );
+      sync.catch(() => undefined);
+      await vi.waitFor(
+        async () => {
+          const waiting = await db.$client.query(
+            "select 1 from pg_stat_activity where $1 = any(pg_blocking_pids(pid))",
+            [rows[0].pid],
+          );
+          expect(waiting.rowCount).toBe(1);
+        },
+        { interval: 10 },
+      );
+
+      // Now each waits for the other. PostgreSQL ends the one that has waited a second first, the
+      // sync's, so this query only succeeds after that.
+      await other.query("update organizations set updated_at = now() where id = $1", [
+        organization.id,
+      ]);
+      await other.query("commit");
+
+      await expect(sync).resolves.toMatchObject({
+        organization: { id: organization.id, name: "Renamed" },
+        membership: { role: "translator" },
+      });
+      expect(enqueuedActivityEvents().map(({ eventType }) => eventType)).toEqual([
+        "member_role_changed",
+      ]);
+    } finally {
+      await other.query("rollback");
+      other.release();
+      await sync?.catch(() => undefined);
+    }
+  });
+
+  it.each(["40P01", "23505"])("runs once more after %s and logs the change once", async (code) => {
+    const identity = createWorkosIdentity();
+    const { database, attempts } = databaseFailingWith(code, 1);
+
+    const synced = await syncWorkosIdentity(database, identity, { recordActivity: true });
+
+    expect(attempts()).toBe(2);
+    expect(synced.membership.role).toBe(identity.membership.role);
+    expect(enqueuedActivityEvents().map(({ eventType }) => eventType)).toEqual(["member_joined"]);
+  });
+
+  it("gives up when the second try fails too, and logs nothing", async () => {
+    const { database, attempts } = databaseFailingWith("40P01", 2);
+
+    await expect(
+      syncWorkosIdentity(database, createWorkosIdentity(), { recordActivity: true }),
+    ).rejects.toMatchObject({ cause: { code: "40P01" } });
+
+    expect(attempts()).toBe(2);
+    expect(enqueuedActivityEvents()).toEqual([]);
+  });
+
+  it("does not try again after any other error", async () => {
+    const { database, attempts } = databaseFailingWith("57014", 1);
+
+    await expect(syncWorkosIdentity(database, createWorkosIdentity())).rejects.toMatchObject({
+      cause: { code: "57014" },
+    });
+
+    expect(attempts()).toBe(1);
+  });
 });
 
 describe("removePendingOrganizationMembershipForInvite", () => {

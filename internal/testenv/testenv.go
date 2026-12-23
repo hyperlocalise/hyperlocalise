@@ -31,7 +31,7 @@ var (
 
 // Require fails the test when GO_SVC_INTEGRATION=1 and dependencies are missing.
 // Otherwise it skips so local `go test ./...` without Docker still runs unit tests.
-func Require(t *testing.T) {
+func Require(t testing.TB) {
 	t.Helper()
 	missing := missingDeps()
 	if len(missing) == 0 {
@@ -55,7 +55,7 @@ func missingDeps() []string {
 }
 
 // Open returns the process-wide pool and Valkey client.
-func Open(t *testing.T) (*pgxpool.Pool, *gosvcvalkey.Client) {
+func Open(t testing.TB) (*pgxpool.Pool, *gosvcvalkey.Client) {
 	t.Helper()
 	Require(t)
 	startOnce.Do(func() {
@@ -112,7 +112,7 @@ type Options struct {
 }
 
 // Seed inserts a unique org, user, and membership. Cleanup deletes the org (cascades) and user.
-func Seed(t *testing.T, opts Options) *Scope {
+func Seed(t testing.TB, opts Options) *Scope {
 	t.Helper()
 	db, cache := Open(t)
 	role := strings.TrimSpace(opts.Role)
@@ -209,7 +209,7 @@ func (s *Scope) OrgPath(suffix string) string {
 }
 
 // MustProject inserts a native project owned by the seeded org.
-func (s *Scope) MustProject(t *testing.T, projectID, name string) string {
+func (s *Scope) MustProject(t testing.TB, projectID, name string) string {
 	t.Helper()
 	if projectID == "" {
 		projectID = s.ProjectID

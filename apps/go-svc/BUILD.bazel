@@ -775,6 +775,7 @@ go_integration_test(
         "server_test.go",
         "session-account_test.go",
         "session-onboarding-workos_test.go",
+        "session-onboarding_benchmark_test.go",
         "session-onboarding_test.go",
         "session-organizations_test.go",
         "settings-api_test.go",
