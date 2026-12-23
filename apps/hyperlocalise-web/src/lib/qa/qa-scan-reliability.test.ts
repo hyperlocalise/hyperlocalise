@@ -396,6 +396,7 @@ describe("scan page leases and cursors", () => {
     expect(validateSegment).toHaveBeenCalledTimes(20);
     const stored = await loadRun(run.runId);
     expect(stored.summary.uncheckedSegmentCount).toBe(1);
+    expect(stored.summary.fallbackSegmentCount).toBe(20);
     const poisonKey = (
       await db
         .select({ id: schema.projectTranslationKeys.id })

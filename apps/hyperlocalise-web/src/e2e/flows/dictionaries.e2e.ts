@@ -177,7 +177,8 @@ describe("Spellcheck dictionaries", () => {
       });
 
       await expectEditorFlags(page, string, ["iphone", CONTROL]);
-      expect(await scanForMisspellings(page, project)).toEqual([
+      // The pinned `hl` does not know case-sensitive words, so this scan falls back (HL-1897).
+      expect(await scanForMisspellings(page, project, "fallback")).toEqual([
         `${KEY} fr-FR ${CONTROL}`,
         `${KEY} fr-FR iphone`,
       ]);
@@ -219,10 +220,14 @@ describe("Spellcheck dictionaries", () => {
       // The last scan still holds findings for both words of the phrase.
       await expectEditorFlags(page, string, [CONTROL]);
       await expectEditorFlags(page, { ...string, sourceText: aloneText }, [PRODUCT, CONTROL]);
+      // Bug HL-1900: the pinned `hl` does not know phrases, so a scan still flags both words. When a
+      // newer one is pinned, only the first two and `${KEY} fr-FR ${CONTROL}` stay.
       expect(await scanForMisspellings(page, project)).toEqual([
         `product.close fr-FR ${CONTROL}`,
         `product.close fr-FR ${PRODUCT}`,
+        `${KEY} fr-FR Kubrolo`,
         `${KEY} fr-FR ${CONTROL}`,
+        `${KEY} fr-FR ${PRODUCT}`,
       ]);
     },
     TEST_TIMEOUT_MS,
