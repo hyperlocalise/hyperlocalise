@@ -115,7 +115,7 @@ func TestMTEngineFactoryBuildSelectedDeepLResolvesCredentialsAndBaseURL(t *testi
 
 func TestMTEngineFactoryBuildSelectedLaraResolvesAccessKey(t *testing.T) {
 	profiles := map[string]config.MTProfile{
-		"lara": {Provider: "Lara", AccessKeyIDEnv: "LARA_ACCESS_KEY_ID", AccessKeySecretEnv: "LARA_ACCESS_KEY_SECRET"},
+		"lara": {Provider: "Lara", AccessKeyIDEnv: "LARA_ACCESS_KEY_ID", AccessKeySecretEnv: "LARA_ACCESS_KEY_SECRET", NoTrace: true},
 	}
 	lookupEnv := lookupEnvFromMap(map[string]string{
 		"LARA_ACCESS_KEY_ID":     "lara-id",
@@ -131,7 +131,7 @@ func TestMTEngineFactoryBuildSelectedLaraResolvesAccessKey(t *testing.T) {
 	if err := f.BuildSelected([]string{"lara"}); err != nil {
 		t.Fatalf("BuildSelected: %v", err)
 	}
-	want := mt.Config{AccessKeyID: "lara-id", AccessKeySecret: "lara-secret"}
+	want := mt.Config{AccessKeyID: "lara-id", AccessKeySecret: "lara-secret", NoTrace: true}
 	if ctor.calls != 1 || ctor.configs[0] != want {
 		t.Fatalf("constructor calls=%d configs=%+v, want one call with %+v", ctor.calls, ctor.configs, want)
 	}
