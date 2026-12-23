@@ -111,7 +111,9 @@ async function chargeFailedKeyTranslationRunStep(input: {
   jobId: string;
   workflowRunId: string;
   organizationId: string;
-  tokenUsage: KeyTranslationTokenUsage;
+  projectId: string;
+  tokenUsage: KeyTranslationTokenUsage | null;
+  laraCharacters?: KeyTranslationBatchResult["laraCharacters"];
   reason: "failed" | "cancelled";
 }) {
   "use step";
@@ -126,6 +128,7 @@ async function completeKeyTranslationJobStep(input: {
   organizationId: string;
   outcome: KeyTranslationJobOutcome;
   tokenUsage: KeyTranslationTokenUsage | null;
+  laraCharacters?: KeyTranslationBatchResult["laraCharacters"];
   madeModelCalls: boolean;
 }) {
   "use step";
@@ -202,12 +205,14 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
     current: KeyTranslationJobPlan,
     reason: "failed" | "cancelled" = "failed",
   ) => {
-    if (!totals.tokenUsage) return;
+    if (!totals.tokenUsage && !totals.laraCharacters) return;
     await chargeFailedKeyTranslationRunStep({
       jobId: job.id,
       workflowRunId: job.workflowRunId,
       organizationId: current.organizationId,
+      projectId: job.projectId,
       tokenUsage: totals.tokenUsage,
+      ...(totals.laraCharacters ? { laraCharacters: totals.laraCharacters } : {}),
       reason,
     });
   };
@@ -296,6 +301,7 @@ export async function keyTranslationJobWorkflow(event: TranslationJobEventData) 
         ...(sumCounts(stale) > 0 ? { stale } : {}),
       },
       tokenUsage,
+      ...(totals.laraCharacters ? { laraCharacters: totals.laraCharacters } : {}),
       madeModelCalls: tokenUsage !== null || modelTranslatedTotal > 0,
     });
     if (!completed) {

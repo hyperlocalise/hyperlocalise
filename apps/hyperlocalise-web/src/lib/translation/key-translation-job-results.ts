@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import type { LaraCharacters } from "@/lib/billing/lara-usage";
 import { sumFailureCounts, type FailureCountsByLocale } from "@/lib/job-events/failure-cause";
 import type { StringTranslationJobResult } from "@/lib/translation/domain";
 
@@ -33,6 +34,11 @@ export type KeyTranslationBatchResult = {
    */
   stale?: Record<string, number>;
   tokenUsage: KeyTranslationTokenUsage | null;
+  /**
+   * Source characters of the translations saved from Lara, per language, for billing. A string this
+   * job had already saved is left out, so a run that repeats it does not charge it again.
+   */
+  laraCharacters?: LaraCharacters;
   /** Set when the job stopped running under this run (cancelled, failed by hand or retried). */
   stopped?: boolean;
 };
@@ -87,6 +93,13 @@ export function mergeKeyTranslationBatchResults(
     }
     for (const [locale, count] of Object.entries(result.memory ?? {})) {
       merged.memory = { ...merged.memory, [locale]: (merged.memory?.[locale] ?? 0) + count };
+    }
+    // Workflow code uses this module, so it can't import the recorder's own merge.
+    for (const [locale, count] of Object.entries(result.laraCharacters ?? {})) {
+      merged.laraCharacters = {
+        ...merged.laraCharacters,
+        [locale]: (merged.laraCharacters?.[locale] ?? 0) + count,
+      };
     }
     merged.tokenUsage = addTokenUsage(merged.tokenUsage, result.tokenUsage ?? undefined);
     if (result.stopped) merged.stopped = true;

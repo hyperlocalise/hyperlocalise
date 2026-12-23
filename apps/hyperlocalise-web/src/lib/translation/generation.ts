@@ -35,6 +35,8 @@ import {
   hyperlocaliseManagedGatewayModelId,
   resolveProviderLanguageModel,
 } from "@/lib/providers/language-model";
+import { normalizePlaceholderPatterns } from "@/lib/i18n/placeholder-patterns";
+import { getManagedLaraClient } from "@/lib/providers/lara/managed-lara-client";
 import { loadLatestOrganizationProviderCredential } from "@/lib/providers/organization-language-model";
 import { providerModelAcceptsImages } from "@/lib/providers/shared/catalog";
 import { toVercelAiGatewayModelId } from "@/lib/providers/shared/vercel-ai-gateway-model-id";
@@ -47,6 +49,8 @@ import type {
   StringTranslationJobResult,
   StringTranslationVisualContext,
 } from "@/lib/translation/domain";
+import { LARA_MODEL_ID } from "@/lib/translation/generation-provenance";
+import { LaraStringTranslationEngine } from "@/lib/translation/lara-string-translation";
 
 function resolveCatRecommendationDisplayLocale(displayLocale?: string): string {
   const trimmed = displayLocale?.trim();
@@ -415,6 +419,10 @@ function normalizeAiSdkTokenUsage(
 
 export { resolveProviderLanguageModel } from "@/lib/providers/language-model";
 
+/**
+ * What a project's translations run on. `engine` says which: only an LLM has a `model` to prompt,
+ * and only Lara reports languages that failed on their own (`failures`).
+ */
 export class OrganizationModelResolver {
   async resolve(
     projectId: string,
@@ -426,6 +434,7 @@ export class OrganizationModelResolver {
         name: schema.projects.name,
         translationContext: schema.projects.translationContext,
         organizationId: schema.projects.organizationId,
+        placeholderPatterns: schema.projects.placeholderPatterns,
       })
       .from(schema.projects)
       .where(
@@ -456,6 +465,26 @@ export class OrganizationModelResolver {
     };
 
     if (!loadedCredential.ok) {
+      const lara =
+        loadedCredential.code === MACHINE_TRANSLATION_NOT_SUPPORTED ? getManagedLaraClient() : null;
+      if (lara) {
+        const engine = new LaraStringTranslationEngine(lara);
+        const projectSettings = {
+          placeholderPatterns: normalizePlaceholderPatterns(project.placeholderPatterns),
+        };
+        const translateStringJob: StringTranslationGenerator = (input) =>
+          engine.translate({ ...input, fileSettings: input.fileSettings ?? projectSettings });
+        return {
+          ok: true as const,
+          engine: "lara" as const,
+          project: projectContext,
+          organizationId: project.organizationId,
+          modelId: LARA_MODEL_ID,
+          credentialSource: "gateway" as const,
+          acceptsImages: false,
+          translateStringJob,
+        };
+      }
       return {
         ok: false as const,
         code: loadedCredential.code,
@@ -476,6 +505,7 @@ export class OrganizationModelResolver {
 
       return {
         ok: true as const,
+        engine: "llm" as const,
         project: projectContext,
         organizationId: project.organizationId,
         model,
@@ -499,6 +529,7 @@ export class OrganizationModelResolver {
     const model = loadedCredential.managed ? modelId : getManagedTranslationLanguageModel();
     return {
       ok: true as const,
+      engine: "llm" as const,
       project: projectContext,
       organizationId: project.organizationId,
       model,
@@ -519,11 +550,14 @@ export class OrganizationModelResolver {
    */
   async resolveModel(projectId: string) {
     let setup = await this.resolve(projectId);
-    if (!setup.ok && setup.code === MACHINE_TRANSLATION_NOT_SUPPORTED) {
+    if (setup.ok ? setup.engine === "lara" : setup.code === MACHINE_TRANSLATION_NOT_SUPPORTED) {
       setup = await this.resolve(projectId, undefined, defaultChoice);
     }
     if (!setup.ok) {
       return setup;
+    }
+    if (setup.engine !== "llm") {
+      throw new Error("the managed default did not resolve to an LLM");
     }
 
     return {
@@ -769,6 +803,7 @@ export async function loadOrganizationTranslationGenerator(
 
   return {
     ok: true as const,
+    engine: setup.engine,
     project: setup.project,
     translateStringJob: setup.translateStringJob,
   };

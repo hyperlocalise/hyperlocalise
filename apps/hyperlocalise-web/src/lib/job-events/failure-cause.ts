@@ -25,6 +25,7 @@ export const FAILURE_CAUSES = [
   "model_not_found",
   "model_request_rejected",
   "model_input_too_long",
+  "model_language_unsupported",
   "content_filtered",
   "output_truncated",
   "empty_answer",
@@ -112,6 +113,8 @@ const CAUSE_MESSAGES: Partial<Record<FailureCause, string>> = {
   model_request_rejected: `the AI provider rejected the request. ${SETUP_PROBLEM}`,
   model_input_too_long:
     "some strings are too long for the AI model. Shorten or split them, or translate them in the editor.",
+  model_language_unsupported:
+    "the chosen translation engine doesn't support some of the languages. Pick another model for them, then run the job again.",
   content_filtered:
     "the AI provider's content filter blocked some strings. Translate them in the editor.",
   output_truncated:

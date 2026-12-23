@@ -172,6 +172,7 @@ describe("keyTranslationJobWorkflow", () => {
       jobId: "job_1",
       workflowRunId: "run_1",
       organizationId: "org_1",
+      projectId: "proj_1",
       tokenUsage: expect.objectContaining({ inputTokens: 20, outputTokens: 10, totalTokens: 30 }),
       reason: "cancelled",
     });
@@ -196,6 +197,32 @@ describe("keyTranslationJobWorkflow", () => {
       }),
     );
     expect(mocks.failTranslationJobStep).not.toHaveBeenCalled();
+  });
+
+  it("charges the characters Lara translated, whether the job completes or is cancelled", async () => {
+    const batch = {
+      translated: { "fr-FR": 10 },
+      failed: {},
+      tokenUsage: null,
+      laraCharacters: { "fr-FR": 100 },
+    };
+    mocks.translateKeyBatch.mockResolvedValue(batch);
+    mocks.completeKeyTranslationJob.mockResolvedValue({ completed: true });
+    await keyTranslationJobWorkflow(event);
+    expect(mocks.completeKeyTranslationJob).toHaveBeenCalledWith(
+      expect.objectContaining({ tokenUsage: null, laraCharacters: { "fr-FR": 200 } }),
+    );
+    expect(mocks.chargeFailedKeyTranslationRun).not.toHaveBeenCalled();
+
+    mocks.translateKeyBatch.mockResolvedValueOnce({ ...batch, stopped: true });
+    await keyTranslationJobWorkflow(event);
+    expect(mocks.chargeFailedKeyTranslationRun).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tokenUsage: null,
+        laraCharacters: { "fr-FR": 100 },
+        reason: "cancelled",
+      }),
+    );
   });
 
   it("charges nothing extra when a stopped run made no model call", async () => {

@@ -91,6 +91,9 @@ go build -o $(go env GOPATH)/bin/golangci-lint github.com/golangci/golangci-lint
   # SLACK_CONNECT_CHANNEL_PREFIX=ext
   # Optional. Routes file/email sandbox translation through Vercel AI Gateway.
   # AI_GATEWAY_API_KEY=
+  # Optional. Our Lara Translate access key. Without both, translations set to Lara are refused.
+  # LARA_ACCESS_KEY_ID=
+  # LARA_ACCESS_KEY_SECRET=
   # Optional. Enables server-side GA4 custom events via Measurement Protocol.
   # GA_MEASUREMENT_PROTOCOL_API_SECRET=
   # Optional. PostHog product analytics and error tracking. No-ops when unset.
