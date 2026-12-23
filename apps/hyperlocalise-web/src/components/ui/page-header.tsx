@@ -10,7 +10,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ArrowLeftIcon, type Icon } from "@phosphor-icons/react";
+import type { Icon } from "@phosphor-icons/react";
+// Server components render this file, and the package's main entry needs React context.
+import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 import { createElement, type ReactElement, type ReactNode } from "react";
 
 import { cn } from "@/lib/primitives/cn";
