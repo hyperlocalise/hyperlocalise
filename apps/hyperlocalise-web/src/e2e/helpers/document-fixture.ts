@@ -27,7 +27,7 @@ import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-worksp
 
 import { getE2ePage, loginAsAdmin } from "../fixtures/browser";
 import { openContentEditor, SAVED } from "./content-editor-fixture";
-import { provisionNativeProjectFixture } from "./issue-sheet-fixture";
+import { provisionNativeProjectFixture, type NativeProjectFixture } from "./issue-sheet-fixture";
 import { BACKGROUND_WORK, createApiKey, uploadSourceFile } from "./public-api";
 import { uiText } from "./ui-text";
 
@@ -89,8 +89,10 @@ export async function waitForAnySegments(projectId: string, options = BACKGROUND
   }, options);
 }
 
+export type UploadedSegment = Awaited<ReturnType<typeof readSegments>>[number];
+
 export type UploadedDocumentOptions = {
-  extension: ".md" | ".html" | ".docx" | ".pptx";
+  extension: ".md" | ".html" | ".docx" | ".pptx" | ".xlsx" | ".pdf";
   content: string | Uint8Array<ArrayBuffer>;
   /** The texts the import must write, in order. Left out, any segments will do. */
   segments?: readonly string[];
@@ -98,8 +100,11 @@ export type UploadedDocumentOptions = {
   /** The language the editor opens in. The first target language when left out. */
   locale?: string;
   namePrefix?: string;
-  /** Runs before the editor opens, for routes the page must answer differently. */
-  beforeOpen?: (page: Page) => Promise<void>;
+  /** Runs before the editor opens, to seed translations or answer the page's routes differently. */
+  beforeOpen?: (
+    page: Page,
+    uploaded: { project: NativeProjectFixture; segments: UploadedSegment[] },
+  ) => void | Promise<void>;
 };
 
 /**
@@ -130,7 +135,7 @@ export async function openUploadedDocument(options: UploadedDocumentOptions) {
     ? await waitForSegments(project.projectId, options.segments, BACKGROUND_WORK)
     : await waitForAnySegments(project.projectId);
   const locale = options.locale ?? targetLocales[0]!;
-  await options.beforeOpen?.(page);
+  await options.beforeOpen?.(page, { project, segments });
   await openContentEditor(page, project, sourcePath, undefined, locale);
   return {
     page,

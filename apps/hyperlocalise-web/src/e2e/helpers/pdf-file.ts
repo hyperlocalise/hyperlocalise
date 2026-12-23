@@ -15,21 +15,35 @@ const PAGE_SIZE = "[0 0 612 792]";
 const PASSWORD_CHECK = "5a".repeat(32);
 
 /**
- * A PDF of one page.
+ * A PDF of one page, or of one page for each text in `pages`.
  *
  * - `text` is its one line, in ASCII without brackets or backslashes. Without it, the page only
  *   holds a drawn box, as a scan holds only a picture.
  * - `isLocked` makes it ask for a password. No password opens it, because its password checks are
  *   made up. A reader refuses it before it reads the page, so the page is not really encrypted.
  */
-export function pdfFile({ text, isLocked = false }: { text?: string; isLocked?: boolean }) {
-  const drawing = text ? `BT /F1 12 Tf 72 720 Td (${text}) Tj ET` : "72 600 200 100 re f";
+export function pdfFile({
+  text,
+  pages = [text],
+  isLocked = false,
+}: {
+  text?: string;
+  pages?: readonly (string | undefined)[];
+  isLocked?: boolean;
+}) {
+  // Each page is an object followed by its drawing, after the first three objects.
+  const pageId = (index: number) => 4 + index * 2;
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [4 0 R] /Count 1 >>",
+    `<< /Type /Pages /Kids [${pages.map((_, index) => `${pageId(index)} 0 R`).join(" ")}] /Count ${pages.length} >>`,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
-    `<< /Type /Page /Parent 2 0 R /MediaBox ${PAGE_SIZE} /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>`,
-    `<< /Length ${drawing.length} >>\nstream\n${drawing}\nendstream`,
+    ...pages.flatMap((line, index) => {
+      const drawing = line ? `BT /F1 12 Tf 72 720 Td (${line}) Tj ET` : "72 600 200 100 re f";
+      return [
+        `<< /Type /Page /Parent 2 0 R /MediaBox ${PAGE_SIZE} /Resources << /Font << /F1 3 0 R >> >> /Contents ${pageId(index) + 1} 0 R >>`,
+        `<< /Length ${drawing.length} >>\nstream\n${drawing}\nendstream`,
+      ];
+    }),
   ];
   if (isLocked) {
     objects.push(

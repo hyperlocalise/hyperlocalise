@@ -568,17 +568,21 @@ export class ContentEditorWorkspaceOrchestrator {
     return this.getLazySegmentView(this.resolvedSelectedSegmentId);
   }
 
-  /** The layout family of the open file, which picks the docked layout and the narrow one. */
-  get layoutFamily(): ContentEditorLayoutFamily {
+  /** How File view shows the open file. */
+  private get fileViewFamily() {
     // Views outside the workspace (the files list) can render before its inputs sync.
     const selectedSegment = this.viewInputs.inputs?.selectedSegment;
     const fileContext = this.viewInputs.inputs?.shell.fileContext ?? this.fileContext;
-    const { family } = resolveCatFileViewCapabilities({
+    return resolveCatFileViewCapabilities({
       sourcePath: selectedSegment?.sourcePath ?? fileContext.sourcePath,
       contentKind: selectedSegment?.contentKind,
       providerKind: fileContext.providerKind,
-    });
-    return contentEditorLayoutFamilyForFileFamily(family);
+    }).family;
+  }
+
+  /** The layout family of the open file, which picks the docked layout and the narrow one. */
+  get layoutFamily(): ContentEditorLayoutFamily {
+    return contentEditorLayoutFamilyForFileFamily(this.fileViewFamily);
   }
 
   /**
@@ -599,6 +603,18 @@ export class ContentEditorWorkspaceOrchestrator {
     return this.viewInputs.isCompact
       ? this.compactShowsFilePane
       : this.layout.isVisible("file-preview");
+  }
+
+  /**
+   * The file preview has a field for every loaded string, as an Office or PDF file does. Each
+   * needs its translation: without it, a translated string looks empty, and a save over it does
+   * not say which version it replaces.
+   */
+  get showsFileViewFields() {
+    return (
+      this.showsFileView &&
+      (this.fileViewFamily === "office-segments" || this.fileViewFamily === "pdf-segments")
+    );
   }
 
   /**
