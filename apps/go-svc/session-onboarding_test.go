@@ -394,3 +394,41 @@ func TestSyncSessionUserWritesOnlyChanges(t *testing.T) {
 	require.NoError(t, scope.Pool.QueryRow(ctx, `select first_name from users where id=$1`, userID).Scan(&saved))
 	require.Nil(t, saved)
 }
+
+func TestSyncSessionUserSavesEachChangedField(t *testing.T) {
+	scope := testenv.Seed(t, testenv.Options{Role: "admin"})
+	ctx := t.Context()
+	text := func(value string) *string { return &value }
+	original := workosSessionUser{
+		Email:             scope.WorkOSUserID + "@example.com",
+		FirstName:         text("Ada"),
+		LastName:          text("Lovelace"),
+		ProfilePictureURL: text("https://example.com/a.png"),
+	}
+
+	for name, change := range map[string]func(*workosSessionUser){
+		"email":          func(u *workosSessionUser) { u.Email = "changed-" + u.Email },
+		"first name":     func(u *workosSessionUser) { u.FirstName = text("Grace") },
+		"last name":      func(u *workosSessionUser) { u.LastName = text("Hopper") },
+		"no last name":   func(u *workosSessionUser) { u.LastName = nil },
+		"picture":        func(u *workosSessionUser) { u.ProfilePictureURL = text("https://example.com/b.png") },
+		"nothing at all": func(*workosSessionUser) {},
+	} {
+		t.Run(name, func(t *testing.T) {
+			workos := &fakeOnboardingWorkos{user: original}
+			api := &sessionOnboardingAPI{pool: scope.Pool, workos: workos}
+			_, _, err := api.syncSessionUser(ctx, scope.Pool, scope.WorkOSUserID)
+			require.NoError(t, err)
+
+			change(&workos.user)
+			userID, _, err := api.syncSessionUser(ctx, scope.Pool, scope.WorkOSUserID)
+			require.NoError(t, err)
+
+			var saved workosSessionUser
+			require.NoError(t, scope.Pool.QueryRow(ctx, `
+				select email, first_name, last_name, avatar_url from users where id=$1`, userID).
+				Scan(&saved.Email, &saved.FirstName, &saved.LastName, &saved.ProfilePictureURL))
+			require.Equal(t, workos.user, saved)
+		})
+	}
+}
