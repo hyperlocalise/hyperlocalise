@@ -143,8 +143,8 @@ func EligibleOwnerSQL(userArg int) string {
 
 // EligibleOwnerSQLFor matches a task (aliased j) the user expression may own: in its audience,
 // directly or through a team they are in now, with a role the entry allows; an active member
-// whose role works on jobs; not left out of the task, nor the owner of an earlier task when
-// the task asks for a different reviewer (excludedAsEarlierOwnerSQL); whose project access
+// whose role works on jobs; not left out of the task, nor the owner of an earlier or later task
+// when the later of the two asks for a different reviewer (ExcludedOwnerSQLFor); whose project access
 // grants cover the task's languages (CoversTaskLocalesSQLFor); and, for a task on chosen
 // strings or a translate task with no file, someone who can open its project and is not a
 // vendor. The same rule as eligibilitySql in task-audience.ts.
@@ -162,8 +162,7 @@ func EligibleOwnerSQLFor(userExpr string) string {
                   and coalesce(tam.workos_membership_id, '') <> ''
                   and tam.workos_membership_id <> 'replacing'
                   and tam.workos_membership_id not like 'replacing:%%'
-                  and not (%[1]s = any(j.excluded_user_ids))
-                  and not `+excludedAsEarlierOwnerSQL("%[1]s")+`
+                  and not `+ExcludedOwnerSQLFor("%[1]s")+`
                   and `+CoversTaskLocalesSQLFor("%[1]s", "tam.role::text")+`
                   and (not (%[3]s or %[4]s) or (
                       not exists (
@@ -244,7 +243,6 @@ const MaxEarlierSteps = 10
 // j) that the task's different-reviewer setting rules out: the job right before it with
 // exclude_after_job_owner, or any job reached by following after_job_id back with
 // exclude_all_earlier_owners. The same rule as excludedAsEarlierOwnerSql in different-reviewer.ts.
-// EligibleOwnerSQLFor passes "%[1]s" and fills it in with its own Sprintf.
 func excludedAsEarlierOwnerSQL(userExpr string) string {
 	return fmt.Sprintf(`(
                       (j.exclude_after_job_owner and not j.exclude_all_earlier_owners and exists (
@@ -259,10 +257,30 @@ func excludedAsEarlierOwnerSQL(userExpr string) string {
 		userExpr, MaxEarlierSteps)
 }
 
+// excludedAsLaterOwnerSQL is true when the user expression owns a job after the task (aliased j)
+// whose different-reviewer setting rules out the task's owner. A waiting task can be claimed before
+// it opens, so without this its owner could then take a step before it and review their own work.
+// The same rule as excludedAsLaterOwnerSql in different-reviewer.ts.
+func excludedAsLaterOwnerSQL(userExpr string) string {
+	return fmt.Sprintf(`exists (
+                          with recursive later(id, depth) as (
+                              select lj.id, 1 from jobs lj where lj.after_job_id = j.id
+                              union all
+                              select lj.id, l.depth + 1 from jobs lj join later l on lj.after_job_id = l.id
+                              where l.depth < %[2]d)
+                          select 1 from later l join jobs lo on lo.id = l.id
+                          where lo.owner_user_id = %[1]s and lo.status <> 'cancelled'
+                            and (lo.exclude_all_earlier_owners or (lo.exclude_after_job_owner and l.depth = 1)))`,
+		userExpr, MaxEarlierSteps)
+}
+
 // ExcludedOwnerSQLFor is true when the user expression may never own the task (aliased j): left
-// out by excluded_user_ids, or the owner of an earlier job its different-reviewer setting rules
-// out. Used where a task is given to a named person outside its audience rule, such as a vendor
-// manager's hand-out. The same rule as excludedOwnerSql in different-reviewer.ts.
+// out by excluded_user_ids, the owner of an earlier job its different-reviewer setting rules out,
+// or the owner of a later job whose setting rules this one out. Checked for everyone in an audience,
+// and where a task is given to a named person outside its audience rule, such as a vendor manager's
+// hand-out. The same rule as excludedOwnerSql in different-reviewer.ts. EligibleOwnerSQLFor passes
+// "%[1]s" and fills it in with its own Sprintf.
 func ExcludedOwnerSQLFor(userExpr string) string {
-	return fmt.Sprintf(`(%[1]s = any(j.excluded_user_ids) or %[2]s)`, userExpr, excludedAsEarlierOwnerSQL(userExpr))
+	return fmt.Sprintf(`(%[1]s = any(j.excluded_user_ids) or %[2]s or %[3]s)`,
+		userExpr, excludedAsEarlierOwnerSQL(userExpr), excludedAsLaterOwnerSQL(userExpr))
 }
