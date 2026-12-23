@@ -14,15 +14,15 @@
  */
 import type { ReactNode } from "react";
 import { GearSixIcon } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { FormattedMessage } from "react-intl";
 
-import { formatRelativeTimestamp } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_components/workspace-files-shared";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 import { aiEnginePageContentMessages } from "./ai-engine-page-content.messages";
 
@@ -64,12 +64,9 @@ export function AiEngineCurrentSetupPanel({
   onManageProvider,
   manageDisabled = false,
 }: AiEngineCurrentSetupPanelProps) {
-  const intl = useIntl();
   if (isLoading) {
     return <Skeleton shape="control" height={36} width="full" aria-hidden />;
   }
-
-  const validatedLabel = lastValidatedAt ? formatRelativeTimestamp(lastValidatedAt, intl) : null;
 
   return (
     <div className="rounded-lg border border-border bg-card px-5 py-4 text-card-foreground">
@@ -130,7 +127,7 @@ export function AiEngineCurrentSetupPanel({
               label={
                 <FormattedMessage {...aiEnginePageContentMessages.currentSetupValidatedLabel} />
               }
-              value={validatedLabel ?? "—"}
+              value={<RelativeTime value={lastValidatedAt} />}
             />
           </>
         ) : null}

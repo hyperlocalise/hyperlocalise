@@ -34,12 +34,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Text, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 import { columnStyles, useJobContentEditorHref, type ColumnKey } from "./jobs-kanban-board";
 import type { MyJobsTab } from "./jobs-list-url-state";
 import {
   formatJobKind,
-  formatRelativeTime,
+  formatJobTime,
   getJobName,
   getJobTargetLocaleIds,
   JobSourceLabel,
@@ -185,18 +186,14 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
 }
 
 function JobTime({ job, now }: { job: JobRow; now: number }) {
-  const intl = useIntl();
   const dueDate = jobDueDate(job);
   const value = dueDate ?? job.completedAt ?? job.updatedAt;
-  const relative = formatRelativeTime(value, intl, now);
-  const label = dueDate
-    ? intl.formatMessage(jobsPageViewMessages.dueMeta, { due: relative })
-    : intl.formatMessage(messages.updatedMeta, { time: relative });
+  const time = <RelativeTime value={value} distant="relative" now={now} />;
   // Due dates only matter while the job is open.
   const urgency = dueDate && !isClosedJob(job) ? getDueUrgency(dueDate, now) : null;
 
   return (
-    <time
+    <span
       className={cn(
         "hidden min-w-[5.5rem] shrink-0 text-end text-xs tabular-nums sm:block",
         urgency === "overdue"
@@ -205,11 +202,13 @@ function JobTime({ job, now }: { job: JobRow; now: number }) {
             ? "font-medium text-warning"
             : "text-muted-foreground",
       )}
-      dateTime={value}
-      title={label}
     >
-      {dueDate ? label : relative}
-    </time>
+      {dueDate ? (
+        <FormattedMessage {...jobsPageViewMessages.dueMeta} values={{ due: time }} />
+      ) : (
+        time
+      )}
+    </span>
   );
 }
 
@@ -733,7 +732,7 @@ function AvailableJobsCard({
                     jobSubtitle(job, intl),
                     due
                       ? intl.formatMessage(messages.availableDue, {
-                          when: formatRelativeTime(due, intl, context.now),
+                          when: formatJobTime(due, intl, context.now),
                         })
                       : null,
                   ]

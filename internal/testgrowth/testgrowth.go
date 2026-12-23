@@ -4,6 +4,8 @@
 package testgrowth
 
 import (
+	"runtime"
+	"runtime/debug"
 	"testing"
 	"time"
 )
@@ -13,8 +15,8 @@ const (
 	// Eight times the size takes about 8 times as long, or 64 times when every item looks at all
 	// the others. The limit is three times away from both, so a busy machine does not fail a test.
 	maxSlowdown = 24
-	runs        = 5
-	// A run shorter than this says more about the clock and the garbage collector than the code.
+	runs        = 3
+	// A run shorter than this says more about the clock than the code.
 	minMeasured = 500 * time.Microsecond
 )
 
@@ -37,9 +39,13 @@ func Require(t *testing.T, size int, prepare func(size int) (run func())) {
 	}
 }
 
+// fastest collects garbage between the runs and not during them. A short run can end before the
+// collector starts and a long one cannot, so a linear writer once took 26 times as long.
 func fastest(run func()) time.Duration {
+	defer debug.SetGCPercent(debug.SetGCPercent(-1))
 	var best time.Duration
 	for i := range runs {
+		runtime.GC()
 		started := time.Now()
 		run()
 		if elapsed := time.Since(started); i == 0 || elapsed < best {

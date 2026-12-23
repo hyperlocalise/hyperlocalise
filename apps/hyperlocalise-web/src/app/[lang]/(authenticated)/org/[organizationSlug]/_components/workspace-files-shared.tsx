@@ -13,12 +13,10 @@
  * Version 2.0 or later.
  */
 import { useEffect, type ReactNode } from "react";
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import type { ProjectFileRecord, ProjectFilesQuery } from "@/api/routes/project/project.schema";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import {
@@ -28,11 +26,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/primitives/cn";
-import {
-  formatRelativeTimestamp as formatRelativeTime,
-  type TimestampIntl,
-} from "@/lib/time-zone/format-timestamp";
 
 import { toneClass, type Tone } from "./workspace-resource-shared";
 import {
@@ -137,39 +132,6 @@ const PROVIDER_LABELS: Record<string, string> = {
   phrase: "Phrase",
   lokalise: "Lokalise",
 };
-
-export function formatRelativeTimestamp(value: string | null, intl: TimestampIntl) {
-  return value ? formatRelativeTime(value, intl) : "—";
-}
-
-/**
- * Compact relative age for dense table columns (Linear-style): `now`, `1m`, `8h`, `3d`, `1w`.
- * Older than ~8 weeks falls back to a date.
- */
-export function formatCompactRelativeTimestamp(
-  value: string | null,
-  intl: Pick<IntlShape, "formatDate" | "formatNumber" | "formatRelativeTime">,
-  now = Date.now(),
-) {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-
-  const diffMs = Math.max(0, now - date.getTime());
-  const diffMin = Math.floor(diffMs / 60_000);
-  const diffHour = Math.floor(diffMin / 60);
-  const diffDay = Math.floor(diffHour / 24);
-  const diffWeek = Math.floor(diffDay / 7);
-
-  const compact = (count: number, unit: "minute" | "hour" | "day" | "week") =>
-    intl.formatNumber(count, { style: "unit", unit, unitDisplay: "narrow" });
-  if (diffMin < 1) return intl.formatRelativeTime(0, "second", { numeric: "auto" });
-  if (diffMin < 60) return compact(diffMin, "minute");
-  if (diffHour < 24) return compact(diffHour, "hour");
-  if (diffDay < 7) return compact(diffDay, "day");
-  if (diffWeek < 8) return compact(diffWeek, "week");
-  return intl.formatDate(date);
-}
 
 export function providerLabel(kind: string) {
   return PROVIDER_LABELS[kind] ?? kind;
@@ -375,15 +337,12 @@ export function WorkspaceFilesFilterBar({
   return (
     <Rows spacing="1.5u">
       <FilesFilterField label={intl.formatMessage(messages.searchLabel)} className="min-w-0 flex-1">
-        <div className="relative">
-          <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            value={filters.search}
-            onChange={(event) => update({ search: event.target.value })}
-            placeholder={intl.formatMessage(messages.searchPlaceholder)}
-            className="ps-9"
-          />
-        </div>
+        <SearchField
+          value={filters.search}
+          onValueChange={(search) => update({ search })}
+          label={intl.formatMessage(messages.searchLabel)}
+          placeholder={intl.formatMessage(messages.searchPlaceholder)}
+        />
       </FilesFilterField>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end">

@@ -36,6 +36,7 @@ import {
 import { DocumentSaveStatus } from "@/components/document-editor/document-editor-save-status";
 import { documentEditorMessages as messages } from "@/components/document-editor/document-editor.messages";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -276,7 +277,7 @@ export function ContentEditorHtmlEditorPane({
   }
 
   return (
-    <div ref={rootRef} className="flex min-h-0 flex-1">
+    <Box ref={rootRef} display="flex" minHeight="0" flexSize="grow">
       {saveActionsContainer && saveStatus ? createPortal(saveStatus, saveActionsContainer) : null}
       <div className="@container relative min-h-0 min-w-0 flex-1 overflow-y-auto bg-background scrollbar-gutter-stable">
         <div className="sticky top-0 z-20 flex items-center gap-1 border-b border-border/50 bg-background/90 px-4 py-1.5 backdrop-blur">
@@ -341,7 +342,7 @@ export function ContentEditorHtmlEditorPane({
           )}
         </div>
       </div>
-    </div>
+    </Box>
   );
 }
 

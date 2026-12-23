@@ -555,7 +555,7 @@ export function GoogleDriveFolderTree({
         { name: node.name },
       );
       return (
-        <div key={key} className="ps-4">
+        <Box key={key} paddingStart="2u">
           <DriveFolderTreeRow
             node={node}
             pathLabel={pathLabel}
@@ -577,7 +577,7 @@ export function GoogleDriveFolderTree({
               </TypographyP>
             )
           ) : null}
-        </div>
+        </Box>
       );
     });
   }
@@ -599,7 +599,7 @@ export function GoogleDriveFolderTree({
 
   return (
     <ScrollArea className="max-h-72 rounded-lg border bg-canvas">
-      <div className="py-1">{renderTree(roots, "", false)}</div>
+      <Box paddingY="0.5u">{renderTree(roots, "", false)}</Box>
     </ScrollArea>
   );
 }

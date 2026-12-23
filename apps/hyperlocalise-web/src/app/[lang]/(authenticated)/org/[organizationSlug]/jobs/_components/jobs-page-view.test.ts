@@ -13,7 +13,7 @@
 import { createIntl } from "react-intl";
 import { describe, expect, it } from "vite-plus/test";
 
-import { formatRelativeTime, getJobName, taskDetailSummary, type ApiJob } from "./jobs-page-view";
+import { formatJobTime, getJobName, taskDetailSummary, type ApiJob } from "./jobs-page-view";
 import { getJobDisplayStatusMessage } from "./jobs-page-view.messages";
 
 function createJob(overrides: Partial<ApiJob> = {}): ApiJob {
@@ -182,17 +182,13 @@ describe("getJobDisplayStatusMessage", () => {
   });
 });
 
-describe("formatRelativeTime", () => {
+describe("formatJobTime", () => {
   const spanish = createIntl({ locale: "es-ES" });
   const now = Date.parse("2026-06-01T00:00:00Z");
 
   it("speaks the chosen language, and counts far due dates in months and years", () => {
-    expect(formatRelativeTime("2026-06-02T00:00:00Z", spanish, now)).toBe("mañana");
-    expect(formatRelativeTime("2026-08-01T00:00:00Z", spanish, now)).toBe("dentro de 2 meses");
-    expect(formatRelativeTime("2028-06-01T00:00:00Z", spanish, now)).toBe("dentro de 2 años");
-  });
-
-  it("shows a dash without a time", () => {
-    expect(formatRelativeTime(null, spanish, now)).toBe("—");
+    expect(formatJobTime("2026-06-02T00:00:00Z", spanish, now)).toBe("mañana");
+    expect(formatJobTime("2026-08-01T00:00:00Z", spanish, now)).toBe("dentro de 2 meses");
+    expect(formatJobTime("2028-06-01T00:00:00Z", spanish, now)).toBe("dentro de 2 años");
   });
 });

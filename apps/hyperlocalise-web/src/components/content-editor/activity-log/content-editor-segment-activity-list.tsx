@@ -25,7 +25,7 @@ import {
   WarningIcon,
   type Icon,
 } from "@phosphor-icons/react";
-import { useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
+import { useIntl, type MessageDescriptor } from "react-intl";
 
 import {
   activityLogEventActions,
@@ -34,14 +34,16 @@ import {
 import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
 import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
 import { translationOriginMessages } from "@/components/content-editor/shared/translation-origin.messages";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types";
-import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
 import { cn } from "@/lib/primitives/cn";
-import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
+import { RelativeTime } from "@/components/ui/relative-time";
+import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { diffRevisionText } from "./content-editor-revision-diff";
 import {
@@ -134,18 +136,6 @@ function kindVisual(kind: SegmentActivityKind): KindVisual {
   }
 }
 
-function formatRelativeTime(date: string, now: number, intl: IntlShape): string {
-  const seconds = Math.round((new Date(date).getTime() - now) / 1000);
-  const absolute = Math.abs(seconds);
-  if (absolute < 60) return intl.formatRelativeTime(seconds, "second", { numeric: "auto" });
-  const minutes = Math.round(seconds / 60);
-  if (Math.abs(minutes) < 60)
-    return intl.formatRelativeTime(minutes, "minute", { numeric: "auto" });
-  const hours = Math.round(minutes / 60);
-  if (Math.abs(hours) < 24) return intl.formatRelativeTime(hours, "hour", { numeric: "auto" });
-  return intl.formatRelativeTime(Math.round(hours / 24), "day", { numeric: "auto" });
-}
-
 function actionMessage(item: ActivityLogItem): MessageDescriptor {
   if (item.eventType === "string_segment_translation_updated" && item.payload.change === "added") {
     return activityLogsPageContentMessages.stringSegmentTranslationAddedAction;
@@ -231,7 +221,7 @@ function ActivityEntry({
           </div>
         </Column>
         <Column width="fluid">
-          <Box display="flex" flexWrap="wrap" alignItems="center" gap="1u">
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             <span
               className={cn(
                 "rounded-full border px-1.5 text-2xs leading-4 font-medium",
@@ -250,14 +240,10 @@ function ActivityEntry({
                 {intl.formatMessage(translationOriginMessages[origin])}
               </span>
             ) : null}
-            <time
-              className="ms-auto shrink-0 text-xs whitespace-nowrap text-muted-foreground"
-              dateTime={item.createdAt}
-              title={formatTimestamp(item.createdAt, intl)}
-            >
-              {formatRelativeTime(item.createdAt, now, intl)}
-            </time>
-          </Box>
+            <span className="ms-auto shrink-0 text-xs whitespace-nowrap text-muted-foreground">
+              <RelativeTime value={item.createdAt} now={now} />
+            </span>
+          </Row>
           <p
             className={cn(
               "mt-1 text-sm leading-5 break-words text-muted-foreground",
@@ -265,7 +251,11 @@ function ActivityEntry({
             )}
           >
             {intl.formatMessage(activityLogsPageContentMessages.eventDescription, {
-              actor: <span className="font-medium text-foreground">{item.actor.displayName}</span>,
+              actor: (
+                <Text tagName="span" weight="medium" tone="content" size="inherit">
+                  {item.actor.displayName}
+                </Text>
+              ),
               action: intl.formatMessage(actionMessage(item)),
               target: "",
             })}
@@ -348,15 +338,15 @@ export function ContentEditorSegmentActivityList({
               {status.kind === "approved"
                 ? intl.formatMessage(messages.summaryApproved, {
                     name: status.item.actor.displayName,
-                    time: formatRelativeTime(status.item.createdAt, now, intl),
+                    time: formatRelativeTimestamp(status.item.createdAt, intl, now),
                   })
                 : status.kind === "needs_review"
                   ? intl.formatMessage(messages.summaryNeedsReview, {
-                      time: formatRelativeTime(status.item.createdAt, now, intl),
+                      time: formatRelativeTimestamp(status.item.createdAt, intl, now),
                     })
                   : intl.formatMessage(messages.summaryEdited, {
                       name: status.item.actor.displayName,
-                      time: formatRelativeTime(status.item.createdAt, now, intl),
+                      time: formatRelativeTimestamp(status.item.createdAt, intl, now),
                     })}
             </span>
           </p>

@@ -85,12 +85,12 @@ describe("IssueListToolbar", () => {
     render(<ToolbarHarness />);
 
     fireEvent.click(screen.getByRole("button", { name: "Search" }));
-    const input = screen.getByRole("textbox", { name: "Search" });
+    const input = screen.getByRole("searchbox", { name: "Search" });
     fireEvent.change(input, { target: { value: "checkout" } });
     expect(input).toHaveValue("checkout");
 
     fireEvent.keyDown(input, { key: "Escape" });
-    expect(screen.queryByRole("textbox", { name: "Search" })).toBeNull();
+    expect(screen.queryByRole("searchbox", { name: "Search" })).toBeNull();
   });
 
   it("applies quick filters and cascading category filters, renders active chips, and clears them", () => {
@@ -133,7 +133,7 @@ describe("IssueListToolbar", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Remove Search filter" }));
     expect(screen.queryByTitle("Search: checkout")).toBeNull();
-    expect(screen.queryByRole("textbox", { name: "Search" })).toBeNull();
+    expect(screen.queryByRole("searchbox", { name: "Search" })).toBeNull();
   });
 
   it("updates sort field and toggles sort direction from Display options", () => {

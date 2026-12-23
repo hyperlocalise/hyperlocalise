@@ -46,6 +46,7 @@ import {
 import { Text, TypographyP } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { List, ListItem } from "@/components/ui/list";
+import { SearchField } from "@/components/ui/search-field";
 
 import { CdnDestinationFormSheet } from "../../../../settings/_components/cdn-destination-form-sheet";
 import { storageSettingsPath } from "../../../../settings/_components/cdn-destination-paths";
@@ -236,7 +237,7 @@ export function CreateDistributionDialog({
           </DialogHeader>
 
           <ScrollArea overscroll="contain" className="-mx-6 min-h-0 flex-1">
-            <div className="flex flex-col gap-4 px-6">
+            <Box display="flex" flexDirection="column" spacing="2u" paddingX="3u">
               {step === "content" ? (
                 <>
                   <div className="grid gap-4 sm:grid-cols-3">
@@ -536,7 +537,7 @@ export function CreateDistributionDialog({
                   ) : null}
                 </>
               )}
-            </div>
+            </Box>
           </ScrollArea>
 
           <DialogFooter>
@@ -692,12 +693,11 @@ function SelectionList({
         </Text>
       </Row>
       {options.length > SEARCHABLE_LIST_LENGTH ? (
-        <Input
-          type="search"
+        <SearchField
           value={query}
-          aria-label={searchLabel}
+          onValueChange={setQuery}
+          label={searchLabel}
           placeholder={searchLabel}
-          onChange={(event) => setQuery(event.target.value)}
         />
       ) : null}
       {options.length === 0 ? (

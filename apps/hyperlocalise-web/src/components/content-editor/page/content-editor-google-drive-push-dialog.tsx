@@ -17,6 +17,9 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { LoadError } from "@/components/ui/load-error";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -29,7 +32,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -39,6 +41,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { SearchField } from "@/components/ui/search-field";
 
 import { allSelectedPushRowsHaveEligibleLocales } from "./content-editor-integration-toolbar-visibility";
 import {
@@ -157,7 +160,7 @@ export function ContentEditorGoogleDrivePushDialog({
           <ContentEditorPushApproveHint />
         </DialogHeader>
         {candidates.length > 1 ? (
-          <div className="flex flex-col gap-2">
+          <Rows spacing="1u">
             <Label htmlFor="google-drive-push-automation">
               <FormattedMessage {...messages.automationLabel} />
             </Label>
@@ -180,16 +183,16 @@ export function ContentEditorGoogleDrivePushDialog({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Rows>
         ) : null}
-        <div className="flex flex-col gap-1.5">
-          <Input
+        <Rows spacing="0.75u">
+          <SearchField
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onValueChange={setSearch}
             placeholder={intl.formatMessage(messages.searchFilesPlaceholder)}
-            aria-label={intl.formatMessage(messages.searchFilesLabel)}
+            label={intl.formatMessage(messages.searchFilesLabel)}
           />
-          <div className="flex items-center gap-1.5">
+          <Row spacing="0.75u" alignY="center">
             <Button
               type="button"
               variant="link"
@@ -217,8 +220,8 @@ export function ContentEditorGoogleDrivePushDialog({
                 void filesQuery.refetch();
               }}
             />
-          </div>
-        </div>
+          </Row>
+        </Rows>
         <ScrollArea overscroll="contain" className="min-h-0 flex-1 rounded-lg border border-border">
           {filesQuery.isLoading ? (
             <div className="flex items-center justify-center gap-2 p-8 text-muted-foreground">
@@ -305,7 +308,9 @@ function GoogleDrivePushFileRow({
         onCheckedChange={(nextChecked) => onCheckedChange(nextChecked === true)}
       />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{title}</span>
+        <Text tagName="span" display="block" lineClamp={1} weight="medium" size="inherit">
+          {title}
+        </Text>
         <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
           {file.sourcePath}
         </span>

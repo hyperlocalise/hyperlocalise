@@ -13,7 +13,6 @@
  * Version 2.0 or later.
  */
 import type { ComponentProps, ReactNode } from "react";
-import { useIntl } from "react-intl";
 
 import {
   PROJECT_ICON_TILE_CLASS,
@@ -31,7 +30,6 @@ import { Title, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import { defaultProjectIcon } from "@/lib/projects/project-icon";
 
-import { workspaceResourceSharedMessages as messages } from "./workspace-resource-shared.messages";
 import { createElement, useId } from "react";
 import {
   BookOpenIcon,
@@ -250,28 +248,6 @@ export function MetricsGrid({
         </Card>
       ))}
     </section>
-  );
-}
-
-export function ProgressBar({ value, tone }: { value: number; tone: Tone }) {
-  const intl = useIntl();
-
-  return (
-    <div
-      className="h-2 overflow-hidden rounded-full bg-skeleton"
-      aria-label={intl.formatMessage(messages.progressComplete, { value })}
-    >
-      <div
-        className={cn(
-          "h-full rounded-full",
-          tone === "safe" && "bg-success-solid",
-          tone === "watch" && "bg-warning-solid",
-          tone === "risk" && "bg-destructive-solid",
-          tone === "info" && "bg-info-solid",
-        )}
-        style={{ width: `${value}%` }}
-      />
-    </div>
   );
 }
 

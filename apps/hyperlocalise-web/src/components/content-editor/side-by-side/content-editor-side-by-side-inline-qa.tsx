@@ -124,7 +124,7 @@ export function ContentEditorSideBySideInlineQa({
     ) : null;
 
   const issue = (
-    <div className="flex items-start gap-2">
+    <Row spacing="1u" alignY="start" width="auto">
       <ContentEditorFormatCheckStatusIcon
         status={presented.status}
         className="mt-0.5 size-3.5 shrink-0"
@@ -152,7 +152,7 @@ export function ContentEditorSideBySideInlineQa({
         </Text>
       </div>
       {actions ? <div className="-my-0.5 shrink-0">{actions}</div> : null}
-    </div>
+    </Row>
   );
 
   if (isLoading) {

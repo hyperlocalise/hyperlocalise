@@ -34,6 +34,10 @@ import { IrisDownloadCta } from "../iris/iris-download-cta";
 import { CompliancePanel } from "../product/guideline-mock-ui";
 import { HyperlabExperimentsPanel } from "../product/hyperlab-mock-ui";
 import type { IntegrationIconKey } from "@/lib/integrations/integration-catalog.types";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { IntegrationLogoMark } from "../integrations/integration-logo-mark";
 import { useCaseFooterLinks } from "../use-case/use-case-page-content";
 import { useCasePageMessages } from "../use-case/use-case-page-content.messages";
@@ -98,7 +102,7 @@ function FeatureCopy({
   onDark?: boolean;
 }) {
   return (
-    <div className="flex flex-col items-start gap-5">
+    <Rows spacing="2.5u" alignX="start">
       <p
         className={cn(
           "text-xs font-semibold tracking-[0.16em] uppercase",
@@ -119,7 +123,7 @@ function FeatureCopy({
         <FormattedMessage {...body} />
       </p>
       {children}
-    </div>
+    </Rows>
   );
 }
 
@@ -260,18 +264,24 @@ export function GrowthStackOverview() {
                 />
                 <div aria-hidden className="absolute inset-0 -z-10 bg-black/25" />
                 <p className="text-xs font-semibold tracking-[0.16em] uppercase">
-                  <span className="mr-2 text-white/70">0{index + 1}</span>
+                  <span className="me-2 text-white/70">0{index + 1}</span>
                   <FormattedMessage {...column.label} />
                 </p>
               </div>
-              <div className="flex flex-1 flex-col gap-3 p-6">
+              <Box
+                display="flex"
+                flexSize="grow"
+                flexDirection="column"
+                spacing="1.5u"
+                padding="3u"
+              >
                 <h3 className="text-xl font-semibold leading-tight tracking-[-0.02em] text-balance">
                   <FormattedMessage {...column.title} />
                 </h3>
                 <p className="text-sm leading-6 text-pretty text-muted-foreground">
                   <FormattedMessage {...column.body} />
                 </p>
-              </div>
+              </Box>
             </li>
           ))}
         </ol>
@@ -293,12 +303,12 @@ function TranslationPipelinePanel({ step }: { step: number }) {
     <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
       <div className="flex items-start justify-between gap-3 border-b border-border/50 px-4 py-3">
         <div>
-          <div className="text-sm font-semibold text-foreground">
+          <Text tagName="div" size="small" weight="semibold" tone="content">
             <FormattedMessage {...m.tmsPanelTitle} />
-          </div>
-          <div className="text-xs text-muted-foreground">
+          </Text>
+          <Text tagName="div" size="xsmall" tone="subtle">
             <FormattedMessage {...m.tmsPanelSubtitle} />
-          </div>
+          </Text>
         </div>
         <span className="rounded-full bg-primary-muted px-2.5 py-1 text-[10px] font-medium text-primary">
           <FormattedMessage {...m.tmsPanelLive} />
@@ -324,7 +334,7 @@ function TranslationPipelinePanel({ step }: { step: number }) {
             </div>
             <span
               className={cn(
-                "w-24 shrink-0 text-right text-[11px]",
+                "w-24 shrink-0 text-end text-[11px]",
                 row.status === "synced" ? "text-foreground/80" : "text-muted-foreground",
               )}
             >
@@ -335,7 +345,7 @@ function TranslationPipelinePanel({ step }: { step: number }) {
         ))}
       </div>
       <div className="grid grid-cols-2 border-t border-border/50 text-xs">
-        <div className="border-r border-border/50 px-4 py-3">
+        <div className="border-e border-border/50 px-4 py-3">
           <div className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
             <FormattedMessage {...m.tmsPanelMemory} />
           </div>
@@ -343,14 +353,14 @@ function TranslationPipelinePanel({ step }: { step: number }) {
             <FormattedMessage {...m.tmsPanelMemoryValue} values={{ percent: 64 }} />
           </div>
         </div>
-        <div className="px-4 py-3">
+        <Box paddingX="2u" paddingY="1.5u">
           <div className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
             <FormattedMessage {...m.tmsPanelGlossary} />
           </div>
           <div className="mt-1 font-medium text-foreground">
             <FormattedMessage {...m.tmsPanelGlossaryValue} values={{ count: 12 }} />
           </div>
-        </div>
+        </Box>
       </div>
     </div>
   );
@@ -459,7 +469,7 @@ export function QuickStartGuidesSection() {
       className="scroll-mt-16 border-t border-border"
     >
       <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:px-10">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <Row spacing="2u" alignX="spaceBetween" alignY="end" wrap="wrap" constrainChildren={false}>
           <div className="flex max-w-2xl flex-col gap-3">
             <h2
               id="quick-start-heading"
@@ -477,7 +487,7 @@ export function QuickStartGuidesSection() {
           >
             <FormattedMessage {...m.guidesAll} /> <span aria-hidden>↗</span>
           </a>
-        </div>
+        </Row>
         <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {QUICK_START_GUIDES.map((guide) => (
             <li key={guide.href}>
@@ -487,9 +497,9 @@ export function QuickStartGuidesSection() {
               >
                 <span className="flex items-center justify-between gap-3 text-sm font-semibold">
                   <FormattedMessage {...guide.title} />
-                  <span aria-hidden className="text-muted-foreground">
+                  <Text tagName="span" aria-hidden tone="subtle" size="inherit">
                     ↗
-                  </span>
+                  </Text>
                 </span>
                 <span className="text-sm leading-6 text-pretty text-muted-foreground">
                   <FormattedMessage {...guide.body} />

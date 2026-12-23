@@ -15,6 +15,7 @@
 import { CaretDownIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
+import { Box } from "@/components/ui/layout/box";
 import { TypographyH2, TypographyP } from "@/components/ui/typography";
 
 import type { HomepageFaqItem } from "@/components/marketing/homepage-faq-content";
@@ -74,7 +75,7 @@ function MoreInfo({
         </TypographyH2>
         <CaretDownIcon aria-hidden className="size-5 text-primary group-open:rotate-180" />
       </summary>
-      <div className="pb-12">{children}</div>
+      <Box paddingBottom="6u">{children}</Box>
     </details>
   );
 }
@@ -139,9 +140,9 @@ export function UseCasePage({
           />
         </div>
         {relatedPosts.length > 0 && (
-          <section className="border-t py-16">
+          <Box tagName="section" border="top" paddingY="8u">
             <UseCaseRelatedPostsSection lang={lang} posts={relatedPosts} />
-          </section>
+          </Box>
         )}
       </div>
       <UseCaseCtaSection {...story.cta} />

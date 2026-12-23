@@ -19,6 +19,7 @@ import { TagIcon, XIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import { fetchProjectFileContentEditorLabels } from "@/components/content-editor/project-file/project-file-content-editor-api";
+import { Box } from "@/components/ui/layout/box";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/primitives/cn";
 import {
@@ -212,9 +213,9 @@ export function useContentEditorTagSearch({
         }
       : {},
     suggestions: open ? (
-      <div className="absolute top-full left-0 z-50 mt-1 w-full min-w-48 overflow-hidden rounded-md border border-border bg-popover text-xs text-popover-foreground shadow-floating">
+      <div className="absolute top-full start-0 z-50 mt-1 w-full min-w-48 overflow-hidden rounded-md border border-border bg-popover text-xs text-popover-foreground shadow-floating">
         <ScrollArea overscroll="contain" tabStop={false} className="max-h-60">
-          <div className="p-1">
+          <Box padding="0.5u">
             {suggestions.length > 0 ? (
               <ul
                 id={listboxId}
@@ -252,7 +253,7 @@ export function useContentEditorTagSearch({
                   : intl.formatMessage(messages.typeTag)}
               </p>
             )}
-          </div>
+          </Box>
         </ScrollArea>
       </div>
     ) : null,

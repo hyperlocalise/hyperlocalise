@@ -35,7 +35,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
@@ -55,6 +54,7 @@ import { buildProjectSourceFileContentEditorHref } from "@/lib/projects/project-
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { List, ListItem } from "@/components/ui/list";
 import { Rows } from "@/components/ui/layout/rows";
+import { SearchField } from "@/components/ui/search-field";
 
 import { releaseReviewDialogMessages as messages } from "./release-review-dialog.messages";
 import {
@@ -364,7 +364,7 @@ export function ReleaseReviewDialog({
         </DialogHeader>
 
         <ScrollArea overscroll="contain" className="-mx-6 min-h-0 flex-1">
-          <div className="flex flex-col gap-4 px-6">
+          <Box display="flex" flexDirection="column" spacing="2u" paddingX="3u">
             {phase.kind === "published" ? (
               <ReleaseReceiptView
                 receipt={phase.receipt}
@@ -402,7 +402,7 @@ export function ReleaseReviewDialog({
                 )}
               </>
             )}
-          </div>
+          </Box>
         </ScrollArea>
 
         <DialogFooter>
@@ -895,14 +895,13 @@ function ReviewBody({
             </ToggleGroupItem>
           ))}
         </ToggleGroup>
-        <Input
-          type="search"
+        <SearchField
           size="compact"
-          className="rounded-full sm:w-56"
+          width="small"
           value={filters.query}
-          aria-label={intl.formatMessage(messages.searchLabel)}
+          onValueChange={(query) => onFiltersChange({ ...filters, query })}
+          label={intl.formatMessage(messages.searchLabel)}
           placeholder={intl.formatMessage(messages.searchPlaceholder)}
-          onChange={(event) => onFiltersChange({ ...filters, query: event.target.value })}
         />
       </Row>
 

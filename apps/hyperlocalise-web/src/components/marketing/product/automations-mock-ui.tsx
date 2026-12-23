@@ -24,6 +24,8 @@ import { LAVENDER_MESH_GRADIENT_SRC } from "@/components/marketing/hero-frame-me
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import { automationsMockMessages } from "./automations-mock-ui.messages";
 import {
@@ -74,7 +76,7 @@ function TerminalPanel({ useCase, visibleSteps }: { useCase: UseCase; visibleSte
   const progress = visibleSteps.length / useCase.steps.length;
 
   return (
-    <div className="flex h-full flex-col">
+    <Box display="flex" height="full" flexDirection="column">
       <div className="flex items-center gap-2 border-b border-border/50 px-4 py-3">
         <Image
           src={brandLogomarkSrc}
@@ -83,9 +85,9 @@ function TerminalPanel({ useCase, visibleSteps }: { useCase: UseCase; visibleSte
           height={14}
           className="size-3.5"
         />
-        <span className="text-xs font-semibold text-foreground">
+        <Text tagName="span" size="xsmall" weight="semibold" tone="content">
           <FormattedMessage {...automationsMockMessages.botLabel} />
-        </span>
+        </Text>
       </div>
 
       <div className="flex items-center gap-1.5 border-b border-border/30 px-4 py-2.5 text-xs text-muted-foreground">
@@ -140,7 +142,7 @@ function TerminalPanel({ useCase, visibleSteps }: { useCase: UseCase; visibleSte
           />
         </div>
       </div>
-    </div>
+    </Box>
   );
 }
 

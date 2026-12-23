@@ -36,6 +36,7 @@ import {
   type ResolvedPlanUsageSummary,
 } from "@/lib/billing/plan-usage";
 import { cn } from "@/lib/primitives/cn";
+import { Meter } from "@/components/ui/meter";
 
 import { planUsageSummaryMessages } from "./plan-usage-summary.messages";
 
@@ -112,40 +113,21 @@ function formatCreditUsd(intl: IntlShape, value: number) {
   });
 }
 
-const meterToneClassName = {
-  default: "bg-primary",
-  warning: "bg-warning",
-  critical: "bg-destructive",
-} as const satisfies Record<AiCreditMeterTone, string>;
-
 const meterTextToneClassName = {
   default: "text-muted-foreground",
   warning: "text-warning",
   critical: "text-destructive",
 } as const satisfies Record<AiCreditMeterTone, string>;
 
-/** A thin bar for how much of the AI credit allowance is used. */
-export function AiCreditMeterBar({
-  meter,
-  className,
-}: {
-  meter: AiCreditMeter;
-  className?: string;
-}) {
-  if (meter.percent === null) {
-    return null;
-  }
-
+/** How much of the AI credit allowance is used. The numbers are beside it. */
+function AiCreditMeterBar({ meter, size }: { meter: AiCreditMeter; size: "small" | "medium" }) {
+  if (meter.percent === null) return null;
   return (
-    <span
-      aria-hidden
-      className={cn("flex h-1 shrink-0 overflow-hidden rounded-full bg-skeleton", className)}
-    >
-      <span
-        className={cn("h-full", meterToneClassName[meter.tone])}
-        style={{ width: `${meter.percent}%` }}
-      />
-    </span>
+    <Meter
+      size={size}
+      value={meter.percent}
+      tone={meter.tone === "default" ? "primary" : meter.tone}
+    />
   );
 }
 
@@ -205,7 +187,9 @@ export function AiCreditFooterControl({ organizationSlug }: { organizationSlug: 
             {isLoading ? (
               <Skeleton height={1} width={14} />
             ) : meter && !hasError ? (
-              <AiCreditMeterBar meter={meter} className="w-14" />
+              <span className="w-14 shrink-0">
+                <AiCreditMeterBar meter={meter} size="small" />
+              </span>
             ) : null}
             {triggerValue ? (
               <span
@@ -295,7 +279,7 @@ function AiCreditQuickView({
                 />
               )}
             </p>
-            <AiCreditMeterBar meter={meter} className="h-1.5 w-full bg-secondary" />
+            <AiCreditMeterBar meter={meter} size="medium" />
           </Rows>
           <div className="flex justify-between gap-3 text-xs leading-none">
             {meter.unlimited ? (

@@ -23,6 +23,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/primitives/cn";
 
@@ -73,8 +75,24 @@ export function ContentEditorVisualEditorCanvas({
       className={cn("flex h-full min-h-0 flex-col bg-muted/40", className)}
       aria-label={intl.formatMessage(contentEditorVisualEditorMessages.previewAria)}
     >
-      <div className="flex flex-wrap items-center gap-3 border-b border-border bg-background px-3 py-2.5">
-        <div className="flex items-center gap-1 rounded-lg border border-border p-0.5">
+      <Box
+        display="flex"
+        flexWrap="wrap"
+        alignY="center"
+        spacing="1.5u"
+        border="bottom"
+        background="canvas"
+        paddingX="1.5u"
+        paddingY="1.25u"
+      >
+        <Box
+          display="flex"
+          alignY="center"
+          spacing="0.5u"
+          borderRadius="medium"
+          border="standard"
+          padding="0.25u"
+        >
           {(
             [
               ["desktop", DesktopIcon, contentEditorVisualEditorMessages.deviceDesktop],
@@ -93,9 +111,9 @@ export function ContentEditorVisualEditorCanvas({
               {createElement(icon, { className: "size-4" })}
             </Button>
           ))}
-        </div>
+        </Box>
 
-        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+        <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="0.75u">
           <Input
             readOnly
             value={previewUrl}
@@ -111,9 +129,9 @@ export function ContentEditorVisualEditorCanvas({
           >
             <ArrowClockwiseIcon className="size-4" />
           </Button>
-        </div>
+        </Box>
 
-        <div className="flex items-center gap-2">
+        <Row spacing="1u" alignY="center" width="auto">
           <Switch
             id="visual-editor-highlight"
             checked={highlightTranslatable}
@@ -123,8 +141,8 @@ export function ContentEditorVisualEditorCanvas({
           <Label htmlFor="visual-editor-highlight" className="text-xs text-muted-foreground">
             <FormattedMessage {...contentEditorVisualEditorMessages.highlightToggle} />
           </Label>
-        </div>
-      </div>
+        </Row>
+      </Box>
 
       <div className="min-h-0 flex-1 overflow-auto scrollbar-gutter-both p-4 sm:p-6">
         <div className={cn("mx-auto transition-[max-width]", DEVICE_WIDTH[device])}>

@@ -21,6 +21,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 import { ContentEditorWorkspaceSkeleton } from "@/components/content-editor/workspace/content-editor-workspace";
@@ -309,7 +310,7 @@ function ProjectFileContentEditorPageContentInner({
   if (!sourcePath && !allFiles) {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.chooseSourceFile} />
           </TypographyP>
@@ -317,7 +318,7 @@ function ProjectFileContentEditorPageContentInner({
             <ArrowLeftIcon />
             <FormattedMessage {...messages.files} />
           </Button>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -355,7 +356,7 @@ function ProjectFileContentEditorPageContentInner({
   if (projectQuery.isError || (!canOpenFromUrlIdentity && filesQuery.isError)) {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
           <TypographyP tone="critical" size="small">
             {projectQuery.error instanceof Error
               ? projectQuery.error.message
@@ -367,7 +368,7 @@ function ProjectFileContentEditorPageContentInner({
             <ArrowLeftIcon />
             <FormattedMessage {...messages.files} />
           </Button>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -387,7 +388,7 @@ function ProjectFileContentEditorPageContentInner({
   if (!allFiles && !canOpenFromUrlIdentity && !file) {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
           <TypographyP font="mono" size="small" tone="content">
             {sourcePath}
           </TypographyP>
@@ -398,7 +399,7 @@ function ProjectFileContentEditorPageContentInner({
             <ArrowLeftIcon />
             <FormattedMessage {...messages.files} />
           </Button>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -406,7 +407,7 @@ function ProjectFileContentEditorPageContentInner({
   if (!allFiles && file?.provider && !supportsProviderContentEditorFile(file)) {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.providerTypeUnsupported} />
           </TypographyP>
@@ -414,7 +415,7 @@ function ProjectFileContentEditorPageContentInner({
             <ArrowLeftIcon />
             <FormattedMessage {...messages.files} />
           </Button>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -465,7 +466,7 @@ function ProjectFileContentEditorPageContentInner({
   if (!targetLocale) {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...messages.chooseTargetLocale} />
           </TypographyP>
@@ -473,7 +474,7 @@ function ProjectFileContentEditorPageContentInner({
             <ArrowLeftIcon />
             <FormattedMessage {...messages.files} />
           </Button>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -482,11 +483,11 @@ function ProjectFileContentEditorPageContentInner({
   if (projectQuery.isSuccess && !sourceLocale) {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
           <TypographyP tone="critical" size="small">
             <FormattedMessage {...messages.missingSourceLocale} />
           </TypographyP>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }

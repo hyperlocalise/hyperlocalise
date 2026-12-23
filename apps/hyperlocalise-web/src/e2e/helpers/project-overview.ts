@@ -65,7 +65,7 @@ export function languagesTable(page: Page) {
 
 /** A language's row in the overview's table. */
 export function languageRow(page: Page, locale: string) {
-  const progressBar = page.getByRole("progressbar", {
+  const progressBar = page.getByRole("meter", {
     name: uiText(projectOverviewLanguagesMessages.progressLabel, {
       language: languageName(locale),
     }),
@@ -78,7 +78,7 @@ export function languageRow(page: Page, locale: string) {
 export async function readLanguageOrder(page: Page) {
   const rows = await languagesTable(page)
     .getByRole("row")
-    .filter({ has: page.getByRole("progressbar") })
+    .filter({ has: page.getByRole("meter") })
     .all();
   return Promise.all(
     rows.map((row) => row.getByRole("cell").first().getByRole("button").innerText()),

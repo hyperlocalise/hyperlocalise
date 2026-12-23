@@ -1,11 +1,13 @@
 package main
 
 import (
+	"maps"
 	"net/http"
 	"path"
-	"sort"
+	"slices"
 	"strings"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentedit"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/srx"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
 )
@@ -50,9 +52,12 @@ type editorCatDocumentParseBack struct {
 	Unmapped []editorCatDocumentUnmapped `json:"unmapped"`
 }
 
+// editorCatParseBackKey is a segment of the file. target is empty when the document shows the
+// source text instead: nothing is translated yet, or the translation is rejected.
 type editorCatParseBackKey struct {
 	id     string
 	key    string
+	source string
 	target string
 }
 
@@ -87,7 +92,11 @@ func (api *editorCatAPI) parseBackDocument(r *http.Request, actor editorCatActor
 	if err != nil {
 		return nil, 0, err
 	}
-	parsed, err := translationfileparser.NewDefaultStrategy().Parse(sourcePath, []byte(body.Content))
+	importOptions, err := api.loadEditorCatImportOptions(r.Context(), actor.OrganizationID, project.ID, sourceFileID)
+	if err != nil {
+		return nil, 0, err
+	}
+	parsed, _, err := translationfileparser.NewDefaultStrategy().ParseSourceWithImportOptions(sourcePath, []byte(body.Content), project.SourceLocale, importOptions)
 	if err != nil {
 		return nil, 0, editorCatFailure(422, "document_parse_failed", "The edited document could not be parsed")
 	}
@@ -100,13 +109,20 @@ func (api *editorCatAPI) parseBackDocument(r *http.Request, actor editorCatActor
 	return result, http.StatusOK, nil
 }
 
+// parseBackKeys reads the segments as the download of the file writes them
+// (loadEditorCatReadyTranslationValues): the editor opens that document, so text compares equal
+// until someone edits it. Markdown can show a saved copy of the whole file instead. Its text
+// that differs from the segments counts as changed on purpose: the copy is shown until the
+// segments cover the file, so saving only the edited paragraph would leave the edit unseen.
 func (api *editorCatAPI) parseBackKeys(r *http.Request, actor editorCatActor, project editorCatProject, sourceFileID, targetLocale string) ([]editorCatParseBackKey, error) {
 	rows, err := api.Pool.Query(r.Context(), `
-        select k.id::text, k.key, coalesce(nullif(t.text, ''), k.source_text)
+        select k.id::text, k.key, k.source_text,
+            case when t.status::text is distinct from 'rejected' then coalesce(t.text, '') else '' end
         from project_translation_keys k
         left join project_translations t on t.translation_key_id=k.id and t.target_locale=$4
             and t.organization_id=$1 and t.project_id=$2
-        where k.organization_id=$1 and k.project_id=$2 and k.repository_source_file_id=$3`,
+        where k.organization_id=$1 and k.project_id=$2 and k.repository_source_file_id=$3
+            and k.hidden_by_sync_at is null`,
 		actor.OrganizationID, project.ID, sourceFileID, targetLocale)
 	if err != nil {
 		return nil, err
@@ -115,72 +131,96 @@ func (api *editorCatAPI) parseBackKeys(r *http.Request, actor editorCatActor, pr
 	var keys []editorCatParseBackKey
 	for rows.Next() {
 		var key editorCatParseBackKey
-		if err := rows.Scan(&key.id, &key.key, &key.target); err != nil {
+		if err := rows.Scan(&key.id, &key.key, &key.source, &key.target); err != nil {
 			return nil, err
+		}
+		if strings.TrimSpace(key.target) == "" {
+			key.target = ""
 		}
 		keys = append(keys, key)
 	}
 	return keys, rows.Err()
 }
 
-// mapParsedDocumentToKeys diffs parsed document text against the stored targets.
+// parseBackShownText is the text the document shows for each parser key: the translation once
+// all of the key's segment has one, and the source text until then.
+func parseBackShownText(keys []editorCatParseBackKey) map[string]string {
+	sources := make(map[string]string, len(keys))
+	targets := make(map[string]string, len(keys))
+	sourceSpans := map[string]string{}
+	for _, key := range keys {
+		sources[key.key] = key.source
+		if key.target != "" {
+			targets[key.key] = key.target
+		}
+		if _, _, ok := srx.SplitSpanKey(key.key); ok {
+			sourceSpans[key.key] = key.source
+		}
+	}
+	shown := maps.Clone(segmentedit.ExpandValues(sources, sourceSpans))
+	maps.Copy(shown, segmentedit.ExpandValues(targets, sourceSpans))
+	return shown
+}
+
+// mapParsedDocumentToKeys diffs parsed document text against what the document showed.
 // SRX splits a paragraph into sentence keys by the source text, and a translation does not
-// split the same way, so an edited split paragraph is reported instead of guessed at.
+// split the same way, so an edited split paragraph is reported instead of guessed at. A segment
+// that joins paragraphs takes an edit of any of them.
 func mapParsedDocumentToKeys(parsed map[string]string, keys []editorCatParseBackKey) editorCatDocumentParseBack {
 	result := editorCatDocumentParseBack{Changes: []editorCatDocumentChange{}, Unmapped: []editorCatDocumentUnmapped{}}
-	byKey := make(map[string]editorCatParseBackKey, len(keys))
-	spans := map[string][]editorCatParseBackKey{}
-	spanIndex := map[string]int{}
-	for _, key := range keys {
-		if fileKey, index, ok := srx.SplitSpanKey(key.key); ok {
-			spans[fileKey] = append(spans[fileKey], key)
-			spanIndex[key.key] = index
+	shown := parseBackShownText(keys)
+	// The segment that holds each parser key. A split paragraph has several, so none is named.
+	owners := make(map[string]*editorCatParseBackKey, len(keys))
+	for i := range keys {
+		if fileKey, _, ok := srx.SplitSpanKey(keys[i].key); ok {
+			owners[fileKey] = nil
 			continue
 		}
-		byKey[key.key] = key
+		members, ok := segmentedit.SplitJoinKey(keys[i].key)
+		if !ok {
+			members = []string{keys[i].key}
+		}
+		for _, fileKey := range members {
+			owners[fileKey] = &keys[i]
+		}
 	}
 
-	fileKeys := make([]string, 0, len(parsed))
-	for fileKey := range parsed {
-		fileKeys = append(fileKeys, fileKey)
-	}
-	sort.Strings(fileKeys)
-	for _, fileKey := range fileKeys {
+	edited := map[*editorCatParseBackKey]bool{}
+	for _, fileKey := range slices.Sorted(maps.Keys(parsed)) {
 		text := parsed[fileKey]
-		if key, ok := byKey[fileKey]; ok {
-			if strings.TrimSpace(text) != "" && text != key.target {
-				result.Changes = append(result.Changes, editorCatDocumentChange{ExternalStringID: key.id, Key: fileKey, TargetText: text})
-			}
-			continue
-		}
-		if sentences, ok := spans[fileKey]; ok {
-			sort.Slice(sentences, func(i, j int) bool { return spanIndex[sentences[i].key] < spanIndex[sentences[j].key] })
-			joined := make([]string, len(sentences))
-			for i, sentence := range sentences {
-				joined[i] = sentence.target
-			}
-			if normalizeParseBackSpace(text) != normalizeParseBackSpace(strings.Join(joined, " ")) {
+		owner, ok := owners[fileKey]
+		switch {
+		case !ok:
+			result.Unmapped = append(result.Unmapped, editorCatDocumentUnmapped{Key: fileKey, Text: text, Reason: editorCatParseBackUnknownKey})
+		case owner == nil:
+			if normalizeParseBackSpace(text) != normalizeParseBackSpace(shown[fileKey]) {
 				result.Unmapped = append(result.Unmapped, editorCatDocumentUnmapped{Key: fileKey, Text: text, Reason: editorCatParseBackSentences})
 			}
+		case strings.TrimSpace(text) != "" && text != shown[fileKey]:
+			shown[fileKey] = text
+			edited[owner] = true
+		}
+	}
+	for i := range keys {
+		if !edited[&keys[i]] {
 			continue
 		}
-		result.Unmapped = append(result.Unmapped, editorCatDocumentUnmapped{Key: fileKey, Text: text, Reason: editorCatParseBackUnknownKey})
+		text := shown[keys[i].key]
+		if members, ok := segmentedit.SplitJoinKey(keys[i].key); ok {
+			parts := make([]string, len(members))
+			for index, fileKey := range members {
+				parts[index] = shown[fileKey]
+			}
+			text = segmentedit.JoinText(parts)
+		}
+		result.Changes = append(result.Changes, editorCatDocumentChange{ExternalStringID: keys[i].id, Key: keys[i].key, TargetText: text})
 	}
+	slices.SortFunc(result.Changes, func(a, b editorCatDocumentChange) int { return strings.Compare(a.Key, b.Key) })
 
-	missing := make([]string, 0)
-	for key := range byKey {
-		if _, ok := parsed[key]; !ok {
-			missing = append(missing, key)
-		}
-	}
-	for fileKey := range spans {
+	for _, fileKey := range slices.Sorted(maps.Keys(owners)) {
 		if _, ok := parsed[fileKey]; !ok {
-			missing = append(missing, fileKey)
+			result.Unmapped = append(result.Unmapped, editorCatDocumentUnmapped{Key: fileKey, Reason: editorCatParseBackMissing})
 		}
-	}
-	sort.Strings(missing)
-	for _, key := range missing {
-		result.Unmapped = append(result.Unmapped, editorCatDocumentUnmapped{Key: key, Reason: editorCatParseBackMissing})
 	}
 	return result
 }

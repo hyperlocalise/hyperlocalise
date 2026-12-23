@@ -15,6 +15,7 @@
 import { useId } from "react";
 import { useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/typography";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Field,
@@ -168,9 +169,9 @@ export function ContentEditorVideoInspector({
                 aria-pressed={element.id === selectedId}
               >
                 <span className="shrink-0 tabular-nums">{videoTimecode(element.timestamp)}</span>
-                <span className="truncate">
+                <Text tagName="span" lineClamp={1} size="inherit">
                   {element.text || intl.formatMessage(messages.element, { index: index + 1 })}
-                </span>
+                </Text>
               </Button>
             ))}
           </div>
@@ -200,9 +201,9 @@ export function ContentEditorVideoInspector({
           {intl.formatMessage(messages.add)}
         </Button>
         {full ? (
-          <p role="status" className="text-xs text-muted-foreground">
+          <Text role="status" size="xsmall" tone="subtle">
             {intl.formatMessage(messages.limit, { count: MAX_VIDEO_TEXT_ELEMENTS })}
-          </p>
+          </Text>
         ) : null}
         {selected ? (
           <>

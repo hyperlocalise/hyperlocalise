@@ -18,7 +18,6 @@ import {
   FilmStripIcon,
   ImageIcon,
   KeyIcon,
-  MagnifyingGlassIcon,
   MusicNotesIcon,
   PenNibIcon,
   SpeakerHighIcon,
@@ -31,8 +30,11 @@ import { useId, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { Switch } from "@/components/ui/switch";
+import { SearchField } from "@/components/ui/search-field";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/primitives/cn";
 
@@ -137,9 +139,9 @@ export function PricingModelsBrowser({
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+    <Rows spacing="3u">
+      <Rows spacing="2u">
+        <Row spacing="1.5u" alignY="center" alignX="spaceBetween" collapseBelow="large">
           <ToggleGroup
             aria-label={jobFilterLabel}
             className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:mx-0 lg:overflow-visible lg:px-0 lg:pb-0"
@@ -164,19 +166,14 @@ export function PricingModelsBrowser({
             })}
           </ToggleGroup>
 
-          <InputGroup className="w-full lg:w-64">
-            <InputGroupAddon>
-              <MagnifyingGlassIcon aria-hidden />
-            </InputGroupAddon>
-            <InputGroupInput
-              aria-label={searchLabel}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={searchPlaceholder}
-              type="search"
-              value={query}
-            />
-          </InputGroup>
-        </div>
+          <SearchField
+            width="medium"
+            label={searchLabel}
+            onValueChange={setQuery}
+            placeholder={searchPlaceholder}
+            value={query}
+          />
+        </Row>
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-border py-3 text-sm">
           <ToggleGroup
@@ -214,12 +211,12 @@ export function PricingModelsBrowser({
               />
               {everyScopeLabel}
             </label>
-            <p aria-live="polite" className="text-muted-foreground tabular-nums">
+            <Text aria-live="polite" tone="subtle" numeric="tabular" size="inherit">
               {resultCount}
-            </p>
+            </Text>
           </div>
         </div>
-      </div>
+      </Rows>
 
       {visible.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-border">
@@ -244,7 +241,7 @@ export function PricingModelsBrowser({
                     aria-controls={detailId}
                     aria-expanded={isSelected}
                     className={cn(
-                      "group flex w-full flex-col gap-4 lg:h-full rounded-xl border bg-background p-4 text-left transition-[border-color,box-shadow,background-color] duration-150 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+                      "group flex w-full flex-col gap-4 lg:h-full rounded-xl border bg-background p-4 text-start transition-[border-color,box-shadow,background-color] duration-150 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
                       isSelected
                         ? "border-primary-border bg-[color-mix(in_oklab,var(--primary)_4%,var(--background))] shadow-[0_0_0_1px_color-mix(in_oklab,var(--primary)_30%,transparent)]"
                         : "border-border hover:border-foreground/20 hover:shadow-raised",
@@ -256,18 +253,18 @@ export function PricingModelsBrowser({
                       <ProviderMark name={model.providerName} providerId={model.providerId} />
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                          <span className="text-sm font-semibold text-foreground">
+                          <Text tagName="span" size="small" weight="semibold" tone="content">
                             {model.name}
-                          </span>
+                          </Text>
                           {model.highlight ? (
                             <span className="text-xs font-medium text-primary">
                               {model.highlight}
                             </span>
                           ) : null}
                         </span>
-                        <span className="block text-xs text-muted-foreground">
+                        <Text tagName="span" display="block" size="xsmall" tone="subtle">
                           {model.providerName}
-                        </span>
+                        </Text>
                       </span>
                       <JobIcon
                         aria-hidden
@@ -275,9 +272,9 @@ export function PricingModelsBrowser({
                         weight="duotone"
                       />
                     </span>
-                    <span className="text-sm text-pretty text-muted-foreground">
+                    <Text tagName="span" size="small" wrapStyle="pretty" tone="subtle">
                       {model.summary}
-                    </span>
+                    </Text>
                     <BillingBadge model={model} />
                   </button>
                   {isMobile && isSelected ? (
@@ -305,7 +302,7 @@ export function PricingModelsBrowser({
       )}
 
       <p className="max-w-3xl text-pretty text-sm text-muted-foreground">{footnote}</p>
-    </div>
+    </Rows>
   );
 }
 
@@ -391,24 +388,31 @@ function ModelDetail({
         className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-1 motion-safe:duration-200"
         key={model.modelId}
       >
-        <div className="flex items-center justify-between gap-3">
+        <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
           <ProviderMark name={model.providerName} providerId={model.providerId} />
           <span className="inline-flex size-8 items-center justify-center rounded-lg bg-primary-muted text-primary">
             <JobIcon aria-hidden className="size-4" weight="duotone" />
           </span>
-        </div>
+        </Row>
         <p className="mt-4 text-lg font-semibold text-foreground">{model.name}</p>
-        <p className="text-sm text-muted-foreground">{model.providerName}</p>
+        <Text size="small" tone="subtle">
+          {model.providerName}
+        </Text>
         <p className="mt-4 text-pretty text-sm leading-relaxed text-foreground">{model.story}</p>
         <div className="mt-5 rounded-lg bg-muted/50 p-3">
-          <p className="text-xs font-medium text-muted-foreground">{useWhenLabel}</p>
+          <Text size="xsmall" weight="medium" tone="subtle">
+            {useWhenLabel}
+          </Text>
           <p className="mt-1 text-pretty text-sm text-foreground">{model.useWhen}</p>
         </div>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
           <BillingBadge model={model} />
-          <p className="text-xs text-muted-foreground">
-            {modelIdLabel} <span className="font-mono text-foreground">{model.modelId}</span>
-          </p>
+          <Text size="xsmall" tone="subtle">
+            {modelIdLabel}{" "}
+            <Text tagName="span" font="mono" tone="content" size="inherit">
+              {model.modelId}
+            </Text>
+          </Text>
         </div>
       </div>
     </aside>
@@ -432,9 +436,11 @@ function EmptyModels({
 }) {
   return (
     <div className="flex flex-col items-start gap-3 px-6 py-10">
-      <p className="text-sm font-medium text-foreground">{title}</p>
+      <Text size="small" weight="medium" tone="content">
+        {title}
+      </Text>
       <p className="max-w-md text-pretty text-sm text-muted-foreground">{body}</p>
-      <div className="flex flex-wrap gap-2">
+      <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
         {onShowEveryModel ? (
           <Button onClick={onShowEveryModel} size="sm" type="button" variant="outline">
             {showEveryModelLabel}
@@ -443,7 +449,7 @@ function EmptyModels({
         <Button onClick={onClear} size="sm" type="button" variant="ghost">
           {clearFiltersLabel}
         </Button>
-      </div>
+      </Row>
     </div>
   );
 }

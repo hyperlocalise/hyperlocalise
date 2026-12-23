@@ -25,6 +25,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
 
 import type { ContentEditorFileViewerId } from "@/components/content-editor/workspace/content-editor-file-view-capabilities";
@@ -102,14 +103,14 @@ export function ContentEditorFileGenerateDialog({
           </DialogDescription>
         </DialogHeader>
         {imageContext ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage
               {...(imageContext.layerCount
                 ? imageViewerMessages.layerContext
                 : imageViewerMessages.noLayerContext)}
               values={{ count: imageContext.layerCount }}
             />
-          </p>
+          </Text>
         ) : null}
         <div className="space-y-2">
           <label
@@ -137,9 +138,9 @@ export function ContentEditorFileGenerateDialog({
           />
         </div>
         {failed ? (
-          <p role="alert" className="text-sm text-destructive">
+          <Text role="alert" size="small" tone="critical">
             <FormattedMessage {...imageViewerMessages.generationError} />
-          </p>
+          </Text>
         ) : null}
         <DialogFooter>
           <Button

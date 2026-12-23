@@ -19,12 +19,12 @@ import { ArrowRightIcon, FileIcon, FolderIcon, FolderOpenIcon } from "@phosphor-
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
+import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/primitives/cn";
 
 import { createJobDialogMessages } from "./create-job-dialog.messages";
@@ -360,20 +360,18 @@ export function CreateJobFileTree({
         </p>
       ) : (
         <>
-          <Input
+          <SearchField
             value={query}
-            onChange={(event) => setQuery(event.currentTarget.value)}
+            onValueChange={setQuery}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.preventDefault();
               }
             }}
             placeholder={intl.formatMessage(createJobDialogMessages.searchFiles)}
-            aria-label={intl.formatMessage(createJobDialogMessages.searchFiles)}
+            label={intl.formatMessage(createJobDialogMessages.searchFiles)}
             disabled={disabled}
-            autoComplete="off"
             size="sm"
-            className="bg-background/60 text-xs md:text-xs"
           />
           {filteredTree.length === 0 ? (
             <p className="px-0.5 py-3 text-xs text-muted-foreground">
@@ -381,7 +379,7 @@ export function CreateJobFileTree({
             </p>
           ) : (
             <ScrollArea className="max-h-52">
-              <div className="flex flex-col" role="group" aria-label={filesLabel}>
+              <Rows spacing="0" role="group" aria-label={filesLabel}>
                 {filteredTree.map((node) => (
                   <FileTreeNode
                     key={node.type === "folder" ? `folder:${node.path}` : node.id}
@@ -396,7 +394,7 @@ export function CreateJobFileTree({
                     fileMeta={fileMeta}
                   />
                 ))}
-              </div>
+              </Rows>
             </ScrollArea>
           )}
         </>

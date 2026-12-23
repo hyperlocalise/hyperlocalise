@@ -336,9 +336,9 @@ function BandSummary({ data }: { data: WordCountsData }) {
                   }}
                 />
               </span>
-              <span className="text-end tabular-nums" aria-hidden>
+              <Text tagName="span" alignment="end" numeric="tabular" size="inherit" aria-hidden>
                 {formatCount(intl, count)} · {formatShare(intl, share)}
-              </span>
+              </Text>
             </li>
           );
         })}

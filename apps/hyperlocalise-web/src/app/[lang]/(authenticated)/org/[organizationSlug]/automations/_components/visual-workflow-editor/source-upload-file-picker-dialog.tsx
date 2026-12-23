@@ -13,14 +13,7 @@
  * Version 2.0 or later.
  */
 import { useMemo, useState } from "react";
-import {
-  CaretDownIcon,
-  CaretRightIcon,
-  FileIcon,
-  FolderIcon,
-  MagnifyingGlassIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { CaretDownIcon, CaretRightIcon, FileIcon, FolderIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { LoadError } from "@/components/ui/load-error";
@@ -35,7 +28,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
@@ -47,6 +39,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/primitives/cn";
 import {
   buildSourcePathTree,
@@ -346,21 +339,14 @@ function PickerBody({
 
         {projectId ? (
           <>
-            <div className="relative">
-              <MagnifyingGlassIcon
-                aria-hidden
-                className="pointer-events-none absolute top-1/2 start-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <Input
-                value={search}
-                className="ps-8"
-                aria-label={intl.formatMessage(messages.searchLabel)}
-                placeholder={intl.formatMessage(messages.searchPlaceholder)}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </div>
+            <SearchField
+              value={search}
+              onValueChange={setSearch}
+              label={intl.formatMessage(messages.searchLabel)}
+              placeholder={intl.formatMessage(messages.searchPlaceholder)}
+            />
             <ScrollArea overscroll="contain" className="h-72 rounded-md border border-border">
-              <div className="p-1">
+              <Box padding="0.5u">
                 {filesQuery.isPending ? (
                   <div className="flex h-full items-center justify-center gap-2 text-xs text-muted-foreground">
                     <Spinner />
@@ -385,7 +371,7 @@ function PickerBody({
                     {renderNodes(visibleTree, 0)}
                   </ul>
                 )}
-              </div>
+              </Box>
             </ScrollArea>
             {paths && paths.length >= SOURCE_UPLOAD_FILE_LIMIT ? (
               <Text size="xsmall" tone="subtle">

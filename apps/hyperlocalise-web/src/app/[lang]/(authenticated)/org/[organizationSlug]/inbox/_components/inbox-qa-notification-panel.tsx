@@ -21,10 +21,10 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 import type { InboxIssueNotification } from "./inbox-notifications-api";
 import { inboxNotificationsMessages as messages } from "./inbox-notifications.messages";
-import { formatRelativeTime } from "./inbox-types";
 
 export function InboxQaNotificationPanel({
   notification,
@@ -75,7 +75,7 @@ export function InboxQaNotificationPanel({
                 failed ? messages.qaScanFailedType : messages.qaErrorsIncreasedType,
               )}
               {" · "}
-              {formatRelativeTime(notification.createdAt, intl)}
+              <RelativeTime value={notification.createdAt} format="compact" />
             </Text>
           </Rows>
         </Row>

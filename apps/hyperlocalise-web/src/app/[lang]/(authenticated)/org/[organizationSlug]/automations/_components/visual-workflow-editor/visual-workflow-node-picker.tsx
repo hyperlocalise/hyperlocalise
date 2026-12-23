@@ -15,10 +15,10 @@
 import { createElement, useMemo, useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { SearchField } from "@/components/ui/search-field";
 import {
   VISUAL_CATALOG_CATEGORY_ORDER,
   VISUAL_NODE_CATALOG,
@@ -75,13 +75,15 @@ export function VisualWorkflowNodePicker({
         <Title tagName="h2" size="xxsmall" weight="medium" tone="content">
           <FormattedMessage {...(heading ?? messages.pickerTitle)} />
         </Title>
-        <Input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={intl.formatMessage(messages.pickerSearch)}
-          className="mt-3"
-          autoFocus={autoFocusSearch}
-        />
+        <div className="mt-3">
+          <SearchField
+            value={query}
+            onValueChange={setQuery}
+            placeholder={intl.formatMessage(messages.pickerSearch)}
+            autoFocus={autoFocusSearch}
+            label={intl.formatMessage(messages.pickerSearch)}
+          />
+        </div>
       </Box>
       <ScrollArea className="min-h-0 flex-1">
         <Box display="flex" flexDirection="column" spacing="2u" padding="1.5u">

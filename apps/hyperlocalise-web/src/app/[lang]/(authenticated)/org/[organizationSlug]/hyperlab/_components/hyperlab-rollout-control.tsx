@@ -17,6 +17,7 @@ import { FormattedMessage } from "react-intl";
 
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 
 import { hyperlabMessages as messages } from "./hyperlab.messages";
@@ -66,9 +67,9 @@ export function HyperlabRolloutControl({
             aria-labelledby={`${id}-label ${id}-unit`}
           />
         </Field>
-        <span id={`${id}-unit`} className="text-sm text-muted-foreground">
+        <Text tagName="span" id={`${id}-unit`} size="small" tone="subtle">
           %
-        </span>
+        </Text>
       </Row>
     </Field>
   );

@@ -39,6 +39,9 @@ import type {
 } from "@/components/content-editor/shared/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, Title } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
@@ -98,7 +101,7 @@ export function ContentEditorVisualEditorDetailPanel({
     return (
       <aside
         className={cn(
-          "flex h-full min-h-0 flex-col border-l border-border bg-background",
+          "flex h-full min-h-0 flex-col border-s border-border bg-background",
           className,
         )}
       >
@@ -119,12 +122,22 @@ export function ContentEditorVisualEditorDetailPanel({
 
   return (
     <aside
-      className={cn("flex h-full min-h-0 flex-col border-l border-border bg-background", className)}
+      className={cn("flex h-full min-h-0 flex-col border-s border-border bg-background", className)}
     >
-      <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
+      <Box
+        display="flex"
+        alignY="start"
+        alignX="spaceBetween"
+        spacing="1.5u"
+        border="bottom"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
         <div className="min-w-0 space-y-1.5">
-          <h2 className="truncate text-sm font-semibold text-foreground">{heading}</h2>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <Title tagName="h2" lineClamp={1} size="xxsmall" tone="content">
+            {heading}
+          </Title>
+          <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
             {shouldShowSegmentStatusBadge(segment.status, segment.isHidden) ? (
               <SegmentStatusBadge status={segment.status} />
             ) : null}
@@ -139,23 +152,23 @@ export function ContentEditorVisualEditorDetailPanel({
                 <FormattedMessage {...contentEditorEditorPanelMessages.unsavedChanges} />
               </Badge>
             ) : null}
-            <span className="font-mono text-2xs text-muted-foreground tabular-nums">
+            <Text tagName="span" font="mono" size="xxsmall" tone="subtle" numeric="tabular">
               <FormattedMessage
                 {...contentEditorVisualEditorMessages.stringPosition}
                 values={{ position: segmentPosition, total: totalSegments }}
               />
-            </span>
+            </Text>
             {remainingCount > 0 ? (
-              <span className="text-2xs text-muted-foreground">
+              <Text tagName="span" size="xxsmall" tone="subtle">
                 <FormattedMessage
                   {...contentEditorVisualEditorMessages.remainingCount}
                   values={{ count: remainingCount }}
                 />
-              </span>
+              </Text>
             ) : null}
-          </div>
+          </Row>
         </div>
-        <div className="flex shrink-0 items-center gap-0.5">
+        <Box display="flex" flexSize="fixed" alignY="center" spacing="0.25u">
           <Button
             variant="ghost"
             size="icon-sm"
@@ -174,8 +187,8 @@ export function ContentEditorVisualEditorDetailPanel({
           >
             <ArrowRightIcon className="size-4" />
           </Button>
-        </div>
-      </div>
+        </Box>
+      </Box>
 
       <ScrollArea className="min-h-0 flex-1">
         <div className="space-y-5 px-4 py-4">
@@ -203,7 +216,7 @@ export function ContentEditorVisualEditorDetailPanel({
           />
         </div>
 
-        <div className="border-t border-border">
+        <Box border="top">
           <ContentEditorIntelligencePanel
             intelligence={intelligence}
             contentKind={segment.contentKind}
@@ -230,9 +243,9 @@ export function ContentEditorVisualEditorDetailPanel({
             canEditTranslations={canEditTranslations}
             isTranslationLocked={isContentEditorSegmentReadOnly(segment)}
           />
-        </div>
+        </Box>
 
-        <div className="border-t border-border px-4 py-4">
+        <Box border="top" paddingX="2u" paddingY="2u">
           <ContentEditorEditorCommentsSection
             segment={segment}
             isLoading={false}
@@ -244,10 +257,19 @@ export function ContentEditorVisualEditorDetailPanel({
             onAddComment={onAddComment}
             onResolveComment={onResolveComment}
           />
-        </div>
+        </Box>
       </ScrollArea>
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-border bg-background px-4 py-3">
+      <Box
+        display="flex"
+        flexWrap="wrap"
+        alignY="center"
+        spacing="1u"
+        border="top"
+        background="canvas"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
         <Button
           variant="default"
           className="min-h-10 flex-1 sm:flex-none"
@@ -271,7 +293,7 @@ export function ContentEditorVisualEditorDetailPanel({
             <FormattedMessage {...contentEditorEditorPanelMessages.saveAsDraft} />
           </Button>
         ) : null}
-      </div>
+      </Box>
     </aside>
   );
 }

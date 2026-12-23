@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { scoreTone } from "@/lib/localisation-audit/score-tone";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 
 import { auditToneFillClass, auditToneStrokeClass } from "./localisation-audit-tone";
 
@@ -147,7 +148,9 @@ export function ScoreRing({
         <span className="font-sans text-5xl font-semibold tracking-tight sm:text-6xl">
           {score == null ? "—" : <AnimatedNumber value={score} duration={1.2} />}
         </span>
-        <span className="text-sm text-muted-foreground">/100</span>
+        <Text tagName="span" size="small" tone="subtle">
+          /100
+        </Text>
       </div>
     </div>
   );

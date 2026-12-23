@@ -311,9 +311,9 @@ function LibraryPicker({
               />
             }
           >
-            <span className="truncate text-start">
+            <Text tagName="span" lineClamp={1} alignment="start" size="inherit">
               {selectedNames.length > 0 ? selectedNames.join(", ") : emptyLabel}
-            </span>
+            </Text>
           </PopoverTrigger>
           <PopoverContent align="start" width="anchor" padding="0">
             <Command>

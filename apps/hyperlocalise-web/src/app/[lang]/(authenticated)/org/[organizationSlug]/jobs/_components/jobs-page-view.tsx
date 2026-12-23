@@ -141,23 +141,9 @@ export function formatJobStatusLabel(status: ApiJob["status"]) {
   return jobStatusLabels[status];
 }
 
-const MONTH_SECONDS = 2_592_000;
-const YEAR_SECONDS = 31_536_000;
-
-export function formatRelativeTime(value: string | null, intl: TimestampIntl, now = Date.now()) {
-  if (!value) return "—";
-  const seconds = Math.round((new Date(value).getTime() - now) / 1000);
-  const distance = Math.abs(seconds);
-  // Far due dates read better as "in 2 months" than as a date.
-  if (distance >= YEAR_SECONDS) {
-    return intl.formatRelativeTime(Math.round(seconds / YEAR_SECONDS), "year", { numeric: "auto" });
-  }
-  if (distance >= MONTH_SECONDS) {
-    return intl.formatRelativeTime(Math.round(seconds / MONTH_SECONDS), "month", {
-      numeric: "auto",
-    });
-  }
-  return formatRelativeTimestamp(value, intl, now);
+/** Far due dates read better as "in 2 months" than as a date. */
+export function formatJobTime(value: string, intl: TimestampIntl, now = Date.now()) {
+  return formatRelativeTimestamp(value, intl, now, { distant: "relative" });
 }
 
 export function sourceLabel(job: ApiJob) {

@@ -21,6 +21,10 @@ import { FormattedMessage } from "react-intl";
 import { automationEditorIllustrationMessages } from "@/components/marketing/automation-editor-illustration.messages";
 import { brandLogomarkSrc } from "@/lib/brand/brand-assets";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 
 import { CONTENT_OPS_MOCK_INNER_CLASSNAME } from "./content-ops-mock-stage.constants";
 import { contentOpsMockStageMessages } from "./content-ops-mock-stage.messages";
@@ -68,10 +72,10 @@ function StepIcon({ status }: { status: ContentOpsStepStatus }) {
 
 function SetupSection({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-1.5">
+    <Rows tagName="section" spacing="0.75u">
       <h3 className="px-1 text-[0.68rem] font-medium text-muted-foreground">{title}</h3>
       {children}
-    </section>
+    </Rows>
   );
 }
 
@@ -97,12 +101,12 @@ function SetupRow({
       <span className="mt-0.5 flex size-4 shrink-0 items-center justify-center text-muted-foreground">
         {icon}
       </span>
-      <div className="min-w-0 flex-1">
+      <Column alignY="start">
         <div className="text-[0.75rem] font-medium leading-snug text-foreground">{title}</div>
         {description ? (
           <div className="mt-0.5 text-[0.68rem] leading-4 text-muted-foreground">{description}</div>
         ) : null}
-      </div>
+      </Column>
       {trailing ? <div className="shrink-0 self-center">{trailing}</div> : null}
     </div>
   );
@@ -110,20 +114,28 @@ function SetupRow({
 
 function AgentSetupPanel({ scene }: { scene: ContentOpsTerminalScene }) {
   return (
-    <div className="flex min-h-0 flex-col border-b border-border/50 lg:border-b-0 lg:border-r">
+    <div className="flex min-h-0 flex-col border-b border-border/50 lg:border-b-0 lg:border-e">
       <header className="flex items-center justify-between gap-2 border-b border-border/50 px-4 py-3">
-        <div className="min-w-0">
+        <Box minWidth="0">
           <p className="truncate text-sm font-semibold tracking-[-0.02em] text-foreground">
             {scene.automationName}
           </p>
           <p className="mt-0.5 text-[0.65rem] font-medium tracking-[0.12em] text-muted-foreground uppercase">
             <FormattedMessage {...automationEditorIllustrationMessages.settingsTab} />
           </p>
-        </div>
+        </Box>
         <span className="inline-flex size-2 shrink-0 rounded-full bg-primary-solid" aria-hidden />
       </header>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
+      <Box
+        display="flex"
+        minHeight="0"
+        flexSize="grow"
+        flexDirection="column"
+        spacing="1.5u"
+        overflow="scrollY"
+        padding="1.5u"
+      >
         <SetupSection
           title={<FormattedMessage {...automationEditorIllustrationMessages.triggersSection} />}
         >
@@ -160,7 +172,7 @@ function AgentSetupPanel({ scene }: { scene: ContentOpsTerminalScene }) {
             </div>
           </SetupPanel>
         </SetupSection>
-      </div>
+      </Box>
     </div>
   );
 }
@@ -184,9 +196,9 @@ function AgentRunPanel({
           height={14}
           className="size-3.5"
         />
-        <span className="text-xs font-semibold text-foreground">
+        <Text tagName="span" size="xsmall" weight="semibold" tone="content">
           <FormattedMessage {...contentOpsMockStageMessages.botLabel} />
-        </span>
+        </Text>
         <span className="ms-auto rounded-full bg-primary-muted px-2 py-0.5 text-[10px] font-medium text-primary">
           <FormattedMessage {...contentOpsMockStageMessages.agentRunLabel} />
         </span>

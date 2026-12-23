@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import Link from "next/link";
-import { useState, type ComponentType } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import {
   ArrowRightIcon,
   ArrowsClockwiseIcon,
@@ -38,8 +38,8 @@ import { Text, Title } from "@/components/ui/typography";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
+import { RelativeTime } from "@/components/ui/relative-time";
 
-import { formatRelativeTimestamp } from "../../../_components/workspace-files-shared";
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/jobs-page-view";
 import type { ProjectListRow } from "../../_components/project-list";
 
@@ -125,7 +125,6 @@ function ActivityRow({
   title,
   subtitle,
   trailing,
-  trailingTitle,
   highlighted,
   onHighlightEnd,
 }: {
@@ -133,8 +132,7 @@ function ActivityRow({
   tone: ActivityTone;
   title: string;
   subtitle: string | null;
-  trailing: string | null;
-  trailingTitle?: string;
+  trailing: ReactNode;
   highlighted?: boolean;
   onHighlightEnd?: () => void;
 }) {
@@ -168,7 +166,6 @@ function ActivityRow({
             tone="subtle"
             numeric="tabular"
             className="shrink-0 whitespace-nowrap"
-            title={trailingTitle}
           >
             {trailing}
           </Text>
@@ -225,11 +222,7 @@ function ActivityList({
             tone={{ Icon: ArrowsClockwiseIcon, className: "bg-muted text-muted-foreground" }}
             title={intl.formatMessage(messages.activitySynced)}
             subtitle={providerLabel}
-            trailing={formatRelativeTimestamp(project.lastSyncedAt, intl)}
-            trailingTitle={intl.formatDate(project.lastSyncedAt, {
-              dateStyle: "medium",
-              timeStyle: "short",
-            })}
+            trailing={<RelativeTime value={project.lastSyncedAt} />}
           />
         ) : null}
         {items.map((item) => {
@@ -254,11 +247,7 @@ function ActivityList({
               tone={activityTone(item.kind)}
               title={jobTitle(job, intl)}
               subtitle={[statusLabel(item.kind, intl), locales].filter(Boolean).join(" · ")}
-              trailing={formatRelativeTimestamp(job.updatedAt, intl)}
-              trailingTitle={intl.formatDate(job.updatedAt, {
-                dateStyle: "medium",
-                timeStyle: "short",
-              })}
+              trailing={<RelativeTime value={job.updatedAt} />}
               highlighted={highlightedJobIds?.has(job.id)}
               onHighlightEnd={() => onHighlightEnd?.(job.id)}
             />
@@ -349,7 +338,7 @@ export function ProjectOverviewMobileActivity(props: ProjectOverviewActivityProp
                 {...messages.activityLatest}
                 values={{
                   name: jobTitle(latest, intl),
-                  when: formatRelativeTimestamp(latest.updatedAt, intl),
+                  when: <RelativeTime value={latest.updatedAt} />,
                 }}
               />
             ) : (

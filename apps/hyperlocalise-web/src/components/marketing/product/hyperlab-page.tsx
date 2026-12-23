@@ -33,6 +33,10 @@ import { Button } from "@/components/ui/button";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import {
   HyperlabAudiencesPanel,
@@ -86,7 +90,11 @@ const faqMessageKeys = [
 ] as const;
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
-  return <p className="text-xs font-medium text-muted-foreground">{children}</p>;
+  return (
+    <Text size="xsmall" weight="medium" tone="subtle">
+      {children}
+    </Text>
+  );
 }
 
 function HyperlabPreview() {
@@ -151,9 +159,9 @@ function SolutionPreview({
         <div className="relative">
           <HyperlabExperimentsPanel rolloutPercent={rolloutPercent} />
         </div>
-        <span className="sr-only">
+        <VisuallyHidden>
           {intl.formatMessage(messages.experimentsTitle)} {rolloutPercent}%
-        </span>
+        </VisuallyHidden>
       </div>
     );
   }
@@ -195,7 +203,7 @@ function HyperlabSolutions() {
 
   return (
     <section className="px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
-      <div className="mx-auto max-w-7xl">
+      <Box centered maxWidth="page">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div>
             <Eyebrow>
@@ -254,7 +262,7 @@ function HyperlabSolutions() {
             onEvaluate={() => setShowEvaluate(true)}
           />
         </div>
-      </div>
+      </Box>
     </section>
   );
 }
@@ -295,14 +303,14 @@ function CompareSection() {
                   type="button"
                   onClick={() => setWinner(id)}
                   className={cn(
-                    "rounded-xl border bg-card p-6 text-left text-card-foreground transition-colors",
+                    "rounded-xl border bg-card p-6 text-start text-card-foreground transition-colors",
                     selected ? "border-primary ring-2 ring-primary/30" : "border-border",
                   )}
                 >
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-muted-foreground">
+                    <Text tagName="span" weight="medium" tone="subtle" size="inherit">
                       <FormattedMessage {...messages[version]} />
-                    </span>
+                    </Text>
                     {selected ? (
                       <span className="text-primary">
                         <FormattedMessage {...messages.compareWinner} />
@@ -339,7 +347,7 @@ function AudienceSection() {
               <b>
                 <FormattedMessage {...messages.audienceVisitor} />
               </b>
-              <div className="flex gap-2">
+              <Row spacing="1u" width="auto">
                 <Button
                   variant={visitor === "everyone" ? "default" : "ghost"}
                   size="xs"
@@ -362,7 +370,7 @@ function AudienceSection() {
                 >
                   <FormattedMessage {...messages.audienceProFrance} />
                 </Button>
-              </div>
+              </Row>
             </div>
             <div className="p-6 sm:p-8">
               <p className="text-xs font-medium text-primary">
@@ -410,10 +418,10 @@ export function HyperlabPage() {
   }));
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <Box minHeight="screen" background="canvas" textColor="foreground">
       <div>
         <section className="bg-background px-5 py-20 text-center text-foreground sm:px-8 sm:py-24 lg:px-10">
-          <div className="mx-auto flex max-w-3xl flex-col items-center">
+          <Box centered display="flex" maxWidth="article" flexDirection="column" alignY="center">
             <Eyebrow>
               <FormattedMessage {...messages.heroEyebrow} />
             </Eyebrow>
@@ -434,7 +442,7 @@ export function HyperlabPage() {
                 <FormattedMessage {...messages.exploreHyperlab} /> ↓
               </Button>
             </div>
-          </div>
+          </Box>
         </section>
 
         <section className="px-3 pb-0 sm:px-6 lg:px-8">
@@ -476,7 +484,7 @@ export function HyperlabPage() {
                 <FormattedMessage {...messages.connectedBody} />
               </p>
             </div>
-            <div className="flex flex-wrap gap-6">
+            <Row spacing="3u" wrap="wrap" constrainChildren={false} width="auto">
               <Link
                 href={rewriteAppLocalePath("/product/multilingual-content-studio", locale)}
                 className="text-sm font-medium text-foreground underline-offset-4 hover:underline"
@@ -489,7 +497,7 @@ export function HyperlabPage() {
               >
                 <FormattedMessage {...messages.domains} /> ↗
               </Link>
-            </div>
+            </Row>
           </div>
         </section>
 
@@ -542,6 +550,6 @@ export function HyperlabPage() {
           <MarketingFooter columns={footerColumns} />
         </section>
       </div>
-    </div>
+    </Box>
   );
 }

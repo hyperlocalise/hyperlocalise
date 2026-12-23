@@ -12,7 +12,7 @@ import (
 	"github.com/xuri/excelize/v2"
 )
 
-const growthStrings = 1000
+const growthStrings = 2_000
 
 // growthFormats has a file of any number of strings for each format. Every string gives at
 // least one entry.

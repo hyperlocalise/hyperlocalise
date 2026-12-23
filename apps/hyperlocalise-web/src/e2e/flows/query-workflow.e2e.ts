@@ -502,7 +502,7 @@ describe("query workflow", () => {
         await expectListed(second.page, all, [match]);
         const searchBox = second.page
           .getByTestId("page-issues")
-          .getByRole("textbox", { name: uiText(filters.searchLabel), exact: true });
+          .getByRole("searchbox", { name: uiText(filters.searchLabel), exact: true });
         expect(await searchBox.inputValue()).toBe("Checkout");
       } finally {
         await second.close();

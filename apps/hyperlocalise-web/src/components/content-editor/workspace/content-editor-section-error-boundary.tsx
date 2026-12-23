@@ -22,6 +22,7 @@ import { capturePostHogClientException } from "@/lib/analytics/posthog-client";
 import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorPanelErrorBoundaryMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Text } from "@/components/ui/typography";
 
 type ContentEditorSectionErrorBoundaryProps = {
   /** Stable name used in logs, for example `editor.comments`. */
@@ -48,11 +49,13 @@ function ContentEditorSectionErrorFallback({
     >
       <WarningCircleIcon className="mt-0.5 size-4 shrink-0 text-destructive" />
       <div className="min-w-0 flex-1 space-y-1">
-        <p className="text-foreground">
+        <Text tone="content" size="inherit">
           <FormattedMessage {...contentEditorPanelErrorBoundaryMessages.sectionDescription} />
-        </p>
+        </Text>
         {process.env.NODE_ENV !== "production" && errorMessage ? (
-          <p className="font-mono text-xs break-words text-subtle-foreground">{errorMessage}</p>
+          <Text font="mono" size="xsmall" breakBehavior="word" tone="subtlest">
+            {errorMessage}
+          </Text>
         ) : null}
       </div>
       <Button type="button" variant="ghost" size="sm" onClick={resetErrorBoundary}>

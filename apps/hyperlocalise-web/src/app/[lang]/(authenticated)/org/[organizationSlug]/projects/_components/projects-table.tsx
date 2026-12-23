@@ -53,8 +53,8 @@ import {
   TableGroupRow,
   TableRowHeader,
 } from "@/components/ui/table";
+import { RelativeTime } from "@/components/ui/relative-time";
 
-import { formatRelativeTimestamp } from "../../_components/workspace-files-shared";
 import { ProjectAvatar } from "./project-avatar";
 import { formatProjectLocaleRoute, type ProjectListRow } from "./project-list";
 import { projectsTableMessages } from "./projects-table.messages";
@@ -135,9 +135,11 @@ function ProjectRow({
       ? getTmsProviderBranding(project.externalProviderKind).name
       : intl.formatMessage(projectsTableMessages.hyperlocaliseProvider);
   const localeRoute = formatProjectLocaleRoute(project.sourceLocale, project.targetLocales);
-  const activityLabel = project.lastActivityAt
-    ? formatRelativeTimestamp(project.lastActivityAt, intl)
-    : project.updated || intl.formatMessage(projectsTableMessages.updatedUnavailable);
+  const activityLabel = project.lastActivityAt ? (
+    <RelativeTime value={project.lastActivityAt} />
+  ) : (
+    project.updated || intl.formatMessage(projectsTableMessages.updatedUnavailable)
+  );
   const isNativeProject = project.source === "native";
   const projectHref = `/org/${organizationSlug}/projects/${project.id}`;
 

@@ -24,6 +24,8 @@ import type { HomepageFaqItem } from "@/components/marketing/homepage-faq-conten
 import { HomepageFaqSection } from "@/components/marketing/homepage-faq-section";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
+import { Box } from "@/components/ui/layout/box";
+import { Text, Title } from "@/components/ui/typography";
 
 const SECTION_CLASS = "mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28 lg:px-10";
 
@@ -45,12 +47,12 @@ export function IrisDetailsSection({ faqItems }: { faqItems: readonly HomepageFa
   ];
 
   return (
-    <div className="bg-background text-foreground">
+    <Box background="canvas" textColor="foreground">
       <section aria-labelledby="iris-intro-heading" className={SECTION_CLASS}>
         <div className="mx-auto flex max-w-3xl flex-col items-center gap-4 text-center">
-          <p className="text-xs font-medium text-muted-foreground">
+          <Text size="xsmall" weight="medium" tone="subtle">
             <FormattedMessage {...m.introEyebrow} />
-          </p>
+          </Text>
           <h2
             id="iris-intro-heading"
             className="font-heading text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.1] text-balance"
@@ -75,7 +77,7 @@ export function IrisDetailsSection({ faqItems }: { faqItems: readonly HomepageFa
         </ul>
       </section>
 
-      <section aria-labelledby="iris-plans-heading" className="bg-muted">
+      <Box tagName="section" aria-labelledby="iris-plans-heading" background="muted">
         <div className={SECTION_CLASS}>
           <h2
             id="iris-plans-heading"
@@ -90,9 +92,9 @@ export function IrisDetailsSection({ faqItems }: { faqItems: readonly HomepageFa
                 className="flex flex-col gap-3 rounded-xl border border-border bg-background p-6"
               >
                 <Icon aria-hidden className="size-6 text-muted-foreground" weight="duotone" />
-                <h3 className="text-lg font-medium">
+                <Title tagName="h3" typographyRole="section-title" weight="medium">
                   <FormattedMessage {...title} />
-                </h3>
+                </Title>
                 <p className="text-sm leading-6 text-pretty text-muted-foreground">
                   <FormattedMessage {...body} />
                 </p>
@@ -108,15 +110,15 @@ export function IrisDetailsSection({ faqItems }: { faqItems: readonly HomepageFa
             ))}
           </ul>
         </div>
-      </section>
+      </Box>
 
-      <div className="mx-auto max-w-7xl">
+      <Box centered maxWidth="page">
         <div className="px-5 py-24 sm:px-8 sm:py-28 lg:px-10">
           <HomepageFaqSection heading={<FormattedMessage {...m.faqHeading} />} items={faqItems} />
         </div>
-      </div>
+      </Box>
 
-      <section aria-labelledby="iris-closing-heading" className="border-t border-border bg-muted">
+      <Box tagName="section" aria-labelledby="iris-closing-heading" border="top" background="muted">
         <div className="mx-auto flex max-w-7xl flex-col items-center gap-6 px-5 py-24 text-center sm:px-8 sm:py-28 lg:px-10">
           <h2
             id="iris-closing-heading"
@@ -127,7 +129,7 @@ export function IrisDetailsSection({ faqItems }: { faqItems: readonly HomepageFa
           <IrisDownloadCta source="iris_closing" />
           <IrisAvailabilityNote className="text-muted-foreground" />
         </div>
-      </section>
-    </div>
+      </Box>
+    </Box>
   );
 }

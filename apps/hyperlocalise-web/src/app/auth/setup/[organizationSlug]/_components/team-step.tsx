@@ -19,6 +19,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { getRoleLabel } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Field, FieldContent, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -53,7 +54,7 @@ export function InviteRow({
   const intl = useIntl();
   return (
     <li className="flex flex-col gap-1 border-b border-border py-2.5 last:border-b-0">
-      <div className="flex items-center gap-3">
+      <Row spacing="1.5u" alignY="center">
         <span
           aria-hidden
           className={cn("size-6 shrink-0 rounded-full", identityTintClass(invite.email))}
@@ -83,9 +84,9 @@ export function InviteRow({
             <XIcon aria-hidden />
           </Button>
         )}
-      </div>
+      </Row>
       {invite.error ? (
-        <Text size="small" tone="critical" role="alert" className="pl-9">
+        <Text size="small" tone="critical" role="alert" className="ps-9">
           {invite.error}
         </Text>
       ) : null}
@@ -120,7 +121,7 @@ export const TeamStep = observer(function TeamStep() {
               <FieldLabel htmlFor={emailId}>
                 <FormattedMessage {...messages.inviteEmailLabel} />
               </FieldLabel>
-              <div className="flex gap-2">
+              <Row spacing="1u" width="auto">
                 <Input
                   id={emailId}
                   type="email"
@@ -159,7 +160,7 @@ export const TeamStep = observer(function TeamStep() {
                 <Button type="submit" variant="secondary" disabled={busy}>
                   <FormattedMessage {...messages.addInvite} />
                 </Button>
-              </div>
+              </Row>
               <FieldError>
                 {store.inviteDraftError === "email_invalid"
                   ? intl.formatMessage(messages.inviteEmailInvalid)
@@ -185,7 +186,7 @@ export const TeamStep = observer(function TeamStep() {
           <FormattedMessage {...messages.languagesHint} />
         </Text>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         {store.canGoBack ? (
           <Button
             type="button"
@@ -217,7 +218,7 @@ export const TeamStep = observer(function TeamStep() {
         >
           <FormattedMessage {...messages.skipForNow} />
         </Button>
-      </div>
+      </Row>
     </>
   );
 });

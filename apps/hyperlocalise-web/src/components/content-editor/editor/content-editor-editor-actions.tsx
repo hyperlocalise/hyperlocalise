@@ -16,6 +16,7 @@ import { FormattedMessage } from "react-intl";
 import { Button } from "@/components/ui/button";
 
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Row } from "@/components/ui/layout/row";
 
 import { ContentEditorEditorShortcutKbd } from "./content-editor-editor-shortcut-kbd";
 import { ContentEditorShortcutHint } from "./content-editor-shortcut-hints";
@@ -47,7 +48,7 @@ export function ContentEditorEditorActions({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
       {showApprove ? (
         <Button
           variant="default"
@@ -79,6 +80,6 @@ export function ContentEditorEditorActions({
           <ContentEditorShortcutHint shortcut="saveDraft" />
         </Button>
       ) : null}
-    </div>
+    </Row>
   );
 }

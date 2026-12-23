@@ -139,6 +139,11 @@ In the editor, put `ContentEditorPresenceField` around every input that saves a 
 `isOpen` for an image or video, which counts as being worked on while it is open, and
 `ContentEditorPresenceMarker` on a cell that shows one without an input.
 
+`IndexedDbReplica` stores a scope's rows in chunks of 500, so that a change rewrites one chunk and
+not the whole file. Rewriting the file blocked the page, and Safari kept the space of every old copy
+(see [the measurements](../../../scripts/harmonia-replica-bench/README.md)). When two tabs have the
+same file open, the one that saved it last saves it alone until it has been quiet for five minutes.
+
 A replacement `Replica` must persist rows and their opaque cursor together.
 Keep the queue, client ID and consecutive counter separate from evictable rows.
 Allocate the next counter atomically with enqueue. Settle only the matching

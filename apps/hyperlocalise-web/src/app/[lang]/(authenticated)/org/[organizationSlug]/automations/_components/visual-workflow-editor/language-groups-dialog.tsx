@@ -247,7 +247,7 @@ function GroupsBody({
         </DialogDescription>
       </DialogHeader>
       <ScrollArea overscroll="contain" className="max-h-[60vh]">
-        <div className="grid gap-4">
+        <Box display="grid" spacing="2u">
           {groupsQuery.isPending ? (
             <Spinner className="size-4" />
           ) : groupsQuery.isError ? (
@@ -379,7 +379,7 @@ function GroupsBody({
               onSubmit={(body, reset) => create.mutate(body, { onSuccess: reset })}
             />
           </Box>
-        </div>
+        </Box>
       </ScrollArea>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>

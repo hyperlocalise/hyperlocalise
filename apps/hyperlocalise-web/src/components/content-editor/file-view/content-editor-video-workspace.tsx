@@ -18,6 +18,10 @@ import { z } from "zod";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Empty, EmptyHeader, EmptyTitle, EmptyDescription } from "@/components/ui/empty";
@@ -277,13 +281,22 @@ export function ContentEditorVideoWorkspace(props: {
         )}
         aria-label={intl.formatMessage(source ? messages.original : messages.translated)}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-          <h2 className="text-sm font-medium text-balance">
+        <Box
+          display="flex"
+          flexWrap="wrap"
+          alignY="center"
+          alignX="spaceBetween"
+          spacing="1u"
+          border="bottom"
+          paddingX="2u"
+          paddingY="1.5u"
+        >
+          <Title tagName="h2" size="xxsmall" weight="medium" wrapStyle="balance">
             {intl.formatMessage(source ? messages.original : messages.translated)}{" "}
-            <span className="text-muted-foreground">
+            <Text tagName="span" tone="subtle" size="inherit">
               · {source ? props.sourceLocale : props.targetLocale}
-            </span>
-          </h2>
+            </Text>
+          </Title>
           {comparison ? (
             <Button
               size="xs"
@@ -294,7 +307,7 @@ export function ContentEditorVideoWorkspace(props: {
               {intl.formatMessage(source ? messages.listenOriginal : messages.listenTranslation)}
             </Button>
           ) : null}
-        </div>
+        </Box>
         {!source && props.isLoading ? (
           <Skeleton
             width="full"
@@ -364,8 +377,14 @@ export function ContentEditorVideoWorkspace(props: {
     <div className="min-h-0 flex-1 overflow-y-auto bg-muted/30 scrollbar-gutter-both p-3 sm:p-6">
       <div className="@container mx-auto flex max-w-[96rem] flex-col gap-5">
         <div className="grid items-start gap-5 @6xl:grid-cols-[minmax(0,1fr)_22rem]">
-          <div className="flex min-w-0 flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <Rows spacing="2u" minWidth="0">
+            <Row
+              spacing="1.5u"
+              alignX="spaceBetween"
+              alignY="center"
+              wrap="wrap"
+              constrainChildren={false}
+            >
               <Tabs
                 value={displaySource ? "source" : "target"}
                 onValueChange={(value) => changeView(String(value))}
@@ -377,7 +396,7 @@ export function ContentEditorVideoWorkspace(props: {
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
-              <div className="flex flex-wrap items-center gap-2">
+              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
                 <Badge variant="secondary">
                   {intl.formatMessage(
                     busy
@@ -399,8 +418,8 @@ export function ContentEditorVideoWorkspace(props: {
                     {intl.formatMessage(messages.download)}
                   </Button>
                 ) : null}
-              </div>
-            </div>
+              </Row>
+            </Row>
             <div
               className={cn(
                 "grid gap-3",
@@ -415,17 +434,17 @@ export function ContentEditorVideoWorkspace(props: {
               className="flex flex-col gap-4 border border-border/60 bg-card p-4"
               aria-label={intl.formatMessage(messages.timeline)}
             >
-              <div className="flex items-center justify-between gap-4">
-                <h3 className="text-sm font-medium text-balance">
+              <Row spacing="2u" alignX="spaceBetween" alignY="center">
+                <Title tagName="h3" size="xxsmall" weight="medium" wrapStyle="balance">
                   {intl.formatMessage(messages.timeline)}
-                </h3>
+                </Title>
                 <output
                   className="text-xs text-muted-foreground tabular-nums"
                   htmlFor={`${id}-seek`}
                 >
                   {videoTimecode(time)} / {videoTimecode(duration)}
                 </output>
-              </div>
+              </Row>
               <input
                 id={`${id}-seek`}
                 type="range"
@@ -440,8 +459,8 @@ export function ContentEditorVideoWorkspace(props: {
                 className="h-5 w-full accent-primary"
               />
               <Separator />
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="mr-2 text-xs text-muted-foreground">
+              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                <span className="me-2 text-xs text-muted-foreground">
                   {intl.formatMessage(messages.text)}
                 </span>
                 {draft.elements.length ? (
@@ -453,26 +472,28 @@ export function ContentEditorVideoWorkspace(props: {
                       onClick={() => selectElement(element.id)}
                       aria-label={`${intl.formatMessage(messages.element, { index: index + 1 })}, ${intl.formatMessage(messages.at, { time: videoTimecode(element.timestamp) })}`}
                     >
-                      <span className="tabular-nums">{videoTimecode(element.timestamp)}</span>
+                      <Text tagName="span" numeric="tabular" size="inherit">
+                        {videoTimecode(element.timestamp)}
+                      </Text>
                       <span className="max-w-32 truncate">
                         {element.text || intl.formatMessage(messages.element, { index: index + 1 })}
                       </span>
                     </Button>
                   ))
                 ) : (
-                  <span className="text-xs text-muted-foreground">
+                  <Text tagName="span" size="xsmall" tone="subtle">
                     {intl.formatMessage(messages.emptyText)}
-                  </span>
+                  </Text>
                 )}
-              </div>
-              <p className="text-pretty text-xs text-muted-foreground">
+              </Row>
+              <Text wrapStyle="pretty" size="xsmall" tone="subtle">
                 {intl.formatMessage(messages.timelineHint)}
-              </p>
+              </Text>
             </section>
-            <p className="text-pretty text-xs text-muted-foreground">
+            <Text wrapStyle="pretty" size="xsmall" tone="subtle">
               {intl.formatMessage(messages.listenHint)}
-            </p>
-          </div>
+            </Text>
+          </Rows>
           <aside className="flex min-w-0 flex-col border border-border/60 bg-card @6xl:sticky @6xl:top-0 @6xl:max-h-[calc(100dvh-14rem)]">
             <ContentEditorVideoInspector
               draft={draft}
@@ -490,16 +511,16 @@ export function ContentEditorVideoWorkspace(props: {
               onTabChange={setTab}
             />
             <Separator />
-            <div className="flex flex-col gap-3 p-5">
+            <Box display="flex" flexDirection="column" spacing="1.5u" padding="2.5u">
               {error ? (
                 <Alert variant="destructive">
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               ) : null}
               {notice ? (
-                <p role="status" className="text-sm text-muted-foreground">
+                <Text role="status" size="small" tone="subtle">
                   {notice}
-                </p>
+                </Text>
               ) : null}
               {tooLong ? (
                 <Alert variant="destructive">
@@ -528,7 +549,7 @@ export function ContentEditorVideoWorkspace(props: {
                         : messages.generateHint,
                 )}
               </p>
-            </div>
+            </Box>
           </aside>
         </div>
       </div>

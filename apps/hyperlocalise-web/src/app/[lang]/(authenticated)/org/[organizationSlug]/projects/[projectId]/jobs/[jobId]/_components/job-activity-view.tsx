@@ -26,7 +26,7 @@ import {
   WarningCircleIcon,
   XCircleIcon,
 } from "@phosphor-icons/react";
-import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
+import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Row } from "@/components/ui/layout/row";
@@ -38,6 +38,8 @@ import { Text, TypographyH4 } from "@/components/ui/typography";
 import type { JobDetailField } from "@/lib/job-events/job-events-contract";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
+import { RelativeTime } from "@/components/ui/relative-time";
+import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import type {
   JobActivityAction,
@@ -61,36 +63,6 @@ export type JobActivityViewProps = {
   now: number;
 };
 
-function relativeTime(
-  date: string,
-  now: number,
-): { value: number; unit: Intl.RelativeTimeFormatUnit } {
-  const seconds = Math.round((new Date(date).getTime() - now) / 1000);
-  if (Math.abs(seconds) < 60) return { value: seconds, unit: "second" };
-  const minutes = Math.round(seconds / 60);
-  if (Math.abs(minutes) < 60) return { value: minutes, unit: "minute" };
-  const hours = Math.round(minutes / 60);
-  if (Math.abs(hours) < 24) return { value: hours, unit: "hour" };
-  return { value: Math.round(hours / 24), unit: "day" };
-}
-
-function formatRelative(intl: IntlShape, date: string, now: number) {
-  const { value, unit } = relativeTime(date, now);
-  return intl.formatRelativeTime(value, unit, { numeric: "auto" });
-}
-
-function RelativeTime({ date, now }: { date: string; now: number }) {
-  const intl = useIntl();
-  return (
-    <time
-      dateTime={date}
-      title={intl.formatDate(date, { dateStyle: "medium", timeStyle: "short" })}
-    >
-      {formatRelative(intl, date, now)}
-    </time>
-  );
-}
-
 function TimelineRow({
   icon,
   children,
@@ -108,7 +80,7 @@ function TimelineRow({
       <span className="min-w-0">
         {children}
         <span aria-hidden> · </span>
-        <RelativeTime date={date} now={now} />
+        <RelativeTime value={date} now={now} />
       </span>
     </li>
   );
@@ -414,7 +386,7 @@ function RunCard({
                       timeStyle: "medium",
                       hour12: false,
                     })
-                  : formatRelative(intl, run.startedAt, now),
+                  : formatRelativeTimestamp(run.startedAt, intl, now),
               }}
             />
           </p>

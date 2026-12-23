@@ -604,7 +604,7 @@ function ResourcePicker({
           overscroll="contain"
           className="rounded-lg border border-border"
         >
-          <div className="grid gap-1 p-2">
+          <Box display="grid" spacing="0.5u" padding="1u">
             {options.map((option) => {
               const position = selected.indexOf(option.id);
               const checkboxId = `${baseId}-${option.id}`;
@@ -628,7 +628,7 @@ function ResourcePicker({
                 </div>
               );
             })}
-          </div>
+          </Box>
         </ScrollArea>
       )}
       <FieldError errors={error ? [{ message: error }] : undefined} />

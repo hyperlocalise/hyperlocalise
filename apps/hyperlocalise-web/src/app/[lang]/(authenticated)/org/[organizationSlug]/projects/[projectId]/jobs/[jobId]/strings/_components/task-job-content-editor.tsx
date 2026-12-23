@@ -28,6 +28,7 @@ import type {
   ContentEditorQueueFilter,
   ContentEditorQueueSort,
 } from "@/components/content-editor/queue/content-editor-queue-filter";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -140,7 +141,7 @@ export function TaskJobContentEditor({
   if (jobQuery.isError || !job || !file || !sourceLocale) {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
           <TypographyP tone="critical" size="small">
             {jobQuery.error instanceof Error ? (
               jobQuery.error.message
@@ -150,7 +151,7 @@ export function TaskJobContentEditor({
               <FormattedMessage {...jobCatPageContentMessages.noSourceFileLinked} />
             )}
           </TypographyP>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -158,11 +159,11 @@ export function TaskJobContentEditor({
   if (!activeTargetLocale) {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.noTargetLocaleForTaskFile} />
           </TypographyP>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }

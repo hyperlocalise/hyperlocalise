@@ -20,6 +20,7 @@ import { useContentEditorEditorHotkeys } from "@/components/content-editor/edito
 import type { ContentEditorSegmentStatus } from "@/components/content-editor/shared/types";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
 
 import { contentEditorVisualEditorMessages } from "./content-editor-visual-editor.messages";
 import type {
@@ -395,7 +396,7 @@ export function ContentEditorVisualEditorWorkspace({
             values={{ year: 2026 }}
           />
         </p>
-        <div className="flex items-center gap-3">
+        <Row spacing="1.5u" alignY="center" width="auto">
           <span>
             <FormattedMessage
               {...contentEditorVisualEditorMessages.statusBarProgress}
@@ -408,8 +409,8 @@ export function ContentEditorVisualEditorWorkspace({
               values={{ count: remainingCount }}
             />
           </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
+        </Row>
+        <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           <span className="inline-flex items-center gap-1.5">
             <KbdGroup>
               <Kbd>↑</Kbd>
@@ -425,7 +426,7 @@ export function ContentEditorVisualEditorWorkspace({
             <Kbd>esc</Kbd>
             <FormattedMessage {...contentEditorVisualEditorMessages.deselectHint} />
           </span>
-        </div>
+        </Row>
       </footer>
     </div>
   );

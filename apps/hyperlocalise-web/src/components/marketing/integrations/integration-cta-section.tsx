@@ -33,7 +33,7 @@ export function IntegrationCtaSection({
 }: IntegrationCtaSectionProps) {
   return (
     <Box paddingX="3u" paddingY="8u">
-      <div className="mx-auto max-w-3xl">
+      <Box centered maxWidth="article">
         <Rows spacing="3u">
           <TypographyH2 size="medium">{headline}</TypographyH2>
           <TypographyP tone="subtle">{description}</TypographyP>
@@ -53,7 +53,7 @@ export function IntegrationCtaSection({
             ) : null}
           </div>
         </Rows>
-      </div>
+      </Box>
     </Box>
   );
 }

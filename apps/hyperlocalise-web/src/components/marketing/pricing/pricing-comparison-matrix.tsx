@@ -20,7 +20,9 @@ import {
   ShieldIcon,
   CheckIcon,
 } from "@phosphor-icons/react/ssr";
-import { TypographyH2, TypographyH3, TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, TypographyH2, TypographyH3, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
 import type {
@@ -93,7 +95,11 @@ function MatrixCellValue({
     );
   }
 
-  return <span className="text-sm font-medium text-foreground">{cell.value}</span>;
+  return (
+    <Text tagName="span" size="small" weight="medium" tone="content">
+      {cell.value}
+    </Text>
+  );
 }
 
 export function PricingComparisonMatrix({
@@ -126,7 +132,7 @@ export function PricingComparisonMatrix({
       <div className="max-xl:overflow-x-auto">
         <div className="min-w-[48rem] xl:min-w-0">
           <div className="sticky top-16 z-30 grid grid-cols-[minmax(12rem,1.4fr)_repeat(4,minmax(6.5rem,1fr))] items-stretch gap-x-3 border-b border-border bg-background">
-            <div aria-hidden className="min-w-0" />
+            <Box aria-hidden minWidth="0" />
             {pricingPlanOrder.map((planId) => {
               const plan = planById[planId];
               return (
@@ -160,9 +166,9 @@ export function PricingComparisonMatrix({
               const Icon = sectionIcon?.icon;
 
               return (
-                <div key={section.id} className="py-8">
+                <Box key={section.id} paddingY="4u">
                   <div className="mb-5 max-w-xl">
-                    <div className="flex items-center gap-3">
+                    <Row spacing="1.5u" alignY="center">
                       {Icon ? (
                         <span
                           aria-hidden
@@ -177,7 +183,7 @@ export function PricingComparisonMatrix({
                       <TypographyH3 className="md:text-lg" size="large">
                         {section.title}
                       </TypographyH3>
-                    </div>
+                    </Row>
                     <TypographyP className="mt-2" size="small" tone="subtle">
                       {section.description}
                     </TypographyP>
@@ -189,14 +195,16 @@ export function PricingComparisonMatrix({
                         key={row.id}
                         className="grid grid-cols-[minmax(12rem,1.4fr)_repeat(4,minmax(6.5rem,1fr))] items-stretch gap-x-3"
                       >
-                        <div className="min-w-0 py-4">
-                          <p className="text-sm text-foreground">{row.label}</p>
+                        <Box minWidth="0" paddingY="2u">
+                          <Text size="small" tone="content">
+                            {row.label}
+                          </Text>
                           {row.detail ? (
                             <p className="mt-1 text-xs leading-snug text-muted-foreground">
                               {row.detail}
                             </p>
                           ) : null}
-                        </div>
+                        </Box>
                         {pricingPlanOrder.map((planId) => (
                           <div
                             key={planId}
@@ -215,7 +223,7 @@ export function PricingComparisonMatrix({
                       </div>
                     ))}
                   </div>
-                </div>
+                </Box>
               );
             })}
           </div>

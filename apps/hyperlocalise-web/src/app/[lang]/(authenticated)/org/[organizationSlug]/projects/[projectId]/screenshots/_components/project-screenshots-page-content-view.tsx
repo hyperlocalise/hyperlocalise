@@ -13,6 +13,8 @@
  * Version 2.0 or later.
  */
 import { VISUAL_CONTEXT_SCREENSHOT_MAX_BYTES } from "@/lib/translation/content-editor-visual-context";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { LoadError } from "@/components/ui/load-error";
 import { FileDropArea } from "@/components/ui/file-drop-area";
 import { useState, type ReactNode } from "react";
@@ -22,7 +24,6 @@ import {
   DownloadSimpleIcon,
   EyeIcon,
   FunnelSimpleIcon,
-  MagnifyingGlassIcon,
   GitBranchIcon,
   ImagesIcon,
   UploadSimpleIcon,
@@ -93,6 +94,7 @@ import {
 } from "@/lib/visual-context/project-screenshots.types";
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
+import { SearchField } from "@/components/ui/search-field";
 
 import { ProjectPageShell } from "../../_components/project-page-shell";
 import {
@@ -424,9 +426,9 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
                     aria-label={intl.formatMessage(messages.selectAll)}
                   />
                   {selectedIds.size === 0 ? (
-                    <span className="text-muted-foreground">
+                    <Text tagName="span" tone="subtle" size="inherit">
                       <FormattedMessage {...messages.selectAll} />
-                    </span>
+                    </Text>
                   ) : null}
                 </label>
               ) : null}
@@ -547,7 +549,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
 
           {total > pageSize ? (
             <div className="flex items-center justify-end gap-2 text-sm">
-              <span className="text-muted-foreground">
+              <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage
                   {...messages.pageRange}
                   values={{
@@ -556,7 +558,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
                     total,
                   }}
                 />
-              </span>
+              </Text>
               <Button
                 size="sm"
                 variant="outline"
@@ -814,12 +816,12 @@ function UploadDialog({
               onCheckedChange={(checked) => onMatchAfterUploadChange(checked === true)}
             />
             <span className="flex flex-col gap-1">
-              <span className="font-medium">
+              <Text tagName="span" weight="medium" size="inherit">
                 <FormattedMessage {...messages.matchAfterUpload} />
-              </span>
-              <span className="text-muted-foreground">
+              </Text>
+              <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage {...messages.uploadMatchHelp} />
-              </span>
+              </Text>
             </span>
           </label>
           {matchAfterUpload ? (
@@ -856,8 +858,15 @@ function UploadQueue({
       aria-label={intl.formatMessage(messages.uploadQueueTitle)}
       className="overflow-hidden rounded-xl border bg-card text-card-foreground md:fixed md:end-6 md:bottom-6 md:z-20 md:w-96 md:shadow-raised"
     >
-      <div className="flex flex-col gap-2 border-b px-4 py-3">
-        <div className="flex justify-between gap-2">
+      <Box
+        display="flex"
+        flexDirection="column"
+        spacing="1u"
+        border="bottom"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
+        <Row spacing="1u" alignX="spaceBetween">
           <h2 className="font-semibold">
             <FormattedMessage {...messages.uploadQueueTitle} />
           </h2>
@@ -866,35 +875,37 @@ function UploadQueue({
               <FormattedMessage {...messages.clearUploads} />
             </Button>
           ) : null}
-        </div>
-        <p className="text-xs text-muted-foreground" aria-live="polite">
+        </Row>
+        <Text size="xsmall" tone="subtle" aria-live="polite">
           {summary}
           {failed > 0 ? (
-            <span className="text-destructive">
+            <Text tagName="span" tone="critical" size="inherit">
               {" · "}
               <FormattedMessage {...messages.uploadsFailedCount} values={{ failed }} />
-            </span>
+            </Text>
           ) : null}
-        </p>
+        </Text>
         <progress
           className="h-1.5 w-full overflow-hidden rounded-full bg-secondary [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-secondary [&::-webkit-progress-value]:bg-primary"
           aria-label={summary}
           value={done}
           max={uploads.length}
         />
-      </div>
+      </Box>
       <List variant="divided" density="compact" size="small" maxHeight="medium">
         {uploads.map((row) => (
           <ListItem key={row.id}>
-            <div className="flex items-center justify-between gap-3 px-4">
-              <div className="min-w-0">
-                <p className="truncate font-medium" title={row.name}>
+            <Box display="flex" alignY="center" alignX="spaceBetween" spacing="1.5u" paddingX="2u">
+              <Box minWidth="0">
+                <Text lineClamp={1} weight="medium" size="inherit" title={row.name}>
                   {row.name}
-                </p>
+                </Text>
                 {row.status === "failed" ? (
-                  <p className="text-xs text-destructive">{uploadStatusLabel(row, intl)}</p>
+                  <Text size="xsmall" tone="critical">
+                    {uploadStatusLabel(row, intl)}
+                  </Text>
                 ) : null}
-              </div>
+              </Box>
               <Badge
                 variant={
                   row.status === "failed"
@@ -913,7 +924,7 @@ function UploadQueue({
                   ? intl.formatMessage(messages.uploadFailed)
                   : uploadStatusLabel(row, intl)}
               </Badge>
-            </div>
+            </Box>
           </ListItem>
         ))}
       </List>
@@ -974,18 +985,14 @@ function Toolbar({
   ];
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="relative w-full sm:w-72">
-        <MagnifyingGlassIcon className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="search"
-          value={query.search}
-          onChange={(event) => onQueryChange({ search: event.target.value })}
-          placeholder={intl.formatMessage(messages.searchPlaceholder)}
-          aria-label={intl.formatMessage(messages.searchLabel)}
-          className="ps-9"
-        />
-      </div>
+    <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+      <SearchField
+        width="large"
+        value={query.search}
+        onValueChange={(search) => onQueryChange({ search })}
+        label={intl.formatMessage(messages.searchLabel)}
+        placeholder={intl.formatMessage(messages.searchPlaceholder)}
+      />
       <LabeledSelect
         label={intl.formatMessage(messages.filterLabel)}
         value={query.filter}
@@ -1014,7 +1021,7 @@ function Toolbar({
         onChange={(sort) => onQueryChange({ sort })}
         className="ms-auto"
       />
-    </div>
+    </Row>
   );
 }
 
@@ -1129,9 +1136,9 @@ function ScreenshotCard({
       </div>
       <div className={CARD_DETAILS_CLASS}>
         <div className={CARD_NAME_ROW_CLASS}>
-          <p className="truncate text-sm font-semibold" title={name}>
+          <Text lineClamp={1} size="small" weight="semibold" title={name}>
             {name}
-          </p>
+          </Text>
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -1212,16 +1219,18 @@ function ScreenshotCard({
               title={matchStatusLabel}
             >
               <Spinner className="size-3 shrink-0" />
-              <span className="truncate">{matchStatusLabel}</span>
+              <Text tagName="span" lineClamp={1} size="inherit">
+                {matchStatusLabel}
+              </Text>
             </p>
           ) : null}
         </div>
         <div className={CARD_ORIGIN_ROW_CLASS}>
           <span className="shrink-0">{sourceLabel(screenshot.source, intl)}</span>
           <span aria-hidden="true">·</span>
-          <span className="truncate" title={added}>
+          <Text tagName="span" lineClamp={1} size="inherit" title={added}>
             {added}
-          </span>
+          </Text>
           {screenshot.branchName ? (
             <Badge variant="outline" title={screenshot.branchName}>
               <GitBranchIcon data-icon="inline-start" />

@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LOCALISATION_AUDIT_DAILY_RUN_LIMIT } from "@/lib/localisation-audit/types";
+import { Text } from "@/components/ui/typography";
 
 import { getLocalisationAuditPageCopy } from "./localisation-audit-page-content";
 
@@ -130,9 +131,9 @@ export function LocalisationAuditForm({
             {copy.focusToggle}
           </Button>
         )}
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           {copy.onePerDomain({ limit: LOCALISATION_AUDIT_DAILY_RUN_LIMIT })}
-        </p>
+        </Text>
       </div>
 
       <AnimatePresence initial={false}>
@@ -156,9 +157,9 @@ export function LocalisationAuditForm({
                 className="h-11"
                 autoFocus
               />
-              <p id={`${idPrefix}-focus-hint`} className="text-sm text-muted-foreground">
+              <Text id={`${idPrefix}-focus-hint`} size="small" tone="subtle">
                 {copy.focusHint}
-              </p>
+              </Text>
             </div>
           </motion.div>
         ) : null}

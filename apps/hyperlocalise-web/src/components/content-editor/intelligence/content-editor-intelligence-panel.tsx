@@ -16,6 +16,7 @@ import { Fragment, type ComponentType } from "react";
 import { LightbulbIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Title } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
@@ -148,9 +149,13 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
   };
 
   return (
-    <div
+    <Box
       // No left border: the panel sits beside a resize handle that draws the line.
-      className="flex h-full min-h-0 flex-col bg-background"
+      display="flex"
+      height="full"
+      minHeight="0"
+      flexDirection="column"
+      background="canvas"
     >
       <div
         className={cn(
@@ -166,9 +171,9 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
                 <LightbulbIcon className="size-4 text-warning" />
               </Column>
               <Column width="fluid">
-                <h2 className="text-sm font-semibold text-foreground">
+                <Title tagName="h2" size="xxsmall" tone="content">
                   <FormattedMessage {...contentEditorIntelligencePanelMessages.panelTitle} />
-                </h2>
+                </Title>
               </Column>
             </Columns>
             <p className="mt-1 text-xs text-subtle-foreground">
@@ -226,6 +231,6 @@ export function ContentEditorIntelligencePanel(props: ContentEditorIntelligenceP
           </Box>
         </ContentEditorDetailsSectionsProvider>
       </ScrollArea>
-    </div>
+    </Box>
   );
 }

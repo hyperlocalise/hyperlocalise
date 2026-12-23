@@ -17,7 +17,6 @@ import { useEffect, useState } from "react";
 import {
   CaretDownIcon,
   FunnelSimpleIcon,
-  MagnifyingGlassIcon,
   SlidersHorizontalIcon,
   XIcon,
 } from "@phosphor-icons/react";
@@ -44,6 +43,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { ExpandingSearchField } from "@/components/ui/search-field";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { cn } from "@/lib/primitives/cn";
 
@@ -190,13 +190,10 @@ export function TmEntryListToolbar({
   reviewCounts: { pending: number; rejected: number };
 }) {
   const intl = useIntl();
-  const [searchOpen, setSearchOpen] = useState(false);
   // The review views show the review state, so it gets no chip.
   const chips = getActiveTmEntryFilterChips(state).filter((chip) => chip.key !== "reviewStatus");
   const filterChipCount = chips.filter((chip) => chip.key !== "search").length;
-  const searchVisible = searchOpen || searchDraft !== "";
   const activeView: ReviewView = state.reviewStatus ?? "all";
-  const searchLabel = intl.formatMessage(messages.searchLabel);
   const filterLabel = intl.formatMessage(messages.filterButton);
   const displayLabel = intl.formatMessage(messages.displayButton);
   const advancedFiltersActive = Boolean(
@@ -247,39 +244,12 @@ export function TmEntryListToolbar({
         </SegmentedControl>
 
         <div className="ms-auto flex items-center gap-1.5">
-          {searchVisible ? (
-            <Input
-              autoFocus={searchOpen && searchDraft === ""}
-              value={searchDraft}
-              onChange={(event) => onSearchDraftChange(event.currentTarget.value)}
-              onBlur={() => {
-                if (searchDraft === "") setSearchOpen(false);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  onSearchDraftChange("");
-                  setSearchOpen(false);
-                }
-              }}
-              placeholder={intl.formatMessage(messages.searchPlaceholder)}
-              aria-label={searchLabel}
-              size="compact"
-              className="w-56 rounded-full md:w-72"
-            />
-          ) : (
-            <ToolbarTool label={searchLabel}>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className={TOOLBAR_TOOL_CLASS}
-                aria-label={searchLabel}
-                onClick={() => setSearchOpen(true)}
-              >
-                <MagnifyingGlassIcon />
-              </Button>
-            </ToolbarTool>
-          )}
+          <ExpandingSearchField
+            value={searchDraft}
+            onValueChange={onSearchDraftChange}
+            placeholder={intl.formatMessage(messages.searchPlaceholder)}
+            label={intl.formatMessage(messages.searchLabel)}
+          />
 
           <Popover>
             <ToolbarTool label={filterLabel}>

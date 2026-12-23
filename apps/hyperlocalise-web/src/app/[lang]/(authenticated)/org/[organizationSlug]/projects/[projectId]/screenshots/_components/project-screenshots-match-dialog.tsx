@@ -15,6 +15,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Button } from "@/components/ui/button";
@@ -27,7 +28,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -36,7 +36,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
+import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/primitives/cn";
 
 import { projectScreenshotsPageContentMessages as messages } from "./project-screenshots-page-content.messages";
@@ -189,7 +190,7 @@ export function ProjectScreenshotsMatchDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-3">
+        <Rows spacing="1.5u">
           <RadioGroup
             aria-label={intl.formatMessage(messages.scopeLabel)}
             variant="card"
@@ -223,12 +224,12 @@ export function ProjectScreenshotsMatchDialog({
           ) : null}
 
           {kind === "keys" ? (
-            <div className="flex flex-col gap-2">
-              <Input
+            <Rows spacing="1u">
+              <SearchField
                 value={search}
-                onChange={(event) => setSearch(event.target.value)}
+                onValueChange={setSearch}
                 placeholder={intl.formatMessage(messages.scopeKeysSearch)}
-                aria-label={intl.formatMessage(messages.scopeKeysSearch)}
+                label={intl.formatMessage(messages.scopeKeysSearch)}
               />
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <FormattedMessage {...messages.scopeKeysPicked} values={{ count: picked.length }} />
@@ -250,10 +251,18 @@ export function ProjectScreenshotsMatchDialog({
                           aria-label={key.key}
                         />
                         <span className="flex min-w-0 flex-col">
-                          <span className="truncate">{key.sourceText}</span>
-                          <span className="truncate font-mono text-xs text-muted-foreground">
+                          <Text tagName="span" lineClamp={1} size="inherit">
+                            {key.sourceText}
+                          </Text>
+                          <Text
+                            tagName="span"
+                            lineClamp={1}
+                            font="mono"
+                            size="xsmall"
+                            tone="subtle"
+                          >
                             {key.key}
-                          </span>
+                          </Text>
                         </span>
                       </label>
                     </li>
@@ -271,9 +280,9 @@ export function ProjectScreenshotsMatchDialog({
                   ) : null}
                 </ul>
               </ScrollArea>
-            </div>
+            </Rows>
           ) : null}
-        </div>
+        </Rows>
 
         {progress}
 

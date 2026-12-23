@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { TypographyH2, TypographyP } from "@/components/ui/typography";
 
 import { tourfinderTestimonialSectionMessages } from "./tourfinder-testimonial-section.messages";
@@ -31,7 +32,7 @@ export function TourfinderTestimonialSection() {
     <section id="customers" aria-labelledby="tourfinder-testimonial-heading">
       <div className="relative left-1/2 w-screen -translate-x-1/2 overflow-hidden bg-background text-foreground">
         <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-28 lg:px-10 lg:py-32">
-          <div className="max-w-3xl">
+          <Box maxWidth="article">
             <p className="text-[0.72rem] font-medium tracking-[0.16em] text-muted-foreground uppercase">
               <FormattedMessage {...tourfinderTestimonialSectionMessages.eyebrow} />
             </p>
@@ -57,14 +58,14 @@ export function TourfinderTestimonialSection() {
 
             <TypographyH2
               id="tourfinder-testimonial-heading"
-              className="mt-8 pb-0 text-left text-[2.25rem] leading-[1.04] tracking-[-0.045em] normal-case sm:mt-10 sm:text-5xl md:text-[3.5rem] md:leading-[1.02]"
+              className="mt-8 pb-0 text-start text-[2.25rem] leading-[1.04] tracking-[-0.045em] normal-case sm:mt-10 sm:text-5xl md:text-[3.5rem] md:leading-[1.02]"
               weight="bold"
               tone="content"
             >
               <FormattedMessage {...tourfinderTestimonialSectionMessages.headline} />
             </TypographyH2>
 
-            <blockquote className="mt-6 max-w-2xl border-l-2 border-border pl-6 sm:mt-8">
+            <blockquote className="mt-6 max-w-2xl border-s-2 border-border ps-6 sm:mt-8">
               <TypographyP
                 className="pb-0 text-[1.15rem] leading-relaxed sm:text-[1.35rem] sm:leading-[1.4]"
                 wrapStyle="pretty"
@@ -99,7 +100,7 @@ export function TourfinderTestimonialSection() {
                 <FormattedMessage {...tourfinderTestimonialSectionMessages.visitSite} />
               </span>
             </a>
-          </div>
+          </Box>
 
           <a
             href="https://tourfinder.vn"
@@ -114,7 +115,7 @@ export function TourfinderTestimonialSection() {
               <span className="size-2.5 rounded-full bg-foreground/15" />
               <span className="size-2.5 rounded-full bg-foreground/15" />
               <span className="size-2.5 rounded-full bg-foreground/15" />
-              <span className="ml-3 truncate text-[0.7rem] tracking-wide text-muted-foreground">
+              <span className="ms-3 truncate text-[0.7rem] tracking-wide text-muted-foreground">
                 tourfinder.vn
               </span>
             </div>

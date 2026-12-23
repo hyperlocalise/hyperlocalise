@@ -19,7 +19,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -31,6 +30,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
+import { SearchField } from "@/components/ui/search-field";
 
 import {
   WorkspaceFilterField,
@@ -94,13 +94,14 @@ export function JobsListToolbar({
   return (
     <div className="space-y-3">
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-        <Input
-          value={searchDraft}
-          onChange={(event) => onSearchDraftChange(event.currentTarget.value)}
-          placeholder={intl.formatMessage(jobsPageViewMessages.filterSearchPlaceholder)}
-          className="min-w-[12rem] flex-1 md:max-w-md"
-          aria-label={intl.formatMessage(messages.searchLabel)}
-        />
+        <div className="min-w-[12rem] flex-1 md:max-w-md">
+          <SearchField
+            value={searchDraft}
+            onValueChange={onSearchDraftChange}
+            placeholder={intl.formatMessage(jobsPageViewMessages.filterSearchPlaceholder)}
+            label={intl.formatMessage(messages.searchLabel)}
+          />
+        </div>
 
         {showStatusFilter ? (
           <Popover>

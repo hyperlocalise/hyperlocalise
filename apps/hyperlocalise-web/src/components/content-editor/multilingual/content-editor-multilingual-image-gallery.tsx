@@ -31,6 +31,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ImageGenerationLoadingCard } from "@/components/ui/image-generation-loading-card";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, Title } from "@/components/ui/typography";
 import { useImageGenerationReveal } from "@/components/ui/use-image-generation-reveal";
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -116,16 +119,22 @@ function GalleryCard({
   return (
     <article className="flex min-w-0 flex-col gap-3 rounded-xl border border-border/60 bg-card p-3 shadow-resting">
       <header className="flex min-h-8 items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="truncate text-sm font-medium text-foreground">
+        <Box minWidth="0">
+          <Title tagName="h3" lineClamp={1} size="xxsmall" weight="medium" tone="content">
             {formatLocaleDisplayName(intl, locale)}
-          </h3>
-          <p className="font-mono text-xs text-muted-foreground">{locale}</p>
-        </div>
+          </Title>
+          <Text font="mono" size="xsmall" tone="subtle">
+            {locale}
+          </Text>
+        </Box>
         {badge}
       </header>
       {children}
-      {footer ? <footer className="flex flex-wrap items-center gap-2">{footer}</footer> : null}
+      {footer ? (
+        <Row tagName="footer" spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+          {footer}
+        </Row>
+      ) : null}
     </article>
   );
 }
@@ -264,7 +273,7 @@ const LocaleImageCard = observer(function LocaleImageCard({
             ) : null
           }
           footer={
-            <div className="w-full">
+            <Box width="full">
               <ContentEditorImageEditActions
                 store={editStore}
                 segmentId={segment.id}
@@ -291,12 +300,12 @@ const LocaleImageCard = observer(function LocaleImageCard({
                   if (taken) requestEdit(taken.drawing);
                 }}
               />
-            </div>
+            </Box>
           }
         >
           {body}
           {generation?.status === "failed" ? (
-            <p role="alert" className="text-xs text-destructive">
+            <Text role="alert" size="xsmall" tone="critical">
               {intl.formatMessage(
                 generation.aiCreditExhausted
                   ? aiCreditExhaustedMessages.exhausted
@@ -304,7 +313,7 @@ const LocaleImageCard = observer(function LocaleImageCard({
                     ? imageEditMessages.editError
                     : messages.generationError,
               )}
-            </p>
+            </Text>
           ) : null}
         </GalleryCard>
       </ContentEditorPresenceField>
@@ -525,16 +534,35 @@ export const ContentEditorMultilingualImageGallery = observer(
     const runningCount = generations.runningCount;
 
     return (
-      <section className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b px-3 py-2">
-          <p className="truncate text-xs text-muted-foreground">
+      <Box
+        tagName="section"
+        flexSize="fill"
+        display="flex"
+        height="full"
+        flexDirection="column"
+        overflow="hidden"
+        background="canvas"
+      >
+        <Box
+          display="flex"
+          flexSize="fixed"
+          alignY="center"
+          alignX="spaceBetween"
+          spacing="1.5u"
+          border="bottom"
+          paddingX="1.5u"
+          paddingY="1u"
+        >
+          <Text lineClamp={1} size="xsmall" tone="subtle">
             {intl.formatMessage(messages.hint)}
-          </p>
-          <div className="flex shrink-0 items-center gap-2">
+          </Text>
+          <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
             <DropdownMenu>
               <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
                 {intl.formatMessage(multilingualMessages.languages)}{" "}
-                <span className="tabular-nums">{visibleLocales.length}</span>
+                <Text tagName="span" numeric="tabular" size="inherit">
+                  {visibleLocales.length}
+                </Text>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 <DropdownMenuGroup>
@@ -552,14 +580,16 @@ export const ContentEditorMultilingualImageGallery = observer(
                       }}
                     >
                       {formatLocaleDisplayName(intl, locale)}{" "}
-                      <span className="text-muted-foreground">{locale}</span>
+                      <Text tagName="span" tone="subtle" size="inherit">
+                        {locale}
+                      </Text>
                     </DropdownMenuCheckboxItem>
                   ))}
                 </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
-        </div>
+          </Box>
+        </Box>
         <div
           className="min-h-0 flex-1 overflow-y-auto bg-muted/30 scrollbar-gutter-both"
           role="region"
@@ -622,7 +652,7 @@ export const ContentEditorMultilingualImageGallery = observer(
             ) : null}
           </div>
         ) : null}
-      </section>
+      </Box>
     );
   },
 );

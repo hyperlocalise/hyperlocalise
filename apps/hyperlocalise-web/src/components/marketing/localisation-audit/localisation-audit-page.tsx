@@ -21,7 +21,9 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { TypographyH1, TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, TypographyH1, TypographyH2, TypographyP } from "@/components/ui/typography";
 import type { LocalisationAuditLeaderboardEntry } from "@/lib/localisation-audit/store";
 import { describeLocalisationAuditScoringModel } from "@/lib/localisation-audit/score-composition";
 import { scoreTone } from "@/lib/localisation-audit/score-tone";
@@ -53,12 +55,14 @@ function ExampleReportCard({ copy }: { copy: LocalisationAuditPageCopy }) {
         className="rounded-2xl border border-border bg-background p-5 text-foreground shadow-raised sm:p-6"
         aria-hidden
       >
-        <div className="flex items-center justify-between gap-3">
-          <p className="font-medium">{copy.exampleReportSite}</p>
+        <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
+          <Text weight="medium" size="inherit">
+            {copy.exampleReportSite}
+          </Text>
           <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">
             {copy.exampleReportLabel}
           </span>
-        </div>
+        </Row>
         <div className="mt-5 flex items-center gap-6">
           <ScoreRing
             score={EXAMPLE_SCORE}
@@ -71,8 +75,12 @@ function ExampleReportCard({ copy }: { copy: LocalisationAuditPageCopy }) {
               return (
                 <li key={notice.title}>
                   <div className="flex items-baseline justify-between gap-2 text-xs">
-                    <span className="text-muted-foreground">{notice.title}</span>
-                    <span className="font-semibold tabular-nums">{score}</span>
+                    <Text tagName="span" tone="subtle" size="inherit">
+                      {notice.title}
+                    </Text>
+                    <Text tagName="span" weight="semibold" numeric="tabular" size="inherit">
+                      {score}
+                    </Text>
                   </div>
                   <MeterBar
                     value={score}
@@ -130,13 +138,15 @@ export function LocalisationAuditPage({ locale, leaderboard }: LocalisationAudit
   });
 
   return (
-    <div
-      className="min-h-screen bg-background text-foreground"
+    <Box
+      minHeight="screen"
+      background="canvas"
+      textColor="foreground"
       data-testid="page-localisation-audit"
     >
-      <div className="mx-auto max-w-7xl">
+      <Box centered maxWidth="page">
         <section className="grid items-center gap-12 px-5 pt-16 pb-20 sm:px-8 sm:pt-20 sm:pb-24 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:px-10">
-          <div className="min-w-0">
+          <Box minWidth="0">
             <p className="text-xs font-medium tracking-[0.14em] text-muted-foreground uppercase">
               {copy.heroEyebrow}
             </p>
@@ -155,7 +165,7 @@ export function LocalisationAuditPage({ locale, leaderboard }: LocalisationAudit
                 </li>
               ))}
             </ul>
-          </div>
+          </Box>
           <ExampleReportCard copy={copy} />
         </section>
 
@@ -180,7 +190,7 @@ export function LocalisationAuditPage({ locale, leaderboard }: LocalisationAudit
         </section>
 
         <MarketingFooter columns={footerColumns} />
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

@@ -32,6 +32,7 @@ import {
 } from "@/components/content-editor/file-view/content-editor-pptx-text-form";
 import { isErr } from "@/lib/primitives/result/results";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 /** How long typing must pause before the slides are redrawn with the edits. */
 const PREVIEW_REDRAW_DELAY_MS = 500;
@@ -158,17 +159,17 @@ function PptxTranslationEditor({
         {previewFailed ? null : (
           <div
             ref={previewRef}
-            className="relative min-h-0 border-b border-border @2xl:border-r @2xl:border-b-0"
+            className="relative min-h-0 border-b border-border @2xl:border-e @2xl:border-b-0"
           />
         )}
-        <div ref={formRef} className="min-h-0">
+        <Box ref={formRef} minHeight="0">
           <PptxTextForm
             slides={base.slides}
             readOnly={false}
             onChange={handleChange}
             onFocusSlide={handleFocusSlide}
           />
-        </div>
+        </Box>
       </div>
     </div>
   );

@@ -428,3 +428,75 @@ func TestQaCheckSettingRoundTripsNewFields(t *testing.T) {
 	require.NoError(t, err)
 	require.JSONEq(t, `{"enabled":true,"severity":"error","dismissible":false,"locales":{"de-de":{"enabled":false,"severity":"warning"}}}`, string(encoded))
 }
+
+func TestProjectLatestFindings(t *testing.T) {
+	type latest struct {
+		RunID    *string `json:"runId"`
+		Findings []struct {
+			Key           string   `json:"key"`
+			SourcePath    *string  `json:"sourcePath"`
+			TargetLocale  string   `json:"targetLocale"`
+			Status        string   `json:"status"`
+			RelatedTokens []string `json:"relatedTokens"`
+		} `json:"findings"`
+	}
+	api, scope := qaReportTestAPI(t, "admin")
+	base := scope.OrgPath("/projects/" + scope.ProjectID + "/qa-reports/latest-findings")
+	get := func(query string) latest {
+		t.Helper()
+		rec := qaReportRequest(api, scope, http.MethodGet, base+query, "")
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		var body latest
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		require.NotNil(t, body.Findings)
+		return body
+	}
+	keys := func(query string) []string {
+		t.Helper()
+		out := []string{}
+		for _, finding := range get(query).Findings {
+			out = append(out, finding.Key)
+		}
+		return out
+	}
+	set := func(sql string, args ...any) {
+		t.Helper()
+		_, err := scope.Pool.Exec(t.Context(), sql, args...)
+		require.NoError(t, err)
+	}
+
+	none := get("?locale=de-DE")
+	require.Nil(t, none.RunID, "nothing was scanned yet")
+	require.Empty(t, none.Findings)
+
+	older := mustQaRun(t, scope, scope.ProjectID, "succeeded", 1, 1, 0)
+	set(`update translation_qa_runs set completed_at = now() - interval '1 hour' where id = $1`, older)
+	mustQaFinding(t, scope, older, scope.ProjectID, "fixed.since")
+	run := mustQaRun(t, scope, scope.ProjectID, "succeeded", 4, 4, 0)
+	inFile := mustQaFinding(t, scope, run, scope.ProjectID, "b.in-file")
+	set(`update translation_qa_findings set source_path = 'locales/en.json', status = 'ignored', related_tokens = '["{name}"]'::jsonb where id = $1`, inFile)
+	otherFile := mustQaFinding(t, scope, run, scope.ProjectID, "c.other-file")
+	set(`update translation_qa_findings set source_path = 'locales/other.json' where id = $1`, otherFile)
+	mustQaFinding(t, scope, run, scope.ProjectID, "a.no-file")
+	french := mustQaFinding(t, scope, run, scope.ProjectID, "d.french")
+	set(`update translation_qa_findings set target_locale = 'fr-FR' where id = $1`, french)
+	// A later run that failed, or that is still going, must not hide the last good one.
+	mustQaRun(t, scope, scope.ProjectID, "failed", 0, 0, 0)
+	mustQaRun(t, scope, scope.ProjectID, "running", 0, 0, 0)
+
+	require.Equal(t, run, *get("?locale=de-DE").RunID)
+	require.Equal(t, []string{"a.no-file", "b.in-file", "c.other-file"}, keys("?locale=de-DE"))
+	require.Equal(t, []string{"d.french"}, keys("?locale=fr-FR"))
+	require.Empty(t, keys("?locale=es-ES"))
+	require.Equal(t, []string{"a.no-file", "b.in-file"}, keys("?locale=de-DE&sourcePath=locales/en.json"))
+	require.Equal(t, []string{"b.in-file"}, keys("?locale=de-DE&limit=1&offset=1"))
+
+	finding := get("?locale=de-DE&sourcePath=locales/en.json").Findings[1]
+	require.Equal(t, "ignored", finding.Status)
+	require.Equal(t, []string{"{name}"}, finding.RelatedTokens)
+	require.Equal(t, "locales/en.json", *finding.SourcePath)
+
+	for _, query := range []string{"", "?locale=de-DE&limit=0", "?locale=de-DE&limit=2001", "?locale=de-DE&offset=-1"} {
+		require.Equal(t, http.StatusBadRequest, qaReportRequest(api, scope, http.MethodGet, base+query, "").Code, query)
+	}
+}
