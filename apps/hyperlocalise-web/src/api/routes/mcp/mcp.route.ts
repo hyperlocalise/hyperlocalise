@@ -49,6 +49,7 @@ import {
   buildProjectLinkedGlossaryWhere,
   canAccessGlossary,
   canAccessProject,
+  glossaryTermsWithinGrantsWhere,
   ownedProjectWhere,
   resolveCallerProjectAccessLevel,
 } from "@/api/auth/team-access";
@@ -169,7 +170,11 @@ import { isAutumnBooleanFeatureEnabled } from "@/lib/billing/autumn-boolean-feat
 import { getOwnedGlossary, isGlossaryManageAllowed } from "@/lib/glossary/glossary-access";
 import { getGlossaryProduct } from "@/lib/glossary/glossary-provider";
 import { GlossaryValidationError } from "@/lib/glossary/glossary";
-import { toolCanAccessMemory, toolCanAccessProject } from "@/lib/tools/tool-access";
+import {
+  toolCanAccessGlossary,
+  toolCanAccessMemory,
+  toolCanAccessProject,
+} from "@/lib/tools/tool-access";
 import { mcpCreateGlossaryConceptInputSchema } from "./mcp-create-glossary-concept.schema";
 import { mcpQueryTranslationMemoryInputSchema } from "./mcp-query-translation-memory.schema";
 import { mcpGetKnowledgeMemoryInputSchema } from "@/api/routes/mcp/mcp-get-knowledge-memory.schema";
@@ -2033,6 +2038,7 @@ async function createMcpServerForRequest(
           content: [{ type: "text", text: JSON.stringify({ entries: [] }, null, 2) }],
         };
       }
+      const readsEveryLanguage = Boolean(await canAccessGlossary(apiAuth, glossaryId));
 
       const rows = await db
         .select({
@@ -2057,6 +2063,7 @@ async function createMcpServerForRequest(
               isNull(schema.glossaryTerms.proposalSource),
             ),
             isNull(schema.glossaryTerms.archivedAt),
+            readsEveryLanguage ? undefined : glossaryTermsWithinGrantsWhere(apiAuth),
           ),
         )
         .orderBy(schema.glossaryTerms.term)
@@ -2089,6 +2096,10 @@ async function createMcpServerForRequest(
       inputSchema: mcpQueryGlossaryInputSchema,
     },
     async ({ sourceText, sourceLocale, targetLocale, projectId, glossaryId, limit }) => {
+      const ctx = mcpToolContext(apiAuth);
+      // The same person, with only the shares that cover the language they ask for.
+      const localeCtx = { ...ctx, projectGrantLocale: targetLocale };
+
       if (glossaryId) {
         if (!isQueryableNativeGlossaryId(glossaryId)) {
           return mcpToolError("glossary_not_found", "Glossary not found or inaccessible");
@@ -2099,9 +2110,19 @@ async function createMcpServerForRequest(
         if (!glossary) {
           return mcpToolError("glossary_not_found", "Glossary not found or inaccessible");
         }
+        if (!(await toolCanAccessGlossary(localeCtx, glossaryId))) {
+          return mcpLocaleReadForbidden();
+        }
+      }
+      if (
+        projectId &&
+        (await toolCanAccessProject(ctx, projectId)) &&
+        !(await toolCanAccessProject(localeCtx, projectId))
+      ) {
+        return mcpLocaleReadForbidden();
       }
 
-      const result = await queryGlossaryTerms(mcpToolContext(apiAuth), {
+      const result = await queryGlossaryTerms(localeCtx, {
         sourceText,
         sourceLocale,
         targetLocale,
@@ -2930,8 +2951,14 @@ async function createMcpServerForRequest(
     async ({ sourceText, sourceLocale, targetLocale, projectId, memoryId, limit }) => {
       const ctx = mcpToolContext(apiAuth);
 
+      // The same person, with only the shares that cover the language they ask for.
+      const localeCtx = { ...ctx, projectGrantLocale: targetLocale };
+
       if (projectId && !(await toolCanAccessProject(ctx, projectId))) {
         return mcpToolError("project_not_found", "Project not found or inaccessible");
+      }
+      if (projectId && !(await toolCanAccessProject(localeCtx, projectId))) {
+        return mcpLocaleReadForbidden();
       }
 
       if (memoryId) {
@@ -2940,6 +2967,9 @@ async function createMcpServerForRequest(
           !(await toolCanAccessMemory(ctx, memoryId))
         ) {
           return mcpToolError("memory_not_found", "Translation memory not found or inaccessible");
+        }
+        if (!(await toolCanAccessMemory(localeCtx, memoryId))) {
+          return mcpLocaleReadForbidden();
         }
       }
 
@@ -2961,7 +2991,7 @@ async function createMcpServerForRequest(
         }
       }
 
-      const result = await queryTranslationMemoryMatches(ctx, {
+      const result = await queryTranslationMemoryMatches(localeCtx, {
         sourceText,
         sourceLocale,
         targetLocale,
@@ -3065,8 +3095,17 @@ async function createMcpServerForRequest(
         );
       }
 
-      if (projectId && !(await toolCanAccessProject(mcpToolContext(apiAuth), projectId))) {
+      const ctx = mcpToolContext(apiAuth);
+      if (projectId && !(await toolCanAccessProject(ctx, projectId))) {
         return mcpToolError("project_not_found", "Project not found or inaccessible");
+      }
+      // The findings cite guidelines of the language.
+      if (
+        projectId &&
+        targetLocale &&
+        !(await toolCanAccessProject({ ...ctx, projectGrantLocale: targetLocale }, projectId))
+      ) {
+        return mcpLocaleReadForbidden();
       }
 
       try {

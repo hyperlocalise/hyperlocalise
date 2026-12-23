@@ -87,7 +87,7 @@ Each hit includes `glossaryId`, `conceptId`, `sourceTerm`, `targetTerm`, `forbid
 
 The search is the same native concordance path used in-app: an OR candidate query, then a source-text containment filter. A sentence such as `Proceed to checkout` still matches a `checkout` term.
 
-Native pairs come from concept-linked terms. Leftover `source_term` / `target_term` rows are ignored. Provider glossaries stay read-only; an inaccessible, non-UUID, or provider `glossaryId` returns `glossary_not_found`. An inaccessible `projectId` returns `{ "terms": [] }`.
+Native pairs come from concept-linked terms. Leftover `source_term` / `target_term` rows are ignored. Provider glossaries stay read-only; an inaccessible, non-UUID, or provider `glossaryId` returns `glossary_not_found`. An inaccessible `projectId` returns `{ "terms": [] }`. If you reach the glossary only through a [project share](/platform/projects/access#share-a-project-beyond-the-owning-team), another language than the share's returns `locale_forbidden`, and `get_glossary_entries` leaves those languages out.
 
 `create_glossary_concept` adds one source term and one target term to a new concept in a native glossary. Provide `glossaryId`, `sourceLocale`, `sourceTerm`, `targetLocale`, and `targetTerm`; optional fields include `description`, `partOfSpeech`, and `forbidden`. The response contains `conceptId`, `sourceTermId`, and `targetTermId`. When `forbidden` is true, the target term is stored as not recommended so glossary searches and translation review can tell agents not to use it.
 
@@ -111,7 +111,7 @@ Optional input:
 
 The tool first searches for an exact match using normalized source text. If no exact match exists, it falls back to lexical full-text search. Results are ranked and returned with `memoryId`, `sourceText`, `targetText`, `locale`, and `similarity` when available.
 
-Only approved memory entries are returned. When `projectId` is provided, unlinked memories are excluded. Missing or inaccessible projects return `project_not_found`. Missing, inaccessible, malformed, or project-unlinked memories return `memory_not_found`.
+Only approved memory entries are returned. When `projectId` is provided, unlinked memories are excluded. Missing or inaccessible projects return `project_not_found`. Missing, inaccessible, malformed, or project-unlinked memories return `memory_not_found`. If you reach the memory only through a project share, another language than the share's returns `locale_forbidden`.
 
 Provider-backed translation memories use entries already stored or synchronized in Hyperlocalise. This tool does not initiate a live provider search.
 

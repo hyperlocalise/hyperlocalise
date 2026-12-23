@@ -66,7 +66,10 @@ export function apiAuthContextFromToolContext(ctx: ToolContext): ApiAuthContext 
 }
 
 function projectAccessOptions(ctx: ToolContext) {
-  return { includeGrants: ctx.includeProjectGrants === true };
+  return {
+    includeGrants: ctx.includeProjectGrants === true,
+    ...(ctx.projectGrantLocale ? { grantLocale: ctx.projectGrantLocale } : {}),
+  };
 }
 
 export function toolAccessibleProjectsWhere(ctx: ToolContext) {

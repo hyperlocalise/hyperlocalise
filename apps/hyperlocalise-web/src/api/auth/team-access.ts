@@ -85,7 +85,11 @@ export async function ensureOrganizationProjectTeamsBackfilled(organizationId: s
  * (`lib/projects/access/project-grant-scope.ts`). A grant only narrows, so a caller that passes it
  * also checks the languages and changes the grant allows (`resolveCallerProjectAccessLevel`).
  */
-export type ProjectAccessOptions = { includeGrants?: boolean };
+export type ProjectAccessOptions = {
+  includeGrants?: boolean;
+  /** With `includeGrants`, counts only grants that cover this language. */
+  grantLocale?: string;
+};
 
 export async function buildAccessibleProjectsWhere(
   auth: ApiAuthContext,
@@ -115,6 +119,7 @@ export async function buildAccessibleProjectsWhere(
   const grantVisibility = projectGrantVisibilitySql({
     organizationId,
     userId: auth.user.localUserId,
+    locale: options.grantLocale,
   });
   return and(organizationScope, or(teamVisibility, grantVisibility))!;
 }
@@ -255,6 +260,31 @@ export async function buildProjectLinkedGlossaryWhere(
       inArray(schema.glossaries.id, linkedGlossaryIds),
     ),
   )!;
+}
+
+/**
+ * The terms of a glossary that someone who reaches it only through grants may read: its source
+ * language, and the languages their grants cover on a project it is linked to.
+ */
+export function glossaryTermsWithinGrantsWhere(auth: ApiAuthContext): SQL {
+  const organizationId = auth.organization.localOrganizationId;
+  return sql`(
+    ${schema.glossaryTerms.locale} = (
+      select source_glossary.source_locale from ${schema.glossaries} source_glossary
+      where source_glossary.id = ${schema.glossaryTerms.glossaryId}
+    )
+    or exists (
+      select 1 from ${schema.projectGlossaries} pg
+      where pg.glossary_id = ${schema.glossaryTerms.glossaryId}
+        and pg.organization_id = ${organizationId}
+        and ${projectGrantVisibilitySql({
+          organizationId,
+          userId: auth.user.localUserId,
+          projectIdColumn: sql`pg.project_id`,
+          locale: schema.glossaryTerms.locale,
+        })}
+    )
+  )`;
 }
 
 export async function buildProjectLinkedMemoryWhere(

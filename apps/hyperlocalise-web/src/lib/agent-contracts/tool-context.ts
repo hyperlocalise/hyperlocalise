@@ -64,6 +64,8 @@ export type ToolContext = {
    * the caller checks what the share allows: its level and its languages.
    */
   includeProjectGrants?: boolean;
+  /** With `includeProjectGrants`, counts only shares that cover this language. */
+  projectGrantLocale?: string;
   db: typeof db;
   /** Resolved at the web API boundary; omitted and false both disable Knowledge Memory tools. */
   knowledgeMemoryEnabled?: boolean;

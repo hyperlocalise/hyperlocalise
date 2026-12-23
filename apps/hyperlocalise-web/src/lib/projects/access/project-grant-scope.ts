@@ -61,12 +61,19 @@ export function projectGrantVisibilitySql(input: {
   /** A person's id, or the users column of a query over several tables. */
   userId: string | typeof schema.users.id;
   projectIdColumn?: SQL | typeof schema.projects.id;
+  /** Counts only grants that cover this language, a value or a column. */
+  locale?: string | typeof schema.glossaryTerms.locale;
 }): SQL {
   const projectId = input.projectIdColumn ?? schema.projects.id;
+  // Every grant role reads the grant's languages, and no languages means all of them.
+  const coversLocale =
+    input.locale === undefined
+      ? sql``
+      : sql` and (cardinality(g.locales) = 0 or ${input.locale} = any(g.locales))`;
   return sql`exists (
     select 1 from ${schema.projectAccessGrants} g
     where g.project_id = ${projectId}
-      and g.organization_id = ${input.organizationId}
+      and g.organization_id = ${input.organizationId}${coversLocale}
       and (
         g.user_id = ${input.userId}
         or g.team_id in (
