@@ -30,7 +30,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
-import { chromium, firefox, webkit } from "playwright";
+import { type Browser, chromium, firefox, webkit } from "playwright";
 
 import type { Bench } from "./page";
 
@@ -52,17 +52,18 @@ if (args.flat().some((value) => !Number.isInteger(value) || value < 1))
 
 const engine = { chromium, firefox, webkit }[flags.playwright ?? ""];
 if (flags.playwright && !engine) throw new Error("--playwright takes chromium, firefox or webkit");
-const driven = await engine?.launch();
 
-const work = mkdtempSync(join(tmpdir(), "harmonia-replica-bench-"));
-execFileSync("bun", [
-  "build",
-  join(import.meta.dirname, "page.ts"),
-  "--target=browser",
-  `--outdir=${work}`,
-]);
-const script = readFileSync(join(work, "page.js"));
-rmSync(work, { recursive: true, force: true });
+function buildPage() {
+  const work = mkdtempSync(join(tmpdir(), "harmonia-replica-bench-"));
+  try {
+    const page = join(import.meta.dirname, "page.ts");
+    execFileSync("bun", ["build", page, "--target=browser", `--outdir=${work}`]);
+    return readFileSync(join(work, "page.js"));
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+const script = buildPage();
 
 const html = `<!doctype html><title>bench</title><h1>Replica benchmark</h1><p>Keep this window in front.</p>
 <script type="module">
@@ -72,8 +73,8 @@ const html = `<!doctype html><title>bench</title><h1>Replica benchmark</h1><p>Ke
 </script>`;
 
 type Results = Awaited<ReturnType<Bench["runHere"]>>;
-const results = await new Promise<Results>((resolve, reject) => {
-  const timeout = setTimeout(() => reject(new Error("The browser sent no results")), TIMEOUT_MS);
+async function measure() {
+  const answer = Promise.withResolvers<Results>();
   const server = createServer((request, response) => {
     if (request.url === "/page.js")
       return response.writeHead(200, { "content-type": "text/javascript" }).end(script);
@@ -83,21 +84,31 @@ const results = await new Promise<Results>((resolve, reject) => {
     request.on("data", (part) => (body += part));
     request.on("end", () => {
       response.writeHead(204).end();
-      clearTimeout(timeout);
-      server.close();
       const sent = JSON.parse(body);
-      if (sent.error) reject(new Error(sent.error));
-      else resolve(sent);
+      if (sent.error) answer.reject(new Error(sent.error));
+      else answer.resolve(sent);
     });
   });
-  server.listen(0, "127.0.0.1", () => {
+  const timeout = setTimeout(
+    () => answer.reject(new Error("The browser sent no results")),
+    TIMEOUT_MS,
+  );
+  let driven: Browser | undefined;
+  try {
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const address = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
     console.error(address);
-    void driven?.newPage().then((page) => page.goto(address), reject);
+    driven = await engine?.launch();
+    await (await driven?.newPage())?.goto(address);
     if (flags.app) execFileSync("open", ["-a", flags.app, address]);
-  });
-});
-await driven?.close();
+    return await answer.promise;
+  } finally {
+    clearTimeout(timeout);
+    await driven?.close();
+    server.close();
+  }
+}
+const results = await measure();
 
 function median(values: number[]) {
   const sorted = [...values].sort((a, b) => a - b);

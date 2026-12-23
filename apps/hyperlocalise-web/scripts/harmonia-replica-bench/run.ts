@@ -77,8 +77,8 @@ const OPEN_FILES = [
 
 const here = import.meta.dirname;
 const work = mkdtempSync(join(tmpdir(), "harmonia-replica-bench-"));
-execFileSync("bun", ["build", join(here, "page.ts"), "--target=browser", `--outdir=${work}`]);
-const script = readFileSync(join(work, "page.js"));
+let script: Buffer;
+let origin = "";
 
 // IndexedDB needs a real origin.
 const server = createServer((request, response) => {
@@ -88,8 +88,6 @@ const server = createServer((request, response) => {
     .writeHead(200, { "content-type": "text/html" })
     .end('<!doctype html><title>bench</title><script type="module" src="/page.js"></script>');
 });
-await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
 
 function bytesOnDisk(path: string): number {
   if (!existsSync(path)) return 0;
@@ -102,34 +100,34 @@ let version = "";
 async function withProfile<T>(use: (page: Page, databaseBytes: () => number) => Promise<T>) {
   const profile = mkdtempSync(join(work, "profile-"));
   const databases = join(profile, flags.electron ? "" : "Default", "IndexedDB");
-  let page: Page;
-  let close: () => Promise<void>;
-  if (flags.electron) {
-    const app = await _electron.launch({
-      executablePath: flags.electron,
-      args: [join(here, "electron-main.cjs")],
-      env: { ...process.env, BENCH_PROFILE: profile, BENCH_ORIGIN: origin } as Record<
-        string,
-        string
-      >,
-    });
-    page = await app.firstWindow();
-    version = `Electron ${await app.evaluate(() => process.versions.electron)}`;
-    close = () => app.close();
-  } else {
-    const context = await chromium.launchPersistentContext(profile);
-    page = await context.newPage();
-    version = `Chromium ${context.browser()?.version() ?? ""}`;
-    close = () => context.close();
-  }
+  let close: (() => Promise<void>) | undefined;
   try {
+    let page: Page;
+    if (flags.electron) {
+      const app = await _electron.launch({
+        executablePath: flags.electron,
+        args: [join(here, "electron-main.cjs")],
+        env: { ...process.env, BENCH_PROFILE: profile, BENCH_ORIGIN: origin } as Record<
+          string,
+          string
+        >,
+      });
+      close = () => app.close();
+      page = await app.firstWindow();
+      version = `Electron ${await app.evaluate(() => process.versions.electron)}`;
+    } else {
+      const context = await chromium.launchPersistentContext(profile);
+      close = () => context.close();
+      page = await context.newPage();
+      version = `Chromium ${context.browser()?.version() ?? ""}`;
+    }
     await open(page);
     // Lasts as long as this session, across page loads.
     const session = await page.context().newCDPSession(page);
     await session.send("Emulation.setCPUThrottlingRate", { rate: slowdown });
     return await use(page, () => bytesOnDisk(databases));
   } finally {
-    await close();
+    await close?.();
     rmSync(profile, { recursive: true, force: true });
   }
 }
@@ -178,28 +176,44 @@ function header(...cells: string[]) {
 }
 
 type Run = Awaited<ReturnType<typeof measure>>;
-const results: Run[][] = [];
-for (const size of sizes) {
-  const runs: Run[] = [];
-  for (let repeat = 0; repeat < repeats; repeat++) runs.push(await measure(size));
-  results.push(runs);
-  console.error(`measured ${size} segments`);
+async function measureAll() {
+  execFileSync("bun", ["build", join(here, "page.ts"), "--target=browser", `--outdir=${work}`]);
+  script = readFileSync(join(work, "page.js"));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+
+  const results: Run[][] = [];
+  for (const size of sizes) {
+    const runs: Run[] = [];
+    for (let repeat = 0; repeat < repeats; repeat++) runs.push(await measure(size));
+    results.push(runs);
+    console.error(`measured ${size} segments`);
+  }
+
+  const openFiles = [];
+  for (const [scopes, segments] of OPEN_FILES) {
+    openFiles.push(
+      await withProfile(async (page, databaseBytes) => {
+        const args = [scopes, segments, textBytes] as const;
+        await page.evaluate(([s, n, t]) => bench.writeMany(s, n, t), args);
+        const loaded = await reopen(page, () => page.evaluate((s) => bench.read(s), scopes));
+        return { scopes, segments, ...loaded, disk: databaseBytes() };
+      }),
+    );
+    console.error(`measured ${scopes} open files of ${segments}`);
+  }
+  return { results, openFiles };
 }
 
-const openFiles = [];
-for (const [scopes, segments] of OPEN_FILES) {
-  openFiles.push(
-    await withProfile(async (page, databaseBytes) => {
-      const args = [scopes, segments, textBytes] as const;
-      await page.evaluate(([s, n, t]) => bench.writeMany(s, n, t), args);
-      const loaded = await reopen(page, () => page.evaluate((s) => bench.read(s), scopes));
-      return { scopes, segments, ...loaded, disk: databaseBytes() };
-    }),
-  );
-  console.error(`measured ${scopes} open files of ${segments}`);
+async function measureAndCleanUp() {
+  try {
+    return await measureAll();
+  } finally {
+    server.close();
+    rmSync(work, { recursive: true, force: true });
+  }
 }
-server.close();
-rmSync(work, { recursive: true, force: true });
+const { results, openFiles } = await measureAndCleanUp();
 
 const mid = (runs: Run[], pick: (run: Run) => number) => median(runs.map(pick));
 const changesOf = (runs: Run[], field: "ms" | "blocked") =>
