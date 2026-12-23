@@ -479,7 +479,7 @@ export function GlossaryConceptStatusTable({
                       aria-label={intl.formatMessage(messages.rowActions, {
                         term: concept.primaryTerm,
                       })}
-                      className="-my-1 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      className="-my-1 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
                       <DotsThreeIcon weight="bold" className="size-4" />
                     </DropdownMenuTrigger>

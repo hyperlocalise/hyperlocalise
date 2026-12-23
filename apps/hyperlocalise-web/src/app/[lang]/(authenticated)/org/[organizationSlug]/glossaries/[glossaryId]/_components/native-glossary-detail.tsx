@@ -787,7 +787,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
                   rows={1}
                   className={cn(
                     "font-heading min-h-0 shrink-0 resize-none overflow-hidden rounded-md border-transparent bg-transparent px-1 py-0 -ms-1 text-2xl font-bold tracking-tight text-balance text-foreground shadow-none md:text-2xl",
-                    "hover:bg-muted/40 focus-visible:border-transparent focus-visible:bg-muted/40 focus-visible:ring-0",
+                    "hover:bg-accent-muted focus-visible:border-transparent focus-visible:bg-accent-muted focus-visible:ring-0",
                   )}
                 />
               </>

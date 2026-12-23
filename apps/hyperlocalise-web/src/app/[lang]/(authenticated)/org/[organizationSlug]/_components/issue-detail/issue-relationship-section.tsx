@@ -70,7 +70,7 @@ function RelationshipRow({
   const intl = useIntl();
   const detailScope = useIssueDetailLinkScope();
   return (
-    <div className="group flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-muted/40">
+    <div className="group flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-accent-muted">
       <IssueStatusIcon status={relationship.otherIssue.status} />
       <Link
         href={buildIssueDetailHref({

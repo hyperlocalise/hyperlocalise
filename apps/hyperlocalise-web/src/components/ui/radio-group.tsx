@@ -50,8 +50,8 @@ const radioGroupItemVariants = cva(
       variant: {
         plain: "",
         card: "rounded-lg border border-border px-3 py-2.5 transition-colors duration-feedback has-data-checked:border-primary has-data-checked:bg-primary-muted",
-        list: "px-3 py-2.5 transition-colors duration-feedback hover:bg-muted has-data-checked:bg-primary-muted has-data-disabled:hover:bg-transparent",
-        menu: "rounded-lg px-2 py-1.5 transition-colors duration-feedback hover:bg-muted has-data-checked:bg-muted has-data-disabled:hover:bg-transparent",
+        list: "px-3 py-2.5 transition-colors duration-feedback hover:bg-accent-muted has-data-checked:bg-primary-muted has-data-disabled:hover:bg-transparent",
+        menu: "rounded-lg px-2 py-1.5 transition-colors duration-feedback hover:bg-accent-muted has-data-checked:bg-accent has-data-checked:hover:bg-accent has-data-disabled:hover:bg-transparent",
         inline: "",
       },
     },

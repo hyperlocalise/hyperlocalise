@@ -109,7 +109,7 @@ export function ProjectSettingsNav({
                     "flex h-8 shrink-0 items-center gap-2 rounded-lg px-2.5 text-start text-sm whitespace-nowrap",
                     isActive
                       ? "bg-secondary font-medium text-foreground"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                      : "text-muted-foreground hover:bg-accent-muted hover:text-foreground",
                   )}
                 >
                   <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">

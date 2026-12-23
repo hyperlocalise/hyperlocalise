@@ -150,7 +150,7 @@ function DateGroupHeader({
   return (
     <button
       type="button"
-      className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm font-medium text-foreground hover:bg-muted/40"
+      className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm font-medium text-foreground hover:bg-accent-muted"
       aria-expanded={!collapsed}
       aria-label={intl.formatMessage(
         collapsed ? messages.expandGroupAria : messages.collapseGroupAria,
@@ -260,8 +260,8 @@ function JobListRow({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm hover:bg-muted/30",
-        isSelected && "bg-muted/40",
+        "flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm",
+        isSelected ? "bg-accent" : "hover:bg-accent-muted",
       )}
       data-selected={isSelected || undefined}
     >

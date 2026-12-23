@@ -212,8 +212,8 @@ export function DocumentEditorOutline({
                       "flex w-full items-center gap-2 rounded-md px-2 py-1 text-start text-sm transition-colors",
                       active
                         ? "bg-muted font-medium text-foreground"
-                        : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-                      hoveredPos === entry.pos && !active && "bg-muted/60 text-foreground",
+                        : "text-muted-foreground hover:bg-accent-muted hover:text-foreground",
+                      hoveredPos === entry.pos && !active && "bg-accent-muted text-foreground",
                     )}
                     onMouseEnter={() => setHoveredPos(entry.pos)}
                     onClick={() => scrollTo(entry.pos)}

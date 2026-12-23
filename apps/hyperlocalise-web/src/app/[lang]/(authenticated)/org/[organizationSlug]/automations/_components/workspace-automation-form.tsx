@@ -1177,7 +1177,7 @@ function AddToolMenu({
               disabled={disabled}
               width="full"
               align="start"
-              className="flex h-10 shrink rounded-none hover:bg-muted"
+              className="flex h-10 shrink rounded-none hover:bg-accent-muted"
             />
           }
         >
@@ -2279,7 +2279,7 @@ function SkillsSettings({
                 disabled={disabled}
                 width="full"
                 align="start"
-                className="flex h-10 shrink rounded-none hover:bg-muted"
+                className="flex h-10 shrink rounded-none hover:bg-accent-muted"
               />
             }
           >

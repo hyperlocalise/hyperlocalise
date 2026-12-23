@@ -324,7 +324,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
         disabled={!editable && !openTranslation}
         data-status={status}
         className={cn(
-          "relative row-span-full w-full ps-4 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          "relative row-span-full w-full ps-4 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-accent-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
           dimmed && "opacity-35",
         )}
         aria-label={label}

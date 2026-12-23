@@ -142,7 +142,7 @@ function ActivityRow({
       <Link
         href={href}
         className={cn(
-          "group -mx-2 flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none",
+          "group -mx-2 flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-accent-muted focus-visible:bg-accent-muted focus-visible:outline-none",
           highlighted && "animate-suggestion-flash motion-reduce:animate-none",
         )}
         onAnimationEnd={(event) => {

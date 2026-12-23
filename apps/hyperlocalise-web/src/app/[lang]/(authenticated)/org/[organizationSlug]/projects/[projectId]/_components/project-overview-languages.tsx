@@ -357,7 +357,7 @@ function LanguageRow({
         className={cn(
           selecting ? GRID_SELECT_CLASS : GRID_CLASS,
           "min-h-12 py-2 text-sm",
-          canExpand && "cursor-pointer hover:bg-muted/40",
+          canExpand && "cursor-pointer hover:bg-accent-muted",
         )}
         onClick={(event) => {
           if (!canExpand) return;
@@ -421,7 +421,7 @@ function LanguageRow({
           <button
             type="button"
             onClick={() => onAction(action)}
-            className="group inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm font-medium whitespace-nowrap text-foreground outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+            className="group inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm font-medium whitespace-nowrap text-foreground outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring"
           >
             {actionLabel(action, mode, intl)}
             <CaretRightIcon className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
@@ -511,7 +511,7 @@ function MobileLanguageRow({
     <button
       type="button"
       onClick={() => onOpen(model.row)}
-      className="flex w-full items-center gap-3 border-b border-border-faint py-3 text-start outline-none last:border-b-0 focus-visible:bg-muted/50"
+      className="flex w-full items-center gap-3 border-b border-border-faint py-3 text-start outline-none last:border-b-0 focus-visible:bg-accent-muted"
     >
       {body}
       <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" />

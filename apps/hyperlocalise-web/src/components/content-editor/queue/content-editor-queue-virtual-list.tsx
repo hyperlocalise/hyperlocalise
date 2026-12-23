@@ -146,7 +146,7 @@ export function ContentEditorQueueVirtualList({
                     "flex min-h-(--editor-item-min-h) w-full items-start gap-2 rounded-lg px-2 py-(--editor-item-py) transition-colors",
                     selected
                       ? "bg-success-muted ring-1 ring-inset ring-success/25"
-                      : "hover:bg-muted",
+                      : "hover:bg-accent-muted",
                   )}
                 >
                   {showSelection && onToggleSegmentChecked ? (

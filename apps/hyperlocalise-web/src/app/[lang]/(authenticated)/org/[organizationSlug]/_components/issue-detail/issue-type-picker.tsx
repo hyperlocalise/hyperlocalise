@@ -23,7 +23,7 @@ import { cn } from "@/lib/primitives/cn";
 
 import { issueTypeLabel, issueTypeValues, type IssueTypeValue } from "./issue-detail-utils";
 
-const DEFAULT_TRIGGER_CLASS_NAME = "h-auto px-2 py-1.5 hover:bg-muted/60";
+const DEFAULT_TRIGGER_CLASS_NAME = "h-auto px-2 py-1.5 hover:bg-accent-muted";
 
 const ISSUE_TYPE_DOT_CLASS_NAME: Record<IssueTypeValue, string> = {
   general_question: "bg-category-1-solid",

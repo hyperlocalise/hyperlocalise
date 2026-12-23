@@ -321,7 +321,7 @@ function SanityPushDocumentRow({
 }) {
   const title = sanityDocumentTitleFromSourcePath(document.sourcePath);
   return (
-    <label className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-muted/50">
+    <label className="flex cursor-pointer items-start gap-3 px-4 py-3 hover:bg-accent-muted">
       <Checkbox
         className="mt-0.5"
         checked={checked}

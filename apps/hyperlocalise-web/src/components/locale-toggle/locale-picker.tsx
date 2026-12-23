@@ -148,7 +148,7 @@ function LocaleOptionButton({
       disabled={disabled}
       onClick={() => onSelect(entry.locale)}
       className={cn(
-        "flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-start transition-colors outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
+        "flex w-full items-start gap-2.5 rounded-lg px-2 py-2 text-start transition-colors outline-none hover:bg-accent-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
         isActive && "bg-muted",
       )}
     >

@@ -182,7 +182,7 @@ type PropertyPickerItem = {
 };
 
 const propertyTriggerClassName =
-  "h-7 gap-1.5 rounded-md border-0 bg-transparent px-1.5 text-xs font-normal text-muted-foreground shadow-none hover:bg-muted/60 hover:text-foreground";
+  "h-7 gap-1.5 rounded-md border-0 bg-transparent px-1.5 text-xs font-normal text-muted-foreground shadow-none hover:bg-accent-muted hover:text-foreground";
 
 const kindTriggerClassName = {
   translation: "text-info hover:text-info",

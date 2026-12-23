@@ -230,7 +230,7 @@ export function useContentEditorTagSearch({
                     role="option"
                     aria-selected={index === highlight}
                     className={cn(
-                      "flex min-w-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-sm px-2 py-2 font-mono select-none active:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent/60 [@media(pointer:fine)]:py-1.5",
+                      "flex min-w-0 cursor-pointer touch-manipulation items-center gap-1.5 rounded-sm px-2 py-2 font-mono select-none active:bg-accent [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-muted [@media(pointer:fine)]:py-1.5",
                       index === highlight && "bg-accent text-accent-foreground",
                     )}
                     onMouseDown={(event) => {

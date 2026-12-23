@@ -838,7 +838,7 @@ export function JobRunTimeline({
                         ? error
                           ? "bg-destructive-muted"
                           : "bg-primary-muted"
-                        : "hover:bg-muted",
+                        : "hover:bg-accent-muted",
                     )}
                   >
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-sm wrap-anywhere">

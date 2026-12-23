@@ -145,7 +145,7 @@ export const MarkdownMentionList = forwardRef<MarkdownMentionListHandle, Markdow
             "flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start text-sm transition-colors",
             index === selectedIndex
               ? "bg-muted text-foreground"
-              : "text-foreground hover:bg-muted/70",
+              : "text-foreground hover:bg-accent-muted",
           )}
           // Not onMouseEnter: it also fires when the arrow keys scroll a row under a still pointer.
           onMouseMove={() => setSelectedIndex(index)}

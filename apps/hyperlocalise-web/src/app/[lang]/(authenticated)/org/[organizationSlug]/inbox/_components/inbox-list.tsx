@@ -819,7 +819,7 @@ function listItemClassName(isSelected: boolean, isUnread = false) {
     "relative grid w-full grid-cols-[auto_minmax(0,1fr)] gap-3 rounded-md px-2 py-2.5 text-start transition-colors",
     isSelected
       ? "bg-accent text-foreground"
-      : "text-foreground hover:bg-accent hover:text-foreground",
+      : "text-foreground hover:bg-accent-muted hover:text-foreground",
     // A bar on the leading edge marks unread rows; the filled background is kept for the selected row.
     isUnread &&
       "before:absolute before:inset-y-2 before:start-0 before:w-0.5 before:rounded-full before:bg-primary-solid",

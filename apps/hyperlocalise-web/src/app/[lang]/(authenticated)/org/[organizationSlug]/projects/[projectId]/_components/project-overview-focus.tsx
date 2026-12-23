@@ -313,7 +313,7 @@ export function AttentionList({
               <button
                 type="button"
                 onClick={() => onAction(attentionAction(item))}
-                className="flex w-full items-center gap-3 py-2.5 text-start outline-none focus-visible:bg-muted/50"
+                className="flex w-full items-center gap-3 py-2.5 text-start outline-none focus-visible:bg-accent-muted"
               >
                 {icon}
                 <Box
