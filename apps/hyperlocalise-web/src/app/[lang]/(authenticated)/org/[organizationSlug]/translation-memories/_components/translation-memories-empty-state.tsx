@@ -26,12 +26,12 @@ import { FormattedMessage } from "react-intl";
 import { Button } from "@/components/ui/button";
 
 import {
-  WorkspaceEmptyState,
-  WorkspaceEmptyStateLine,
-  WorkspaceEmptyStateMark,
-  WorkspaceEmptyStateRows,
-  WorkspaceEmptyStateSheet,
-} from "../../_components/workspace-empty-state";
+  FirstRun,
+  FirstRunLine,
+  FirstRunMark,
+  FirstRunRows,
+  FirstRunSheet,
+} from "@/components/ui/first-run";
 import { translationMemoriesPageViewMessages as messages } from "./translation-memories-page-view.messages";
 
 const MEMORY_SKETCH = [
@@ -44,21 +44,21 @@ const MEMORY_SKETCH = [
 /** Decorative sketch: the unicorn fills in each sentence from a translation it already has. */
 function MemoryPreview() {
   return (
-    <WorkspaceEmptyStateSheet>
-      <WorkspaceEmptyStateRows
+    <FirstRunSheet>
+      <FirstRunRows
         rows={MEMORY_SKETCH}
         renderRow={({ source, target }, delay) => (
           <>
-            <WorkspaceEmptyStateLine width={source} />
+            <FirstRunLine width={source} />
             <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground rtl:rotate-180" />
-            <WorkspaceEmptyStateLine width={target} delay={delay} />
-            <WorkspaceEmptyStateMark delay={delay}>
+            <FirstRunLine width={target} delay={delay} />
+            <FirstRunMark delay={delay}>
               <CheckIcon weight="bold" className="size-3 text-foreground" />
-            </WorkspaceEmptyStateMark>
+            </FirstRunMark>
           </>
         )}
       />
-    </WorkspaceEmptyStateSheet>
+    </FirstRunSheet>
   );
 }
 
@@ -73,7 +73,7 @@ export function TranslationMemoriesEmptyState({
   connectAction?: ReactNode;
 }) {
   return (
-    <WorkspaceEmptyState
+    <FirstRun
       title={<FormattedMessage {...messages.firstRunTitle} />}
       description={<FormattedMessage {...messages.emptyDescriptionCreate} />}
       preview={<MemoryPreview />}

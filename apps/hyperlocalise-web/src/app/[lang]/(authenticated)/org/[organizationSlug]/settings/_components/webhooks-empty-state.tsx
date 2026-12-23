@@ -27,12 +27,12 @@ import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 
 import {
-  WorkspaceEmptyState,
-  WorkspaceEmptyStateLine,
-  WorkspaceEmptyStateMark,
-  WorkspaceEmptyStateRows,
-  WorkspaceEmptyStateSheet,
-} from "../../_components/workspace-empty-state";
+  FirstRun,
+  FirstRunLine,
+  FirstRunMark,
+  FirstRunRows,
+  FirstRunSheet,
+} from "@/components/ui/first-run";
 import { webhooksPageContentMessages as messages } from "./webhooks-page-content.messages";
 
 const WEBHOOK_SKETCH = [
@@ -45,27 +45,27 @@ const WEBHOOK_SKETCH = [
 /** Decorative sketch: the unicorn sends each workspace event on to another system. */
 function WebhookPreview() {
   return (
-    <WorkspaceEmptyStateSheet>
-      <WorkspaceEmptyStateRows
+    <FirstRunSheet>
+      <FirstRunRows
         rows={WEBHOOK_SKETCH}
         renderRow={({ event, payload }, delay) => (
           <>
-            <WorkspaceEmptyStateLine width={event} />
+            <FirstRunLine width={event} />
             <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground rtl:rotate-180" />
-            <WorkspaceEmptyStateLine width={payload} delay={delay} />
-            <WorkspaceEmptyStateMark delay={delay}>
+            <FirstRunLine width={payload} delay={delay} />
+            <FirstRunMark delay={delay}>
               <BracketsCurlyIcon weight="bold" className="size-3 text-foreground" />
-            </WorkspaceEmptyStateMark>
+            </FirstRunMark>
           </>
         )}
       />
-    </WorkspaceEmptyStateSheet>
+    </FirstRunSheet>
   );
 }
 
 export function WebhooksEmptyState({ onAdd }: { onAdd: () => void }) {
   return (
-    <WorkspaceEmptyState
+    <FirstRun
       title={<FormattedMessage {...messages.emptyTitle} />}
       description={
         <Rows tagName="span" spacing="1u">

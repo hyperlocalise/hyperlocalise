@@ -19,12 +19,12 @@ import { FormattedMessage } from "react-intl";
 import { Box } from "@/components/ui/layout/box";
 
 import {
-  WorkspaceEmptyState,
-  WorkspaceEmptyStateLine,
-  WorkspaceEmptyStateMark,
-  WorkspaceEmptyStateRows,
-  WorkspaceEmptyStateSheet,
-} from "../../_components/workspace-empty-state";
+  FirstRun,
+  FirstRunLine,
+  FirstRunMark,
+  FirstRunRows,
+  FirstRunSheet,
+} from "@/components/ui/first-run";
 import { automationsPageViewMessages as messages } from "./automations-page-view.messages";
 
 const AUTOMATION_SKETCH = [
@@ -37,21 +37,21 @@ const AUTOMATION_SKETCH = [
 /** Decorative sketch: something happens, and the unicorn does the work for it. */
 function AutomationPreview() {
   return (
-    <WorkspaceEmptyStateSheet>
-      <WorkspaceEmptyStateRows
+    <FirstRunSheet>
+      <FirstRunRows
         rows={AUTOMATION_SKETCH}
         renderRow={({ trigger, work }, delay) => (
           <>
             <LightningIcon weight="fill" className="size-3 shrink-0 text-muted-foreground" />
-            <WorkspaceEmptyStateLine width={trigger} />
-            <WorkspaceEmptyStateLine width={work} delay={delay} />
-            <WorkspaceEmptyStateMark delay={delay}>
+            <FirstRunLine width={trigger} />
+            <FirstRunLine width={work} delay={delay} />
+            <FirstRunMark delay={delay}>
               <CheckIcon weight="bold" className="size-3 text-foreground" />
-            </WorkspaceEmptyStateMark>
+            </FirstRunMark>
           </>
         )}
       />
-    </WorkspaceEmptyStateSheet>
+    </FirstRunSheet>
   );
 }
 
@@ -64,7 +64,7 @@ export function AutomationsEmptyState({
   browseLink: ReactNode;
 }) {
   return (
-    <WorkspaceEmptyState
+    <FirstRun
       title={<FormattedMessage {...messages.emptyTitle} />}
       description={<FormattedMessage {...messages.emptyDescription} />}
       preview={<AutomationPreview />}

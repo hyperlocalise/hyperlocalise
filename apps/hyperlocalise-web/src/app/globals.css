@@ -1897,8 +1897,8 @@ html {
   }
 }
 
-/* First-run explainers on empty workspace lists (WorkspaceEmptyState). Each
-   sketch loops every six seconds: the unicorn hops down one row every 0.6s and
+/* First-run explainers (FirstRun in components/ui/first-run.tsx). Each
+   sketch plays once, over six seconds: the unicorn hops down one row every 0.6s and
    the row finishes as it lands, staggered with an inline animation-delay.
    With reduced motion they rest on their finished frame. */
 @keyframes empty-state-unicorn {
