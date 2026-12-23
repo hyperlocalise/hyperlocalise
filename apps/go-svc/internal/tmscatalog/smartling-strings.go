@@ -5,10 +5,12 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 const (
-	smartlingIssuesAPI          = "/issues-api/v2"
+	smartlingIssuesAPI          = string(tmsapi.SmartlingIssues)
 	smartlingIssueSeverity      = "MEDIUM"
 	smartlingIssueResolved      = "RESOLVED"
 	smartlingRetrievalPending   = "pending"
@@ -140,19 +142,8 @@ func smartlingIssuesPath(projectID string) string {
 
 // issues lists every issue filter matches.
 func (s *smartling) issues(ctx context.Context, projectID string, filter map[string]any) ([]smartlingIssue, error) {
-	issues := []smartlingIssue{}
-	filter["limit"] = smartlingPageLimit
-	for offset := 0; ; offset += smartlingPageLimit {
-		filter["offset"] = offset
-		var page smartlingPage[smartlingIssue]
-		if err := s.doData(ctx, http.MethodPost, smartlingIssuesPath(projectID)+"/list", filter, &page); err != nil {
-			return nil, err
-		}
-		issues = append(issues, page.Items...)
-		if len(page.Items) < smartlingPageLimit {
-			return issues, nil
-		}
-	}
+	issues, err := tmsapi.SmartlingIssueList[smartlingIssue](ctx, s.api, projectID, filter, tmsapi.List{})
+	return issues, refusedBy("Smartling", err)
 }
 
 func (s *smartling) StringComments(ctx context.Context, ref StringRef) ([]StringComment, error) {
@@ -187,15 +178,11 @@ func (s *smartling) AddStringComment(ctx context.Context, ref StringRef, comment
 
 func (s *smartling) createIssue(ctx context.Context, projectID, hashcode, locale string, kind [2]string, severity, text string) (*StringComment, error) {
 	var created smartlingIssue
-	err := s.doData(ctx, http.MethodPost, smartlingIssuesPath(projectID), map[string]any{
-		"string":                 map[string]string{"hashcode": hashcode, "localeId": locale},
-		"issueTypeCode":          kind[0],
-		"issueSubTypeCode":       kind[1],
-		"issueText":              text,
-		"issueSeverityLevelCode": severity,
+	err := s.api.CreateIssue(ctx, projectID, tmsapi.SmartlingIssue{
+		Hashcode: hashcode, Locale: locale, Text: text, Type: kind[0], SubType: kind[1], Severity: severity,
 	}, &created)
 	if err != nil {
-		return nil, err
+		return nil, refusedBy("Smartling", err)
 	}
 	mapped := mapSmartlingIssue(created)
 	return &mapped, nil
@@ -205,14 +192,12 @@ func (s *smartling) ResolveStringComment(ctx context.Context, projectID, comment
 	if blank(commentID) {
 		return nil, stringInputError("invalid_smartling_comment_id", "Smartling issue identifier is invalid.")
 	}
-	path := smartlingIssuesPath(projectID) + "/" + url.PathEscape(strings.TrimSpace(commentID))
-	var state struct{}
-	if err := s.doData(ctx, http.MethodPut, path+"/state", map[string]string{"issueStateCode": smartlingIssueResolved}, &state); err != nil {
-		return nil, err
+	if err := s.api.SetIssueState(ctx, projectID, commentID, smartlingIssueResolved); err != nil {
+		return nil, refusedBy("Smartling", err)
 	}
 	// The state change answers with the state only.
 	var issue smartlingIssue
-	if err := s.doData(ctx, http.MethodGet, path, nil, &issue); err != nil {
+	if err := s.doData(ctx, http.MethodGet, smartlingIssuesPath(projectID)+"/"+url.PathEscape(strings.TrimSpace(commentID)), nil, &issue); err != nil {
 		return nil, err
 	}
 	mapped := mapSmartlingIssue(issue)

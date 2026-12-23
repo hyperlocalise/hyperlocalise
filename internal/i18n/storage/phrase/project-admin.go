@@ -6,8 +6,9 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
-	"strconv"
 	"strings"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 // ProjectListItem is one Phrase Strings project.
@@ -98,24 +99,10 @@ func requirePhraseToken(action, token string) error {
 	return nil
 }
 
-// listPages reads page 1, 2, ... of a Phrase Strings collection until a page is not full.
+// listPages reads a Phrase Strings collection.
 func listPages[T any](ctx context.Context, c *HTTPClient, path, token string, query url.Values) ([]T, error) {
-	if query == nil {
-		query = url.Values{}
-	}
-	query.Set("per_page", strconv.Itoa(defaultPageSize))
-	out := make([]T, 0)
-	for page := 1; ; page++ {
-		query.Set("page", strconv.Itoa(page))
-		var items []T
-		if err := c.doJSON(ctx, http.MethodGet, path+"?"+query.Encode(), strings.TrimSpace(token), nil, &items); err != nil {
-			return nil, err
-		}
-		out = append(out, items...)
-		if len(items) < defaultPageSize {
-			return out, nil
-		}
-	}
+	items, err := tmsapi.PhraseList[T](ctx, c.strings(token), path, tmsapi.List{Query: query, Limit: defaultPageSize})
+	return items, phraseRefusal(http.MethodGet, path, err)
 }
 
 // ListProjects returns every project the token can read.

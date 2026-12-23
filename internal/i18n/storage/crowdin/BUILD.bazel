@@ -26,6 +26,7 @@ go_library(
         "//internal/csvsafe",
         "//internal/i18n/storage",
         "//internal/pathguard",
+        "//internal/tmsapi",
         "//third_party/crowdin-api-client-go/crowdin",
         "//third_party/crowdin-api-client-go/crowdin/model",
         "@in_gopkg_yaml_v3//:yaml_v3",
@@ -55,7 +56,7 @@ go_test(
     embed = [":crowdin"],
     deps = [
         "//internal/i18n/storage",
-        "//third_party/crowdin-api-client-go/crowdin",
+        "//internal/tmsapi",
         "//third_party/crowdin-api-client-go/crowdin/model",
     ],
 )

@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/csvsafe"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 var glossaryUploadBatchSize = 500
@@ -109,13 +109,13 @@ func (c *HTTPClient) UploadGlossaryCSV(ctx context.Context, in GlossaryUploadInp
 		return result, nil
 	}
 
-	endpoint := c.baseURL + "/projects/" + url.PathEscape(projectID) + "/glossary-terms"
+	path := tmsapi.LokaliseProject(projectID, "", "glossary-terms")
 	for batch := range slices.Chunk(terms, glossaryUploadBatchSize) {
 		var resp struct {
 			Data   []glossaryTerm `json:"data"`
 			Errors glossaryErrors `json:"errors"`
 		}
-		if _, err := c.doLokaliseJSONBody(ctx, http.MethodPost, endpoint, map[string]any{"terms": batch}, &resp); err != nil {
+		if err := c.tms.Send(ctx, http.MethodPost, path, map[string]any{"terms": batch}, &resp); err != nil {
 			return result, fmt.Errorf("%s: %w", action, err)
 		}
 		result.Created += len(resp.Data)

@@ -2,13 +2,14 @@ package tmscatalog
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 // Glossaries and translation memories a TMS project uses, for the workspace's
@@ -325,51 +326,8 @@ func (l *lokalise) glossaryTermCount(ctx context.Context, projectID string) (int
 }
 
 func lokaliseGlossaryTerms[T any](ctx context.Context, l *lokalise, projectID string) ([]T, error) {
-	type cursors struct {
-		NextCursor      json.RawMessage `json:"nextCursor"`
-		NextCursorSnake json.RawMessage `json:"next_cursor"`
-	}
-	terms := []T{}
-	cursor := ""
-	seen := map[string]bool{}
-	for {
-		params := url.Values{"limit": {strconv.Itoa(lokaliseKeyPageLimit)}}
-		if cursor != "" {
-			params.Set("cursor", cursor)
-		}
-		var page struct {
-			cursors
-			Items []T     `json:"items"`
-			Data  []T     `json:"data"`
-			Meta  cursors `json:"meta"`
-		}
-		next, err := l.get(ctx, "/projects/"+url.PathEscape(projectID)+"/glossary-terms?"+params.Encode(), &page)
-		if err != nil {
-			return nil, err
-		}
-		items := page.Items
-		if len(items) == 0 {
-			items = page.Data
-		}
-		terms = append(terms, items...)
-		for _, raw := range []json.RawMessage{page.NextCursor, page.NextCursorSnake, page.Meta.NextCursor, page.Meta.NextCursorSnake} {
-			next = firstNonBlank(next, lokaliseCursor(raw))
-		}
-		if len(items) == 0 || next == "" || seen[next] {
-			return terms, nil
-		}
-		seen[next] = true
-		cursor = next
-	}
-}
-
-// lokaliseCursor reads a cursor given as a number or a string.
-func lokaliseCursor(raw json.RawMessage) string {
-	text := strings.Trim(strings.TrimSpace(string(raw)), `"`)
-	if text == "null" {
-		return ""
-	}
-	return text
+	terms, err := tmsapi.LokaliseGlossaryTerms[T](ctx, l.api, projectID, tmsapi.List{})
+	return terms, refusedBy("Lokalise", err)
 }
 
 func (l *lokalise) ListProjectMemories(ctx context.Context, project Project) ([]LiveMemory, error) {

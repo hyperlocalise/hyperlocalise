@@ -49,6 +49,7 @@ go_library(
     visibility = ["//apps/go-svc:__subpackages__"],
     deps = [
         "//internal/i18n/translationfileparser",
+        "//internal/tmsapi",
         "@org_golang_x_sync//errgroup",
     ],
 )

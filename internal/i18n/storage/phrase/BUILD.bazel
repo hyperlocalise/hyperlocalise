@@ -23,6 +23,7 @@ go_library(
         "//internal/csvsafe",
         "//internal/i18n/locales",
         "//internal/i18n/storage",
+        "//internal/tmsapi",
         "@com_github_antihax_optional//:optional",
         "@com_github_phrase_phrase_go_v4//:phrase-go",
         "@in_gopkg_yaml_v3//:yaml_v3",
@@ -47,6 +48,7 @@ go_test(
     embed = [":phrase"],
     deps = [
         "//internal/i18n/storage",
+        "//internal/tmsapi",
         "@com_github_antihax_optional//:optional",
         "@com_github_phrase_phrase_go_v4//:phrase-go",
     ],

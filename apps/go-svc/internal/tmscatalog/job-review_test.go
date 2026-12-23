@@ -97,8 +97,8 @@ func TestSmartlingJobReview(t *testing.T) {
 	const issues = "POST " + smartlingIssuesAPI + "/projects/p1/issues/list"
 	reviewer, requests := jobReviewTest(t, "smartling", stringsRoutes{
 		"GET " + smartlingJobsAPI + "/projects/p1/jobs/j1": `{"response":{"code":"SUCCESS","data":{"translationJobUid":"j1"}}}`,
-		"GET " + smartlingProjectsAPI + "/projects/p1":     `{"response":{"code":"SUCCESS","data":{"projectId":"p1","accountUid":"a1"}}}`,
-		issues: `{"response":{"code":"SUCCESS","data":{"totalCount":1,"items":[{"issueUid":"i1","issueText":"Check","issueTypeCode":"TRANSLATION","issueStateCode":"OPENED","createdDate":"2026-12-01T10:00:00Z","reportedByUserUid":"u1","string":{"hashcode":"h1","localeId":"fr-FR"}}]}}}`,
+		"GET " + "/projects-api/v2/projects/p1":            `{"response":{"code":"SUCCESS","data":{"projectId":"p1","accountUid":"a1"}}}`,
+		issues:                                             `{"response":{"code":"SUCCESS","data":{"totalCount":1,"items":[{"issueUid":"i1","issueText":"Check","issueTypeCode":"TRANSLATION","issueStateCode":"OPENED","createdDate":"2026-12-01T10:00:00Z","reportedByUserUid":"u1","string":{"hashcode":"h1","localeId":"fr-FR"}}]}}}`,
 	})
 	threads, err := reviewer.JobReview(t.Context(), "p1", "j1")
 	require.NoError(t, err)

@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 var (
@@ -136,18 +138,13 @@ func (c *HTTPClient) requireToken(action string) error {
 	return nil
 }
 
-// listOffsetPages calls fetch for page 1, 2, ... until a page is not full.
-func listOffsetPages(action string, limit int, fetch func(query url.Values) (int, error)) error {
-	for page := 1; page <= lokaliseListMaxPages; page++ {
-		count, err := fetch(url.Values{"limit": {strconv.Itoa(limit)}, "page": {strconv.Itoa(page)}})
-		if err != nil {
-			return fmt.Errorf("%s: %w", action, err)
-		}
-		if count < limit {
-			return nil
-		}
+// listItems reads a collection whose items are in one of fields.
+func listItems[T any](ctx context.Context, c *HTTPClient, action, path string, limit int, query url.Values, fields ...string) ([]T, error) {
+	items, err := tmsapi.LokaliseList[T](ctx, c.tms, path, tmsapi.List{Query: query, Limit: limit, MaxPages: lokaliseListMaxPages}, fields...)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", action, err)
 	}
-	return fmt.Errorf("%s: pagination exceeded %d pages", action, lokaliseListMaxPages)
+	return items, nil
 }
 
 // ListProjects returns every project the token can read.
@@ -156,19 +153,7 @@ func (c *HTTPClient) ListProjects(ctx context.Context) ([]ProjectListItem, error
 	if err := c.requireToken(action); err != nil {
 		return nil, err
 	}
-	out := make([]ProjectListItem, 0)
-	err := listOffsetPages(action, lokaliseAdminPageLimit, func(query url.Values) (int, error) {
-		var resp struct {
-			Projects []ProjectListItem `json:"projects"`
-		}
-		_, err := c.doLokaliseJSON(ctx, http.MethodGet, c.baseURL+"/projects?"+query.Encode(), &resp)
-		out = append(out, resp.Projects...)
-		return len(resp.Projects), err
-	})
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
+	return listItems[ProjectListItem](ctx, c, action, "/projects", lokaliseAdminPageLimit, nil, "projects")
 }
 
 // GetProjectStatus returns the progress of every language in the project.
@@ -182,8 +167,7 @@ func (c *HTTPClient) GetProjectStatus(ctx context.Context, in ProjectStatusInput
 			Languages []LanguageProgress `json:"languages"`
 		} `json:"statistics"`
 	}
-	endpoint := c.baseURL + "/projects/" + lokaliseProjectPathSegment(in.ProjectID, in.Branch)
-	if _, err := c.doLokaliseJSON(ctx, http.MethodGet, endpoint, &resp); err != nil {
+	if err := c.tms.Get(ctx, tmsapi.LokaliseProject(in.ProjectID, in.Branch), nil, &resp); err != nil {
 		return nil, fmt.Errorf("%s: %w", action, err)
 	}
 	if resp.Statistics == nil {
@@ -192,29 +176,13 @@ func (c *HTTPClient) GetProjectStatus(ctx context.Context, in ProjectStatusInput
 	return resp.Statistics.Languages, nil
 }
 
-func (c *HTTPClient) branchesURL(projectID string) string {
-	return c.baseURL + "/projects/" + url.PathEscape(strings.TrimSpace(projectID)) + "/branches"
-}
-
 // ListBranches returns every branch in the project.
 func (c *HTTPClient) ListBranches(ctx context.Context, projectID string) ([]Branch, error) {
 	const action = "lokalise branches list"
 	if err := c.requireProject(action, projectID); err != nil {
 		return nil, err
 	}
-	out := make([]Branch, 0)
-	err := listOffsetPages(action, lokaliseAdminPageLimit, func(query url.Values) (int, error) {
-		var resp struct {
-			Branches []Branch `json:"branches"`
-		}
-		_, err := c.doLokaliseJSON(ctx, http.MethodGet, c.branchesURL(projectID)+"?"+query.Encode(), &resp)
-		out = append(out, resp.Branches...)
-		return len(resp.Branches), err
-	})
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
+	return listItems[Branch](ctx, c, action, tmsapi.LokaliseProject(projectID, "", "branches"), lokaliseAdminPageLimit, nil, "branches")
 }
 
 // CreateBranch creates a project branch.
@@ -230,7 +198,7 @@ func (c *HTTPClient) CreateBranch(ctx context.Context, projectID, name string) (
 	var resp struct {
 		Branch Branch `json:"branch"`
 	}
-	if _, err := c.doLokaliseJSONBody(ctx, http.MethodPost, c.branchesURL(projectID), map[string]string{"name": name}, &resp); err != nil {
+	if err := c.tms.Send(ctx, http.MethodPost, tmsapi.LokaliseProject(projectID, "", "branches"), map[string]string{"name": name}, &resp); err != nil {
 		return Branch{}, fmt.Errorf("%s: %w", action, err)
 	}
 	return resp.Branch, nil
@@ -266,7 +234,7 @@ func (c *HTTPClient) DeleteBranch(ctx context.Context, projectID string, branchI
 	var resp struct {
 		Deleted bool `json:"branch_deleted"`
 	}
-	if _, err := c.doLokaliseJSON(ctx, http.MethodDelete, c.branchesURL(projectID)+"/"+strconv.FormatInt(branchID, 10), &resp); err != nil {
+	if err := c.tms.Send(ctx, http.MethodDelete, tmsapi.LokaliseProject(projectID, "", "branches", strconv.FormatInt(branchID, 10)), nil, &resp); err != nil {
 		return fmt.Errorf("%s: %w", action, err)
 	}
 	if !resp.Deleted {
@@ -281,45 +249,31 @@ func (c *HTTPClient) ListProjectKeys(ctx context.Context, in KeyListInput) ([]Ke
 	if err := c.requireProject(action, in.ProjectID); err != nil {
 		return nil, err
 	}
-	query := url.Values{"pagination": {"cursor"}, "limit": {strconv.Itoa(lokaliseKeysPageLimit)}}
+	query := url.Values{}
 	if len(in.Keys) > 0 {
 		query.Set("filter_keys", strings.Join(in.Keys, ","))
 	}
 	if len(in.Filenames) > 0 {
 		query.Set("filter_filenames", strings.Join(in.Filenames, ","))
 	}
-	endpoint := c.baseURL + "/projects/" + lokaliseProjectPathSegment(in.ProjectID, in.Branch) + "/keys?"
-
-	out := make([]KeyListItem, 0)
-	seen := map[string]struct{}{}
-	for {
-		var resp struct {
-			Keys []struct {
-				ID          int64         `json:"key_id"`
-				Name        platformValue `json:"key_name"`
-				Filenames   platformValue `json:"filenames"`
-				Description string        `json:"description"`
-				Platforms   []string      `json:"platforms"`
-				Tags        []string      `json:"tags"`
-			} `json:"keys"`
-		}
-		cursor, err := c.doLokaliseJSON(ctx, http.MethodGet, endpoint+query.Encode(), &resp)
-		if err != nil {
-			return nil, fmt.Errorf("%s: %w", action, err)
-		}
-		for _, key := range resp.Keys {
-			item := KeyListItem{ID: key.ID, Description: key.Description, Platforms: key.Platforms, Tags: key.Tags}
-			item.Name, item.PlatformNames = key.Name.forPlatforms(key.Platforms)
-			item.Filename, item.PlatformFilenames = key.Filenames.forPlatforms(key.Platforms)
-			out = append(out, item)
-		}
-		if cursor == "" {
-			return out, nil
-		}
-		if _, repeated := seen[cursor]; repeated {
-			return nil, fmt.Errorf("%s: pagination repeated cursor %q", action, cursor)
-		}
-		seen[cursor] = struct{}{}
-		query.Set("cursor", cursor)
+	type key struct {
+		ID          int64         `json:"key_id"`
+		Name        platformValue `json:"key_name"`
+		Filenames   platformValue `json:"filenames"`
+		Description string        `json:"description"`
+		Platforms   []string      `json:"platforms"`
+		Tags        []string      `json:"tags"`
 	}
+	keys, err := tmsapi.LokaliseKeys[key](ctx, c.tms, tmsapi.LokaliseProject(in.ProjectID, in.Branch), tmsapi.List{Query: query, Limit: lokaliseKeysPageLimit})
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", action, err)
+	}
+	out := make([]KeyListItem, 0, len(keys))
+	for _, key := range keys {
+		item := KeyListItem{ID: key.ID, Description: key.Description, Platforms: key.Platforms, Tags: key.Tags}
+		item.Name, item.PlatformNames = key.Name.forPlatforms(key.Platforms)
+		item.Filename, item.PlatformFilenames = key.Filenames.forPlatforms(key.Platforms)
+		out = append(out, item)
+	}
+	return out, nil
 }

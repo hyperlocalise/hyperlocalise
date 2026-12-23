@@ -14,7 +14,7 @@ func newSmartlingTestServer(t *testing.T, routes map[string]http.HandlerFunc) *H
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/authenticate" {
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 			return
 		}
 		handler, ok := routes[r.URL.Path]

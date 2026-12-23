@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -18,7 +19,7 @@ func TestHTTPClientListFilesPagesAcrossThreeResponses(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/files/list":
 			if r.URL.Query().Get("orderBy") != "fileUri" {
 				t.Fatalf("expected orderBy=fileUri, got %q", r.URL.Query().Get("orderBy"))
@@ -52,7 +53,7 @@ func TestHTTPClientListFilesStopsOnEmptyPageWithLyingTotalCount(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/files/list":
 			calls++
 			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"totalCount":99999,"items":[]}}}`)
@@ -79,7 +80,7 @@ func TestHTTPClientListFilesStopsOnShortLastPage(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/files/list":
 			offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
 			writeFilesListPage(w, offset, 100, 103)
@@ -113,7 +114,7 @@ func TestHTTPClientListFilesStopsWhenOffsetDoesNotAdvance(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/files/list":
 			calls++
 			// Ignore offset so the client would loop unless the page cap fires.
@@ -126,7 +127,7 @@ func TestHTTPClientListFilesStopsWhenOffsetDoesNotAdvance(t *testing.T) {
 
 	client := discoveryTestClient(srv)
 	_, err := client.ListFiles(context.Background(), FileListInput{ProjectID: "123"})
-	if err == nil || !strings.Contains(err.Error(), "exceeded maximum page count") {
+	if err == nil || !strings.Contains(err.Error(), "pagination exceeded") {
 		t.Fatalf("expected page cap error, got %v", err)
 	}
 	if calls != 3 {
@@ -138,7 +139,7 @@ func TestHTTPClientListFilesPassesURIMask(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/files/list":
 			if got := r.URL.Query().Get("uriMask"); got != "en.json" {
 				t.Fatalf("uriMask=%q", got)
@@ -164,7 +165,7 @@ func TestHTTPClientGetFileStatusZeroTotals(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/file/status":
 			if r.URL.Query().Get("fileUri") != "locales/en.json" {
 				t.Fatalf("fileUri=%q", r.URL.Query().Get("fileUri"))
@@ -194,7 +195,7 @@ func TestHTTPClientGetFileStatusHTTPError(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/file/status":
 			http.Error(w, `{"response":{"code":"VALIDATION_ERROR"}}`, http.StatusNotFound)
 		default:
@@ -205,7 +206,7 @@ func TestHTTPClientGetFileStatusHTTPError(t *testing.T) {
 
 	client := discoveryTestClient(srv)
 	_, err := client.GetFileStatus(context.Background(), FileStatusInput{ProjectID: "123", FileURI: "missing.json"})
-	if err == nil || !strings.Contains(err.Error(), "status 404") {
+	if err == nil || !strings.Contains(err.Error(), "status=404") {
 		t.Fatalf("expected HTTP error, got %v", err)
 	}
 }
@@ -214,7 +215,7 @@ func TestHTTPClientListLocalesIncludesDisabledTargets(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/proj-1":
 			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"projectId":"proj-1","sourceLocaleId":"en-US","sourceLocaleDescription":"English","targetLocales":[{"localeId":"fr-FR","description":"French","enabled":true},{"localeId":"de-DE","description":"German","enabled":false}]}}}`)
 		default:
@@ -243,7 +244,7 @@ func TestHTTPClientGetProjectMapsAccountAndArchived(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/proj-1":
 			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"projectId":"proj-1","projectName":"Demo","accountUid":"acct-1","archived":true,"sourceLocaleId":"en-US","targetLocales":[{"localeId":"fr-FR"}]}}}`)
 		default:
@@ -273,7 +274,7 @@ func TestHTTPClientDeleteFileSendsFileURI(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/file/delete":
 			if r.Method != http.MethodPost {
 				t.Fatalf("method=%s", r.Method)
@@ -308,7 +309,7 @@ func TestHTTPClientDeleteFileHTTPError(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/file/delete":
 			http.Error(w, `{"response":{"code":"VALIDATION_ERROR"}}`, http.StatusNotFound)
 		default:
@@ -319,7 +320,7 @@ func TestHTTPClientDeleteFileHTTPError(t *testing.T) {
 
 	client := discoveryTestClient(srv)
 	err := client.DeleteFile(context.Background(), FileDeleteInput{ProjectID: "123", FileURI: "missing.json"})
-	if err == nil || !strings.Contains(err.Error(), "status 404") {
+	if err == nil || !strings.Contains(err.Error(), "status=404") {
 		t.Fatalf("expected HTTP error, got %v", err)
 	}
 }
@@ -328,7 +329,7 @@ func TestHTTPClientRenameFileSendsBothURIs(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/file/rename":
 			if err := r.ParseMultipartForm(1 << 20); err != nil {
 				t.Fatalf("parse form: %v", err)
@@ -360,7 +361,7 @@ func TestHTTPClientListProjectsPages(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/accounts/acct-1/projects":
 			offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
 			writeProjectsListPage(w, offset, 100, 101)
@@ -384,7 +385,7 @@ func TestHTTPClientDownloadTranslationFileRetrievalType(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/locales/fr-FR/file":
 			if r.URL.Query().Get("fileUri") != "locales/en.json" {
 				t.Fatalf("fileUri=%q", r.URL.Query().Get("fileUri"))
@@ -418,7 +419,7 @@ func TestHTTPClientDownloadTranslationFileOmitsRetrievalTypeWhenUnset(t *testing
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/locales/fr-FR/file":
 			if _, ok := r.URL.Query()["retrievalType"]; ok {
 				t.Fatalf("retrievalType should be omitted, query=%s", r.URL.RawQuery)
@@ -456,7 +457,7 @@ func TestHTTPClientUploadSourceFileDirectives(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/authenticate":
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"accessToken":"token"}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`)
 		case "/projects/123/file":
 			if err := r.ParseMultipartForm(10 << 20); err != nil {
 				t.Fatalf("parse multipart: %v", err)
@@ -467,7 +468,7 @@ func TestHTTPClientUploadSourceFileDirectives(t *testing.T) {
 			if got := r.FormValue("smartling.placeholder_format_custom"); got != "\\{.+?\\}" {
 				t.Fatalf("placeholder=%q", got)
 			}
-			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS"},"data":{"overWritten":false,"stringCount":1,"wordCount":1}}`)
+			_, _ = fmt.Fprint(w, `{"response":{"code":"SUCCESS","data":{"overWritten":false,"stringCount":1,"wordCount":1}}}`)
 		default:
 			t.Fatalf("unexpected path: %s", r.URL.Path)
 		}
@@ -499,21 +500,24 @@ func TestHTTPClientUploadSourceFileDirectives(t *testing.T) {
 	}
 }
 
+// discoveryTestClient sends Smartling's calls to srv, which routes on the path without the API's
+// name and version. The tests in tmsapi and the CLI commands check the full paths.
 func discoveryTestClient(srv *httptest.Server) *HTTPClient {
-	return &HTTPClient{
-		authBaseURL:     srv.URL,
-		stringsBaseURL:  srv.URL,
-		filesBaseURL:    srv.URL,
-		projectsBaseURL: srv.URL,
-		accountsBaseURL: srv.URL,
-		jobsBaseURL:     srv.URL,
-		issuesBaseURL:   srv.URL,
-		contextBaseURL:  srv.URL,
-		mtRouterBaseURL: srv.URL,
-		http:            srv.Client(),
-		userIdentifier:  "id",
-		userSecret:      "secret",
+	return newHTTPClient(Config{UserIdentifier: "id", UserSecret: "secret"}, &http.Client{Transport: testServerTransport(srv.URL)})
+}
+
+var smartlingAPIPrefix = regexp.MustCompile(`^/[a-z-]+-api/v\d+`)
+
+type testServerTransport string
+
+func (target testServerTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	path := smartlingAPIPrefix.ReplaceAllString(r.URL.EscapedPath(), "")
+	sent, err := http.NewRequestWithContext(r.Context(), r.Method, string(target)+path+"?"+r.URL.RawQuery, r.Body)
+	if err != nil {
+		return nil, err
 	}
+	sent.Header = r.Header
+	return http.DefaultTransport.RoundTrip(sent)
 }
 
 func writeFilesListPage(w http.ResponseWriter, offset, limit, total int) {

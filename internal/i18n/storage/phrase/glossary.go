@@ -6,12 +6,11 @@ import (
 	"encoding/csv"
 	"fmt"
 	"io"
-	"net/http"
-	"net/url"
 	"slices"
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/csvsafe"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 var glossaryCSVHeader = []string{
@@ -102,19 +101,9 @@ func (c *HTTPClient) WriteGlossaryCSV(ctx context.Context, in GlossaryDownloadIn
 }
 
 func (c *HTTPClient) listGlossaryTerms(ctx context.Context, accountID, glossaryID, token string) ([]glossaryTerm, error) {
-	terms := make([]glossaryTerm, 0)
-	page := 1
-	for {
-		var pageItems []glossaryTerm
-		path := fmt.Sprintf("/accounts/%s/glossaries/%s/terms?page=%d&per_page=%d", url.PathEscape(accountID), url.PathEscape(glossaryID), page, defaultPageSize)
-		if err := c.doJSON(ctx, http.MethodGet, path, token, nil, &pageItems); err != nil {
-			return nil, fmt.Errorf("list phrase glossary terms: %w", err)
-		}
-		terms = append(terms, pageItems...)
-		if len(pageItems) < defaultPageSize {
-			break
-		}
-		page++
+	terms, err := listPages[glossaryTerm](ctx, c, tmsapi.PhraseAccount(accountID, "glossaries", glossaryID, "terms"), token, nil)
+	if err != nil {
+		return nil, fmt.Errorf("list phrase glossary terms: %w", err)
 	}
 	return terms, nil
 }

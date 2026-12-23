@@ -11,17 +11,17 @@ import (
 	"time"
 
 	lokaliseapi "github.com/lokalise/go-lokalise-api/v5"
-)
 
-const defaultBaseURL = "https://api.lokalise.com/api2"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
+)
 
 type HTTPClient struct {
 	// api serves the existing Lokalise key pull/push code paths.
 	api *lokaliseapi.Api
-	// apiToken is the single auth source for raw Lokalise API calls.
+	// tms is the client shared with go-svc, for everything else.
+	tms      *tmsapi.Lokalise
 	apiToken string
-	// baseURL and httpClient are kept for glossary, file, and bundle endpoints called directly.
-	baseURL    string
+	// httpClient downloads bundles, which are not on the API's host.
 	httpClient *http.Client
 }
 
@@ -38,20 +38,25 @@ func NewHTTPClientWithBaseURL(cfg Config, baseURL string, httpClient *http.Clien
 	if httpClient == nil {
 		return nil, fmt.Errorf("lokalise http client: client must not be nil")
 	}
-	if strings.TrimSpace(baseURL) == "" {
-		baseURL = defaultBaseURL
-	}
-	if err := validateBaseURL(baseURL); err != nil {
-		return nil, err
+	if strings.TrimSpace(baseURL) != "" {
+		if err := validateBaseURL(baseURL); err != nil {
+			return nil, err
+		}
 	}
 
 	apiToken := strings.TrimSpace(cfg.APIToken)
+	tms := tmsapi.NewLokalise(tmsapi.Config{
+		BaseURL:      baseURL,
+		HTTP:         httpClient,
+		Auth:         tmsapi.HeaderAuth("X-Api-Token", apiToken),
+		MaxJSONBytes: lokaliseMaxJSONBodyBytes,
+	})
 
-	// Keep the SDK initialized with the same base URL/timeout as the raw client
+	// Keep the SDK initialized with the same base URL/timeout as the shared client
 	// so existing key sync, glossary export, file upload, and bundle download behavior stay aligned.
 	api, err := lokaliseapi.New(
 		apiToken,
-		lokaliseapi.WithBaseURL(baseURL),
+		lokaliseapi.WithBaseURL(tms.BaseURL),
 		lokaliseapi.WithConnectionTimeout(httpClient.Timeout),
 	)
 	if err != nil {
@@ -60,8 +65,8 @@ func NewHTTPClientWithBaseURL(cfg Config, baseURL string, httpClient *http.Clien
 
 	return &HTTPClient{
 		api:        api,
+		tms:        tms,
 		apiToken:   apiToken,
-		baseURL:    strings.TrimRight(baseURL, "/"),
 		httpClient: httpClient,
 	}, nil
 }

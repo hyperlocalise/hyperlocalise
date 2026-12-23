@@ -93,7 +93,7 @@ func TestDefaultPhraseLocale(t *testing.T) {
 
 func TestSmartlingTranslationMemoryDownloadCommand(t *testing.T) {
 	t.Setenv("SMARTLING_USER_SECRET", "secret")
-	entries := `{"response":{"code":"SUCCESS"},"data":{"items":[{"entryUid":"e1","sourceText":"Hello","sourceLocaleId":"en-US","translations":[{"targetLocaleId":"fr-FR","translationText":"Bonjour"}]}]}}`
+	entries := `{"response":{"code":"SUCCESS","data":{"items":[{"entryUid":"e1","sourceText":"Hello","sourceLocaleId":"en-US","translations":[{"targetLocaleId":"fr-FR","translationText":"Bonjour"}]}]}}}`
 	startSyncProvider(t, map[string]http.HandlerFunc{
 		"POST /auth-api/v2/authenticate": syncReply(`{"response":{"code":"SUCCESS","data":{"accessToken":"token"}}}`),
 		"GET /translation-memory-api/v2/accounts/a/translation-memories/tm/entries": func(w http.ResponseWriter, _ *http.Request) {

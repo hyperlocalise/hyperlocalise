@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -18,6 +17,7 @@ import (
 	sdkcrowdin "github.com/crowdin/crowdin-api-client-go/crowdin"
 	"github.com/crowdin/crowdin-api-client-go/crowdin/model"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/storage"
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 type HTTPClient struct {
@@ -28,7 +28,6 @@ type HTTPClient struct {
 
 const (
 	maxUpsertRetries = 3
-	retryBaseDelay   = 250 * time.Millisecond
 	pageLimit        = 500
 
 	envCrowdinDebug      = "HYPERLOCALISE_CROWDIN_DEBUG"
@@ -48,43 +47,23 @@ func (e *partialUpsertError) Error() string {
 func (e *partialUpsertError) Unwrap() error { return e.cause }
 
 func retryDelay(attempt int, err error) time.Duration {
-	var apiErr *model.ErrorResponse
-	if errors.As(err, &apiErr) && apiErr.Response != nil {
-		retryAfter := strings.TrimSpace(apiErr.Response.Header.Get("Retry-After"))
-		if retryAfter != "" {
-			if seconds, convErr := strconv.Atoi(retryAfter); convErr == nil && seconds > 0 {
-				return time.Duration(seconds) * time.Second
-			}
-		}
-	}
-
-	delay := retryBaseDelay
-	for i := 0; i < attempt; i++ {
-		delay *= 2
-	}
-	return delay
+	return tmsapi.RetryDelay(attempt, refusalResponse(err))
 }
 
 func isRetryableUpsertError(err error) bool {
-	var apiErr *model.ErrorResponse
-	if errors.As(err, &apiErr) && apiErr.Response != nil {
-		code := apiErr.Response.StatusCode
-		return code == http.StatusTooManyRequests || code >= http.StatusInternalServerError
+	if resp := refusalResponse(err); resp != nil {
+		return tmsapi.ShouldRetry(resp, nil)
 	}
-
-	var netErr net.Error
-	return errors.As(err, &netErr)
+	return err != nil && tmsapi.ShouldRetry(nil, err)
 }
 
-func waitForRetry(ctx context.Context, delay time.Duration) error {
-	timer := time.NewTimer(delay)
-	defer timer.Stop()
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	case <-timer.C:
-		return nil
+// refusalResponse is the response of a request that Crowdin refused, or nil.
+func refusalResponse(err error) *http.Response {
+	var refused *model.ErrorResponse
+	if errors.As(err, &refused) {
+		return refused.Response
 	}
+	return nil
 }
 
 func NewHTTPClient(cfg Config) (*HTTPClient, error) {
@@ -99,11 +78,7 @@ func NewHTTPClient(cfg Config) (*HTTPClient, error) {
 		if err != nil {
 			return nil, fmt.Errorf("crowdin client init: parse apiBaseURL: %w", err)
 		}
-		httpClient.Transport = &apiBaseURLRoundTripper{
-			base:      http.DefaultTransport,
-			override:  overrideURL,
-			cloudHost: "api.crowdin.com",
-		}
+		httpClient.Transport = tmsapi.CrowdinTransport(http.DefaultTransport, overrideURL)
 	}
 	debug := debugEnabled(os.Getenv(envCrowdinDebug)) || debugEnabled(os.Getenv(envGenericDebug))
 	if debug {
@@ -114,15 +89,12 @@ func NewHTTPClient(cfg Config) (*HTTPClient, error) {
 		}
 	}
 
-	client, err := sdkcrowdin.NewClient(
-		cfg.APIToken,
-		sdkcrowdin.WithHTTPClient(httpClient),
-	)
+	client, err := tmsapi.NewCrowdinSDK(cfg.APIToken, httpClient)
 	if err != nil {
 		return nil, fmt.Errorf("crowdin client init: %w", err)
 	}
 
-	httpCrowdinClient := &HTTPClient{client: client, httpClient: httpClient}
+	httpCrowdinClient := &HTTPClient{client: client.Client, httpClient: httpClient}
 	if debug {
 		httpCrowdinClient.debugWriter = os.Stdout
 	}
@@ -261,50 +233,6 @@ func colorHTTPDebugLine(line string, statusCode int, err error) string {
 		color = yellow
 	}
 	return dim + "crowdin http:" + reset + color + strings.TrimPrefix(line, "crowdin http:") + reset
-}
-
-type apiBaseURLRoundTripper struct {
-	base      http.RoundTripper
-	override  *url.URL
-	cloudHost string
-}
-
-func (rt *apiBaseURLRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
-	transport := rt.base
-	if transport == nil {
-		transport = http.DefaultTransport
-	}
-
-	if req == nil || req.URL == nil || rt.override == nil {
-		return transport.RoundTrip(req)
-	}
-
-	if !strings.EqualFold(req.URL.Host, rt.cloudHost) {
-		return transport.RoundTrip(req)
-	}
-
-	rewritten := req.Clone(req.Context())
-	rewritten.URL.Scheme = rt.override.Scheme
-	rewritten.URL.Host = rt.override.Host
-	rewritten.URL.Path = joinURLPath(rt.override.Path, req.URL.Path)
-	rewritten.URL.RawPath = ""
-	rewritten.Host = rt.override.Host
-
-	return transport.RoundTrip(rewritten)
-}
-
-func joinURLPath(prefix, path string) string {
-	trimmedPrefix := strings.TrimSuffix(prefix, "/")
-	trimmedPath := strings.TrimPrefix(path, "/")
-
-	if trimmedPrefix == "" {
-		return "/" + trimmedPath
-	}
-	if trimmedPath == "" {
-		return trimmedPrefix
-	}
-
-	return trimmedPrefix + "/" + trimmedPath
 }
 
 type sourceStringKey struct {
@@ -1214,7 +1142,7 @@ func (c *HTTPClient) addTranslationWithRetry(ctx context.Context, projectID, str
 		if !isRetryableUpsertError(lastErr) || attempt == maxUpsertRetries {
 			break
 		}
-		if err := waitForRetry(ctx, retryDelay(attempt, lastErr)); err != nil {
+		if err := tmsapi.Sleep(ctx, retryDelay(attempt, lastErr)); err != nil {
 			return err
 		}
 	}

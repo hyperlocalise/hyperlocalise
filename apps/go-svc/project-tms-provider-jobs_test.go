@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/tmsauth"
@@ -84,7 +85,7 @@ func TestLiveCrowdinJobDueDate(t *testing.T) {
 			_ = json.NewEncoder(w).Encode(map[string]any{"data": map[string]any{"id": 7, "name": "Marketing"}})
 		case "PATCH /projects/7/tasks/10":
 			raw, _ := io.ReadAll(r.Body)
-			if string(raw) != `[{"op":"replace","path":"/deadline","value":"2027-01-05T17:00:00.000Z"}]` {
+			if strings.TrimSpace(string(raw)) != `[{"op":"replace","path":"/deadline","value":"2027-01-05T17:00:00.000Z"}]` {
 				t.Errorf("patch = %s", raw)
 			}
 			task := liveCrowdinTask(10)

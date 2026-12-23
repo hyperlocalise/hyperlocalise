@@ -7,9 +7,10 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 const phraseTMSPageSize = 50
@@ -46,26 +47,15 @@ func (c *HTTPClient) ListTranslationMemories(ctx context.Context, token, name st
 	if err := requirePhraseToken(action, token); err != nil {
 		return nil, err
 	}
-	query := url.Values{"pageSize": {strconv.Itoa(phraseTMSPageSize)}}
+	query := url.Values{}
 	if name = strings.TrimSpace(name); name != "" {
 		query.Set("name", name)
 	}
-	out := make([]TranslationMemorySummary, 0)
-	// Phrase TMS page numbers start at 0.
-	for page := 0; ; page++ {
-		query.Set("pageNumber", strconv.Itoa(page))
-		var resp struct {
-			Content    []TranslationMemorySummary `json:"content"`
-			TotalPages int                        `json:"totalPages"`
-		}
-		if err := c.doTMSJSON(ctx, http.MethodGet, "/v2/transMemories?"+query.Encode(), token, nil, &resp); err != nil {
-			return nil, fmt.Errorf("%s: %w", action, err)
-		}
-		out = append(out, resp.Content...)
-		if len(resp.Content) == 0 || page+1 >= resp.TotalPages {
-			return out, nil
-		}
+	memories, err := tmsapi.PhraseTMSList[TranslationMemorySummary](ctx, c.tms(token), "/v2/transMemories", tmsapi.List{Query: query, Limit: phraseTMSPageSize})
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", action, err)
 	}
+	return memories, nil
 }
 
 // CreateTranslationMemory creates an empty translation memory.
@@ -88,7 +78,7 @@ func (c *HTTPClient) CreateTranslationMemory(ctx context.Context, in Translation
 		payload["note"] = note
 	}
 	var memory TranslationMemorySummary
-	if err := c.doTMSJSON(ctx, http.MethodPost, "/v1/transMemories", in.APIToken, payload, &memory); err != nil {
+	if err := c.tms(in.APIToken).Send(ctx, http.MethodPost, "/v1/transMemories", payload, &memory); err != nil {
 		return TranslationMemorySummary{}, fmt.Errorf("%s: %w", action, err)
 	}
 	return memory, nil
@@ -115,17 +105,19 @@ func (c *HTTPClient) UploadTranslationMemoryTMX(ctx context.Context, in Translat
 		return "", fmt.Errorf("%s: file %q is empty", action, in.FilePath)
 	}
 
-	header := http.Header{
-		"Content-Type":        {"application/octet-stream"},
-		"Content-Disposition": {"attachment; filename*=UTF-8''" + url.PathEscape(filepath.Base(in.FilePath))},
-	}
 	var resp struct {
 		AsyncRequest struct {
 			ID string `json:"id"`
 		} `json:"asyncRequest"`
 	}
-	path := "/v2/transMemories/" + url.PathEscape(tmID) + "/import"
-	if err := c.doTMSRequestWithHeader(ctx, http.MethodPost, path, in.APIToken, header, content, &resp); err != nil {
+	request := tmsapi.Request{
+		Method:      http.MethodPost,
+		Path:        "/v2/transMemories/" + url.PathEscape(tmID) + "/import",
+		Body:        content,
+		ContentType: "application/octet-stream",
+		Header:      http.Header{"Content-Disposition": {"attachment; filename*=UTF-8''" + url.PathEscape(filepath.Base(in.FilePath))}},
+	}
+	if _, err := c.tms(in.APIToken).JSON(ctx, request, &resp); err != nil {
 		return "", fmt.Errorf("%s: %w", action, err)
 	}
 	if resp.AsyncRequest.ID == "" {
@@ -144,7 +136,7 @@ func (c *HTTPClient) WaitForTranslationMemoryUpload(ctx context.Context, token, 
 				ErrorDesc string `json:"errorDesc"`
 			} `json:"asyncResponse"`
 		}
-		if err := c.doTMSJSON(ctx, http.MethodGet, "/v1/async/"+url.PathEscape(asyncID), token, nil, &resp); err != nil {
+		if err := c.tms(token).Get(ctx, "/v1/async/"+url.PathEscape(asyncID), nil, &resp); err != nil {
 			return fmt.Errorf("%s: check import %s: %w", action, asyncID, err)
 		}
 		if done := resp.AsyncResponse; done != nil {
@@ -153,7 +145,7 @@ func (c *HTTPClient) WaitForTranslationMemoryUpload(ctx context.Context, token, 
 			}
 			return nil
 		}
-		if err := sleepWithContext(ctx, phraseTMSUploadPollInterval); err != nil {
+		if err := tmsapi.Sleep(ctx, phraseTMSUploadPollInterval); err != nil {
 			return fmt.Errorf("%s: import %s did not finish in time: %w", action, asyncID, err)
 		}
 	}

@@ -49,7 +49,7 @@ func (l *lokalise) ListStrings(ctx context.Context, projectID string, file File,
 		return StringListPage{}, err
 	}
 	var project lokaliseProject
-	if _, err := l.get(ctx, "/projects/"+url.PathEscape(projectID), &project); err != nil {
+	if err := l.get(ctx, "/projects/"+url.PathEscape(projectID), &project); err != nil {
 		return StringListPage{}, err
 	}
 	sourceLocale := deref(project.BaseLanguageISO)
@@ -61,7 +61,7 @@ func (l *lokalise) ListStrings(ctx context.Context, projectID string, file File,
 		var body struct {
 			Keys []lokaliseListedKey `json:"keys"`
 		}
-		_, err := l.get(ctx, "/projects/"+url.PathEscape(projectID)+"/keys?"+params.Encode(), &body)
+		err := l.get(ctx, "/projects/"+url.PathEscape(projectID)+"/keys?"+params.Encode(), &body)
 		return body.Keys, err
 	}
 

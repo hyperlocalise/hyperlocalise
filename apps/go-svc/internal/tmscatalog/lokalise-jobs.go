@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 // Lokalise tasks as the web's live job list reads them. Lokalise answers dates
@@ -120,24 +122,9 @@ func (l *lokalise) ListTasks(ctx context.Context, projectID string, _ TaskListOp
 
 // tasks pages through tasks in the given statuses, maxPages deep (0 for all).
 func (l *lokalise) tasks(ctx context.Context, projectID, statuses string, maxPages int) ([]lokaliseTask, error) {
-	tasks := []lokaliseTask{}
-	for page := 1; maxPages == 0 || page <= maxPages; page++ {
-		params := url.Values{}
-		params.Set("page", strconv.Itoa(page))
-		params.Set("limit", strconv.Itoa(lokaliseTaskPageLimit))
-		params.Set("filter_statuses", statuses)
-		var body struct {
-			Tasks []lokaliseTask `json:"tasks"`
-		}
-		if _, err := l.get(ctx, "/projects/"+url.PathEscape(projectID)+"/tasks?"+params.Encode(), &body); err != nil {
-			return nil, err
-		}
-		tasks = append(tasks, body.Tasks...)
-		if len(body.Tasks) < lokaliseTaskPageLimit {
-			break
-		}
-	}
-	return tasks, nil
+	return lokaliseList[lokaliseTask](ctx, l, "/projects/"+url.PathEscape(projectID)+"/tasks", "tasks", tmsapi.List{
+		Query: url.Values{"filter_statuses": {statuses}}, Limit: lokaliseTaskPageLimit, StopAfter: maxPages * lokaliseTaskPageLimit,
+	})
 }
 
 func (l *lokalise) ListUserTasks(ctx context.Context, projectID string, options TaskListOptions) ([]Task, error) {
@@ -166,7 +153,7 @@ func (l *lokalise) task(ctx context.Context, projectID, taskID string) (*lokalis
 	var body struct {
 		Task *lokaliseTask `json:"task"`
 	}
-	if _, err := l.get(ctx, "/projects/"+url.PathEscape(projectID)+"/tasks/"+strconv.FormatInt(id, 10), &body); err != nil {
+	if err := l.get(ctx, "/projects/"+url.PathEscape(projectID)+"/tasks/"+strconv.FormatInt(id, 10), &body); err != nil {
 		var providerErr *ProviderError
 		if errors.As(err, &providerErr) && providerErr.Status == http.StatusNotFound {
 			return nil, nil
@@ -234,23 +221,16 @@ func (l *lokalise) taskKeyComments(ctx context.Context, projectID string, task *
 	if len(keys) == 0 {
 		return comments, nil
 	}
-	for page := 1; ; page++ {
-		var body struct {
-			Comments []lokaliseComment `json:"comments"`
-		}
-		path := "/projects/" + url.PathEscape(strings.TrimSpace(projectID)) + "/comments?page=" + strconv.Itoa(page) + "&limit=" + strconv.Itoa(lokaliseCommentPageLimit)
-		if _, err := l.get(ctx, path, &body); err != nil {
-			return nil, err
-		}
-		for _, comment := range body.Comments {
-			if keys[comment.KeyID] {
-				comments = append(comments, comment)
-			}
-		}
-		if len(body.Comments) < lokaliseCommentPageLimit {
-			return comments, nil
+	all, err := lokaliseList[lokaliseComment](ctx, l, "/projects/"+url.PathEscape(strings.TrimSpace(projectID))+"/comments", "comments", tmsapi.List{Limit: lokaliseCommentPageLimit})
+	if err != nil {
+		return nil, err
+	}
+	for _, comment := range all {
+		if keys[comment.KeyID] {
+			comments = append(comments, comment)
 		}
 	}
+	return comments, nil
 }
 
 // LocaleReadiness counts the project's visible keys per language: translated
