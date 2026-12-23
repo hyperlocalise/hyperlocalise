@@ -26,10 +26,10 @@ import (
 // stateful fakeSpellChecker used by single-goroutine unit tests.
 type stubSpellChecker struct{}
 
-func (stubSpellChecker) Check(_ context.Context, locale string, _ []string) ([]SpellingIssue, error) {
+func (stubSpellChecker) Check(_ context.Context, locale string, _ []spellcheck.Word) ([]SpellingIssue, error) {
 	switch locale {
 	case "fr-FR":
-		return []SpellingIssue{{Word: "recieve", Suggestions: []string{"receive"}}}, nil
+		return []SpellingIssue{{Word: spellcheck.Word{Text: "recieve"}, Suggestions: []string{"receive"}}}, nil
 	case "en-CA":
 		return nil, fmt.Errorf("%w: %q", spellcheck.ErrUnsupportedLocale, locale)
 	default:
@@ -42,7 +42,7 @@ type delayedSpellChecker struct {
 	delegate SpellChecker
 }
 
-func (d delayedSpellChecker) Check(ctx context.Context, locale string, words []string) ([]SpellingIssue, error) {
+func (d delayedSpellChecker) Check(ctx context.Context, locale string, words []spellcheck.Word) ([]SpellingIssue, error) {
 	select {
 	case <-time.After(d.delay):
 	case <-ctx.Done():

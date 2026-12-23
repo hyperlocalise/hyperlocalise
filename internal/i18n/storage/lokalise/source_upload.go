@@ -1,17 +1,17 @@
 package lokalise
 
 import (
-	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/hyperlocalise/hyperlocalise/internal/tmsapi"
 )
 
 const (
@@ -191,14 +191,13 @@ func (c *HTTPClient) uploadLocalizationFile(ctx context.Context, in lokaliseFile
 	}
 
 	var out lokaliseFileUploadResponse
-	path := fmt.Sprintf("/projects/%s/files/upload", lokaliseProjectPathSegment(in.ProjectID, in.Branch))
-	meta, err := c.doLokaliseUploadJSON(ctx, http.MethodPost, path, req, &out)
+	redirect, err := c.queueUpload(ctx, tmsapi.LokaliseProject(in.ProjectID, in.Branch, "files", "upload"), req, &out)
 	if err != nil {
 		return SourceUploadResult{}, fmt.Errorf("%s %q: %w", op, in.FilePath, err)
 	}
 	if strings.TrimSpace(out.Process.ID) == "" {
-		if meta.StatusCode == http.StatusFound {
-			return SourceUploadResult{}, fmt.Errorf("%s %q: 302 queued response missing process id%s", op, in.FilePath, lokaliseUploadLocationSuffix(meta.Location))
+		if redirect != "" {
+			return SourceUploadResult{}, fmt.Errorf("%s %q: 302 queued response missing process id location=%s", op, in.FilePath, redirect)
 		}
 		return SourceUploadResult{}, fmt.Errorf("%s %q: response missing process id", op, in.FilePath)
 	}
@@ -210,78 +209,33 @@ func (c *HTTPClient) uploadLocalizationFile(ctx context.Context, in lokaliseFile
 	}, nil
 }
 
-type lokaliseUploadHTTPMeta struct {
-	StatusCode int
-	Location   string
-}
-
-func (c *HTTPClient) doLokaliseUploadJSON(ctx context.Context, method, path string, payload any, out any) (lokaliseUploadHTTPMeta, error) {
-	body, err := json.Marshal(payload)
+// queueUpload starts an upload. Lokalise can answer 302 with the queued process in
+// the body, and then queueUpload returns where the redirect points.
+func (c *HTTPClient) queueUpload(ctx context.Context, path string, payload, out any) (redirect string, err error) {
+	resp, err := c.tms.Do(ctx, tmsapi.Request{
+		Method:  http.MethodPost,
+		Path:    path,
+		JSON:    payload,
+		Header:  http.Header{"Accept": {"application/json"}},
+		HTTP:    withoutRedirects(c.httpClient),
+		Accepts: func(status int) bool { return status == http.StatusFound },
+	})
 	if err != nil {
-		return lokaliseUploadHTTPMeta{}, err
+		return "", err
 	}
-	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, bytes.NewReader(body))
-	if err != nil {
-		return lokaliseUploadHTTPMeta{}, err
-	}
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("X-Api-Token", strings.TrimSpace(c.apiToken))
-
-	resp, err := lokaliseUploadHTTPClient(c.httpClient).Do(req)
-	if err != nil {
-		return lokaliseUploadHTTPMeta{}, err
-	}
-	defer func() {
-		_ = resp.Body.Close()
-	}()
-	meta := lokaliseUploadHTTPMeta{
-		StatusCode: resp.StatusCode,
-		Location:   strings.TrimSpace(resp.Header.Get("Location")),
-	}
-	if !isLokaliseUploadSuccessStatus(resp.StatusCode) {
-		raw, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return meta, fmt.Errorf("lokalise API %s %s failed: status=%d body=%s", method, path, resp.StatusCode, strings.TrimSpace(string(raw)))
-	}
-	if out == nil {
-		_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, maxLokaliseUploadResponseBody))
-		return meta, nil
-	}
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode == http.StatusFound {
-		raw, err := io.ReadAll(io.LimitReader(resp.Body, maxLokaliseUploadResponseBody))
-		if err != nil {
-			return meta, fmt.Errorf("read lokalise API 302 response: %w", err)
-		}
-		if strings.TrimSpace(string(raw)) == "" {
-			return meta, fmt.Errorf("lokalise API %s %s returned 302 without JSON queued process body%s", method, path, lokaliseUploadLocationSuffix(meta.Location))
-		}
-		if err := json.NewDecoder(bytes.NewReader(raw)).Decode(out); err != nil {
-			return meta, fmt.Errorf("decode lokalise API 302 queued response%s: %w", lokaliseUploadLocationSuffix(meta.Location), err)
-		}
-		return meta, nil
+		redirect = strings.TrimSpace(resp.Header.Get("Location"))
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxLokaliseUploadResponseBody)).Decode(out); err != nil {
-		return meta, fmt.Errorf("decode lokalise API response: %w", err)
+		return redirect, fmt.Errorf("decode queued process, status=%d location=%s: %w", resp.StatusCode, redirect, err)
 	}
-	return meta, nil
+	return redirect, nil
 }
 
-func isLokaliseUploadSuccessStatus(status int) bool {
-	return (status >= 200 && status < 300) || status == http.StatusFound
-}
-
-func lokaliseUploadLocationSuffix(location string) string {
-	if strings.TrimSpace(location) == "" {
-		return ""
-	}
-	return " location=" + strings.TrimSpace(location)
-}
-
-func lokaliseUploadHTTPClient(client *http.Client) *http.Client {
+func withoutRedirects(client *http.Client) *http.Client {
 	cloned := *client
-	cloned.CheckRedirect = func(*http.Request, []*http.Request) error {
-		return http.ErrUseLastResponse
-	}
+	cloned.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	return &cloned
 }
 
@@ -302,14 +256,6 @@ func lokaliseConvertPlaceholdersValue(kind string, convert bool) *bool {
 	}
 	value := convert
 	return &value
-}
-
-func lokaliseProjectPathSegment(projectID, branch string) string {
-	segment := url.PathEscape(strings.TrimSpace(projectID))
-	if trimmed := strings.TrimSpace(branch); trimmed != "" {
-		segment += ":" + url.PathEscape(trimmed)
-	}
-	return segment
 }
 
 func normalizeLokaliseUploadTags(tags []string) []string {

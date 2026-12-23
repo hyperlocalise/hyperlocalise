@@ -127,11 +127,6 @@ export const projectIssueColumnsSettingsMessages = defineMessages({
     id: "3DGUvjJg6U",
     description: "Cancel button for issue column dialogs",
   },
-  deleting: {
-    defaultMessage: "Deleting...",
-    id: "zGwBrW7HVT",
-    description: "Delete button label while deleting an issue column",
-  },
   save: {
     defaultMessage: "Save",
     id: "/VCDNxDquX",

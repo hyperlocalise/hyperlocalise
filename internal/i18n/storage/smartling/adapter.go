@@ -32,25 +32,19 @@ type Config struct {
 }
 
 type StringTranslation struct {
-	Key     string `json:"stringText"`
-	Context string `json:"instruction,omitempty"`
-	Locale  string `json:"targetLocaleId"`
-	Value   string `json:"translation"`
+	Key    string
+	Locale string
+	Value  string
 }
 
 type ListTranslationsInput struct {
 	ProjectID string
+	FileURI   string
 	Locales   []string
-}
-
-type UpsertTranslationsInput struct {
-	ProjectID string
-	Entries   []StringTranslation
 }
 
 type Client interface {
 	ListTranslations(ctx context.Context, in ListTranslationsInput) ([]StringTranslation, string, error)
-	UpsertTranslations(ctx context.Context, in UpsertTranslationsInput) (string, error)
 	UploadSourceFile(ctx context.Context, in SourceUploadInput) (SourceUploadResult, error)
 	ExportFile(ctx context.Context, in ExportFileInput) ([]storage.Entry, string, error)
 	ImportFile(ctx context.Context, in ImportFileInput) (string, error)
@@ -168,13 +162,7 @@ func validateConfig(cfg Config) error {
 func (a *Adapter) Name() string { return AdapterName }
 
 func (a *Adapter) Capabilities() storage.Capabilities {
-	mode := strings.ToLower(strings.TrimSpace(a.cfg.Mode))
-	return storage.Capabilities{
-		SupportsContext:    mode == ModeStrings,
-		SupportsVersions:   false,
-		SupportsDeletes:    false,
-		SupportsNamespaces: false,
-	}
+	return storage.Capabilities{}
 }
 
 func (a *Adapter) Pull(ctx context.Context, req storage.PullRequest) (storage.PullResult, error) {
@@ -194,6 +182,7 @@ func (a *Adapter) pullStrings(ctx context.Context, req storage.PullRequest) (sto
 
 	stringsOut, revision, err := a.client.ListTranslations(ctx, ListTranslationsInput{
 		ProjectID: a.cfg.ProjectID,
+		FileURI:   a.cfg.FileURI,
 		Locales:   locales,
 	})
 	if err != nil {
@@ -207,10 +196,9 @@ func (a *Adapter) pullStrings(ctx context.Context, req storage.PullRequest) (sto
 			continue
 		}
 		entries = append(entries, storage.Entry{
-			Key:     item.Key,
-			Context: item.Context,
-			Locale:  item.Locale,
-			Value:   item.Value,
+			Key:    item.Key,
+			Locale: item.Locale,
+			Value:  item.Value,
 			Provenance: storage.EntryProvenance{
 				Origin:    storage.OriginHuman,
 				State:     storage.StateCurated,
@@ -252,44 +240,16 @@ func (a *Adapter) Push(ctx context.Context, req storage.PushRequest) (storage.Pu
 	case ModeFiles:
 		return a.pushFiles(ctx, req)
 	default:
-		return a.pushStrings(ctx, req)
+		return a.pushStrings(req)
 	}
 }
 
-func (a *Adapter) pushStrings(ctx context.Context, req storage.PushRequest) (storage.PushResult, error) {
-	payload := make([]StringTranslation, 0, len(req.Entries))
-	applied := make([]storage.EntryID, 0, len(req.Entries))
-	indexByID := make(map[storage.EntryID]int, len(req.Entries))
-	for _, entry := range req.Entries {
-		key := strings.TrimSpace(entry.Key)
-		locale := strings.TrimSpace(entry.Locale)
-		if key == "" || locale == "" || strings.TrimSpace(entry.Value) == "" {
-			continue
-		}
-
-		id := entry.ID()
-		translation := StringTranslation{
-			Key:     key,
-			Context: strings.TrimSpace(entry.Context),
-			Locale:  locale,
-			Value:   entry.Value,
-		}
-		if idx, exists := indexByID[id]; exists {
-			// Keep one write per EntryID and let the newest entry win.
-			payload[idx] = translation
-			continue
-		}
-
-		indexByID[id] = len(payload)
-		payload = append(payload, translation)
-		applied = append(applied, entry.ID())
+// pushStrings fails because the Smartling Strings API can only read translations.
+func (a *Adapter) pushStrings(req storage.PushRequest) (storage.PushResult, error) {
+	if len(filterEntries(req.Entries)) == 0 {
+		return storage.PushResult{Revision: time.Now().UTC().Format(time.RFC3339Nano)}, nil
 	}
-
-	revision, err := a.client.UpsertTranslations(ctx, UpsertTranslationsInput{ProjectID: a.cfg.ProjectID, Entries: payload})
-	if err != nil {
-		return storage.PushResult{}, fmt.Errorf("smartling push strings: %w", err)
-	}
-	return storage.PushResult{Applied: applied, Revision: revision}, nil
+	return storage.PushResult{}, fmt.Errorf("smartling push strings: Smartling has no API to write single translations; set storage.config.mode to %q with fileURI, or run `smartling upload translations`", ModeFiles)
 }
 
 func (a *Adapter) pushFiles(ctx context.Context, req storage.PushRequest) (storage.PushResult, error) {

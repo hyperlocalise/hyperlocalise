@@ -34,17 +34,19 @@ import {
   PaperPlaneRightIcon,
   PencilSimpleIcon,
   ScissorsIcon,
-  SparkleIcon,
   TranslateIcon,
   TrashIcon,
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import type { ContextMenuOpenContext } from "@pierre/trees";
 import { AiFeatureAction } from "@/components/billing/ai-feature-action";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import { projectFileTreeContextMenuMessages as messages } from "./project-file-tree-context-menu.messages";
 import type { ProjectFileActionCapabilities } from "./use-project-file-actions";
@@ -81,9 +83,8 @@ type AnchorRect = { top: number; right: number; bottom: number; left: number };
 
 /**
  * Open dialogs on the next macrotask so the tree context menu (and any
- * scroll/focus ownership it holds) can fully unmount first. Opening a modal in
- * the same turn races Base UI's scroll lock / inert markers and leaves the
- * file-tree "..." trigger dead until a full page refresh.
+ * scroll/focus ownership it holds) can fully unmount first. Otherwise the modal
+ * would return focus to a menu item that no longer exists.
  */
 function runAfterMenuClose(action: () => void) {
   window.setTimeout(action, 0);
@@ -119,7 +120,7 @@ export function resolveMenuStyle(
       position: "fixed",
       top: MENU_VIEWPORT_GAP_PX,
       left: MENU_VIEWPORT_GAP_PX,
-      zIndex: 50,
+      zIndex: "var(--layer-popover)",
     };
   }
 
@@ -137,7 +138,7 @@ export function resolveMenuStyle(
     position: "fixed",
     top: Math.max(MENU_VIEWPORT_GAP_PX, top),
     left,
-    zIndex: 50,
+    zIndex: "var(--layer-popover)",
     maxHeight: viewport.height - MENU_VIEWPORT_GAP_PX * 2,
   };
 }
@@ -176,7 +177,7 @@ function MenuItem({
         menuItemClassName,
         emphasized && "font-medium",
         destructive &&
-          "text-destructive hover:bg-destructive/10 hover:text-destructive focus-visible:bg-destructive/10 focus-visible:text-destructive",
+          "text-destructive hover:bg-destructive-muted hover:text-destructive focus-visible:bg-destructive-muted focus-visible:text-destructive",
       )}
       onClick={() => {
         if (!disabled) {
@@ -185,8 +186,14 @@ function MenuItem({
       }}
     >
       {icon}
-      <span className="min-w-0 flex-1 truncate">{children}</span>
-      {hint ? <span className="text-xs font-normal text-muted-foreground">{hint}</span> : null}
+      <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+        {children}
+      </Text>
+      {hint ? (
+        <Text tagName="span" size="xsmall" weight="regular" tone="subtle">
+          {hint}
+        </Text>
+      ) : null}
     </button>
   );
 }
@@ -233,7 +240,7 @@ export function ProjectFileTreeContextMenu({
     position: "fixed",
     top: 0,
     left: 0,
-    zIndex: 50,
+    zIndex: "var(--layer-popover)",
     visibility: "hidden",
   });
 
@@ -327,7 +334,7 @@ export function ProjectFileTreeContextMenu({
         >
           <MenuItem
             icon={<TranslateIcon />}
-            hint={<SparkleIcon aria-hidden />}
+            hint={<UnicornIcon aria-hidden />}
             disabled={!capabilities.canTranslateWithAgent}
             title={capabilities.translateDisabledTitle}
             onSelect={closeThen(() => fileActions.onTranslateFile?.(file))}
@@ -377,9 +384,9 @@ export function ProjectFileTreeContextMenu({
                 }}
               >
                 <GearSixIcon />
-                <span className="min-w-0 flex-1 truncate">
+                <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                   <FormattedMessage {...messages.fileSettings} />
-                </span>
+                </Text>
                 <CaretDownIcon
                   className={cn(
                     "text-muted-foreground transition-transform",
@@ -388,7 +395,7 @@ export function ProjectFileTreeContextMenu({
                 />
               </button>
               {settingsOpen ? (
-                <div role="group" className="flex flex-col ps-4">
+                <Box role="group" display="flex" flexDirection="column" paddingStart="2u">
                   <MenuItem
                     icon={<ScissorsIcon />}
                     disabled={!capabilities.canConfigureSegmentation}
@@ -409,7 +416,7 @@ export function ProjectFileTreeContextMenu({
                   >
                     <FormattedMessage {...messages.importSettings} />
                   </MenuItem>
-                </div>
+                </Box>
               ) : null}
             </>
           ) : null}

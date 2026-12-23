@@ -15,10 +15,12 @@ type LiveGlossary struct {
 	// SourceLanguage and Languages are the TMS's own language ids.
 	SourceLanguage string
 	Languages      []string
-	TermCount      int
+	// TermCount is nil when the TMS does not say.
+	TermCount *int
 	// ProjectIDs are the TMS projects the glossary is assigned to.
 	ProjectIDs []string
 	CreatedAt  string
+	URL        *string
 }
 
 // LiveGlossaryConcept is one concept of a live glossary with its terms.
@@ -112,26 +114,21 @@ func (c *crowdin) GetGlossary(ctx context.Context, externalID string) (LiveGloss
 	if err != nil {
 		return LiveGlossary{}, err
 	}
-	live := LiveGlossary{
-		ExternalID:     strconv.Itoa(glossary.ID),
-		Name:           glossary.Name,
-		SourceLanguage: glossary.LanguageID,
-		Languages:      append([]string{}, glossary.LanguageIDs...),
-		TermCount:      glossary.Terms,
-		ProjectIDs:     []string{},
-		CreatedAt:      glossary.CreatedAt,
+	return glossary.live(), nil
+}
+
+func (g crowdinGlossary) live() LiveGlossary {
+	termCount := g.Terms
+	return LiveGlossary{
+		ExternalID:     strconv.Itoa(g.ID),
+		Name:           g.Name,
+		Description:    derefString(g.Description),
+		SourceLanguage: g.LanguageID,
+		Languages:      append([]string{}, g.LanguageIDs...),
+		TermCount:      &termCount,
+		ProjectIDs:     crowdinProjectIDs(g.ProjectIDs, g.DefaultProjectIDs),
+		CreatedAt:      g.CreatedAt,
 	}
-	if glossary.Description != nil {
-		live.Description = *glossary.Description
-	}
-	seen := map[int]bool{}
-	for _, projectID := range append(append([]int{}, glossary.ProjectIDs...), glossary.DefaultProjectIDs...) {
-		if !seen[projectID] {
-			seen[projectID] = true
-			live.ProjectIDs = append(live.ProjectIDs, strconv.Itoa(projectID))
-		}
-	}
-	return live, nil
 }
 
 // ListGlossaryConcepts groups the glossary's terms under its concepts. Terms

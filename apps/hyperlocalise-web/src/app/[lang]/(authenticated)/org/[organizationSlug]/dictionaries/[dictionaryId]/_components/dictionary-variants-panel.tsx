@@ -16,6 +16,7 @@ import { useId } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
 import { Switch } from "@/components/ui/switch";
 import { Title, TypographyP } from "@/components/ui/typography";
 
@@ -39,17 +40,26 @@ export function DictionaryVariantsPanel({
 
   return (
     <section className="grid content-start gap-3 border-t border-border pt-5">
-      <div className="grid gap-1">
+      <Box display="grid" spacing="0.5u">
         <Title tagName="h2" typographyRole="section-title" tone="content">
           <FormattedMessage {...messages.title} />
         </Title>
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.help} />
         </TypographyP>
-      </div>
+      </Box>
       <ul className="grid divide-y divide-border rounded-lg border border-border">
         {groups.map((group) => (
-          <li key={group.key} className="flex items-start justify-between gap-3 px-3 py-2.5">
+          <Box
+            tagName="li"
+            key={group.key}
+            display="flex"
+            alignY="start"
+            alignX="spaceBetween"
+            spacing="1.5u"
+            paddingX="1.5u"
+            paddingY="1.25u"
+          >
             <Label htmlFor={`${id}-${group.key}`} className="min-w-0 leading-5 font-normal">
               {group.variants.length > 0
                 ? intl.formatMessage(messages.share, {
@@ -64,7 +74,7 @@ export function DictionaryVariantsPanel({
               disabled={!canEdit || pending}
               onCheckedChange={(checked) => onChange(group.base, checked)}
             />
-          </li>
+          </Box>
         ))}
       </ul>
     </section>

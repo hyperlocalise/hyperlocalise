@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { GoSvcClientError } from "./go-svc-client";
+import { GoSvcClientError } from "./go-svc-request";
 
 const TRANSPORT_ERROR_CODES = new Set(["network_error", "missing_access_token"]);
 

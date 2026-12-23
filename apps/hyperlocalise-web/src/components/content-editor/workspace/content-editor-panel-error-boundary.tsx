@@ -22,6 +22,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { capturePostHogClientException } from "@/lib/analytics/posthog-client";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 
 export type ContentEditorPanelErrorBoundaryScope =
   | "queue"
@@ -84,7 +85,9 @@ function ContentEditorPanelErrorFallback({
             <FormattedMessage {...contentEditorPanelErrorBoundaryMessages.description} />
           </p>
           {process.env.NODE_ENV !== "production" && errorMessage ? (
-            <p className="font-mono text-xs break-words">{errorMessage}</p>
+            <Text font="mono" size="xsmall" breakBehavior="word">
+              {errorMessage}
+            </Text>
           ) : null}
           <Button type="button" variant="outline" size="sm" onClick={resetErrorBoundary}>
             <FormattedMessage {...contentEditorPanelErrorBoundaryMessages.retry} />

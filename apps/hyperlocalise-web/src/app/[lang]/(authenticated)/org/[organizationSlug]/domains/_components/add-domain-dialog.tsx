@@ -18,7 +18,6 @@ import {
   ArrowRightIcon,
   CheckCircleIcon,
   CheckIcon,
-  CopyIcon,
   InfoIcon,
 } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
@@ -27,6 +26,7 @@ import { useIntl } from "react-intl";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import {
   Dialog,
   DialogContent,
@@ -52,6 +52,10 @@ import {
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { LinkedDomainPublic } from "@/lib/linked-domains/types";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import {
   DomainsPageStore,
@@ -141,7 +145,6 @@ export const AddDomainDialog = observer(function AddDomainDialog({
   const selectedMarketIds = store.addDomainSelectedMarketIds;
   const pending = store.addDomainPending;
   const error = store.addDomainError;
-  const [copied, setCopied] = useState(false);
   const allowsEmptyMarkets = Boolean(claimDomainSlug || linkedDomain?.localisationAuditId);
 
   useLayoutEffect(() => {
@@ -160,10 +163,10 @@ export const AddDomainDialog = observer(function AddDomainDialog({
           ? initialSelectedMarketIds
           : initialLinkedDomain.marketIds,
     });
-    setCopied(false);
     if (mode !== "edit" && initialDomainSlug) {
       void startClaimRequest({ domainSlug: initialDomainSlug });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fills the form once, when the dialog opens
   }, [open]);
 
   function close() {
@@ -218,23 +221,6 @@ export const AddDomainDialog = observer(function AddDomainDialog({
   async function startClaim(event: FormEvent) {
     event.preventDefault();
     await startClaimRequest(claimDomainSlug ? { domainSlug: claimDomainSlug } : { domain });
-  }
-
-  async function copyRecord() {
-    if (!linkedDomain) return;
-    const value =
-      method === "dns_txt"
-        ? linkedDomain.challenges.dnsTxt.value
-        : method === "html_file"
-          ? linkedDomain.challenges.htmlFile.body
-          : linkedDomain.challenges.metaTag.html;
-    try {
-      await navigator.clipboard.writeText(value);
-    } catch {
-      /* best effort */
-    }
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1600);
   }
 
   async function loadRecommendations() {
@@ -368,17 +354,21 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                         "flex size-7 shrink-0 items-center justify-center rounded-full border text-2xs font-semibold",
                         complete && "border-primary bg-primary-solid text-primary-foreground",
                         active && "border-primary bg-primary-muted text-primary",
-                        !active && !complete && "border-border bg-muted/40 text-muted-foreground",
+                        !active &&
+                          !complete &&
+                          "border-border bg-muted-faint text-muted-foreground",
                       )}
                     >
                       {complete ? <CheckCircleIcon /> : index + 1}
                     </span>
-                    <span className="truncate">{intl.formatMessage(labels[index]!)}</span>
+                    <Text tagName="span" lineClamp={1} size="inherit">
+                      {intl.formatMessage(labels[index]!)}
+                    </Text>
                     {active ? (
-                      <span className="sr-only">{intl.formatMessage(messages.currentStep)}</span>
+                      <VisuallyHidden>{intl.formatMessage(messages.currentStep)}</VisuallyHidden>
                     ) : null}
                     {complete ? (
-                      <span className="sr-only">{intl.formatMessage(messages.completedStep)}</span>
+                      <VisuallyHidden>{intl.formatMessage(messages.completedStep)}</VisuallyHidden>
                     ) : null}
                   </li>
                 );
@@ -394,7 +384,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
           ) : null}
           {step === "details" ? (
             <>
-              <Field data-invalid={Boolean(error)}>
+              <Field invalid={Boolean(error)}>
                 <FieldLabel htmlFor={domainId}>
                   {intl.formatMessage(messages.domainLabel)}
                 </FieldLabel>
@@ -415,10 +405,13 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                 {error ? <FieldError>{error}</FieldError> : null}
               </Field>
               <DialogFooter>
-                <Button type="submit" disabled={pending || !domain.trim()}>
-                  {pending
-                    ? intl.formatMessage(messages.preparing)
-                    : intl.formatMessage(messages.continue)}
+                <Button
+                  type="submit"
+                  pending={pending}
+                  pendingLabel={intl.formatMessage(messages.preparing)}
+                  disabled={!domain.trim()}
+                >
+                  {intl.formatMessage(messages.continue)}
                   <ArrowRightIcon data-icon="inline-end" />
                 </Button>
               </DialogFooter>
@@ -426,17 +419,17 @@ export const AddDomainDialog = observer(function AddDomainDialog({
           ) : null}
           {step === "connect" && linkedDomain && record ? (
             <>
-              <div className="flex items-center justify-between gap-4">
+              <Row spacing="2u" alignX="spaceBetween" alignY="center" width="auto">
                 <div>
                   <h3 className="font-semibold">
                     {intl.formatMessage(messages.verifyDomain, { domain: linkedDomain.domainKey })}
                   </h3>
-                  <p className="text-sm text-muted-foreground">
+                  <Text size="small" tone="subtle">
                     {intl.formatMessage(messages.verifyDescription)}
-                  </p>
+                  </Text>
                 </div>
                 <Badge variant="secondary">{intl.formatMessage(messages.pending)}</Badge>
-              </div>
+              </Row>
               <FieldSet className="grid gap-3">
                 <FieldLegend variant="label">
                   {intl.formatMessage(messages.verificationMethod)}
@@ -458,19 +451,18 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       className="h-auto min-h-16 whitespace-normal py-2"
                       onClick={() => {
                         store.setAddDomainMethod(value);
-                        setCopied(false);
                         store.setAddDomainError(null);
                       }}
                     >
                       <span className="grid gap-0.5">
-                        <span className="flex items-center gap-2">
+                        <Row tagName="span" spacing="1u" alignY="center" width="auto">
                           <span>{intl.formatMessage(label)}</span>
                           {recommended ? (
                             <Badge variant="secondary" size="sm">
                               {intl.formatMessage(messages.recommended)}
                             </Badge>
                           ) : null}
-                        </span>
+                        </Row>
                         <span className="text-xs font-normal opacity-75">
                           {intl.formatMessage(description)}
                         </span>
@@ -480,7 +472,7 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                 </div>
               </FieldSet>
               {method === "dns_txt" ? (
-                <dl className="grid gap-4 rounded-xl border border-border bg-muted/30 p-4 text-sm">
+                <dl className="grid gap-4 rounded-xl border border-border bg-muted-faint p-4 text-sm">
                   <div className="grid gap-1 sm:grid-cols-[5rem_1fr]">
                     <dt className="text-muted-foreground">{intl.formatMessage(messages.host)}</dt>
                     <dd className="font-mono">{record.host}</dd>
@@ -493,20 +485,16 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                     <dt className="text-muted-foreground">{intl.formatMessage(messages.value)}</dt>
                     <dd className="flex min-w-0 items-center gap-2">
                       <code className="truncate font-mono">{record.value}</code>
-                      <Button
-                        type="button"
-                        size="icon-sm"
+                      <CopyButton
+                        value={linkedDomain.challenges.dnsTxt.value}
+                        label={intl.formatMessage(messages.copyTxt)}
                         variant="outline"
-                        aria-label={intl.formatMessage(messages.copyTxt)}
-                        onClick={() => void copyRecord()}
-                      >
-                        <CopyIcon />
-                      </Button>
+                      />
                     </dd>
                   </div>
                 </dl>
               ) : method === "html_file" ? (
-                <dl className="grid gap-4 rounded-xl border border-border bg-muted/30 p-4 text-sm">
+                <dl className="grid gap-4 rounded-xl border border-border bg-muted-faint p-4 text-sm">
                   <div className="grid gap-1 sm:grid-cols-[5rem_1fr]">
                     <dt className="text-muted-foreground">{intl.formatMessage(messages.path)}</dt>
                     <dd className="font-mono">{linkedDomain.challenges.htmlFile.path}</dd>
@@ -519,46 +507,52 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       <code className="truncate font-mono">
                         {linkedDomain.challenges.htmlFile.body}
                       </code>
-                      <Button
-                        type="button"
-                        size="icon-sm"
+                      <CopyButton
+                        value={linkedDomain.challenges.htmlFile.body}
+                        label={intl.formatMessage(messages.copyFile)}
                         variant="outline"
-                        aria-label={intl.formatMessage(messages.copyFile)}
-                        onClick={() => void copyRecord()}
-                      >
-                        <CopyIcon />
-                      </Button>
+                      />
                     </dd>
                   </div>
                 </dl>
               ) : (
-                <div className="grid gap-2 rounded-xl border border-border bg-muted/30 p-4 text-sm">
+                <Box
+                  display="grid"
+                  spacing="1u"
+                  borderRadius="panel"
+                  border="standard"
+                  background="faint"
+                  padding="2u"
+                  textSize="small"
+                >
                   <p>{intl.formatMessage(messages.metaInstruction)}</p>
-                  <div className="flex min-w-0 items-center gap-2 rounded-md bg-background p-2">
+                  <Box
+                    display="flex"
+                    minWidth="0"
+                    alignY="center"
+                    spacing="1u"
+                    borderRadius="standard"
+                    background="canvas"
+                    padding="1u"
+                  >
                     <code className="min-w-0 flex-1 truncate font-mono">
                       {linkedDomain.challenges.metaTag.html}
                     </code>
-                    <Button
-                      type="button"
-                      size="icon-sm"
+                    <CopyButton
+                      value={linkedDomain.challenges.metaTag.html}
+                      label={intl.formatMessage(messages.copyMeta)}
                       variant="outline"
-                      aria-label={intl.formatMessage(messages.copyMeta)}
-                      onClick={() => void copyRecord()}
-                    >
-                      <CopyIcon />
-                    </Button>
-                  </div>
-                </div>
+                    />
+                  </Box>
+                </Box>
               )}
-              <p role="status" className="text-sm text-muted-foreground">
-                {copied
-                  ? intl.formatMessage(messages.copied)
-                  : method === "dns_txt"
-                    ? intl.formatMessage(messages.dnsPropagation)
-                    : method === "html_file"
-                      ? intl.formatMessage(messages.fileReachable)
-                      : intl.formatMessage(messages.homepageReachable)}
-              </p>
+              <Text role="status" size="small" tone="subtle">
+                {method === "dns_txt"
+                  ? intl.formatMessage(messages.dnsPropagation)
+                  : method === "html_file"
+                    ? intl.formatMessage(messages.fileReachable)
+                    : intl.formatMessage(messages.homepageReachable)}
+              </Text>
               <DialogFooter>
                 <Button
                   type="button"
@@ -568,10 +562,13 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                   <ArrowLeftIcon data-icon="inline-start" />
                   {intl.formatMessage(messages.back)}
                 </Button>
-                <Button type="button" disabled={pending} onClick={() => void loadRecommendations()}>
-                  {pending
-                    ? intl.formatMessage(messages.findingMarkets)
-                    : intl.formatMessage(messages.continue)}
+                <Button
+                  type="button"
+                  pending={pending}
+                  pendingLabel={intl.formatMessage(messages.findingMarkets)}
+                  onClick={() => void loadRecommendations()}
+                >
+                  {intl.formatMessage(messages.continue)}
                   <ArrowRightIcon data-icon="inline-end" />
                 </Button>
               </DialogFooter>
@@ -580,26 +577,26 @@ export const AddDomainDialog = observer(function AddDomainDialog({
           {step === "markets" ? (
             <>
               {mode === "edit" ? (
-                <p className="text-sm text-muted-foreground">
+                <Text size="small" tone="subtle">
                   {intl.formatMessage(messages.editLocalesHelp, { domain })}
-                </p>
+                </Text>
               ) : (
                 <div>
                   <h3 className="font-semibold">{intl.formatMessage(messages.marketsTitle)}</h3>
-                  <p className="text-sm text-muted-foreground">
+                  <Text size="small" tone="subtle">
                     {intl.formatMessage(messages.marketsDescription, { domain })}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
+                  </Text>
+                  <Text size="xsmall" tone="subtle">
                     {intl.formatMessage(messages.dataForSeo)}
-                  </p>
+                  </Text>
                 </div>
               )}
               {pending && !recommendations.length ? (
-                <p role="status" className="text-sm text-muted-foreground">
+                <Text role="status" size="small" tone="subtle">
                   {intl.formatMessage(messages.findingMarkets)}
-                </p>
+                </Text>
               ) : recommendations.length ? (
-                <div className="grid gap-3">
+                <Box display="grid" spacing="1.5u">
                   {recommendations.map((market) =>
                     (() => {
                       const tier = getMarketTier(market);
@@ -614,13 +611,13 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                         <label
                           key={market.marketId}
                           className={cn(
-                            "flex items-start gap-3 rounded-lg border border-l-4 p-3 transition-colors",
+                            "flex items-start gap-3 rounded-lg border border-s-4 p-3 transition-colors",
                             selected
                               ? "border-border bg-muted text-foreground"
                               : "border-border bg-background",
-                            tier === "strong" && "border-l-success",
-                            tier === "emerging" && "border-l-warning",
-                            tier === "discovery" && "border-l-neutral-border",
+                            tier === "strong" && "border-s-success",
+                            tier === "emerging" && "border-s-warning",
+                            tier === "discovery" && "border-s-neutral-border",
                           )}
                         >
                           <Checkbox
@@ -638,43 +635,41 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                                 {DOMAIN_RESEARCH_MARKETS.find((item) => item.id === market.marketId)
                                   ?.label ?? market.marketId.replaceAll("-", " ")}
                               </span>
-                              <span className="text-xs font-medium text-muted-foreground">
+                              <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
                                 {tierLabel}
-                              </span>
+                              </Text>
                             </span>
-                            <span className="text-muted-foreground">
+                            <Text tagName="span" tone="subtle" size="inherit">
                               {intl.formatMessage(messages.rankingKeywords, {
-                                count: market.organicCount.toLocaleString(),
+                                count: market.organicCount,
                               })}
                               {" · "}
                               {intl.formatMessage(messages.estimatedVisits, {
-                                count: market.organicEtv.toLocaleString(undefined, {
-                                  maximumFractionDigits: 0,
-                                }),
+                                count: Math.round(market.organicEtv),
                               })}
                               {" · "}
                               {intl.formatMessage(messages.topTen, { count: market.top10Count })}
-                            </span>
+                            </Text>
                           </span>
                         </label>
                       );
                     })(),
                   )}
-                </div>
+                </Box>
               ) : (
-                <p className="text-sm text-muted-foreground">
+                <Text size="small" tone="subtle">
                   {intl.formatMessage(messages.noRecommendations)}
-                </p>
+                </Text>
               )}
               {selectedMarketIds.length >= MAX_MARKET_SELECTIONS ? (
-                <p role="status" className="text-sm text-muted-foreground">
+                <Text role="status" size="small" tone="subtle">
                   {intl.formatMessage(messages.marketSelectionLimit)}
-                </p>
+                </Text>
               ) : null}
               {selectedMarketIds.length === 0 && !allowsEmptyMarkets ? (
-                <p role="alert" className="text-sm text-destructive">
+                <Text role="alert" size="small" tone="critical">
                   {intl.formatMessage(messages.marketSelectionRequired)}
-                </p>
+                </Text>
               ) : null}
               <DialogFooter>
                 {mode === "edit" ? (
@@ -684,13 +679,13 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                     </Button>
                     <Button
                       type="button"
-                      disabled={pending || (selectedMarketIds.length === 0 && !allowsEmptyMarkets)}
+                      pending={pending}
+                      pendingLabel={intl.formatMessage(messages.finishing)}
+                      disabled={selectedMarketIds.length === 0 && !allowsEmptyMarkets}
                       onClick={() => void saveMarkets()}
                     >
                       <CheckIcon data-icon="inline-start" />
-                      {pending
-                        ? intl.formatMessage(messages.finishing)
-                        : intl.formatMessage(messages.saveSelectedMarkets)}
+                      {intl.formatMessage(messages.saveSelectedMarkets)}
                     </Button>
                   </>
                 ) : (
@@ -720,18 +715,18 @@ export const AddDomainDialog = observer(function AddDomainDialog({
             <>
               <div>
                 <h3 className="font-semibold">{intl.formatMessage(messages.projectTitle)}</h3>
-                <p className="text-sm text-muted-foreground">
+                <Text size="small" tone="subtle">
                   {intl.formatMessage(messages.projectDescription, { domain })}
-                </p>
+                </Text>
               </div>
               <FieldSet className="grid gap-3">
                 <FieldLegend variant="label">
                   {intl.formatMessage(messages.projectAttachment)}
                 </FieldLegend>
-                <p className="text-sm text-muted-foreground">
+                <Text size="small" tone="subtle">
                   {intl.formatMessage(messages.lastStep)}
-                </p>
-                <div className="flex flex-wrap gap-2">
+                </Text>
+                <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                   <Button
                     type="button"
                     variant={projectMode === "create" ? "default" : "outline"}
@@ -793,15 +788,14 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                       </span>
                     </span>
                   </Button>
-                </div>
+                </Row>
                 {projectMode === "existing" ? (
-                  <Field data-invalid={Boolean(error)}>
+                  <Field invalid={Boolean(error)}>
                     <FieldLabel htmlFor={`${domainId}-project`}>
                       {intl.formatMessage(messages.existingProject)}
                     </FieldLabel>
                     <select
                       id={`${domainId}-project`}
-                      aria-label="Existing project"
                       className="h-9 rounded-md border border-input bg-transparent px-3 text-sm"
                       value={projectId}
                       onChange={(event) => {
@@ -831,13 +825,13 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                 </Button>
                 <Button
                   type="button"
-                  disabled={pending || (selectedMarketIds.length === 0 && !allowsEmptyMarkets)}
+                  pending={pending}
+                  pendingLabel={intl.formatMessage(messages.finishing)}
+                  disabled={selectedMarketIds.length === 0 && !allowsEmptyMarkets}
                   onClick={() => void saveMarkets()}
                 >
                   <CheckIcon data-icon="inline-start" />
-                  {pending
-                    ? intl.formatMessage(messages.finishing)
-                    : intl.formatMessage(messages.addSelectedMarkets)}
+                  {intl.formatMessage(messages.addSelectedMarkets)}
                 </Button>
               </DialogFooter>
             </>

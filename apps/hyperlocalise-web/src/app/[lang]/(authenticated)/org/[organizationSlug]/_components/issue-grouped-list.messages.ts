@@ -40,4 +40,15 @@ export const issueGroupedListMessages = defineMessages({
     id: "82drjDfpox",
     description: "Accessible label for selecting an issue row for bulk actions",
   },
+  loadMore: {
+    defaultMessage: "Load more",
+    id: "0h2AsWZyeE",
+    description: "Button at the end of an issue list that loads the next issues",
+  },
+  loadingMore: {
+    defaultMessage: "Loading…",
+    id: "t+U4gZ1jHN",
+    description:
+      "Label of the load more button at the end of an issue list while the next issues load",
+  },
 });

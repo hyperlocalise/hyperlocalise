@@ -17,6 +17,9 @@ import { useIntl, type IntlShape } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
 
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import {
   pluralFormTokens,
   type PluralForm,
@@ -60,28 +63,23 @@ export function ContentEditorPluralFormsModeToggle({
 }) {
   const intl = useIntl();
   return (
-    <div
-      role="radiogroup"
+    <SegmentedControl
       aria-label={intl.formatMessage(messages.viewLabel)}
-      className="flex h-6 items-center rounded-lg border border-border p-0.5 text-xs"
+      size="xs"
+      value={state.mode}
+      disabled={disabled}
+      onValueChange={(mode) => state.setMode(mode)}
     >
       {(["forms", "raw"] as const).map((mode) => (
-        <button
+        <SegmentedControlItem
           key={mode}
-          type="button"
-          role="radio"
-          aria-checked={state.mode === mode}
-          disabled={disabled || (mode === "forms" && !state.canShowForms)}
-          onClick={() => state.setMode(mode)}
-          className={cn(
-            "h-full rounded-md px-2 text-muted-foreground transition-[color,background-color] duration-enter ease-[ease] disabled:cursor-not-allowed disabled:opacity-50",
-            state.mode === mode && "bg-muted text-foreground",
-          )}
+          value={mode}
+          disabled={mode === "forms" && !state.canShowForms}
         >
           {intl.formatMessage(mode === "forms" ? messages.formsView : messages.rawView)}
-        </button>
+        </SegmentedControlItem>
       ))}
-    </div>
+    </SegmentedControl>
   );
 }
 
@@ -95,9 +93,9 @@ export function ContentEditorPluralRawOnlyHint({
     return null;
   }
   return (
-    <p className="text-xs text-muted-foreground">
+    <Text size="xsmall" tone="subtle">
       {intl.formatMessage(messages.rawOnlyHint, { arg: state.source.arg })}
-    </p>
+    </Text>
   );
 }
 
@@ -149,7 +147,7 @@ export function ContentEditorPluralFormTokens({
     return null;
   }
   return (
-    <div className="flex min-w-0 flex-wrap gap-1">
+    <Row spacing="0.5u" wrap="wrap" constrainChildren={false} width="auto" minWidth="0">
       {tokens.map((token) => (
         <button
           key={token}
@@ -168,7 +166,7 @@ export function ContentEditorPluralFormTokens({
           {token}
         </button>
       ))}
-    </div>
+    </Row>
   );
 }
 

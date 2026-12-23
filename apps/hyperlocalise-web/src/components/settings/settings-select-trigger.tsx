@@ -28,7 +28,7 @@ export function SettingsSelectTrigger({
       {...props}
       showIcon={false}
       className={cn(
-        "gap-2 border-transparent bg-transparent px-1 text-muted-foreground hover:bg-accent",
+        "gap-2 border-transparent bg-transparent px-1 text-muted-foreground hover:bg-accent-muted",
         className,
       )}
     >

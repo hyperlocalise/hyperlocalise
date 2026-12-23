@@ -66,7 +66,7 @@ function WordsWithVariants({ words: initialWords, canEdit }: Args) {
         moveLocales={[]}
         onBulkDelete={async () => {}}
         onBulkMove={async () => {}}
-        bulkPending={false}
+        bulkPending={null}
         hasMore={false}
         loadingMore={false}
         pageSize={100}

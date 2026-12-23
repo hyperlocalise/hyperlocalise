@@ -141,6 +141,7 @@ func (api *glossaryAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("POST "+g+"/{glossaryId}/concepts/import/uploads", owned((*glossaryAPI).createGlossaryImportUploadHandler))
 	route("POST "+g+"/{glossaryId}/concepts/import/from-tms", owned((*glossaryAPI).importGlossaryFromTMSHandler))
 	route("GET "+orgRoutePrefix+"/tms/glossaries", bindActor(api, (*glossaryAPI).listTMSGlossariesHandler))
+	route("GET "+orgRoutePrefix+"/tms/live-glossaries", bindActor(api, (*glossaryAPI).listLiveGlossariesHandler))
 	route("GET "+g+"/{glossaryId}/concepts/{conceptId}", ownedOrLive((*glossaryAPI).getConceptHandler, (*glossaryAPI).getLiveConceptHandler))
 	route("PATCH "+g+"/{glossaryId}/concepts/{conceptId}", owned((*glossaryAPI).patchConceptHandler))
 	route("DELETE "+g+"/{glossaryId}/concepts/{conceptId}", owned((*glossaryAPI).deleteConceptHandler))

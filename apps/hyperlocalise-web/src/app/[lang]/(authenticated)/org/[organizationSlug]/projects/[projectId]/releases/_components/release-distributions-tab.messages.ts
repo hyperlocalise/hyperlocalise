@@ -77,11 +77,6 @@ export const releaseDistributionsTabMessages = defineMessages({
     id: "VwyLcxtAEG",
     description: "Button to copy the public manifest URL",
   },
-  copied: {
-    defaultMessage: "Copied",
-    id: "CJmTWcLA2W",
-    description: "Toast after copying a CDN URL",
-  },
   actionFailed: {
     defaultMessage: "That action did not complete.",
     id: "IyhAAjoHew",

@@ -14,7 +14,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { GitBranchIcon, ArrowClockwiseIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { GitBranchIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { siGithub } from "simple-icons";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -29,12 +29,15 @@ import { RepositoryAutomationSettingsAction } from "./repository-automation-sett
 import { SimpleBrandIcon } from "./simple-brand-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
 import { createApiClient } from "@/lib/api-client";
 import { cn } from "@/lib/primitives/cn";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
+import { SearchField } from "@/components/ui/search-field";
 
 const api = createApiClient();
 
@@ -412,7 +415,7 @@ export function GitHubIntegrationRow({
         </Rows>
       ) : connected ? (
         <Rows spacing="2u">
-          <Box display="flex" flexWrap="wrap" gap="1u">
+          <Row spacing="1u" wrap="wrap" constrainChildren={false}>
             {installationSettingsUrl ? (
               <Button
                 variant="outline"
@@ -428,15 +431,14 @@ export function GitHubIntegrationRow({
               variant="outline"
               size="sm"
               onClick={() => syncRepositories.mutate()}
-              disabled={syncRepositories.isPending}
+              pending={syncRepositories.isPending}
+              pendingLabel={
+                <FormattedMessage {...githubIntegrationRowMessages.refreshingRepoList} />
+              }
               title={intl.formatMessage(githubIntegrationRowMessages.refreshRepoListTitle)}
             >
-              <ArrowClockwiseIcon className="size-4" />
-              {syncRepositories.isPending ? (
-                <FormattedMessage {...githubIntegrationRowMessages.refreshingRepoList} />
-              ) : (
-                <FormattedMessage {...githubIntegrationRowMessages.refreshRepoList} />
-              )}
+              <ArrowClockwiseIcon className="size-4" data-icon="inline-start" />
+              <FormattedMessage {...githubIntegrationRowMessages.refreshRepoList} />
             </Button>
             <Button
               variant="outline"
@@ -446,32 +448,27 @@ export function GitHubIntegrationRow({
                   onSuccess: () => setExpanded(false),
                 })
               }
-              disabled={disconnect.isPending}
+              pending={disconnect.isPending}
+              pendingLabel={<FormattedMessage {...githubIntegrationRowMessages.disconnecting} />}
             >
-              {disconnect.isPending ? (
-                <FormattedMessage {...githubIntegrationRowMessages.disconnecting} />
-              ) : (
-                <FormattedMessage {...githubIntegrationRowMessages.disconnect} />
-              )}
+              <FormattedMessage {...githubIntegrationRowMessages.disconnect} />
             </Button>
-          </Box>
+          </Row>
 
           <Rows spacing="1.5u">
-            <div className="flex flex-col gap-2 md:flex-row">
-              <div className="relative min-w-0 flex-1">
-                <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-                <input
+            <Row spacing="1u" collapseBelow="medium">
+              <Box minWidth="0" flexSize="grow">
+                <SearchField
                   value={query}
-                  onChange={(event) => setQuery(event.target.value)}
+                  onValueChange={setQuery}
+                  label={intl.formatMessage(
+                    githubIntegrationRowMessages.searchRepositoriesAriaLabel,
+                  )}
                   placeholder={intl.formatMessage(
                     githubIntegrationRowMessages.searchRepositoriesPlaceholder,
                   )}
-                  aria-label={intl.formatMessage(
-                    githubIntegrationRowMessages.searchRepositoriesAriaLabel,
-                  )}
-                  className="h-9 w-full rounded-lg border border-border bg-background px-9 text-sm text-foreground transition outline-none placeholder:text-muted-foreground focus:border-input focus:ring-[3px] focus:ring-border"
                 />
-              </div>
+              </Box>
               {selectionChanged ? (
                 <Button
                   variant="outline"
@@ -497,28 +494,28 @@ export function GitHubIntegrationRow({
               >
                 <FormattedMessage {...githubIntegrationRowMessages.enableAll} />
               </Button>
-            </div>
-            <div className="overflow-hidden rounded-lg border border-border bg-card">
-              <div className="grid grid-cols-[48px_minmax(0,1fr)_120px_260px] border-b border-border bg-muted/40 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                <div className="px-4 py-3">
-                  <span className="sr-only">
+            </Row>
+            <Box overflow="hidden" borderRadius="medium" border="standard" background="surface">
+              <div className="grid grid-cols-[48px_minmax(0,1fr)_120px_260px] border-b border-border bg-muted-faint text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                <Box paddingX="2u" paddingY="1.5u">
+                  <VisuallyHidden>
                     <FormattedMessage {...githubIntegrationRowMessages.enabledColumnSrOnly} />
-                  </span>
-                </div>
-                <div className="px-4 py-3">
+                  </VisuallyHidden>
+                </Box>
+                <Box paddingX="2u" paddingY="1.5u">
                   <FormattedMessage {...githubIntegrationRowMessages.repositoriesColumn} />
-                </div>
-                <div className="px-4 py-3">
+                </Box>
+                <Box paddingX="2u" paddingY="1.5u">
                   <FormattedMessage {...githubIntegrationRowMessages.branchColumn} />
-                </div>
-                <div className="px-4 py-3 text-right">
+                </Box>
+                <Box paddingX="2u" paddingY="1.5u" textAlign="end">
                   <FormattedMessage {...githubIntegrationRowMessages.actionColumn} />
-                </div>
+                </Box>
               </div>
               {isLoadingRepositories ? (
-                <div className="p-4">
+                <Box padding="2u">
                   <Skeleton shape="control" height={10} />
-                </div>
+                </Box>
               ) : filteredRepositories.length > 0 ? (
                 filteredRepositories.map((repository) => {
                   const checked = effectiveSelection.has(repository.githubRepositoryId);
@@ -526,30 +523,38 @@ export function GitHubIntegrationRow({
                     <label
                       key={repository.githubRepositoryId}
                       className={cn(
-                        "grid min-h-12 cursor-pointer grid-cols-[48px_minmax(0,1fr)_120px_260px] items-center border-b border-border text-sm transition-colors last:border-b-0 hover:bg-accent/50",
+                        "grid min-h-12 cursor-pointer grid-cols-[48px_minmax(0,1fr)_120px_260px] items-center border-b border-border text-sm transition-colors last:border-b-0 hover:bg-accent-muted",
                         checked && "bg-muted/30",
                       )}
                     >
-                      <div className="px-4">
+                      <Box paddingX="2u">
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleRepository(repository.githubRepositoryId)}
-                          className="size-4 rounded border-input accent-foreground"
+                          className="size-4 rounded-sm border-input accent-foreground"
                           aria-label={intl.formatMessage(
                             githubIntegrationRowMessages.enableRepositoryAriaLabel,
                             { repositoryFullName: repository.fullName },
                           )}
                         />
-                      </div>
-                      <div className="min-w-0 px-4">
-                        <div className="flex min-w-0 items-center gap-2">
+                      </Box>
+                      <Box
+                        display="flex"
+                        flexDirection="column"
+                        spacing="0.25u"
+                        minWidth="0"
+                        paddingX="2u"
+                      >
+                        <Row spacing="1u" alignY="center">
                           <SimpleBrandIcon
                             icon={siGithub}
                             colored={checked}
                             className="size-4 shrink-0"
                           />
-                          <span className="truncate">{repository.fullName}</span>
+                          <Text tagName="span" lineClamp={1} size="inherit">
+                            {repository.fullName}
+                          </Text>
                           {repository.private ? (
                             <Badge
                               variant="outline"
@@ -566,12 +571,18 @@ export function GitHubIntegrationRow({
                               <FormattedMessage {...githubIntegrationRowMessages.archivedBadge} />
                             </Badge>
                           ) : null}
-                        </div>
+                        </Row>
                         {repository.linkedProjects && repository.linkedProjects.length > 0 ? (
-                          <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1 ps-6 text-xs text-muted-foreground">
+                          <p className="flex min-w-0 flex-wrap items-center gap-x-1 ps-6 text-xs text-muted-foreground">
                             <FormattedMessage {...githubIntegrationRowMessages.usedByProjects} />
                             {repository.linkedProjects.slice(0, 3).map((project, index) => (
-                              <span key={project.id} className="inline-flex min-w-0 items-center">
+                              <Box
+                                tagName="span"
+                                key={project.id}
+                                display="inline-flex"
+                                minWidth="0"
+                                alignY="center"
+                              >
                                 <a
                                   href={`/org/${organizationSlug}/projects/${encodeURIComponent(project.id)}/settings?section=repositories`}
                                   className="max-w-40 truncate underline-offset-2 hover:text-foreground hover:underline"
@@ -581,7 +592,7 @@ export function GitHubIntegrationRow({
                                 {index < Math.min(repository.linkedProjects!.length, 3) - 1
                                   ? ","
                                   : null}
-                              </span>
+                              </Box>
                             ))}
                             {repository.linkedProjects.length > 3 ? (
                               <FormattedMessage
@@ -591,20 +602,33 @@ export function GitHubIntegrationRow({
                             ) : null}
                           </p>
                         ) : null}
-                      </div>
-                      <div className="flex min-w-0 items-center gap-2 px-4 text-muted-foreground">
+                      </Box>
+                      <Box
+                        display="flex"
+                        minWidth="0"
+                        alignY="center"
+                        spacing="1u"
+                        paddingX="2u"
+                        textTone="subtle"
+                      >
                         <GitBranchIcon className="size-4" />
-                        <span className="truncate">
+                        <Text tagName="span" lineClamp={1} size="inherit">
                           {repository.defaultBranch ??
                             intl.formatMessage(githubIntegrationRowMessages.defaultBranchFallback)}
-                        </span>
-                      </div>
-                      <div
-                        className="px-4"
+                        </Text>
+                      </Box>
+                      <Box
+                        paddingX="2u"
                         onClick={(event) => event.preventDefault()}
                         onKeyDown={(event) => event.stopPropagation()}
                       >
-                        <div className="flex flex-wrap items-center justify-end gap-2">
+                        <Row
+                          spacing="1u"
+                          alignX="end"
+                          alignY="center"
+                          wrap="wrap"
+                          constrainChildren={false}
+                        >
                           <RepositoryAutomationSettingsAction
                             organizationSlug={organizationSlug}
                             githubRepositoryId={repository.githubRepositoryId}
@@ -613,21 +637,21 @@ export function GitHubIntegrationRow({
                             archived={repository.archived}
                             userCanManage={userCanManage}
                           />
-                        </div>
-                      </div>
+                        </Row>
+                      </Box>
                     </label>
                   );
                 })
               ) : (
-                <div className="px-4 py-6 text-sm text-muted-foreground">
+                <Box paddingX="2u" paddingY="3u" textSize="small" textTone="subtle">
                   {repositories.length === 0 ? (
                     <FormattedMessage {...githubIntegrationRowMessages.noRepositoriesAvailable} />
                   ) : (
                     <FormattedMessage {...githubIntegrationRowMessages.noRepositoriesMatchSearch} />
                   )}
-                </div>
+                </Box>
               )}
-            </div>
+            </Box>
           </Rows>
         </Rows>
       ) : null}

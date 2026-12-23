@@ -19,7 +19,7 @@ import { PlusIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
 
-import { PageHeader } from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
 import { knowledgePageViewMessages } from "./knowledge-page-view.messages";
 
 export function KnowledgePageHeader({
@@ -35,12 +35,7 @@ export function KnowledgePageHeader({
       title={intl.formatMessage(knowledgePageViewMessages.title)}
       actions={
         addSourcesHref ? (
-          <Button
-            nativeButton={false}
-            size="sm"
-            width="full-on-mobile"
-            render={<Link href={addSourcesHref} />}
-          >
+          <Button size="sm" width="full-on-mobile" render={<Link href={addSourcesHref} />}>
             <PlusIcon data-icon="inline-start" />
             <FormattedMessage {...knowledgePageViewMessages.addSources} />
           </Button>

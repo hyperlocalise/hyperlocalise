@@ -25,7 +25,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
-import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Column } from "@/components/ui/layout/column";
@@ -58,6 +57,15 @@ import {
 } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Spinner } from "@/components/ui/spinner";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableRowHeader,
+} from "@/components/ui/table";
 import { Text } from "@/components/ui/typography";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import type { MemberProjectAccessSummary } from "@/lib/go-svc/go-svc-member-api";
@@ -67,7 +75,8 @@ import { identityInitials, identityTintClass } from "@/lib/primitives/identity-v
 import type { TeamSummaryRow } from "../teams/_components/teams-api";
 
 import { WorkspacePeopleNav } from "../../_components/workspace-people-nav";
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 
 import { membersPageContentMessages } from "./members-page-content.messages";
 import {
@@ -112,14 +121,20 @@ function RoleSelectItem({
       label={getRoleLabel(role, intl)}
       className="items-start py-2 [&>:first-child]:w-full [&>:first-child]:min-w-0 [&>:first-child]:shrink [&>:first-child]:whitespace-normal"
     >
-      <div className="flex min-w-0 flex-col gap-0.5 text-start">
+      <Rows spacing="0.25u" minWidth="0" textAlign="start">
         <Text tagName="span" weight="medium" size="inherit">
           {getRoleLabel(role, intl)}
         </Text>
-        <p className="text-pretty text-xs leading-5 wrap-break-word text-muted-foreground">
+        <Text
+          lineHeight="loose"
+          wrapStyle="pretty"
+          size="xsmall"
+          breakBehavior="word"
+          tone="subtle"
+        >
           {getRoleDescription(role, intl)}
-        </p>
-      </div>
+        </Text>
+      </Rows>
     </SelectItem>
   );
 }
@@ -163,23 +178,6 @@ export type MembersLastActive = {
   byWorkosUserId: Record<string, string>;
   onShow: () => void;
 };
-
-// Static strings so Tailwind sees both layouts.
-const MEMBERS_GRID = "md:grid-cols-[minmax(0,1fr)_100px_160px_28px]";
-const MEMBERS_GRID_WITH_LAST_ACTIVE = "md:grid-cols-[minmax(0,1fr)_100px_160px_130px_28px]";
-const MEMBERS_GRID_WITH_PROJECTS = "md:grid-cols-[minmax(0,1fr)_100px_150px_110px_28px]";
-const MEMBERS_GRID_WITH_PROJECTS_AND_LAST_ACTIVE =
-  "md:grid-cols-[minmax(0,1fr)_100px_150px_110px_130px_28px]";
-
-function membersGrid(
-  lastActive: MembersLastActive | null,
-  projectAccess: MembersProjectAccess | null,
-) {
-  if (projectAccess) {
-    return lastActive ? MEMBERS_GRID_WITH_PROJECTS_AND_LAST_ACTIVE : MEMBERS_GRID_WITH_PROJECTS;
-  }
-  return lastActive ? MEMBERS_GRID_WITH_LAST_ACTIVE : MEMBERS_GRID;
-}
 
 /** How many projects each member sees, for people who manage members. */
 export type MembersProjectAccess = {
@@ -251,7 +249,7 @@ function MemberProjects({
 function LastActiveHeader({ lastActive }: { lastActive: MembersLastActive }) {
   const intl = useIntl();
   return (
-    <Row role="columnheader" spacing="0.5u" alignY="center" width="auto">
+    <Row spacing="0.5u" alignY="center" width="auto">
       <FormattedMessage {...membersPageContentMessages.columnLastActive} />
       {lastActive.status === "hidden" || lastActive.status === "error" ? (
         <span aria-hidden>·</span>
@@ -286,34 +284,32 @@ function MembersTableHeader({
   projectAccess: MembersProjectAccess | null;
 }) {
   return (
-    <div
-      role="row"
-      className={cn(
-        "hidden gap-3 px-2 py-2.5 text-xs text-muted-foreground md:grid",
-        membersGrid(lastActive, projectAccess),
-      )}
-    >
-      <div role="columnheader">
-        <FormattedMessage {...membersPageContentMessages.columnMember} />
-      </div>
-      <div role="columnheader">
-        <FormattedMessage {...membersPageContentMessages.columnStatus} />
-      </div>
-      <div role="columnheader">
-        <FormattedMessage {...membersPageContentMessages.columnRole} />
-      </div>
-      {projectAccess ? (
-        <div role="columnheader">
-          <FormattedMessage {...membersPageContentMessages.columnProjects} />
-        </div>
-      ) : null}
-      {lastActive ? <LastActiveHeader lastActive={lastActive} /> : null}
-      <Text tagName="div" role="columnheader" alignment="end" size="inherit">
-        <VisuallyHidden>
+    <TableHeader>
+      <TableRow>
+        <TableHead>
+          <FormattedMessage {...membersPageContentMessages.columnMember} />
+        </TableHead>
+        <TableHead width="narrow">
+          <FormattedMessage {...membersPageContentMessages.columnStatus} />
+        </TableHead>
+        <TableHead width="compact">
+          <FormattedMessage {...membersPageContentMessages.columnRole} />
+        </TableHead>
+        {projectAccess ? (
+          <TableHead width="narrow">
+            <FormattedMessage {...membersPageContentMessages.columnProjects} />
+          </TableHead>
+        ) : null}
+        {lastActive ? (
+          <TableHead width="compact">
+            <LastActiveHeader lastActive={lastActive} />
+          </TableHead>
+        ) : null}
+        <TableHead width="icon" align="end" hideLabel>
           <FormattedMessage {...membersPageContentMessages.columnActions} />
-        </VisuallyHidden>
-      </Text>
-    </div>
+        </TableHead>
+      </TableRow>
+    </TableHeader>
   );
 }
 
@@ -411,7 +407,7 @@ function MemberRowActions({
             type="button"
             variant="ghost"
             size="icon-sm"
-            className="text-foreground hover:bg-accent"
+            className="text-foreground hover:bg-accent-muted"
             aria-label={intl.formatMessage(membersPageContentMessages.actionsForMember, {
               name: member.displayName,
             })}
@@ -552,17 +548,14 @@ function ChangeMemberRoleDialog({
             >
               <FormattedMessage {...membersPageContentMessages.cancel} />
             </Button>
-            <Button type="submit" disabled={isSaving || !member || role === member.role}>
-              {isSaving ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <CheckIcon data-icon="inline-start" />
-              )}
-              {isSaving ? (
-                <FormattedMessage {...membersPageContentMessages.updatingRole} />
-              ) : (
-                <FormattedMessage {...membersPageContentMessages.updateRole} />
-              )}
+            <Button
+              type="submit"
+              pending={isSaving}
+              pendingLabel={<FormattedMessage {...membersPageContentMessages.updatingRole} />}
+              disabled={!member || role === member.role}
+            >
+              <CheckIcon data-icon="inline-start" />
+              <FormattedMessage {...membersPageContentMessages.updateRole} />
             </Button>
           </DialogFooter>
         </form>
@@ -661,7 +654,6 @@ export function MembersPageView({
           <Columns spacing="1u" alignY="center" collapseBelow="small">
             <Column width="containedContent">
               <Button
-                nativeButton={false}
                 variant="ghost"
                 render={<Link href={`/org/${organizationSlug}/settings/members/permissions`} />}
                 width="full-on-mobile"
@@ -696,20 +688,20 @@ export function MembersPageView({
             <FormattedMessage {...membersPageContentMessages.loading} />
           </Text>
         ) : loadError ? (
-          <Box paddingY="4u">
+          <Box display="flex" flexDirection="column" spacing="0.5u" paddingY="4u">
             <Text tone="critical" size="small" weight="medium">
               <FormattedMessage {...membersPageContentMessages.loadErrorTitle} />
             </Text>
-            <Text className="mt-1" size="xsmall" tone="subtle">
+            <Text size="xsmall" tone="subtle">
               {loadError}
             </Text>
           </Box>
         ) : members.length === 0 ? (
-          <div className="py-10">
+          <div className="flex flex-col gap-2 py-10">
             <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...membersPageContentMessages.emptyTitle} />
             </Text>
-            <Text className="mt-2 max-w-xl leading-6" size="small" tone="subtle">
+            <Text lineHeight="loose" className="max-w-xl" size="small" tone="subtle">
               <FormattedMessage {...membersPageContentMessages.emptyDescription} />
             </Text>
           </div>
@@ -745,101 +737,90 @@ export function MembersPageView({
                 </Button>
               ))}
             </div>
-            <Box role="table" minWidth="0" border="top">
+            <Table layout="fixed" rowHover stackBelow="medium">
               <MembersTableHeader lastActive={lastActive} projectAccess={projectAccess} />
-              {filteredMembers.map((member) => {
-                const status = member.status ?? "active";
+              <TableBody>
+                {filteredMembers.map((member) => {
+                  const status = member.status ?? "active";
 
-                return (
-                  <div
-                    key={member.email}
-                    role="row"
-                    className={cn(
-                      "group/row grid gap-3 border-t border-border px-2 py-4 transition-colors hover:bg-muted/40 md:items-center",
-                      membersGrid(lastActive, projectAccess),
-                    )}
-                  >
-                    <Row role="cell" spacing="1.5u" alignY="center" width="auto" minWidth="0">
-                      <MemberAvatar
-                        displayName={member.displayName}
-                        avatarUrl={member.avatarUrl}
-                        identity={member.workosUserId}
-                      />
-                      <div className="flex min-w-0 flex-col gap-1">
-                        <Text lineClamp={1} size="small" weight="medium" tone="content">
-                          {member.displayName}
-                          {member.isCurrentUser ? (
-                            <>
-                              {" · "}
-                              <FormattedMessage {...membersPageContentMessages.youBadge} />
-                            </>
-                          ) : null}
-                        </Text>
-                        <Text lineClamp={1} size="small" tone="subtle">
-                          {member.email}
-                        </Text>
-                      </div>
-                    </Row>
+                  return (
+                    <TableRow key={member.email}>
+                      <TableRowHeader>
+                        <Row spacing="1.5u" alignY="center" minWidth="0">
+                          <MemberAvatar
+                            displayName={member.displayName}
+                            avatarUrl={member.avatarUrl}
+                            identity={member.workosUserId}
+                          />
+                          <Rows spacing="0.5u" minWidth="0">
+                            <Text lineClamp={1} size="small" weight="medium" tone="content">
+                              {member.displayName}
+                              {member.isCurrentUser ? (
+                                <>
+                                  {" · "}
+                                  <FormattedMessage {...membersPageContentMessages.youBadge} />
+                                </>
+                              ) : null}
+                            </Text>
+                            <Text lineClamp={1} size="small" tone="subtle">
+                              {member.email}
+                            </Text>
+                          </Rows>
+                        </Row>
+                      </TableRowHeader>
 
-                    <Box role="cell" minWidth="0">
-                      <div className="flex items-center justify-between gap-3 md:block">
-                        <span className="text-xs text-muted-foreground md:hidden">
-                          <FormattedMessage {...membersPageContentMessages.columnStatus} />
-                        </span>
+                      <TableCell
+                        label={<FormattedMessage {...membersPageContentMessages.columnStatus} />}
+                      >
                         <StatusText status={status} intl={intl} />
-                      </div>
-                    </Box>
+                      </TableCell>
 
-                    <Box role="cell" minWidth="0">
-                      <div className="flex items-center justify-between gap-3 md:block">
-                        <span className="text-xs text-muted-foreground md:hidden">
-                          <FormattedMessage {...membersPageContentMessages.columnRole} />
-                        </span>
+                      <TableCell
+                        label={<FormattedMessage {...membersPageContentMessages.columnRole} />}
+                      >
                         <RoleText role={member.role} intl={intl} />
-                      </div>
-                    </Box>
+                      </TableCell>
 
-                    {projectAccess ? (
-                      <Box role="cell" minWidth="0">
-                        <div className="flex items-center justify-between gap-3 md:block">
-                          <span className="text-xs text-muted-foreground md:hidden">
+                      {projectAccess ? (
+                        <TableCell
+                          label={
                             <FormattedMessage {...membersPageContentMessages.columnProjects} />
-                          </span>
+                          }
+                        >
                           <MemberProjects projectAccess={projectAccess} member={member} />
-                        </div>
-                      </Box>
-                    ) : null}
+                        </TableCell>
+                      ) : null}
 
-                    {lastActive ? (
-                      <Box role="cell" minWidth="0">
-                        <div className="flex items-center justify-between gap-3 md:block">
-                          <span className="text-xs text-muted-foreground md:hidden">
+                      {lastActive ? (
+                        <TableCell
+                          label={
                             <FormattedMessage {...membersPageContentMessages.columnLastActive} />
-                          </span>
+                          }
+                        >
                           <MemberLastActive
                             lastActive={lastActive}
                             workosUserId={member.workosUserId}
                           />
-                        </div>
-                      </Box>
-                    ) : null}
+                        </TableCell>
+                      ) : null}
 
-                    <Row role="cell" spacing="0" alignX="end" alignY="center" width="auto">
-                      <MemberRowActions
-                        organizationSlug={organizationSlug}
-                        member={member}
-                        canUpdateRole={member.canUpdateRole === true}
-                        canRemove={member.canRemove === true}
-                        isBusy={isRemoving || isUpdatingRole}
-                        onChangeRole={onEditingMemberChange}
-                        onRemove={onRemovingMemberChange}
-                        onLeave={member.isCurrentUser ? onLeaveWorkspace : undefined}
-                      />
-                    </Row>
-                  </div>
-                );
-              })}
-            </Box>
+                      <TableCell align="end">
+                        <MemberRowActions
+                          organizationSlug={organizationSlug}
+                          member={member}
+                          canUpdateRole={member.canUpdateRole === true}
+                          canRemove={member.canRemove === true}
+                          isBusy={isRemoving || isUpdatingRole}
+                          onChangeRole={onEditingMemberChange}
+                          onRemove={onRemovingMemberChange}
+                          onLeave={member.isCurrentUser ? onLeaveWorkspace : undefined}
+                        />
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
           </Rows>
         )}
       </Box>

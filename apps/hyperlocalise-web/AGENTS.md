@@ -11,7 +11,11 @@ node scripts/add-bsl-headers.mjs apps/hyperlocalise-web
 
 # Design
 
-Before building or changing UI, read [`DESIGN.md`](../../DESIGN.md).
+Before building or changing UI, read [`DESIGN.md`](../../DESIGN.md), and find the component to use in [`COMPONENTS.md`](COMPONENTS.md). `COMPONENTS.md` wins over the generic `shadcn` skill. New raw layout and text tags in features fail `vp check`; its Raw HTML section says what to use instead.
+
+For bulk actions and anything that can take longer than a second, follow its
+[Progress and waiting](../../DESIGN.md#progress-and-waiting) rules: `OperationProgress`, `useBulkRun` and
+`toastBulkResult`, never a bare spinner or an invented percentage.
 
 # Client state
 
@@ -82,6 +86,7 @@ Several Cloud surfaces call the Go service directly from the browser (CAT segmen
 - Requests use `Authorization: Bearer` and `credentials: "omit"`. Do not send the `wos-session` cookie to `api.hyperlocalise.com`.
 - Add new resource methods on dedicated `go-svc-*-api.ts` modules composed by `GoSvcClient`; map failures with `GoSvcClientError` and [`go-svc-error.ts`](src/lib/go-svc/go-svc-error.ts) where transport errors need user-facing copy.
 - Native project list, create, detail, update, delete, locale progress, open-job count, content-editor behavior, and native file list use browser `GoSvcClient` on `/v1/orgs/{slug}/projects...`. Encoded TMS project IDs stay on Hono.
+- Live TMS projects, files, members, jobs, job files, job comments and language progress (Crowdin, Phrase, Lokalise, Smartling) use browser `GoSvcClient.tms` with `ext:{provider}:{project}[:{job}]` ids (Go: `internal/tmscatalog`, on the TMS clients in the root `internal/tmsapi` that the CLI also uses). Do not re-add them to Hono `/tms-provider`, which keeps the connection status, job file detail for the content editor, and agent runs; those read the job, its files and their content from go-svc through [`tms-provider-live-job-files.ts`](src/lib/providers/jobs/tms-provider-live-job-files.ts). For the content editor, the Hono routes check access and record activity, then [`tms-provider-live-strings.ts`](src/lib/providers/jobs/tms-provider-live-strings.ts) calls go-svc's `/internal/tms/strings/{action}` to list, search and filter strings (one file, or All Files on Crowdin), to read or save a string's translation, comments and issues, and to hide strings. [`tms-match-search.ts`](src/lib/providers/capabilities/tms-match-search.ts) looks up glossary and translation memory matches through `/internal/tms/matches/{kind}`, and [`tms-provider-content.ts`](src/lib/providers/shared/tms-provider-content.ts) reads a job's strings and saves an agent run's approved translations through `/internal/tms/jobs/{content,save}`, [`provider-review-for-job.ts`](src/lib/providers/jobs/provider-review-for-job.ts) reads what people said about a job through `/internal/tms/jobs/review`, and [`tms-provider-findings.ts`](src/lib/providers/shared/tms-provider-findings.ts) posts an agent's findings through `/internal/tms/jobs/comment`. Do not call a TMS for these from TypeScript. The connected TMS's glossary and translation memory lists are `tms.listGlossaries` and `tms.listTranslationMemories`; `glossary.get` and `memory.get` also take a live id (`crowdin:glossary:{id}`, `{provider}:tm:{id}`). This app still mints the TMS token. See [the ADR](../../docs/adr/2026-12-23-web-tms-jobs-on-go-svc-design.md).
 - All glossary routes (list, create, get, update, delete, projects, concepts, terms, history, import, export) use browser `GoSvcClient.glossary` on `/v1/orgs/{slug}/glossaries...`. Do not re-add a Hono `/glossaries` route. go-svc also reads live Crowdin glossaries (`crowdin:glossary:{id}`, linked from editor glossary matches) straight from Crowdin: the glossary, its concepts and a concept's terms. They are read-only; every write is refused with `external_tms_glossary_immutable` ([`glossary-tms-live.go`](../go-svc/glossary-tms-live.go)).
 - Version branches (list, create, rename, protect, sync, merge preview, merge, delete) and the branch picker (`/files/branches`, native and TMS projects) use browser `GoSvcClient.projectBranch`. go-svc also deletes the screenshot images a merge or delete leaves unused. Do not re-add a Hono `/branches` route or merge code in TypeScript. `projectBranchService` keeps only the reads and write checks other Hono routes need.
 - Conversation list, conversation detail, recent messages, and linked jobs use browser `GoSvcClient` on `/v1/orgs/{slug}/conversations...`. Conversation create, reply, and chat streams stay on Hono. Do not re-add those GET routes to Hono. Crowdin embed inbox reads still use the embed-session header against same-origin Hono and need a follow-up because go-svc does not accept that header.
@@ -178,6 +183,10 @@ Error: Failed to collect configuration for /[lang]/blog
 ```
 
 ## Message catalogs (`lang/*.json`)
+
+Text that people see belongs in a messages file. `hyperlocalise/no-hard-coded-text` fails `vp check` when it is written straight into JSX or into props such as `placeholder` and `aria-label`. For text that is the same in every language, add the word to the rule's `allow` list in `vite.config.ts`, or disable the rule on that line and say why. Marketing, legal pages and emails are left out on purpose.
+
+A message with a number in front of a noun needs a plural: `{count, plural, one {# file} other {# files}}`, with `count` passed as a number. `hyperlocalise/require-plural` checks this.
 
 Do not edit `lang/en-US.json` (or any other `lang/*.json`) when you add or change messages. The Hyperlocalise Web localize workflow ([`.github/workflows/hyperlocalise-web-localize.yml`](../../.github/workflows/hyperlocalise-web-localize.yml)) extracts `lang/en-US.json` from source and syncs translations after merge. Hand edits only cause merge conflicts.
 

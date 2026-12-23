@@ -18,10 +18,13 @@ import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { ScrollArea } from "@/components/ui/scroll-area";
 
 import type { ContentEditorCellNotice } from "../project-file/live-sync/content-editor-conflicts-store";
 import { useContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync-context";
-import { useCopyText } from "../sync-status/use-copy-text";
 import { contentEditorConflictNoticeMessages as messages } from "./content-editor-conflict-notice.messages";
 
 /**
@@ -56,18 +59,17 @@ const DeletedNotice = observer(function DeletedNotice({
 }) {
   "use no memo";
   const intl = useIntl();
-  const copyText = useCopyText();
   const text = useContentEditorLiveSync()?.edits.conflicts.unsavedText(notice);
   return (
     <div data-testid="content-editor-conflict-notice" className={noticeClassName}>
-      <p role="alert" className="text-pretty">
+      <Text role="alert" wrapStyle="pretty" size="inherit">
         {intl.formatMessage(text ? messages.deletedWithText : messages.deleted)}
-      </p>
+      </Text>
       {text ? (
         <div>
-          <Button type="button" variant="outline" size="xs" onClick={() => void copyText(text)}>
+          <CopyButton value={text} size="xs">
             {intl.formatMessage(messages.copyMine)}
-          </Button>
+          </CopyButton>
         </div>
       ) : null}
     </div>
@@ -108,24 +110,30 @@ function ChangedNotice({
 
   return (
     <div data-testid="content-editor-conflict-notice" className={noticeClassName}>
-      <p role={notice.kind === "conflict" ? "alert" : "status"} className="text-pretty">
+      <Text
+        role={notice.kind === "conflict" ? "alert" : "status"}
+        wrapStyle="pretty"
+        size="inherit"
+      >
         {message}
-      </p>
+      </Text>
       {isOpen ? (
         <div role="group" aria-labelledby={labelId}>
-          <p id={labelId} className="text-muted-foreground">
+          <Text id={labelId} tone="subtle" size="inherit">
             {intl.formatMessage(messages.savedText)}
-          </p>
-          <p
-            dir="auto"
-            lang={notice.targetLocale}
-            className="max-h-40 overflow-y-auto text-sm break-words whitespace-pre-wrap"
-          >
-            {notice.theirs || intl.formatMessage(messages.emptyText)}
-          </p>
+          </Text>
+          <ScrollArea maxHeight="small">
+            <p
+              dir="auto"
+              lang={notice.targetLocale}
+              className="text-sm break-words whitespace-pre-wrap"
+            >
+              {notice.theirs || intl.formatMessage(messages.emptyText)}
+            </p>
+          </ScrollArea>
         </div>
       ) : null}
-      <div className="flex flex-wrap gap-1">
+      <Row spacing="0.5u" wrap="wrap" constrainChildren={false} width="auto">
         {isOpen ? (
           <>
             <Button
@@ -159,7 +167,7 @@ function ChangedNotice({
             {intl.formatMessage(isOpen ? messages.hideNew : messages.viewNew)}
           </Button>
         ) : null}
-      </div>
+      </Row>
     </div>
   );
 }

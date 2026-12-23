@@ -563,8 +563,8 @@ export const homepageMessages = defineMessages({
       "Label for glossary usage in the Translation pipeline illustration on the marketing homepage language section",
   },
   tmsPanelGlossaryValue: {
-    defaultMessage: "{count} terms applied",
-    id: "UilWmn1vP9",
+    defaultMessage: "{count, plural, one {# term} other {# terms}} applied",
+    id: "/Xq7HtbsPH",
     description:
       "Number of glossary terms applied in the Translation pipeline illustration on the marketing homepage language section",
   },

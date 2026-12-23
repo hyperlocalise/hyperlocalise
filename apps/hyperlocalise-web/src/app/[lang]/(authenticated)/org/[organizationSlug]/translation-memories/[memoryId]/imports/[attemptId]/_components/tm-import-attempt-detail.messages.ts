@@ -65,11 +65,6 @@ export const tmImportAttemptDetailMessages = defineMessages({
     id: "zpDcqHTr7W",
     description: "Retryable import report error explanation",
   },
-  retry: {
-    defaultMessage: "Retry",
-    id: "e+PiCZxbnT",
-    description: "Retry loading an import report",
-  },
   download: {
     defaultMessage: "Download JSON report",
     id: "DpujlokITJ",

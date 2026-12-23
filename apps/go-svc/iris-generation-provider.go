@@ -363,6 +363,9 @@ func (p *irisGatewayProvider) speech(ctx context.Context, req irisProviderReques
 	if resp.StatusCode >= 300 {
 		return nil, fmt.Errorf("gateway speech failed: %s", truncate(string(body), 400))
 	}
+	if len(body) == 0 {
+		return nil, fmt.Errorf("gateway speech returned no audio")
+	}
 	collectIrisGenerationIDs(ctx, resp.Header, nil)
 	contentType := resp.Header.Get("Content-Type")
 	if contentType == "" || strings.Contains(contentType, "json") {

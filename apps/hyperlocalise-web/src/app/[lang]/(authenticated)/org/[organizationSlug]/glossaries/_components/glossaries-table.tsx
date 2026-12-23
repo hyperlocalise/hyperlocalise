@@ -16,6 +16,7 @@ import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { RelativeTime } from "@/components/ui/relative-time";
 import type { WorkspaceGroupedTableColumn } from "../../_components/workspace-grouped-table";
 import { WorkspaceResourceIdentity } from "../../_components/workspace-resource-shared";
 import { providerLabel, type GlossaryListRow } from "./glossary-list";
@@ -92,16 +93,13 @@ export function useGlossariesTableColumns(
       width: "medium",
       cell: (glossary) => {
         if (!glossary.updatedAtIso) return null;
-        const label = glossary.updatedBy
-          ? intl.formatMessage(glossariesTableMessages.updatedBy, {
-              time: glossary.updatedAt,
-              name: glossary.updatedBy,
-            })
-          : glossary.updatedAt;
+        const time = <RelativeTime value={glossary.updatedAtIso} />;
+        if (!glossary.updatedBy) return time;
         return (
-          <time dateTime={glossary.updatedAtIso} title={label}>
-            {label}
-          </time>
+          <FormattedMessage
+            {...glossariesTableMessages.updatedBy}
+            values={{ time, name: glossary.updatedBy }}
+          />
         );
       },
     },
@@ -188,7 +186,6 @@ export function GlossariesEmptyAction({
 }) {
   return (
     <Button
-      nativeButton={false}
       render={<OrgNavLink href={`/org/${organizationSlug}/integrations`} />}
       variant="outline"
       size="sm"

@@ -21,6 +21,9 @@ import { AgentPulse } from "@/components/ai-elements/agent-pulse";
 import type { WorkspaceAutomationSetupStep } from "@/lib/agents/workspace-automation-setup-steps";
 import type { WorkspaceAutomationSkillIntegration } from "@/lib/agents/workspace-automation-skills";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { automationAssistantMessages as messages } from "./automation-assistant.messages";
 import { useAutomationAssistant } from "./automation-assistant-provider";
@@ -119,19 +122,28 @@ export function AutomationAssistantSummary({ organizationSlug }: { organizationS
   };
 
   return (
-    <section
+    <Box
+      tagName="section"
       aria-live="polite"
-      className="flex flex-col gap-2 rounded-xl border border-border bg-muted px-4 py-3 text-sm"
+      display="flex"
+      flexDirection="column"
+      spacing="1u"
+      borderRadius="panel"
+      border="standard"
+      background="muted"
+      paddingX="2u"
+      paddingY="1.5u"
+      textSize="small"
     >
       {assistant.working && assistant.appliedCallCount === 0 ? (
-        <p role="status" className="flex items-center gap-2 text-muted-foreground">
+        <Row tagName="p" role="status" spacing="1u" alignY="center" textTone="subtle">
           <AgentPulse />
           <span className="agent-shimmer">
             <FormattedMessage
               {...(assistant.mode === "detail" ? messages.workingSettings : messages.workingSetup)}
             />
           </span>
-        </p>
+        </Row>
       ) : null}
       {assistant.appliedCallCount > 0 ? (
         <>
@@ -143,18 +155,18 @@ export function AutomationAssistantSummary({ organizationSlug }: { organizationS
             <span className="rounded-full border border-border bg-background px-2 py-0.5 text-xs text-muted-foreground">
               <FormattedMessage {...messages.notSavedYet} />
             </span>
-            <span className="text-xs text-muted-foreground">
+            <Text tagName="span" size="xsmall" tone="subtle">
               <FormattedMessage
                 {...messages.changeCount}
                 values={{ count: assistant.appliedChangeCount }}
               />
-            </span>
+            </Text>
           </div>
           {assistant.steps.length > 0 ? (
             <>
-              <p className="text-xs font-medium text-muted-foreground">
+              <Text size="xsmall" weight="medium" tone="subtle">
                 <FormattedMessage {...messages.stillNeeded} />
-              </p>
+              </Text>
               <ul className="list-disc space-y-1 ps-5">
                 {assistant.steps.map((step) => (
                   <li key={setupStepKey(step)}>{describeStep(step)}</li>
@@ -162,16 +174,16 @@ export function AutomationAssistantSummary({ organizationSlug }: { organizationS
               </ul>
             </>
           ) : (
-            <p className="text-muted-foreground">
+            <Text tone="subtle" size="inherit">
               <FormattedMessage
                 {...(assistant.mode === "create"
                   ? messages.nothingNeededCreate
                   : messages.nothingNeededSave)}
               />
-            </p>
+            </Text>
           )}
         </>
       ) : null}
-    </section>
+    </Box>
   );
 }

@@ -183,6 +183,6 @@ describe("GlossaryHistoryPage", () => {
     await waitFor(() => {
       expect(screen.getByText("This glossary does not expose local history.")).toBeInTheDocument();
     });
-    expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try again" })).not.toBeInTheDocument();
   });
 });

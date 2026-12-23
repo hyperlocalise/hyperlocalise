@@ -18,6 +18,9 @@ import { useIntl } from "react-intl";
 import { useQuery } from "@tanstack/react-query";
 import { PlusCircleIcon } from "@phosphor-icons/react";
 import { apiClient } from "@/lib/api-client-instance";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -201,20 +204,22 @@ export function JobModelField({
   if (query.isLoading) return <Skeleton height={14} width="full" />;
   if (!query.data)
     return (
-      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+      <Row spacing="1u" alignY="center" textSize="small" textTone="subtle" width="auto">
         {t(m.unavailable)}
         <Button type="button" variant="ghost" onClick={() => void query.refetch()}>
           {t(m.retry)}
         </Button>
-      </div>
+      </Row>
     );
   const settings = query.data;
   const missing =
     value?.source === "byok" && !settings.connections.some((k) => k.provider === value.provider);
   return (
-    <div className="flex flex-col gap-2 px-1.5">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <span className="text-sm font-medium">{t(m.job)}</span>
+    <Box display="flex" flexDirection="column" spacing="1u" paddingX="0.75u">
+      <Row spacing="1u" alignY="center" alignX="spaceBetween" collapseBelow="small">
+        <Text tagName="span" size="small" weight="medium">
+          {t(m.job)}
+        </Text>
         <ModelPicker
           settings={settings}
           job
@@ -224,7 +229,7 @@ export function JobModelField({
           onChange={onChange}
           disabled={disabled}
         />
-      </div>
+      </Row>
       <p className={missing ? "text-sm text-destructive" : "text-sm text-muted-foreground"}>
         {missing
           ? t(m.missing)
@@ -235,6 +240,6 @@ export function JobModelField({
                 provider: catalog[value.provider].label,
               })}
       </p>
-    </div>
+    </Box>
   );
 }

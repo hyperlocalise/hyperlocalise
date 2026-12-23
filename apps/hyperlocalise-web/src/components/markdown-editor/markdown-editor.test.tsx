@@ -54,3 +54,26 @@ describe("MarkdownEditor tables", () => {
     expect(screen.getByText("others").closest("td")).not.toBeNull();
   });
 });
+
+describe("MarkdownEditor changes", () => {
+  it("does not report a change that nobody made", async () => {
+    const onChange = vi.fn();
+    const onInitialContent = vi.fn();
+    const editor = (disabled: boolean) => (
+      <IntlProvider locale="en">
+        <MarkdownEditor
+          value=""
+          disabled={disabled}
+          onChange={onChange}
+          onInitialContent={onInitialContent}
+        />
+      </IntlProvider>
+    );
+    const { rerender } = render(editor(false));
+    await waitFor(() => expect(onInitialContent).toHaveBeenCalled());
+    rerender(editor(true));
+    rerender(editor(false));
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+});

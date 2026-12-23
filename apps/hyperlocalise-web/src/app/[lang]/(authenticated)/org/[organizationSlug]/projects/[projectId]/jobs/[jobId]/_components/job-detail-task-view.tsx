@@ -18,6 +18,8 @@ import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TypographyH4 } from "@/components/ui/typography";
@@ -118,11 +120,20 @@ export function JobDetailTaskView({
 
   const descriptionSection =
     showDescriptionSection && renderDescriptionField ? (
-      <section className="rounded-lg border bg-card p-4">
+      <Box
+        display="flex"
+        flexDirection="column"
+        spacing="1u"
+        tagName="section"
+        borderRadius="medium"
+        border="standard"
+        background="surface"
+        padding="2u"
+      >
         <TypographyH4 tagName="h2">
           <FormattedMessage {...messages.descriptionHeading} />
         </TypographyH4>
-        <div className="mt-2">
+        <div>
           {renderDescriptionField({
             description,
             editable: canEditDescription,
@@ -130,7 +141,7 @@ export function JobDetailTaskView({
             onCancel: () => setAddingDescription(false),
           })}
         </div>
-      </section>
+      </Box>
     ) : canAddDescription ? (
       <Button
         type="button"
@@ -192,10 +203,10 @@ export function JobDetailTaskView({
       {hasFilesTab ? (
         <TabsContent value="files" className="space-y-4">
           {isLoading ? (
-            <div className="space-y-3">
+            <Rows spacing="1.5u">
               <Skeleton height={10} width="full" />
               <Skeleton height={10} width="full" />
-            </div>
+            </Rows>
           ) : (
             filesSection
           )}

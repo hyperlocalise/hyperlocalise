@@ -27,6 +27,7 @@ import {
   JobTemplateAssignmentFields,
   type JobTemplateAssigneeOptions,
 } from "@/components/job-templates/job-template-assignment-fields";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -48,7 +49,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { JobTemplateAssignmentMode } from "@/lib/projects/job-templates/job-template-assignment-draft";
@@ -215,170 +215,164 @@ export function JobTemplateDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <Box
-            display="grid"
-            minHeight="0"
-            flexSize="grow"
-            spacing="2.5u"
-            overflow="scrollY"
-            paddingX="3u"
-            paddingY="2u"
-          >
-            {conflict ? (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-md border border-warning-border bg-warning-muted px-3 py-2 text-sm text-warning"
-              >
-                <WarningIcon className="mt-0.5 size-4 shrink-0" weight="fill" />
-                <FormattedMessage {...messages.conflict} />
-              </div>
-            ) : null}
-
-            {mode === "create" ? (
-              <fieldset className="grid gap-2">
-                <legend className="mb-1 text-sm font-medium">
-                  <FormattedMessage {...messages.presetLabel} />
-                </legend>
-                <div className="grid gap-2 sm:grid-cols-3">
-                  {PRESETS.map((choice) => (
-                    <button
-                      key={choice.value}
-                      type="button"
-                      aria-pressed={preset === choice.value}
-                      disabled={isSaving}
-                      className={cn(
-                        "grid gap-0.5 rounded-lg border border-border px-3 py-2 text-start text-sm transition-colors hover:bg-muted/60",
-                        preset === choice.value && "border-primary bg-primary-muted",
-                      )}
-                      onClick={() => {
-                        setPreset(choice.value);
-                        setValues(presetFor(choice.value));
-                        setErrors({});
-                      }}
-                    >
-                      <Text tagName="span" weight="medium" size="inherit">
-                        {intl.formatMessage(choice.label)}
-                      </Text>
-                      <Text tagName="span" size="xsmall" tone="subtle">
-                        {intl.formatMessage(choice.hint)}
-                      </Text>
-                    </button>
-                  ))}
+          <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+            <Box display="grid" spacing="2.5u" paddingX="3u" paddingY="2u">
+              {conflict ? (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 rounded-md border border-warning-border bg-warning-muted px-3 py-2 text-sm text-warning"
+                >
+                  <WarningIcon className="mt-0.5 size-4 shrink-0" weight="fill" />
+                  <FormattedMessage {...messages.conflict} />
                 </div>
-              </fieldset>
-            ) : null}
-
-            <Field className="gap-1.5">
-              <FieldLabel htmlFor={ids.name}>
-                <FormattedMessage {...messages.nameLabel} />
-              </FieldLabel>
-              <Input
-                id={ids.name}
-                value={values.name}
-                disabled={disabled}
-                aria-invalid={Boolean(nameError)}
-                onChange={(event) => update({ name: event.target.value })}
-              />
-              <FieldError errors={nameError ? [{ message: nameError }] : undefined} />
-            </Field>
-
-            <Field className="gap-1.5">
-              <FieldLabel htmlFor={ids.description}>
-                <FormattedMessage {...messages.descriptionLabel} />
-              </FieldLabel>
-              <Textarea
-                id={ids.description}
-                value={values.description}
-                disabled={disabled}
-                className="min-h-16"
-                maxLength={2000}
-                onChange={(event) => update({ description: event.target.value })}
-              />
-            </Field>
-
-            <Field
-              orientation="horizontal"
-              className="items-start justify-between gap-4 rounded-lg border border-border p-4"
-            >
-              <Box display="grid" spacing="0.5u">
-                <FieldLabel htmlFor={ids.startWithAi}>
-                  <FormattedMessage {...messages.startWithAiLabel} />
-                </FieldLabel>
-                <FieldDescription>
-                  <FormattedMessage {...messages.startWithAiHint} />
-                </FieldDescription>
-              </Box>
-              <Switch
-                id={ids.startWithAi}
-                checked={values.startWithAi}
-                disabled={disabled}
-                onCheckedChange={(checked) => update({ startWithAi: checked })}
-              />
-            </Field>
-
-            <Box tagName="section" display="grid" spacing="1.5u">
-              <Title tagName="h3" size="xxsmall" weight="medium">
-                <FormattedMessage {...messages.stepsLabel} />
-              </Title>
-              {stepsError ? (
-                <Text role="alert" size="xsmall" tone="critical">
-                  {stepsError}
-                </Text>
               ) : null}
-              <List ordered spacing="1.5u">
-                {values.steps.map((step, index) => (
-                  <JobTemplateStepEditor
-                    key={step.key}
-                    step={step}
-                    index={index}
-                    count={values.steps.length}
-                    startWithAi={values.startWithAi}
-                    disabled={disabled}
-                    readOnly={readOnly}
-                    errors={errors.stepErrors?.[step.key]}
-                    assigneeOptions={assigneeOptions}
-                    onChange={(patch) => updateStep(step.key, patch)}
-                    onMove={(direction) =>
-                      setValues((current) => ({
-                        ...current,
-                        steps: moveStep(current.steps, step.key, direction),
-                      }))
-                    }
-                    onRemove={() =>
-                      setValues((current) => ({
-                        ...current,
-                        steps: current.steps.filter((entry) => entry.key !== step.key),
-                      }))
-                    }
-                  />
-                ))}
-              </List>
-              {readOnly ? null : (
-                <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={disabled || values.steps.length >= MAX_JOB_TEMPLATE_FORM_STEPS}
-                    onClick={() => addStep("post_edit")}
-                  >
-                    <PlusIcon data-icon="inline-start" />
-                    <FormattedMessage {...messages.addPostEdit} />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    disabled={disabled || values.steps.length >= MAX_JOB_TEMPLATE_FORM_STEPS}
-                    onClick={() => addStep("proofread")}
-                  >
-                    <PlusIcon data-icon="inline-start" />
-                    <FormattedMessage {...messages.addProofread} />
-                  </Button>
-                </Row>
-              )}
+
+              {mode === "create" ? (
+                <fieldset className="grid gap-2">
+                  <legend className="mb-1 text-sm font-medium">
+                    <FormattedMessage {...messages.presetLabel} />
+                  </legend>
+                  <div className="grid gap-2 sm:grid-cols-3">
+                    {PRESETS.map((choice) => (
+                      <button
+                        key={choice.value}
+                        type="button"
+                        aria-pressed={preset === choice.value}
+                        disabled={isSaving}
+                        className={cn(
+                          "grid gap-0.5 rounded-lg border border-border px-3 py-2 text-start text-sm transition-colors hover:bg-accent-muted",
+                          preset === choice.value && "border-primary bg-primary-muted",
+                        )}
+                        onClick={() => {
+                          setPreset(choice.value);
+                          setValues(presetFor(choice.value));
+                          setErrors({});
+                        }}
+                      >
+                        <Text tagName="span" weight="medium" size="inherit">
+                          {intl.formatMessage(choice.label)}
+                        </Text>
+                        <Text tagName="span" size="xsmall" tone="subtle">
+                          {intl.formatMessage(choice.hint)}
+                        </Text>
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+              ) : null}
+
+              <Field className="gap-1.5">
+                <FieldLabel htmlFor={ids.name}>
+                  <FormattedMessage {...messages.nameLabel} />
+                </FieldLabel>
+                <Input
+                  id={ids.name}
+                  value={values.name}
+                  disabled={disabled}
+                  aria-invalid={Boolean(nameError)}
+                  onChange={(event) => update({ name: event.target.value })}
+                />
+                <FieldError errors={nameError ? [{ message: nameError }] : undefined} />
+              </Field>
+
+              <Field className="gap-1.5">
+                <FieldLabel htmlFor={ids.description}>
+                  <FormattedMessage {...messages.descriptionLabel} />
+                </FieldLabel>
+                <Textarea
+                  id={ids.description}
+                  value={values.description}
+                  disabled={disabled}
+                  className="min-h-16"
+                  maxLength={2000}
+                  onChange={(event) => update({ description: event.target.value })}
+                />
+              </Field>
+
+              <Field
+                orientation="horizontal"
+                className="items-start justify-between gap-4 rounded-lg border border-border p-4"
+              >
+                <Box display="grid" spacing="0.5u">
+                  <FieldLabel htmlFor={ids.startWithAi}>
+                    <FormattedMessage {...messages.startWithAiLabel} />
+                  </FieldLabel>
+                  <FieldDescription>
+                    <FormattedMessage {...messages.startWithAiHint} />
+                  </FieldDescription>
+                </Box>
+                <Switch
+                  id={ids.startWithAi}
+                  checked={values.startWithAi}
+                  disabled={disabled}
+                  onCheckedChange={(checked) => update({ startWithAi: checked })}
+                />
+              </Field>
+
+              <Box tagName="section" display="grid" spacing="1.5u">
+                <Title tagName="h3" size="xxsmall" weight="medium">
+                  <FormattedMessage {...messages.stepsLabel} />
+                </Title>
+                {stepsError ? (
+                  <Text role="alert" size="xsmall" tone="critical">
+                    {stepsError}
+                  </Text>
+                ) : null}
+                <List ordered spacing="1.5u">
+                  {values.steps.map((step, index) => (
+                    <JobTemplateStepEditor
+                      key={step.key}
+                      step={step}
+                      index={index}
+                      count={values.steps.length}
+                      startWithAi={values.startWithAi}
+                      disabled={disabled}
+                      readOnly={readOnly}
+                      errors={errors.stepErrors?.[step.key]}
+                      assigneeOptions={assigneeOptions}
+                      onChange={(patch) => updateStep(step.key, patch)}
+                      onMove={(direction) =>
+                        setValues((current) => ({
+                          ...current,
+                          steps: moveStep(current.steps, step.key, direction),
+                        }))
+                      }
+                      onRemove={() =>
+                        setValues((current) => ({
+                          ...current,
+                          steps: current.steps.filter((entry) => entry.key !== step.key),
+                        }))
+                      }
+                    />
+                  ))}
+                </List>
+                {readOnly ? null : (
+                  <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={disabled || values.steps.length >= MAX_JOB_TEMPLATE_FORM_STEPS}
+                      onClick={() => addStep("post_edit")}
+                    >
+                      <PlusIcon data-icon="inline-start" />
+                      <FormattedMessage {...messages.addPostEdit} />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={disabled || values.steps.length >= MAX_JOB_TEMPLATE_FORM_STEPS}
+                      onClick={() => addStep("proofread")}
+                    >
+                      <PlusIcon data-icon="inline-start" />
+                      <FormattedMessage {...messages.addProofread} />
+                    </Button>
+                  </Row>
+                )}
+              </Box>
             </Box>
-          </Box>
+          </ScrollArea>
 
           <DialogFooter inset="standard" divider>
             <Button
@@ -390,9 +384,13 @@ export function JobTemplateDialog({
               <FormattedMessage {...(readOnly ? messages.close : messages.cancel)} />
             </Button>
             {readOnly ? null : (
-              <Button type="submit" disabled={isSaving}>
-                {isSaving ? <Spinner /> : <FloppyDiskIcon />}
-                <FormattedMessage {...(isSaving ? messages.saving : messages.save)} />
+              <Button
+                type="submit"
+                pending={isSaving}
+                pendingLabel={<FormattedMessage {...messages.saving} />}
+              >
+                <FloppyDiskIcon data-icon="inline-start" />
+                <FormattedMessage {...messages.save} />
               </Button>
             )}
           </DialogFooter>

@@ -55,16 +55,6 @@ export const uploadDropzoneMessages = defineMessages({
     id: "M9V2VrtBJl",
     description: "File size and upload status shown inside the dropzone",
   },
-  sizeMb: {
-    defaultMessage: "{size} MB",
-    id: "kWAH9jMxtY",
-    description: "File size in megabytes shown on an upload dropzone file",
-  },
-  sizeKb: {
-    defaultMessage: "{size} KB",
-    id: "MvjWqs3oAQ",
-    description: "File size in kilobytes shown on an upload dropzone file",
-  },
   percentMark: {
     defaultMessage: "%",
     id: "CZxzXB0LJr",

@@ -1,0 +1,103 @@
+/*
+ * Copyright (c) 2026 Hyperlocalise Pty Ltd
+ *
+ * Use of this software is governed by the Business Source License 1.1
+ * included in this application's LICENSE file.
+ *
+ * Change Date: Four years after publication of the applicable version.
+ *
+ * On the Change Date, in accordance with the Business Source License, use
+ * of this software will be governed by the GNU General Public License
+ * Version 2.0 or later.
+ */
+// @vitest-environment happy-dom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { IntlProvider } from "react-intl";
+import { describe, expect, it, vi } from "vite-plus/test";
+
+const mocks = vi.hoisted(() => ({
+  jobsPost: vi.fn(),
+  files: vi.fn(),
+  toastWarning: vi.fn(),
+  toastSuccess: vi.fn(),
+}));
+
+vi.mock("@/lib/api-client-instance", () => ({
+  apiClient: {
+    api: {
+      orgs: {
+        ":organizationSlug": { projects: { ":projectId": { jobs: { $post: mocks.jobsPost } } } },
+      },
+    },
+  },
+}));
+vi.mock("@/lib/go-svc/use-go-svc-client", () => ({
+  useGoSvcClient: () => ({ client: { project: { files: mocks.files } }, loading: false }),
+}));
+vi.mock("@/components/model-picker/model-picker", () => ({ JobModelField: () => null }));
+vi.mock("sonner", () => ({
+  toast: { success: mocks.toastSuccess, warning: mocks.toastWarning, error: vi.fn() },
+}));
+
+import { TranslateConfirmDialog } from "./project-overview-dialogs";
+
+describe("TranslateConfirmDialog", () => {
+  it("carries on after a file fails, then starts only the file left", async () => {
+    const user = userEvent.setup();
+    const onStarted = vi.fn();
+    mocks.files.mockResolvedValue({
+      files: ["home", "pricing"].map((name) => ({
+        sourcePath: `${name}.json`,
+        storedFileId: name,
+        provider: null,
+      })),
+    });
+    let homeFails = true;
+    mocks.jobsPost.mockImplementation(
+      async ({ json }: { json: { fileInput: { sourceFileId: string } } }) => {
+        if (json.fileInput.sourceFileId === "home" && homeFails) throw new Error("Network down.");
+        return new Response(JSON.stringify({ job: { id: "job" } }), { status: 201 });
+      },
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <IntlProvider locale="en" messages={{}}>
+          <TranslateConfirmDialog
+            open
+            onOpenChange={vi.fn()}
+            organizationSlug="acme"
+            projectId="project_1"
+            sourceLocale="en"
+            branch={null}
+            targets={[{ locale: "fr", words: 12 }]}
+            fromSelection={false}
+            onBack={vi.fn()}
+            onStarted={onStarted}
+          />
+        </IntlProvider>
+      </QueryClientProvider>,
+    );
+
+    const start = await screen.findByRole("button", { name: "Start translation" });
+    await waitFor(() => expect(start).toBeEnabled());
+    await user.click(start);
+    await waitFor(() =>
+      expect(mocks.toastWarning).toHaveBeenCalledWith(
+        "Started 1 of 2 jobs. Network down. Start again for the rest.",
+        expect.anything(),
+      ),
+    );
+    expect(onStarted).not.toHaveBeenCalled();
+
+    homeFails = false;
+    await user.click(screen.getByRole("button", { name: "Start translation" }));
+    await waitFor(() => expect(onStarted).toHaveBeenCalledTimes(1));
+    expect(
+      mocks.jobsPost.mock.calls
+        .map(([request]): string => request.json.fileInput.sourceFileId)
+        .toSorted((left, right) => left.localeCompare(right)),
+    ).toEqual(["home", "home", "pricing"]);
+  });
+});

@@ -47,7 +47,23 @@ func newTMSImportsFromEnv() *tmsImports {
 		slog.Warn("tms_imports_disabled", "reason", err.Error())
 		return nil
 	}
-	return &tmsImports{tokens: client, http: &http.Client{Timeout: tmsImportTimeout}}
+	return &tmsImports{tokens: client, http: newTMSHTTPClient()}
+}
+
+// newTMSHTTPClient calls the TMS. A workspace chooses its TMS's address, and the
+// TMS answers with links to download from, so only public addresses are dialled
+// and a redirect is returned as the response instead of followed.
+func newTMSHTTPClient() *http.Client {
+	return &http.Client{
+		Timeout:       tmsImportTimeout,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		Transport: &http.Transport{
+			DialContext:         dialPublicAddress,
+			ForceAttemptHTTP2:   true,
+			IdleConnTimeout:     90 * time.Second,
+			TLSHandshakeTimeout: 10 * time.Second,
+		},
+	}
 }
 
 type tmsConnection struct {

@@ -106,6 +106,11 @@ import {
   collectWorkflowSecrets,
 } from "@/lib/visual-workflows/runtime/snapshots";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { useCopy } from "@/components/ui/use-copy";
 import {
   Popover,
   PopoverContent,
@@ -259,7 +264,7 @@ export function VisualWorkflowEditor({
     edges: VisualWorkflowRfEdge[];
   } | null>(null);
   const [mobilePanelOpen, setMobilePanelOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopy();
   const [isRunning, setIsRunning] = useState(false);
   const runAbortRef = useRef<AbortController | null>(null);
   useEffect(() => () => runAbortRef.current?.abort(), []);
@@ -656,22 +661,25 @@ export function VisualWorkflowEditor({
   }, [setNodes]);
 
   /** Selects a step from outside the canvas, as a click on it would. */
-  const selectNode = useCallback((nodeId: string) => {
-    setNodes((current) =>
-      current.map((node) =>
-        (node.selected ?? false) === (node.id === nodeId)
-          ? node
-          : { ...node, selected: node.id === nodeId },
-      ),
-    );
-    setEdges((current) =>
-      current.map((edge) => (edge.selected ? { ...edge, selected: false } : edge)),
-    );
-    setSelectedNodeId(nodeId);
-    setPanelMode("config");
-    setAddFrom(null);
-    setMobilePanelOpen(true);
-  }, []);
+  const selectNode = useCallback(
+    (nodeId: string) => {
+      setNodes((current) =>
+        current.map((node) =>
+          (node.selected ?? false) === (node.id === nodeId)
+            ? node
+            : { ...node, selected: node.id === nodeId },
+        ),
+      );
+      setEdges((current) =>
+        current.map((edge) => (edge.selected ? { ...edge, selected: false } : edge)),
+      );
+      setSelectedNodeId(nodeId);
+      setPanelMode("config");
+      setAddFrom(null);
+      setMobilePanelOpen(true);
+    },
+    [setEdges, setNodes],
+  );
 
   /** Selects a step and brings it to the middle of the canvas. */
   const showNode = useCallback(
@@ -1318,11 +1326,7 @@ export function VisualWorkflowEditor({
     URL.revokeObjectURL(url);
   }, [draftJson]);
 
-  const onCopy = useCallback(async () => {
-    await navigator.clipboard.writeText(draftJson());
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1500);
-  }, [draftJson]);
+  const onCopy = () => void copy(draftJson());
 
   const handleSave = useCallback(() => {
     if (!onSave) {
@@ -1355,14 +1359,19 @@ export function VisualWorkflowEditor({
 
   const editor = (
     <AutomationShortcutRevealProvider>
-      <div
+      <Box
         ref={rootRef}
-        className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background"
+        display="flex"
+        minHeight="0"
+        flexSize="grow"
+        flexDirection="column"
+        overflow="hidden"
+        background="canvas"
         data-undo-root="visual-workflow"
       >
-        <div role="status" className="sr-only">
+        <VisuallyHidden tagName="div" role="status">
           {undoAnnouncement ? <span key={undoAnnouncement.id}>{undoAnnouncement.text}</span> : null}
-        </div>
+        </VisuallyHidden>
         <VisualWorkflowChrome
           name={name}
           onNameChange={setName}
@@ -1424,7 +1433,7 @@ export function VisualWorkflowEditor({
             }}
           />
         ) : (
-          <div className="relative flex min-h-0 min-w-0 flex-1">
+          <Box flexSize="fill" position="relative" display="flex">
             <VisualWorkflowCanvasActionsProvider
               onAddFromNode={openPicker}
               onInsertOnEdge={insertOnEdge}
@@ -1488,12 +1497,12 @@ export function VisualWorkflowEditor({
                           </PopoverDescription>
                         </PopoverHeader>
                         <div className="mt-3 grid gap-2">
-                          <p className="text-sm">
+                          <Text size="small">
                             {intl.formatMessage(messages.testSettingsRealCount, {
                               count: realNodeIds.size,
                             })}
-                          </p>
-                          <div className="flex flex-wrap gap-2">
+                          </Text>
+                          <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                             <Button
                               type="button"
                               variant="outline"
@@ -1515,10 +1524,10 @@ export function VisualWorkflowEditor({
                             >
                               {intl.formatMessage(messages.testSettingsRunEverythingForReal)}
                             </Button>
-                          </div>
-                          <p className="text-xs text-muted-foreground">
+                          </Row>
+                          <Text size="xsmall" tone="subtle">
                             {intl.formatMessage(messages.testSettingsAllRealNote)}
-                          </p>
+                          </Text>
                         </div>
                       </PopoverContent>
                     </Popover>
@@ -1599,7 +1608,7 @@ export function VisualWorkflowEditor({
               )}
             </VisualWorkflowEditorPanel>
             <AutomationAssistantSidePanel minRowWidth={ASSISTANT_SIDE_BY_SIDE_MIN_WIDTH_PX} />
-          </div>
+          </Box>
         )}
         {contextPicker ? (
           <VisualWorkflowContextPicker
@@ -1615,7 +1624,7 @@ export function VisualWorkflowEditor({
           surface="visual_workflow"
           assistant={Boolean(assistantEnabled && organizationSlug && visualWorkflowId)}
         />
-      </div>
+      </Box>
     </AutomationShortcutRevealProvider>
   );
 

@@ -18,6 +18,7 @@ import {
   type LayoutSpace,
   alignItemsClassNames,
   gapClassNames,
+  layoutTextClassNames,
   withoutLayoutOverrides,
 } from "@/components/ui/layout/tokens";
 
@@ -48,6 +49,7 @@ function Rows({
       minWidth === "0" && "min-w-0",
       gapClassNames[spacing],
       alignItemsClassNames[alignX ?? align],
+      layoutTextClassNames(props),
     ),
   });
 }

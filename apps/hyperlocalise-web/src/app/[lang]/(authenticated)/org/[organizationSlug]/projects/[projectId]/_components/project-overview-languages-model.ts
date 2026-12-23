@@ -13,7 +13,7 @@
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 
-import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/jobs-page-view";
+import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 
 /** Rows per page in the overview language table; more than this pages. */
 export const PROJECT_OVERVIEW_LANGUAGES_PAGE_SIZE = 6;

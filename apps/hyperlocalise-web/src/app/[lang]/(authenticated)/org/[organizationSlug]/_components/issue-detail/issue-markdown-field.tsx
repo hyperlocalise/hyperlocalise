@@ -16,6 +16,7 @@ import { useState } from "react";
 
 import { MarkdownEditor, MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 import { issueContentFieldClassName } from "./issue-property-control";
 
@@ -45,13 +46,13 @@ export function IssueMarkdownField({
 
   if (readOnly) {
     return (
-      <section aria-label={ariaLabel} className="px-2">
+      <Box tagName="section" aria-label={ariaLabel} paddingX="1u">
         <MarkdownPreview
           value={value}
           emptyMessage={emptyMessage ?? placeholder}
           chrome="minimal"
         />
-      </section>
+      </Box>
     );
   }
 

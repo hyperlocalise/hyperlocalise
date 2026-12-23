@@ -18,6 +18,11 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Row } from "@/components/ui/layout/row";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
   Select,
   SelectContent,
@@ -176,15 +181,15 @@ export const ContentEditorHtmlPreview = observer(function ContentEditorHtmlPrevi
 
       <figure className="overflow-hidden rounded-xl border border-border bg-background">
         <figcaption className="flex items-center gap-2 border-b border-border px-3 py-(--editor-item-py-tight) text-xs text-muted-foreground">
-          <span className="min-w-0 flex-1 truncate">
+          <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
             <FormattedMessage
               {...messages.heading}
               values={{ title: screen.title, viewport: viewportLabel }}
             />
-          </span>
-          <span className="shrink-0">
+          </Text>
+          <Box tagName="span" flexSize="fixed">
             <FormattedMessage {...messages.places} values={{ count: activeNodeIds.size }} />
-          </span>
+          </Box>
         </figcaption>
         {/* One frame per revision and viewport: switching starts from a fresh frame. */}
         <HtmlPreviewFrame
@@ -207,12 +212,12 @@ export const ContentEditorHtmlPreview = observer(function ContentEditorHtmlPrevi
 
 function ChoiceRow({ label, children }: { label: MessageDescriptor; children: ReactNode }) {
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <Row spacing="1u" alignY="center" width="auto" minWidth="0">
       <span className="w-16 shrink-0 text-xs text-muted-foreground">
         <FormattedMessage {...label} />
       </span>
-      <div className="min-w-0 flex-1">{children}</div>
-    </div>
+      <Column alignY="center">{children}</Column>
+    </Row>
   );
 }
 
@@ -377,16 +382,16 @@ const HtmlPreviewFrame = observer(function HtmlPreviewFrame(props: {
   return (
     <div>
       {load.status === "loading" ? (
-        <div className="p-3" role="status">
-          <span className="sr-only">
+        <Box padding="1.5u" role="status">
+          <VisuallyHidden>
             <FormattedMessage {...messages.loading} />
-          </span>
+          </VisuallyHidden>
           <Skeleton
             shape="control"
             width="full"
             aspectRatio={`${capture.viewport.width}/${capture.viewport.height}`}
           />
-        </div>
+        </Box>
       ) : null}
       {load.status === "ready" ? (
         <ScaledViewport
@@ -490,7 +495,7 @@ function LayoutCheckNotice({
       {warnings.length > 0 ? (
         <div className="flex items-start gap-2 border-t border-warning-border bg-warning-muted px-3 py-2 text-xs leading-relaxed text-foreground">
           <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
-          <div className="min-w-0 flex-1">
+          <Column alignY="start">
             {warnings.map((line) => (
               <p key={line.message.id}>
                 <FormattedMessage
@@ -499,7 +504,7 @@ function LayoutCheckNotice({
                 />
               </p>
             ))}
-          </div>
+          </Column>
         </div>
       ) : null}
       {notes.length > 0 ? (
@@ -591,7 +596,7 @@ function FallbackNotice({
   const intl = useIntl();
   return (
     <div className="space-y-2 p-3">
-      <p className="text-xs leading-relaxed text-muted-foreground" role="status">
+      <Text size="xsmall" lineHeight="relaxed" tone="subtle" role="status">
         <FormattedMessage {...reason} />
         {screenshot ? (
           <>
@@ -599,14 +604,13 @@ function FallbackNotice({
             <FormattedMessage {...messages.showingScreenshot} />
           </>
         ) : null}
-      </p>
+      </Text>
       {onRetry ? (
         <Button type="button" size="sm" variant="outline" onClick={onRetry}>
           <FormattedMessage {...messages.retry} />
         </Button>
       ) : null}
       {screenshot ? (
-        // eslint-disable-next-line @next/next/no-img-element
         <img
           src={screenshot}
           alt={intl.formatMessage(messages.screenshotAlt, { title })}

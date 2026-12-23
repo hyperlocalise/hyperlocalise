@@ -50,9 +50,4 @@ export const issueSourcePathPickerMessages = defineMessages({
     id: "dwwAnbuf/E",
     description: "Error when the source path file list fails to load",
   },
-  retry: {
-    defaultMessage: "Retry",
-    id: "fITJU4tvCM",
-    description: "Retry loading source path files after a failure",
-  },
 });

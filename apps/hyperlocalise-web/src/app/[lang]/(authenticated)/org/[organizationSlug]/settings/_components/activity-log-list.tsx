@@ -40,6 +40,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 import { activityLogsPageContentMessages as messages } from "./activity-logs-page-content.messages";
 
@@ -251,20 +252,6 @@ function activityVisual(eventType: ImplementedActivityEventType): ActivityVisual
   return { icon: DatabaseIcon, className: "bg-info-muted text-info" };
 }
 
-function relativeTime(
-  date: string,
-  now: number,
-): { value: number; unit: Intl.RelativeTimeFormatUnit } {
-  const seconds = Math.round((new Date(date).getTime() - now) / 1000);
-  const absoluteSeconds = Math.abs(seconds);
-  if (absoluteSeconds < 60) return { value: seconds, unit: "second" };
-  const minutes = Math.round(seconds / 60);
-  if (Math.abs(minutes) < 60) return { value: minutes, unit: "minute" };
-  const hours = Math.round(minutes / 60);
-  if (Math.abs(hours) < 24) return { value: hours, unit: "hour" };
-  return { value: Math.round(hours / 24), unit: "day" };
-}
-
 function targetDisplayName(item: ActivityLogItem): string | null {
   // The person who left is the actor already shown on the row.
   if (item.eventType === "member_left") return null;
@@ -363,7 +350,6 @@ function ActivityLogRow({
   const detailsId = useId();
 
   const displayName = targetDisplayName(item);
-  const relative = relativeTime(item.createdAt, now);
   const visual = activityVisual(item.eventType);
   const userFilter = userFilterValue(item.actor);
   const keyLabel = apiKeyLabel(item.actor);
@@ -439,20 +425,16 @@ function ActivityLogRow({
         </div>
         <Box minWidth="0" flexSize="grow">
           <Row spacing="1.5u" alignY="start">
-            <p className="min-w-0 flex-1 text-sm leading-5 break-words text-muted-foreground">
+            <Text minWidth="0" flexSize="grow" size="small" breakBehavior="word" tone="subtle">
               {intl.formatMessage(messages.eventDescription, {
                 actor: actorNode,
                 action: intl.formatMessage(actionMessage),
                 target: targetNode,
               })}
-            </p>
-            <time
-              className="shrink-0 pt-0.5 text-xs whitespace-nowrap text-muted-foreground"
-              dateTime={item.createdAt}
-              title={occurredAt}
-            >
-              {intl.formatRelativeTime(relative.value, relative.unit, { numeric: "auto" })}
-            </time>
+            </Text>
+            <span className="shrink-0 pt-0.5 text-xs whitespace-nowrap text-muted-foreground">
+              <RelativeTime value={item.createdAt} now={now} />
+            </span>
           </Row>
           <div
             className={cn(
@@ -516,7 +498,7 @@ function ActivityLogRow({
           {detailsOpen ? (
             <dl
               id={detailsId}
-              className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md bg-muted/50 p-3 text-xs"
+              className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md bg-muted-faint p-3 text-xs"
               aria-label={intl.formatMessage(messages.detailsLabel)}
             >
               <DetailRow

@@ -18,6 +18,7 @@ import { FormattedMessage } from "react-intl";
 import { RepositoryAutomationSettingsPanel } from "./repository-automation-settings-panel";
 import { repositoryAutomationSettingsActionMessages } from "./repository-automation-settings-action.messages";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import {
   Sheet,
   SheetContent,
@@ -57,7 +58,7 @@ export function RepositoryAutomationSettingsAction({
       >
         <FormattedMessage {...repositoryAutomationSettingsActionMessages.automationButton} />
       </SheetTrigger>
-      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-xl">
+      <SheetContent className="w-full sm:max-w-xl" scroll="content">
         <SheetHeader>
           <SheetTitle>
             <FormattedMessage {...repositoryAutomationSettingsActionMessages.sheetTitle} />
@@ -66,7 +67,7 @@ export function RepositoryAutomationSettingsAction({
             <FormattedMessage {...repositoryAutomationSettingsActionMessages.sheetDescription} />
           </SheetDescription>
         </SheetHeader>
-        <div className="px-6 pb-6">
+        <Box paddingX="3u" paddingBottom="3u">
           <RepositoryAutomationSettingsPanel
             organizationSlug={organizationSlug}
             githubRepositoryId={githubRepositoryId}
@@ -77,7 +78,7 @@ export function RepositoryAutomationSettingsAction({
             showFullPageLink
             onSaved={() => setOpen(false)}
           />
-        </div>
+        </Box>
       </SheetContent>
     </Sheet>
   );

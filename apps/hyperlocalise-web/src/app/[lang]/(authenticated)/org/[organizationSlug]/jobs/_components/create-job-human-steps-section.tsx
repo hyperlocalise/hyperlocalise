@@ -21,6 +21,9 @@ import {
   type JobTemplateAssigneeOptions,
 } from "@/components/job-templates/job-template-assignment-fields";
 import { Label } from "@/components/ui/label";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -170,8 +173,15 @@ export function CreateJobHumanStepsSection({
     : "";
 
   return (
-    <section className="grid gap-3 rounded-lg border border-border p-3">
-      <div className="grid gap-1.5">
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="1.5u"
+      borderRadius="medium"
+      border="standard"
+      padding="1.5u"
+    >
+      <Box display="grid" spacing="0.75u">
         <Label htmlFor={selectId} className="text-sm font-medium">
           <FormattedMessage {...messages.heading} />
         </Label>
@@ -200,15 +210,15 @@ export function CreateJobHumanStepsSection({
           </SelectContent>
         </Select>
         {templatesError ? (
-          <p className="text-xs text-destructive">
+          <Text size="xsmall" tone="critical">
             <FormattedMessage {...messages.loadFailed} />
-          </p>
+          </Text>
         ) : null}
-      </div>
+      </Box>
 
       {selectedTemplate ? (
         <>
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...(translateFirst
                 ? messages.translateHeadHint
@@ -216,7 +226,7 @@ export function CreateJobHumanStepsSection({
                   ? messages.aiHeadHint
                   : messages.afterJobHint)}
             />
-          </p>
+          </Text>
 
           {atApplySteps(selectedTemplate).map((step) => (
             <JobTemplateAssignmentFields
@@ -231,29 +241,37 @@ export function CreateJobHumanStepsSection({
             />
           ))}
 
-          <div
+          <Box
             role="status"
             aria-label={intl.formatMessage(messages.previewLabel)}
-            className="grid gap-1 rounded-md bg-muted/50 px-2.5 py-2 text-xs"
+            display="grid"
+            spacing="0.5u"
+            borderRadius="standard"
+            background="faint"
+            paddingX="1.25u"
+            paddingY="1u"
+            textSize="xsmall"
           >
             {!overrides?.ok ? (
-              <span className="text-muted-foreground">
+              <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage {...messages.fillAssignments} />
-              </span>
+              </Text>
             ) : !previewBody ? (
-              <span className="text-muted-foreground">
+              <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage {...messages.previewPending} />
-              </span>
+              </Text>
             ) : previewQuery.isPending ? (
-              <span className="flex items-center gap-1.5 text-muted-foreground">
+              <Row tagName="span" spacing="0.75u" alignY="center" textTone="subtle" width="auto">
                 <Spinner className="size-3" />
                 <FormattedMessage {...messages.previewLoading} />
-              </span>
+              </Row>
             ) : previewQuery.isError ? (
-              <span className="text-destructive">{previewQuery.error.message}</span>
+              <Text tagName="span" tone="critical" size="inherit">
+                {previewQuery.error.message}
+              </Text>
             ) : (
               <>
-                <span className="font-medium tabular-nums">
+                <Text tagName="span" weight="medium" numeric="tabular" size="inherit">
                   {intl.formatMessage(messages.previewSummary, {
                     files: intl.formatMessage(messages.previewFiles, {
                       count: sourceFileIds.length,
@@ -268,15 +286,15 @@ export function CreateJobHumanStepsSection({
                       count: previewQuery.data.jobCount,
                     }),
                   })}
-                </span>
-                <span className="text-muted-foreground">
+                </Text>
+                <Text tagName="span" tone="subtle" size="inherit">
                   {intl.formatMessage(messages.previewChainSteps, { steps: chainSteps })}
-                </span>
+                </Text>
               </>
             )}
-          </div>
+          </Box>
         </>
       ) : null}
-    </section>
+    </Box>
   );
 }

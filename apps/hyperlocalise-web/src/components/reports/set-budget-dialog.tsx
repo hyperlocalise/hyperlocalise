@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
 
 import { budgetsTabMessages as messages } from "./budgets-tab.messages";
 import { ReportSelect } from "./reports-filter-bar";
@@ -107,7 +108,7 @@ export function SetBudgetDialog({
           <DialogTitle>{intl.formatMessage(messages.dialogTitle)}</DialogTitle>
           <DialogDescription>{intl.formatMessage(messages.dialogDescription)}</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4">
+        <Box display="grid" spacing="2u">
           <ReportSelect
             className="w-full"
             label={intl.formatMessage(messages.project)}
@@ -145,14 +146,19 @@ export function SetBudgetDialog({
             <ReportLoadFailed error={budgets.error} kept={kept} retry={budgets.refetch} />
           ) : null}
           {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
-        </div>
+        </Box>
         <DialogFooter>
           <Button variant="outline" disabled={setBudget.isPending} onClick={onClose}>
             {intl.formatMessage(messages.cancel)}
           </Button>
-          <Button disabled={setBudget.isPending || !ready} onClick={() => void save()}>
+          <Button
+            pending={setBudget.isPending}
+            pendingLabel={intl.formatMessage(messages.saving)}
+            disabled={!ready}
+            onClick={() => void save()}
+          >
             <FloppyDiskIcon data-icon="inline-start" />
-            {intl.formatMessage(setBudget.isPending ? messages.saving : messages.save)}
+            {intl.formatMessage(messages.save)}
           </Button>
         </DialogFooter>
       </DialogContent>

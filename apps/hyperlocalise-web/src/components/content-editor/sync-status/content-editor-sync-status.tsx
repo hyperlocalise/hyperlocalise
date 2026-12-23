@@ -18,6 +18,12 @@ import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { List, ListItem } from "@/components/ui/list";
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { editText } from "@/lib/harmonia/replica";
 import { cn } from "@/lib/primitives/cn";
@@ -27,7 +33,6 @@ import type { ContentEditorEditsStore } from "../project-file/live-sync/content-
 import { useContentEditorUnsentEdits } from "../project-file/live-sync/use-content-editor-unsent-edits";
 import { useContentEditorWorkspace } from "../workspace/content-editor-workspace-context";
 import { contentEditorSyncStatusMessages as messages } from "./content-editor-sync-status.messages";
-import { useCopyText } from "./use-copy-text";
 
 /** An edit is normally confirmed well within this, and then says nothing. */
 export const UNSYNCED_NOTICE_DELAY_MS = 1_000;
@@ -46,7 +51,6 @@ const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEdi
   // Calls store methods: the React Compiler would cache their answers.
   "use no memo";
   const intl = useIntl();
-  const copyText = useCopyText();
   const unsynced = edits.unsyncedCount;
   // Text that no input may hold any more: refused by the server, or typed in a deleted string.
   const kept = [
@@ -93,9 +97,7 @@ const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEdi
   return (
     <div data-testid="content-editor-sync-status">
       {/* Always there, so that a change in it is read out. */}
-      <span role="status" className="sr-only">
-        {label}
-      </span>
+      <VisuallyHidden role="status">{label}</VisuallyHidden>
       {label ? (
         <Popover>
           <PopoverTrigger
@@ -116,37 +118,36 @@ const EditsStatus = observer(function EditsStatus({ edits }: { edits: ContentEdi
           </PopoverTrigger>
           <PopoverContent align="end" className="w-80">
             {isOffline || isWaiting ? (
-              <p className="text-pretty text-muted-foreground">
+              <Text wrapStyle="pretty" tone="subtle" size="inherit">
                 {intl.formatMessage(isOffline ? messages.offlineDetail : messages.unsyncedDetail)}
-              </p>
+              </Text>
             ) : null}
             {kept.length > 0 ? (
-              <div className="flex flex-col gap-2">
+              <Rows spacing="1u">
                 <PopoverTitle>{intl.formatMessage(messages.notSavedTitle)}</PopoverTitle>
-                <ul className="flex max-h-72 flex-col gap-3 overflow-y-auto">
+                <List spacing="1.5u" maxHeight="medium">
                   {kept.map(({ id, text, reason, dismiss }) => (
-                    <li key={id} className="flex flex-col gap-1">
-                      <p dir="auto" className="line-clamp-4 break-words whitespace-pre-wrap">
-                        {text}
-                      </p>
-                      <p className="text-xs text-pretty text-muted-foreground">{reason}</p>
-                      <div className="flex gap-1">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="xs"
-                          onClick={() => void copyText(text)}
-                        >
-                          {intl.formatMessage(messages.copy)}
-                        </Button>
-                        <Button type="button" variant="ghost" size="xs" onClick={dismiss}>
-                          {intl.formatMessage(messages.dismiss)}
-                        </Button>
-                      </div>
-                    </li>
+                    <ListItem key={id}>
+                      <Rows spacing="0.5u">
+                        <p dir="auto" className="line-clamp-4 break-words whitespace-pre-wrap">
+                          {text}
+                        </p>
+                        <Text size="xsmall" wrapStyle="pretty" tone="subtle">
+                          {reason}
+                        </Text>
+                        <Row spacing="0.5u">
+                          <CopyButton value={text} size="xs">
+                            {intl.formatMessage(messages.copy)}
+                          </CopyButton>
+                          <Button type="button" variant="ghost" size="xs" onClick={dismiss}>
+                            {intl.formatMessage(messages.dismiss)}
+                          </Button>
+                        </Row>
+                      </Rows>
+                    </ListItem>
                   ))}
-                </ul>
-              </div>
+                </List>
+              </Rows>
             ) : null}
           </PopoverContent>
         </Popover>

@@ -310,7 +310,7 @@ describe("ProjectContentSyncPanel", () => {
         "Connect GitLab or Bitbucket in Integrations to sync this project. A GitHub repository syncs from its Automation settings there.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open Integrations" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Open Integrations" })).toHaveAttribute(
       "href",
       "/org/acme/integrations",
     );
@@ -340,7 +340,10 @@ describe("ProjectContentSyncPanel", () => {
     expect(
       await screen.findByText("A sync is running. You can start another when it finishes."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Sync now/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Sync now/ })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     expect(screen.getByRole("button", { name: "Remove sync" })).toBeDisabled();
   });
 

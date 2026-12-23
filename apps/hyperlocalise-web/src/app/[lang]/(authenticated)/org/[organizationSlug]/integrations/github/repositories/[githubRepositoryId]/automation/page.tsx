@@ -10,14 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 
 import { RepositoryAutomationSettingsPanel } from "../../../../_components/repository-automation-settings-panel";
 import { hasCapability } from "@/api/auth/policy";
-import { Button } from "@/components/ui/button";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
 import { getIntlShape } from "@/lib/app-i18n/intl";
 import { getAppLocale } from "@/lib/app-i18n/server-locale";
 import { db, schema } from "@/lib/database/client";
@@ -75,42 +74,34 @@ async function GithubRepositoryAutomationPageLoader({
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-8">
-      <div className="flex flex-col gap-3">
-        <Button
-          variant="outline"
-          size="sm"
-          width="content"
-          nativeButton={false}
-          render={<Link href={integrationsHref} />}
-        >
-          {intl.formatMessage({
+      <PageHeader
+        titleVisibility="visible"
+        back={{
+          label: intl.formatMessage({
             defaultMessage: "Back to integrations",
             id: "MKqk5CAbrB",
             description: "Link back to the integrations page from repository automation",
-          })}
-        </Button>
-        <TypographyH1>
-          {intl.formatMessage({
-            defaultMessage: "Repository automation",
-            id: "wqDhnuIkS0",
-            description: "Page heading for GitHub repository automation settings",
-          })}
-        </TypographyH1>
-        <TypographyP tone="subtle">
-          {intl.formatMessage(
-            {
-              defaultMessage:
-                "Configure translation automation for {repositoryFullName}. This is separate from refreshing repository metadata from GitHub.",
-              id: "T2Xmxy54ip",
-              description:
-                "Page description for GitHub repository automation settings, including the repository full name",
-            },
-            {
-              repositoryFullName: repo.fullName,
-            },
-          )}
-        </TypographyP>
-      </div>
+          }),
+          link: <Link href={integrationsHref} />,
+        }}
+        title={intl.formatMessage({
+          defaultMessage: "Repository automation",
+          id: "wqDhnuIkS0",
+          description: "Page heading for GitHub repository automation settings",
+        })}
+        description={intl.formatMessage(
+          {
+            defaultMessage:
+              "Configure translation automation for {repositoryFullName}. This is separate from refreshing repository metadata from GitHub.",
+            id: "T2Xmxy54ip",
+            description:
+              "Page description for GitHub repository automation settings, including the repository full name",
+          },
+          {
+            repositoryFullName: repo.fullName,
+          },
+        )}
+      />
 
       <RepositoryAutomationSettingsPanel
         organizationSlug={organizationSlug}

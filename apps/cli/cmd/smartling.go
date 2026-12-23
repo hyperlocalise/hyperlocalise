@@ -31,13 +31,19 @@ func newSmartlingCmd() *cobra.Command {
 		Use:   "smartling",
 		Short: "Smartling compatibility subcommands",
 	}
+	cmd.AddCommand(newSmartlingStatusCmd())
 	cmd.AddCommand(newSmartlingFilesCmd())
+	cmd.AddCommand(newSmartlingStringsCmd())
 	cmd.AddCommand(newSmartlingLocalesCmd())
 	cmd.AddCommand(newSmartlingProjectsCmd())
 	cmd.AddCommand(newSmartlingDownloadCmd())
 	cmd.AddCommand(newSmartlingGlossaryCmd())
 	cmd.AddCommand(newSmartlingTranslationMemoryCmd())
 	cmd.AddCommand(newSmartlingUploadCmd())
+	cmd.AddCommand(newSmartlingJobsCmd())
+	cmd.AddCommand(newSmartlingIssuesCmd())
+	cmd.AddCommand(newSmartlingScreenshotsCmd())
+	cmd.AddCommand(newSmartlingMTCmd())
 	return cmd
 }
 
@@ -195,7 +201,7 @@ func executeSmartlingDownloadSources(cmd *cobra.Command, o smartlingDownloadSour
 	if err != nil {
 		return err
 	}
-	result, err := client.DownloadSourceFile(backgroundContext(), smartling.SourceDownloadInput{
+	result, err := client.DownloadSourceFile(cmd.Context(), smartling.SourceDownloadInput{
 		ProjectID: strings.TrimSpace(o.projectID),
 		FileURI:   strings.TrimSpace(o.fileURI),
 	})
@@ -229,7 +235,7 @@ func executeSmartlingDownloadSourcesAll(cmd *cobra.Command, o smartlingDownloadS
 	if err != nil {
 		return err
 	}
-	files, err := client.ListFiles(backgroundContext(), smartling.FileListInput{
+	files, err := client.ListFiles(cmd.Context(), smartling.FileListInput{
 		ProjectID: strings.TrimSpace(o.projectID),
 		URIMask:   strings.TrimSpace(o.uriMask),
 	})
@@ -265,7 +271,7 @@ func executeSmartlingDownloadSourcesAll(cmd *cobra.Command, o smartlingDownloadS
 		if err := validateSmartlingDownloadSourcesOutputPath(dest, o.force); err != nil {
 			return err
 		}
-		result, err := client.DownloadSourceFile(backgroundContext(), smartling.SourceDownloadInput{
+		result, err := client.DownloadSourceFile(cmd.Context(), smartling.SourceDownloadInput{
 			ProjectID: strings.TrimSpace(o.projectID),
 			FileURI:   file.FileURI,
 		})
@@ -320,7 +326,7 @@ func executeSmartlingDownloadTranslations(cmd *cobra.Command, o smartlingDownloa
 func executeSmartlingDownloadTranslationsOne(cmd *cobra.Command, o smartlingDownloadTranslationsOptions, filterLocales []string, retrievalType string, client smartlingTranslationDownloader) error {
 	const action = "smartling download translations"
 	fileURI := strings.TrimSpace(o.fileURI)
-	status, err := client.GetFileStatus(backgroundContext(), smartling.FileStatusInput{
+	status, err := client.GetFileStatus(cmd.Context(), smartling.FileStatusInput{
 		ProjectID: strings.TrimSpace(o.projectID),
 		FileURI:   fileURI,
 	})
@@ -353,7 +359,7 @@ func executeSmartlingDownloadTranslationsOne(cmd *cobra.Command, o smartlingDown
 
 	writtenOutputs := make([]string, 0, len(outputs))
 	for idx, locale := range locales {
-		result, err := client.DownloadTranslationFile(backgroundContext(), smartling.TranslationDownloadInput{
+		result, err := client.DownloadTranslationFile(cmd.Context(), smartling.TranslationDownloadInput{
 			ProjectID:     strings.TrimSpace(o.projectID),
 			FileURI:       fileURI,
 			LocaleID:      locale,
@@ -394,7 +400,7 @@ func executeSmartlingDownloadTranslationsAll(cmd *cobra.Command, o smartlingDown
 	if err != nil {
 		return err
 	}
-	files, err := client.ListFiles(backgroundContext(), smartling.FileListInput{
+	files, err := client.ListFiles(cmd.Context(), smartling.FileListInput{
 		ProjectID: strings.TrimSpace(o.projectID),
 		URIMask:   strings.TrimSpace(o.uriMask),
 	})
@@ -409,7 +415,7 @@ func executeSmartlingDownloadTranslationsAll(cmd *cobra.Command, o smartlingDown
 			return err
 		}
 		for _, file := range files {
-			status, err := client.GetFileStatus(backgroundContext(), smartling.FileStatusInput{
+			status, err := client.GetFileStatus(cmd.Context(), smartling.FileStatusInput{
 				ProjectID: strings.TrimSpace(o.projectID),
 				FileURI:   file.FileURI,
 			})
@@ -436,7 +442,7 @@ func executeSmartlingDownloadTranslationsAll(cmd *cobra.Command, o smartlingDown
 		return fmt.Errorf("%s: mkdir output directory: %w", action, err)
 	}
 	for _, file := range files {
-		status, err := client.GetFileStatus(backgroundContext(), smartling.FileStatusInput{
+		status, err := client.GetFileStatus(cmd.Context(), smartling.FileStatusInput{
 			ProjectID: strings.TrimSpace(o.projectID),
 			FileURI:   file.FileURI,
 		})
@@ -455,7 +461,7 @@ func executeSmartlingDownloadTranslationsAll(cmd *cobra.Command, o smartlingDown
 			if err := validateSmartlingDownloadTranslationsOutputPath(dest, o.force); err != nil {
 				return err
 			}
-			result, err := client.DownloadTranslationFile(backgroundContext(), smartling.TranslationDownloadInput{
+			result, err := client.DownloadTranslationFile(cmd.Context(), smartling.TranslationDownloadInput{
 				ProjectID:     strings.TrimSpace(o.projectID),
 				FileURI:       file.FileURI,
 				LocaleID:      locale,
@@ -943,7 +949,7 @@ func newSmartlingTranslationMemoryDownloadCmd() *cobra.Command {
 				return fmt.Errorf("smartling tm download: %w", err)
 			}
 
-			ctx := context.Background()
+			ctx := cmd.Context()
 			cfg, err := resolveSmartlingCLICredentials(o.userIdentifier, o.userSecret, o.userSecretEnv, "smartling tm download")
 			if err != nil {
 				return err
@@ -1134,7 +1140,7 @@ func executeSmartlingUploadTranslations(cmd *cobra.Command, o smartlingUploadTra
 	if err != nil {
 		return err
 	}
-	result, err := client.ImportTranslationFile(backgroundContext(), smartling.TranslationImportInput{
+	result, err := client.ImportTranslationFile(cmd.Context(), smartling.TranslationImportInput{
 		ProjectID:        strings.TrimSpace(o.projectID),
 		FileURI:          strings.TrimSpace(o.fileURI),
 		FilePath:         o.filePath,
@@ -1191,7 +1197,7 @@ func executeSmartlingUploadSources(cmd *cobra.Command, o smartlingUploadSourcesO
 	}
 	directiveSummary := formatSmartlingDirectiveSummary(directives)
 
-	ctx := context.Background()
+	ctx := cmd.Context()
 	var client *smartling.HTTPClient
 	if !o.dryRun {
 		cfg, err := resolveSmartlingCLICredentials(o.userIdentifier, o.userSecret, o.userSecretEnv, "smartling upload sources")

@@ -30,6 +30,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 
 import { DOCUMENT_BLOCK_TYPES } from "./document-editor-block-types";
 import { documentEditorMessages as messages } from "./document-editor.messages";
@@ -203,7 +204,7 @@ export function DocumentEditorBlockHandle({
       >
         <PlusIcon className="size-3.5" />
       </Button>
-      <div className="relative">
+      <Box position="relative">
         <Button
           variant="quiet"
           size="icon-xs"
@@ -260,7 +261,7 @@ export function DocumentEditorBlockHandle({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </div>
+      </Box>
     </div>
   );
 }

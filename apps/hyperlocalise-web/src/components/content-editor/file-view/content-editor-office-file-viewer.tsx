@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { FloppyDiskIcon, CircleNotchIcon } from "@phosphor-icons/react";
+import { FloppyDiskIcon } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -33,6 +33,8 @@ import {
   type ContentEditorUniverHostHandle,
 } from "@/components/content-editor/file-view/content-editor-univer-host";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
 export function ContentEditorOfficeFileViewerPane({
@@ -198,21 +200,17 @@ export function ContentEditorOfficeFileViewerPane({
         type="button"
         variant="outline"
         size="xs"
+        pending={isSaving}
         disabled={
           !canEdit ||
           isBusy ||
-          isSaving ||
           isMounting ||
           Boolean(isLoading) ||
           (useStoryPreview && !previewSnapshot)
         }
         onClick={() => void handleSave()}
       >
-        {isSaving ? (
-          <CircleNotchIcon className="size-3 animate-spin" aria-hidden />
-        ) : (
-          <FloppyDiskIcon className="size-3" aria-hidden />
-        )}
+        <FloppyDiskIcon className="size-3" aria-hidden data-icon="inline-start" />
         <FormattedMessage {...contentEditorFileViewMessages.saveEdits} />
       </Button>
     ) : null;
@@ -222,7 +220,9 @@ export function ContentEditorOfficeFileViewerPane({
       {saveActionsContainer ? (
         createPortal(saveButton, saveActionsContainer)
       ) : saveButton ? (
-        <div className="flex justify-end">{saveButton}</div>
+        <Row spacing="0" alignX="end">
+          {saveButton}
+        </Row>
       ) : null}
       <div
         className={cn(
@@ -232,7 +232,7 @@ export function ContentEditorOfficeFileViewerPane({
       >
         {(isLoading || isMounting) && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/70 text-sm text-muted-foreground">
-            <span className="size-5 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground" />
+            <Spinner className="size-5" />
           </div>
         )}
         {!src && !isLoading && readOnly ? (

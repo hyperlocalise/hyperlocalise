@@ -17,6 +17,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -91,11 +93,13 @@ function TestValueField({
   const invalid = jsonError || missing !== undefined;
   const label = (
     <FieldLabel htmlFor={id} className="flex items-baseline gap-1.5">
-      <span className="font-mono text-xs">{field.path}</span>
-      <span className="text-xs font-normal text-muted-foreground">
+      <Text tagName="span" font="mono" size="xsmall">
+        {field.path}
+      </Text>
+      <Text tagName="span" size="xsmall" weight="regular" tone="subtle">
         {field.type}
         {field.optional ? ` · ${intl.formatMessage(messages.testDataOptional)}` : null}
-      </span>
+      </Text>
     </FieldLabel>
   );
 
@@ -198,7 +202,7 @@ function TestValueField({
   }
 
   return (
-    <Field data-invalid={invalid}>
+    <Field invalid={invalid}>
       {label}
       {control}
       {jsonError ? (
@@ -332,9 +336,9 @@ export function WorkflowTestDataPanel({
         />
       ) : null}
       {real ? (
-        <p className="text-sm text-muted-foreground">
+        <Text size="small" tone="subtle">
           <FormattedMessage {...messages.testRunModeRealDescription} />
-        </p>
+        </Text>
       ) : (
         <>
           {onFailureChange ? (
@@ -351,11 +355,11 @@ export function WorkflowTestDataPanel({
           ) : null}
           {fails && onFailureChange ? (
             <>
-              <p className="text-sm text-muted-foreground">
+              <Text size="small" tone="subtle">
                 <FormattedMessage
                   {...FAILURE_EFFECT_MESSAGE[resolveNodeErrorBehavior(node.data.config)]}
                 />
-              </p>
+              </Text>
               <Field>
                 <FieldLabel htmlFor={`vw-test-failure-code-${node.id}`}>
                   <FormattedMessage {...messages.testFailureCode} />
@@ -381,14 +385,14 @@ export function WorkflowTestDataPanel({
             </>
           ) : (
             <>
-              <p className="text-sm text-muted-foreground">
+              <Text size="small" tone="subtle">
                 <FormattedMessage
                   {...(isTriggerType(node.data.catalogType)
                     ? messages.testDataTriggerDescription
                     : messages.testDataActionDescription)}
                 />
-              </p>
-              <div className="flex flex-wrap gap-2">
+              </Text>
+              <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                 <Button
                   type="button"
                   variant="outline"
@@ -415,7 +419,7 @@ export function WorkflowTestDataPanel({
                 >
                   <FormattedMessage {...messages.testDataClear} />
                 </Button>
-              </div>
+              </Row>
               {pastSyncProjectId !== undefined && workspaceSlug ? (
                 <WorkflowPastSyncPicker
                   organizationSlug={workspaceSlug}

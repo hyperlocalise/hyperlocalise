@@ -20,6 +20,7 @@ import { spinnerMessages } from "@/components/ui/spinner.messages";
 
 type SpinnerProps = IconProps;
 
+/** Spins, or fades in place under reduced motion, so loading never looks stuck. */
 function Spinner({ className, ...props }: SpinnerProps) {
   const intl = useIntl();
 
@@ -27,7 +28,7 @@ function Spinner({ className, ...props }: SpinnerProps) {
     <CircleNotchIcon
       role="status"
       aria-label={intl.formatMessage(spinnerMessages.loading)}
-      className={cn("size-4 motion-safe:animate-spin", className)}
+      className={cn("size-4 animate-spin motion-reduce:animate-pulse", className)}
       {...props}
     />
   );

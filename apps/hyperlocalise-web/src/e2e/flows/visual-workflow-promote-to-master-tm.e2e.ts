@@ -19,7 +19,13 @@ import { visualWorkflowEditorMessages as messages } from "@/app/[lang]/(authenti
 import { db, schema } from "@/lib/database/client";
 
 import { organizationPath } from "../constants";
-import { getE2ePage, loginAsAdmin, openPage, useE2eBrowser } from "../fixtures/browser";
+import {
+  getE2ePage,
+  loginAsAdmin,
+  openPage,
+  useE2eBrowser,
+  waitForSettledPage,
+} from "../fixtures/browser";
 import { seedSourceFile, seedTranslations } from "../helpers/content-editor-fixture";
 import {
   provisionNativeProjectFixture,
@@ -149,6 +155,8 @@ async function openEditor(page: Page, organizationSlug: string, workflowId: stri
     "page-visual-workflow-editor",
   );
   await testWorkflowButton(page).waitFor({ state: "visible", timeout: 30_000 });
+  // A click before the page hydrates does nothing.
+  await waitForSettledPage(page);
 }
 
 function testWorkflowButton(page: Page) {
@@ -311,11 +319,10 @@ describe("the Promote to Master TM workflow step", () => {
       await nodeCard(page, PROMOTE_NODE_ID)
         .getByText(uiText(summaryMessages.allLanguages), { exact: true })
         .click();
-      expect(
-        await page
-          .getByRole("combobox", { name: uiText(messages.localizationProjectId), exact: true })
-          .innerText(),
-      ).toContain(project.projectName);
+      await page
+        .getByRole("combobox", { name: uiText(messages.localizationProjectId), exact: true })
+        .getByText(project.projectName, { exact: true })
+        .waitFor({ state: "visible" });
 
       // A run promotes every approved string in both languages, and only into the Master TM.
       let run = await runTest(page, workflowId);

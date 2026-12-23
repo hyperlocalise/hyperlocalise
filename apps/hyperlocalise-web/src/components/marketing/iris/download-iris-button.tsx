@@ -115,7 +115,6 @@ export function DownloadIrisButton({
     <Button
       className={cn("gap-2", className)}
       size={size}
-      nativeButton={false}
       render={linkElement}
       onClick={handleClick}
     >

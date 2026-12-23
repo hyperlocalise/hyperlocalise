@@ -12,8 +12,10 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Calendar } from "@/components/ui/calendar";
+import { DateInput } from "@/components/ui/date-input";
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarBlankIcon,
   ProhibitIcon,
@@ -45,15 +47,24 @@ import {
   CommandSeparator,
 } from "@/components/ui/command";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { useBulkRun } from "@/hooks/use-bulk-run";
 import type { GoSvcBulkJobActionResult } from "@/lib/go-svc/go-svc-job-api";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { displayTimeZone, endOfCalendarDay } from "@/lib/time-zone/calendar-day";
 
 import { jobsBulkActionBarMessages as messages } from "./jobs-bulk-action-bar.messages";
+
+/** Small enough that the count moves often; each job is saved on its own, so a split is safe. */
+const JOBS_PER_REQUEST = 10;
+/** Deleting is one fast step on the server, so it goes out whole, up to what one request takes. */
+const DELETED_JOBS_PER_REQUEST = 100;
 
 type BulkAction =
   | { action: "update"; changes: { ownerWorkosUserId?: string | null; dueAt?: string | null } }
@@ -142,6 +153,7 @@ export function JobsBulkActionBar({
   const [assignOpen, setAssignOpen] = useState(false);
   const [dueOpen, setDueOpen] = useState(false);
   const [dueDraft, setDueDraft] = useState("");
+  const [dueMissing, setDueMissing] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmKind | null>(null);
   // Cancel also cancels every unfinished task that comes after each ticked job.
   const [cancelLaterSteps, setCancelLaterSteps] = useState(false);
@@ -162,63 +174,82 @@ export function JobsBulkActionBar({
   });
   const members = (membersQuery.data?.members ?? []).filter((member) => member.status === "active");
 
-  const runBulkAction = useMutation({
-    mutationFn: async (input: BulkAction) => {
-      try {
-        const body = await goSvcClient.job.bulk(organizationSlug, {
-          ...input,
-          jobIds: [...selectedJobIds],
-        });
-        return { action: input.action, jobs: body.jobs };
-      } catch (error) {
-        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.actionFailed)), {
-          cause: error,
-        });
-      }
-    },
-    onSuccess: async ({ action, jobs }) => {
-      const { changedIds, laterCount, skipped } = summarizeBulkJobResults(action, jobs);
-      if (changedIds.length > 0) {
-        const successMessage =
-          action === "delete"
-            ? messages.deletedToast
-            : action === "cancel"
-              ? laterCount > 0
-                ? messages.cancelledWithLaterToast
-                : messages.cancelledToast
-              : messages.updatedToast;
-        // A cascade's count includes the later tasks it cancelled.
-        toast.success(
-          intl.formatMessage(successMessage, { count: changedIds.length + laterCount }),
-        );
-      }
-      for (const [message, count] of skipped) {
-        toast.warning(intl.formatMessage(message, { count }));
-      }
-      onJobsSettled(changedIds);
-      setConfirm(null);
-      await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
-    },
-    onError: (error) => {
-      toast.error(
-        error instanceof Error ? error.message : intl.formatMessage(messages.actionFailed),
-      );
-    },
-  });
-  const isPending = runBulkAction.isPending;
+  const bulkRun = useBulkRun<BulkAction["action"]>();
+  const runBulkAction = async (input: BulkAction) => {
+    const { action } = input;
+    const results: GoSvcBulkJobActionResult[] = [];
+    // Jobs that a cascading cancel took along in an earlier request count as cancelled.
+    const cancelledLater = new Set<string>();
+    const result = await bulkRun.run(action, {
+      items: selectedJobIds,
+      batchSize: action === "delete" ? DELETED_JOBS_PER_REQUEST : JOBS_PER_REQUEST,
+      run: async (batch) => {
+        const jobIds = batch.filter((id) => !cancelledLater.has(id));
+        const alreadyCancelled = batch
+          .filter((id) => cancelledLater.has(id))
+          .map((id): GoSvcBulkJobActionResult => ({ id, outcome: "cancelled" }));
+        const jobs =
+          jobIds.length > 0
+            ? (await goSvcClient.job.bulk(organizationSlug, { ...input, jobIds })).jobs
+            : [];
+        for (const job of jobs) {
+          for (const id of job.cancelledLaterJobIds ?? []) cancelledLater.add(id);
+        }
+        const batchResults = [...alreadyCancelled, ...jobs];
+        results.push(...batchResults);
+        return batchResults;
+      },
+      failedItems: (jobs) => jobs.filter((job) => job.outcome === "failed").map((job) => job.id),
+    });
+
+    const { changedIds, laterCount, skipped } = summarizeBulkJobResults(action, results);
+    // A cascade's count includes the later tasks it cancelled.
+    const changedCount = changedIds.length + laterCount;
+    if (result.skipped.length > 0) {
+      toast.info(intl.formatMessage(messages.stoppedToast, { count: changedCount }));
+    } else if (changedIds.length > 0) {
+      const successMessage =
+        action === "delete"
+          ? messages.deletedToast
+          : action === "cancel"
+            ? laterCount > 0
+              ? messages.cancelledWithLaterToast
+              : messages.cancelledToast
+            : messages.updatedToast;
+      toast.success(intl.formatMessage(successMessage, { count: changedCount }));
+    }
+    for (const [message, count] of skipped) {
+      toast.warning(intl.formatMessage(message, { count }));
+    }
+    if (result.firstError !== undefined) {
+      toast.error(goSvcErrorMessage(result.firstError, intl.formatMessage(messages.actionFailed)));
+    }
+    onJobsSettled(changedIds);
+    // When no request went through, the dialog stays open to try again.
+    if (results.length > 0) setConfirm(null);
+    await queryClient.invalidateQueries({ queryKey: ["jobs", organizationSlug] });
+  };
+  const isPending = bulkRun.isRunning;
+  // Jobs can be unticked while the action runs; its own count and progress stay as they were.
+  const pendingCount = bulkRun.progress?.total ?? count;
+  const countedProgress =
+    bulkRun.action !== "delete" && pendingCount > JOBS_PER_REQUEST
+      ? { ...bulkRun.progress, onStop: bulkRun.stop, isStopping: bulkRun.isStopping }
+      : {};
 
   const assign = (ownerWorkosUserId: string | null) => {
     setAssignOpen(false);
-    runBulkAction.mutate({ action: "update", changes: { ownerWorkosUserId } });
+    void runBulkAction({ action: "update", changes: { ownerWorkosUserId } });
   };
 
   const setDueAt = (dueAt: string | null) => {
     setDueOpen(false);
     setDueDraft("");
-    runBulkAction.mutate({ action: "update", changes: { dueAt } });
+    setDueMissing(false);
+    void runBulkAction({ action: "update", changes: { dueAt } });
   };
 
-  if (count === 0) {
+  if (count === 0 && !isPending) {
     return null;
   }
 
@@ -229,9 +260,18 @@ export function JobsBulkActionBar({
         aria-label={intl.formatMessage(messages.toolbarAria)}
         className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-card px-3 py-2 shadow-resting"
       >
-        <span className="text-sm font-medium tabular-nums" aria-live="polite">
+        <Text tagName="span" size="small" weight="medium" numeric="tabular" aria-live="polite">
           <FormattedMessage {...messages.selectedCount} values={{ count }} />
-        </span>
+        </Text>
+        {isPending && confirm === null ? (
+          <OperationProgress
+            layout="inline"
+            label={
+              <FormattedMessage {...messages.updatingProgress} values={{ count: pendingCount }} />
+            }
+            {...countedProgress}
+          />
+        ) : null}
         <div className="ms-auto flex flex-wrap items-center gap-2">
           <Popover open={assignOpen} onOpenChange={setAssignOpen}>
             <PopoverTrigger
@@ -264,14 +304,28 @@ export function JobsBulkActionBar({
                           value={member.workosUserId}
                           onSelect={() => assign(member.workosUserId)}
                         >
-                          <span className="min-w-0 flex-1 truncate">
-                            <span className="block truncate">{memberLabel(member)}</span>
+                          <Text
+                            tagName="span"
+                            minWidth="0"
+                            flexSize="grow"
+                            lineClamp={1}
+                            size="inherit"
+                          >
+                            <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                              {memberLabel(member)}
+                            </Text>
                             {memberLabel(member) !== member.email ? (
-                              <span className="block truncate text-xs text-muted-foreground">
+                              <Text
+                                tagName="span"
+                                display="block"
+                                lineClamp={1}
+                                size="xsmall"
+                                tone="subtle"
+                              >
                                 {member.email}
-                              </span>
+                              </Text>
                             ) : null}
-                          </span>
+                          </Text>
                         </CommandItem>
                       )}
                     </CommandItems>
@@ -299,30 +353,35 @@ export function JobsBulkActionBar({
             </PopoverTrigger>
             <PopoverContent
               align="end"
-              width="sm"
+              width="auto"
               padding="1.5u"
               className="space-y-3"
               sideOffset={4}
             >
-              <Input
-                type="date"
+              <DateInput
+                calendar={false}
                 aria-label={intl.formatMessage(messages.dueDateInputAria)}
+                aria-invalid={(dueMissing && !dueDraft) || undefined}
                 value={dueDraft}
-                onChange={(event) => setDueDraft(event.target.value)}
+                onValueChange={setDueDraft}
               />
-              <div className="flex items-center justify-between gap-2">
+              <Calendar value={dueDraft || null} onValueChange={setDueDraft} />
+              <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
                 <Button type="button" variant="ghost" size="sm" onClick={() => setDueAt(null)}>
                   <FormattedMessage {...messages.clearDueDate} />
                 </Button>
                 <Button
                   type="button"
                   size="sm"
-                  disabled={!dueDraft}
-                  onClick={() => setDueAt(endOfCalendarDay(dueDraft, displayTimeZone(intl)))}
+                  // Never disabled: a typed date only counts once this press leaves its field.
+                  onClick={() => {
+                    if (dueDraft) setDueAt(endOfCalendarDay(dueDraft, displayTimeZone(intl)));
+                    else setDueMissing(true);
+                  }}
                 >
                   <FormattedMessage {...messages.applyDueDate} />
                 </Button>
-              </div>
+              </Row>
             </PopoverContent>
           </Popover>
 
@@ -381,7 +440,7 @@ export function JobsBulkActionBar({
               />
             </AlertDialogDescription>
             {confirm === "cancel" ? (
-              <div className="flex items-center gap-2 pt-2">
+              <Box display="flex" alignY="center" spacing="1u" paddingTop="1u">
                 <Checkbox
                   id="jobs-bulk-cancel-later-steps"
                   checked={cancelLaterSteps}
@@ -391,9 +450,22 @@ export function JobsBulkActionBar({
                 <Label htmlFor="jobs-bulk-cancel-later-steps">
                   <FormattedMessage {...messages.cancelLaterSteps} />
                 </Label>
-              </div>
+              </Box>
             ) : null}
           </AlertDialogHeader>
+          {isPending ? (
+            <OperationProgress
+              label={
+                <FormattedMessage
+                  {...(confirm === "delete"
+                    ? messages.deletingProgress
+                    : messages.cancellingProgress)}
+                  values={{ count: pendingCount }}
+                />
+              }
+              {...countedProgress}
+            />
+          ) : null}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isPending}>
               <FormattedMessage {...messages.keepJobs} />
@@ -403,9 +475,9 @@ export function JobsBulkActionBar({
               disabled={isPending}
               onClick={() => {
                 if (confirm === "cancel") {
-                  runBulkAction.mutate({ action: "cancel", cascade: cancelLaterSteps });
+                  void runBulkAction({ action: "cancel", cascade: cancelLaterSteps });
                 } else if (confirm) {
-                  runBulkAction.mutate({ action: confirm });
+                  void runBulkAction({ action: confirm });
                 }
               }}
             >

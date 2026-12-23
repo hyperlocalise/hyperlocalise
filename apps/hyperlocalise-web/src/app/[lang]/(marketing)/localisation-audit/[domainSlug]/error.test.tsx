@@ -55,7 +55,7 @@ describe("LocalisationAuditResultError", () => {
     await waitFor(() => {
       expect(consoleError).toHaveBeenCalledWith(error);
     });
-    expect(screen.getByRole("button", { name: "Back to localisation audit" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Back to localisation audit" })).toHaveAttribute(
       "href",
       "/fr-FR/localisation-audit",
     );

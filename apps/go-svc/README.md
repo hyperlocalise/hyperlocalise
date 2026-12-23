@@ -389,6 +389,17 @@ set -a && source apps/go-svc/.env && set +a
 go run ./apps/go-svc
 ```
 
+### Measure spell check
+
+`make spellcheck-quality` checks about 345,000 words of published translations (this
+repository's own, Home Assistant's and Django's) and prints, for each language, how
+many correct words are flagged and how many made-up typos are missed, next to the
+saved results in `testdata/spellcheck-quality.csv`. Run it by hand before and after
+changing a dictionary, a word list in `internal/i18n/spellcheck/words` or a rule in
+`internal/i18n/spellcheck/rules.go`, and save the new results with
+`make spellcheck-quality UPDATE=1`. It needs `libhunspell-dev` and
+`pkg-config`, and downloads about 150 MB the first time. CI does not run it.
+
 Listens on `http://localhost:8080` by default (`PORT` overrides).
 
 ### Web app
@@ -637,6 +648,7 @@ All paths below are relative to `/v1/orgs/{organizationSlug}/projects/{projectId
 |--------|------|-----------|
 | GET | `/files/detail/cat/queue` | Paginated native CAT queue |
 | GET | `/files/detail/cat/queue/next-untranslated` | ID and position of the first untranslated string from `offset` on, with the queue's parameters; `null` when there is none |
+| GET | `/files/detail/cat/offline-size` | Iris: about how much space a file takes offline in one `targetLocale`, with its ID and string count. `sourcePath=*` lists every file on the branch |
 | GET | `/files/detail/cat` | Same payload as queue (`contentEditorFile`) |
 | GET | `/files/detail/cat/activity-logs` | File-segment activity for a source path |
 | GET | `/files/detail/cat/segments/{id}/target` | Segment translation |

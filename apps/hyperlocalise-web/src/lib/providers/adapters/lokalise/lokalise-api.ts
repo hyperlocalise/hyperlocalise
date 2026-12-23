@@ -21,6 +21,19 @@ import {
 
 export const LOKALISE_DEFAULT_BASE_URL = "https://api.lokalise.com/api2";
 
+/**
+ * Returns the API root that every Lokalise path is appended to, with the `/api2` path.
+ * A stored host without a path, such as `https://api.lokalise.com`, gets it added.
+ */
+export function resolveLokaliseBaseUrl(baseUrl: string | null | undefined): string {
+  const resolved = requireProviderBaseUrl(
+    baseUrl?.trim() || undefined,
+    LOKALISE_DEFAULT_BASE_URL,
+    "Lokalise",
+  );
+  return new URL(resolved).pathname === "/" ? `${resolved}/api2` : resolved;
+}
+
 /** How far back completed tasks are included in job sync. */
 export const LOKALISE_RECENT_COMPLETED_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -148,11 +161,6 @@ export type LokaliseBulkUpdateTranslation = {
   isReviewed?: boolean;
 };
 
-export type LokaliseBulkUpdateKey = {
-  keyId: number;
-  translations: LokaliseBulkUpdateTranslation[];
-};
-
 export type LokaliseFileDownloadRequest = {
   format: string;
   originalFilenames?: boolean;
@@ -255,9 +263,6 @@ export const LOKALISE_DEFAULT_BUNDLE_STRUCTURE = "%LANG_ISO%.%FORMAT%";
 
 /** Caps glossary-term pagination during sync and live lookup. */
 export const LOKALISE_GLOSSARY_MAX_PAGES = 100;
-
-/** Caps project keys scanned when building translation-memory segments. */
-export const LOKALISE_TM_SYNC_MAX_KEYS = 2500;
 
 export interface LokaliseGlossaryTermTranslation {
   id: number;
@@ -534,35 +539,6 @@ export class LokaliseApiClient {
     return normalizeLokaliseDetailedTask(response.task);
   }
 
-  async bulkUpdateKeys(
-    projectId: string,
-    keys: LokaliseBulkUpdateKey[],
-  ): Promise<LokaliseBulkUpdateKeysResponse> {
-    if (keys.length === 0) {
-      return {
-        keys: [] as LokaliseKeyApiRecord[],
-        errors: [] as LokaliseBulkUpdateKeyErrorRecord[],
-      };
-    }
-
-    const body = {
-      keys: keys.map((key) => ({
-        key_id: key.keyId,
-        translations: key.translations.map((translation) => ({
-          language_iso: translation.languageIso,
-          translation: translation.translation,
-          ...(translation.isUnverified != null ? { is_unverified: translation.isUnverified } : {}),
-          ...(translation.isReviewed != null ? { is_reviewed: translation.isReviewed } : {}),
-        })),
-      })),
-    };
-
-    return this.put<LokaliseBulkUpdateKeysResponse>(
-      `/projects/${encodeURIComponent(projectId)}/keys`,
-      body,
-    );
-  }
-
   async requestFileDownload(
     projectId: string,
     request: LokaliseFileDownloadRequest,
@@ -647,57 +623,6 @@ export class LokaliseApiClient {
     }
 
     return response.arrayBuffer();
-  }
-
-  async getDownloadByteLength(url: string, maxBytes: number): Promise<number | null> {
-    const safeUrl = normalizeProviderDownloadUrl(url);
-    if (!safeUrl) {
-      throw new LokaliseApiError("Lokalise download URL is invalid or unsafe", 400, null);
-    }
-
-    const headResponse = await this.fetchFn(safeUrl, { method: "HEAD", redirect: "error" });
-    if (headResponse.ok) {
-      const contentLength = headResponse.headers.get("content-length");
-      if (contentLength) {
-        const byteLength = Number(contentLength);
-        if (Number.isFinite(byteLength)) {
-          if (byteLength > maxBytes) {
-            throw new LokaliseApiError("Lokalise bundle exceeds metadata size limit", 413, null);
-          }
-          return byteLength;
-        }
-      }
-    }
-
-    const response = await this.fetchFn(safeUrl, { method: "GET", redirect: "error" });
-    if (!response.ok) {
-      throw new LokaliseApiError(
-        `Failed to inspect Lokalise bundle from ${url}`,
-        response.status,
-        null,
-      );
-    }
-
-    const reader = response.body?.getReader();
-    if (!reader) {
-      return null;
-    }
-
-    let byteLength = 0;
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) {
-          return byteLength;
-        }
-        byteLength += value.byteLength;
-        if (byteLength > maxBytes) {
-          throw new LokaliseApiError("Lokalise bundle exceeds metadata size limit", 413, null);
-        }
-      }
-    } finally {
-      reader.releaseLock();
-    }
   }
 
   async listGlossaryTerms(projectId: string): Promise<LokaliseGlossaryTerm[]> {
@@ -786,23 +711,6 @@ export class LokaliseApiClient {
     }
 
     return comments;
-  }
-
-  async createKeyComments(
-    projectId: string,
-    keyId: number,
-    comments: Array<{ comment: string }>,
-  ): Promise<LokaliseComment[]> {
-    if (comments.length === 0) {
-      return [];
-    }
-
-    const response = await this.post<LokaliseKeyCommentsCreateResponse>(
-      `/projects/${encodeURIComponent(projectId)}/keys/${encodeURIComponent(String(keyId))}/comments`,
-      { comments },
-    );
-
-    return (response.comments ?? []).map(normalizeLokaliseComment);
   }
 
   async listScreenshotsForKey(
@@ -1122,19 +1030,6 @@ type LokaliseDetailedTaskLanguageApiRecord = LokaliseTaskLanguageApiRecord & {
   keys?: number[];
 };
 
-type LokaliseBulkUpdateKeyErrorRecord = {
-  message?: string;
-  code?: number | string;
-  key?: { key_id?: number; key_name?: unknown };
-  key_id?: number;
-};
-
-type LokaliseBulkUpdateKeysResponse = {
-  project_id?: string;
-  keys?: LokaliseKeyApiRecord[];
-  errors?: LokaliseBulkUpdateKeyErrorRecord[] | Record<string, unknown>;
-};
-
 type LokaliseFileDownloadResponse = {
   project_id?: string;
   bundle_url?: string;
@@ -1202,12 +1097,6 @@ type LokaliseCommentApiRecord = {
 };
 
 type LokaliseKeyCommentsListResponse = {
-  project_id?: string;
-  key_id?: number;
-  comments?: LokaliseCommentApiRecord[];
-};
-
-type LokaliseKeyCommentsCreateResponse = {
   project_id?: string;
   key_id?: number;
   comments?: LokaliseCommentApiRecord[];
@@ -1646,20 +1535,6 @@ export function buildLokaliseProjectUrl(projectId: string) {
   return `https://app.lokalise.com/project/${encodeURIComponent(projectId)}/`;
 }
 
-export function buildLokaliseTaskUrl(projectId: string, taskId: number | string) {
-  return `https://app.lokalise.com/project/${encodeURIComponent(projectId)}/?task=${encodeURIComponent(String(taskId))}`;
-}
-
-export function buildLokaliseKeyCommentProviderUrl(input: {
-  projectId: string;
-  taskId: number | string;
-  keyId: number;
-  commentId: number;
-}) {
-  const taskUrl = buildLokaliseTaskUrl(input.projectId, input.taskId);
-  return `${taskUrl}&key=${encodeURIComponent(String(input.keyId))}&comment=${encodeURIComponent(String(input.commentId))}`;
-}
-
 export function collectLokaliseTaskAssignees(task: LokaliseTask) {
   const assignees = new Set<string>();
   for (const language of task.languages) {
@@ -1673,12 +1548,6 @@ export function collectLokaliseTaskAssignees(task: LokaliseTask) {
   return [...assignees];
 }
 
-export function collectLokaliseTaskTargetLocales(task: LokaliseTask) {
-  return task.languages
-    .map((language) => language.languageIso.trim())
-    .filter((locale): locale is string => Boolean(locale));
-}
-
 export function collectLokaliseTaskKeyIds(task: Pick<LokaliseDetailedTask, "languages">) {
   const keyIds = new Set<number>();
   for (const language of task.languages) {
@@ -1689,120 +1558,6 @@ export function collectLokaliseTaskKeyIds(task: Pick<LokaliseDetailedTask, "lang
     }
   }
   return [...keyIds];
-}
-
-export function summarizeLokaliseBulkUpdateChunkResult(
-  chunk: LokaliseBulkUpdateKey[],
-  response: {
-    keys?: Array<{ key_id?: number }>;
-    errors?: LokaliseBulkUpdateKeysResponse["errors"];
-  },
-): {
-  uploaded: number;
-  failed: number;
-  failedKeyCount: number;
-  failures: Array<{ locale: string; fileId: string | null; message: string }>;
-} {
-  const failedKeyIds = collectLokaliseBulkUpdateFailedKeyIds({
-    requestedKeyIds: chunk.map((batch) => batch.keyId),
-    responseKeys: response.keys,
-    errors: response.errors,
-  });
-  const errorMessageByKeyId = buildLokaliseBulkUpdateErrorMessages(response.errors);
-
-  let uploaded = 0;
-  let failed = 0;
-  let failedKeyCount = 0;
-  const failures: Array<{ locale: string; fileId: string | null; message: string }> = [];
-
-  for (const batch of chunk) {
-    if (!failedKeyIds.has(batch.keyId)) {
-      uploaded += batch.translations.length;
-      continue;
-    }
-
-    failedKeyCount += 1;
-    const message = errorMessageByKeyId.get(batch.keyId) ?? "lokalise_bulk_update_key_failed";
-    failed += batch.translations.length;
-    for (const translation of batch.translations) {
-      failures.push({
-        locale: translation.languageIso,
-        fileId: null,
-        message,
-      });
-    }
-  }
-
-  return { uploaded, failed, failedKeyCount, failures };
-}
-
-function collectLokaliseBulkUpdateFailedKeyIds(input: {
-  requestedKeyIds: number[];
-  responseKeys?: Array<{ key_id?: number }>;
-  errors?: LokaliseBulkUpdateKeysResponse["errors"];
-}) {
-  const failed = new Set<number>();
-
-  for (const entry of listLokaliseBulkUpdateErrors(input.errors)) {
-    const keyId = extractLokaliseBulkUpdateErrorKeyId(entry);
-    if (keyId != null) {
-      failed.add(keyId);
-    }
-  }
-
-  const updatedKeyIds = new Set(
-    (input.responseKeys ?? [])
-      .map((key) => key.key_id)
-      .filter((keyId): keyId is number => typeof keyId === "number" && Number.isFinite(keyId)),
-  );
-
-  const errorEntries = listLokaliseBulkUpdateErrors(input.errors);
-  const shouldInferMissingKeysAsFailed = errorEntries.length > 0 || input.responseKeys != null;
-
-  if (shouldInferMissingKeysAsFailed) {
-    for (const keyId of input.requestedKeyIds) {
-      if (!updatedKeyIds.has(keyId)) {
-        failed.add(keyId);
-      }
-    }
-  }
-
-  return failed;
-}
-
-function buildLokaliseBulkUpdateErrorMessages(errors: LokaliseBulkUpdateKeysResponse["errors"]) {
-  const messages = new Map<number, string>();
-  for (const entry of listLokaliseBulkUpdateErrors(errors)) {
-    const keyId = extractLokaliseBulkUpdateErrorKeyId(entry);
-    const message = entry.message?.trim();
-    if (keyId != null && message) {
-      messages.set(keyId, message);
-    }
-  }
-  return messages;
-}
-
-function listLokaliseBulkUpdateErrors(
-  errors: LokaliseBulkUpdateKeysResponse["errors"],
-): LokaliseBulkUpdateKeyErrorRecord[] {
-  if (!errors) {
-    return [];
-  }
-  if (Array.isArray(errors)) {
-    return errors;
-  }
-  return Object.values(errors).filter(
-    (entry): entry is LokaliseBulkUpdateKeyErrorRecord =>
-      entry != null && typeof entry === "object",
-  );
-}
-
-function extractLokaliseBulkUpdateErrorKeyId(entry: LokaliseBulkUpdateKeyErrorRecord) {
-  const keyId = entry.key?.key_id ?? entry.key_id;
-  if (typeof keyId !== "number" || !Number.isFinite(keyId)) {
-    return null;
-  }
-  return keyId;
 }
 
 export function parseLokaliseExternalJobId(externalJobId: string) {

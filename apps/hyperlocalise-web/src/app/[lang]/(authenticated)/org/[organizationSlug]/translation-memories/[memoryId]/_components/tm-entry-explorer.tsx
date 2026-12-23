@@ -12,6 +12,9 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { DotsThreeIcon, TrashIcon } from "@phosphor-icons/react";
@@ -39,10 +42,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Progress } from "@/components/ui/progress";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import { translationMemoryQueryKey } from "@/lib/memory/translation-memory-query";
@@ -76,6 +81,7 @@ import {
 import {
   bulkDeleteTmEntries,
   bulkReviewTmEntries,
+  TM_ENTRY_BULK_BATCH_SIZE,
   fetchTmEntryReviewSummary,
   tmEntryReviewSummaryQueryKey,
   type TmEntryBulkTarget,
@@ -144,6 +150,13 @@ function sharedLocalePair(
   return shared ? { sourceLocale, targetLocale } : null;
 }
 
+type TmEntryReviewRun = {
+  reviewStatus: "approved" | "rejected";
+  target: TmEntryBulkTarget;
+  count: number;
+  totalKnown: boolean;
+};
+
 export const TmEntryExplorer = observer(function TmEntryExplorer({
   organizationSlug,
   memoryId,
@@ -177,10 +190,12 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
     useTmEntryListUrlState();
   const pageStore = useOptionalTranslationMemoryDetailStore();
   const [entryToDelete, setEntryToDelete] = useState<string | null>(null);
-  // Progress of a "select all matching" delete, which runs one batch per request.
-  const [bulkDeleteDone, setBulkDeleteDone] = useState(0);
-  const [bulkDeleteStopping, setBulkDeleteStopping] = useState(false);
-  const bulkDeleteAbortRef = useRef<AbortController | null>(null);
+  // Progress of a "select all matching" action, which runs one batch per request.
+  const [bulkDone, setBulkDone] = useState(0);
+  const [bulkStopping, setBulkStopping] = useState(false);
+  // The same count for the toast, which runs outside the render that started the action.
+  const bulkDoneRef = useRef(0);
+  const bulkAbortRef = useRef<AbortController | null>(null);
   const localStore = useMemo(
     () => new TranslationMemoryDetailStore(organizationSlug, memoryId),
     [organizationSlug, memoryId],
@@ -363,46 +378,79 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
     store.clearSelection();
   };
 
+  const recordBulkDone = (done: number) => {
+    bulkDoneRef.current = done;
+    setBulkDone(done);
+  };
+
+  const beginBulk = () => {
+    const controller = new AbortController();
+    bulkAbortRef.current = controller;
+    recordBulkDone(0);
+    setBulkStopping(false);
+    return controller.signal;
+  };
+
+  const stopBulk = () => {
+    setBulkStopping(true);
+    bulkAbortRef.current?.abort();
+  };
+
   const bulkReview = useMutation({
-    mutationFn: (reviewStatus: "approved" | "rejected") =>
+    mutationFn: ({ reviewStatus, target }: TmEntryReviewRun) =>
       bulkReviewTmEntries({
         client: goSvcClient,
         organizationSlug,
         memoryId,
-        target: bulkTarget,
+        target,
         reviewStatus,
         fallbackMessage: intl.formatMessage(messages.bulkReviewFailed),
+        onProgress: recordBulkDone,
+        signal: beginBulk(),
       }),
-    onSuccess: async (result, reviewStatus) => {
+    onSuccess: async (result, { reviewStatus }) => {
       await invalidateMemoryEntries();
       toast.success(
         intl.formatMessage(
-          reviewStatus === "approved" ? messages.bulkApproved : messages.bulkRejected,
+          result.stopped
+            ? messages.bulkReviewStopped
+            : reviewStatus === "approved"
+              ? messages.bulkApproved
+              : messages.bulkRejected,
           {
             count: result.updated,
           },
         ),
       );
     },
-    onError: (error) => toast.error(error.message),
+    onError: async (error) => {
+      const count = bulkDoneRef.current;
+      if (count === 0) {
+        toast.error(error.message);
+        return;
+      }
+      // Batches that finished before the error stay reviewed, so refresh the list.
+      await invalidateMemoryEntries();
+      toast.error(
+        intl.formatMessage(messages.bulkReviewInterrupted, { count, reason: error.message }),
+      );
+    },
+    onSettled: () => {
+      bulkAbortRef.current = null;
+    },
   });
 
   const bulkDelete = useMutation({
-    mutationFn: (target: TmEntryBulkTarget) => {
-      const controller = new AbortController();
-      bulkDeleteAbortRef.current = controller;
-      setBulkDeleteDone(0);
-      setBulkDeleteStopping(false);
-      return bulkDeleteTmEntries({
+    mutationFn: (target: TmEntryBulkTarget) =>
+      bulkDeleteTmEntries({
         client: goSvcClient,
         organizationSlug,
         memoryId,
         target,
         fallbackMessage: intl.formatMessage(messages.bulkDeleteFailed),
-        onProgress: setBulkDeleteDone,
-        signal: controller.signal,
-      });
-    },
+        onProgress: recordBulkDone,
+        signal: beginBulk(),
+      }),
     onSuccess: async (result) => {
       if (state.entry && (matchingScope || selectedVisibleIds.includes(state.entry))) {
         closeEntry();
@@ -421,10 +469,15 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       await invalidateMemoryEntries();
       store.setConfirmBulkDeleteOpen(false);
       store.clearCleanupRequest();
-      toast.error(error.message);
+      const count = bulkDoneRef.current;
+      toast.error(
+        count > 0
+          ? intl.formatMessage(messages.bulkDeleteInterrupted, { count, reason: error.message })
+          : error.message,
+      );
     },
     onSettled: () => {
-      bulkDeleteAbortRef.current = null;
+      bulkAbortRef.current = null;
     },
   });
 
@@ -465,13 +518,29 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
   const deletePreview = cleanupRequest || matchingScope ? [] : selectedVisibleEntries;
   // Matching deletes run in batches, so they show progress and can stop between batches.
   const bulkDeleteBatched = cleanupRequest !== null || matchingScope;
-  const bulkDeleteProgress =
-    deleteDialogCount > 0 ? Math.min(100, (bulkDeleteDone / deleteDialogCount) * 100) : 0;
+  // What a review runs on is fixed when it starts: the filters can change while it is going.
+  const reviewRun = bulkReview.isPending ? bulkReview.variables : null;
+  const startReview = (reviewStatus: TmEntryReviewRun["reviewStatus"]) =>
+    bulkReview.mutate({
+      reviewStatus,
+      target: bulkTarget,
+      count: selectionCount,
+      // Entries that already have the new status are left out, so the whole list is the total only
+      // when it is filtered to another status.
+      totalKnown: state.reviewStatus !== undefined && state.reviewStatus !== reviewStatus,
+    });
 
   return (
-    <section className="grid gap-4" aria-labelledby="tm-entries-heading">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="grid gap-0.5">
+    <Box tagName="section" display="grid" spacing="2u" aria-labelledby="tm-entries-heading">
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="end"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
+        <Box display="grid" spacing="0.25u">
           <h2 id="tm-entries-heading" className="text-lg font-semibold tracking-tight">
             <FormattedMessage {...messages.sectionTitle} />
           </h2>
@@ -486,8 +555,8 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               <FormattedMessage {...messages.statusLoading} />
             )}
           </TypographyP>
-        </div>
-      </div>
+        </Box>
+      </Row>
 
       <TmEntryListToolbar
         state={state}
@@ -499,14 +568,21 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         reviewCounts={{ pending: pendingDraftCount, rejected: rejectedCount }}
       />
 
-      {canSelectEntries && selectionCount > 0 ? (
+      {canSelectEntries && (selectionCount > 0 || reviewRun) ? (
         <div
           className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-primary-border bg-primary-muted px-3 py-2"
           role="region"
           aria-label={intl.formatMessage(messages.selectionBarLabel)}
         >
           <TypographyP size="small" weight="medium" aria-live="polite">
-            {matchingScope ? (
+            {reviewRun ? (
+              <FormattedMessage
+                {...(reviewRun.target.kind === "matching"
+                  ? messages.allMatchingSelected
+                  : messages.selectedCount)}
+                values={{ count: reviewRun.count }}
+              />
+            ) : matchingScope ? (
               <FormattedMessage {...messages.allMatchingSelected} values={{ count: total }} />
             ) : allVisibleSelected && canSelectAllMatching ? (
               <FormattedMessage
@@ -526,6 +602,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               size="sm"
               variant="link"
 
+              disabled={bulkBusy}
               onClick={() => store.selectAllMatching()}
             >
               <FormattedMessage {...messages.selectAllMatching} values={{ count: total }} />
@@ -536,10 +613,33 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
             size="sm"
             variant="link"
             tone="muted"
+            disabled={bulkBusy}
             onClick={() => store.clearSelection()}
           >
             <FormattedMessage {...messages.clearSelection} />
           </Button>
+          {reviewRun ? (
+            <OperationProgress
+              layout="inline"
+              label={intl.formatMessage(
+                reviewRun.reviewStatus === "approved"
+                  ? messages.bulkApproving
+                  : messages.bulkRejecting,
+              )}
+              completed={reviewRun.target.kind === "matching" ? bulkDone : undefined}
+              total={
+                reviewRun.target.kind === "matching" && reviewRun.totalKnown
+                  ? reviewRun.count
+                  : undefined
+              }
+              onStop={
+                reviewRun.target.kind === "matching" && reviewRun.count > TM_ENTRY_BULK_BATCH_SIZE
+                  ? stopBulk
+                  : undefined
+              }
+              isStopping={bulkStopping}
+            />
+          ) : null}
           <div className="ms-auto flex flex-wrap items-center gap-2">
             {canReview ? (
               <>
@@ -548,7 +648,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   size="sm"
                   variant="outline"
                   disabled={bulkBusy}
-                  onClick={() => bulkReview.mutate("approved")}
+                  onClick={() => startReview("approved")}
                 >
                   <FormattedMessage {...messages.approveSelected} />
                 </Button>
@@ -557,7 +657,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   size="sm"
                   variant="outline"
                   disabled={bulkBusy}
-                  onClick={() => bulkReview.mutate("rejected")}
+                  onClick={() => startReview("rejected")}
                 >
                   <FormattedMessage {...messages.rejectSelected} />
                 </Button>
@@ -583,9 +683,9 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
         </div>
       ) : null}
 
-      <div className="sr-only" role="status" aria-live="polite">
+      <VisuallyHidden tagName="div" role="status" aria-live="polite">
         {statusMessage}
-      </div>
+      </VisuallyHidden>
       {cursorNotice ? (
         <TypographyP size="small" tone="subtle">
           {cursorNotice}
@@ -593,8 +693,10 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       ) : null}
 
       {entriesQuery.isLoading ? (
-        <div
-          className="overflow-hidden rounded-lg border border-border"
+        <Box
+          overflow="hidden"
+          borderRadius="medium"
+          border="standard"
           aria-busy="true"
           aria-label={intl.formatMessage(messages.loadingAria)}
         >
@@ -608,33 +710,42 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               <Skeleton height={8} width={24} />
             </div>
           ))}
-        </div>
+        </Box>
       ) : null}
 
       {entriesQuery.isError && !isInvalidCursorError(entriesQuery.error) ? (
-        <div className="grid gap-3 rounded-lg border border-border px-4 py-10 text-center">
-          <TypographyP size="small" tone="subtle">
-            {entriesQuery.error instanceof Error
+        <LoadError
+          title={
+            entriesQuery.error instanceof Error
               ? entriesQuery.error.message
-              : intl.formatMessage(messages.error)}
-          </TypographyP>
-          <div>
-            <Button type="button" variant="outline" onClick={() => entriesQuery.refetch()}>
-              <FormattedMessage {...messages.retry} />
-            </Button>
-          </div>
-        </div>
+              : intl.formatMessage(messages.error)
+          }
+          onRetry={() => void entriesQuery.refetch()}
+        />
       ) : null}
 
       {entriesQuery.isSuccess && entries.length === 0 ? (
-        <div className="flex flex-col items-center gap-4 rounded-lg border border-border px-4 py-10 text-center">
-          <TypographyP size="small" tone="subtle">
-            <FormattedMessage {...(hasFilters ? messages.empty : messages.emptyNoFilters)} />
-          </TypographyP>
+        <Empty frame="outline">
+          <EmptyHeader>
+            <EmptyDescription>
+              <FormattedMessage {...(hasFilters ? messages.empty : messages.emptyNoFilters)} />
+            </EmptyDescription>
+          </EmptyHeader>
           {!hasFilters && emptyActions ? (
-            <div className="flex flex-wrap items-center justify-center gap-2">{emptyActions}</div>
+            <EmptyContent>
+              <Row
+                spacing="1u"
+                alignX="center"
+                alignY="center"
+                wrap="wrap"
+                constrainChildren={false}
+                width="auto"
+              >
+                {emptyActions}
+              </Row>
+            </EmptyContent>
           ) : null}
-        </div>
+        </Empty>
       ) : null}
 
       {entriesQuery.isSuccess && entries.length > 0 ? (
@@ -654,6 +765,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
             {canSelectEntries ? (
               <Checkbox
                 checked={allVisibleSelected ? true : someVisibleSelected ? "indeterminate" : false}
+                disabled={bulkBusy}
                 onCheckedChange={(checked) => {
                   store.setVisibleSelection(visibleEntryIds, checked === true);
                 }}
@@ -683,14 +795,15 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
             <span>
               <FormattedMessage {...messages.reviewColumn} />
             </span>
-            <span className="sr-only">
+            <VisuallyHidden>
               <FormattedMessage {...messages.actionsColumn} />
-            </span>
+            </VisuallyHidden>
           </div>
           {canSelectEntries ? (
             <div className="flex items-center gap-2 border-b border-border px-4 py-2 md:hidden">
               <Checkbox
                 checked={allVisibleSelected ? true : someVisibleSelected ? "indeterminate" : false}
+                disabled={bulkBusy}
                 onCheckedChange={(checked) => {
                   store.setVisibleSelection(visibleEntryIds, checked === true);
                 }}
@@ -715,7 +828,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   sourceText: entry.sourceText,
                 })}
                 className={cn(
-                  "grid cursor-pointer gap-x-4 gap-y-1 border-b border-border px-4 py-3 last:border-b-0 hover:bg-muted/40 md:items-center",
+                  "grid cursor-pointer gap-x-4 gap-y-1 border-b border-border px-4 py-3 last:border-b-0 hover:bg-accent-muted md:items-center",
                   canSelectEntries
                     ? "grid-cols-[1rem_minmax(0,1fr)] md:grid-cols-[1rem_minmax(0,1fr)_minmax(0,1fr)_7rem_2rem]"
                     : "md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_7rem_2rem]",
@@ -737,6 +850,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   >
                     <Checkbox
                       checked={isChecked}
+                      disabled={bulkBusy}
                       onCheckedChange={(checked) => {
                         if (matchingScope) {
                           store.setVisibleSelection(visibleEntryIds, true);
@@ -749,7 +863,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                     />
                   </div>
                 ) : null}
-                <div className="min-w-0">
+                <Box minWidth="0">
                   <TypographyP size="small" weight="medium" breakBehavior="word">
                     {entry.sourceText}
                   </TypographyP>
@@ -764,7 +878,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                       />
                     </TypographyP>
                   )}
-                </div>
+                </Box>
                 <TypographyP
                   size="small"
                   className={cn(
@@ -828,7 +942,14 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       ) : null}
 
       {entriesQuery.isSuccess && entries.length > 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <Row
+          spacing="1u"
+          alignX="spaceBetween"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+        >
           <TypographyP size="xsmall" tone="subtle">
             {entriesQuery.isFetching ? (
               statusMessage
@@ -840,7 +961,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
             )}
           </TypographyP>
           {hasMore || Boolean(state.cursor) ? (
-            <div className="flex gap-2">
+            <Row spacing="1u" width="auto">
               <Button
                 type="button"
                 size="sm"
@@ -859,45 +980,28 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               >
                 <FormattedMessage {...messages.nextPage} />
               </Button>
-            </div>
+            </Row>
           ) : null}
-        </div>
+        </Row>
       ) : null}
 
-      <AlertDialog
+      <ConfirmDialog
         open={entryToDelete !== null}
         onOpenChange={(open) => {
-          if (!isDeleting && !open) setEntryToDelete(null);
+          if (!open) setEntryToDelete(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.confirmEntryDeleteTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...messages.confirmEntryDeleteBody} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isDeleting}>
-              <FormattedMessage {...messages.cancelBulkDelete} />
-            </AlertDialogCancel>
-            <AlertDialogAction
-              type="button"
-              variant="destructive"
-              disabled={isDeleting || !entryToDelete}
-              onClick={() => {
-                if (entryToDelete) onDeleteEntry?.(entryToDelete);
-                setEntryToDelete(null);
-              }}
-            >
-              <TrashIcon data-icon="inline-start" />
-              <FormattedMessage {...messages.confirmEntryDeleteAction} />
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...messages.confirmEntryDeleteTitle} />}
+        description={<FormattedMessage {...messages.confirmEntryDeleteBody} />}
+        cancelLabel={<FormattedMessage {...messages.cancelBulkDelete} />}
+        confirmLabel={<FormattedMessage {...messages.confirmEntryDeleteAction} />}
+        icon={TrashIcon}
+        destructive
+        pending={isDeleting}
+        onConfirm={() => {
+          if (entryToDelete) onDeleteEntry?.(entryToDelete);
+          setEntryToDelete(null);
+        }}
+      />
 
       <AlertDialog
         open={confirmBulkDeleteOpen || cleanupRequest !== null}
@@ -942,13 +1046,25 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
             </AlertDialogDescription>
           </AlertDialogHeader>
           {deletePreview.length > 0 ? (
-            <div className="grid gap-1.5 rounded-lg border border-border bg-muted/40 px-3 py-2.5">
+            <Box
+              display="grid"
+              spacing="0.75u"
+              borderRadius="medium"
+              border="standard"
+              background="faint"
+              paddingX="1.5u"
+              paddingY="1.25u"
+            >
               {deletePreview.slice(0, DELETE_PREVIEW_LIMIT).map((entry) => (
                 <TypographyP key={entry.id} size="small" className="truncate">
                   <FormattedMessage
                     {...messages.deletePreviewPair}
                     values={{
-                      sourceText: <span className="font-medium">{entry.sourceText}</span>,
+                      sourceText: (
+                        <Text tagName="span" weight="medium" size="inherit">
+                          {entry.sourceText}
+                        </Text>
+                      ),
                       targetText: entry.targetText,
                     }}
                   />
@@ -962,49 +1078,37 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                   />
                 </TypographyP>
               ) : null}
-            </div>
+            </Box>
           ) : null}
           {bulkDelete.isPending && bulkDeleteBatched ? (
-            <div className="grid gap-2">
-              <Progress
-                value={bulkDeleteProgress}
-                aria-label={intl.formatMessage(messages.bulkDeleteProgressLabel)}
+            <Box display="grid" spacing="1u">
+              <OperationProgress
+                label={intl.formatMessage(messages.bulkDeletingLabel)}
+                completed={bulkDone}
+                total={deleteDialogCount}
+                onStop={stopBulk}
+                isStopping={bulkStopping}
               />
-              <TypographyP size="small" tone="subtle" aria-live="polite">
-                <FormattedMessage
-                  {...messages.bulkDeleteProgress}
-                  values={{ done: bulkDeleteDone, total: deleteDialogCount }}
-                />
-              </TypographyP>
               <TypographyP size="xsmall" tone="subtle">
                 <FormattedMessage {...messages.bulkDeletingHint} />
               </TypographyP>
-            </div>
+            </Box>
           ) : null}
           <AlertDialogFooter>
-            {bulkDelete.isPending && bulkDeleteBatched ? (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={bulkDeleteStopping}
-                onClick={() => {
-                  setBulkDeleteStopping(true);
-                  bulkDeleteAbortRef.current?.abort();
-                }}
-              >
-                <FormattedMessage
-                  {...(bulkDeleteStopping ? messages.bulkDeleteStopping : messages.stopBulkDelete)}
-                />
-              </Button>
-            ) : (
-              <AlertDialogCancel disabled={bulkDelete.isPending}>
-                <FormattedMessage {...messages.cancelBulkDelete} />
-              </AlertDialogCancel>
-            )}
+            <AlertDialogCancel disabled={bulkDelete.isPending}>
+              <FormattedMessage {...messages.cancelBulkDelete} />
+            </AlertDialogCancel>
             <AlertDialogAction
               type="button"
               variant="destructive"
-              disabled={bulkDelete.isPending || deleteDialogCount === 0}
+              pending={bulkDelete.isPending}
+              pendingLabel={
+                <FormattedMessage
+                  {...messages.bulkDeleting}
+                  values={{ count: deleteDialogCount }}
+                />
+              }
+              disabled={deleteDialogCount === 0}
               onClick={() =>
                 bulkDelete.mutate(
                   cleanupRequest
@@ -1013,23 +1117,11 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
                 )
               }
             >
-              {bulkDelete.isPending ? (
-                <>
-                  <Spinner data-icon="inline-start" />
-                  <FormattedMessage
-                    {...messages.bulkDeleting}
-                    values={{ count: deleteDialogCount }}
-                  />
-                </>
-              ) : (
-                <>
-                  <TrashIcon data-icon="inline-start" />
-                  <FormattedMessage
-                    {...messages.confirmBulkDeleteAction}
-                    values={{ count: deleteDialogCount }}
-                  />
-                </>
-              )}
+              <TrashIcon data-icon="inline-start" />
+              <FormattedMessage
+                {...messages.confirmBulkDeleteAction}
+                values={{ count: deleteDialogCount }}
+              />
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -1056,7 +1148,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
       />
 
       {selectedEntry && (selectedEntry.createdByUserId || selectedEntry.importBatchId) ? (
-        <div className="flex flex-wrap gap-2">
+        <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
           {selectedEntry.createdByUserId ? (
             <Button
               type="button"
@@ -1081,8 +1173,8 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
               <FormattedMessage {...messages.filterByBatch} />
             </Button>
           ) : null}
-        </div>
+        </Row>
       ) : null}
-    </section>
+    </Box>
   );
 });

@@ -49,6 +49,7 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
+import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Row } from "@/components/ui/layout/row";
@@ -355,7 +356,14 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
   return (
     <div className={cn("flex h-full min-h-0 flex-col bg-background", className)}>
       <FileViewHeader>
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-3">
+        <Box
+          display="flex"
+          width="full"
+          minWidth="0"
+          flexWrap="wrap"
+          alignY="center"
+          spacing="1.5u"
+        >
           {onPrevious || onNext ? (
             <Column width="content">
               <Row spacing="1u" alignY="center">
@@ -399,7 +407,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
           </Column>
 
           <div className="max-w-full">
-            <div className="flex flex-wrap items-center gap-2">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <Button
                 type="button"
                 variant="outline"
@@ -468,6 +476,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                 <Button
                   variant="default"
                   size="xs"
+                  pending={isApproving}
                   disabled={
                     !canTriggerApprove ||
                     (isDocumentViewer && documentReviewBlocked) ||
@@ -476,13 +485,12 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                   }
                   onClick={onApprove}
                 >
-                  {isApproving ? <Spinner className="size-3 text-primary-foreground" /> : null}
                   {resolvedPrimaryActionLabel}
                 </Button>
               ) : null}
-            </div>
+            </Row>
           </div>
-        </div>
+        </Box>
       </FileViewHeader>
 
       <ContentEditorPanelErrorBoundary
@@ -564,7 +572,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
         ) : isPdfViewer && officeSegments ? (
           <FileViewWorkspace>
             <FileViewWorkspaceContent layout="split">
-              <div className="flex min-h-0 flex-1 flex-col">
+              <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
                 <Columns
                   spacing="3u"
                   height="full"
@@ -608,13 +616,13 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                     </FileViewPaneColumn>
                   </Column>
                 </Columns>
-              </div>
+              </Box>
             </FileViewWorkspaceContent>
           </FileViewWorkspace>
         ) : officeKind && officeSegments ? (
           <FileViewWorkspace>
             <FileViewWorkspaceContent layout="split">
-              <div className="flex min-h-0 flex-1 flex-col">
+              <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
                 <Columns
                   spacing="3u"
                   height="full"
@@ -661,7 +669,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                     </FileViewPaneColumn>
                   </Column>
                 </Columns>
-              </div>
+              </Box>
             </FileViewWorkspaceContent>
           </FileViewWorkspace>
         ) : (
@@ -669,7 +677,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
             <FileViewWorkspaceContent
               layout={sourcePaneVisible ? "split" : officeKind ? "wide" : "single"}
             >
-              <div className="flex min-h-0 flex-1 flex-col">
+              <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
                 <Columns
                   spacing="3u"
                   height="full"
@@ -714,7 +722,7 @@ export const ContentEditorFileViewPanel = observer(function ContentEditorFileVie
                     </FileViewPaneColumn>
                   </Column>
                 </Columns>
-              </div>
+              </Box>
             </FileViewWorkspaceContent>
           </FileViewWorkspace>
         )}

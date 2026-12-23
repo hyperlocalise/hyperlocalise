@@ -23,6 +23,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useIsMac } from "@/hooks/use-is-mac";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import {
   getAutomationShortcutKeys,
@@ -94,7 +95,7 @@ export function AutomationShortcutsDialog({
                 label={intl.formatMessage(LABELS[shortcut](surface, mode))}
               >
                 <ShortcutKeys keys={keys} />
-                <span className="sr-only">({keys.join(" + ")})</span>
+                <VisuallyHidden>({keys.join(" + ")})</VisuallyHidden>
               </DescriptionItem>
             );
           })}

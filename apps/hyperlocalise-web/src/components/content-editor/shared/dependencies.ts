@@ -72,7 +72,21 @@ export type ContentEditorBulkApproveResult = {
   locked: number;
   /** Rows whose save was refused, such as by a QA check the project marks must fix. */
   failed: number;
+  /** Rows never tried, because the person stopped. They stay ticked. */
+  stopped?: number;
 };
+
+/** Called as rows are saved, when they take more than one request. */
+export type ContentEditorBulkProgressListener = (completed: number, total: number) => void;
+
+/**
+ * Saves one change to many rows. It tells the person when it fails, then rejects, so the rows
+ * stay ticked.
+ */
+export type ContentEditorBulkRowsHandler = (
+  segmentIds: string[],
+  options?: { onProgress?: ContentEditorBulkProgressListener },
+) => void | Promise<void>;
 
 export interface ContentEditorWorkspaceNavigation {
   onSelectSegment: (segmentId: string) => void;
@@ -149,11 +163,11 @@ export interface ContentEditorWorkspaceReview {
   onBulkApproveComplete?: (result?: ContentEditorBulkApproveResult) => void | Promise<void>;
   onBulkApprove?: (segmentIds: string[]) => void | Promise<void>;
   onBulkSkip?: (segmentIds: string[]) => void | Promise<void>;
-  onBulkHide?: (segmentIds: string[]) => void | Promise<void>;
-  onBulkUnhide?: (segmentIds: string[]) => void | Promise<void>;
+  onBulkHide?: ContentEditorBulkRowsHandler;
+  onBulkUnhide?: ContentEditorBulkRowsHandler;
   onSetLocked?: (segmentIds: string[], isLocked: boolean) => void | Promise<void>;
-  onBulkLock?: (segmentIds: string[]) => void | Promise<void>;
-  onBulkUnlock?: (segmentIds: string[]) => void | Promise<void>;
+  onBulkLock?: ContentEditorBulkRowsHandler;
+  onBulkUnlock?: ContentEditorBulkRowsHandler;
   /** Opens the task dialog for the ticked strings (native projects). */
   onCreateKeyTask?: (segmentIds: string[], onSaved: () => void) => void;
   /** Opens the tag dialog for the ticked strings (native projects). */

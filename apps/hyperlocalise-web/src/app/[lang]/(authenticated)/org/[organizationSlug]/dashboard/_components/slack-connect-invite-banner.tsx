@@ -17,6 +17,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TypographyP } from "@/components/ui/typography";
 import { isApiResponseErrorCode, readApiResponseError } from "@/lib/api-error";
@@ -69,18 +71,18 @@ export function SlackConnectInviteBannerView({
 }) {
   return (
     <div className="flex h-full w-full flex-col justify-between gap-3 rounded-xl border border-border bg-card p-4 lg:w-[380px] lg:shrink-0">
-      <div className="flex min-w-0 items-center gap-2.5">
+      <Row spacing="1.25u" alignY="center">
         <div className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-background">
           <IntegrationLogo src="/images/slack-logo.svg" className="size-4" />
         </div>
-        <TypographyP className="min-w-0 font-semibold" size="small" tone="content">
+        <TypographyP minWidth="0" className="font-semibold" size="small" tone="content">
           {invited ? (
             <FormattedMessage {...slackConnectInviteBannerMessages.invitedTitle} />
           ) : (
             <FormattedMessage {...slackConnectInviteBannerMessages.createTitle} />
           )}
         </TypographyP>
-      </div>
+      </Row>
       <TypographyP size="small" tone="subtle">
         {invited ? (
           <FormattedMessage {...slackConnectInviteBannerMessages.invitedDescription} />
@@ -89,13 +91,15 @@ export function SlackConnectInviteBannerView({
         )}
       </TypographyP>
       {canManage ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" disabled={isRequesting || isDismissing} onClick={onRequest}>
-            {isRequesting ? (
-              <FormattedMessage {...slackConnectInviteBannerMessages.requesting} />
-            ) : (
-              <FormattedMessage {...slackConnectInviteBannerMessages.requestInvite} />
-            )}
+        <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+          <Button
+            type="button"
+            pending={isRequesting}
+            pendingLabel={<FormattedMessage {...slackConnectInviteBannerMessages.requesting} />}
+            disabled={isDismissing}
+            onClick={onRequest}
+          >
+            <FormattedMessage {...slackConnectInviteBannerMessages.requestInvite} />
           </Button>
           <Button
             type="button"
@@ -105,7 +109,7 @@ export function SlackConnectInviteBannerView({
           >
             <FormattedMessage {...slackConnectInviteBannerMessages.dismiss} />
           </Button>
-        </div>
+        </Row>
       ) : null}
     </div>
   );
@@ -174,13 +178,13 @@ export function SlackConnectInviteBanner({ organizationSlug }: { organizationSlu
         aria-busy="true"
         aria-label={intl.formatMessage(slackConnectInviteBannerMessages.loadingLabel)}
       >
-        <div className="flex items-start gap-3">
+        <Row spacing="1.5u" alignY="start">
           <Skeleton shape="control" size={10} fixed />
-          <div className="flex flex-1 flex-col gap-2">
+          <Box display="flex" flexSize="grow" flexDirection="column" spacing="1u">
             <Skeleton height={4} width={40} maxWidth="full" />
             <Skeleton height={3} width={56} maxWidth="full" />
-          </div>
-        </div>
+          </Box>
+        </Row>
         <Skeleton height={9} width={32} />
       </div>
     );

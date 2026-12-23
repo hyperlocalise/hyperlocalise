@@ -56,13 +56,12 @@ function view(overrides: Partial<ComponentProps<typeof ProjectScreenshotsPageCon
         onMatchAfterUploadScopeChange={vi.fn()}
         onSearchKeys={vi.fn(async () => [])}
         onMatch={vi.fn(async () => undefined)}
-        isMatching={false}
+        bulkRun={null}
         onDownload={vi.fn()}
-        isDownloading={false}
+        downloadingCount={0}
         onRename={vi.fn(async () => true)}
         isRenaming={false}
         onDelete={vi.fn(async () => undefined)}
-        isDeleting={false}
         {...overrides}
       />
     </IntlProvider>
@@ -117,5 +116,18 @@ describe("ProjectScreenshotsPageContentView", () => {
     expect(screen.getByRole("button", { name: "Try again" })).toBeVisible();
     expect(viewOnlyButton()).toBeNull();
     expect(uploadButton()).toBeNull();
+  });
+
+  it("shows a retry's progress with nothing selected, and locks the selection", async () => {
+    const onStop = vi.fn();
+    const progress = { completed: 1, failed: 0, total: 4 };
+    render(view({ bulkRun: { action: "delete", progress, isStopping: false, onStop } }));
+
+    expect(screen.getByText("Deleting screenshots")).toBeVisible();
+    for (const checkbox of screen.getAllByRole("checkbox")) {
+      expect(checkbox).toHaveAttribute("aria-disabled", "true");
+    }
+    await userEvent.click(await screen.findByRole("button", { name: "Stop" }));
+    expect(onStop).toHaveBeenCalledTimes(1);
   });
 });

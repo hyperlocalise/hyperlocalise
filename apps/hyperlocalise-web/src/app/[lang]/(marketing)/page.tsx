@@ -34,6 +34,7 @@ import { DEFAULT_APP_LOCALE, normalizeAppLocale } from "@/lib/app-i18n/locales";
 import { getAllPosts } from "@/lib/blog/blog-post";
 import { getMarketingIntegrations } from "@/components/marketing/integrations/integrations-page-content";
 import { getLocalizedAlternates, localizedOpenGraph } from "@/lib/seo/localized-alternates";
+import { Box } from "@/components/ui/layout/box";
 
 const metadataKeywords = [
   "Hyperlocalise",
@@ -126,7 +127,7 @@ export default async function Home({ params }: HomePageProps) {
     .map(({ content: _content, ...rest }) => rest);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <Box minHeight="screen" background="canvas" textColor="foreground">
       <PlatformHomepage
         integrations={integrations}
         plans={
@@ -141,30 +142,30 @@ export default async function Home({ params }: HomePageProps) {
         </div>
       </PlatformHomepage>
 
-      <div className="mx-auto max-w-7xl">
+      <Box centered maxWidth="page">
         <JsonLd data={jsonLd} />
         <section className="border-t border-border scroll-mt-24">
           <div className="px-5 py-24 sm:px-8 sm:py-28 lg:px-10">
             <HomepageFaqSection items={faqItems} />
           </div>
         </section>
-      </div>
+      </Box>
 
       <HomepageFinalCta />
 
-      <div className="mx-auto max-w-7xl">
-        <section className="border-t border-border">
+      <Box centered maxWidth="page">
+        <Box tagName="section" border="top">
           <div className="px-5 py-24 sm:px-8 sm:py-28 lg:px-10">
             <RecentBlogPostsSection lang={lang} posts={recentPosts} />
           </div>
-        </section>
+        </Box>
 
-        <section className="border-t border-border">
+        <Box tagName="section" border="top">
           <div className="px-5 pt-20 sm:px-8 sm:pt-24 lg:px-10">
             <MarketingFooter columns={footerColumns} />
           </div>
-        </section>
-      </div>
-    </div>
+        </Box>
+      </Box>
+    </Box>
   );
 }

@@ -16,6 +16,7 @@ import * as React from "react";
 import * as SDK from "@ui-sdk/react/menu";
 import { FormattedMessage } from "react-intl";
 
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { useTopLayerContainer } from "@/components/ui/popout-document";
 import { cn } from "@/lib/primitives/cn";
 import { CaretRightIcon, CheckIcon } from "@phosphor-icons/react";
@@ -27,10 +28,10 @@ type SlotProps<T extends React.ElementType> = Omit<React.ComponentProps<T>, "cla
 };
 
 const SURFACE_CLASS_NAME = cn(
-  "group/dropdown-menu max-h-(--available-height) overflow-x-hidden overflow-y-auto rounded-2xl bg-popover/95 p-1 text-popover-foreground shadow-floating ring-1 ring-border outline-none backdrop-blur-xl",
+  "group/dropdown-menu flex max-h-(--available-height) flex-col overflow-hidden rounded-2xl bg-popover/95 text-popover-foreground shadow-floating ring-1 ring-border outline-none backdrop-blur-xl",
   "transition-opacity duration-100 ease-out-quint data-starting-style:opacity-0 data-ending-style:opacity-0 data-[modality=keyboard]:transition-none",
   // A sheet on small touch screens, with `presentation="auto"`.
-  "data-[presentation=sheet]:max-h-[85dvh] data-[presentation=sheet]:w-auto data-[presentation=sheet]:max-w-none data-[presentation=sheet]:rounded-b-none data-[presentation=sheet]:p-3",
+  "data-[presentation=sheet]:max-h-[85dvh] data-[presentation=sheet]:w-auto data-[presentation=sheet]:max-w-none data-[presentation=sheet]:rounded-b-none",
 );
 
 const ITEM_CLASS_NAME =
@@ -55,11 +56,29 @@ type DropdownMenuContentProps<Payload = unknown> = Omit<
   "className"
 > & { className?: string };
 
+/** The items scroll, not the menu around them, so its edges can blur while there is more. */
+function MenuScroller({ children }: { children?: React.ReactNode }) {
+  return (
+    <ScrollArea overscroll="contain" tabStop={false}>
+      <div className="p-1 group-data-[presentation=sheet]/dropdown-menu:p-3">{children}</div>
+    </ScrollArea>
+  );
+}
+
+type MenuChildren<Payload> = React.ComponentProps<typeof SDK.MenuContent<Payload>>["children"];
+
+/** Puts the items in the scroller. ui-sdk also takes a function that draws them from its state. */
+function scrolling<Payload>(children: MenuChildren<Payload>): MenuChildren<Payload> {
+  if (typeof children !== "function") return <MenuScroller>{children}</MenuScroller>;
+  return (...args) => <MenuScroller>{children(...args)}</MenuScroller>;
+}
+
 function DropdownMenuContent<Payload = unknown>({
   align = "start",
   sideOffset = 4,
   container,
   className,
+  children,
   ...props
 }: DropdownMenuContentProps<Payload>) {
   const defaultContainer = useTopLayerContainer();
@@ -74,7 +93,9 @@ function DropdownMenuContent<Payload = unknown>({
         className,
       )}
       {...props}
-    />
+    >
+      {scrolling(children)}
+    </SDK.MenuContent>
   );
 }
 
@@ -165,6 +186,7 @@ function DropdownMenuSubContent({
   align = "start",
   alignOffset = -4,
   className,
+  children,
   ...props
 }: DropdownMenuContentProps) {
   return (
@@ -177,7 +199,9 @@ function DropdownMenuSubContent({
         className,
       )}
       {...props}
-    />
+    >
+      {scrolling(children)}
+    </SDK.MenuSubContent>
   );
 }
 
@@ -249,7 +273,9 @@ function DropdownMenuRadioItem({
 }
 
 function DropdownMenuSeparator({ className, ...props }: SlotProps<typeof SDK.MenuSeparator>) {
-  return <SDK.MenuSeparator className={cn("-mx-1 my-1 h-px bg-border/50", className)} {...props} />;
+  return (
+    <SDK.MenuSeparator className={cn("-mx-1 my-1 h-px bg-border-faint", className)} {...props} />
+  );
 }
 
 function ComingSoonBadge({ className }: { className?: string }) {

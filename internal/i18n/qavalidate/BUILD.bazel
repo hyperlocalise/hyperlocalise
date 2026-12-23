@@ -15,10 +15,15 @@ go_library(
 go_test(
     name = "qavalidate_test",
     srcs = [
+        "growth_test.go",
         "validate_benchmark_test.go",
         "validate_policy_test.go",
         "validate_test.go",
     ],
     embed = [":qavalidate"],
-    deps = ["//internal/i18n/segmentvalidate"],
+    deps = [
+        "//internal/i18n/segmentvalidate",
+        "//internal/testgrowth",
+        "@com_github_stretchr_testify//require",
+    ],
 )

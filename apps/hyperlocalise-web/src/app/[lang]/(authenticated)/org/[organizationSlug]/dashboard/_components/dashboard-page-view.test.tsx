@@ -72,15 +72,18 @@ describe("DashboardPageView sparkline", () => {
   it("labels each bar with its date and count", () => {
     renderDashboard();
 
-    const jobsChart = screen.getByRole("group", { name: /Jobs by day:/ });
+    const jobsChart = screen.getByRole("slider", { name: /Jobs by day:/ });
     expect(jobsChart).toHaveAccessibleName("Jobs by day: 4, 6, 5, 8, 7, 9, 9");
 
     const jobsCounts = dashboardOverviewFixture.metrics.jobs.series;
-    const bars = within(jobsChart).getAllByRole("button");
-    expect(bars.map((bar) => bar.getAttribute("aria-label"))).toEqual(
-      dailySeriesDays().map((day, index) => formatBarLabel(day, jobsCounts[index] ?? 0)),
+    const labels = dailySeriesDays().map((day, index) =>
+      formatBarLabel(day, jobsCounts[index] ?? 0),
     );
-    expect(bars[0]?.getAttribute("data-slot")).toBe("tooltip-trigger");
+    fireEvent.keyDown(jobsChart, { key: "Home" });
+    for (const label of labels) {
+      expect(jobsChart).toHaveAttribute("aria-valuetext", label);
+      fireEvent.keyDown(jobsChart, { key: "ArrowRight" });
+    }
   });
 });
 
@@ -185,7 +188,7 @@ describe("DashboardPageView section status", () => {
     );
 
     expect(screen.getByText("Workspace overview could not be loaded.")).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: /Jobs by day:/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("slider", { name: /Jobs by day:/ })).not.toBeInTheDocument();
     expect(screen.getByText(dashboardOverviewFixture.projects[0]!.name)).toBeInTheDocument();
   });
 });
@@ -327,7 +330,7 @@ describe("DashboardPageView states", () => {
     expect(screen.getByText("No workflows yet")).toBeInTheDocument();
     expect(screen.getByText("No questions yet")).toBeInTheDocument();
     expect(screen.getByText("Connect your agent")).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: /by day/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("slider", { name: /by day/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "New request" })).not.toBeInTheDocument();
   });
 

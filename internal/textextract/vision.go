@@ -60,13 +60,14 @@ func NewOpenAIRecognizer(cfg OpenAIRecognizerConfig) (*OpenAIRecognizer, error) 
 	return &OpenAIRecognizer{client: openai.NewClient(opts...), model: strings.TrimSpace(cfg.Model), maxBytes: maxBytes}, nil
 }
 
-// Recognize sends images as image parts and PDFs as file parts.
-func (o *OpenAIRecognizer) Recognize(ctx context.Context, media Media) (string, error) {
+// Recognize sends images as image parts and PDFs as file parts. It reports whether the model ran
+// out of output tokens before the end of the document.
+func (o *OpenAIRecognizer) Recognize(ctx context.Context, media Media) (string, bool, error) {
 	if len(media.Data) == 0 {
-		return "", ErrInvalidInput
+		return "", false, ErrInvalidInput
 	}
 	if int64(len(media.Data)) > o.maxBytes {
-		return "", ErrTooLarge
+		return "", false, ErrTooLarge
 	}
 	dataURL := "data:" + media.MediaType + ";base64," + base64.StdEncoding.EncodeToString(media.Data)
 	var part openai.ChatCompletionContentPartUnionParam
@@ -80,7 +81,7 @@ func (o *OpenAIRecognizer) Recognize(ctx context.Context, media Media) (string, 
 	case imageMediaTypes[media.MediaType]:
 		part = openai.ImageContentPart(openai.ChatCompletionContentPartImageImageURLParam{URL: dataURL, Detail: "high"})
 	default:
-		return "", ErrUnsupportedFormat
+		return "", false, ErrUnsupportedFormat
 	}
 	resp, err := o.client.Chat.Completions.New(ctx, openai.ChatCompletionNewParams{
 		Model: openai.ChatModel(o.model),
@@ -90,10 +91,23 @@ func (o *OpenAIRecognizer) Recognize(ctx context.Context, media Media) (string, 
 		},
 	})
 	if err != nil {
-		return "", fmt.Errorf("vision completion: %w", err)
+		return "", false, fmt.Errorf("vision completion: %w", err)
 	}
 	if len(resp.Choices) == 0 {
-		return "", ErrNoText
+		return "", false, ErrNoText
 	}
-	return resp.Choices[0].Message.Content, nil
+	choice := resp.Choices[0]
+	text := choice.Message.Content
+	switch choice.FinishReason {
+	case "length":
+		if strings.TrimSpace(text) == "" {
+			return "", false, ErrTooLarge
+		}
+		return text, true, nil
+	case "content_filter", "error":
+		// The model stopped partway, and the text it had so far comes with a 200.
+		return "", false, fmt.Errorf("vision completion is not complete (finish_reason=%s)", choice.FinishReason)
+	default:
+		return text, false, nil
+	}
 }

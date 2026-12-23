@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -40,10 +41,10 @@ import {
   scrollToBillingSection,
   type AiCreditMeter,
 } from "@/lib/billing/plan-usage";
-import { cn } from "@/lib/primitives/cn";
 import { autumnFeatureIds } from "@/lib/billing/autumn-ids";
 import { billingBalanceFeatureIds } from "@/lib/billing/usage-feature-labels";
 import { List, ListItem } from "@/components/ui/list";
+import { Meter } from "@/components/ui/meter";
 
 import { billingSettingsContentMessages } from "./billing-settings-content.messages";
 import { BillingAiUsageCard } from "./billing-ai-usage-card";
@@ -239,8 +240,9 @@ function ConfiguredBillingSettingsPanel({
         subscriptions: customer?.subscriptions,
         balances: customer?.balances,
         plans,
+        locale: intl.locale,
       }),
-    [customer?.balances, customer?.subscriptions, plans],
+    [customer?.balances, customer?.subscriptions, intl.locale, plans],
   );
   const isScheduledForCancel = planUsageSummary.isScheduledForCancel;
   const aiCreditMeter = useMemo(
@@ -381,17 +383,15 @@ function ConfiguredBillingSettingsPanel({
           <Button
             variant="outline"
             size="sm"
+            pending={actionPending === "portal"}
+            pendingLabel={<FormattedMessage {...billingSettingsContentMessages.openingPortal} />}
             disabled={!canManageBilling || actionPending !== null}
             onClick={() => void handleOpenPortal()}
           >
-            {actionPending === "portal" ? (
-              <FormattedMessage {...billingSettingsContentMessages.openingPortal} />
-            ) : (
-              <>
-                <FormattedMessage {...billingSettingsContentMessages.manageBilling} />
-                <ArrowUpRightIcon data-icon="inline-end" />
-              </>
-            )}
+            <>
+              <FormattedMessage {...billingSettingsContentMessages.manageBilling} />
+              <ArrowUpRightIcon data-icon="inline-end" />
+            </>
           </Button>
         }
       />
@@ -438,14 +438,14 @@ function ConfiguredBillingSettingsPanel({
                 variant="quiet"
                 size="sm"
 
+                pending={actionPending === "uncancel"}
+                pendingLabel={
+                  <FormattedMessage {...billingSettingsContentMessages.restoringSubscription} />
+                }
                 disabled={actionPending !== null}
                 onClick={() => void handleUncancelSubscription()}
               >
-                {actionPending === "uncancel" ? (
-                  <FormattedMessage {...billingSettingsContentMessages.restoringSubscription} />
-                ) : (
-                  <FormattedMessage {...billingSettingsContentMessages.restoreSubscription} />
-                )}
+                <FormattedMessage {...billingSettingsContentMessages.restoreSubscription} />
               </Button>
             ) : null}
             {canManageBilling && activeSubscription && !isScheduledForCancel ? (
@@ -453,14 +453,14 @@ function ConfiguredBillingSettingsPanel({
                 variant="quiet"
                 size="sm"
 
+                pending={actionPending === "cancel"}
+                pendingLabel={
+                  <FormattedMessage {...billingSettingsContentMessages.schedulingCancel} />
+                }
                 disabled={actionPending !== null}
                 onClick={() => void handleCancelSubscription()}
               >
-                {actionPending === "cancel" ? (
-                  <FormattedMessage {...billingSettingsContentMessages.schedulingCancel} />
-                ) : (
-                  <FormattedMessage {...billingSettingsContentMessages.cancelAtPeriodEnd} />
-                )}
+                <FormattedMessage {...billingSettingsContentMessages.cancelAtPeriodEnd} />
               </Button>
             ) : null}
           </Box>
@@ -533,7 +533,15 @@ function ConfiguredBillingSettingsPanel({
               {invoices.map((invoice) => (
                 <ListItem key={invoice.id}>
                   <Row spacing="1.5u" alignY="center">
-                    <span className="min-w-0 flex-1 truncate font-medium text-foreground">
+                    <Text
+                      tagName="span"
+                      minWidth="0"
+                      flexSize="grow"
+                      lineClamp={1}
+                      weight="medium"
+                      tone="content"
+                      size="inherit"
+                    >
                       {invoice.hostedInvoiceUrl ? (
                         <a
                           href={invoice.hostedInvoiceUrl}
@@ -546,7 +554,7 @@ function ConfiguredBillingSettingsPanel({
                       ) : (
                         intl.formatDate(new Date(invoice.createdAt), { dateStyle: "medium" })
                       )}
-                    </span>
+                    </Text>
                     <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
                       {formatBillingUsd(intl, invoice.total, invoice.currency)}
                     </Text>
@@ -693,28 +701,14 @@ function BillingAiCreditCard({
             </p>
           </div>
           {meter.percent !== null ? (
-            <div
-              role="progressbar"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(meter.percent)}
-              aria-label={intl.formatMessage(billingSettingsContentMessages.aiCreditThisCycle)}
-              className="flex h-2 w-full overflow-hidden rounded-sm bg-secondary"
-            >
-              <span
-                className={cn(
-                  "h-full",
-                  meter.tone === "critical"
-                    ? "bg-destructive"
-                    : meter.tone === "warning"
-                      ? "bg-warning"
-                      : "bg-primary",
-                )}
-                style={{ width: `${meter.percent}%` }}
-              />
-            </div>
+            <Meter
+              size="large"
+              label={intl.formatMessage(billingSettingsContentMessages.aiCreditThisCycle)}
+              value={meter.percent}
+              tone={meter.tone === "default" ? "primary" : meter.tone}
+            />
           ) : null}
-          <div className="flex justify-between gap-3 text-sm">
+          <Row spacing="1.5u" alignX="spaceBetween" textSize="small" width="auto">
             {meter.unlimited ? (
               <span />
             ) : (
@@ -744,7 +738,7 @@ function BillingAiCreditCard({
                 />
               </Text>
             ) : null}
-          </div>
+          </Row>
         </>
       )}
     </BillingCard>
@@ -753,24 +747,12 @@ function BillingAiCreditCard({
 
 function BillingPageHeading({ action }: { action?: ReactNode }) {
   return (
-    <Row
-      spacing="2u"
-      alignX="spaceBetween"
-      alignY="center"
-      wrap="wrap"
-      constrainChildren={false}
-      width="auto"
-    >
-      <Rows spacing="0.5u">
-        <h1 className="font-heading text-3xl leading-9 font-semibold tracking-tight text-foreground">
-          <FormattedMessage {...billingSettingsContentMessages.pageTitle} />
-        </h1>
-        <p className="text-sm leading-5 text-muted-foreground">
-          <FormattedMessage {...billingSettingsContentMessages.pageDescription} />
-        </p>
-      </Rows>
-      {action}
-    </Row>
+    <PageHeader
+      titleVisibility="visible"
+      title={<FormattedMessage {...billingSettingsContentMessages.pageTitle} />}
+      description={<FormattedMessage {...billingSettingsContentMessages.pageDescription} />}
+      actions={action}
+    />
   );
 }
 

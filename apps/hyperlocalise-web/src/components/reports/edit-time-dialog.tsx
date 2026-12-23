@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { DateInput } from "@/components/ui/date-input";
 import { useId, useState } from "react";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
@@ -27,6 +28,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
 import { Textarea } from "@/components/ui/textarea";
 
 import { useDeleteTime, useEditTime, type TaskReport } from "./reports-queries";
@@ -96,16 +98,17 @@ export function EditTimeDialog({
           <DialogTitle>{intl.formatMessage(messages.editTimeTitle)}</DialogTitle>
           <DialogDescription>{intl.formatMessage(messages.editTimeDescription)}</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4">
+        <Box display="grid" spacing="2u">
           <div className="grid gap-4 sm:grid-cols-3">
             <Field>
               <FieldLabel htmlFor={ids.date}>{intl.formatMessage(timeMessages.date)}</FieldLabel>
-              <Input
+              <DateInput
                 id={ids.date}
-                type="date"
                 value={workDate}
                 max={today}
-                onChange={(event) => event.target.value && setWorkDate(event.target.value)}
+                today={today}
+                clearable={false}
+                onValueChange={setWorkDate}
               />
             </Field>
             <Field>
@@ -145,25 +148,32 @@ export function EditTimeDialog({
             />
           </Field>
           {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
-        </div>
+        </Box>
         <DialogFooter align="spaceBetween">
           <Button
             variant="destructive"
+            pending={remove.isPending}
+            pendingLabel={intl.formatMessage(messages.deleting)}
             disabled={busy}
             onClick={() =>
               void run(() => remove.mutateAsync(entry.id), intl.formatMessage(messages.timeDeleted))
             }
           >
             <TrashIcon data-icon="inline-start" />
-            {intl.formatMessage(remove.isPending ? messages.deleting : messages.deleteTime)}
+            {intl.formatMessage(messages.deleteTime)}
           </Button>
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
             <Button variant="outline" disabled={busy} onClick={onClose}>
               {intl.formatMessage(messages.cancel)}
             </Button>
-            <Button disabled={busy} onClick={save}>
+            <Button
+              pending={edit.isPending}
+              pendingLabel={intl.formatMessage(messages.saving)}
+              disabled={busy}
+              onClick={save}
+            >
               <FloppyDiskIcon data-icon="inline-start" />
-              {intl.formatMessage(edit.isPending ? messages.saving : messages.saveTime)}
+              {intl.formatMessage(messages.saveTime)}
             </Button>
           </div>
         </DialogFooter>

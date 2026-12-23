@@ -178,6 +178,14 @@ function localizeErrorResponse(
     return forbiddenResponse(c, message);
   }
 
+  const forbiddenMessages: Record<string, string> = {
+    translation_import_forbidden: "Your role cannot import translations.",
+    locale_forbidden: "This project is shared with you for other languages",
+  };
+  if (message in forbiddenMessages) {
+    return forbiddenResponse(c, message, forbiddenMessages[message]);
+  }
+
   const badRequestMessages: Record<string, string> = {
     sanity_no_text_segments: "No translatable text found on this document.",
     sanity_document_not_collected: "This document has not been uploaded to Hyperlocalise yet.",

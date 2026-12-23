@@ -17,8 +17,9 @@ import { CaretDownIcon, ArrowRightIcon, WarningIcon } from "@phosphor-icons/reac
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 import {
   formatJobFailureReason,
@@ -34,7 +35,7 @@ import {
   JobSourceLabel,
   type JobRow,
   type JobsLinkRenderer,
-} from "./jobs-page-view";
+} from "./job-row";
 import { getJobDisplayStatusMessage, jobsPageViewMessages } from "./jobs-page-view.messages";
 import { buildJobDetailHref, isKanbanStatus, jobDueDate } from "./jobs-view-helpers";
 
@@ -92,12 +93,12 @@ function groupJobsByDate(jobs: JobRow[], now: number, timeZone?: string) {
 
 function JobRowSkeleton() {
   return (
-    <div className="flex items-center gap-3 px-3 py-2.5">
+    <Box display="flex" alignY="center" spacing="1.5u" paddingX="1.5u" paddingY="1.25u">
       <Skeleton height={4} width={64} maxWidth="1/2" />
       <Skeleton height={4} width={16} align="end" />
       <Skeleton height={4} width={20} />
       <Skeleton height={4} width={10} />
-    </div>
+    </Box>
   );
 }
 
@@ -149,7 +150,7 @@ function DateGroupHeader({
   return (
     <button
       type="button"
-      className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm font-medium text-foreground hover:bg-muted/40"
+      className="flex w-full items-center gap-2 px-3 py-2 text-start text-sm font-medium text-foreground hover:bg-accent-muted"
       aria-expanded={!collapsed}
       aria-label={intl.formatMessage(
         collapsed ? messages.expandGroupAria : messages.collapseGroupAria,
@@ -189,8 +190,17 @@ function JobListItemTitle({ job }: { job: JobRow }) {
   const failureSummary = jobFailureSummary(job, intl);
 
   return (
-    <span className="min-w-0">
-      <span className="block truncate font-medium text-foreground">{getJobName(job, intl)}</span>
+    <Box tagName="span" minWidth="0">
+      <Text
+        tagName="span"
+        display="block"
+        lineClamp={1}
+        weight="medium"
+        tone="content"
+        size="inherit"
+      >
+        {getJobName(job, intl)}
+      </Text>
       <span className="mt-0.5 block truncate text-xs font-normal text-muted-foreground">
         <FormattedMessage
           {...jobsPageViewMessages.kindWithTaskId}
@@ -207,10 +217,12 @@ function JobListItemTitle({ job }: { job: JobRow }) {
           title={failureSummary}
         >
           <WarningIcon aria-hidden className="size-3.5 shrink-0" weight="fill" />
-          <span className="truncate">{failureSummary}</span>
+          <Text tagName="span" lineClamp={1} size="inherit">
+            {failureSummary}
+          </Text>
         </span>
       ) : null}
-    </span>
+    </Box>
   );
 }
 
@@ -248,8 +260,8 @@ function JobListRow({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm hover:bg-muted/30",
-        isSelected && "bg-muted/40",
+        "flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm",
+        isSelected ? "bg-accent" : "hover:bg-accent-muted",
       )}
       data-selected={isSelected || undefined}
     >
@@ -269,9 +281,9 @@ function JobListRow({
             children: <JobListItemTitle job={job} />,
           })
         ) : (
-          <div className="min-w-0 px-0 py-1">
+          <Box minWidth="0" paddingX="0" paddingY="0.5u">
             <JobListItemTitle job={job} />
-          </div>
+          </Box>
         )}
       </div>
       <span
@@ -371,27 +383,46 @@ export function JobsGroupedList({
 
   if (isLoading) {
     return (
-      <div
-        className="overflow-hidden rounded-xl border bg-card"
+      <Box
+        overflow="hidden"
+        borderRadius="panel"
+        border="standard"
+        background="surface"
         aria-busy="true"
         aria-label={intl.formatMessage(messages.loadingAria)}
       >
-        <div className="flex items-center gap-2 border-b px-3 py-2">
+        <Box
+          display="flex"
+          alignY="center"
+          spacing="1u"
+          border="bottom"
+          paddingX="1.5u"
+          paddingY="1u"
+        >
           <Skeleton shape="round" size={4} />
           <Skeleton height={4} width={24} />
-        </div>
+        </Box>
         {Array.from({ length: 5 }).map((_, index) => (
           <JobRowSkeleton key={index} />
         ))}
-      </div>
+      </Box>
     );
   }
 
   if (jobs.length === 0) {
     return (
-      <div className="rounded-xl border bg-card px-4 py-12 text-center text-sm text-muted-foreground">
+      <Box
+        borderRadius="panel"
+        border="standard"
+        background="surface"
+        paddingX="2u"
+        paddingY="6u"
+        textAlign="center"
+        textSize="small"
+        textTone="subtle"
+      >
         {emptyLabel}
-      </div>
+      </Box>
     );
   }
 
@@ -406,7 +437,7 @@ export function JobsGroupedList({
             className={cn(groupIndex > 0 && "border-t")}
             data-date-group={group.date}
           >
-            <div className="flex items-center bg-muted/50">
+            <Box display="flex" alignY="center" background="faint">
               {selection ? (
                 <GroupSelectCheckbox jobs={group.jobs} label={label} selection={selection} />
               ) : null}
@@ -418,9 +449,9 @@ export function JobsGroupedList({
                   setCollapsed((current) => ({ ...current, [group.date]: !isCollapsed }))
                 }
               />
-            </div>
+            </Box>
             {isCollapsed ? null : (
-              <div className="divide-y divide-border/60 border-t border-border/60">
+              <div className="divide-y divide-border-faint border-t border-border-faint">
                 {group.jobs.map((job) => (
                   <JobListRow
                     key={job.id}

@@ -19,11 +19,14 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { FileIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import {
@@ -164,8 +167,34 @@ export function ProjectIssueTemplatesPanel({
     },
   });
 
-  if (configQuery.isError) {
-    return null;
+  const heading = (
+    <ProjectSettingsSectionHeading
+      icon={FileIcon}
+      tone="beam"
+      title={<FormattedMessage {...messages.title} />}
+      description={<FormattedMessage {...messages.description} />}
+    />
+  );
+
+  if (configQuery.isError && !configQuery.data) {
+    return (
+      <Box
+        tagName="section"
+        display="grid"
+        spacing="2u"
+        borderRadius="medium"
+        border="standard"
+        background="muted"
+        padding="2u"
+      >
+        {heading}
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.loadFailed} />}
+          onRetry={() => void configQuery.refetch()}
+        />
+      </Box>
+    );
   }
 
   const templateItems = [
@@ -180,13 +209,16 @@ export function ProjectIssueTemplatesPanel({
   ];
 
   return (
-    <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
-      <ProjectSettingsSectionHeading
-        icon={FileIcon}
-        tone="beam"
-        title={<FormattedMessage {...messages.title} />}
-        description={<FormattedMessage {...messages.description} />}
-      />
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="2u"
+      borderRadius="medium"
+      border="standard"
+      background="muted"
+      padding="2u"
+    >
+      {heading}
 
       <Field className="gap-1.5">
         <FieldLabel htmlFor="default-issue-template">
@@ -215,11 +247,11 @@ export function ProjectIssueTemplatesPanel({
         </Select>
       </Field>
 
-      <Field className="gap-2">
-        <FieldLabel>
+      <FieldSet className="gap-2">
+        <FieldLegend variant="label" className="mb-2">
           <FormattedMessage {...messages.assigneeByTemplateLabel} />
-        </FieldLabel>
-        <div className="grid gap-2">
+        </FieldLegend>
+        <Box display="grid" spacing="1u">
           {issueSheetTemplates.map((template) => {
             const serverBinding = serverBindingByTemplate.get(template.key);
             const draftUserId = assigneeByTemplate[template.key] ?? null;
@@ -231,12 +263,22 @@ export function ProjectIssueTemplatesPanel({
             );
 
             return (
-              <div
+              <Box
                 key={template.key}
-                className="flex items-center justify-between gap-3 rounded-md border border-border bg-background px-3 py-2"
+                display="flex"
+                alignY="center"
+                alignX="spaceBetween"
+                spacing="1.5u"
+                borderRadius="standard"
+                border="standard"
+                background="canvas"
+                paddingX="1.5u"
+                paddingY="1u"
               >
-                <span className="text-sm">{issueSheetTemplateLabel(intl, template.key)}</span>
-                <div className="flex items-center gap-2">
+                <Text tagName="span" size="small">
+                  {issueSheetTemplateLabel(intl, template.key)}
+                </Text>
+                <Row spacing="1u" alignY="center" width="auto">
                   {isStale ? (
                     <Badge variant="outline">
                       <FormattedMessage {...messages.staleAssigneeBadge} />
@@ -260,28 +302,25 @@ export function ProjectIssueTemplatesPanel({
                       })
                     }
                   />
-                </div>
-              </div>
+                </Row>
+              </Box>
             );
           })}
-        </div>
-      </Field>
+        </Box>
+      </FieldSet>
 
-      <div className="flex justify-end border-t border-border pt-4">
+      <Box display="flex" alignX="end" border="top" paddingTop="2u">
         <Button
           type="button"
           size="sm"
-          disabled={configQuery.isLoading || saveMutation.isPending || !isDirty}
+          pending={saveMutation.isPending}
+          pendingLabel={<FormattedMessage {...messages.saving} />}
+          disabled={configQuery.isLoading || !isDirty}
           onClick={() => saveMutation.mutate()}
         >
-          {saveMutation.isPending ? <Spinner className="size-4" /> : null}
-          {saveMutation.isPending ? (
-            <FormattedMessage {...messages.saving} />
-          ) : (
-            <FormattedMessage {...messages.saveButton} />
-          )}
+          <FormattedMessage {...messages.saveButton} />
         </Button>
-      </div>
-    </section>
+      </Box>
+    </Box>
   );
 }

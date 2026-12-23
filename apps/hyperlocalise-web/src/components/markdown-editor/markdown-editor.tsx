@@ -27,6 +27,7 @@ import type { Editor, Extensions } from "@tiptap/core";
 import { useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
@@ -81,19 +82,19 @@ const markdownEditorContentClassName = cn(
   "[&_h1]:mb-3 [&_h1]:mt-5 [&_h1]:font-heading [&_h1]:text-2xl [&_h1]:font-semibold [&_h1]:leading-tight [&_h1]:text-foreground",
   "[&_h2]:mb-2 [&_h2]:mt-4 [&_h2]:font-heading [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:leading-tight [&_h2]:text-foreground",
   "[&_h3]:mb-2 [&_h3]:mt-3 [&_h3]:font-heading [&_h3]:text-base [&_h3]:font-semibold [&_h3]:leading-snug [&_h3]:text-foreground",
-  "[&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5",
-  "[&_ul.markdown-task-list]:my-2 [&_ul.markdown-task-list]:list-none [&_ul.markdown-task-list]:pl-0",
-  "[&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5",
+  "[&_ul]:my-2 [&_ul]:list-disc [&_ul]:ps-5",
+  "[&_ul.markdown-task-list]:my-2 [&_ul.markdown-task-list]:list-none [&_ul.markdown-task-list]:ps-0",
+  "[&_ol]:my-2 [&_ol]:list-decimal [&_ol]:ps-5",
   "[&_li]:my-1 [&_li>p]:my-0",
   // TipTap task items render as <li><label><input></label><div><p>…</p></div></li>.
   "[&_li.markdown-task-item]:!flex [&_li.markdown-task-item]:flex-row [&_li.markdown-task-item]:items-start [&_li.markdown-task-item]:gap-2",
   "[&_li.markdown-task-item>label]:mt-0.5 [&_li.markdown-task-item>label]:inline-flex [&_li.markdown-task-item>label]:shrink-0 [&_li.markdown-task-item>label]:items-center",
   "[&_li.markdown-task-item>div]:min-w-0 [&_li.markdown-task-item>div]:flex-1",
   "[&_li.markdown-task-item>div>p]:my-0",
-  "[&_blockquote]:my-3 [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-3 [&_blockquote]:text-subtle-foreground",
+  "[&_blockquote]:my-3 [&_blockquote]:border-s-2 [&_blockquote]:border-border [&_blockquote]:ps-3 [&_blockquote]:text-subtle-foreground",
   "[&_a]:text-foreground [&_a]:underline [&_a]:decoration-border [&_a]:underline-offset-4 [&_a:hover]:decoration-muted-foreground",
   "[&_a[href^='mention:']]:cursor-pointer [&_a[href^='mention:']]:rounded-md [&_a[href^='mention:']]:bg-muted [&_a[href^='mention:']]:px-1 [&_a[href^='mention:']]:py-0.5 [&_a[href^='mention:']]:no-underline [&_a[href^='mention:']]:decoration-transparent",
-  "[&_code]:rounded [&_code]:bg-skeleton [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em]",
+  "[&_code]:rounded-sm [&_code]:bg-skeleton [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[0.85em]",
   "[&_pre]:my-3 [&_pre]:overflow-x-auto [&_pre]:rounded-md [&_pre]:bg-skeleton [&_pre]:p-3",
   "[&_pre_code]:bg-transparent [&_pre_code]:p-0",
   "[&_.tableWrapper]:my-3 [&_.tableWrapper]:overflow-x-auto",
@@ -453,7 +454,8 @@ export function MarkdownEditor({
       return;
     }
 
-    editor.setEditable(!disabled);
+    // Without `false` this counts as an edit, and the page hears that someone typed.
+    editor.setEditable(!disabled, false);
   }, [disabled, editor]);
 
   useEffect(() => {
@@ -610,10 +612,22 @@ export function MarkdownEditor({
           role="status"
           aria-live="polite"
         >
-          <div className="inline-flex items-center gap-2 rounded-md border border-border bg-muted px-3 py-1.5 text-sm text-subtle-foreground shadow-resting">
+          <Box
+            display="inline-flex"
+            alignY="center"
+            spacing="1u"
+            borderRadius="standard"
+            border="standard"
+            background="muted"
+            paddingX="1.5u"
+            paddingY="0.75u"
+            textSize="small"
+            textTone="subtlest"
+            shadow="resting"
+          >
             <Spinner className="size-4" />
             <span>{intl.formatMessage(markdownEditorMessages.imageUploading)}</span>
-          </div>
+          </Box>
         </div>
       ) : null}
       {!disabled ? (

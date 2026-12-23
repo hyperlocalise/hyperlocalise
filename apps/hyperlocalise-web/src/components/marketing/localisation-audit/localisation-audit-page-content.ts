@@ -1035,8 +1035,8 @@ export function getLocalisationAuditResultCopy(locale: string) {
       intl.formatMessage(
         {
           defaultMessage:
-            "Sampled {count} pages across technical, linguistic, contextual, and visual localisation credits.",
-          id: "RQHyujQ0I4",
+            "Sampled {count, plural, one {# page} other {# pages}} across technical, linguistic, contextual, and visual localisation credits.",
+          id: "+q6nuK8XRf",
           description: "Summary of how many pages a localisation audit sampled",
         },
         values,

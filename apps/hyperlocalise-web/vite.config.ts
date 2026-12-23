@@ -17,6 +17,8 @@ import { config as loadDotenv } from "dotenv";
 import { defineConfig } from "vite-plus";
 import type { DummyRuleMap } from "vite-plus/lint";
 
+import rawHtmlCounts from "./oxlint-plugin/raw-html-counts.json" with { type: "json" };
+
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
 loadDotenv({ path: path.join(rootDir, ".env") });
@@ -69,6 +71,65 @@ const localeCatalogIgnorePatterns = ["_posts/**", "lang/*.json"] as const;
 
 const isCi = process.env.CI === "true";
 
+// Accessibility rules that fail the check.
+const accessibilityRules: DummyRuleMap = {
+  "jsx-a11y/alt-text": "error",
+  "jsx-a11y/anchor-ambiguous-text": "error",
+  "jsx-a11y/anchor-is-valid": "error",
+  "jsx-a11y/aria-activedescendant-has-tabindex": "error",
+  "jsx-a11y/aria-props": "error",
+  "jsx-a11y/aria-proptypes": "error",
+  // Our own components take a `role` prop that is not an ARIA role.
+  "jsx-a11y/aria-role": ["error", { ignoreNonDOM: true }],
+  "jsx-a11y/aria-unsupported-elements": "error",
+  "jsx-a11y/autocomplete-valid": "error",
+  "jsx-a11y/click-events-have-key-events": "error",
+  "jsx-a11y/heading-has-content": "error",
+  "jsx-a11y/html-has-lang": "error",
+  "jsx-a11y/iframe-has-title": "error",
+  "jsx-a11y/img-redundant-alt": "error",
+  "jsx-a11y/lang": "error",
+  "jsx-a11y/mouse-events-have-key-events": "error",
+  "jsx-a11y/no-access-key": "error",
+  "jsx-a11y/no-aria-hidden-on-focusable": "error",
+  "jsx-a11y/no-distracting-elements": "error",
+  "jsx-a11y/no-interactive-element-to-noninteractive-role": "error",
+  "jsx-a11y/role-has-required-aria-props": "error",
+  "jsx-a11y/scope": "error",
+  "jsx-a11y/tabindex-no-positive": "error",
+};
+
+// On by default with the react plugin, which we only use for its two hook rules. These would only warn.
+const reactRulesOff: DummyRuleMap = {
+  "react/globals": "off",
+  "react/immutability": "off",
+  "react/incompatible-library": "off",
+  "react/jsx-key": "off",
+  "react/preserve-manual-memoization": "off",
+  "react/purity": "off",
+  "react/refs": "off",
+  "react/set-state-in-effect": "off",
+  "react/static-components": "off",
+  "react/use-memo": "off",
+};
+
+// On by default with the jsx-a11y plugin. We don't follow these yet, so they would only warn.
+const accessibilityRulesOff: DummyRuleMap = {
+  "jsx-a11y/anchor-has-content": "off",
+  "jsx-a11y/control-has-associated-label": "off",
+  "jsx-a11y/interactive-supports-focus": "off",
+  "jsx-a11y/label-has-associated-control": "off",
+  "jsx-a11y/media-has-caption": "off",
+  "jsx-a11y/no-autofocus": "off",
+  "jsx-a11y/no-noninteractive-element-interactions": "off",
+  "jsx-a11y/no-noninteractive-element-to-interactive-role": "off",
+  "jsx-a11y/no-noninteractive-tabindex": "off",
+  "jsx-a11y/no-redundant-roles": "off",
+  "jsx-a11y/no-static-element-interactions": "off",
+  "jsx-a11y/prefer-tag-over-role": "off",
+  "jsx-a11y/role-supports-aria-props": "off",
+};
+
 export default defineConfig({
   cacheDir: ".cache/vite",
   fmt: {
@@ -96,17 +157,85 @@ export default defineConfig({
       "src/e2e/**",
       ...localeCatalogIgnorePatterns,
     ],
-    options: { typeAware: true, typeCheck: true },
-    jsPlugins: ["eslint-plugin-formatjs"],
+    options: { typeAware: true, typeCheck: true, reportUnusedDisableDirectives: "error" },
+    // Setting `plugins` replaces the defaults, so unicorn, typescript and oxc are listed again.
+    plugins: ["unicorn", "typescript", "oxc", "jsx-a11y", "react", "import"],
+    jsPlugins: ["eslint-plugin-formatjs", "./oxlint-plugin/index.ts"],
     rules: {
       ...formatjsStrictRules,
-      // Most UI is not localized yet; re-enable as /localise coverage grows.
+      ...accessibilityRules,
+      ...accessibilityRulesOff,
+      ...reactRulesOff,
+      "eslint/no-alert": "error",
+      "import/no-cycle": "error",
+      "react/exhaustive-deps": "error",
+      "react/rules-of-hooks": "error",
+      "typescript/ban-ts-comment": "error",
+      "typescript/no-explicit-any": "error",
+      // `hyperlocalise/no-hard-coded-text` does this without flagging separators such as " · ".
       "formatjs/no-literal-string-in-jsx": "off",
+      "hyperlocalise/no-hard-coded-text": [
+        "error",
+        // The same in every language. "Acme" is the brand in the visual editor's sample page,
+        // and "octocat" and "hubot" are example GitHub names.
+        { allow: ["Acme", "HTTPS", "TXT", "UTC", "hubot", "main", "octocat"] },
+      ],
+      // Older files keep the raw tags they had. scripts/lower-raw-html-counts.ts sets the variable
+      // to have every one of them reported.
+      "hyperlocalise/no-raw-html": [
+        "error",
+        { counts: process.env.RAW_HTML_REPORT_ALL ? {} : rawHtmlCounts, root: rootDir },
+      ],
+      "hyperlocalise/no-sparkles-icon": "error",
+      "hyperlocalise/require-centered-scroll-gutter": "error",
+      "hyperlocalise/require-format-locale": "error",
+      "hyperlocalise/require-icon-button-name": "error",
+      "hyperlocalise/require-plural": "error",
     },
     overrides: [
       {
         files: ["**/*.stories.ts", "**/*.stories.tsx", "**/*.test.ts", "**/*.test.tsx"],
         rules: formatjsRulesOff,
+      },
+      {
+        // Tables point at each other's columns, inside functions that run later.
+        files: ["src/lib/database/schema/**"],
+        rules: { "import/no-cycle": "off" },
+      },
+      {
+        // Stories use hooks in `render`, and tests and scripts have helpers named like hooks.
+        files: ["**/*.stories.tsx", "**/*.test.ts", "**/*.test.tsx", "scripts/**"],
+        rules: { "react/rules-of-hooks": "off" },
+      },
+      {
+        files: [
+          "**/*.{stories,test,browser,fixture}.tsx",
+          ".storybook/**",
+          // English on purpose: marketing and legal pages, emails and share images.
+          "**/(marketing)/**",
+          "src/components/marketing/**",
+          "src/emails/**",
+          "src/lib/og/**",
+          // Replaces the root layout, so there are no translations to read.
+          "src/app/global-error.tsx",
+        ],
+        rules: { "hyperlocalise/no-hard-coded-text": "off" },
+      },
+      {
+        files: [
+          "**/*.{stories,test,browser,fixture}.tsx",
+          ".storybook/**",
+          // The components themselves.
+          "src/components/ui/**",
+          // Pages with their own look, and emails and share images, which can't use the components.
+          "**/(marketing)/**",
+          "src/components/marketing/**",
+          "src/emails/**",
+          "src/lib/og/**",
+          // Replaces the root layout, so it can't rely on the app's styles.
+          "src/app/global-error.tsx",
+        ],
+        rules: { "hyperlocalise/no-raw-html": "off" },
       },
     ],
   },
@@ -128,7 +257,7 @@ export default defineConfig({
       "**/vite.config.*/**",
       "**/src/test/**",
     ],
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}", "oxlint-plugin/**/*.test.ts"],
     exclude: ["src/e2e/**"],
     deps: {
       optimizer: {

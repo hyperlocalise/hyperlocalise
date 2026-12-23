@@ -21,6 +21,7 @@ import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import { DotGrid } from "@/components/marketing/use-case/use-case-backdrops";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 import type { AlternativeEntry } from "./alternative-content";
 import {
@@ -90,7 +91,7 @@ export function AlternativePage({
   const mesh = getAlternativeMesh(entry.slug);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <Box minHeight="screen" background="canvas" textColor="foreground">
       <AlternativeHero entry={entry} story={story} />
 
       <main>
@@ -98,7 +99,7 @@ export function AlternativePage({
           <AlternativeShortAnswerSection entry={entry} story={story} reviewedOn={reviewedOn} />
         </AlternativeBand>
 
-        <AlternativeBand dots className="bg-muted/30">
+        <AlternativeBand dots className="bg-muted-faint">
           <AlternativeReasonsSection story={story} />
         </AlternativeBand>
 
@@ -106,7 +107,7 @@ export function AlternativePage({
           <AlternativeShiftSection entry={entry} story={story} />
         </AlternativeBand>
 
-        <AlternativeBand dots className="bg-muted/30">
+        <AlternativeBand dots className="bg-muted-faint">
           <AlternativeComparisonSection entry={entry} story={story} />
         </AlternativeBand>
 
@@ -114,7 +115,7 @@ export function AlternativePage({
           <AlternativeMigrationSection entry={entry} story={story} />
         </AlternativeBand>
 
-        <AlternativeBand dots className="bg-muted/30 py-16 lg:py-20">
+        <AlternativeBand dots className="bg-muted-faint py-16 lg:py-20">
           <AlternativeProofSection entry={entry} />
         </AlternativeBand>
 
@@ -122,7 +123,7 @@ export function AlternativePage({
           <AlternativeKeepGainSection entry={entry} story={story} />
         </AlternativeBand>
 
-        <AlternativeBand dots className="bg-muted/30">
+        <AlternativeBand dots className="bg-muted-faint">
           <AlternativePricingSection entry={entry} story={story} reviewedOn={reviewedOn} />
         </AlternativeBand>
 
@@ -134,7 +135,7 @@ export function AlternativePage({
           <HomepageFaqSection items={faqItems} heading={faqHeading} subheading={faqSubheading} />
         </AlternativeBand>
 
-        <AlternativeBand className="bg-muted/30">
+        <AlternativeBand className="bg-muted-faint">
           <AlternativeOthersSection others={others} />
         </AlternativeBand>
 
@@ -146,12 +147,12 @@ export function AlternativePage({
           />
         </AlternativeBand>
 
-        <section className="border-t border-border">
+        <Box tagName="section" border="top">
           <div className={cn(ALTERNATIVE_SECTION_INNER_CLASS, "pt-16")}>
             <MarketingFooter columns={footerColumns} />
           </div>
-        </section>
+        </Box>
       </main>
-    </div>
+    </Box>
   );
 }

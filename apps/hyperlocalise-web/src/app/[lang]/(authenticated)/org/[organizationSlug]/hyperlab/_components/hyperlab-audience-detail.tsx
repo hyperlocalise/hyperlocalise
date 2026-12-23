@@ -34,8 +34,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
-import { TypographyH4, TypographyP } from "@/components/ui/typography";
+import { List } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Text, TypographyH4, TypographyP } from "@/components/ui/typography";
 
 import { useUnsavedChangesLeaveGuard } from "../../_components/unsaved-changes-leave-guard";
 import type { AudienceDraft } from "../store/hyperlab-audience-store";
@@ -268,15 +271,15 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
             ) : null}
             {canWrite && isReady ? (
               <>
-                <Button variant="outline" nativeButton={false} render={<Link href={paths.list} />}>
+                <Button variant="outline" render={<Link href={paths.list} />}>
                   <FormattedMessage {...messages.cancel} />
                 </Button>
                 <Button
                   type="button"
-                  disabled={isBusy || (!isNew && (!store.isDirty || store.hasNewer))}
+                  pending={isBusy}
+                  disabled={!isNew && (!store.isDirty || store.hasNewer)}
                   onClick={() => void submit()}
                 >
-                  {isBusy ? <Spinner data-icon="inline-start" /> : null}
                   <FormattedMessage
                     {...(saveMutation.isPending
                       ? messages.saving
@@ -297,7 +300,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
         ) : null}
         {!isReady && detailQuery.isPending ? <HyperlabLoadingRows /> : null}
         {isReady ? (
-          <div className="flex flex-col gap-6">
+          <Rows spacing="3u">
             {isNew ? (
               <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.newAudienceIntro} />
@@ -320,7 +323,13 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                       }}
                     />
                   </span>
-                  <span className="flex flex-wrap gap-2">
+                  <Row
+                    tagName="span"
+                    spacing="1u"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    width="auto"
+                  >
                     <Button
                       type="button"
                       size="sm"
@@ -337,7 +346,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                     >
                       <FormattedMessage {...messages.conflictKeepMine} />
                     </Button>
-                  </span>
+                  </Row>
                 </AlertDescription>
               </Alert>
             ) : saveMutation.error && !isReviewing && saveCode !== "audience_changed" ? (
@@ -399,7 +408,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                 />
               </Field>
             </div>
-            <section className="flex flex-col gap-3">
+            <Rows tagName="section" spacing="1.5u">
               <TypographyH4 className="pb-0">
                 <FormattedMessage {...hyperlabMessages.audienceRulesTitle} />
               </TypographyH4>
@@ -419,7 +428,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                   <FormattedMessage {...messages.everyoneNote} />
                 </TypographyP>
               ) : null}
-            </section>
+            </Rows>
             <HyperlabAudienceTest group={store.group} />
             {isNew ? null : (
               <section ref={dependencies} className="flex scroll-mt-4 flex-col gap-3">
@@ -459,7 +468,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                 }}
               />
             ) : null}
-          </div>
+          </Rows>
         ) : null}
       </HyperlabPageShell>
       {isReviewing && audience ? (
@@ -533,40 +542,45 @@ function AudienceReviewDialog({
               [messages.proposedRules, proposed],
             ] as const
           ).map(([label, criterion]) => (
-            <div key={label.defaultMessage} className="flex min-w-0 flex-col gap-1">
+            <Rows key={label.defaultMessage} spacing="0.5u" minWidth="0">
               <dt className="text-xs text-muted-foreground">
                 <FormattedMessage {...label} />
               </dt>
               <dd className="break-words">
                 {summarizeCriterion(criterion) || <FormattedMessage {...messages.everyone} />}
               </dd>
-            </div>
+            </Rows>
           ))}
         </dl>
-        <div className="flex max-h-64 flex-col gap-3 overflow-y-auto text-sm">
-          {groups.map((group) =>
-            group.experiments.length > 0 ? (
-              <div key={group.title.defaultMessage as string} className="flex flex-col gap-1">
-                <p className="text-xs font-medium text-muted-foreground">
-                  <FormattedMessage {...group.title} />
-                </p>
-                <ul className="flex flex-col gap-1">
-                  {group.experiments.map((experiment) => (
-                    <li key={experiment.id} className="flex flex-wrap items-baseline gap-x-2">
-                      <ExperimentLink organizationSlug={organizationSlug} experiment={experiment} />
-                      <span className="text-xs text-subtle-foreground">
-                        {experiment.wholeExperiment
-                          ? null
-                          : `${experiment.variants.map((variant) => variant.key).join(", ")} · `}
-                        <ExperimentProjects experiment={experiment} />
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ) : null,
-          )}
-        </div>
+        <ScrollArea maxHeight="medium">
+          <Rows spacing="1.5u" textSize="small">
+            {groups.map((group) =>
+              group.experiments.length > 0 ? (
+                <Rows key={group.title.defaultMessage as string} spacing="0.5u">
+                  <Text size="xsmall" weight="medium" tone="subtle">
+                    <FormattedMessage {...group.title} />
+                  </Text>
+                  <List spacing="0.5u">
+                    {group.experiments.map((experiment) => (
+                      <li key={experiment.id} className="flex flex-wrap items-baseline gap-x-2">
+                        <ExperimentLink
+                          organizationSlug={organizationSlug}
+                          experiment={experiment}
+                        />
+                        <Text tagName="span" size="xsmall" tone="subtlest">
+                          {experiment.wholeExperiment
+                            ? null
+                            : `${experiment.variants.map((variant) => variant.key).join(", ")} · `}
+                          <ExperimentProjects experiment={experiment} />
+                        </Text>
+                      </li>
+                    ))}
+                  </List>
+                </Rows>
+              ) : null,
+            )}
+          </Rows>
+        </ScrollArea>
         {error ? (
           usageFromError(error) ? (
             <Alert intent="warning" announce="urgent">
@@ -582,9 +596,13 @@ function AudienceReviewDialog({
           <AlertDialogCancel disabled={isPending}>
             <FormattedMessage {...messages.cancel} />
           </AlertDialogCancel>
-          <Button type="button" disabled={isPending} onClick={onConfirm}>
-            {isPending ? <Spinner data-icon="inline-start" /> : null}
-            <FormattedMessage {...(isPending ? messages.saving : messages.confirmButton)} />
+          <Button
+            type="button"
+            pending={isPending}
+            pendingLabel={<FormattedMessage {...messages.saving} />}
+            onClick={onConfirm}
+          >
+            <FormattedMessage {...messages.confirmButton} />
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

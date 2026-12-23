@@ -12,17 +12,20 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
+import { PageHeader } from "@/components/ui/page-header";
 import { useMemo } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Text, TypographyH1 } from "@/components/ui/typography";
+import { Text } from "@/components/ui/typography";
 import type { GlossaryInterchangeRun } from "@/lib/go-svc/go-svc-client.types";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
@@ -74,7 +77,7 @@ function RunCard({
   const runName = formatGlossaryInterchangeRunName(run, intl);
   return (
     <div className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div className="min-w-0 space-y-1">
+      <Rows spacing="0.5u" minWidth="0">
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
           <Text weight="medium">{runName}</Text>
           <Badge variant="outline">{run.format.toUpperCase()}</Badge>
@@ -93,7 +96,7 @@ function RunCard({
             {run.errorMessage}
           </Text>
         ) : null}
-      </div>
+      </Rows>
       <Button
         size="sm"
         variant="outline"
@@ -151,37 +154,23 @@ export function GlossaryInterchangeHistory({
 
   return (
     <main className="mx-auto grid w-full max-w-5xl gap-6 py-8" data-testid="page-glossary-imports">
-      <Row
-        spacing="2u"
-        alignX="spaceBetween"
-        alignY="end"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-      >
-        <div>
-          <TypographyH1>
-            <FormattedMessage {...messages.title} />
-          </TypographyH1>
-          <Text tone="subtle">
-            <FormattedMessage {...messages.description} />
-          </Text>
-          {glossaryQuery.data?.glossary.name ? (
-            <Text size="xsmall" tone="subtle">
-              <FormattedMessage
-                {...messages.glossary}
-                values={{ name: glossaryQuery.data.glossary.name }}
-              />
-            </Text>
-          ) : null}
-        </div>
-        <Button
-          variant="outline"
-          render={<OrgNavLink href={`/org/${organizationSlug}/glossaries/${glossaryId}`} />}
-        >
-          <FormattedMessage {...messages.back} />
-        </Button>
-      </Row>
+      <PageHeader
+        titleVisibility="visible"
+        back={{
+          label: <FormattedMessage {...messages.back} />,
+          link: <OrgNavLink href={`/org/${organizationSlug}/glossaries/${glossaryId}`} />,
+        }}
+        title={<FormattedMessage {...messages.title} />}
+        description={<FormattedMessage {...messages.description} />}
+        meta={
+          glossaryQuery.data?.glossary.name ? (
+            <FormattedMessage
+              {...messages.glossary}
+              values={{ name: glossaryQuery.data.glossary.name }}
+            />
+          ) : null
+        }
+      />
       {loading || query.isPending ? (
         <Box display="grid" spacing="1.5u" aria-label={intl.formatMessage(messages.loading)}>
           {[1, 2, 3].map((item) => (
@@ -190,23 +179,20 @@ export function GlossaryInterchangeHistory({
         </Box>
       ) : null}
       {query.isError ? (
-        <Alert variant="destructive">
-          <AlertTitle>
-            <FormattedMessage {...messages.error} />
-          </AlertTitle>
-          <AlertDescription>
-            <Button type="button" variant="outline" onClick={() => query.refetch()}>
-              <FormattedMessage {...messages.retry} />
-            </Button>
-          </AlertDescription>
-        </Alert>
+        <LoadError
+          size="compact"
+          title={<FormattedMessage {...messages.error} />}
+          onRetry={() => void query.refetch()}
+        />
       ) : null}
       {!loading && !query.isPending && !query.isError && runs.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-border px-5 py-10 text-center">
-          <Text>
-            <FormattedMessage {...messages.empty} />
-          </Text>
-        </div>
+        <Empty size="compact" frame="dashed">
+          <EmptyHeader>
+            <EmptyDescription>
+              <FormattedMessage {...messages.empty} />
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : null}
       {runs.length > 0 ? (
         <Box display="grid" spacing="1.5u">

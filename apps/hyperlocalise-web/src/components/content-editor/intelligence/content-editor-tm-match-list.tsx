@@ -28,6 +28,8 @@ import { formatInternalMarkupForDisplay } from "@/components/content-editor/mess
 import { contentEditorIntelligencePanelMessages as messages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorTranslationMemoryMatch } from "@/components/content-editor/shared/types";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
@@ -188,23 +190,23 @@ function TranslationMemoryRow({
       <Rows spacing="1u">
         <Columns spacing="1.5u" alignY="start">
           <Column width="fluid">
-            <Box display="flex" flexWrap="wrap" alignItems="center" gap="1u">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <ContentEditorTmMatchPercent matchPercent={match.matchPercent} />
               {match.needsReview ? <ContentEditorTmNeedsReviewBadge /> : null}
               {kindLabel ? (
-                <span className="text-xs text-muted-foreground">
+                <Text tagName="span" size="xsmall" tone="subtle">
                   {intl.formatMessage(kindLabel)}
-                </span>
+                </Text>
               ) : null}
               {match.contextLabel ? (
                 <span className="max-w-36 truncate text-xs text-subtle-foreground">
                   {match.contextLabel}
                 </span>
               ) : null}
-            </Box>
+            </Row>
           </Column>
           <Column width="content">
-            <Box display="flex" alignItems="center" gap="0.5u">
+            <Row spacing="0.5u" alignY="center">
               {canOpenEditor && organizationSlug && projectId && sourceLocale ? (
                 <ContentEditorEditTmSegmentButton
                   match={match}
@@ -225,7 +227,7 @@ function TranslationMemoryRow({
                   {useShortcut ? <ContentEditorShortcutHint shortcut={useShortcut} /> : null}
                 </Button>
               ) : null}
-            </Box>
+            </Row>
           </Column>
         </Columns>
         <Rows spacing="0.5u" align="start">
@@ -319,7 +321,7 @@ export function ContentEditorTmMatchList({
         ))}
       </ul>
       {canCollapse && !isExpanded ? (
-        <div className="flex justify-center border-t border-border py-2">
+        <Box display="flex" alignX="center" border="top" paddingY="1u">
           <Button
             type="button"
             variant="quiet"
@@ -335,7 +337,7 @@ export function ContentEditorTmMatchList({
             />
             <CaretDownIcon className="size-3.5" aria-hidden />
           </Button>
-        </div>
+        </Box>
       ) : null}
       {canCollapse && isExpanded ? (
         <ContentEditorShowLessButton

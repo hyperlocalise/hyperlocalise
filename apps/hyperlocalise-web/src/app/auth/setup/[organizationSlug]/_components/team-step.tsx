@@ -19,6 +19,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { getRoleLabel } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model";
 import { Button } from "@/components/ui/button";
+import { List } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Field, FieldContent, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -53,15 +55,15 @@ export function InviteRow({
   const intl = useIntl();
   return (
     <li className="flex flex-col gap-1 border-b border-border py-2.5 last:border-b-0">
-      <div className="flex items-center gap-3">
+      <Row spacing="1.5u" alignY="center">
         <span
           aria-hidden
           className={cn("size-6 shrink-0 rounded-full", identityTintClass(invite.email))}
         />
-        <Text tagName="span" size="small" lineClamp={1} className="min-w-0 grow">
+        <Text tagName="span" size="small" lineClamp={1} minWidth="0" className="grow">
           {invite.email}
         </Text>
-        <Text tagName="span" size="small" tone="subtle" className="shrink-0">
+        <Text tagName="span" size="small" tone="subtle" flexSize="fixed">
           {getRoleLabel(invite.role, intl)}
         </Text>
         {invite.status === "sending" ? (
@@ -83,9 +85,9 @@ export function InviteRow({
             <XIcon aria-hidden />
           </Button>
         )}
-      </div>
+      </Row>
       {invite.error ? (
-        <Text size="small" tone="critical" role="alert" className="pl-9">
+        <Text size="small" tone="critical" role="alert" className="ps-9">
           {invite.error}
         </Text>
       ) : null}
@@ -120,7 +122,7 @@ export const TeamStep = observer(function TeamStep() {
               <FieldLabel htmlFor={emailId}>
                 <FormattedMessage {...messages.inviteEmailLabel} />
               </FieldLabel>
-              <div className="flex gap-2">
+              <Row spacing="1u" width="auto">
                 <Input
                   id={emailId}
                   type="email"
@@ -133,31 +135,33 @@ export const TeamStep = observer(function TeamStep() {
                   disabled={busy}
                   autoFocus
                 />
-                <Select
-                  value={store.inviteRole}
-                  onValueChange={(value) =>
-                    store.setInviteRole(value as OrganizationMembershipRole)
-                  }
-                  disabled={busy}
-                >
-                  <SelectTrigger
-                    className="w-40 shrink-0"
-                    aria-label={intl.formatMessage(messages.inviteRoleLabel)}
+                <Field className="w-40 shrink-0">
+                  <Select
+                    value={store.inviteRole}
+                    onValueChange={(value) =>
+                      store.setInviteRole(value as OrganizationMembershipRole)
+                    }
+                    disabled={busy}
                   >
-                    <SelectValue>{getRoleLabel(store.inviteRole, intl)}</SelectValue>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SETUP_INVITE_ROLES.map((role) => (
-                      <SelectItem key={role} value={role}>
-                        {getRoleLabel(role, intl)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                    <SelectTrigger
+                      width="full"
+                      aria-label={intl.formatMessage(messages.inviteRoleLabel)}
+                    >
+                      <SelectValue>{getRoleLabel(store.inviteRole, intl)}</SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {SETUP_INVITE_ROLES.map((role) => (
+                        <SelectItem key={role} value={role}>
+                          {getRoleLabel(role, intl)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Field>
                 <Button type="submit" variant="secondary" disabled={busy}>
                   <FormattedMessage {...messages.addInvite} />
                 </Button>
-              </div>
+              </Row>
               <FieldError>
                 {store.inviteDraftError === "email_invalid"
                   ? intl.formatMessage(messages.inviteEmailInvalid)
@@ -169,7 +173,7 @@ export const TeamStep = observer(function TeamStep() {
           </Field>
         </form>
         {store.invites.length > 0 ? (
-          <ul className="flex flex-col">
+          <List spacing="0">
             {store.invites.map((invite) => (
               <InviteRow
                 key={invite.email}
@@ -177,13 +181,13 @@ export const TeamStep = observer(function TeamStep() {
                 onRemove={() => store.removeInvite(invite.email)}
               />
             ))}
-          </ul>
+          </List>
         ) : null}
         <Text size="small" tone="subtle">
           <FormattedMessage {...messages.languagesHint} />
         </Text>
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         {store.canGoBack ? (
           <Button
             type="button"
@@ -199,15 +203,12 @@ export const TeamStep = observer(function TeamStep() {
         <Button
           type="button"
           size="lg"
-          disabled={busy || unsentCount === 0}
+          pending={busy}
+          pendingLabel={<FormattedMessage {...messages.sendingInvites} />}
+          disabled={unsentCount === 0}
           onClick={() => void controller.sendInvites()}
         >
-          {busy ? <Spinner className="size-4" /> : null}
-          {busy ? (
-            <FormattedMessage {...messages.sendingInvites} />
-          ) : (
-            <FormattedMessage {...messages.sendInvites} values={{ count: unsentCount }} />
-          )}
+          <FormattedMessage {...messages.sendInvites} values={{ count: unsentCount }} />
         </Button>
         <Button
           type="button"
@@ -218,7 +219,7 @@ export const TeamStep = observer(function TeamStep() {
         >
           <FormattedMessage {...messages.skipForNow} />
         </Button>
-      </div>
+      </Row>
     </>
   );
 });

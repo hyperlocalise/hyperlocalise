@@ -331,6 +331,12 @@ describe("glossary imports: HL-1395 Update existing and safe retries", () => {
       expect(
         runs.filter((run) => run.mode !== "preview").map((run) => [run.id, run.status]),
       ).toEqual([[first.runId, "completed"]]);
+      // The check has its own page, so go back to the first import's.
+      await openPage(
+        page,
+        `${glossaryPath(glossary.organizationSlug, glossary.id)}/imports/${first.runId}`,
+        "page-glossary-import",
+      );
       const report = await reloadReport(page, first.runId);
       expect(report.report.counts).toEqual(first.run.counts);
       await reportSummary(page, first.run).waitFor({ state: "visible", ...UI_WAIT });

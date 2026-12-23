@@ -23,7 +23,12 @@ import { ListIcon, QuestionIcon, RowsIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { useDirection } from "@/components/ui/direction";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -78,6 +83,7 @@ import { ContentEditorGroupVariantsCell } from "../groups/content-editor-group-v
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 import { ContentEditorOccurrenceBadge } from "../groups/content-editor-occurrence-badge";
 import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
+import { Meter } from "@/components/ui/meter";
 
 const KEY_WIDTH = 224;
 const LANGUAGE_WIDTH = 320;
@@ -91,7 +97,8 @@ const ROW_HEIGHTS = {
 } as const;
 const TWO_LINE_MIN_HEIGHT = 48;
 const PLURAL_LINE_HEIGHT = 22;
-const KEY_COLUMN_SHADOW_CLASS_NAME = "shadow-[6px_0_8px_-6px_rgb(0_0_0/0.15)]";
+const KEY_COLUMN_SHADOW_CLASS_NAME =
+  "shadow-[6px_0_8px_-6px_rgb(0_0_0/0.15)] rtl:shadow-[-6px_0_8px_-6px_rgb(0_0_0/0.15)]";
 const DENSITY_STORAGE_KEY = "hl:content-editor:multilingual-density";
 
 type RowDensity = keyof typeof ROW_HEIGHTS;
@@ -259,6 +266,7 @@ const TranslationCell = observer(function TranslationCell({
   const draft = drafts.cells.get(cellKey);
   useEffect(() => {
     if (!active && draft && !draft.dirty && !draft.error) drafts.release(cellKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a draft is one object that changes in place
   }, [active, draft?.dirty, draft?.error, drafts]);
   // `outsideTask` is worked out for the queue's language only; other columns go by the server.
   const editable =
@@ -282,6 +290,7 @@ const TranslationCell = observer(function TranslationCell({
     if (active && editable && loadedText !== undefined) {
       onOpenCell?.({ key: cellKey, text: loadedText });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reports once per opened cell, not when the callback changes
   }, [active, editable, loadedText, cellKey]);
   const save = () => {
     if (draft && editable && config.onSaveTranslation) {
@@ -319,7 +328,7 @@ const TranslationCell = observer(function TranslationCell({
   if (active && draft && editable) {
     return (
       <div
-        className="absolute inset-x-1 top-1 z-40 min-h-[calc(100%-0.5rem)] rounded-md bg-background shadow-floating ring-2 ring-ring"
+        className="absolute inset-x-1 top-1 z-30 min-h-[calc(100%-0.5rem)] rounded-md bg-background shadow-floating ring-2 ring-ring"
         onBlur={(event) => {
           if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
           if (!cancelled.current) save();
@@ -400,7 +409,7 @@ const TranslationCell = observer(function TranslationCell({
       disabled={!editable && !openTranslation}
       data-status={status}
       className={cn(
-        "relative row-span-full grid w-full grid-cols-[minmax(0,1fr)_auto] grid-rows-subgrid gap-x-2 ps-4 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+        "relative row-span-full grid w-full grid-cols-[minmax(0,1fr)_auto] grid-rows-subgrid gap-x-2 ps-4 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-accent-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         !text && "text-muted-foreground",
         dimmed && "opacity-35",
       )}
@@ -466,6 +475,7 @@ function LocaleColumnHeader({
   const intl = useIntl();
   const flag = getLocaleFlagEmoji(locale);
   const language = formatLocaleDisplayName(intl, locale);
+  const approved = progress ? Math.min(progress.approved, progress.translated) : 0;
   const progressLabel = progress
     ? intl.formatMessage(messages.localeProgress, {
         translated: intl.formatNumber(progress.translated / 100, { style: "percent" }),
@@ -473,50 +483,58 @@ function LocaleColumnHeader({
       })
     : null;
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-2" title={language}>
+    <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u" title={language}>
       {flag ? <span aria-hidden>{flag}</span> : null}
-      <span aria-hidden className="truncate font-mono text-xs font-medium text-foreground">
+      <Text
+        tagName="span"
+        aria-hidden
+        lineClamp={1}
+        font="mono"
+        size="xsmall"
+        weight="medium"
+        tone="content"
+      >
         {locale}
-      </span>
-      <span className="sr-only">
+      </Text>
+      <VisuallyHidden>
         {isSource ? intl.formatMessage(messages.source, { language }) : language}
-      </span>
+      </VisuallyHidden>
       {isSource ? (
         <span
           aria-hidden
-          className="shrink-0 rounded bg-muted px-1.5 py-px text-2xs font-medium tracking-wide text-muted-foreground uppercase"
+          className="shrink-0 rounded-sm bg-muted px-1.5 py-px text-2xs font-medium tracking-wide text-muted-foreground uppercase"
         >
           {intl.formatMessage(messages.sourceTag)}
         </span>
       ) : null}
       {progress && progressLabel ? (
         <div className="ms-auto flex shrink-0 items-center gap-1.5" title={progressLabel}>
-          <div
-            role="meter"
-            aria-label={progressLabel}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(progress.translated)}
-            className="relative h-1 w-12 overflow-hidden rounded-full bg-muted"
+          <span className="w-12">
+            <Meter
+              size="small"
+              label={progressLabel}
+              segments={[
+                { value: approved, tone: "positive" },
+                { value: progress.translated - approved, tone: "primary" },
+              ]}
+            />
+          </span>
+          <Text
+            tagName="span"
+            aria-hidden
+            size="xxsmall"
+            weight="regular"
+            tone="subtle"
+            numeric="tabular"
           >
-            <div
-              className="absolute inset-y-0 start-0 rounded-full bg-success-solid"
-              style={{ width: `${Math.min(100, progress.translated)}%` }}
-            />
-            <div
-              className="absolute inset-y-0 start-0 rounded-full bg-success-solid"
-              style={{ width: `${Math.min(100, progress.approved)}%` }}
-            />
-          </div>
-          <span aria-hidden className="text-2xs font-normal text-muted-foreground tabular-nums">
             {intl.formatNumber(progress.translated / 100, {
               style: "percent",
               maximumFractionDigits: 0,
             })}
-          </span>
+          </Text>
         </div>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -539,9 +557,9 @@ function MultilingualHelpPopover() {
         <QuestionIcon className="size-4" aria-hidden />
       </PopoverTrigger>
       <PopoverContent align="end" spacing="1.5u">
-        <p className="text-xs font-medium text-muted-foreground">
+        <Text size="xsmall" weight="medium" tone="subtle">
           {intl.formatMessage(messages.shortcutsTitle)}
-        </p>
+        </Text>
         <dl className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 text-sm">
           {SHORTCUTS.map((shortcut) => (
             <div key={shortcut.message.id} className="contents">
@@ -558,18 +576,18 @@ function MultilingualHelpPopover() {
             </div>
           ))}
         </dl>
-        <p className="text-xs font-medium text-muted-foreground">
+        <Text size="xsmall" weight="medium" tone="subtle">
           {intl.formatMessage(messages.legendTitle)}
-        </p>
+        </Text>
         <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
           {LEGEND_STATUSES.map((item) => (
-            <li key={item.status} className="flex items-center gap-2">
+            <Row tagName="li" key={item.status} spacing="1u" alignY="center" width="auto">
               <span
                 aria-hidden
                 className={cn("h-3.5 w-[3px] rounded-full", STATUS_BAR_CLASS_NAME[item.status])}
               />
               {intl.formatMessage(item.message)}
-            </li>
+            </Row>
           ))}
         </ul>
       </PopoverContent>
@@ -617,6 +635,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
 }) {
   const intl = useIntl();
   const keyIdPrefix = useId();
+  const direction = useDirection();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [localDrafts] = useState(() => new MultilingualDrafts());
   const drafts = providedDrafts ?? localDrafts;
@@ -692,6 +711,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   }, [rowVirtualizer, estimateRowSize]);
   const columnVirtualizer = useVirtualizer({
     horizontal: true,
+    isRtl: direction === "rtl",
     count: columns.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => LANGUAGE_WIDTH,
@@ -749,8 +769,25 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   }, [checkForNearEnd, lastRow]);
   const width = columnVirtualizer.getTotalSize();
   return (
-    <section className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2">
+    <Box
+      tagName="section"
+      flexSize="fill"
+      display="flex"
+      height="full"
+      flexDirection="column"
+      overflow="hidden"
+      background="canvas"
+    >
+      <Box
+        display="flex"
+        flexSize="fixed"
+        flexWrap="wrap"
+        alignY="center"
+        spacing="1u"
+        border="bottom"
+        paddingX="1.5u"
+        paddingY="1u"
+      >
         <ButtonGroup aria-label={intl.formatMessage(messages.highlight)}>
           {CELL_HIGHLIGHTS.map((option) => (
             <Button
@@ -789,7 +826,9 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
               {intl.formatMessage(messages.languages)}{" "}
-              <span className="tabular-nums">{visibleLocales.length}</span>
+              <Text tagName="span" numeric="tabular" size="inherit">
+                {visibleLocales.length}
+              </Text>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuGroup>
@@ -807,20 +846,22 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                     }}
                   >
                     {formatLocaleDisplayName(intl, locale)}{" "}
-                    <span className="text-muted-foreground">{locale}</span>
+                    <Text tagName="span" tone="subtle" size="inherit">
+                      {locale}
+                    </Text>
                   </DropdownMenuCheckboxItem>
                 ))}
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-      </div>
+      </Box>
       <ContentEditorNewStringsNotice />
       <div
         ref={scrollRef}
         className="min-h-0 flex-1 overflow-auto [overflow-anchor:none]"
         onScroll={(event) => {
-          const scrolled = event.currentTarget.scrollLeft > 0;
+          const scrolled = event.currentTarget.scrollLeft !== 0;
           if (scrolled !== isScrolledX) setIsScrolledX(scrolled);
         }}
         onMouseLeave={() => setHoveredColumn(null)}
@@ -847,7 +888,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
               role="columnheader"
               aria-colindex={1}
               className={cn(
-                "sticky left-0 z-30 flex h-full items-center border-r bg-background px-3 text-xs font-medium text-muted-foreground transition-shadow",
+                "sticky start-0 z-30 flex h-full items-center border-e bg-background px-3 text-xs font-medium text-muted-foreground transition-shadow",
                 isScrolledX && KEY_COLUMN_SHADOW_CLASS_NAME,
               )}
               style={{ width: KEY_WIDTH }}
@@ -861,10 +902,10 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                 key={column.key}
                 className={cn(
                   "absolute top-0 flex h-full items-center px-4 transition-colors",
-                  column.index === 0 && "border-r",
+                  column.index === 0 && "border-e",
                   hoveredColumn === column.key && "bg-muted/40",
                 )}
-                style={{ left: column.start, width: column.size }}
+                style={{ insetInlineStart: column.start, width: column.size }}
                 onMouseEnter={() => setHoveredColumn(String(column.key))}
               >
                 <LocaleColumnHeader
@@ -899,8 +940,8 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                 aria-rowindex={row.index + 2}
                 key={row.key}
                 className={cn(
-                  "group/row absolute left-0 grid grid-cols-1 grid-rows-[1fr_auto_1fr] border-b border-border/50 transition-colors",
-                  isSelected ? "bg-accent/40" : "hover:bg-muted/30",
+                  "group/row absolute start-0 grid grid-cols-1 grid-rows-[1fr_auto_1fr] border-b border-border-faint transition-colors",
+                  isSelected ? "bg-accent" : "hover:bg-accent-muted",
                 )}
                 style={{ top: row.start, height: row.size, width }}
               >
@@ -911,7 +952,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                   aria-labelledby={showSelection ? `${keyIdPrefix}-${row.index}` : undefined}
                   title={rowKey}
                   className={cn(
-                    "sticky left-0 z-10 col-start-1 row-span-full isolate flex h-full items-center gap-1.5 border-r bg-background px-3 font-mono text-xs transition-shadow",
+                    "sticky start-0 z-10 col-start-1 row-span-full isolate flex h-full items-center gap-1.5 border-e bg-background px-3 font-mono text-xs transition-shadow",
                     isScrolledX && KEY_COLUMN_SHADOW_CLASS_NAME,
                   )}
                   style={{ width: KEY_WIDTH }}
@@ -922,8 +963,8 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                     className={cn(
                       "pointer-events-none absolute inset-0 -z-10 transition-opacity",
                       isSelected
-                        ? "bg-accent/40"
-                        : "bg-muted/30 opacity-0 group-hover/row:opacity-100",
+                        ? "bg-accent"
+                        : "bg-accent-muted opacity-0 group-hover/row:opacity-100",
                     )}
                   />
                   {showSelection && onToggleSegmentChecked ? (
@@ -938,9 +979,14 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                       }}
                     />
                   ) : null}
-                  <span id={`${keyIdPrefix}-${row.index}`} className="truncate">
+                  <Text
+                    tagName="span"
+                    id={`${keyIdPrefix}-${row.index}`}
+                    lineClamp={1}
+                    size="inherit"
+                  >
                     {rowKey}
-                  </span>
+                  </Text>
                   {contentEditorRepeatCount(segment) > 0 ? (
                     <ContentEditorOccurrenceBadge
                       count={contentEditorRepeatCount(segment)}
@@ -956,10 +1002,10 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                     key={column.key}
                     className={cn(
                       "relative col-start-1 row-span-full grid grid-cols-1 grid-rows-subgrid transition-colors",
-                      column.index === 0 && "border-r",
+                      column.index === 0 && "border-e",
                       hoveredColumn === column.key && "bg-muted/30",
                     )}
-                    style={{ left: column.start, width: column.size }}
+                    style={{ insetInlineStart: column.start, width: column.size }}
                     onMouseEnter={() => setHoveredColumn(String(column.key))}
                   >
                     {column.index === 0 && pluralForms ? (
@@ -1052,20 +1098,22 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
         ) : null}
       </div>
       <div className="flex min-h-10 shrink-0 items-center justify-between gap-3 border-t px-3 py-1 text-xs text-muted-foreground">
-        <span className="tabular-nums">
+        <Text tagName="span" numeric="tabular" size="inherit">
           {intl.formatMessage(messages.count, { count: segments.length })}
-        </span>
+        </Text>
         {hasMore ? (
           <Button
             size="sm"
             variant="ghost"
-            disabled={isLoadingMore || isLoading}
+            pending={isLoadingMore}
+            pendingLabel={intl.formatMessage(messages.loading)}
+            disabled={isLoading}
             onClick={onLoadMore}
           >
-            {intl.formatMessage(isLoadingMore ? messages.loading : messages.more)}
+            {intl.formatMessage(messages.more)}
           </Button>
         ) : null}
       </div>
-    </section>
+    </Box>
   );
 });

@@ -26,6 +26,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { canonicalizeLocale, getLocaleLabel } from "@/lib/i18n/locales";
 
@@ -92,13 +93,15 @@ export function DictionaryLocalePicker({
           />
         }
       >
-        <span className="font-semibold">{locale}</span>
-        <span className="text-xs text-muted-foreground">
+        <Text tagName="span" weight="semibold" size="inherit">
+          {locale}
+        </Text>
+        <Text tagName="span" size="xsmall" tone="subtle">
           {intl.formatMessage(messages.triggerWords, {
             name: getLocaleLabel(locale),
             count: currentCount,
           })}
-        </span>
+        </Text>
         <CaretUpDownIcon aria-hidden className="size-4 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent align="start" padding="0" className="w-88" sideOffset={6}>
@@ -140,15 +143,15 @@ export function DictionaryLocalePicker({
                 className="gap-2 text-primary"
               >
                 <PlusCircleIcon aria-hidden className="size-4" />
-                <span className="font-semibold">
+                <Text tagName="span" weight="semibold" size="inherit">
                   {canAddTyped && typed
                     ? intl.formatMessage(messages.addTypedLocale, { locale: typed })
                     : intl.formatMessage(messages.addLocale)}
-                </span>
+                </Text>
                 {canAddTyped ? null : (
-                  <span className="text-xs text-muted-foreground">
+                  <Text tagName="span" size="xsmall" tone="subtle">
                     {intl.formatMessage(messages.addLocaleHint)}
-                  </span>
+                  </Text>
                 )}
               </CommandItem>
             </CommandGroup>
@@ -175,10 +178,12 @@ function LocaleItem({
   return (
     <CommandItem value={locale} onSelect={() => onSelect(locale)} className="gap-3">
       <span className="w-14 shrink-0 font-semibold">{locale}</span>
-      <span className="min-w-0 flex-1 truncate">{getLocaleLabel(locale)}</span>
-      <span className="font-mono text-xs text-muted-foreground tabular-nums">
+      <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+        {getLocaleLabel(locale)}
+      </Text>
+      <Text tagName="span" font="mono" size="xsmall" tone="subtle" numeric="tabular">
         {intl.formatNumber(count)}
-      </span>
+      </Text>
       {selected ? (
         <CheckCircleIcon
           aria-label={intl.formatMessage(messages.selected)}

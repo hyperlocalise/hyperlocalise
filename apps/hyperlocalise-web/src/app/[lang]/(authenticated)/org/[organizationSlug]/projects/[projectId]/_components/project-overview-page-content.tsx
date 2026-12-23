@@ -33,7 +33,7 @@ import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-bran
 
 import { useTmsUserConnectCta } from "../../../_hooks/use-tms-user-connect-cta";
 import { CreateJobDialog } from "../../../jobs/_components/create-job-dialog";
-import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/jobs-page-view";
+import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 import type { ProjectListRow } from "../../_components/project-list";
 import { DownloadTranslationsDialog } from "../files/_components/download-translations-dialog";
 

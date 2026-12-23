@@ -16,6 +16,8 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import { TypographyP } from "@/components/ui/typography";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 import type { ActivityLogItem } from "@/lib/go-svc/go-svc-client.types";
@@ -99,16 +101,23 @@ export function HyperlabExperimentActivity({
     );
   }
   return (
-    <div className="flex flex-col gap-3">
+    <Rows spacing="1.5u">
       <ol className="divide-y divide-border rounded-xl ring-1 ring-border">
         {items.map((item) => {
           const status = STATUS_MESSAGES[String(item.payload.status)];
           return (
-            <li
+            <Box
+              tagName="li"
               key={item.id}
-              className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3"
+              display="flex"
+              flexWrap="wrap"
+              alignY="baseline"
+              alignX="spaceBetween"
+              spacing="1u"
+              paddingX="2u"
+              paddingY="1.5u"
             >
-              <TypographyP size="small" breakBehavior="word" className="min-w-0">
+              <TypographyP size="small" breakBehavior="word" minWidth="0">
                 <FormattedMessage
                   {...entryMessage(item)}
                   values={{
@@ -123,7 +132,7 @@ export function HyperlabExperimentActivity({
               <time dateTime={item.createdAt} className="text-xs text-muted-foreground">
                 {intl.formatDate(item.createdAt, { dateStyle: "medium", timeStyle: "short" })}
               </time>
-            </li>
+            </Box>
           );
         })}
       </ol>
@@ -139,6 +148,6 @@ export function HyperlabExperimentActivity({
           <FormattedMessage {...messages.loadMore} />
         </Button>
       ) : null}
-    </div>
+    </Rows>
   );
 }

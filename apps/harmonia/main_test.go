@@ -95,9 +95,27 @@ func TestSettings(t *testing.T) {
 	require.Equal(t, "1", got.epoch)
 	require.Equal(t, defaultMaxDBConns, got.maxDBConns)
 	require.False(t, got.allowJSON)
+	require.Empty(t, got.versionPolicy.MinimumClientVersions)
+
+	t.Run("minimum client version", func(t *testing.T) {
+		t.Setenv("HARMONIA_MIN_IRIS_VERSION", "0.4.0")
+		got, err := settingsFromEnv()
+		require.NoError(t, err)
+		hello := func(kind harmoniav1.ClientKind) *harmoniav1.Hello {
+			return &harmoniav1.Hello{
+				ProtocolVersion: harmoniav1.ProtocolVersion_PROTOCOL_VERSION_1,
+				Client:          &harmoniav1.ClientInfo{Kind: kind, Version: "0.3.14"},
+			}
+		}
+		refused := got.versionPolicy.CheckHello(hello(harmoniav1.ClientKind_CLIENT_KIND_IRIS))
+		require.Equal(t, harmoniav1.ErrorCode_ERROR_CODE_UPDATE_REQUIRED, refused.GetCode())
+		require.Equal(t, "0.4.0", refused.GetUpdateRequired().GetMinimumClientVersion())
+		require.Nil(t, got.versionPolicy.CheckHello(hello(harmoniav1.ClientKind_CLIENT_KIND_WEB)))
+	})
 
 	for name, value := range map[string]string{
 		"PORT": "99999", "HARMONIA_MAX_DB_CONNS": "0", "HARMONIA_MAX_CONNECTIONS": "many", "HARMONIA_ALLOW_JSON": "perhaps",
+		"HARMONIA_MIN_IRIS_VERSION": "latest", "HARMONIA_MIN_WEB_VERSION": "1",
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Setenv(name, value)

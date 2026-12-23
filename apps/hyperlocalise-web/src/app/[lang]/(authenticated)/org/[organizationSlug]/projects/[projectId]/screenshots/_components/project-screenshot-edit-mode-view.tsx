@@ -16,13 +16,12 @@ import { useEffect, useId, useMemo, useRef, useState, type DragEvent } from "rea
 import {
   CheckIcon,
   ImageIcon,
-  MagnifyingGlassIcon,
   PlusIcon,
-  SparkleIcon,
   TrashIcon,
   WarningCircleIcon,
   XIcon,
 } from "@phosphor-icons/react";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import {
@@ -43,8 +42,13 @@ import type {
   ImageLightboxEditOptions,
 } from "@/components/ui/image-lightbox/image-lightbox-edit-layer";
 import { markerForDrop } from "@/components/ui/image-lightbox/image-lightbox-markers";
-import { Input } from "@/components/ui/input";
+import { List } from "@/components/ui/list";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Spinner } from "@/components/ui/spinner";
+import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/primitives/cn";
 import type {
   ProjectScreenshotBinding,
@@ -220,21 +224,26 @@ export function ProjectScreenshotEditModeView({
         headerActions={
           detail ? (
             canManage ? (
-              <div className="flex flex-wrap items-center gap-2">
+              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={isReplacing}
+                  pending={isReplacing}
+                  pendingLabel={<FormattedMessage {...messages.replacing} />}
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  {isReplacing ? <Spinner /> : <ImageIcon />}
-                  <FormattedMessage
-                    {...(isReplacing ? messages.replacing : messages.replaceImage)}
-                  />
+                  <ImageIcon data-icon="inline-start" />
+                  <FormattedMessage {...messages.replaceImage} />
                 </Button>
-                <Button size="sm" variant="outline" disabled={isMatching} onClick={onMatchAgain}>
-                  {isMatching ? <Spinner /> : <SparkleIcon />}
-                  <FormattedMessage {...(isMatching ? messages.matching : messages.matchAgain)} />
+                <Button
+                  size="sm"
+                  variant="outline"
+                  pending={isMatching}
+                  pendingLabel={<FormattedMessage {...messages.matching} />}
+                  onClick={onMatchAgain}
+                >
+                  <UnicornIcon data-icon="inline-start" />
+                  <FormattedMessage {...messages.matchAgain} />
                 </Button>
                 <input
                   ref={fileInputRef}
@@ -248,7 +257,7 @@ export function ProjectScreenshotEditModeView({
                     if (file) setReplacement(file);
                   }}
                 />
-              </div>
+              </Row>
             ) : (
               <Badge variant="secondary">
                 <FormattedMessage {...messages.viewOnly} />
@@ -273,12 +282,27 @@ export function ProjectScreenshotEditModeView({
               <FormattedMessage {...messages.replacementDescription} />
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <div className="flex min-w-0 items-center gap-2 rounded-lg border bg-muted p-3">
+          <Box
+            display="flex"
+            minWidth="0"
+            alignY="center"
+            spacing="1u"
+            borderRadius="medium"
+            border="standard"
+            background="muted"
+            padding="1.5u"
+          >
             <ImageIcon className="size-5 shrink-0 text-primary" />
-            <span className="truncate font-medium" title={replacement?.name}>
+            <Text
+              tagName="span"
+              lineClamp={1}
+              weight="medium"
+              size="inherit"
+              title={replacement?.name}
+            >
               {replacement?.name}
-            </span>
-          </div>
+            </Text>
+          </Box>
           <AlertDialogFooter>
             <AlertDialogCancel>
               <FormattedMessage {...messages.cancelDraft} />
@@ -361,10 +385,18 @@ function EditModeSidePanel({
   }
   if (isLoading || !detail) {
     return (
-      <p className="flex items-center gap-2 p-4 text-sm text-muted-foreground">
+      <Box
+        tagName="p"
+        display="flex"
+        alignY="center"
+        spacing="1u"
+        padding="2u"
+        textSize="small"
+        textTone="subtle"
+      >
         <Spinner className="size-4" />
         <FormattedMessage {...messages.loading} />
-      </p>
+      </Box>
     );
   }
 
@@ -386,9 +418,15 @@ function EditModeSidePanel({
   const showSearch = canManage && (addOpen || draft !== null);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column">
       <div className="flex flex-col gap-2 border-b px-4 py-3 sm:px-5 sm:py-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <Row
+          spacing="1u"
+          alignX="spaceBetween"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+        >
           <h2 className="text-lg font-semibold tracking-tight sm:text-xl">
             <FormattedMessage {...messages.stringsTitle} />
           </h2>
@@ -406,23 +444,23 @@ function EditModeSidePanel({
               <FormattedMessage {...messages.addTitle} />
             </Button>
           ) : null}
-        </div>
-        <p className="text-xs text-muted-foreground">
+        </Row>
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.taggedCount} values={{ count: manualCount }} />
           {" · "}
           <FormattedMessage {...messages.reviewCount} values={{ count: autoCount }} />
-        </p>
-        <p className="text-xs text-muted-foreground">
+        </Text>
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...(canManage ? messages.hint : messages.readOnlyHint)} />
-        </p>
+        </Text>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <Box minHeight="0" flexSize="grow" overflow="scrollY">
         {draft && canManage ? (
           <div className="mx-4 mt-3 flex items-center justify-between gap-2 rounded-lg bg-primary-muted px-3 py-2 text-sm sm:mx-5">
-            <span className="font-medium">
+            <Text tagName="span" weight="medium" size="inherit">
               <FormattedMessage {...messages.draftTitle} />
-            </span>
+            </Text>
             <Button size="xs" variant="ghost" onClick={onCancelDraft}>
               <FormattedMessage {...messages.cancelDraft} />
             </Button>
@@ -464,25 +502,25 @@ function EditModeSidePanel({
               <FormattedMessage
                 {...(option === "review" ? messages.reviewTab : messages.taggedTab)}
               />
-              <span className="text-xs tabular-nums">
+              <Text tagName="span" size="xsmall" numeric="tabular">
                 {option === "review" ? autoCount : manualCount}
-              </span>
+              </Text>
             </button>
           ))}
         </div>
 
         <section className="px-4 py-3 sm:px-5">
-          <h3 id={taggedHeadingId} className="sr-only">
+          <VisuallyHidden tagName="h3" id={taggedHeadingId}>
             <FormattedMessage
               {...(activeTab === "review" ? messages.reviewTab : messages.taggedTitle)}
             />
-          </h3>
+          </VisuallyHidden>
           {shownBindings.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+            <Text size="small" tone="subtle">
               <FormattedMessage
                 {...(activeTab === "review" ? messages.noMatchesToReview : messages.noTags)}
               />
-            </p>
+            </Text>
           ) : (
             <ul ref={listRef} className="space-y-1.5" aria-labelledby={taggedHeadingId}>
               {shownBindings.map(({ binding, number }) => (
@@ -501,8 +539,8 @@ function EditModeSidePanel({
             </ul>
           )}
         </section>
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }
 
@@ -538,7 +576,7 @@ function BindingRow({
             : "border-primary/30 bg-primary-muted"),
       )}
     >
-      <div className="flex items-start gap-2">
+      <Row spacing="1u" alignY="start" width="auto">
         <span
           className={cn(
             "grid min-w-6 shrink-0 place-items-center rounded-sm px-1 text-xs leading-6 font-semibold tabular-nums",
@@ -558,7 +596,9 @@ function BindingRow({
           aria-label={intl.formatMessage(messages.selectLabel, { key: binding.key })}
           onClick={onSelect}
         >
-          <span className="line-clamp-2 text-sm font-medium">{binding.sourceText}</span>
+          <Text tagName="span" lineClamp={2} size="small" weight="medium">
+            {binding.sourceText}
+          </Text>
           <span
             className="mt-0.5 block truncate font-mono text-xs text-muted-foreground"
             title={binding.key}
@@ -582,7 +622,7 @@ function BindingRow({
           </span>
         </button>
         {canManage ? (
-          <div className="flex shrink-0 items-center gap-1">
+          <Box display="flex" flexSize="fixed" alignY="center" spacing="0.5u">
             {isBusy ? <Spinner className="size-3.5" /> : null}
             {isAuto ? (
               <>
@@ -619,9 +659,9 @@ function BindingRow({
                 <TrashIcon />
               </Button>
             )}
-          </div>
+          </Box>
         ) : null}
-      </div>
+      </Row>
       {canManage && isSelected ? (
         <p className="mt-2 ms-8 text-xs text-muted-foreground">
           <FormattedMessage
@@ -685,36 +725,32 @@ function StringSearch({
 
   return (
     <section className="px-4 py-3 sm:px-5">
-      <h3 id={headingId} className="sr-only">
+      <VisuallyHidden tagName="h3" id={headingId}>
         <FormattedMessage {...messages.addTitle} />
-      </h3>
-      <div className="relative">
-        <MagnifyingGlassIcon className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          className="ps-9"
-          value={search}
-          autoFocus={hasDraft}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder={intl.formatMessage(messages.searchPlaceholder)}
-          aria-label={intl.formatMessage(messages.searchLabel)}
-        />
-      </div>
+      </VisuallyHidden>
+      <SearchField
+        autoFocus={hasDraft}
+        value={search}
+        onValueChange={setSearch}
+        label={intl.formatMessage(messages.searchLabel)}
+        placeholder={intl.formatMessage(messages.searchPlaceholder)}
+      />
       <div className="mt-2">
         {status === "loading" && results.length === 0 ? (
-          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Row tagName="p" spacing="1u" alignY="center" textSize="small" textTone="subtle">
             <Spinner className="size-3.5" />
             <FormattedMessage {...messages.searching} />
-          </p>
+          </Row>
         ) : status === "error" ? (
-          <p className="text-sm text-destructive">
+          <Text size="small" tone="critical">
             <FormattedMessage {...messages.searchFailed} />
-          </p>
+          </Text>
         ) : results.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.noResults} />
-          </p>
+          </Text>
         ) : (
-          <ul className="space-y-1" aria-labelledby={headingId}>
+          <List spacing="0.5u" aria-labelledby={headingId}>
             {results.map((option) => {
               const existing = bindings.find((binding) => binding.externalStringId === option.id);
               const canRepair = existing && (existing.missingFromImage || !existing.marker);
@@ -733,10 +769,14 @@ function StringSearch({
                     isBound ? "opacity-60" : "cursor-grab active:cursor-grabbing",
                   )}
                 >
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-mono text-xs">{option.key}</span>
-                    <span className="line-clamp-2 text-sm">{option.sourceText}</span>
-                  </span>
+                  <Box tagName="span" minWidth="0" flexSize="grow">
+                    <Text tagName="span" display="block" lineClamp={1} font="mono" size="xsmall">
+                      {option.key}
+                    </Text>
+                    <Text tagName="span" lineClamp={2} size="small">
+                      {option.sourceText}
+                    </Text>
+                  </Box>
                   {isBound ? (
                     <Badge variant="outline">
                       <FormattedMessage {...messages.tagged} />
@@ -759,7 +799,7 @@ function StringSearch({
                 </li>
               );
             })}
-          </ul>
+          </List>
         )}
       </div>
     </section>

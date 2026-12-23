@@ -116,9 +116,14 @@ const loadUploadedGuidelinesContextMock = vi.hoisted(() =>
   vi.fn(async (): Promise<UploadedGuidelinesContext> => ({ text: "", documents: [] })),
 );
 
-vi.mock("@/lib/knowledge-memory/uploaded-guidelines-context", () => ({
-  loadUploadedGuidelinesContext: loadUploadedGuidelinesContextMock,
-}));
+vi.mock("@/lib/knowledge-memory/uploaded-guidelines-context", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/knowledge-memory/uploaded-guidelines-context")>();
+  return {
+    ...actual,
+    loadUploadedGuidelinesContext: loadUploadedGuidelinesContextMock,
+  };
+});
 
 const { resolveMcpClientMetadataMock } = vi.hoisted(() => ({
   resolveMcpClientMetadataMock: vi.fn(),

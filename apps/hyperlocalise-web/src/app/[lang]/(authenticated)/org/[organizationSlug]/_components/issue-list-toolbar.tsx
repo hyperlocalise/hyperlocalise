@@ -12,21 +12,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import {
   CircleDashedIcon,
   FlagIcon,
   FolderSimpleIcon,
   GlobeHemisphereWestIcon,
-  MagnifyingGlassIcon,
   TagIcon,
   UserIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Rows } from "@/components/ui/layout/rows";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -39,6 +37,7 @@ import {
   type ViewToolbarQuickFilter,
   type ViewToolbarViewItem,
 } from "@/components/ui/view-toolbar";
+import { ExpandingSearchField } from "@/components/ui/search-field";
 import { formatLocaleOptionLabel } from "@/lib/i18n/locale-display-names.messages";
 import {
   ISSUE_LIST_SORT_FIELDS,
@@ -158,10 +157,8 @@ export function IssueListToolbar({
   actions?: ReactNode;
 }) {
   const intl = useIntl();
-  const [searchOpen, setSearchOpen] = useState(false);
   const resolvedSearchPlaceholder =
     searchPlaceholder ?? intl.formatMessage(messages.searchPlaceholder);
-  const searchLabel = intl.formatMessage(messages.searchLabel);
   const filterLabel = intl.formatMessage(messages.filterButton);
   const displayLabel = intl.formatMessage(messages.displayAction);
 
@@ -174,7 +171,6 @@ export function IssueListToolbar({
   });
   const filterChipCount = chips.filter((chip) => chip.key !== "search").length;
   const activeFilters = chips.map((chip) => mapIssueFilterChipToActiveFilter(intl, chip));
-  const searchVisible = searchOpen || searchDraft !== "";
 
   const views: ViewToolbarViewItem[] = ISSUE_LIST_VIEWS.map((id) => ({
     id,
@@ -317,7 +313,7 @@ export function IssueListToolbar({
   ];
 
   return (
-    <div className="flex flex-col">
+    <Rows spacing="0">
       <ViewToolbar className="bg-transparent px-0">
         <ViewToolbarViews
           views={views}
@@ -329,37 +325,13 @@ export function IssueListToolbar({
           }}
         />
         <ViewToolbarControls>
-          {searchVisible ? (
-            <Input
-              autoFocus={searchOpen && searchDraft === ""}
-              value={searchDraft}
-              onChange={(event) => onSearchDraftChange(event.currentTarget.value)}
-              onBlur={() => {
-                if (searchDraft === "") setSearchOpen(false);
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  onSearchDraftChange("");
-                  setSearchOpen(false);
-                }
-              }}
-              placeholder={resolvedSearchPlaceholder}
-              aria-label={searchLabel}
-              size="compact"
-              className="w-56 rounded-full md:w-64"
-            />
-          ) : (
-            <Button
-              type="button"
-              variant="quiet"
-              size="icon-compact"
-              aria-label={searchLabel}
-              onClick={() => setSearchOpen(true)}
-              shape="pill"
-            >
-              <MagnifyingGlassIcon aria-hidden />
-            </Button>
-          )}
+          <ExpandingSearchField
+            triggerVariant="quiet"
+            value={searchDraft}
+            onValueChange={onSearchDraftChange}
+            placeholder={resolvedSearchPlaceholder}
+            label={intl.formatMessage(messages.searchLabel)}
+          />
 
           <ViewToolbarFilterMenu
             categories={categories}
@@ -403,6 +375,6 @@ export function IssueListToolbar({
         onClearAll={onClearFilters}
         className="bg-transparent px-0"
       />
-    </div>
+    </Rows>
   );
 }

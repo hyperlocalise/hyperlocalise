@@ -21,6 +21,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LOCALISATION_AUDIT_DAILY_RUN_LIMIT } from "@/lib/localisation-audit/types";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import { getLocalisationAuditPageCopy } from "./localisation-audit-page-content";
 
@@ -105,8 +107,14 @@ export function LocalisationAuditForm({
           onChange={(event) => setUrl(event.target.value)}
           className="h-12 border-0 bg-transparent text-base shadow-none focus-visible:ring-0 dark:bg-transparent"
         />
-        <Button type="submit" size="lg" disabled={pending} className="h-12 px-6">
-          {pending ? copy.submitting : copy.submit}
+        <Button
+          type="submit"
+          size="lg"
+          pending={pending}
+          pendingLabel={copy.submitting}
+          className="h-12 px-6"
+        >
+          {copy.submit}
           {pending ? null : <ArrowRightIcon className="size-4 rtl:rotate-180" aria-hidden />}
         </Button>
       </div>
@@ -124,9 +132,9 @@ export function LocalisationAuditForm({
             {copy.focusToggle}
           </Button>
         )}
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           {copy.onePerDomain({ limit: LOCALISATION_AUDIT_DAILY_RUN_LIMIT })}
-        </p>
+        </Text>
       </div>
 
       <AnimatePresence initial={false}>
@@ -138,7 +146,7 @@ export function LocalisationAuditForm({
             transition={{ duration: reduceMotion ? 0 : 0.25 }}
             className="overflow-hidden"
           >
-            <div className="space-y-2 pt-4">
+            <Box paddingTop="2u" display="flex" flexDirection="column" spacing="1u">
               <Label htmlFor={`${idPrefix}-focus`}>{copy.focusLabel}</Label>
               <Input
                 id={`${idPrefix}-focus`}
@@ -150,10 +158,10 @@ export function LocalisationAuditForm({
                 className="h-11"
                 autoFocus
               />
-              <p id={`${idPrefix}-focus-hint`} className="text-sm text-muted-foreground">
+              <Text id={`${idPrefix}-focus-hint`} size="small" tone="subtle">
                 {copy.focusHint}
-              </p>
-            </div>
+              </Text>
+            </Box>
           </motion.div>
         ) : null}
       </AnimatePresence>

@@ -28,6 +28,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -53,9 +54,11 @@ import {
   parseAgentRunProposalItems,
   type AgentRunProposalItem,
 } from "@/lib/providers/agent-runs/agent-run-proposals";
+import { List, ListItem } from "@/components/ui/list";
+import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
+import { RelativeTime } from "@/components/ui/relative-time";
 
-import { formatRelativeTimestamp } from "../../../_components/workspace-files-shared";
-import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/jobs-page-view";
+import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/job-row";
 import type { AgentRunRecord } from "../jobs/[jobId]/_components/job-detail-types";
 
 import { jobTitle } from "./project-overview-focus";
@@ -102,11 +105,10 @@ function OverviewSheet({
 }) {
   const isMobile = useIsMobile();
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet side={isMobile ? "bottom" : "end"} open={open} onOpenChange={onOpenChange}>
       <SheetContent
-        side={isMobile ? "bottom" : "right"}
         className={cn(
-          "data-[side=right]:sm:max-w-md",
+          "sm:max-w-md",
           "data-[side=bottom]:max-h-[85dvh] data-[side=bottom]:rounded-t-2xl",
         )}
       >
@@ -114,7 +116,11 @@ function OverviewSheet({
           <SheetTitle>{title}</SheetTitle>
           {description ? <SheetDescription>{description}</SheetDescription> : null}
         </SheetHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">{children}</div>
+        <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+          <Box paddingX="2u" paddingBottom="2u">
+            {children}
+          </Box>
+        </ScrollArea>
         {footer ? <SheetFooter>{footer}</SheetFooter> : null}
       </SheetContent>
     </Sheet>
@@ -128,22 +134,15 @@ export function FieldList({
   fields: readonly { label: ReactNode; value: ReactNode }[];
 }) {
   return (
-    <dl className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-x-4 gap-y-2.5">
+    <DescriptionList labelWidth="narrow">
       {fields.map((field, index) => (
-        <div key={index} className="contents">
-          <dt>
-            <Text tagName="span" size="small" tone="subtle">
-              {field.label}
-            </Text>
-          </dt>
-          <dd>
-            <Text tagName="span" size="small" weight="medium" breakBehavior="word">
-              {field.value}
-            </Text>
-          </dd>
-        </div>
+        <DescriptionItem key={index} label={field.label}>
+          <Text tagName="span" size="small" weight="medium" breakBehavior="word">
+            {field.value}
+          </Text>
+        </DescriptionItem>
       ))}
-    </dl>
+    </DescriptionList>
   );
 }
 
@@ -208,13 +207,14 @@ export function FailedJobSheet({
       }
       footer={
         <Row spacing="1u" align="end" wrap="wrap">
-          <Button nativeButton={false} render={<Link href={jobHref} />} variant="outline">
+          <Button render={<Link href={jobHref} />} variant="outline">
             <FormattedMessage {...messages.viewFullJob} />
           </Button>
           {viewOnly ? null : (
             <Button
               type="button"
-              disabled={retry.isPending}
+              pending={retry.isPending}
+              pendingLabel={<FormattedMessage {...messages.retrying} />}
               onClick={() =>
                 retry.mutate(job.id, {
                   onSuccess: () => {
@@ -225,9 +225,7 @@ export function FailedJobSheet({
                 })
               }
             >
-              {retry.isPending ? (
-                <FormattedMessage {...messages.retrying} />
-              ) : remaining > 0 ? (
+              {remaining > 0 ? (
                 <FormattedMessage {...messages.retryStrings} values={{ count: remaining }} />
               ) : (
                 <FormattedMessage {...messages.retryJob} />
@@ -284,9 +282,9 @@ export function FailedJobSheet({
               <FormattedMessage {...messages.noRunHistory} />
             </Text>
           ) : (
-            <ul className="flex flex-col">
+            <List variant="divided" density="compact">
               {history.map((event) => (
-                <li key={event.id} className="border-b border-border/50 py-2 last:border-b-0">
+                <ListItem key={event.id}>
                   <Row spacing="2u" align="spaceBetween" alignY="center">
                     <Text tagName="span" size="small">
                       <FormattedMessage
@@ -294,12 +292,12 @@ export function FailedJobSheet({
                       />
                     </Text>
                     <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
-                      {formatRelativeTimestamp(event.createdAt, intl)}
+                      <RelativeTime value={event.createdAt} />
                     </Text>
                   </Row>
-                </li>
+                </ListItem>
               ))}
-            </ul>
+            </List>
           )}
         </Rows>
         {viewOnly ? null : (
@@ -346,7 +344,7 @@ function TextBlock({
       <div
         className={cn(
           "rounded-lg border border-border px-3 py-2",
-          muted ? "bg-muted/40" : "bg-primary-muted/40",
+          muted ? "bg-muted-faint" : "bg-primary-muted/40",
         )}
       >
         <Text
@@ -617,11 +615,11 @@ export function ReviewSheet({
       }
       footer={
         <Row spacing="1u" align="end" wrap="wrap">
-          <Button nativeButton={false} render={<Link href={jobHref} />} variant="outline">
+          <Button render={<Link href={jobHref} />} variant="outline">
             <FormattedMessage {...messages.viewJob} />
           </Button>
           {reviewHref ? (
-            <Button nativeButton={false} render={<Link href={reviewHref} />}>
+            <Button render={<Link href={reviewHref} />}>
               <FormattedMessage {...messages.reviewInEditor} />
             </Button>
           ) : null}
@@ -754,7 +752,6 @@ export function LanguageSheet({
             ) : null}
             {statusJob && mode !== "view-only" ? (
               <Button
-                nativeButton={false}
                 render={<Link href={`${jobsHref}/${encodeURIComponent(statusJob.id)}`} />}
                 variant="outline"
               >
@@ -763,7 +760,6 @@ export function LanguageSheet({
             ) : null}
             {stringsHref ? (
               <Button
-                nativeButton={false}
                 render={<Link href={stringsHref} />}
                 variant={action.kind === "translate" ? "outline" : "default"}
               >
@@ -827,12 +823,9 @@ export function LanguageRowDetails({
             <FormattedMessage {...messages.noFilesWithWork} />
           </Text>
         ) : (
-          <ul className="flex flex-col">
+          <List variant="divided" density="compact">
             {files.map((file) => (
-              <li
-                key={file.sourcePath ?? file.externalResourceId}
-                className="border-b border-border/50 py-1.5 last:border-b-0"
-              >
+              <ListItem key={file.sourcePath ?? file.externalResourceId}>
                 <Row spacing="2u" align="spaceBetween" alignY="center">
                   <Text tagName="span" size="small" lineClamp={1} font="mono">
                     {file.sourcePath ?? file.externalResourceId}
@@ -842,7 +835,7 @@ export function LanguageRowDetails({
                     size="xsmall"
                     tone="subtle"
                     numeric="tabular"
-                    className="shrink-0"
+                    flexSize="fixed"
                   >
                     <FormattedMessage
                       {...messages.fileStrings}
@@ -850,9 +843,9 @@ export function LanguageRowDetails({
                     />
                   </Text>
                 </Row>
-              </li>
+              </ListItem>
             ))}
-          </ul>
+          </List>
         )}
         <Text size="small" tone="subtle">
           <FormattedMessage
@@ -884,7 +877,6 @@ export function LanguageRowDetails({
           ) : null}
           {statusJob && mode !== "view-only" ? (
             <Button
-              nativeButton={false}
               render={<Link href={`${jobsHref}/${encodeURIComponent(statusJob.id)}`} />}
               size="sm"
               variant="outline"
@@ -893,12 +885,7 @@ export function LanguageRowDetails({
             </Button>
           ) : null}
           {stringsHref ? (
-            <Button
-              nativeButton={false}
-              render={<Link href={stringsHref} />}
-              size="sm"
-              variant="outline"
-            >
+            <Button render={<Link href={stringsHref} />} size="sm" variant="outline">
               <FormattedMessage {...messages.openEditor} />
             </Button>
           ) : null}

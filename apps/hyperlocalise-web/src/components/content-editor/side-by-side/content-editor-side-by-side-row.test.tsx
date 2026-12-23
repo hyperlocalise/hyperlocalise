@@ -435,6 +435,28 @@ describe("ContentEditorSideBySideRow", () => {
     expect(onUseTmMatch).toHaveBeenCalledWith(match);
   });
 
+  it("opens an Android plural row from the keyboard", async () => {
+    const user = userEvent.setup();
+    const onFocus = vi.fn();
+    const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
+    const base = state.segments!.find((item) => item.id === "seg-02")!;
+    const forms = ["one", "other"].map((category) => ({
+      ...base,
+      id: `files-${category}`,
+      targetText: `target ${category}`,
+      pluralBase: "files",
+      pluralCategory: category,
+    }));
+
+    renderRow({ segment: forms[1]!, pluralForms: forms, isFocused: false, onFocus });
+
+    const preview = screen.getByRole("button", { name: /target other/ });
+    preview.focus();
+    onFocus.mockClear();
+    await user.keyboard("{Enter}");
+    expect(onFocus).toHaveBeenCalledTimes(1);
+  });
+
   it("says which plural forms a match fills", () => {
     const state = createContentEditorWorkspaceState({ selectedSegmentId: "seg-02" });
     const base = state.segments!.find((item) => item.id === "seg-02")!;
@@ -1127,15 +1149,21 @@ describe("ContentEditorSideBySideRow", () => {
     expect(screen.getByRole("button", { name: /Approve/i })).toBeEnabled();
   });
 
-  it.each([
-    { isApproving: true },
-    { isSavingDraft: true },
-    { isTargetLoading: true },
-    { isImageBusy: true },
-  ] as const)("disables approve during busy state %j", (busyState) => {
-    renderRow(busyState);
+  it.each([{ isSavingDraft: true }, { isTargetLoading: true }, { isImageBusy: true }] as const)(
+    "disables approve during busy state %j",
+    (busyState) => {
+      renderRow(busyState);
 
-    expect(screen.getByRole("button", { name: /Approve/i })).toBeDisabled();
+      expect(screen.getByRole("button", { name: /Approve/i })).toBeDisabled();
+    },
+  );
+
+  it("marks approve busy while approving", () => {
+    renderRow({ isApproving: true });
+
+    const approve = screen.getByRole("button", { name: /Approve/i });
+    expect(approve).toHaveAttribute("aria-busy", "true");
+    expect(approve).toHaveAttribute("aria-disabled", "true");
   });
 
   it("locks the focused row from the target toolbar", async () => {

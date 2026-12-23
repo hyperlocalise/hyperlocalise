@@ -70,7 +70,7 @@ describe("marketing pages", () => {
 
     await openMarketingPage("/contact", "page-contact");
     await page
-      .getByRole("button", { name: getContactPageCopy(DEFAULT_APP_LOCALE).emailCta })
+      .getByRole("link", { name: getContactPageCopy(DEFAULT_APP_LOCALE).emailCta })
       .waitFor({ state: "visible" });
   });
 

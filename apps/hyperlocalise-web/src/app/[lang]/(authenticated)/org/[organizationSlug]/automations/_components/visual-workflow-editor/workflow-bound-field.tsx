@@ -24,6 +24,9 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/primitives/cn";
 import {
@@ -99,8 +102,12 @@ function FieldOption({ field }: { field: UpstreamField }) {
   return (
     <>
       <PortMark type={field.type} filled />
-      <span className="min-w-0 truncate font-mono text-xs">{field.path}</span>
-      <span className="text-xs text-muted-foreground">{field.type}</span>
+      <Text tagName="span" minWidth="0" lineClamp={1} font="mono" size="xsmall">
+        {field.path}
+      </Text>
+      <Text tagName="span" size="xsmall" tone="subtle">
+        {field.type}
+      </Text>
       <span className="ms-auto max-w-28 truncate text-xs text-muted-foreground">
         {sampleText(field.sample)}
       </span>
@@ -235,7 +242,7 @@ export function WorkflowBoundField({
 
   return (
     <div className="grid gap-1.5" data-slot="bound-field">
-      <div className="flex items-center gap-1.5">
+      <Row spacing="0.75u" alignY="center" width="auto">
         <PortMark type={port.type} filled={port.source !== undefined} />
         <Label
           id={labelId}
@@ -243,8 +250,10 @@ export function WorkflowBoundField({
         >
           {label}
         </Label>
-        <span className="text-xs text-muted-foreground">{port.type}</span>
-      </div>
+        <Text tagName="span" size="xsmall" tone="subtle">
+          {port.type}
+        </Text>
+      </Row>
       {port.source ? (
         <div
           data-slot="bound-source"
@@ -253,12 +262,17 @@ export function WorkflowBoundField({
           onMouseLeave={() => point(null)}
         >
           <PlugsConnectedIcon className="size-4 shrink-0 text-primary" aria-hidden />
-          <span className="min-w-0 flex-1 truncate">
-            <span className="font-medium">{port.source.label}</span>
+          <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+            <Text tagName="span" weight="medium" size="inherit">
+              {port.source.label}
+            </Text>
             {port.source.detail ? (
-              <span className="text-muted-foreground"> › {port.source.detail}</span>
+              <Text tagName="span" tone="subtle" size="inherit">
+                {" "}
+                › {port.source.detail}
+              </Text>
             ) : null}
-          </span>
+          </Text>
           {port.source.onRemove ? (
             <Button type="button" variant="ghost" size="xs" onClick={port.source.onRemove}>
               {port.source.removeLabel}
@@ -273,7 +287,7 @@ export function WorkflowBoundField({
           <FormattedMessage {...messages.connectOnCanvas} />
         </p>
       ) : (
-        <div className="relative">
+        <Box position="relative">
           <WorkflowTemplateEditor
             ref={editorRef}
             id={id}
@@ -353,9 +367,13 @@ export function WorkflowBoundField({
               </PopoverContent>
             </Popover>
           ) : null}
-        </div>
+        </Box>
       )}
-      {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
+      {description ? (
+        <Text size="xsmall" tone="subtle">
+          {description}
+        </Text>
+      ) : null}
     </div>
   );
 }

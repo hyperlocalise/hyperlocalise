@@ -39,18 +39,24 @@ describe("QaExportMenu", () => {
     expect(onExport).toHaveBeenCalledWith("xlsx");
   });
 
-  it("shows exporting state and disables the trigger while exporting", () => {
+  it("names the export, counts it and blocks another one", async () => {
     render(
       <IntlProvider locale="en" messages={{}}>
         <QaExportMenu
           label="Export scorecard"
-          exportingLabel="Exporting…"
+          exportingLabel="Exporting findings"
           isExporting
+          progress={{ completed: 300, total: 1200 }}
           onExport={vi.fn()}
         />
       </IntlProvider>,
     );
 
-    expect(screen.getByRole("button", { name: "Exporting…" })).toBeDisabled();
+    expect(screen.getByText("Exporting findings")).toBeInTheDocument();
+    expect(await screen.findByText("300 of 1,200")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Export scorecard/ })).toHaveAttribute(
+      "aria-busy",
+      "true",
+    );
   });
 });

@@ -15,6 +15,8 @@
 import { useIntl } from "react-intl";
 
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { Row } from "@/components/ui/layout/row";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import { getCatShortcutKeys } from "./content-editor-keyboard-shortcuts";
 
@@ -76,15 +78,23 @@ export function ContentEditorEditorShortcutHintBar({ isMac }: { isMac: boolean }
       className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border px-4 py-2.5"
     >
       {hints.map(({ keys, label }) => (
-        <span key={label} className="flex items-center gap-1.5 text-xs text-muted-foreground">
+        <Row
+          tagName="span"
+          key={label}
+          spacing="0.75u"
+          alignY="center"
+          textSize="xsmall"
+          textTone="subtle"
+          width="auto"
+        >
           <KbdGroup aria-hidden="true" className="inline-flex items-center gap-1">
             {keys.map((key, index) => (
               <Kbd key={`${key}-${index}`}>{key}</Kbd>
             ))}
           </KbdGroup>
           <span>{label}</span>
-          <span className="sr-only">({keys.join(" + ")})</span>
-        </span>
+          <VisuallyHidden>({keys.join(" + ")})</VisuallyHidden>
+        </Row>
       ))}
     </div>
   );

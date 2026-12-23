@@ -39,10 +39,7 @@ import {
   recordProjectTranslationRevisions,
   writeProjectTranslations,
 } from "@/lib/projects/translations/project-translation-revisions";
-import {
-  defaultGlossaryMatchResolution,
-  defaultTranslationMemoryMatchResolution,
-} from "@/lib/providers/capabilities/match-resolution";
+import { defaultTranslationMemoryMatchResolution } from "@/lib/providers/capabilities/match-resolution";
 import {
   customPlaceholderInstructions,
   joinInstructions,
@@ -1041,7 +1038,6 @@ export async function translateKeyBatch(input: {
         {
           knowledgeMemoryEnabled: input.knowledgeMemoryEnabled,
           translationMemoryMatchResolution: defaultTranslationMemoryMatchResolution,
-          glossaryMatchResolution: defaultGlossaryMatchResolution,
         },
       );
       if (!context.ok) {

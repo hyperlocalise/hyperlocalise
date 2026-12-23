@@ -37,9 +37,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
 import type { CatSegmentEditResponse } from "@/lib/go-svc/go-svc-cat-segment-edit.types";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 
 import { contentEditorSegmentEditsMessages as messages } from "./content-editor-segment-edits.messages";
 import {
@@ -240,9 +240,9 @@ export function ContentEditorSegmentSplitDialog({
           </DialogDescription>
         </DialogHeader>
         {points.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
+          <Text size="small" tone="subtle">
             <FormattedMessage {...messages.noSplitPoints} />
-          </p>
+          </Text>
         ) : (
           <div
             role="listbox"
@@ -263,6 +263,7 @@ export function ContentEditorSegmentSplitDialog({
                       className="mx-0.5 inline-block h-5 w-0.5 translate-y-1 rounded-full bg-primary"
                     />
                   ) : null}
+                  {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The listbox around it handles the keys. */}
                   <span
                     id={`segment-split-piece-${index}`}
                     role={index > 0 ? "option" : undefined}
@@ -270,7 +271,7 @@ export function ContentEditorSegmentSplitDialog({
                     onClick={index > 0 ? () => setChoice(index - 1) : undefined}
                     className={cn(
                       "rounded-sm whitespace-pre-wrap",
-                      index > 0 && "cursor-pointer hover:bg-muted",
+                      index > 0 && "cursor-pointer hover:bg-accent-muted",
                       second ? "text-foreground" : "text-muted-foreground",
                       joined && index > 0 && "block",
                     )}
@@ -288,9 +289,9 @@ export function ContentEditorSegmentSplitDialog({
           </Button>
           <Button
             onClick={() => offset !== undefined && onSplit(offset)}
-            disabled={offset === undefined || isPending}
+            pending={isPending}
+            disabled={offset === undefined}
           >
-            {isPending ? <Spinner className="size-3.5" /> : null}
             <FormattedMessage {...messages.splitConfirm} />
           </Button>
         </DialogFooter>

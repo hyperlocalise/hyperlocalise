@@ -129,8 +129,8 @@ describe("AutomationsNewPageContent undo", () => {
   it("starts with nothing to undo or redo", () => {
     renderPage();
 
-    expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Redo" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Undo" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Redo" })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("undoes a burst of typing as one step and redoes it", async () => {
@@ -140,12 +140,12 @@ describe("AutomationsNewPageContent undo", () => {
 
     await user.type(name, "abc");
     expect(name).toHaveValue("Startabc");
-    expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Undo" })).not.toHaveAttribute("aria-disabled");
 
     await user.keyboard("{Control>}z{/Control}");
     expect(name).toHaveValue("Start");
-    expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Redo" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Undo" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Redo" })).not.toHaveAttribute("aria-disabled");
     expect(toastMocks.message).toHaveBeenLastCalledWith(
       "Undid changes to the name",
       expect.objectContaining({ id: "automation-undo" }),
@@ -168,10 +168,10 @@ describe("AutomationsNewPageContent undo", () => {
 
     await user.click(screen.getByRole("button", { name: "Undo" }));
     expect(screen.getByRole("status", { name: "Status" })).toHaveTextContent("active");
-    expect(screen.getByRole("button", { name: "Redo" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Redo" })).not.toHaveAttribute("aria-disabled");
 
     await user.type(screen.getByRole("textbox", { name: "Name" }), "!");
-    expect(screen.getByRole("button", { name: "Redo" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Redo" })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("puts the change back from the notice's action", async () => {

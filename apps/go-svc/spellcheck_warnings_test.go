@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/segmentvalidate"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
 	"github.com/stretchr/testify/require"
 )
 
@@ -14,7 +15,7 @@ func TestSpellingWarningChecksNilAndEmpty(t *testing.T) {
 
 func TestSpellingWarningChecksFieldShape(t *testing.T) {
 	checks := spellingWarningChecks([]SpellingIssue{
-		{Word: "recieve", Suggestions: []string{"receive", "relieve"}},
+		{Word: spellcheck.Word{Text: "recieve"}, Suggestions: []string{"receive", "relieve"}},
 	})
 
 	require.Len(t, checks, 1)
@@ -30,7 +31,7 @@ func TestSpellingWarningChecksFieldShape(t *testing.T) {
 
 func TestSpellingWarningChecksZeroSuggestions(t *testing.T) {
 	checks := spellingWarningChecks([]SpellingIssue{
-		{Word: "xyzzy", Suggestions: nil},
+		{Word: spellcheck.Word{Text: "xyzzy"}, Suggestions: nil},
 	})
 
 	require.Len(t, checks, 1)
@@ -40,7 +41,7 @@ func TestSpellingWarningChecksZeroSuggestions(t *testing.T) {
 
 func TestSpellingWarningChecksCapsSuggestionsAtThree(t *testing.T) {
 	checks := spellingWarningChecks([]SpellingIssue{
-		{Word: "helo", Suggestions: []string{"hello", "help", "held", "helot", "halo"}},
+		{Word: spellcheck.Word{Text: "helo"}, Suggestions: []string{"hello", "help", "held", "helot", "halo"}},
 	})
 
 	require.Len(t, checks, 1)
@@ -49,8 +50,8 @@ func TestSpellingWarningChecksCapsSuggestionsAtThree(t *testing.T) {
 
 func TestSpellingWarningChecksDistinctMisspellingsProduceDistinctStableIDs(t *testing.T) {
 	checks := spellingWarningChecks([]SpellingIssue{
-		{Word: "recieve", Suggestions: []string{"receive"}},
-		{Word: "teh", Suggestions: []string{"the"}},
+		{Word: spellcheck.Word{Text: "recieve"}, Suggestions: []string{"receive"}},
+		{Word: spellcheck.Word{Text: "teh"}, Suggestions: []string{"the"}},
 	})
 
 	require.Len(t, checks, 2)
@@ -66,13 +67,13 @@ func TestSpellingWarningChecksDistinctMisspellingsProduceDistinctStableIDs(t *te
 
 func TestSpellingWarningChecksCapsIssuesAtFivePreservingOrder(t *testing.T) {
 	issues := []SpellingIssue{
-		{Word: "w1"},
-		{Word: "w2"},
-		{Word: "w3"},
-		{Word: "w4"},
-		{Word: "w5"},
-		{Word: "w6"},
-		{Word: "w7"},
+		{Word: spellcheck.Word{Text: "w1"}},
+		{Word: spellcheck.Word{Text: "w2"}},
+		{Word: spellcheck.Word{Text: "w3"}},
+		{Word: spellcheck.Word{Text: "w4"}},
+		{Word: spellcheck.Word{Text: "w5"}},
+		{Word: spellcheck.Word{Text: "w6"}},
+		{Word: spellcheck.Word{Text: "w7"}},
 	}
 
 	checks := spellingWarningChecks(issues)

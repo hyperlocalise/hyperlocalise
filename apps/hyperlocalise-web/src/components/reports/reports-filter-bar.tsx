@@ -30,6 +30,9 @@ import {
   ComboboxValue,
 } from "@/components/ui/combobox";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -302,8 +305,8 @@ export function ReportsFilterBar({
     );
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-1.5">
+    <Rows spacing="1u">
+      <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
         {leading}
         <div className="ms-auto flex flex-wrap items-center gap-1.5">
           {more.length ? (
@@ -339,7 +342,7 @@ export function ReportsFilterBar({
             </Button>
           ) : null}
         </div>
-      </div>
+      </Row>
       {filters.task === "many" ? (
         <TasksPicker
           organizationSlug={organizationSlug}
@@ -349,11 +352,11 @@ export function ReportsFilterBar({
         />
       ) : null}
       {chips.length ? (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
           {chips.map((chip) => (
             <span
               key={chip.key}
-              className="inline-flex h-6 max-w-72 items-center gap-1 rounded-full border border-border/60 bg-muted/60 ps-2.5 pe-0.5 text-xs"
+              className="inline-flex h-6 max-w-72 items-center gap-1 rounded-full border border-border-faint bg-muted-faint ps-2.5 pe-0.5 text-xs"
             >
               {intl.formatMessage(messages.activeFilter, {
                 filter: chip.filter,
@@ -381,9 +384,9 @@ export function ReportsFilterBar({
               {intl.formatMessage(messages.clearFilters)}
             </Button>
           ) : null}
-        </div>
+        </Row>
       ) : null}
-    </div>
+    </Rows>
   );
 }
 
@@ -463,7 +466,11 @@ export function ReportSelect({
         <SelectTrigger id={id} aria-label={label} width="full">
           <SelectValue>
             {options.find((option) => option.value === value)?.label ??
-              (value || <span className="text-muted-foreground">{placeholder}</span>)}
+              (value || (
+                <Text tagName="span" tone="subtle" size="inherit">
+                  {placeholder}
+                </Text>
+              ))}
           </SelectValue>
         </SelectTrigger>
         <SelectContent>
@@ -502,9 +509,11 @@ function TaskDetails({
   const intl = useIntl();
   const project = settings?.projects.find((candidate) => candidate.id === task.projectId);
   return (
-    <span className="flex min-w-0 flex-col">
-      <span className="truncate">{task.title}</span>
-      <span className="truncate text-xs text-muted-foreground">
+    <Rows tagName="span" spacing="0" minWidth="0">
+      <Text tagName="span" lineClamp={1} size="inherit">
+        {task.title}
+      </Text>
+      <Text tagName="span" lineClamp={1} size="xsmall" tone="subtle">
         {[
           project?.name,
           taskStatusLabel(intl, task.status),
@@ -512,8 +521,8 @@ function TaskDetails({
         ]
           .filter(Boolean)
           .join(" · ")}
-      </span>
-    </span>
+      </Text>
+    </Rows>
   );
 }
 

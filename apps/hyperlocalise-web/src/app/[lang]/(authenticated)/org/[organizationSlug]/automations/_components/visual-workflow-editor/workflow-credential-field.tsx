@@ -17,6 +17,7 @@ import { useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Field, FieldLabel, FieldDescription } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
 import {
   Select,
   SelectTrigger,
@@ -108,27 +109,31 @@ export function WorkflowCredentialField({
             description: "Open new workflow credential form",
           })}
         </summary>
-        <div className="flex flex-col gap-2 py-2">
-          <Input
-            aria-label={intl.formatMessage({
-              defaultMessage: "Credential name",
-              id: "0yR+TXg23A",
-              description: "Workflow credential name input",
-            })}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <Input
-            type="password"
-            autoComplete="new-password"
-            aria-label={intl.formatMessage({
-              defaultMessage: "Secret value",
-              id: "cFooypWUsT",
-              description: "Workflow credential secret input",
-            })}
-            value={secret}
-            onChange={(event) => setSecret(event.target.value)}
-          />
+        <Box display="flex" flexDirection="column" spacing="1u" paddingY="1u">
+          <Field>
+            <Input
+              aria-label={intl.formatMessage({
+                defaultMessage: "Credential name",
+                id: "0yR+TXg23A",
+                description: "Workflow credential name input",
+              })}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </Field>
+          <Field>
+            <Input
+              type="password"
+              autoComplete="new-password"
+              aria-label={intl.formatMessage({
+                defaultMessage: "Secret value",
+                id: "cFooypWUsT",
+                description: "Workflow credential secret input",
+              })}
+              value={secret}
+              onChange={(event) => setSecret(event.target.value)}
+            />
+          </Field>
           <Button
             type="button"
             variant="outline"
@@ -141,7 +146,7 @@ export function WorkflowCredentialField({
               description: "Save encrypted workflow credential",
             })}
           </Button>
-        </div>
+        </Box>
       </details>
       {query.error || mutation.error ? (
         <FieldDescription role="alert">

@@ -22,6 +22,7 @@ import {
   AvatarImage,
 } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 
 import { issueWatchControlMessages as messages } from "./issue-watch-control.messages";
 import { useIssueSubscriptionMutations } from "./use-issue-subscription";
@@ -97,7 +98,7 @@ export function IssueWatchControl({
   const hiddenSubscriberCount = Math.max(0, subscribers.length - visibleSubscribers.length);
 
   return (
-    <div className="flex items-center justify-end gap-2">
+    <Row spacing="1u" alignX="end" alignY="center" width="auto">
       <Button
         type="button"
         variant="quiet"
@@ -126,6 +127,6 @@ export function IssueWatchControl({
           ) : null}
         </AvatarGroup>
       ) : null}
-    </div>
+    </Row>
   );
 }

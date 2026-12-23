@@ -19,11 +19,12 @@ import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { MarkdownPreview } from "@/components/markdown-editor/markdown-editor";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyH2 } from "@/components/ui/typography";
+import { Text, TypographyH2 } from "@/components/ui/typography";
 import { agentRunHasReviewableProposals } from "@/lib/providers/agent-runs/agent-run-proposals";
 import type { JobProviderActionId } from "@/lib/providers/jobs/job-provider-actions";
 import { getTmsProviderBranding } from "@/lib/providers/shared/tms-provider-branding";
@@ -168,16 +169,31 @@ export function JobProviderDetailSectionView({
   return (
     <>
       {showProviderMetadata ? (
-        <section className="rounded-lg border border-border bg-muted p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <Box
+          display="flex"
+          flexDirection="column"
+          spacing="1.5u"
+          tagName="section"
+          borderRadius="medium"
+          border="standard"
+          background="muted"
+          padding="2.5u"
+        >
+          <Row
+            spacing="1.5u"
+            alignX="spaceBetween"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+          >
             <TypographyH2 className="font-heading md:text-lg" weight="medium" tone="content">
               <FormattedMessage {...messages.providerDetailsHeading} />
             </TypographyH2>
             <Badge variant="outline" className="capitalize">
               {job.externalProviderKind}
             </Badge>
-          </div>
-          <dl className="mt-3 divide-y divide-border">
+          </Row>
+          <dl className="divide-y divide-border">
             <DetailRow
               label={intl.formatMessage(messages.labelProviderTitle)}
               value={job.externalTitle}
@@ -257,12 +273,24 @@ export function JobProviderDetailSectionView({
             />
             <DetailRow label={intl.formatMessage(messages.labelRawError)} value={job.lastError} />
           </dl>
-        </section>
+        </Box>
       ) : null}
 
       {projectId && renderSourceFiles ? (
-        <section className="rounded-lg border border-border bg-muted p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <Box
+          tagName="section"
+          borderRadius="medium"
+          border="standard"
+          background="muted"
+          padding="2.5u"
+        >
+          <Row
+            spacing="1.5u"
+            alignX="spaceBetween"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+          >
             <TypographyH2 className="font-heading md:text-lg" weight="medium" tone="content">
               <FormattedMessage {...messages.sourceFilesHeading} />
             </TypographyH2>
@@ -271,7 +299,7 @@ export function JobProviderDetailSectionView({
                 <FormattedMessage {...messages.showSourceFiles} />
               </Button>
             ) : null}
-          </div>
+          </Row>
           {sourceFilesExpanded ? (
             renderSourceFiles({ job, organizationSlug, projectId })
           ) : (
@@ -279,22 +307,31 @@ export function JobProviderDetailSectionView({
               <FormattedMessage {...messages.sourceFilesCollapsedHint} />
             </p>
           )}
-        </section>
+        </Box>
       ) : null}
 
       {showAgentActions && visibleActions.length > 0 ? (
-        <section className="rounded-lg border border-border bg-muted p-5">
+        <Box
+          display="flex"
+          flexDirection="column"
+          spacing="2u"
+          tagName="section"
+          borderRadius="medium"
+          border="standard"
+          background="muted"
+          padding="2.5u"
+        >
           <TypographyH2 className="font-heading md:text-lg" weight="medium" tone="content">
             <FormattedMessage {...messages.agentActionsHeading} />
           </TypographyH2>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <Row spacing="1u" wrap="wrap" constrainChildren={false}>
             {visibleActions.map((action: ProviderActionAvailability) => (
               <Button
                 key={action.id}
                 size="sm"
                 variant={action.id === "push_approved_changes" ? "outline" : "default"}
                 disabled={!action.enabled || Boolean(pendingActionId) || !onStartAgentRun}
-                title={action.disabledReason}
+                disabledReason={action.enabled ? undefined : action.disabledReason}
                 onClick={() => onStartAgentRun?.(action.id)}
               >
                 {createElement(actionIcon(action.id), {})}
@@ -305,8 +342,8 @@ export function JobProviderDetailSectionView({
                 )}
               </Button>
             ))}
-          </div>
-        </section>
+          </Row>
+        </Box>
       ) : null}
 
       {renderDiffReview
@@ -318,7 +355,13 @@ export function JobProviderDetailSectionView({
           })
         : null}
 
-      <section className="rounded-lg border border-border bg-muted p-5">
+      <Box
+        tagName="section"
+        borderRadius="medium"
+        border="standard"
+        background="muted"
+        padding="2.5u"
+      >
         <TypographyH2 className="font-heading md:text-lg" weight="medium" tone="content">
           <FormattedMessage {...messages.agentActivityHeading} />
         </TypographyH2>
@@ -361,11 +404,11 @@ export function JobProviderDetailSectionView({
                   key={run.id}
                   className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-muted.5 px-3 py-2"
                 >
-                  <div className="min-w-0">
+                  <Box minWidth="0">
                     <p className="text-sm font-medium capitalize text-foreground">
                       {run.kind.replaceAll("_", " ")}
                     </p>
-                    <p className="text-xs text-muted-foreground">
+                    <Text size="xsmall" tone="subtle">
                       {[
                         intl.formatMessage(messages.startedAt, {
                           date: formatJobDetailDate(run.createdAt, intl),
@@ -388,9 +431,15 @@ export function JobProviderDetailSectionView({
                       ]
                         .filter(Boolean)
                         .join(" · ")}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
+                    </Text>
+                  </Box>
+                  <Row
+                    spacing="1u"
+                    alignY="center"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    width="auto"
+                  >
                     {hasProposals ? (
                       <Badge variant="outline">
                         <FormattedMessage {...messages.reviewProposals} />
@@ -402,7 +451,7 @@ export function JobProviderDetailSectionView({
                     >
                       {run.status}
                     </Badge>
-                  </div>
+                  </Row>
                 </li>
               );
             })}
@@ -413,7 +462,7 @@ export function JobProviderDetailSectionView({
             <FormattedMessage {...messages.noAgentRunsYet} />
           </p>
         ) : null}
-      </section>
+      </Box>
     </>
   );
 }

@@ -31,7 +31,6 @@ import {
   TranslationImportProtectionOptions,
 } from "@/components/translation-import/translation-import-protection-options";
 import { TranslationImportStatusToggle } from "@/components/translation-import/translation-import-status-toggle";
-import { Spinner } from "@/components/ui/spinner";
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import { catBilingualImportAccept } from "@/lib/projects/content-editor/content-editor-filtered-export";
 import {
@@ -40,6 +39,8 @@ import {
   type TranslationImportProtections,
   type TranslationImportStatus,
 } from "@/lib/projects/files/translation-file-import-state-schema";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { UploadSimpleIcon } from "@phosphor-icons/react";
 
 export function ContentEditorImportDialog({
@@ -87,9 +88,9 @@ export function ContentEditorImportDialog({
         </DialogHeader>
 
         <div className="space-y-2">
-          <p className="text-sm font-medium text-foreground">
+          <Text size="small" weight="medium" tone="content">
             <FormattedMessage {...messages.fileLabel} />
-          </p>
+          </Text>
           <input
             ref={inputRef}
             type="file"
@@ -100,7 +101,7 @@ export function ContentEditorImportDialog({
               event.currentTarget.value = "";
             }}
           />
-          <div className="flex items-center gap-3">
+          <Row spacing="1.5u" alignY="center">
             <Button
               type="button"
               variant="outline"
@@ -110,10 +111,10 @@ export function ContentEditorImportDialog({
             >
               <FormattedMessage {...messages.chooseFile} />
             </Button>
-            <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">
+            <Text tagName="span" minWidth="0" lineClamp={1} font="mono" size="xsmall" tone="subtle">
               {selectedFile ? selectedFile.name : <FormattedMessage {...messages.noFileSelected} />}
-            </span>
-          </div>
+            </Text>
+          </Row>
         </div>
 
         <TranslationImportStatusToggle
@@ -135,7 +136,8 @@ export function ContentEditorImportDialog({
           </Button>
           <Button
             type="button"
-            disabled={isImporting || !selectedFile}
+            pending={isImporting}
+            disabled={!selectedFile}
             onClick={() => {
               if (!selectedFile) {
                 return;
@@ -221,11 +223,7 @@ export function ContentEditorImportDialog({
                 });
             }}
           >
-            {isImporting ? (
-              <Spinner className="size-3.5 text-primary-foreground" data-icon="inline-start" />
-            ) : (
-              <UploadSimpleIcon data-icon="inline-start" />
-            )}
+            <UploadSimpleIcon data-icon="inline-start" />
             <FormattedMessage {...messages.import} />
           </Button>
         </DialogFooter>

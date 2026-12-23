@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LinkIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
@@ -20,17 +21,6 @@ import { useMutation } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -60,11 +50,11 @@ import {
   Sheet,
   SheetContent,
   SheetDescription,
+  SheetBody,
   SheetFooter,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TypographyP } from "@/components/ui/typography";
@@ -139,7 +129,7 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
     <Card role="group" aria-label={variant.key}>
       <CardHeader>
         <Row spacing="1.5u" align="spaceBetween" alignY="center">
-          <div className="flex flex-wrap items-center gap-2">
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
             <CardTitle tagName="h2">{variant.key}</CardTitle>
             {variant.isControl ? (
               <Badge variant="outline">
@@ -154,9 +144,9 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
                 />
               </TypographyP>
             ) : null}
-          </div>
+          </Row>
           {canEdit ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
               <RenameVariantDialog
                 variant={variant}
                 isPending={change.isPending}
@@ -182,42 +172,31 @@ export const HyperlabVariantCard = observer(function HyperlabVariantCard({
                 </Button>
               ) : null}
               {isAb && hasSiblings && !variant.isControl ? (
-                <AlertDialog>
-                  <AlertDialogTrigger render={<Button variant="ghost" size="sm" />}>
-                    <TrashIcon data-icon="inline-start" />
-                    <FormattedMessage {...messages.deleteVariant} />
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>
-                        <FormattedMessage {...messages.deleteVariantConfirmTitle} />
-                      </AlertDialogTitle>
-                      <AlertDialogDescription>
-                        <FormattedMessage
-                          {...messages.deleteVariantConfirmBody}
-                          values={{ name: variant.key }}
-                        />
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>
-                        <FormattedMessage {...messages.cancel} />
-                      </AlertDialogCancel>
-                      <AlertDialogAction
-                        variant="destructive"
-                        disabled={change.isPending}
-                        onClick={() =>
-                          change.mutate(() => client.variants[":variantId"].$delete({ param }))
-                        }
-                      >
-                        <TrashIcon data-icon="inline-start" />
-                        <FormattedMessage {...messages.deleteVariant} />
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
+                <ConfirmDialog
+                  trigger={
+                    <Button variant="ghost" size="sm">
+                      <TrashIcon data-icon="inline-start" />
+                      <FormattedMessage {...messages.deleteVariant} />
+                    </Button>
+                  }
+                  title={<FormattedMessage {...messages.deleteVariantConfirmTitle} />}
+                  description={
+                    <FormattedMessage
+                      {...messages.deleteVariantConfirmBody}
+                      values={{ name: variant.key }}
+                    />
+                  }
+                  cancelLabel={<FormattedMessage {...messages.cancel} />}
+                  confirmLabel={<FormattedMessage {...messages.deleteVariant} />}
+                  icon={TrashIcon}
+                  destructive
+                  pending={change.isPending}
+                  onConfirm={() =>
+                    change.mutate(() => client.variants[":variantId"].$delete({ param }))
+                  }
+                />
               ) : null}
-            </div>
+            </Row>
           ) : null}
         </Row>
       </CardHeader>
@@ -427,7 +406,14 @@ const AssignmentRow = observer(function AssignmentRow({
   const id = `hyperlab-value-${assignment.id}`;
 
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
+    <Row
+      spacing="1.5u"
+      alignX="spaceBetween"
+      alignY="end"
+      wrap="wrap"
+      constrainChildren={false}
+      width="auto"
+    >
       <Field className="w-72 max-w-full">
         <FieldLabel htmlFor={id} className="break-all">
           {name}
@@ -452,7 +438,7 @@ const AssignmentRow = observer(function AssignmentRow({
           </FieldError>
         )}
       </Field>
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         {canEdit && valueText !== saved ? (
           <Button
             type="button"
@@ -506,8 +492,8 @@ const AssignmentRow = observer(function AssignmentRow({
             <FormattedMessage {...messages.removeFlag} />
           </Button>
         ) : null}
-      </div>
-    </div>
+      </Row>
+    </Row>
   );
 });
 
@@ -592,7 +578,7 @@ function AttachFlagSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent className="overflow-y-auto data-[side=right]:sm:max-w-lg">
+      <SheetContent className="sm:max-w-lg">
         <SheetHeader>
           <SheetTitle>
             <FormattedMessage {...messages.attachFlagTitle} values={{ variant: variant.key }} />
@@ -601,94 +587,90 @@ function AttachFlagSheet({
             <FormattedMessage {...messages.attachFlagDescription} />
           </SheetDescription>
         </SheetHeader>
-        <div className="flex flex-col gap-4 px-6">
-          <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
-            <TabsList className="w-full">
-              <TabsTrigger value="existing">
-                <FormattedMessage {...messages.existingFlagTab} />
-              </TabsTrigger>
-              <TabsTrigger value="new">
-                <FormattedMessage {...messages.newFlagTab} />
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="existing">
-              {available.length === 0 ? (
-                <TypographyP size="small" tone="subtle">
-                  <FormattedMessage {...messages.noFlagsToAttach} />
-                </TypographyP>
-              ) : (
+        <SheetBody>
+          <Rows spacing="2u">
+            <Tabs value={tab} onValueChange={(value) => setTab(String(value))}>
+              <TabsList className="w-full">
+                <TabsTrigger value="existing">
+                  <FormattedMessage {...messages.existingFlagTab} />
+                </TabsTrigger>
+                <TabsTrigger value="new">
+                  <FormattedMessage {...messages.newFlagTab} />
+                </TabsTrigger>
+              </TabsList>
+              <TabsContent value="existing">
+                {available.length === 0 ? (
+                  <TypographyP size="small" tone="subtle">
+                    <FormattedMessage {...messages.noFlagsToAttach} />
+                  </TypographyP>
+                ) : (
+                  <Field>
+                    <FieldLabel>
+                      <FormattedMessage {...messages.pickFlagLabel} />
+                    </FieldLabel>
+                    <Select
+                      value={flagId}
+                      items={flagItems}
+                      onValueChange={(next) => {
+                        if (next) {
+                          setFlagId(next);
+                        }
+                      }}
+                    >
+                      <SelectTrigger width="full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          {flagItems.map((item) => (
+                            <SelectItem key={item.value} value={item.value} label={item.label}>
+                              {item.label}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                  </Field>
+                )}
+              </TabsContent>
+              <TabsContent value="new">
                 <Field>
-                  <FieldLabel>
-                    <FormattedMessage {...messages.pickFlagLabel} />
+                  <FieldLabel htmlFor="hyperlab-attach-new-flag">
+                    <FormattedMessage {...messages.flagKeyLabel} />
                   </FieldLabel>
-                  <Select
-                    value={flagId}
-                    items={flagItems}
-                    onValueChange={(next) => {
-                      if (next) {
-                        setFlagId(next);
-                      }
-                    }}
-                  >
-                    <SelectTrigger width="full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        {flagItems.map((item) => (
-                          <SelectItem key={item.value} value={item.value} label={item.label}>
-                            {item.label}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
+                  <Input
+                    id="hyperlab-attach-new-flag"
+                    value={newKey}
+                    onChange={(event) => setNewKey(event.target.value)}
+                    placeholder="japan-checkout-cta"
+                  />
+                  <FieldDescription>
+                    <FormattedMessage {...messages.flagKeyHint} />
+                  </FieldDescription>
                 </Field>
-              )}
-            </TabsContent>
-            <TabsContent value="new">
-              <Field>
-                <FieldLabel htmlFor="hyperlab-attach-new-flag">
-                  <FormattedMessage {...messages.flagKeyLabel} />
-                </FieldLabel>
-                <Input
-                  id="hyperlab-attach-new-flag"
-                  value={newKey}
-                  onChange={(event) => setNewKey(event.target.value)}
-                  placeholder="japan-checkout-cta"
-                />
-                <FieldDescription>
-                  <FormattedMessage {...messages.flagKeyHint} />
-                </FieldDescription>
-              </Field>
-            </TabsContent>
-          </Tabs>
-        </div>
+              </TabsContent>
+            </Tabs>
+          </Rows>
+        </SheetBody>
         <SheetFooter>
           {tab === "existing" ? (
             <Button
               type="button"
-              disabled={!flagId || attachExisting.isPending}
+              pending={attachExisting.isPending}
+              disabled={!flagId}
               onClick={() => attachExisting.mutate()}
             >
-              {attachExisting.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <LinkIcon data-icon="inline-start" />
-              )}
+              <LinkIcon data-icon="inline-start" />
               <FormattedMessage {...messages.attachFlag} />
             </Button>
           ) : (
             <Button
               type="button"
-              disabled={!newKey.trim() || createAndAttach.isPending}
+              pending={createAndAttach.isPending}
+              disabled={!newKey.trim()}
               onClick={() => createAndAttach.mutate()}
             >
-              {createAndAttach.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <PlusIcon data-icon="inline-start" />
-              )}
+              <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...messages.createFlag} />
             </Button>
           )}

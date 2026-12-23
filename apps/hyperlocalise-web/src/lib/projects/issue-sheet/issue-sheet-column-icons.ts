@@ -47,6 +47,7 @@ export const ISSUE_SHEET_COLUMN_ICON_IDS = [
   "dollar",
   "message",
   "comment",
+  // oxlint-disable-next-line hyperlocalise/no-sparkles-icon -- an icon people pick themselves, saved by name
   "sparkle",
   "robot",
   "rocket",

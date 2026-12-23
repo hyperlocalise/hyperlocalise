@@ -17,6 +17,8 @@ import { useEffect, useRef, useState } from "react";
 
 import { scoreTone } from "@/lib/localisation-audit/score-tone";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import { auditToneFillClass, auditToneStrokeClass } from "./localisation-audit-tone";
 
@@ -147,7 +149,9 @@ export function ScoreRing({
         <span className="font-sans text-5xl font-semibold tracking-tight sm:text-6xl">
           {score == null ? "—" : <AnimatedNumber value={score} duration={1.2} />}
         </span>
-        <span className="text-sm text-muted-foreground">/100</span>
+        <Text tagName="span" size="small" tone="subtle">
+          /100
+        </Text>
       </div>
     </div>
   );
@@ -166,7 +170,7 @@ export function ScoreBandScale({
   const reduceMotion = useReducedMotion();
   return (
     <div className={cn("w-full", className)} role="group" aria-label={label}>
-      <div className="relative">
+      <Box position="relative">
         <div className="flex h-2 gap-0.5 overflow-hidden rounded-full">
           {SCORE_BANDS.map((band) => (
             <span
@@ -185,7 +189,7 @@ export function ScoreBandScale({
             transition={{ duration: reduceMotion ? 0 : 1.2, ease: REVEAL_EASE }}
           />
         )}
-      </div>
+      </Box>
       <div className="relative mt-1.5 h-4 text-xs text-muted-foreground tabular-nums" aria-hidden>
         {[0, 25, 50, 75, 90, 100].map((tick) => (
           <span

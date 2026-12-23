@@ -18,6 +18,7 @@ import { TrashIcon, WarningIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { LoadError } from "@/components/ui/load-error";
 import { buildProjectPath } from "@/components/app-shell/navigation-config";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -103,7 +104,7 @@ function UsageList({
                   {distribution.projectName}
                 </Text>
               </Box>
-              <span className="shrink-0 text-xs text-muted-foreground">
+              <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
                 {distribution.lastReleasedAt && distribution.lastReleaseSequence !== null ? (
                   <FormattedMessage
                     {...messages.lastRelease}
@@ -115,7 +116,7 @@ function UsageList({
                 ) : (
                   <FormattedMessage {...messages.neverReleased} />
                 )}
-              </span>
+              </Text>
             </Row>
           </ListItem>
         ))}
@@ -141,16 +142,11 @@ function UsageState({
   }
   if (query.isError) {
     return (
-      <Alert announce="urgent" intent="destructive">
-        <AlertTitle>
-          <FormattedMessage {...messages.usageLoadFailed} />
-        </AlertTitle>
-        <AlertDescription>
-          <Button type="button" size="sm" variant="outline" onClick={() => void query.refetch()}>
-            <FormattedMessage {...messages.retry} />
-          </Button>
-        </AlertDescription>
-      </Alert>
+      <LoadError
+        size="compact"
+        title={<FormattedMessage {...messages.usageLoadFailed} />}
+        onRetry={() => void query.refetch()}
+      />
     );
   }
   return children(query.data);

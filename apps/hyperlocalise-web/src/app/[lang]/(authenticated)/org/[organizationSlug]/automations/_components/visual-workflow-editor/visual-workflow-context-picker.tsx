@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useEffect, useRef } from "react";
+import { useIntl } from "react-intl";
 import { createPortal } from "react-dom";
 
 import type { VisualCatalogType } from "@/lib/visual-workflows/schema/types";
@@ -41,6 +42,7 @@ export function VisualWorkflowContextPicker({
   onPick: (type: VisualCatalogType, intent: VisualWorkflowAddIntent) => void;
   onClose: () => void;
 }) {
+  const intl = useIntl();
   const panelRef = useRef<HTMLDivElement>(null);
   const left = Math.max(
     8,
@@ -86,8 +88,8 @@ export function VisualWorkflowContextPicker({
     <div
       ref={panelRef}
       role="dialog"
-      aria-label="Add a step"
-      className="fixed z-50 flex max-h-[min(26rem,70vh)] w-80 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating"
+      aria-label={intl.formatMessage(messages.addStepDialog)}
+      className="fixed z-popover flex max-h-[min(26rem,70vh)] w-80 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating"
       style={{ left, top, width: PICKER_WIDTH, height: PICKER_HEIGHT }}
     >
       <VisualWorkflowNodePicker

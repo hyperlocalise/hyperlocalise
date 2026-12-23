@@ -26,7 +26,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
 import {
   attemptCatPageNavigation,
   type ContentEditorPageNavigationGuardRef,
@@ -34,6 +33,7 @@ import {
 import { queueAutomationIngestRun } from "@/lib/agents/queue-automation-ingest-run";
 import { buildAutomationsDetailHref } from "@/lib/navigation/workspace-automation-editor-tab";
 import { useOrgRouter } from "@/lib/navigation/use-org-router";
+import { Rows } from "@/components/ui/layout/rows";
 
 import { contentEditorIngestButtonMessages as messages } from "./content-editor-ingest-button.messages";
 
@@ -130,11 +130,11 @@ export function ContentEditorIngestButton({
         type="button"
         size="sm"
         variant="outline"
-
-        disabled={isPending || idleCandidates.length === 0}
+        pending={isPending}
+        disabled={idleCandidates.length === 0}
         onClick={queueOrPick}
       >
-        {isPending ? <Spinner data-icon="inline-start" /> : icon}
+        {icon}
         {ingestLabel}
       </Button>
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -145,7 +145,7 @@ export function ContentEditorIngestButton({
               {intl.formatMessage(messages.chooseAutomationDescription)}
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-2">
+          <Rows spacing="1u">
             {idleCandidates.map((candidate) => (
               <Button
                 key={candidate.automationId}
@@ -158,7 +158,7 @@ export function ContentEditorIngestButton({
                 {candidate.name}
               </Button>
             ))}
-          </div>
+          </Rows>
           <DialogFooter>
             <Button type="button" variant="ghost" onClick={() => setDialogOpen(false)}>
               {intl.formatMessage(messages.cancel)}

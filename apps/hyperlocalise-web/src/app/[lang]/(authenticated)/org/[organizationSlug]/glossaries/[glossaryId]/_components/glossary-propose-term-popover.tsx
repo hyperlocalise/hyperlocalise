@@ -37,7 +37,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -189,8 +188,7 @@ export function GlossaryProposeTermPopover({
             <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
               <FormattedMessage {...messages.cancel} />
             </Button>
-            <Button type="submit" size="sm" disabled={!canSubmit || propose.isPending}>
-              {propose.isPending ? <Spinner data-icon="inline-start" /> : null}
+            <Button type="submit" size="sm" pending={propose.isPending} disabled={!canSubmit}>
               <FormattedMessage {...messages.submit} />
             </Button>
           </Row>

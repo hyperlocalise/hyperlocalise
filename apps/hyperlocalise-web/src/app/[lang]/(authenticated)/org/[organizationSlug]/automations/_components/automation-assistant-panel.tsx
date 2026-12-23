@@ -22,10 +22,13 @@ import type { Components } from "@pierre/words/react";
 import { MessageResponse } from "@/components/ai-elements/message";
 import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhausted.messages";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Column } from "@/components/ui/layout/column";
+import { Rows } from "@/components/ui/layout/rows";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { AgentPulse } from "@/components/ai-elements/agent-pulse";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyMuted } from "@/components/ui/typography";
+import { Text, TypographyMuted } from "@/components/ui/typography";
 import {
   readAutomationAssistantPageEdits,
   summarizeAutomationAssistantCall,
@@ -270,18 +273,27 @@ export function AutomationAssistantPanel({ className }: { className?: string }) 
         className,
       )}
     >
-      <header className="flex items-center gap-2 border-b border-border py-2 ps-5 pe-3">
+      <Box
+        tagName="header"
+        display="flex"
+        alignY="center"
+        spacing="1u"
+        border="bottom"
+        paddingY="1u"
+        paddingStart="2.5u"
+        paddingEnd="1.5u"
+      >
         <UnicornIcon className="size-4 shrink-0" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">
+        <Column alignY="center">
+          <Text lineClamp={1} size="small" weight="medium">
             <FormattedMessage {...messages.title} />
-          </p>
+          </Text>
           {assistant.automationName.trim() ? (
             <TypographyMuted size="xsmall" className="truncate">
               {assistant.automationName}
             </TypographyMuted>
           ) : null}
-        </div>
+        </Column>
         {assistant.session ? (
           <Button
             type="button"
@@ -303,9 +315,18 @@ export function AutomationAssistantPanel({ className }: { className?: string }) 
         >
           <XIcon />
         </Button>
-      </header>
-      <div ref={listRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-4">
-        <div ref={contentRef} className="flex flex-col gap-5">
+      </Box>
+      <Box
+        ref={listRef}
+        display="flex"
+        minHeight="0"
+        flexSize="grow"
+        flexDirection="column"
+        overflow="scrollY"
+        paddingX="2.5u"
+        paddingY="2u"
+      >
+        <Rows ref={contentRef} spacing="2.5u">
           {/* A saved conversation is not known to be empty until it has loaded. */}
           {assistant.messages.length === 0 && assistant.status === "loading" ? (
             <Spinner className="size-4 text-muted-foreground" />
@@ -321,7 +342,7 @@ export function AutomationAssistantPanel({ className }: { className?: string }) 
           ) : null}
           {assistant.messages.map((message) =>
             message.senderType === "user" ? (
-              <div key={message.id} className="flex flex-col items-end gap-1.5">
+              <Rows key={message.id} spacing="0.75u" alignX="end">
                 <AutomationAssistantPageEdits
                   edits={readAutomationAssistantPageEdits(message.parts)}
                 />
@@ -333,7 +354,7 @@ export function AutomationAssistantPanel({ className }: { className?: string }) 
                     <FormattedMessage {...FAILURE_MESSAGES[assistant.failure.reason]} />
                   </p>
                 ) : null}
-              </div>
+              </Rows>
             ) : (
               <Reply
                 key={message.id}
@@ -359,9 +380,16 @@ export function AutomationAssistantPanel({ className }: { className?: string }) 
               />
             </TypographyMuted>
           ) : null}
-        </div>
-      </div>
-      <footer className="flex flex-col gap-2 border-t border-border p-3">
+        </Rows>
+      </Box>
+      <Box
+        tagName="footer"
+        display="flex"
+        flexDirection="column"
+        spacing="1u"
+        border="top"
+        padding="1.5u"
+      >
         <AutomationAssistantPrompt
           aiFeaturesStatus={aiFeatures.status}
           onSubmitPrompt={assistant.send}
@@ -376,7 +404,7 @@ export function AutomationAssistantPanel({ className }: { className?: string }) 
           submitLabel={intl.formatMessage(messages.composerSend)}
           compact
         />
-      </footer>
+      </Box>
     </section>
   );
 }
@@ -400,7 +428,7 @@ export function AutomationAssistantOpenButton() {
         variant="outline"
         size="xs"
         aria-pressed={assistant.open}
-        className="border-primary/60 bg-background text-primary ring-3 ring-primary/15 hover:bg-primary/10 hover:text-primary aria-pressed:bg-primary/10"
+        className="border-primary/60 bg-background text-primary ring-3 ring-primary/15 hover:bg-primary-muted hover:text-primary aria-pressed:bg-primary-muted"
         onClick={() => assistant.setOpen(!assistant.open)}
       >
         <UnicornIcon />
@@ -466,11 +494,7 @@ export function AutomationAssistantSidePanel({ minRowWidth }: { minRowWidth: num
       {assistant && inSheet ? (
         <Sheet open={assistant.open} onOpenChange={assistant.setOpen}>
           {/* The panel has its own close button. */}
-          <SheetContent
-            side="right"
-            showCloseButton={false}
-            className="flex w-full flex-col p-2 sm:max-w-md"
-          >
+          <SheetContent showCloseButton={false} className="flex w-full flex-col p-2 sm:max-w-md">
             <SheetHeader className="sr-only">
               <SheetTitle>{intl.formatMessage(messages.title)}</SheetTitle>
             </SheetHeader>
@@ -490,11 +514,13 @@ export function AutomationAssistantSidePanel({ minRowWidth }: { minRowWidth: num
  */
 export function AutomationAssistantLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-0 flex-1">
+    <Box display="flex" minHeight="0" flexSize="grow">
       <div className="min-w-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6 lg:px-8">
-        <div className="flex max-w-5xl flex-col gap-4">{children}</div>
+        <Box display="flex" maxWidth="wide" flexDirection="column" spacing="2u">
+          {children}
+        </Box>
       </div>
       <AutomationAssistantSidePanel minRowWidth={FORM_SIDE_BY_SIDE_MIN_WIDTH_PX} />
-    </div>
+    </Box>
   );
 }

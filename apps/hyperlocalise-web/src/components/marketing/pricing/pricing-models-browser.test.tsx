@@ -47,8 +47,8 @@ describe("PricingModelsBrowser", () => {
     const user = userEvent.setup();
     renderBrowser();
 
-    const jobs = screen.getByRole("group", { name: "Filter by job" });
-    await user.click(within(jobs).getByRole("button", { name: "Voice" }));
+    const jobs = screen.getByRole("radiogroup", { name: "Filter by job" });
+    await user.click(within(jobs).getByRole("radio", { name: "Voice" }));
 
     expect(screen.getByRole("button", { name: /^ElevenLabs v4/ })).toBeVisible();
     expect(screen.getByRole("button", { name: /^ElevenLabs Dubbing/ })).toBeVisible();
@@ -56,7 +56,7 @@ describe("PricingModelsBrowser", () => {
     expect(screen.getByText(/give a script a voice/i)).toBeVisible();
     expect(screen.getByText("In the Mac app")).toBeVisible();
 
-    await user.click(within(jobs).getByRole("button", { name: "All" }));
+    await user.click(within(jobs).getByRole("radio", { name: "All" }));
     await user.click(screen.getByRole("button", { name: /Claude Sonnet 5/ }));
 
     expect(screen.getByText(/second writer for longer text/i)).toBeVisible();
@@ -78,8 +78,8 @@ describe("PricingModelsBrowser", () => {
     renderBrowser();
 
     await user.click(screen.getByRole("switch", { name: "Choose how many models to show" }));
-    const jobs = screen.getByRole("group", { name: "Filter by job" });
-    await user.click(within(jobs).getByRole("button", { name: "Voice" }));
+    const jobs = screen.getByRole("radiogroup", { name: "Filter by job" });
+    await user.click(within(jobs).getByRole("radio", { name: "Voice" }));
     await user.click(screen.getByRole("button", { name: /^ElevenLabs Voice Isolator/ }));
 
     expect(screen.getByRole("button", { name: /^ElevenLabs Voice Isolator/ })).toHaveAttribute(

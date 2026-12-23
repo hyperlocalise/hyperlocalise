@@ -20,6 +20,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { buildHyperlabPath } from "@/components/app-shell/navigation-config";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
   AlertDialog,
@@ -31,8 +32,8 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Text, TypographyP } from "@/components/ui/typography";
 
 import {
   HyperlabRequestError,
@@ -101,12 +102,12 @@ export function AudienceUsageTable({
             {experiment.wholeExperiment ? (
               <FormattedMessage {...messages.wholeExperiment} />
             ) : (
-              <span className="break-words">
+              <Text tagName="span" breakBehavior="word" size="inherit">
                 {intl.formatList(
                   experiment.variants.map((variant) => variant.key),
                   { type: "unit" },
                 )}
-              </span>
+              </Text>
             )}
           </HyperlabTableCell>
           <HyperlabTableCell>
@@ -186,7 +187,16 @@ export function DeleteSharedItem({
   );
 
   return (
-    <section className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+    <Box
+      tagName="section"
+      display="flex"
+      flexWrap="wrap"
+      alignY="center"
+      alignX="spaceBetween"
+      spacing="1.5u"
+      border="top"
+      paddingTop="2u"
+    >
       <TypographyP size="small" tone="subtle">
         <FormattedMessage
           {...(kind === "config"
@@ -237,22 +247,24 @@ export function DeleteSharedItem({
             </AlertDialogDescription>
           </AlertDialogHeader>
           {inUse ? (
-            <ul className="flex max-h-64 flex-col gap-2 overflow-y-auto rounded-lg border border-border p-3 text-sm">
-              {usage.experiments.map((experiment) => (
-                <li key={experiment.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <ExperimentLink organizationSlug={organizationSlug} experiment={experiment} />
-                  <HyperlabStatusBadge experiment={experiment} />
-                  {experiment.wholeExperiment || experiment.variants.length === 0 ? null : (
-                    <span className="w-full text-xs break-words text-subtle-foreground">
-                      {intl.formatList(
-                        experiment.variants.map((variant) => variant.key),
-                        { type: "unit" },
-                      )}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
+            <ScrollArea maxHeight="medium" className="rounded-lg border border-border">
+              <ul className="flex flex-col gap-2 p-3 text-sm">
+                {usage.experiments.map((experiment) => (
+                  <li key={experiment.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <ExperimentLink organizationSlug={organizationSlug} experiment={experiment} />
+                    <HyperlabStatusBadge experiment={experiment} />
+                    {experiment.wholeExperiment || experiment.variants.length === 0 ? null : (
+                      <span className="w-full text-xs break-words text-subtle-foreground">
+                        {intl.formatList(
+                          experiment.variants.map((variant) => variant.key),
+                          { type: "unit" },
+                        )}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </ScrollArea>
           ) : deleteMutation.isError ? (
             <Alert variant="destructive" announce="urgent">
               <AlertTitle>
@@ -286,22 +298,16 @@ export function DeleteSharedItem({
               <Button
                 type="button"
                 variant="destructive"
-                disabled={deleteMutation.isPending}
+                pending={deleteMutation.isPending}
+                pendingLabel={<FormattedMessage {...messages.deleting} />}
                 onClick={() => deleteMutation.mutate()}
               >
-                {deleteMutation.isPending ? (
-                  <>
-                    <Spinner data-icon="inline-start" />
-                    <FormattedMessage {...messages.deleting} />
-                  </>
-                ) : (
-                  buttonLabel
-                )}
+                {buttonLabel}
               </Button>
             )}
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </section>
+    </Box>
   );
 }

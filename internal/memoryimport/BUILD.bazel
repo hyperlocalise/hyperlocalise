@@ -1,0 +1,32 @@
+load("//tools/itest:defs.bzl", "go_integration_test")
+
+# Tests need PostgreSQL; see tools/itest.
+# gazelle:map_kind go_test go_integration_test //tools/itest:defs.bzl
+
+load("@rules_go//go:def.bzl", "go_library")
+
+go_library(
+    name = "memoryimport",
+    srcs = ["memoryimport.go"],
+    importpath = "github.com/hyperlocalise/hyperlocalise/internal/memoryimport",
+    visibility = ["//:__subpackages__"],
+    deps = [
+        "//internal/i18n/memoryinterchange",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
+    ],
+)
+
+go_integration_test(
+    name = "memoryimport_test",
+    srcs = ["memoryimport_test.go"],
+    embed = [":memoryimport"],
+    deps = [
+        "//internal/i18n/memoryinterchange",
+        "//internal/testenv",
+        "@com_github_google_uuid//:uuid",
+        "@com_github_jackc_pgx_v5//:pgx",
+        "@com_github_jackc_pgx_v5//pgconn",
+        "@com_github_stretchr_testify//require",
+    ],
+)

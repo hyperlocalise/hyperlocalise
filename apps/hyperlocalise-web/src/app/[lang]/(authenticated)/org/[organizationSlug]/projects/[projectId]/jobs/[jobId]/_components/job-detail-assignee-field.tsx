@@ -31,11 +31,14 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { apiClient } from "@/lib/api-client-instance";
 import { readApiError } from "@/lib/api-error";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import type { TmsProviderLiveJobDetail } from "@/lib/providers/jobs/tms-provider-live";
+import type { ExternalTmsProjectMemberMetadata } from "@/lib/providers/jobs/tms-provider-types";
 import { cn } from "@/lib/primitives/cn";
 
 import { JobAssigneeOverflowLabel } from "./job-assignee-overflow-label";
@@ -252,7 +255,7 @@ export function TeamTaskHandOutField({
 export function CrowdinJobAssigneesField({
   organizationSlug,
   encodedJobId,
-  externalProjectId,
+  projectId,
   selectedExternalUserIds,
   fallbackLabels,
   queryKey,
@@ -260,7 +263,7 @@ export function CrowdinJobAssigneesField({
 }: {
   organizationSlug: string;
   encodedJobId: string;
-  externalProjectId: string;
+  projectId: string;
   selectedExternalUserIds: string[];
   fallbackLabels: string[];
   queryKey: readonly unknown[];
@@ -268,6 +271,7 @@ export function CrowdinJobAssigneesField({
 }) {
   const intl = useIntl();
   const queryClient = useQueryClient();
+  const { client: goSvcClient } = useGoSvcClient();
   const [open, setOpen] = useState(false);
   const [draftSelectedIds, setDraftSelectedIds] = useState(selectedExternalUserIds);
   const draftSelectedIdsRef = useRef(selectedExternalUserIds);
@@ -277,34 +281,34 @@ export function CrowdinJobAssigneesField({
   selectedExternalUserIdsRef.current = selectedExternalUserIds;
 
   const membersQuery = useQuery({
-    queryKey: ["tms-project-members", organizationSlug, externalProjectId, "job-detail"],
+    queryKey: ["tms-project-members", organizationSlug, projectId, "job-detail"],
     queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].projects[
-        ":externalProjectId"
-      ].members.$get({
-        param: { organizationSlug, externalProjectId },
-      });
-      if (response.status !== 200) {
-        throw new Error(intl.formatMessage(messages.loadMembersFailed));
+      try {
+        const body = await goSvcClient.tms.listProjectMembers<ExternalTmsProjectMemberMetadata>(
+          organizationSlug,
+          projectId,
+        );
+        return body.members;
+      } catch (error) {
+        throw new Error(intl.formatMessage(messages.loadMembersFailed), { cause: error });
       }
-      const body = await response.json();
-      return body.members;
     },
   });
 
   const saveAssignees = useMutation({
     mutationFn: async (assigneeExternalUserIds: string[]) => {
-      const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].jobs[
-        ":encodedJobId"
-      ].$patch({
-        param: { organizationSlug, encodedJobId },
-        json: { assigneeExternalUserIds },
-      });
-      if (response.status !== 200) {
-        throw new Error(await readApiError(response, intl.formatMessage(messages.saveFailed)));
+      try {
+        const body = await goSvcClient.tms.updateJob<TmsProviderLiveJobDetail>(
+          organizationSlug,
+          encodedJobId,
+          { assigneeExternalUserIds },
+        );
+        return body.job;
+      } catch (error) {
+        throw new Error(goSvcErrorMessage(error, intl.formatMessage(messages.saveFailed)), {
+          cause: error,
+        });
       }
-      const body = await response.json();
-      return body.job;
     },
     onSuccess: async (job) => {
       queryClient.setQueryData(queryKey, (current: unknown) => {
@@ -405,13 +409,13 @@ export function CrowdinJobAssigneesField({
             title={fullLabel || undefined}
             width="full"
             align="between"
-            className="h-auto min-w-0 max-w-full shrink gap-2 overflow-hidden px-2 py-1.5 font-normal hover:bg-muted/60"
+            className="h-auto min-w-0 max-w-full shrink gap-2 overflow-hidden px-2 py-1.5 font-normal hover:bg-accent-muted"
           />
         }
       >
-        <span className="min-w-0 flex-1 text-left text-sm">
+        <Text tagName="span" minWidth="0" flexSize="grow" alignment="start" size="small">
           <JobAssigneeOverflowLabel labels={selectedLabels} emptyLabel={emptyLabel} />
-        </span>
+        </Text>
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
       </PopoverTrigger>
       <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>
@@ -461,18 +465,38 @@ export function CrowdinJobAssigneesField({
                         )}
                         aria-hidden
                       />
-                      <span className="min-w-0 flex-1 truncate">
-                        <span className="block truncate">{label}</span>
+                      <Text
+                        tagName="span"
+                        minWidth="0"
+                        flexSize="grow"
+                        lineClamp={1}
+                        size="inherit"
+                      >
+                        <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                          {label}
+                        </Text>
                         {member.role ? (
-                          <span className="block truncate text-xs text-muted-foreground">
+                          <Text
+                            tagName="span"
+                            display="block"
+                            lineClamp={1}
+                            size="xsmall"
+                            tone="subtle"
+                          >
                             {member.username} · {member.role}
-                          </span>
+                          </Text>
                         ) : (
-                          <span className="block truncate text-xs text-muted-foreground">
+                          <Text
+                            tagName="span"
+                            display="block"
+                            lineClamp={1}
+                            size="xsmall"
+                            tone="subtle"
+                          >
                             {member.username}
-                          </span>
+                          </Text>
                         )}
-                      </span>
+                      </Text>
                     </CommandItem>
                   );
                 }}

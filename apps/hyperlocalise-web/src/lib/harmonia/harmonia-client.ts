@@ -121,7 +121,7 @@ export class HarmoniaClient {
   private subscriptions = new Map<string, Subscription>();
   private queue?: Queue;
   private sending?: string;
-  /** Versions this page's saves replaced, by {@link savedKey}, with the ones they made. */
+  /** Versions this page's edits replaced, by {@link savedKey}, with the ones they made. */
   private readonly saved = new Map<string, bigint>();
   private connection?: Connection;
   private retry?: ReturnType<typeof setTimeout>;
@@ -464,8 +464,8 @@ export class HarmoniaClient {
     return this.serial(async () => {
       const sub = await this.ensure(scope);
       const edit = pendingEdit(scope, intent, context);
-      // An earlier save can be confirmed between the moment the person pressed Save and this one.
-      if (intent.case === "saveTranslation") {
+      // An earlier edit can be confirmed between the moment the person pressed Save and this one.
+      if (intent.case === "saveTranslation" || intent.case === "setTranslationStatus") {
         const { mutation } = edit;
         const keyId = intent.value.keyId ?? "";
         let next: bigint | undefined;
@@ -522,7 +522,9 @@ export class HarmoniaClient {
     this.queue = await replica.settle(owner, id, outcome);
     this.sending = undefined;
     const { intent, baseVersion } = edit.mutation;
-    if ("version" in outcome && intent.case === "saveTranslation" && outcome.version > baseVersion)
+    const changesTranslation =
+      intent.case === "saveTranslation" || intent.case === "setTranslationStatus";
+    if ("version" in outcome && changesTranslation && outcome.version > baseVersion)
       this.saved.set(savedKey(edit.scope, intent.value.keyId, baseVersion), outcome.version);
     if (!this.closed) {
       if ("version" in outcome) this.options.onApplied?.(edit, outcome.version);

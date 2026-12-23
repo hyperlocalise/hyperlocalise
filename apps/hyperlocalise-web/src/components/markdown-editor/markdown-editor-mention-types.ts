@@ -45,6 +45,8 @@ export type MarkdownMentionConfig = {
   emptyLabel: string;
   usersSectionLabel: string;
   issuesSectionLabel: string;
+  /** Badge on people who are agents. */
+  agentLabel: string;
 };
 
 export type ParsedMarkdownMention =

@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useEffectEvent, useState } from "react";
+import { useState } from "react";
 import { useHotkeys } from "react-hotkeys-hook";
 
 import {
@@ -57,17 +57,10 @@ export function useAutomationPowerShortcuts({
   setShortcutsOpen: (open: boolean) => void;
 } {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  const save = useEffectEvent(() => onSave?.());
-  const primary = useEffectEvent(() => onPrimary?.());
-  const addNode = useEffectEvent(() => onAddNode?.());
-  const fitView = useEffectEvent(() => onFitView?.());
-  const duplicate = useEffectEvent(() => onDuplicate?.());
-  const copySelection = useEffectEvent(() => onCopySelection?.());
-  const pasteSelection = useEffectEvent(() => onPasteSelection?.());
 
   useHotkeys(
     "mod+s",
-    () => save(),
+    () => onSave?.(),
     {
       enabled: enabled && Boolean(onSave),
       enableOnFormTags: true,
@@ -80,7 +73,7 @@ export function useAutomationPowerShortcuts({
 
   useHotkeys(
     "mod+enter",
-    () => primary(),
+    () => onPrimary?.(),
     {
       enabled: enabled && Boolean(onPrimary),
       enableOnFormTags: true,
@@ -93,7 +86,7 @@ export function useAutomationPowerShortcuts({
 
   useHotkeys(
     "n",
-    () => addNode(),
+    () => onAddNode?.(),
     {
       enabled: enabled && Boolean(onAddNode),
       enableOnFormTags: false,
@@ -106,7 +99,7 @@ export function useAutomationPowerShortcuts({
 
   useHotkeys(
     "mod+d",
-    () => duplicate(),
+    () => onDuplicate?.(),
     {
       enabled: enabled && Boolean(onDuplicate),
       enableOnFormTags: false,
@@ -118,7 +111,7 @@ export function useAutomationPowerShortcuts({
 
   useHotkeys(
     "mod+c",
-    () => copySelection(),
+    () => onCopySelection?.(),
     {
       enabled: enabled && Boolean(onCopySelection),
       enableOnFormTags: false,
@@ -130,7 +123,7 @@ export function useAutomationPowerShortcuts({
 
   useHotkeys(
     "mod+v",
-    () => pasteSelection(),
+    () => onPasteSelection?.(),
     {
       enabled: enabled && Boolean(onPasteSelection),
       enableOnFormTags: false,
@@ -142,7 +135,7 @@ export function useAutomationPowerShortcuts({
 
   useHotkeys(
     "f",
-    () => fitView(),
+    () => onFitView?.(),
     {
       enabled: enabled && Boolean(onFitView),
       enableOnFormTags: false,
@@ -172,16 +165,10 @@ export function useAutomationPowerShortcuts({
 
 export function useAutomationAssistantShortcut(enabled = true) {
   const assistant = useAutomationAssistant();
-  const toggle = useEffectEvent(() => {
-    if (!assistant) {
-      return;
-    }
-    assistant.setOpen(!assistant.open);
-  });
 
   useHotkeys(
     "mod+/",
-    () => toggle(),
+    () => assistant?.setOpen(!assistant.open),
     {
       enabled: enabled && Boolean(assistant),
       enableOnFormTags: true,

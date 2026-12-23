@@ -17,6 +17,10 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
   Popover,
   PopoverContent,
@@ -84,19 +88,19 @@ export function DictionaryWordPopover({
       <PopoverTrigger className="max-w-full cursor-pointer rounded-sm text-start wrap-break-word outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50">
         {word.word}
         {isSpellcheckPhrase(word.word) ? (
-          <span className="font-normal text-muted-foreground">
+          <Text tagName="span" weight="regular" tone="subtle" size="inherit">
             {" · "}
             <FormattedMessage {...dictionaryWordsPanelMessages.phrase} />
-          </span>
+          </Text>
         ) : null}
         {word.matchCase ? (
           <Badge variant="outline" className="ms-1.5 align-middle">
             <span aria-hidden>
               <FormattedMessage {...messages.matchCaseBadge} />
             </span>
-            <span className="sr-only">
+            <VisuallyHidden>
               <FormattedMessage {...messages.matchCaseBadgeLabel} />
-            </span>
+            </VisuallyHidden>
           </Badge>
         ) : null}
       </PopoverTrigger>
@@ -114,15 +118,15 @@ export function DictionaryWordPopover({
                 })}
           </PopoverDescription>
         </PopoverHeader>
-        <div className="flex items-start justify-between gap-3">
-          <div className="grid min-w-0 gap-0.5">
+        <Row spacing="1.5u" alignX="spaceBetween" alignY="start" width="auto">
+          <Box display="grid" minWidth="0" spacing="0.25u">
             <Label htmlFor={switchId}>
               <FormattedMessage {...messages.matchCase} />
             </Label>
-            <p id={helpId} className="text-xs wrap-break-word text-muted-foreground">
+            <Text id={helpId} size="xsmall" breakBehavior="word" tone="subtle">
               <FormattedMessage {...messages.matchCaseHelp} values={{ word: word.word }} />
-            </p>
-          </div>
+            </Text>
+          </Box>
           <Switch
             id={switchId}
             aria-describedby={helpId}
@@ -130,12 +134,12 @@ export function DictionaryWordPopover({
             disabled={!canEdit || pending}
             onCheckedChange={(checked) => onMatchCaseChange(word, checked)}
           />
-        </div>
-        <div className="grid gap-0.5 border-t border-border pt-3 text-xs">
-          <span className="font-semibold">
+        </Row>
+        <Box display="grid" spacing="0.25u" border="top" paddingTop="1.5u" textSize="xsmall">
+          <Text tagName="span" weight="semibold" size="inherit">
             <FormattedMessage {...messages.appliesTo} />
-          </span>
-          <span className="text-muted-foreground">
+          </Text>
+          <Text tagName="span" tone="subtle" size="inherit">
             {sharedVariants === null
               ? intl.formatMessage(messages.appliesToLocale, { locale: word.locale })
               : sharedVariants.length === 0
@@ -144,8 +148,8 @@ export function DictionaryWordPopover({
                     locale: word.locale,
                     variants: intl.formatList(sharedVariants, { type: "unit" }),
                   })}
-          </span>
-        </div>
+          </Text>
+        </Box>
       </PopoverContent>
     </Popover>
   );

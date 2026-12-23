@@ -37,8 +37,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Row } from "@/components/ui/layout/row";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
+import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -227,9 +231,9 @@ function GroupVariantsContent({
   if (variants.isError) {
     return (
       <div className={cn("flex flex-wrap items-center gap-2 text-sm", className)}>
-        <span className="text-destructive">
+        <Text tagName="span" tone="critical" size="inherit">
           <FormattedMessage {...m.loadFailed} />
-        </span>
+        </Text>
         <Button type="button" variant="outline" size="sm" onClick={() => void variants.refetch()}>
           <FormattedMessage {...m.retry} />
         </Button>
@@ -362,7 +366,11 @@ export const ContentEditorGroupVariantList = observer(function ContentEditorGrou
         </div>
       </div>
       {ai ? <GroupVariantsAiSuggestion group={group} ai={ai} /> : null}
-      {group.applyError ? <p className="text-destructive text-xs">{group.applyError}</p> : null}
+      {group.applyError ? (
+        <Text tone="critical" size="xsmall">
+          {group.applyError}
+        </Text>
+      ) : null}
       <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
         {group.variants.map((variant) => (
           <VariantEditor key={variant.id} group={group} variant={variant} compact={compact} />
@@ -416,7 +424,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
     <aside
       aria-label={intl.formatMessage(contentEditorEditorPanelMessages.aiRecommendation)}
       aria-busy={ai.isLoading}
-      className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-muted/50 px-2.5 py-1.5"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-muted-faint px-2.5 py-1.5"
     >
       <div className="flex min-w-24 flex-1 items-start gap-2">
         {ai.isLoading && !suggestion ? (
@@ -427,11 +435,13 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
         {ai.error ? (
           <p className="line-clamp-1 text-destructive text-xs">{ai.error}</p>
         ) : suggestion ? (
-          <p className="line-clamp-2 text-pretty text-xs">{suggestion}</p>
+          <Text lineClamp={2} wrapStyle="pretty" size="xsmall">
+            {suggestion}
+          </Text>
         ) : (
-          <p className="text-muted-foreground text-xs">
+          <Text tone="subtle" size="xsmall">
             <FormattedMessage {...contentEditorEditorPanelMessages.generatingAiSuggestion} />
-          </p>
+          </Text>
         )}
       </div>
       <div className="ms-auto flex shrink-0 items-center gap-0.5">
@@ -441,14 +451,11 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
               type="button"
               variant="ghost"
               size="xs"
+              pending={group.isApplyingToAll}
               disabled={ai.isLoading || !group.canApplyTextToAll}
               onClick={() => void group.applyTextToAll(suggestion)}
             >
-              {group.isApplyingToAll ? (
-                <Spinner className="size-3" />
-              ) : (
-                <CheckIcon className="size-3" aria-hidden />
-              )}
+              <CheckIcon className="size-3" aria-hidden data-icon="inline-start" />
               <FormattedMessage {...m.applySuggestionToAll} />
             </Button>
             <DropdownMenu>
@@ -473,7 +480,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
                       disabled={!variant.canEdit || variant.pending}
                       onClick={() => group.useTextIn(variant.id, suggestion)}
                     >
-                      <span className="truncate">
+                      <Text tagName="span" lineClamp={1} size="inherit">
                         <FormattedMessage
                           {...m.useInVariantItem}
                           values={{
@@ -481,7 +488,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
                             count: variant.variant.occurrences.length,
                           }}
                         />
-                      </span>
+                      </Text>
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuGroup>
@@ -513,6 +520,15 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
           </Tooltip>
         ) : null}
       </div>
+      {group.isApplyingToAll &&
+      !group.variants.some((variant) => variant.pendingAction === "all") ? (
+        <OperationProgress
+          layout="inline"
+          label={
+            <FormattedMessage {...m.applyingToAll} values={{ count: group.allUnlocked.length }} />
+          }
+        />
+      ) : null}
     </aside>
   );
 });
@@ -559,8 +575,17 @@ const VariantEditor = observer(function VariantEditor({
       }}
     >
       <div className="flex min-h-6 items-center gap-1.5 text-xs">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-          <span className="font-medium">{occurrencesLabel}</span>
+        <Box
+          display="flex"
+          minWidth="0"
+          flexSize="grow"
+          flexWrap="wrap"
+          alignY="center"
+          spacing="0.75u"
+        >
+          <Text tagName="span" weight="medium" size="inherit">
+            {occurrencesLabel}
+          </Text>
           {!variant.variant.text ? (
             <Badge variant="outline">
               <FormattedMessage {...m.untranslated} />
@@ -571,9 +596,9 @@ const VariantEditor = observer(function VariantEditor({
             </Badge>
           ) : null}
           {unlockedCount === 0 ? <Badge variant="warning">{lockedLabel}</Badge> : null}
-        </div>
+        </Box>
         {variant.canEdit ? (
-          <div className="flex shrink-0 items-center">
+          <Box display="flex" flexSize="fixed" alignY="center">
             <VariantIconButton
               label={intl.formatMessage(contentEditorEditorPanelMessages.copySource)}
               disabled={variant.pending}
@@ -588,29 +613,43 @@ const VariantEditor = observer(function VariantEditor({
             >
               <EraserIcon className="size-3.5" aria-hidden />
             </VariantIconButton>
-          </div>
+          </Box>
         ) : null}
       </div>
       {compact ? (
         // One line of keys; hover lists every occurrence.
-        <p
-          className="truncate font-mono text-2xs text-muted-foreground"
+        <Text
+          lineClamp={1}
+          font="mono"
+          size="xxsmall"
+          tone="subtle"
           title={occurrences
             .map((occurrence) => `${occurrence.key} ${occurrence.sourcePath}`)
             .join("\n")}
         >
           {occurrences.map((occurrence) => occurrence.key).join(", ")}
-        </p>
+        </Text>
       ) : (
         <ul className="space-y-0.5 text-muted-foreground text-xs">
           {occurrences.slice(0, VISIBLE_OCCURRENCE_KEYS).map((occurrence) => (
-            <li key={occurrence.id} className="flex min-w-0 items-center gap-1.5">
-              <span className="truncate font-mono text-muted-foreground">{occurrence.key}</span>
-              <span className="truncate">{occurrence.sourcePath}</span>
+            <Row
+              tagName="li"
+              key={occurrence.id}
+              spacing="0.75u"
+              alignY="center"
+              width="auto"
+              minWidth="0"
+            >
+              <Text tagName="span" lineClamp={1} font="mono" tone="subtle" size="inherit">
+                {occurrence.key}
+              </Text>
+              <Text tagName="span" lineClamp={1} size="inherit">
+                {occurrence.sourcePath}
+              </Text>
               {occurrence.isLocked && unlockedCount > 0 ? (
                 <LockSimpleIcon className="size-3 shrink-0" aria-label={lockedLabel} />
               ) : null}
-            </li>
+            </Row>
           ))}
           {hidden > 0 ? (
             <li>
@@ -653,7 +692,9 @@ const VariantEditor = observer(function VariantEditor({
         />
       ) : null}
       {variant.displayError ? (
-        <p className="text-destructive text-xs">{variant.displayError}</p>
+        <Text tone="critical" size="xsmall">
+          {variant.displayError}
+        </Text>
       ) : null}
       {variant.canEdit ? (
         <div className={cn("flex flex-wrap items-center", compact ? "gap-1" : "gap-1.5")}>
@@ -661,12 +702,10 @@ const VariantEditor = observer(function VariantEditor({
             <Button
               type="button"
               size={compact ? "xs" : "sm"}
+              pending={variant.pendingAction === "approve"}
               disabled={!variant.canApprove}
               onClick={() => void variant.approve()}
             >
-              {variant.pendingAction === "approve" ? (
-                <Spinner className="size-3.5 text-primary-foreground" />
-              ) : null}
               <FormattedMessage {...m.approve} />
               {compact ? null : (
                 <ContentEditorEditorShortcutKbd
@@ -681,10 +720,10 @@ const VariantEditor = observer(function VariantEditor({
             type="button"
             variant="outline"
             size={compact ? "xs" : "sm"}
+            pending={variant.pendingAction === "save"}
             disabled={!variant.canSave}
             onClick={() => void variant.saveDraft()}
           >
-            {variant.pendingAction === "save" ? <Spinner className="size-3" /> : null}
             <FormattedMessage {...m.saveDraft} />
           </Button>
           <Button
@@ -692,13 +731,21 @@ const VariantEditor = observer(function VariantEditor({
             variant="ghost"
             size={compact ? "xs" : "sm"}
             className="ms-auto"
+            pending={variant.pendingAction === "all"}
             disabled={!variant.canApplyToAll}
             onClick={() => void variant.applyToAll()}
           >
-            {variant.pendingAction === "all" ? <Spinner className="size-3" /> : null}
             <FormattedMessage {...m.applyToAll} />
           </Button>
         </div>
+      ) : null}
+      {variant.pendingAction === "all" ? (
+        <OperationProgress
+          layout="inline"
+          label={
+            <FormattedMessage {...m.applyingToAll} values={{ count: group.allUnlocked.length }} />
+          }
+        />
       ) : null}
     </div>
   );

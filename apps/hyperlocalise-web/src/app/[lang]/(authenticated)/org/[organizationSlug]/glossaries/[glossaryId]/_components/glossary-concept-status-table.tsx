@@ -252,7 +252,9 @@ export function GlossaryLanguagesMenu({
               closeOnSelect={false}
               onCheckedChange={() => onToggle(language.locale)}
             >
-              <span className="flex-1">{language.name}</span>
+              <Box tagName="span" flexSize="grow">
+                {language.name}
+              </Box>
               <Text tagName="span" size="xsmall" tone="subtle">
                 {language.locale}
               </Text>
@@ -364,6 +366,7 @@ export function GlossaryConceptStatusTable({
   isSelected,
   allSelected,
   someSelected,
+  selectionLocked = false,
   onToggleSelected,
   onTogglePage,
   onOpen,
@@ -378,6 +381,8 @@ export function GlossaryConceptStatusTable({
   isSelected: (conceptId: string) => boolean;
   allSelected: boolean;
   someSelected: boolean;
+  /** While a bulk action runs, the selection must stay as it was when it started. */
+  selectionLocked?: boolean;
   onToggleSelected: (conceptId: string) => void;
   onTogglePage: () => void;
   onOpen: (conceptId: string) => void;
@@ -397,7 +402,7 @@ export function GlossaryConceptStatusTable({
                   className="flex"
                   aria-label={intl.formatMessage(messages.selectAllOnPage)}
                   checked={allSelected ? true : someSelected ? "indeterminate" : false}
-                  disabled={concepts.length === 0}
+                  disabled={selectionLocked || concepts.length === 0}
                   onCheckedChange={onTogglePage}
                 />
               </TableHead>
@@ -438,6 +443,7 @@ export function GlossaryConceptStatusTable({
                         term: concept.primaryTerm,
                       })}
                       checked={selected}
+                      disabled={selectionLocked}
                       onCheckedChange={() => onToggleSelected(concept.id)}
                     />
                   </TableCell>
@@ -473,7 +479,7 @@ export function GlossaryConceptStatusTable({
                       aria-label={intl.formatMessage(messages.rowActions, {
                         term: concept.primaryTerm,
                       })}
-                      className="-my-1 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      className="-my-1 inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                     >
                       <DotsThreeIcon weight="bold" className="size-4" />
                     </DropdownMenuTrigger>
@@ -484,7 +490,11 @@ export function GlossaryConceptStatusTable({
                       {canDelete ? (
                         <>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem variant="destructive" onClick={() => onDelete(concept)}>
+                          <DropdownMenuItem
+                            variant="destructive"
+                            disabled={selectionLocked}
+                            onClick={() => onDelete(concept)}
+                          >
                             <FormattedMessage {...messages.deleteConcept} />
                           </DropdownMenuItem>
                         </>
@@ -515,25 +525,36 @@ export function GlossaryConceptTableFooter({
 }) {
   const intl = useIntl();
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-2.5 text-sm text-muted-foreground">
+    <Box
+      display="flex"
+      flexWrap="wrap"
+      alignY="center"
+      alignX="spaceBetween"
+      spacing="1.5u"
+      border="top"
+      paddingX="2u"
+      paddingY="1.25u"
+      textSize="small"
+      textTone="subtle"
+    >
       <Text tagName="span" numeric="tabular" size="inherit">
         {total > 0 ? intl.formatMessage(messages.pageRange, { from, to, total }) : null}
       </Text>
       <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-        <span className="inline-flex items-center gap-1.5">
+        <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
           <TermUsageDot status="preferred" />
           <FormattedMessage {...messages.statusPreferred} />
-        </span>
-        <span className="inline-flex items-center gap-1.5">
+        </Box>
+        <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
           <TermUsageDot status="admitted" />
           <FormattedMessage {...messages.statusAdmitted} />
-        </span>
+        </Box>
         <span>
           <FormattedMessage {...messages.legendQa} />
         </span>
         {children}
       </Row>
-    </div>
+    </Box>
   );
 }
 
@@ -568,7 +589,8 @@ export function GlossaryConceptBulkBar({
         <span aria-hidden="true" className="h-4 w-px bg-neutral-foreground/25" />
         <button
           type="button"
-          className="rounded px-1 text-sm text-neutral-foreground/70 hover:text-neutral-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          disabled={busy}
+          className="rounded-sm px-1 text-sm text-neutral-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
           onClick={onClear}
         >
           <FormattedMessage {...messages.clearSelection} />
@@ -579,7 +601,7 @@ export function GlossaryConceptBulkBar({
         <DropdownMenu>
           <DropdownMenuTrigger
             disabled={busy || languages.length === 0}
-            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-sm font-medium hover:bg-neutral-foreground/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+            className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-sm font-medium hover:bg-neutral-solid-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
           >
             <FormattedMessage {...messages.changeStatus} />
             <CaretRightIcon className="size-3" />
@@ -588,7 +610,9 @@ export function GlossaryConceptBulkBar({
             {languages.map((language) => (
               <DropdownMenuSub key={language.locale}>
                 <DropdownMenuSubTrigger>
-                  <span className="flex-1">{language.name}</span>
+                  <Box tagName="span" flexSize="grow">
+                    {language.name}
+                  </Box>
                   <Text tagName="span" size="xsmall" tone="subtle">
                     {language.locale}
                   </Text>
@@ -619,7 +643,7 @@ export function GlossaryConceptBulkBar({
             type="button"
             disabled={busy}
             onClick={onDelete}
-            className="inline-flex h-7 items-center rounded-md px-2 text-sm font-semibold text-destructive-border hover:bg-neutral-foreground/15 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+            className="inline-flex h-7 items-center rounded-md px-2 text-sm font-semibold text-destructive-border hover:bg-neutral-solid-hover focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
           >
             <FormattedMessage {...messages.deleteSelected} />
           </button>
@@ -634,13 +658,16 @@ export function DeleteConceptsDialog({
   concepts,
   glossaryName,
   pending,
+  progress,
   onOpenChange,
   onConfirm,
 }: {
   open: boolean;
-  concepts: GlossaryConceptSummary[];
+  concepts: readonly GlossaryConceptSummary[];
   glossaryName: string;
   pending: boolean;
+  /** Shown under the list while the concepts are deleted. */
+  progress?: ReactNode;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
 }) {
@@ -668,10 +695,12 @@ export function DeleteConceptsDialog({
           {listed.map((concept) => (
             <ListItem key={concept.id}>
               <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
-                <span className="min-w-0 truncate font-medium">{concept.primaryTerm}</span>
-                <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                <Text tagName="span" minWidth="0" lineClamp={1} weight="medium" size="inherit">
+                  {concept.primaryTerm}
+                </Text>
+                <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle" numeric="tabular">
                   {intl.formatMessage(messages.deleteDialogTermCount, { count: concept.termCount })}
-                </span>
+                </Text>
               </Row>
             </ListItem>
           ))}
@@ -690,12 +719,17 @@ export function DeleteConceptsDialog({
           <WarningIcon className="mt-0.5 size-3.5 shrink-0" />
           <FormattedMessage {...messages.deleteDialogWarning} />
         </p>
+        {progress}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>
             <FormattedMessage {...messages.deleteDialogCancel} />
           </AlertDialogCancel>
-          <Button variant="destructive" disabled={pending || count === 0} onClick={onConfirm}>
-            {pending ? <Spinner /> : null}
+          <Button
+            variant="destructive"
+            pending={pending && !progress}
+            disabled={pending || count === 0}
+            onClick={onConfirm}
+          >
             {intl.formatMessage(messages.deleteDialogConfirm, { count })}
           </Button>
         </AlertDialogFooter>

@@ -17,7 +17,11 @@ import { useEditorState } from "@tiptap/react";
 import { useEffect, useState } from "react";
 import { useIntl } from "react-intl";
 
+import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 import { cn } from "@/lib/primitives/cn";
+import { List } from "@/components/ui/list";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { documentEditorMessages as messages } from "./document-editor.messages";
 
@@ -133,7 +137,10 @@ export function DocumentEditorOutline({
   if (outline.length < MIN_OUTLINE_HEADINGS) return null;
 
   const scrollTo = (pos: number) => {
-    headingElement(editor, pos)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    headingElement(editor, pos)?.scrollIntoView({
+      behavior: preferredScrollBehavior(),
+      block: "start",
+    });
     setActivePos(pos);
   };
 
@@ -162,7 +169,7 @@ export function DocumentEditorOutline({
         {outline.map((entry) => {
           const active = entry.pos === activePos;
           return (
-            <li key={entry.pos} className="flex">
+            <Row tagName="li" key={entry.pos} spacing="0" width="auto">
               <button
                 type="button"
                 aria-label={entry.text}
@@ -184,7 +191,7 @@ export function DocumentEditorOutline({
                   )}
                 />
               </button>
-            </li>
+            </Row>
           );
         })}
       </ol>
@@ -193,7 +200,7 @@ export function DocumentEditorOutline({
           className="absolute end-full top-0 z-30 me-1 max-h-[70vh] w-64 overflow-y-auto rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-floating"
           role="presentation"
         >
-          <ul className="flex flex-col">
+          <List spacing="0">
             {outline.map((entry) => {
               const active = entry.pos === activePos;
               return (
@@ -205,13 +212,15 @@ export function DocumentEditorOutline({
                       "flex w-full items-center gap-2 rounded-md px-2 py-1 text-start text-sm transition-colors",
                       active
                         ? "bg-muted font-medium text-foreground"
-                        : "text-muted-foreground hover:bg-muted/60 hover:text-foreground",
-                      hoveredPos === entry.pos && !active && "bg-muted/60 text-foreground",
+                        : "text-muted-foreground hover:bg-accent-muted hover:text-foreground",
+                      hoveredPos === entry.pos && !active && "bg-accent-muted text-foreground",
                     )}
                     onMouseEnter={() => setHoveredPos(entry.pos)}
                     onClick={() => scrollTo(entry.pos)}
                   >
-                    <span className="min-w-0 flex-1 truncate">{entry.text}</span>
+                    <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+                      {entry.text}
+                    </Text>
                     {entry.flagged ? (
                       <span
                         className="size-1.5 shrink-0 rounded-full bg-warning-solid"
@@ -222,7 +231,7 @@ export function DocumentEditorOutline({
                 </li>
               );
             })}
-          </ul>
+          </List>
         </div>
       ) : null}
     </nav>

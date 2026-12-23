@@ -162,7 +162,7 @@ const defaultGetThinkingMessage = (
   duration?: number,
 ): ReactNode => {
   if (isStreaming || duration === 0) {
-    return <Shimmer duration={1}>{intl.formatMessage(reasoningMessages.thinking)}</Shimmer>;
+    return <Shimmer>{intl.formatMessage(reasoningMessages.thinking)}</Shimmer>;
   }
   if (duration === undefined) {
     return <TypographyP>{intl.formatMessage(reasoningMessages.thoughtFewSeconds)}</TypographyP>;
@@ -208,14 +208,7 @@ export type ReasoningContentProps = ComponentProps<typeof CollapsibleContent> & 
 export const ReasoningContent = memo(({ className, children, ...props }: ReasoningContentProps) => {
   const { isStreaming } = useReasoning();
   return (
-    <CollapsibleContent
-      className={cn(
-        "mt-4 text-sm",
-        "collapsible-panel-motion text-muted-foreground outline-none",
-        className,
-      )}
-      {...props}
-    >
+    <CollapsibleContent className={cn("mt-4 text-sm text-muted-foreground", className)} {...props}>
       <Markdown plugins={markdownPlugins} cjk math isAnimating={isStreaming}>
         {children}
       </Markdown>

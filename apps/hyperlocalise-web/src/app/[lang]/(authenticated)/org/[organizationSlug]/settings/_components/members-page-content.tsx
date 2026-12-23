@@ -105,7 +105,7 @@ export function MembersPageContent({
     staleTime: 60_000,
   });
   const [projectAccessMember, setProjectAccessMember] = useState<MembersListMember | null>(null);
-  const inviteTeams = teamsQuery.data ?? [];
+  const inviteTeams = useMemo(() => teamsQuery.data ?? [], [teamsQuery.data]);
   const defaultInviteTeamId = resolveDefaultTeamId(inviteTeams);
   const inviteRequiresTeam = !hasCapability(inviteRole, "teams:write");
 

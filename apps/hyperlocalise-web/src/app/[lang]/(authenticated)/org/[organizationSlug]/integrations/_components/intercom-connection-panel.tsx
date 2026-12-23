@@ -20,6 +20,7 @@ import { toast } from "sonner";
 
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -210,7 +211,7 @@ export function IntercomConnectionPanel({
               ) : null}
             </Rows>
           </Box>
-          <Box display="flex" flexWrap="wrap" gap="1u">
+          <Row spacing="1u" wrap="wrap" constrainChildren={false}>
             <Button
               variant="outline"
               size="sm"
@@ -223,16 +224,15 @@ export function IntercomConnectionPanel({
                 variant="outline"
                 size="sm"
                 onClick={() => disconnect.mutate()}
-                disabled={disconnect.isPending}
-              >
-                {disconnect.isPending ? (
+                pending={disconnect.isPending}
+                pendingLabel={
                   <FormattedMessage {...intercomConnectionPanelMessages.disconnecting} />
-                ) : (
-                  <FormattedMessage {...intercomConnectionPanelMessages.disconnect} />
-                )}
+                }
+              >
+                <FormattedMessage {...intercomConnectionPanelMessages.disconnect} />
               </Button>
             ) : null}
-          </Box>
+          </Row>
         </Rows>
       )}
     </IntegrationRow>

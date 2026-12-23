@@ -146,6 +146,16 @@ async function setUp(
 }
 
 describe("the task's page", () => {
+  it("reads a provider job's ID from an encoded address", async () => {
+    const s = await setUp("admin");
+    const encoded = "ext%3Acrowdin%3A1%3A9";
+
+    for (const page of [s.taskPage, s.editorPage]) {
+      const { props } = await page(encoded, "ext%3Acrowdin%3A1");
+      expect(props.jobId).toBe("ext:crowdin:1:9");
+    }
+  });
+
   it("gives a vendor the reduced page for an open task they own", async () => {
     const s = await setUp("vendor");
     const page = await s.taskPage(await s.addTask());

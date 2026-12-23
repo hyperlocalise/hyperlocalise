@@ -15,6 +15,8 @@
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import { projectSettingsNavMessages as messages } from "./project-settings-nav.messages";
 
@@ -107,17 +109,17 @@ export function ProjectSettingsNav({
                     "flex h-8 shrink-0 items-center gap-2 rounded-lg px-2.5 text-start text-sm whitespace-nowrap",
                     isActive
                       ? "bg-secondary font-medium text-foreground"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                      : "text-muted-foreground hover:bg-accent-muted hover:text-foreground",
                   )}
                 >
-                  <span className="min-w-0 flex-1 truncate">
+                  <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                     <FormattedMessage {...itemMessages[item]} />
-                  </span>
+                  </Text>
                   {dirtyItems.has(item) ? (
                     <span className="size-1.5 shrink-0 rounded-full bg-primary-solid">
-                      <span className="sr-only">
+                      <VisuallyHidden>
                         <FormattedMessage {...messages.unsavedChanges} />
-                      </span>
+                      </VisuallyHidden>
                     </span>
                   ) : null}
                 </button>

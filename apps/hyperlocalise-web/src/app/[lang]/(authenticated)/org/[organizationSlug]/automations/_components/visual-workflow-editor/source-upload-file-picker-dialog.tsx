@@ -13,16 +13,11 @@
  * Version 2.0 or later.
  */
 import { useMemo, useState } from "react";
-import {
-  CaretDownIcon,
-  CaretRightIcon,
-  FileIcon,
-  FolderIcon,
-  MagnifyingGlassIcon,
-  XIcon,
-} from "@phosphor-icons/react";
+import { CaretDownIcon, CaretRightIcon, FileIcon, FolderIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { LoadError } from "@/components/ui/load-error";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -33,8 +28,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -43,6 +39,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/primitives/cn";
 import {
   buildSourcePathTree,
@@ -236,7 +233,7 @@ function PickerBody({
       return (
         <li key={`${node.kind}:${node.path}`} role="none">
           <div
-            className="flex min-h-8 items-center gap-1.5 rounded-md pe-2 hover:bg-muted/60"
+            className="flex min-h-8 items-center gap-1.5 rounded-md pe-2 hover:bg-accent-muted"
             style={{ paddingInlineStart: `${depth * 16 + 4}px` }}
           >
             {node.kind === "folder" ? (
@@ -277,7 +274,9 @@ function PickerBody({
               ) : (
                 <FileIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
               )}
-              <span className="truncate font-mono text-xs">{node.name}</span>
+              <Text tagName="span" lineClamp={1} font="mono" size="xsmall">
+                {node.name}
+              </Text>
               {state.checked === true && !state.inherited && node.kind === "folder" ? (
                 <span className="ms-auto shrink-0 text-xs text-muted-foreground">
                   <FormattedMessage {...messages.wholeFolder} />
@@ -305,8 +304,8 @@ function PickerBody({
         </DialogDescription>
       </DialogHeader>
 
-      <div className="grid min-w-0 gap-3">
-        <div className="grid gap-1.5">
+      <Box display="grid" minWidth="0" spacing="1.5u">
+        <Box display="grid" spacing="0.75u">
           <Label htmlFor="vw-source-picker-project">
             <FormattedMessage {...messages.projectLabel} />
           </Label>
@@ -332,114 +331,131 @@ function PickerBody({
               </SelectContent>
             </Select>
           ) : (
-            <p className="text-xs text-muted-foreground">
+            <Text size="xsmall" tone="subtle">
               <FormattedMessage {...messages.noProjects} />
-            </p>
+            </Text>
           )}
-        </div>
+        </Box>
 
         {projectId ? (
           <>
-            <div className="relative">
-              <MagnifyingGlassIcon
-                aria-hidden
-                className="pointer-events-none absolute top-1/2 start-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-              />
-              <Input
-                value={search}
-                className="ps-8"
-                aria-label={intl.formatMessage(messages.searchLabel)}
-                placeholder={intl.formatMessage(messages.searchPlaceholder)}
-                onChange={(event) => setSearch(event.target.value)}
-              />
-            </div>
-            <div className="h-72 overflow-y-auto rounded-md border border-border p-1">
-              {filesQuery.isPending ? (
-                <div className="flex h-full items-center justify-center gap-2 text-xs text-muted-foreground">
-                  <Spinner />
-                  <FormattedMessage {...messages.loading} />
-                </div>
-              ) : filesQuery.isError ? (
-                <div className="flex h-full flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
-                  <FormattedMessage {...messages.loadFailed} />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    onClick={() => void filesQuery.refetch()}
+            <SearchField
+              value={search}
+              onValueChange={setSearch}
+              label={intl.formatMessage(messages.searchLabel)}
+              placeholder={intl.formatMessage(messages.searchPlaceholder)}
+            />
+            <ScrollArea overscroll="contain" className="h-72 rounded-md border border-border">
+              <Box padding="0.5u">
+                {filesQuery.isPending ? (
+                  <Box
+                    display="flex"
+                    height="full"
+                    alignY="center"
+                    alignX="center"
+                    spacing="1u"
+                    textSize="xsmall"
+                    textTone="subtle"
                   >
-                    <FormattedMessage {...messages.retry} />
-                  </Button>
-                </div>
-              ) : tree.length === 0 ? (
-                <p className="flex h-full items-center justify-center text-xs text-muted-foreground">
-                  <FormattedMessage {...messages.noFiles} />
-                </p>
-              ) : visibleTree.length === 0 ? (
-                <p className="flex h-full items-center justify-center text-xs text-muted-foreground">
-                  <FormattedMessage {...messages.noSearchResults} />
-                </p>
-              ) : (
-                <ul role="tree" aria-label={intl.formatMessage(messages.treeLabel)}>
-                  {renderNodes(visibleTree, 0)}
-                </ul>
-              )}
-            </div>
+                    <Spinner />
+                    <FormattedMessage {...messages.loading} />
+                  </Box>
+                ) : filesQuery.isError ? (
+                  <LoadError
+                    title={<FormattedMessage {...messages.loadFailed} />}
+                    onRetry={() => void filesQuery.refetch()}
+                    frame="none"
+                  />
+                ) : tree.length === 0 ? (
+                  <Box
+                    tagName="p"
+                    display="flex"
+                    height="full"
+                    alignY="center"
+                    alignX="center"
+                    textSize="xsmall"
+                    textTone="subtle"
+                  >
+                    <FormattedMessage {...messages.noFiles} />
+                  </Box>
+                ) : visibleTree.length === 0 ? (
+                  <Box
+                    tagName="p"
+                    display="flex"
+                    height="full"
+                    alignY="center"
+                    alignX="center"
+                    textSize="xsmall"
+                    textTone="subtle"
+                  >
+                    <FormattedMessage {...messages.noSearchResults} />
+                  </Box>
+                ) : (
+                  <ul role="tree" aria-label={intl.formatMessage(messages.treeLabel)}>
+                    {renderNodes(visibleTree, 0)}
+                  </ul>
+                )}
+              </Box>
+            </ScrollArea>
             {paths && paths.length >= SOURCE_UPLOAD_FILE_LIMIT ? (
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 <FormattedMessage
                   {...messages.truncated}
                   values={{ limit: SOURCE_UPLOAD_FILE_LIMIT }}
                 />
-              </p>
+              </Text>
             ) : null}
           </>
         ) : null}
 
         {picks.length > 0 ? (
-          <div className="grid gap-1.5">
-            <p className="text-xs font-medium text-foreground">
+          <Box display="grid" spacing="0.75u">
+            <Text size="xsmall" weight="medium" tone="content">
               <FormattedMessage {...messages.selectedLabel} values={{ count: picks.length }} />
-            </p>
-            <ul className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
-              {picks.map((pick) => {
-                const label = pick.kind === "folder" ? `${pick.path}/` : pick.path;
-                const Icon = pick.kind === "folder" ? FolderIcon : FileIcon;
-                return (
-                  <li
-                    key={`${pick.kind}:${pick.path}`}
-                    className="flex max-w-full items-center gap-1 rounded-md bg-muted py-0.5 ps-2 pe-0.5 font-mono text-xs"
-                  >
-                    <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span className="truncate">{label}</span>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={intl.formatMessage(messages.removePick, { name: label })}
-                      onClick={() =>
-                        setPicks((current) =>
-                          current.filter(
-                            (existing) =>
-                              !(existing.kind === pick.kind && existing.path === pick.path),
-                          ),
-                        )
-                      }
+            </Text>
+            <ScrollArea overscroll="contain" className="max-h-24">
+              <ul className="flex flex-wrap gap-1.5">
+                {picks.map((pick) => {
+                  const label = pick.kind === "folder" ? `${pick.path}/` : pick.path;
+                  const Icon = pick.kind === "folder" ? FolderIcon : FileIcon;
+                  return (
+                    <li
+                      key={`${pick.kind}:${pick.path}`}
+                      className="flex max-w-full items-center gap-1 rounded-md bg-muted py-0.5 ps-2 pe-0.5 font-mono text-xs"
                     >
-                      <XIcon aria-hidden />
-                    </Button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+                      <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
+                      <Text tagName="span" lineClamp={1} size="inherit">
+                        {label}
+                      </Text>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label={intl.formatMessage(messages.removePick, { name: label })}
+                        onClick={() =>
+                          setPicks((current) =>
+                            current.filter(
+                              (existing) =>
+                                !(existing.kind === pick.kind && existing.path === pick.path),
+                            ),
+                          )
+                        }
+                      >
+                        <XIcon aria-hidden />
+                      </Button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </ScrollArea>
+          </Box>
         ) : null}
         {tooMany ? (
-          <p className="text-xs text-destructive">
+          <Text size="xsmall" tone="critical">
             <FormattedMessage {...messages.tooMany} values={{ max: maxPicks }} />
-          </p>
+          </Text>
         ) : null}
-      </div>
+      </Box>
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel}>

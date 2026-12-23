@@ -32,8 +32,7 @@ func newFakeSmartlingAPI(t *testing.T) *fakeSmartlingAPI {
 	}
 	api.mux.HandleFunc("POST /auth-api/v2/authenticate", func(w http.ResponseWriter, _ *http.Request) {
 		writeSmartlingJSON(w, map[string]any{
-			"response": map[string]any{"code": "SUCCESS"},
-			"data":     map[string]any{"accessToken": "test-token", "expiresIn": 3600},
+			"response": map[string]any{"code": "SUCCESS", "data": map[string]any{"accessToken": "test-token", "expiresIn": 3600}},
 		})
 	})
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -187,7 +186,7 @@ func TestSmartlingGlossaryListWrapsAPIErrorOnce(t *testing.T) {
 	})
 
 	_, err := executeSmartlingCLI(t, "glossary", "list", "--account-uid", "acc-1")
-	if err == nil || !strings.Contains(err.Error(), "status 500") {
+	if err == nil || !strings.Contains(err.Error(), "status=500") {
 		t.Fatalf("expected API error, got %v", err)
 	}
 	if strings.Count(err.Error(), "smartling glossary list:") != 1 {
@@ -337,8 +336,7 @@ func TestSmartlingGlossaryDownloadCSVToStdoutAndFile(t *testing.T) {
 	api := newFakeSmartlingAPI(t)
 	api.handle("GET /glossary-api/v2/accounts/acc-1/glossaries/g-1/entries", func(w http.ResponseWriter, _ *http.Request) {
 		writeSmartlingJSON(w, map[string]any{
-			"response": map[string]any{"code": "SUCCESS"},
-			"data": map[string]any{"items": []map[string]any{
+			"response": map[string]any{"code": "SUCCESS", "data": map[string]any{"items": []map[string]any{
 				{
 					"entryUid": "e-1",
 					"term":     "Checkout",
@@ -347,7 +345,7 @@ func TestSmartlingGlossaryDownloadCSVToStdoutAndFile(t *testing.T) {
 						{"localeId": "de-DE", "term": "Kasse"},
 					},
 				},
-			}},
+			}}},
 		})
 	})
 
@@ -384,7 +382,7 @@ func TestSmartlingGlossaryDownloadFailureRemovesTempFile(t *testing.T) {
 	dir := t.TempDir()
 	outputPath := filepath.Join(dir, "glossary.csv")
 	_, err := executeSmartlingCLI(t, "glossary", "download", "--account-uid", "acc-1", "--glossary-uid", "g-1", "-o", outputPath)
-	if err == nil || !strings.HasPrefix(err.Error(), "smartling glossary download: ") || !strings.Contains(err.Error(), "status 403") {
+	if err == nil || !strings.HasPrefix(err.Error(), "smartling glossary download: ") || !strings.Contains(err.Error(), "status=403") {
 		t.Fatalf("expected wrapped API error, got %v", err)
 	}
 	entries, readErr := os.ReadDir(dir)
@@ -485,7 +483,7 @@ func TestSmartlingTMListWrapsAPIError(t *testing.T) {
 	})
 
 	_, err := executeSmartlingCLI(t, "tm", "list", "--account-uid", "acc-1")
-	if err == nil || strings.Count(err.Error(), "smartling tm list:") != 1 || !strings.Contains(err.Error(), "status 503") {
+	if err == nil || strings.Count(err.Error(), "smartling tm list:") != 1 || !strings.Contains(err.Error(), "status=503") {
 		t.Fatalf("expected single-wrapped API error, got %v", err)
 	}
 }

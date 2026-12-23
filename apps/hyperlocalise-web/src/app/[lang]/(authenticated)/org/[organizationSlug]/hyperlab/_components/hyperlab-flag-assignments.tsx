@@ -39,6 +39,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
   Select,
   SelectContent,
@@ -50,7 +53,7 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { TypographyH4, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH4, TypographyP } from "@/components/ui/typography";
 
 import { hyperlabMessages } from "./hyperlab.messages";
 import {
@@ -95,8 +98,8 @@ export function HyperlabFlagAssignments({
   ).length;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <Rows spacing="2u">
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
         <TypographyH4 className="pb-0">
           <FormattedMessage {...messages.assignmentsTitle} />
         </TypographyH4>
@@ -106,7 +109,7 @@ export function HyperlabFlagAssignments({
             <FormattedMessage {...messages.addAssignment} />
           </Button>
         ) : null}
-      </div>
+      </Row>
       {running > 1 ? (
         <Alert intent="warning" announce="static">
           <AlertDescription>
@@ -151,7 +154,7 @@ export function HyperlabFlagAssignments({
           onClose={() => setRemoving(null)}
         />
       ) : null}
-    </div>
+    </Rows>
   );
 }
 
@@ -170,15 +173,15 @@ function ExperimentAssignments({
 }) {
   const intl = useIntl();
   return (
-    <section className="flex flex-col gap-2">
+    <Rows tagName="section" spacing="1u">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         <ExperimentLink organizationSlug={organizationSlug} experiment={experiment} />
         <HyperlabStatusBadge experiment={experiment} />
-        <span className="text-xs text-subtle-foreground">
+        <Text tagName="span" size="xsmall" tone="subtlest">
           <ExperimentProjects experiment={experiment} />
           {" · "}
           {experiment.audienceName ?? <FormattedMessage {...messages.everyoneAudience} />}
-        </span>
+        </Text>
       </div>
       <HyperlabTable
         headers={[
@@ -191,9 +194,9 @@ function ExperimentAssignments({
           ...(canWrite
             ? [
                 <span key="actions" className="relative">
-                  <span className="sr-only">
+                  <VisuallyHidden>
                     <FormattedMessage {...messages.columnActions} />
-                  </span>
+                  </VisuallyHidden>
                 </span>,
               ]
             : []),
@@ -242,13 +245,13 @@ function ExperimentAssignments({
               ) : (
                 <>
                   <HyperlabTableCell>
-                    <span className="text-subtle-foreground">
+                    <Text tagName="span" tone="subtlest" size="inherit">
                       <FormattedMessage
                         {...(variant.distributionHidden
                           ? messages.hiddenDistribution
                           : messages.noDistribution)}
                       />
-                    </span>
+                    </Text>
                   </HyperlabTableCell>
                   <HyperlabTableCell>{null}</HyperlabTableCell>
                   <HyperlabTableCell>{null}</HyperlabTableCell>
@@ -256,7 +259,7 @@ function ExperimentAssignments({
               )}
               {canWrite ? (
                 <HyperlabTableCell>
-                  <span className="flex justify-end gap-1">
+                  <Row tagName="span" spacing="0.5u" alignX="end" width="auto">
                     <Button
                       type="button"
                       size="sm"
@@ -275,14 +278,14 @@ function ExperimentAssignments({
                     >
                       <FormattedMessage {...messages.remove} />
                     </Button>
-                  </span>
+                  </Row>
                 </HyperlabTableCell>
               ) : null}
             </HyperlabTableRow>
           );
         })}
       </HyperlabTable>
-    </section>
+    </Rows>
   );
 }
 
@@ -478,16 +481,11 @@ function AssignmentDialog({
             </Button>
             <Button
               type="submit"
-              disabled={mutation.isPending || !value.ok || !variantId || !isDirty}
+              pending={mutation.isPending}
+              pendingLabel={<FormattedMessage {...messages.saving} />}
+              disabled={!value.ok || !variantId || !isDirty}
             >
-              {mutation.isPending ? <Spinner data-icon="inline-start" /> : null}
-              <FormattedMessage
-                {...(mutation.isPending
-                  ? messages.saving
-                  : target
-                    ? messages.saveChanges
-                    : messages.add)}
-              />
+              <FormattedMessage {...(target ? messages.saveChanges : messages.add)} />
             </Button>
           </DialogFooter>
         </form>
@@ -657,10 +655,9 @@ function RemoveAssignmentDialog({
           <Button
             type="button"
             variant="destructive"
-            disabled={mutation.isPending}
+            pending={mutation.isPending}
             onClick={() => mutation.mutate()}
           >
-            {mutation.isPending ? <Spinner data-icon="inline-start" /> : null}
             <FormattedMessage {...messages.remove} />
           </Button>
         </AlertDialogFooter>

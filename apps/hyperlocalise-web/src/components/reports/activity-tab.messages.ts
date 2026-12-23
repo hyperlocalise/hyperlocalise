@@ -106,9 +106,9 @@ export const activityTabMessages = defineMessages({
     description: "Chart series: finished text whose source was not recorded",
   },
   unchangedNote: {
-    id: "s97IP+3F+5",
+    id: "MzHk0MgFKD",
     defaultMessage:
-      "People finished {people} words at the {step} step; {share} of those kept the text they were given as it was.",
+      "People finished {people, plural, one {# word} other {# words}} at the {step} step; {share} of those kept the text they were given as it was.",
     description:
       "Note under the finished words chart: how much of what people finished was kept as given",
   },
@@ -123,9 +123,9 @@ export const activityTabMessages = defineMessages({
     description: "Chart series: work done automatically",
   },
   chartSummary: {
-    id: "1N8A6OFNKq",
+    id: "V3Uhw4BPK+",
     defaultMessage:
-      "{finished} words finished from {from} to {to}, {people} of them by people, by where the text came from",
+      "{finished, plural, one {# word} other {# words}} finished from {from} to {to}, {people} of them by people, by where the text came from",
     description: "Accessible description of the finished words chart",
   },
   weekOf: {

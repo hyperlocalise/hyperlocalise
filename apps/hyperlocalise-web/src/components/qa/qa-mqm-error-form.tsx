@@ -16,6 +16,11 @@ import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useIntl, type IntlShape } from "react-intl";
 import { XIcon } from "@phosphor-icons/react";
 
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -290,7 +295,7 @@ export function QaMqmErrorForm({
   return (
     <form
       className={cn(
-        "flex w-full max-w-xl flex-col gap-3 rounded-xl border border-border/60 bg-background p-3",
+        "flex w-full max-w-xl flex-col gap-3 rounded-xl border border-border-faint bg-background p-3",
         className,
       )}
       aria-labelledby={`${id}-title`}
@@ -313,28 +318,37 @@ export function QaMqmErrorForm({
         }
       }}
     >
-      <p id={`${id}-title`} className="sr-only">
+      <VisuallyHidden tagName="p" id={`${id}-title`}>
         {intl.formatMessage(annotating ? m.markErrorTitle : m.reclassify)}
-      </p>
+      </VisuallyHidden>
       {annotating ? (
-        <div className="flex flex-col gap-2">
+        <Rows spacing="1u">
           {selection ? null : (
             <QaMqmSelectableText
               text={targetText}
               selection={ownSelection}
               describedBy={`${id}-hint`}
-              className="rounded-md bg-muted/50 px-3 py-2"
+              className="rounded-md bg-muted-faint px-3 py-2"
             />
           )}
-          <div className="flex min-w-0 flex-wrap items-center gap-2 text-xs" aria-live="polite">
-            <span className="text-muted-foreground">{intl.formatMessage(m.marking)}</span>
+          <Row
+            spacing="1u"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            textSize="xsmall"
+            aria-live="polite"
+          >
+            <Text tagName="span" tone="subtle" size="inherit">
+              {intl.formatMessage(m.marking)}
+            </Text>
             {span ? (
               <span className="inline-flex max-w-full min-w-0 items-center gap-1 rounded-md bg-muted px-1.5 py-0.5">
-                <span className="truncate">
+                <Text tagName="span" lineClamp={1} size="inherit">
                   {intl.formatMessage(m.markedText, {
                     text: targetText.slice(span.spanStart, span.spanEnd),
                   })}
-                </span>
+                </Text>
                 <Button
                   type="button"
                   variant="quiet"
@@ -352,17 +366,19 @@ export function QaMqmErrorForm({
               </span>
             )}
             {span ? null : (
-              <span id={`${id}-hint`} className="text-muted-foreground">
+              <Text tagName="span" id={`${id}-hint`} tone="subtle" size="inherit">
                 {intl.formatMessage(m.selectHint)}
-              </span>
+              </Text>
             )}
-          </div>
-        </div>
+          </Row>
+        </Rows>
       ) : (
-        <p className="text-xs text-muted-foreground">{intl.formatMessage(m.reclassify)}</p>
+        <Text size="xsmall" tone="subtle">
+          {intl.formatMessage(m.reclassify)}
+        </Text>
       )}
 
-      <div className="flex gap-2">
+      <Row spacing="1u" width="auto">
         <Select value={dimension} onValueChange={(value) => changeDimension(value as MqmDimension)}>
           <SelectTrigger
             id={`${id}-dimension`}
@@ -380,12 +396,20 @@ export function QaMqmErrorForm({
                 label={mqmDimensionLabel(value, intl)}
                 className="items-start py-2 [&>:first-child]:w-full [&>:first-child]:min-w-0 [&>:first-child]:shrink [&>:first-child]:whitespace-normal"
               >
-                <div className="flex min-w-0 flex-col gap-0.5 text-start">
-                  <span className="font-medium">{mqmDimensionLabel(value, intl)}</span>
-                  <span className="text-pretty text-xs leading-5 text-muted-foreground">
+                <Rows spacing="0.25u" minWidth="0" textAlign="start">
+                  <Text tagName="span" weight="medium" size="inherit">
+                    {mqmDimensionLabel(value, intl)}
+                  </Text>
+                  <Text
+                    tagName="span"
+                    lineHeight="loose"
+                    wrapStyle="pretty"
+                    size="xsmall"
+                    tone="subtle"
+                  >
                     {mqmDimensionHelp(value, intl)}
-                  </span>
-                </div>
+                  </Text>
+                </Rows>
               </SelectItem>
             ))}
           </SelectContent>
@@ -419,37 +443,30 @@ export function QaMqmErrorForm({
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </Row>
 
-      <div
-        role="radiogroup"
+      <SegmentedControl
         aria-label={intl.formatMessage(m.severity)}
-        className="inline-flex w-fit max-w-full overflow-hidden rounded-md border border-border/60"
+        size="compact"
+        value={severity}
+        onValueChange={setSeverity}
       >
         {mqmSeverities.map((value) => {
-          const checked = value === severity;
           const label = mqmSeverityLabel(value, intl);
           const valuePoints = MQM_SEVERITY_WEIGHTS[value];
           return (
-            <button
+            <SegmentedControlItem
               key={value}
-              type="button"
-              role="radio"
-              aria-checked={checked}
+              value={value}
               aria-label={`${label}, ${intl.formatMessage(m.severityPoints, { points: valuePoints })}`}
               title={intl.formatMessage(severityMessages[`${value}Help`])}
-              onClick={() => setSeverity(value)}
-              className={cn(
-                "flex items-center gap-1.5 border-border/60 px-2.5 py-1 text-xs transition-colors border-l first:border-l-0 focus-visible:relative focus-visible:outline-2 focus-visible:outline-ring",
-                checked ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/50",
-              )}
             >
-              <span className={cn(checked && mqmSeverityTextClass(value))}>{label}</span>
+              <span className={cn(value === severity && mqmSeverityTextClass(value))}>{label}</span>
               <span className="tabular-nums opacity-70">{valuePoints}</span>
-            </button>
+            </SegmentedControlItem>
           );
         })}
-      </div>
+      </SegmentedControl>
 
       {annotating ? (
         <Input
@@ -463,7 +480,7 @@ export function QaMqmErrorForm({
         />
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         {onReset ? (
           <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={onReset}>
             {intl.formatMessage(m.resetClassification)}
@@ -479,7 +496,7 @@ export function QaMqmErrorForm({
             })}
           </Button>
         </div>
-      </div>
+      </Row>
     </form>
   );
 }

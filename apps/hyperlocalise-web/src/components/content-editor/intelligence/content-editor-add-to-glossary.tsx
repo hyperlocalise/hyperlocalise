@@ -51,6 +51,9 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, Title } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -136,6 +139,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
       ),
     ];
   }, [store.glossaryCreated, scopedTeamGlossaries, teamId]);
+  const pickerListId = useId();
   const [pickerOpen, setPickerOpen] = useState(false);
   const selectedGlossaryId = store.glossarySelectedId;
   const isCreateDialogOpen = store.glossaryCreateDialogOpen;
@@ -278,51 +282,57 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
   };
 
   return (
-    <div className="rounded-xl border border-border bg-muted/20 p-3">
+    <Box borderRadius="panel" border="standard" background="faint" padding="1.5u">
       {showTitle ? (
-        <h3 className="text-sm font-medium text-foreground">
+        <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
           <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryTitle} />
-        </h3>
+        </Title>
       ) : null}
       <div className={cn("grid gap-3", showTitle && "mt-3")}>
-        <p className="text-sm text-muted-foreground">{sharedWithTeamNote}</p>
-        <Field className="min-w-0 gap-1.5">
-          <FieldLabel htmlFor={primaryTermId}>
-            <FormattedMessage
-              {...contentEditorIntelligencePanelMessages.addToGlossaryPrimaryLabel}
+        <Text size="small" tone="subtle">
+          {sharedWithTeamNote}
+        </Text>
+        <Box display="grid" minWidth="0" spacing="0.75u">
+          <Field className="gap-1.5">
+            <FieldLabel htmlFor={primaryTermId}>
+              <FormattedMessage
+                {...contentEditorIntelligencePanelMessages.addToGlossaryPrimaryLabel}
+              />
+            </FieldLabel>
+            <Input
+              id={primaryTermId}
+              value={primaryTerm}
+              onChange={(event) => store.setGlossaryPrimaryTerm(event.target.value)}
+              disabled={isBusy}
             />
-          </FieldLabel>
-          <Input
-            id={primaryTermId}
-            value={primaryTerm}
-            onChange={(event) => store.setGlossaryPrimaryTerm(event.target.value)}
-            disabled={isBusy}
-          />
+          </Field>
           <GlossaryTermMetadataFields
             value={sourceMetadata}
             onChange={(draft) => store.setGlossarySourceMetadata(draft)}
             disabled={isBusy}
           />
-        </Field>
+        </Box>
         {translatable ? (
-          <Field className="min-w-0 gap-1.5">
-            <FieldLabel htmlFor={targetTermId}>
-              <FormattedMessage
-                {...contentEditorIntelligencePanelMessages.addToGlossaryTargetLabel}
+          <Box display="grid" minWidth="0" spacing="0.75u">
+            <Field className="gap-1.5">
+              <FieldLabel htmlFor={targetTermId}>
+                <FormattedMessage
+                  {...contentEditorIntelligencePanelMessages.addToGlossaryTargetLabel}
+                />
+              </FieldLabel>
+              <Input
+                id={targetTermId}
+                value={targetDraft}
+                onChange={(event) => store.setGlossaryTargetDraft(event.target.value)}
+                disabled={isBusy}
               />
-            </FieldLabel>
-            <Input
-              id={targetTermId}
-              value={targetDraft}
-              onChange={(event) => store.setGlossaryTargetDraft(event.target.value)}
-              disabled={isBusy}
-            />
+            </Field>
             <GlossaryTermMetadataFields
               value={targetMetadata}
               onChange={(draft) => store.setGlossaryTargetMetadata(draft)}
               disabled={isBusy}
             />
-          </Field>
+          </Box>
         ) : null}
         <Field className="gap-1.5">
           <FieldLabel htmlFor={definitionId}>
@@ -349,7 +359,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
             {...contentEditorIntelligencePanelMessages.addToGlossaryTranslatableLabel}
           />
         </label>
-        <div className="flex items-center justify-between gap-3">
+        <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
           <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
             <PopoverTrigger
               render={
@@ -359,6 +369,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
                   disabled={isBusy}
                   role="combobox"
                   aria-expanded={pickerOpen}
+                  aria-controls={pickerOpen ? pickerListId : undefined}
                   aria-haspopup="listbox"
                   aria-label={intl.formatMessage(
                     contentEditorIntelligencePanelMessages.addToGlossaryPickerLabel,
@@ -370,7 +381,9 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
                 />
               }
             >
-              <span className="min-w-0 truncate">{glossaryName}</span>
+              <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+                {glossaryName}
+              </Text>
               <CaretDownIcon className="size-3" />
             </PopoverTrigger>
             <PopoverContent
@@ -387,6 +400,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
                   )}
                 />
                 <CommandList
+                  id={pickerListId}
                   aria-label={intl.formatMessage(
                     contentEditorIntelligencePanelMessages.addToGlossaryPickerLabel,
                   )}
@@ -443,7 +457,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
           >
             <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryAction} />
           </Button>
-        </div>
+        </Row>
       </div>
       <Dialog
         open={isCreateDialogOpen}
@@ -497,6 +511,6 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 });

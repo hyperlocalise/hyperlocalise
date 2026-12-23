@@ -58,11 +58,7 @@ function renderProductionActionLink({
   kind = "header",
 }: Parameters<NonNullable<Parameters<typeof AutomationsPageView>[0]["renderActionLink"]>>[0]) {
   return (
-    <Button
-      nativeButton={false}
-      render={<Link href={href} />}
-      {...AUTOMATIONS_ACTION_LINK_BUTTON_PROPS[kind]}
-    >
+    <Button render={<Link href={href} />} {...AUTOMATIONS_ACTION_LINK_BUTTON_PROPS[kind]}>
       {children}
     </Button>
   );

@@ -28,13 +28,13 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { apiClient } from "@/lib/api-client-instance";
 import type { GoSvcJobApi } from "@/lib/go-svc/go-svc-job-api";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { cn } from "@/lib/primitives/cn";
 import { contentEditorNewTaskParam } from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { parseProviderProjectId } from "@/lib/providers/jobs/tms-provider-resource-id";
-import { readTmsProviderListResponse } from "@/lib/providers/jobs/tms-provider-list-fetch";
+import type { GoSvcTmsApi } from "@/lib/go-svc/go-svc-tms-api";
+import { loadTmsLiveList } from "@/lib/providers/jobs/tms-provider-list-fetch";
 import { isTmsUserConnectionRequiredError } from "@/lib/providers/credentials/tms-user-connection-shared";
 
 import { useActiveTmsProvider } from "../../_hooks/use-active-tms-provider";
@@ -42,14 +42,13 @@ import { useProjectPageQuery } from "../../projects/[projectId]/_components/proj
 
 import { CreateJobDialog } from "./create-job-dialog";
 import {
-  JobsPageErrorMessage,
-  JobsPageView,
   type JobRow,
   type JobsErrorRenderer,
   type JobsLinkRenderer,
   type JobsScope,
   type JobsStatusFilter,
-} from "./jobs-page-view";
+} from "./job-row";
+import { JobsPageErrorMessage, JobsPageView } from "./jobs-page-view";
 import { jobsPageContentMessages } from "./jobs-page-content.messages";
 import { useJobsListUrlState } from "./use-jobs-list-url-state";
 import {
@@ -80,11 +79,10 @@ function renderProductionJobLink({
   if (kind === "title") {
     return (
       <Button
-        nativeButton={false}
         render={<Link href={href} />}
         variant="ghost"
         align="start"
-        className="-mx-2 h-auto max-w-full min-w-0 px-2 py-1 hover:bg-muted"
+        className="-mx-2 h-auto max-w-full min-w-0 px-2 py-1 hover:bg-accent-muted"
       >
         {children}
       </Button>
@@ -94,7 +92,6 @@ function renderProductionJobLink({
   if (kind === "content-editor") {
     return (
       <Button
-        nativeButton={false}
         render={<Link href={href} aria-label={ariaLabel} />}
         size="sm"
         className={cn("w-fit", className)}
@@ -108,7 +105,6 @@ function renderProductionJobLink({
   if (kind === "quiet") {
     return (
       <Button
-        nativeButton={false}
         render={<Link href={href} aria-label={ariaLabel} />}
         variant="ghost"
         size="sm"
@@ -121,13 +117,7 @@ function renderProductionJobLink({
   }
 
   return (
-    <Button
-      nativeButton={false}
-      render={<Link href={href} />}
-      variant="outline"
-      size="sm"
-      width="content"
-    >
+    <Button render={<Link href={href} />} variant="outline" size="sm" width="content">
       {children}
     </Button>
   );
@@ -171,19 +161,17 @@ async function fetchNativeProjectJobs(
 }
 
 async function fetchTmsProjectJobs(
+  tmsApi: GoSvcTmsApi,
   organizationSlug: string,
-  externalProjectId: string,
+  projectId: string,
   loadTmsJobsFailedMessage: string,
   mine = false,
 ) {
-  const response = await apiClient.api.orgs[":organizationSlug"]["tms-provider"].projects[
-    ":externalProjectId"
-  ].jobs.$get({
-    param: { organizationSlug, externalProjectId },
-    query: { mine: mine ? "true" : "false", recent: "false" },
-  });
-
-  return readTmsProviderListResponse<JobListResponse>(response, "jobs", loadTmsJobsFailedMessage);
+  return loadTmsLiveList(
+    async () =>
+      (await tmsApi.listProjectJobs<JobListResponse>(organizationSlug, projectId, { mine })).jobs,
+    loadTmsJobsFailedMessage,
+  );
 }
 
 export const JobsPageContent = observer(function JobsPageContent({
@@ -267,16 +255,18 @@ export const JobsPageContent = observer(function JobsPageContent({
     queryKey: tmsJobsQueryKey,
     enabled: !isVendor && (isProviderProjectScope || !projectId),
     queryFn: async () => {
-      if (parsedProviderProject) {
+      if (parsedProviderProject && projectId) {
         return fetchTmsProjectJobs(
+          goSvcClient.tms,
           organizationSlug,
-          parsedProviderProject.externalProjectId,
+          projectId,
           loadTmsJobsFailedMessage,
           scope === "personal",
         );
       }
 
       return fetchTmsWorkspaceJobs(
+        goSvcClient.tms,
         organizationSlug,
         loadTmsJobsFailedMessage,
         scope === "personal",

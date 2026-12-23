@@ -94,10 +94,9 @@ async function openTaskFromInbox(page: Page, organizationSlug: string, jobId: st
     .getByRole("link")
     .filter({ hasText: uiText(inboxNotificationsMessages.jobOpened) })
     .click({ timeout: 30_000 });
-  // A link that looks like a button, and has that role.
   await page
     .getByRole("region", { name: uiText(inboxNotificationsMessages.jobPanelLabel) })
-    .getByRole("button", { name: uiText(inboxNotificationsMessages.startTask) })
+    .getByRole("link", { name: uiText(inboxNotificationsMessages.startTask) })
     .click();
   await page.waitForURL((url) => url.pathname.endsWith(`/jobs/${jobId}`), {
     timeout: PAGE_TIMEOUT_MS,

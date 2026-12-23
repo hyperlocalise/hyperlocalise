@@ -12,13 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createElement, useState } from "react";
-import { CaretDownIcon, CaretUpIcon, CopyIcon, CheckIcon } from "@phosphor-icons/react";
+import { createElement } from "react";
+import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { canonicalizeLocale } from "@/lib/i18n/locales";
 import { cn } from "@/lib/primitives/cn";
 
@@ -27,6 +27,10 @@ import type {
   ContentEditorGlossaryConcept,
   ContentEditorGlossaryConceptTerm,
 } from "@/components/content-editor/shared/types";
+import { Text } from "@/components/ui/typography";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 
 import {
   normalizedCatGlossaryTermStatus,
@@ -129,22 +133,7 @@ function ConceptTermRow({
   showUntranslatableBadge?: boolean;
 }) {
   const intl = useIntl();
-  const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
   const status = termStatus(term, intl);
-
-  async function copyTerm() {
-    if (!term.text.trim() || typeof navigator === "undefined" || !navigator.clipboard) {
-      setCopyState("error");
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(term.text);
-      setCopyState("copied");
-      window.setTimeout(() => setCopyState("idle"), 1600);
-    } catch {
-      setCopyState("error");
-    }
-  }
 
   const metadata = [term.termType, term.partOfSpeech, term.gender]
     .map(readableLabel)
@@ -159,11 +148,18 @@ function ConceptTermRow({
       >
         {canonicalizeLocale(term.locale) ?? term.locale}
       </Badge>
-      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+      <Box
+        display="flex"
+        minWidth="0"
+        flexSize="grow"
+        flexWrap="wrap"
+        alignY="center"
+        spacing="0.75u"
+      >
         <p className="min-w-24 flex-1 break-words text-sm font-medium leading-tight text-foreground">
           {term.text}
         </p>
-        <div className="flex flex-wrap gap-1">
+        <Row spacing="0.5u" wrap="wrap" constrainChildren={false} width="auto">
           {showUntranslatableBadge ? (
             <UntranslatableBadge intl={intl} />
           ) : (
@@ -185,28 +181,14 @@ function ConceptTermRow({
               {value}
             </span>
           ))}
-        </div>
-      </div>
-      <Button
-        type="button"
-        variant="ghost"
+        </Row>
+      </Box>
+      <CopyButton
+        value={term.text}
+        label={intl.formatMessage(contentEditorIntelligencePanelMessages.copyGlossaryTerm)}
         size="icon-xs"
-
-        onClick={() => void copyTerm()}
-      >
-        {copyState === "copied" ? (
-          <CheckIcon className="size-3" aria-hidden />
-        ) : (
-          <CopyIcon className="size-3" aria-hidden />
-        )}
-        <span className="sr-only">
-          {copyState === "copied"
-            ? intl.formatMessage(contentEditorIntelligencePanelMessages.glossaryTermCopied)
-            : copyState === "error"
-              ? intl.formatMessage(contentEditorIntelligencePanelMessages.glossaryTermCopyFailed)
-              : intl.formatMessage(contentEditorIntelligencePanelMessages.copyGlossaryTerm)}
-        </span>
-      </Button>
+        disabled={!term.text.trim()}
+      />
     </div>
   );
 }
@@ -221,8 +203,17 @@ function CollapsedTermRow({
   const intl = useIntl();
   const status = termStatus(term, intl);
   return (
-    <div className="flex items-center justify-between gap-3 px-3 py-1.5">
-      <span className="min-w-0 truncate text-sm font-medium text-foreground">{term.text}</span>
+    <Box
+      display="flex"
+      alignY="center"
+      alignX="spaceBetween"
+      spacing="1.5u"
+      paddingX="1.5u"
+      paddingY="0.75u"
+    >
+      <Text tagName="span" minWidth="0" lineClamp={1} size="small" weight="medium" tone="content">
+        {term.text}
+      </Text>
       {showUntranslatableBadge ? (
         <UntranslatableBadge intl={intl} />
       ) : (
@@ -236,7 +227,7 @@ function CollapsedTermRow({
           {status.label}
         </span>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -297,10 +288,10 @@ export function ContentEditorGlossaryConceptCard({
     resolveConceptDisplayTerms(concept);
 
   return (
-    <article className="overflow-hidden rounded-xl bg-muted/40">
+    <Box tagName="article" overflow="hidden" borderRadius="panel" background="faint">
       <button
         type="button"
-        className="flex w-full items-center justify-between gap-3 px-3 py-(--editor-item-py-tight) text-left transition-colors hover:bg-background/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full items-center justify-between gap-3 px-3 py-(--editor-item-py-tight) text-start transition-colors hover:bg-background/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         aria-expanded={expanded}
         aria-controls={contentId}
         aria-label={intl.formatMessage(
@@ -310,7 +301,15 @@ export function ContentEditorGlossaryConceptCard({
         )}
         onClick={onToggle}
       >
-        <span className="flex min-w-0 flex-wrap items-center gap-2">
+        <Row
+          tagName="span"
+          spacing="1u"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+          width="auto"
+          minWidth="0"
+        >
           <span className="truncate text-base font-semibold text-foreground">
             {concept.primaryTerm}
           </span>
@@ -322,7 +321,7 @@ export function ContentEditorGlossaryConceptCard({
               {teamName}
             </Badge>
           ) : null}
-        </span>
+        </Row>
         {createElement(expanded ? CaretUpIcon : CaretDownIcon, {
           className: "size-4 shrink-0 text-muted-foreground",
           "aria-hidden": true,
@@ -345,7 +344,9 @@ export function ContentEditorGlossaryConceptCard({
         {concept.definition || concept.subject ? (
           <div className="mb-2 rounded-lg bg-input/20 px-2.5 py-2">
             {concept.definition ? (
-              <p className="text-sm leading-relaxed text-foreground">{concept.definition}</p>
+              <Text size="small" lineHeight="relaxed" tone="content">
+                {concept.definition}
+              </Text>
             ) : null}
             {concept.subject ? (
               <p className="mt-0.5 text-xs text-muted-foreground">{concept.subject}</p>
@@ -353,8 +354,8 @@ export function ContentEditorGlossaryConceptCard({
           </div>
         ) : null}
 
-        <div className="space-y-2">
-          <div className="space-y-1">
+        <Rows spacing="1u">
+          <Rows spacing="0.5u">
             {sourceTerms.map((term) => (
               <ConceptTermRow
                 key={term.id}
@@ -362,15 +363,15 @@ export function ContentEditorGlossaryConceptCard({
                 showUntranslatableBadge={isUntranslatable}
               />
             ))}
-          </div>
+          </Rows>
           {targetTerms.length > 0 ? (
-            <div className="space-y-1">
+            <Rows spacing="0.5u">
               {targetTerms.map((term) => (
                 <ConceptTermRow key={term.id} term={term} />
               ))}
-            </div>
+            </Rows>
           ) : null}
-        </div>
+        </Rows>
       </div>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 pb-2 pt-1">
@@ -391,6 +392,6 @@ export function ContentEditorGlossaryConceptCard({
           </Link>
         ) : null}
       </div>
-    </article>
+    </Box>
   );
 }

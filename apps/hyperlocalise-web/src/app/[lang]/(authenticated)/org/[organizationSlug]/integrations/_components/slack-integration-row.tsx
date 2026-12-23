@@ -23,6 +23,7 @@ import { slackIntegrationRowMessages } from "./slack-integration-row.messages";
 import { IntegrationLogo } from "./integration-logo";
 import { IntegrationRow } from "./integration-row";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
@@ -222,25 +223,28 @@ export function SlackIntegrationRow({
               </Column>
             </Columns>
           </Box>
-          <Box display="flex" flexWrap="wrap" gap="1u">
-            <Button size="sm" onClick={() => void handleConnect()} disabled={isCreatingInstallUrl}>
-              {isCreatingInstallUrl
-                ? intl.formatMessage(slackIntegrationRowMessages.openingSlack)
-                : viewModel.primaryActionLabel}
+          <Row spacing="1u" wrap="wrap" constrainChildren={false}>
+            <Button
+              size="sm"
+              onClick={() => void handleConnect()}
+              pending={isCreatingInstallUrl}
+              pendingLabel={intl.formatMessage(slackIntegrationRowMessages.openingSlack)}
+            >
+              {viewModel.primaryActionLabel}
             </Button>
             {viewModel.connected ? (
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => updateSlackAgentState.mutate(false)}
-                disabled={!viewModel.enabled || updateSlackAgentState.isPending}
+                pending={updateSlackAgentState.isPending}
+                pendingLabel={intl.formatMessage(slackIntegrationRowMessages.updating)}
+                disabled={!viewModel.enabled}
               >
-                {updateSlackAgentState.isPending
-                  ? intl.formatMessage(slackIntegrationRowMessages.updating)
-                  : intl.formatMessage(slackIntegrationRowMessages.disable)}
+                {intl.formatMessage(slackIntegrationRowMessages.disable)}
               </Button>
             ) : null}
-          </Box>
+          </Row>
         </Rows>
       )}
     </IntegrationRow>

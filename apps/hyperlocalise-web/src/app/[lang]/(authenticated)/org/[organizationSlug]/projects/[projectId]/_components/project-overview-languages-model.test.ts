@@ -14,7 +14,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import type { ProjectLocaleProgressRow } from "@/api/routes/project/project.schema";
 
-import type { ApiJob } from "../../../jobs/_components/jobs-page-view";
+import type { ApiJob } from "../../../jobs/_components/job-row";
 
 import {
   buildLanguageRows,

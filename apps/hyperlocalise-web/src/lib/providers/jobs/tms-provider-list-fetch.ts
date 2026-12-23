@@ -10,65 +10,25 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
+import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 
-/** Failures whose message says nothing about the list, so the caller's own is shown instead. */
-const GENERIC_FAILURE_CODES = new Set(["internal_error", "tms_provider_unavailable"]);
-
-function readErrorBody(body: unknown, fallback: string) {
-  if (!body || typeof body !== "object") {
-    return { code: null, message: fallback };
-  }
-
-  const { error, message } = body as { error?: unknown; message?: unknown };
-  const code = typeof error === "string" ? error : null;
-
-  if (typeof message === "string") {
-    return { code, message };
-  }
-
-  if (code) {
-    return { code, message: code };
-  }
-
-  return { code: null, message: fallback };
-}
-
-export async function readTmsProviderListResponse<TItem>(
-  response: Response,
-  listKey: string,
+/** Reads a live TMS list. A workspace with no TMS connected has an empty one. */
+export async function loadTmsLiveList<TItem>(
+  load: () => Promise<TItem[]>,
   fallbackMessage: string,
 ): Promise<TItem[]> {
-  if (!response.ok) {
-    if (response.status === 404) {
-      const body = await response.json().catch(() => null);
-      if (
-        body &&
-        typeof body === "object" &&
-        (body as { error?: string }).error === "no_active_tms_provider"
-      ) {
-        return [];
-      }
-
-      const { code, message } = readErrorBody(body, fallbackMessage);
-      throw new ApiResponseError(message, { code, status: response.status });
+  try {
+    return await load();
+  } catch (error) {
+    if (error instanceof GoSvcClientError && error.code === "tms_not_connected") {
+      return [];
     }
-
-    const error = await readApiResponseError(response, fallbackMessage);
-    throw error.code && GENERIC_FAILURE_CODES.has(error.code)
-      ? new ApiResponseError(fallbackMessage, { code: error.code, status: error.status })
-      : error;
+    // An internal error's message says nothing about the list.
+    const message =
+      error instanceof GoSvcClientError && error.code === "internal_error"
+        ? fallbackMessage
+        : goSvcErrorMessage(error, fallbackMessage);
+    throw new Error(message, { cause: error });
   }
-
-  const body = (await response.json()) as Record<string, unknown>;
-  const items = body[listKey];
-
-  if (!Array.isArray(items)) {
-    throw new ApiResponseError(fallbackMessage, {
-      code: "invalid_response",
-      status: response.status,
-    });
-  }
-
-  return items as TItem[];
 }

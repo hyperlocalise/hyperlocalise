@@ -11,12 +11,19 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import { Input } from "./input";
+import { PasswordInput } from "./password-input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select";
+import { Switch } from "./switch";
+import { Textarea } from "./textarea";
+import { Button } from "./button";
+import { Checkbox } from "./checkbox";
 import {
   Field,
   FieldContent,
+  FieldControl,
   FieldDescription,
   FieldError,
   FieldGroup,
@@ -24,7 +31,6 @@ import {
   FieldLegend,
   FieldSeparator,
   FieldSet,
-  FieldTitle,
 } from "./field";
 
 const meta = {
@@ -41,20 +47,21 @@ export const Overview: Story = {
       <FieldSet>
         <FieldLegend>Localization settings</FieldLegend>
         <Field>
-          <FieldLabel htmlFor="project">Project name</FieldLabel>
-          <Input id="project" defaultValue="Mobile checkout" />
+          <FieldLabel>Project name</FieldLabel>
+          <Input defaultValue="Mobile checkout" />
           <FieldDescription>Visible to reviewers and provider sync jobs.</FieldDescription>
         </Field>
         <Field orientation="horizontal">
           <FieldContent>
-            <FieldTitle>Require reviewer approval</FieldTitle>
+            <FieldLabel>Require reviewer approval</FieldLabel>
             <FieldDescription>Block exports until at least one reviewer approves.</FieldDescription>
           </FieldContent>
+          <Switch defaultChecked />
         </Field>
         <FieldSeparator>or</FieldSeparator>
-        <Field data-invalid>
-          <FieldLabel htmlFor="slug">Project slug</FieldLabel>
-          <Input id="slug" aria-invalid defaultValue="mobile checkout" />
+        <Field>
+          <FieldLabel>Project slug</FieldLabel>
+          <Input defaultValue="mobile checkout" />
           <FieldError>Use lowercase letters, numbers, and hyphens only.</FieldError>
         </Field>
       </FieldSet>
@@ -62,5 +69,90 @@ export const Overview: Story = {
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Localization settings")).toBeInTheDocument();
+  },
+};
+
+/** An error marks its control as invalid and describes it, whatever the control is. No ids needed. */
+export const Errors: Story = {
+  render: () => (
+    <FieldGroup className="max-w-md p-6">
+      <Field>
+        <FieldLabel>Name</FieldLabel>
+        <Input defaultValue="  " />
+        <FieldDescription>Shown to reviewers.</FieldDescription>
+        <FieldError>Enter a name.</FieldError>
+      </Field>
+      <Field>
+        <FieldLabel>Notes</FieldLabel>
+        <Textarea defaultValue="Too long" />
+        <FieldError>Use up to 5 characters.</FieldError>
+      </Field>
+      <Field>
+        <FieldLabel>Token</FieldLabel>
+        <PasswordInput defaultValue="secret" showLabel="Show token" hideLabel="Hide token" />
+        <FieldError>This token has expired.</FieldError>
+      </Field>
+      <Field>
+        <FieldLabel>Language</FieldLabel>
+        <Select>
+          <SelectTrigger width="full">
+            <SelectValue placeholder="Choose a language" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="fr">French</SelectItem>
+          </SelectContent>
+        </Select>
+        <FieldError>Choose a language.</FieldError>
+      </Field>
+      <Field>
+        <FieldLabel>Project</FieldLabel>
+        <FieldControl
+          render={
+            <Button variant="outline" align="start">
+              Mobile checkout
+            </Button>
+          }
+        />
+        <FieldError>You can’t use this project.</FieldError>
+      </Field>
+      <Field orientation="horizontal">
+        <Checkbox />
+        <FieldContent>
+          <FieldLabel>Accept the terms</FieldLabel>
+          <FieldError>Accept the terms to continue.</FieldError>
+        </FieldContent>
+      </Field>
+    </FieldGroup>
+  ),
+  play: async ({ canvas }) => {
+    const name = canvas.getByRole("textbox", { name: "Name" });
+    await waitFor(() =>
+      expect(name).toHaveAccessibleDescription("Shown to reviewers. Enter a name."),
+    );
+    await expect(name).toBeInvalid();
+    const terms = canvas.getByRole("checkbox", { name: "Accept the terms" });
+    await waitFor(() => expect(terms).toHaveAccessibleDescription("Accept the terms to continue."));
+  },
+};
+
+/** Several checkboxes are a group: `FieldSet` and `FieldLegend` name it, and each keeps its own. */
+export const CheckboxGroup: Story = {
+  render: () => (
+    <div className="max-w-md p-6">
+      <FieldSet className="gap-3">
+        <FieldLegend variant="label">Languages</FieldLegend>
+        {["French", "German", "Japanese"].map((language) => (
+          <label key={language} className="flex items-center gap-2 text-sm">
+            <Checkbox />
+            {language}
+          </label>
+        ))}
+        <FieldDescription>Leave all of them empty to include every language.</FieldDescription>
+      </FieldSet>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("group", { name: "Languages" })).toBeInTheDocument();
+    await expect(canvas.getByRole("checkbox", { name: "French" })).toBeInTheDocument();
   },
 };

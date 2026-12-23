@@ -25,7 +25,7 @@ import {
   CommandItems,
   CommandList,
 } from "@/components/ui/command";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldControl, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Dialog,
@@ -40,7 +40,6 @@ import { WorkspaceListHeader } from "@/components/workspace-list-header";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { Text } from "@/components/ui/typography";
 
@@ -465,13 +464,16 @@ export function GlossariesPageView({
               <Popover open={projectPickerOpen} onOpenChange={setProjectPickerOpen}>
                 <PopoverTrigger
                   render={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={isCreating}
-                      align="between"
-                      className="font-normal"
-                      aria-label={intl.formatMessage(glossariesPageViewMessages.projectLabel)}
+                    <FieldControl
+                      render={
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={isCreating}
+                          align="between"
+                          className="font-normal"
+                        />
+                      }
                     />
                   }
                 >
@@ -559,12 +561,8 @@ export function GlossariesPageView({
             >
               <FormattedMessage {...glossariesPageViewMessages.cancel} />
             </Button>
-            <Button onClick={onSubmitCreateGlossary} disabled={isCreating}>
-              {isCreating ? (
-                <Spinner data-icon="inline-start" />
-              ) : (
-                <PlusIcon data-icon="inline-start" />
-              )}
+            <Button onClick={onSubmitCreateGlossary} pending={isCreating}>
+              <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...glossariesPageViewMessages.createGlossary} />
             </Button>
           </DialogFooter>

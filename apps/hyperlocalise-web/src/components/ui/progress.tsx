@@ -12,29 +12,60 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { Progress as ProgressPrimitive } from "@base-ui/react/progress";
+import type * as React from "react";
+import * as SDK from "@ui-sdk/react/progress";
 
 import { cn } from "@/lib/primitives/cn";
 
-function Progress({ className, children, value, ...props }: ProgressPrimitive.Root.Props) {
+type SlotProps<T extends React.ElementType> = Omit<
+  React.ComponentProps<T>,
+  "children" | "className"
+> & {
+  children?: React.ReactNode;
+  className?: string;
+};
+
+const TONES = {
+  primary: "bg-primary-solid",
+  positive: "bg-success-solid",
+  critical: "bg-destructive-solid",
+} as const;
+
+const SIZES = { medium: "h-1.5", large: "h-2", xlarge: "h-3" } as const;
+
+type ProgressProps = SlotProps<typeof SDK.Progress> & {
+  /** How thick the bar is. */
+  size?: keyof typeof SIZES;
+  tone?: keyof typeof TONES;
+};
+
+/** How far along a running task is. Pass `value={null}` while that is unknown. */
+function Progress({
+  className,
+  children,
+  value,
+  size = "xlarge",
+  tone = "primary",
+  ...props
+}: ProgressProps) {
   return (
-    <ProgressPrimitive.Root
+    <SDK.Progress
       value={value}
       data-slot="progress"
       className={cn("flex flex-wrap gap-3", className)}
       {...props}
     >
       {children}
-      <ProgressTrack>
-        <ProgressIndicator />
+      <ProgressTrack className={SIZES[size]}>
+        <ProgressIndicator className={TONES[tone]} />
       </ProgressTrack>
-    </ProgressPrimitive.Root>
+    </SDK.Progress>
   );
 }
 
-function ProgressTrack({ className, ...props }: ProgressPrimitive.Track.Props) {
+function ProgressTrack({ className, ...props }: SlotProps<typeof SDK.ProgressTrack>) {
   return (
-    <ProgressPrimitive.Track
+    <SDK.ProgressTrack
       className={cn(
         "relative flex h-3 w-full items-center overflow-x-hidden rounded-lg bg-muted",
         className,
@@ -45,19 +76,22 @@ function ProgressTrack({ className, ...props }: ProgressPrimitive.Track.Props) {
   );
 }
 
-function ProgressIndicator({ className, ...props }: ProgressPrimitive.Indicator.Props) {
+function ProgressIndicator({ className, ...props }: SlotProps<typeof SDK.ProgressIndicator>) {
   return (
-    <ProgressPrimitive.Indicator
+    <SDK.ProgressIndicator
       data-slot="progress-indicator"
-      className={cn("h-full bg-primary-solid transition-[width]", className)}
+      className={cn(
+        "h-full bg-primary-solid transition-[width] duration-progress ease-out-quint data-indeterminate:w-1/4 data-indeterminate:animate-pulse motion-reduce:transition-none",
+        className,
+      )}
       {...props}
     />
   );
 }
 
-function ProgressLabel({ className, ...props }: ProgressPrimitive.Label.Props) {
+function ProgressLabel({ className, ...props }: SlotProps<typeof SDK.ProgressLabel>) {
   return (
-    <ProgressPrimitive.Label
+    <SDK.ProgressLabel
       className={cn("text-sm font-medium", className)}
       data-slot="progress-label"
       {...props}
@@ -65,9 +99,9 @@ function ProgressLabel({ className, ...props }: ProgressPrimitive.Label.Props) {
   );
 }
 
-function ProgressValue({ className, ...props }: ProgressPrimitive.Value.Props) {
+function ProgressValue({ className, ...props }: SlotProps<typeof SDK.ProgressValue>) {
   return (
-    <ProgressPrimitive.Value
+    <SDK.ProgressValue
       className={cn("ms-auto text-sm text-muted-foreground tabular-nums", className)}
       data-slot="progress-value"
       {...props}

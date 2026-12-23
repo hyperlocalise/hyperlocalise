@@ -20,6 +20,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { isInternalStorageFilename } from "@/lib/projects/jobs/native-job-source-file-display";
 import { TypographyP } from "@/components/ui/typography";
@@ -620,13 +621,13 @@ export function JobContentEditorPageContent({
     if (defaultFileQuery.isError) {
       return (
         <ProjectPageShell>
-          <div className="rounded-lg border border-border bg-card p-5">
+          <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
             <TypographyP tone="critical" size="small">
               {defaultFileQuery.error instanceof Error
                 ? defaultFileQuery.error.message
                 : intl.formatMessage(jobCatPageContentMessages.unableToLoadTaskFiles)}
             </TypographyP>
-          </div>
+          </Box>
         </ProjectPageShell>
       );
     }
@@ -640,11 +641,11 @@ export function JobContentEditorPageContent({
 
       return (
         <ProjectPageShell>
-          <div className="rounded-lg border border-border bg-card p-5">
+          <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
             <TypographyP size="small" tone="subtle">
               {emptyStateMessage}
             </TypographyP>
-          </div>
+          </Box>
         </ProjectPageShell>
       );
     }
@@ -699,11 +700,11 @@ export function JobContentEditorPageContent({
     if (projectQuery.isSuccess && !sourceLocale) {
       return (
         <ProjectPageShell>
-          <div className="rounded-lg border border-border bg-card p-5">
+          <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
             <TypographyP tone="critical" size="small">
               <FormattedMessage {...jobCatPageContentMessages.projectMissingSourceLocale} />
             </TypographyP>
-          </div>
+          </Box>
         </ProjectPageShell>
       );
     }
@@ -711,7 +712,7 @@ export function JobContentEditorPageContent({
     if (!sourceLocale || !selectedTargetLocale) {
       return (
         <ProjectPageShell>
-          <div className="rounded-lg border border-border bg-card p-5">
+          <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
             <TypographyP size="small" tone="subtle">
               {!sourceLocale ? (
                 <FormattedMessage {...jobCatPageContentMessages.loadingWorkspace} />
@@ -719,7 +720,7 @@ export function JobContentEditorPageContent({
                 <FormattedMessage {...jobCatPageContentMessages.noTargetLocaleForTask} />
               )}
             </TypographyP>
-          </div>
+          </Box>
         </ProjectPageShell>
       );
     }
@@ -840,7 +841,7 @@ export function JobContentEditorPageContent({
   if (targetFileQuery.isError || projectQuery.isError) {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
           <TypographyP tone="critical" size="small">
             {projectQuery.error instanceof Error
               ? projectQuery.error.message
@@ -848,7 +849,7 @@ export function JobContentEditorPageContent({
                 ? targetFileQuery.error.message
                 : intl.formatMessage(jobCatPageContentMessages.unableToLoadTaskFiles)}
           </TypographyP>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -856,7 +857,7 @@ export function JobContentEditorPageContent({
   if (targetFileQuery.data?.status === "list_truncated") {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage
               {...jobCatPageContentMessages.listTruncated}
@@ -864,7 +865,7 @@ export function JobContentEditorPageContent({
             />
           </TypographyP>
           <BackToJobButton href={taskHref} />
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -877,7 +878,7 @@ export function JobContentEditorPageContent({
     );
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
           {missingFileName ? (
             <TypographyP breakBehavior="all" className="mb-2" size="small" tone="content">
               {missingFileName}
@@ -887,7 +888,7 @@ export function JobContentEditorPageContent({
             <FormattedMessage {...jobCatPageContentMessages.sourceFileNoLongerLinked} />
           </TypographyP>
           <BackToJobButton href={taskHref} />
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -896,11 +897,11 @@ export function JobContentEditorPageContent({
   if (projectQuery.isSuccess && !sourceLocale) {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
           <TypographyP tone="critical" size="small">
             <FormattedMessage {...jobCatPageContentMessages.projectMissingSourceLocale} />
           </TypographyP>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -922,11 +923,11 @@ export function JobContentEditorPageContent({
     if (!activeTargetLocale) {
       return (
         <ProjectPageShell>
-          <div className="rounded-lg border border-border bg-card p-5">
+          <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
             <TypographyP size="small" tone="subtle">
               <FormattedMessage {...jobCatPageContentMessages.noTargetLocaleForTaskFile} />
             </TypographyP>
-          </div>
+          </Box>
         </ProjectPageShell>
       );
     }
@@ -994,11 +995,11 @@ export function JobContentEditorPageContent({
   if (!supportsProviderContentEditorFile(selectedFile) || !selectedFile.provider) {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.stringEditingUnsupported} />
           </TypographyP>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -1008,11 +1009,11 @@ export function JobContentEditorPageContent({
   if (!selectedTargetLocale) {
     return (
       <ProjectPageShell>
-        <div className="rounded-lg border border-border bg-card p-5">
+        <Box borderRadius="medium" border="standard" background="surface" padding="2.5u">
           <TypographyP size="small" tone="subtle">
             <FormattedMessage {...jobCatPageContentMessages.noTargetLocaleForProviderFile} />
           </TypographyP>
-        </div>
+        </Box>
       </ProjectPageShell>
     );
   }
@@ -1128,13 +1129,7 @@ function readableJobFileName(name: string | null | undefined) {
 
 function BackToJobButton({ href }: { href: string }) {
   return (
-    <Button
-      className="mt-4"
-      variant="outline"
-      size="sm"
-      nativeButton={false}
-      render={<Link href={href} />}
-    >
+    <Button className="mt-4" variant="outline" size="sm" render={<Link href={href} />}>
       <FormattedMessage {...jobCatPageContentMessages.backToJob} />
     </Button>
   );

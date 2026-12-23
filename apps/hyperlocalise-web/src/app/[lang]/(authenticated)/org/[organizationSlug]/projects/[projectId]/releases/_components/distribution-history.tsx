@@ -17,7 +17,11 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { TypographyP } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import {
   ViewToolbar,
   ViewToolbarActiveFilters,
@@ -62,10 +66,10 @@ export function ReleaseName({
   release: Pick<OtaReleaseHistoryItem, "sequence" | "isLive" | "status">;
 }) {
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
-      <span className="font-medium">
+    <Box tagName="span" display="inline-flex" flexWrap="wrap" alignY="center" spacing="1u">
+      <Text tagName="span" weight="medium" size="inherit">
         <FormattedMessage {...messages.releaseName} values={{ sequence: release.sequence }} />
-      </span>
+      </Text>
       {release.isLive ? (
         <Badge intent="success">
           <FormattedMessage {...messages.live} />
@@ -75,7 +79,7 @@ export function ReleaseName({
           <FormattedMessage {...messages.failed} />
         </Badge>
       ) : null}
-    </span>
+    </Box>
   );
 }
 
@@ -155,21 +159,22 @@ export function DistributionHistory({
   const page = cursors.length + 1;
   const start = cursors.length * RELEASES_PAGE_SIZE;
   return (
-    <section
-      className="flex flex-col gap-3"
+    <Rows
+      tagName="section"
+      spacing="1.5u"
       aria-label={intl.formatMessage(messages.historyTitle)}
       aria-busy={query.isPlaceholderData}
     >
       <div>
         <ViewToolbar className="bg-transparent px-0">
-          <div className="flex flex-wrap items-baseline gap-2">
-            <h3 className="text-sm font-medium">
+          <Row spacing="1u" alignY="baseline" wrap="wrap" constrainChildren={false} width="auto">
+            <Title tagName="h3" size="xxsmall" weight="medium">
               <FormattedMessage {...messages.historyTitle} />
-            </h3>
+            </Title>
             <TypographyP size="small" tone="subtle" aria-live="polite">
               <FormattedMessage {...messages.releaseCount} values={{ count: total }} />
             </TypographyP>
-          </div>
+          </Row>
           <ViewToolbarControls>
             <DateRangeFilter value={filters.dates} onChange={(dates) => updateFilters({ dates })} />
             <ViewToolbarFilterMenu<"publishedBy">
@@ -211,9 +216,9 @@ export function DistributionHistory({
               <FormattedMessage key="by" {...messages.columnPublishedBy} />,
               <FormattedMessage key="translations" {...messages.columnTranslations} />,
               <FormattedMessage key="locales" {...messages.columnLocales} />,
-              <span key="actions" className="sr-only">
+              <VisuallyHidden key="actions">
                 <FormattedMessage {...messages.columnActions} />
-              </span>,
+              </VisuallyHidden>,
             ]}
           >
             {releases.map((release) => (
@@ -240,7 +245,7 @@ export function DistributionHistory({
           />
         </div>
       )}
-    </section>
+    </Rows>
   );
 }
 
@@ -254,9 +259,9 @@ function ReleaseRow({
   const intl = useIntl();
   const { changes } = release;
   const notRecorded = (
-    <span className="text-muted-foreground">
+    <Text tagName="span" tone="subtle" size="inherit">
       <FormattedMessage {...messages.notRecorded} />
-    </span>
+    </Text>
   );
   return (
     <HyperlabTableRow>

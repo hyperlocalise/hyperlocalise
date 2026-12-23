@@ -18,6 +18,8 @@ import { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -248,7 +250,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
       const errors = cells.map((draft) => draft?.error).filter(Boolean);
       return (
         <div
-          className="absolute inset-x-1 top-1 z-40 min-h-[calc(100%-0.5rem)] rounded-md bg-background px-3 py-2 shadow-floating ring-2 ring-ring"
+          className="absolute inset-x-1 top-1 z-30 min-h-[calc(100%-0.5rem)] rounded-md bg-background px-3 py-2 shadow-floating ring-2 ring-ring"
           onBlur={(event) => {
             if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
             if (!cancelled.current) save();
@@ -294,9 +296,9 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
             </p>
           ) : null}
           {cells.some((draft) => draft?.saving) ? (
-            <p role="status" className="text-xs text-muted-foreground">
+            <Text role="status" size="xsmall" tone="subtle">
               {intl.formatMessage(messages.saving)}
-            </p>
+            </Text>
           ) : null}
         </div>
       );
@@ -322,7 +324,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
         disabled={!editable && !openTranslation}
         data-status={status}
         className={cn(
-          "relative row-span-full w-full ps-4 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-muted/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+          "relative row-span-full w-full ps-4 pe-3 text-start text-sm transition-[opacity,background-color] hover:bg-accent-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
           dimmed && "opacity-35",
         )}
         aria-label={label}
@@ -349,7 +351,14 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
           {forms.map((form, index) => {
             const text = textOf(index);
             return (
-              <li key={form.id} className="flex min-w-0 items-baseline gap-2">
+              <Row
+                tagName="li"
+                key={form.id}
+                spacing="1u"
+                alignY="baseline"
+                width="auto"
+                minWidth="0"
+              >
                 <span className="w-10 shrink-0 font-mono text-2xs text-muted-foreground">
                   {form.pluralCategory}
                 </span>
@@ -362,7 +371,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
                 >
                   {text || intl.formatMessage(messages.missing)}
                 </span>
-              </li>
+              </Row>
             );
           })}
         </ul>

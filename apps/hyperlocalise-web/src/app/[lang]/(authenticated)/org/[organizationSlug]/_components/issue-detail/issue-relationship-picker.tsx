@@ -25,6 +25,8 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { Text } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -104,7 +106,7 @@ export function IssueRelationshipPicker({
         <FormattedMessage {...messages.addButton} />
       </PopoverTrigger>
       <PopoverContent align="start" width="lg" padding="0" sideOffset={4}>
-        <div className="border-b border-border p-2">
+        <Box border="bottom" padding="1u">
           <Select
             value={kind}
             items={kindItems}
@@ -121,7 +123,7 @@ export function IssueRelationshipPicker({
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </Box>
         <Command filter={false} query={query} onQueryChange={setQuery}>
           <CommandInput placeholder={intl.formatMessage(messages.searchPlaceholder)} />
           <CommandList>
@@ -137,7 +139,9 @@ export function IssueRelationshipPicker({
                   }}
                 >
                   <IssueStatusIcon status={issue.status} />
-                  <span className="min-w-0 flex-1 truncate">{issue.title}</span>
+                  <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+                    {issue.title}
+                  </Text>
                 </CommandItem>
               ))}
             </CommandGroup>

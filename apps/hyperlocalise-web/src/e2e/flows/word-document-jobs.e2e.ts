@@ -22,6 +22,7 @@ import type { Page } from "playwright";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { groupMessages } from "@/components/content-editor/groups/content-editor-groups.messages";
+import { contentEditorRowSizeMessages } from "@/components/content-editor/workspace/content-editor-row-size.messages";
 import { viewToolbarMessages } from "@/components/ui/view-toolbar.messages";
 import { db, schema } from "@/lib/database/client";
 
@@ -246,6 +247,8 @@ describe("a Word document that repeats a paragraph", () => {
       expect(await downloadGuide(document)).toEqual(await guideWithCopies(source, before));
       await openContentEditor(page, project, sourcePath);
 
+      // Compact, the default row size, shows this label only when the status dot is hovered.
+      await chooseDisplayOption(page, contentEditorRowSizeMessages.rowSizeGroup, "comfortable");
       const row = await mergeCopies(page);
       const different = row.getByText(uiText(groupMessages.differentTranslations), { exact: true });
       await different.waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });

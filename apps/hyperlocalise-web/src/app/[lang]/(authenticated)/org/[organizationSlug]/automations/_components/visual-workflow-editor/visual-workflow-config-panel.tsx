@@ -18,7 +18,6 @@ import {
 } from "@/lib/projects/jobs/different-reviewer";
 import { useQuery } from "@tanstack/react-query";
 import { createElement, useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
 
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
@@ -46,7 +45,6 @@ import type {
 import {
   ArrowsClockwiseIcon,
   CaretDownIcon,
-  CopyIcon,
   ArrowLeftIcon,
   CaretUpIcon,
   TrashIcon,
@@ -58,6 +56,7 @@ import {
 import { FormattedMessage, useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Combobox,
@@ -2616,6 +2615,7 @@ export function VisualWorkflowConfigPanel({
                       condition: value,
                     })
                   }
+                  // oxlint-disable-next-line hyperlocalise/no-hard-coded-text -- An expression, not a sentence.
                   placeholder="{{nodes.http.json.status}} === ready"
                 />
 
@@ -3178,7 +3178,7 @@ export function VisualWorkflowConfigPanel({
               {...connectedInputProps("changeReference")}
               invalid={invalidFields.has("changeReference")}
               onChange={(changeReference) => onChangeConfig({ ...config, changeReference })}
-              placeholder="Commit SHA or prepared change ID"
+              placeholder={intl.formatMessage(messages.commitOrChangePlaceholder)}
             />
             <TextField
               id="vw-create-pull-request-title"
@@ -3215,6 +3215,7 @@ export function VisualWorkflowConfigPanel({
               value={config.labels}
               {...connectedInputProps("labels")}
               onChange={(labels) => onChangeConfig({ ...config, labels })}
+              // oxlint-disable-next-line hyperlocalise/no-hard-coded-text -- Example GitHub labels.
               placeholder="localisation, automation"
             />
           </>
@@ -4449,6 +4450,7 @@ function KeyValueEditor({
               type="button"
               variant="ghost"
               size="icon-sm"
+              aria-label={intl.formatMessage(messages.removeKeyValuePair, { number: index + 1 })}
               onClick={() => onChange(pairs.filter((_, entryIndex) => entryIndex !== index))}
             >
               <TrashIcon className="size-4" />
@@ -4750,7 +4752,7 @@ function PickAssigneeFields({
               />
             </li>
           ))}
-          <li className="grid gap-2 rounded-lg border border-border bg-muted/40 p-3">
+          <li className="grid gap-2 rounded-lg border border-border bg-muted-faint p-3">
             <AssigneePeopleField
               id="vw-pick-assignee-fallback"
               label={intl.formatMessage(messages.pickAssigneeEveryoneElse)}
@@ -4811,7 +4813,7 @@ function PickAssigneeFields({
       <Collapsible defaultOpen={workDetailsInvalid}>
         <CollapsibleTrigger
           className={cn(
-            "group flex w-full items-center justify-between gap-3 rounded-lg border border-border bg-muted/40 px-3 py-2 text-left",
+            "group flex w-full items-center justify-between gap-3 rounded-lg border border-border bg-muted-faint px-3 py-2 text-left",
             workDetailsInvalid ? "border-destructive/60" : null,
           )}
         >
@@ -4988,7 +4990,7 @@ function CreateTaskRulesFields({
             />
           </li>
         ))}
-        <li className="grid gap-2 rounded-lg border border-border bg-muted/40 p-3">
+        <li className="grid gap-2 rounded-lg border border-border bg-muted-faint p-3">
           <AssigneePeopleField
             id="vw-create-task-rules-fallback"
             label={intl.formatMessage(workWhatMessages.rulesFallback)}
@@ -5886,6 +5888,7 @@ function ContentSyncConfigFields({
           resourceKey: firstResource.resourceKey,
         }),
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the resource fields change, not the rest of `config`
   }, [
     config.connectionId,
     config.projectFolder,
@@ -6047,14 +6050,6 @@ function WebhookTriggerFields({
   });
   const url = urlQuery.data;
 
-  async function copyUrl() {
-    if (!url) {
-      return;
-    }
-    await navigator.clipboard.writeText(url);
-    toast.success(intl.formatMessage(messages.webhookCopied));
-  }
-
   return (
     <div className="grid gap-1.5">
       <Label htmlFor="vw-webhook-url">{intl.formatMessage(messages.webhookUrl)}</Label>
@@ -6076,25 +6071,12 @@ function WebhookTriggerFields({
               font="mono"
               onFocus={(event) => event.currentTarget.select()}
             />
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon-sm"
-                    disabled={!url}
-                    aria-label={intl.formatMessage(messages.webhookCopy)}
-                    onClick={() => void copyUrl()}
-                  >
-                    <CopyIcon />
-                  </Button>
-                }
-              />
-              <TooltipContent side="bottom">
-                <FormattedMessage {...messages.webhookCopy} />
-              </TooltipContent>
-            </Tooltip>
+            <CopyButton
+              value={url ?? ""}
+              label={intl.formatMessage(messages.webhookCopy)}
+              variant="outline"
+              disabled={!url}
+            />
           </div>
           <p className="text-xs text-muted-foreground">
             <FormattedMessage {...messages.webhookUrlHint} />
@@ -6448,15 +6430,21 @@ function ContractFieldList({
     <div className="grid gap-1.5">
       <Label>{label}</Label>
       {fields.length === 0 ? (
-        <p className="text-xs text-muted-foreground">None</p>
+        <p className="text-xs text-muted-foreground">
+          <FormattedMessage {...messages.contractNoFields} />
+        </p>
       ) : (
         <ul className="grid gap-1 rounded-md border border-border p-2 text-xs">
           {fields.map((field) => (
             <li key={field.id ?? field.name} className="flex items-center justify-between gap-2">
               <span className="truncate font-mono">{field.name}</span>
               <span className="text-muted-foreground">
-                {field.type}
-                {field.required === false ? " · optional" : " · required"}
+                <FormattedMessage
+                  {...(field.required === false
+                    ? messages.contractFieldOptional
+                    : messages.contractFieldRequired)}
+                  values={{ type: field.type }}
+                />
               </span>
             </li>
           ))}

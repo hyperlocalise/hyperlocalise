@@ -68,8 +68,8 @@ export const jobCatPageContentMessages = defineMessages({
   },
   listTruncated: {
     defaultMessage:
-      "This project has more than {fetchedCount, number} files, so this job's file couldn't be found here. Open the file from the project's Files page instead.",
-    id: "vI8CRTOs7b",
+      "This project has more than {fetchedCount, plural, one {# file} other {# files}}, so this job's file couldn't be found here. Open the file from the project's Files page instead.",
+    id: "Mb6T0p36Tg",
     description:
       "Error when the project file list was truncated before the Content Editor source file could be found",
   },

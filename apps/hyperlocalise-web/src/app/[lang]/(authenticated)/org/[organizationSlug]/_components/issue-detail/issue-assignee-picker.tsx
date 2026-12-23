@@ -28,6 +28,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/primitives/cn";
 
@@ -201,9 +202,9 @@ export function IssueAssigneePicker({
             className={cn(
               "justify-between gap-2 font-normal",
               // Negative margins line the label up with plain text in property lists.
-              size === "ghost" && "-ms-2 -my-1.5 h-auto px-2 py-1.5 hover:bg-muted/60",
+              size === "ghost" && "-ms-2 -my-1.5 h-auto px-2 py-1.5 hover:bg-accent-muted",
               isCompact &&
-                "size-8 shrink-0 justify-center rounded-md border-0 bg-transparent p-0 shadow-none hover:bg-muted/50",
+                "size-8 shrink-0 justify-center rounded-md border-0 bg-transparent p-0 shadow-none hover:bg-accent-muted",
               triggerClassName,
             )}
           />
@@ -213,9 +214,11 @@ export function IssueAssigneePicker({
           triggerAvatar
         ) : (
           <>
-            <span className={cn("flex min-w-0 flex-1 items-center gap-2 text-left", className)}>
+            <span className={cn("flex min-w-0 flex-1 items-center gap-2 text-start", className)}>
               {triggerAvatar}
-              <span className="min-w-0 truncate">{triggerLabel}</span>
+              <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+                {triggerLabel}
+              </Text>
             </span>
             <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />
           </>
@@ -282,14 +285,28 @@ export function IssueAssigneePicker({
                         avatarUrl={member.avatarUrl}
                         seed={member.userId}
                       />
-                      <span className="min-w-0 flex-1 truncate">
-                        <span className="block truncate">{primaryLabel}</span>
+                      <Text
+                        tagName="span"
+                        minWidth="0"
+                        flexSize="grow"
+                        lineClamp={1}
+                        size="inherit"
+                      >
+                        <Text tagName="span" display="block" lineClamp={1} size="inherit">
+                          {primaryLabel}
+                        </Text>
                         {primaryLabel !== member.email ? (
-                          <span className="block truncate text-xs text-muted-foreground">
+                          <Text
+                            tagName="span"
+                            display="block"
+                            lineClamp={1}
+                            size="xsmall"
+                            tone="subtle"
+                          >
                             {member.email}
-                          </span>
+                          </Text>
                         ) : null}
-                      </span>
+                      </Text>
                     </CommandItem>
                   );
                 }}
@@ -311,7 +328,15 @@ export function IssueAssigneePicker({
                         }}
                       >
                         <AssigneeAvatar label={team.name} seed={team.id} />
-                        <span className="min-w-0 flex-1 truncate">{team.name}</span>
+                        <Text
+                          tagName="span"
+                          minWidth="0"
+                          flexSize="grow"
+                          lineClamp={1}
+                          size="inherit"
+                        >
+                          {team.name}
+                        </Text>
                       </CommandItem>
                     )}
                   </CommandItems>

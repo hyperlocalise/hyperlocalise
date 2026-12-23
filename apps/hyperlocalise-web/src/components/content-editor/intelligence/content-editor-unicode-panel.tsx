@@ -12,15 +12,19 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CaretDownIcon, MagnifyingGlassIcon, TextAaIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, TextAaIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { insertTextIntoActiveContentEditorTarget } from "@/components/content-editor/editor/content-editor-target-insert";
 import { contentEditorUnicodePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Grid } from "@/components/ui/layout/grid";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/primitives/cn";
 
 import {
@@ -33,13 +37,17 @@ import {
 function UnicodeGlyph({ character }: { character: ContentEditorUnicodeCharacter }) {
   if (character.invisible) {
     return (
-      <span className="rounded border border-dashed border-border px-1 font-mono text-2xs leading-none text-muted-foreground">
+      <span className="rounded-sm border border-dashed border-border px-1 font-mono text-2xs leading-none text-muted-foreground">
         {character.shortLabel}
       </span>
     );
   }
 
-  return <span className="text-xl leading-none text-foreground">{character.char}</span>;
+  return (
+    <Text tagName="span" size="xlarge" lineHeight="none" tone="content">
+      {character.char}
+    </Text>
+  );
 }
 
 function UnicodeCharacterButton({
@@ -69,14 +77,16 @@ function UnicodeCharacterButton({
             onClick={() => onInsert(character.char)}
             className={cn(
               "flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-center transition-colors",
-              "hover:bg-muted focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+              "hover:bg-accent-muted focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
               "disabled:pointer-events-none disabled:opacity-50",
             )}
           />
         }
       >
         <UnicodeGlyph character={character} />
-        <span className="font-mono text-2xs leading-none text-muted-foreground">{code}</span>
+        <Text tagName="span" font="mono" size="xxsmall" lineHeight="none" tone="subtle">
+          {code}
+        </Text>
       </TooltipTrigger>
       <TooltipContent>
         {character.name} · {code}
@@ -102,22 +112,18 @@ function UnicodeTableBody({
 
   return (
     <div className="space-y-3">
-      <p className="text-xs font-medium text-muted-foreground">
+      <Text size="xsmall" weight="medium" tone="subtle">
         <FormattedMessage {...contentEditorUnicodePanelMessages.category} />
-      </p>
-      <div className="relative">
-        <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
-          placeholder={intl.formatMessage(contentEditorUnicodePanelMessages.searchPlaceholder)}
-          aria-label={intl.formatMessage(contentEditorUnicodePanelMessages.searchAria)}
-          size="sm"
-          className="pl-8"
-        />
-      </div>
+      </Text>
+      <SearchField
+        size="sm"
+        value={query}
+        onValueChange={onQueryChange}
+        label={intl.formatMessage(contentEditorUnicodePanelMessages.searchAria)}
+        placeholder={intl.formatMessage(contentEditorUnicodePanelMessages.searchPlaceholder)}
+      />
       {characters.length > 0 ? (
-        <div className="grid grid-cols-4 gap-0.5 sm:grid-cols-5">
+        <Grid columns={{ base: 4, small: 5 }} spacing="0.25u">
           {characters.map((character) => (
             <UnicodeCharacterButton
               key={character.codePoint}
@@ -126,7 +132,7 @@ function UnicodeTableBody({
               onInsert={onInsert}
             />
           ))}
-        </div>
+        </Grid>
       ) : (
         <p className="py-2 text-sm text-muted-foreground">
           <FormattedMessage {...contentEditorUnicodePanelMessages.emptySearch} values={{ query }} />
@@ -175,9 +181,9 @@ export function ContentEditorUnicodePanel({
   if (variant === "tab") {
     return (
       <div className="space-y-3">
-        <h3 className="sr-only">
+        <VisuallyHidden tagName="h3">
           <FormattedMessage {...contentEditorUnicodePanelMessages.title} />
-        </h3>
+        </VisuallyHidden>
         {table}
       </div>
     );
@@ -185,9 +191,15 @@ export function ContentEditorUnicodePanel({
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <section className="overflow-hidden rounded-xl border border-border bg-background">
+      <Box
+        tagName="section"
+        overflow="hidden"
+        borderRadius="panel"
+        border="standard"
+        background="canvas"
+      >
         <CollapsibleTrigger
-          className="flex w-full items-center gap-2 px-3.5 py-(--editor-item-py) text-left outline-hidden transition-colors hover:bg-muted/40 focus-visible:bg-muted/40"
+          className="flex w-full items-center gap-2 px-3.5 py-(--editor-item-py) text-start outline-hidden transition-colors hover:bg-accent-muted focus-visible:bg-accent-muted"
           aria-label={intl.formatMessage(
             open
               ? contentEditorUnicodePanelMessages.collapseAria
@@ -200,9 +212,9 @@ export function ContentEditorUnicodePanel({
           </h3>
           {open ? null : (
             // In a narrow panel the category hint shortens first, so the title stays whole.
-            <span className="min-w-0 truncate text-xs text-muted-foreground">
+            <Text tagName="span" minWidth="0" lineClamp={1} size="xsmall" tone="subtle">
               <FormattedMessage {...contentEditorUnicodePanelMessages.category} />
-            </span>
+            </Text>
           )}
           <CaretDownIcon
             className={cn(
@@ -214,7 +226,7 @@ export function ContentEditorUnicodePanel({
         <CollapsibleContent>
           <div className="border-t border-border px-3.5 py-(--editor-panel-py)">{table}</div>
         </CollapsibleContent>
-      </section>
+      </Box>
     </Collapsible>
   );
 }

@@ -15,7 +15,7 @@ import type { IntlShape } from "react-intl";
 
 import { getIntlShape } from "@/lib/app-i18n/intl";
 
-import type { ApiJob } from "../../jobs/_components/jobs-page-view";
+import type { ApiJob } from "../../jobs/_components/job-row";
 import type { ProjectListRow } from "../../projects/_components/project-list";
 import {
   isDashboardSetupComplete,

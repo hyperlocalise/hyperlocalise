@@ -39,7 +39,7 @@ export function DomainResearchEmpty({
   action?: ReactNode;
 }) {
   return (
-    <Empty className="border border-dashed border-border">
+    <Empty frame="dashed">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <GlobeIcon />

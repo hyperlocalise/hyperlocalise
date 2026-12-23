@@ -26,7 +26,11 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { Text, TypographyH1, TypographyP } from "@/components/ui/typography";
 import type {
   LocalisationAuditProgressSnapshot,
   LocalisationAuditProgressStage,
@@ -91,10 +95,12 @@ function StatusShell({ children }: { children: ReactNode }) {
 
 function DomainLine({ domainKey }: { domainKey: string }) {
   return (
-    <div className="flex items-center gap-3">
+    <Row spacing="1.5u" alignY="center" width="auto">
       <LocalisationAuditSiteMark domainKey={domainKey} companyName={null} logoUrl={null} />
-      <span className="text-sm font-medium text-muted-foreground">{domainKey}</span>
-    </div>
+      <Text tagName="span" size="small" weight="medium" tone="subtle">
+        {domainKey}
+      </Text>
+    </Row>
   );
 }
 
@@ -183,7 +189,7 @@ function StageStepper({
                   {current ? <span className="size-2 rounded-full bg-foreground" /> : null}
                 </motion.span>
               </span>
-              <div className="min-w-0 pt-0.5">
+              <Box minWidth="0" paddingTop="0.25u">
                 <p
                   className={cn(
                     "text-sm transition-colors duration-300",
@@ -208,14 +214,14 @@ function StageStepper({
                     </motion.p>
                   ) : null}
                 </AnimatePresence>
-              </div>
+              </Box>
             </li>
           );
         })}
       </ol>
-      <p className="sr-only" aria-live="polite">
+      <VisuallyHidden tagName="p" aria-live="polite">
         {labels[currentStage]}. {details[currentStage]}
-      </p>
+      </VisuallyHidden>
     </>
   );
 }
@@ -224,7 +230,9 @@ function ScanningPlaceholder({ label }: { label: string }) {
   const reduceMotion = useReducedMotion();
   return (
     <div className="space-y-3" aria-hidden>
-      <p className="text-sm text-muted-foreground">{label}</p>
+      <Text size="small" tone="subtle">
+        {label}
+      </Text>
       {[72, 54, 64].map((width, index) => (
         <div
           key={width}
@@ -266,7 +274,14 @@ function LiveFeed({
   });
 
   return (
-    <div className="min-w-0 rounded-xl border border-border bg-muted/30 p-5" aria-live="polite">
+    <Box
+      minWidth="0"
+      borderRadius="panel"
+      border="standard"
+      background="faint"
+      padding="2.5u"
+      aria-live="polite"
+    >
       <p className="flex items-center gap-2 text-sm font-medium">
         <GlobeIcon className="size-4 text-muted-foreground" aria-hidden />
         {copy.liveHeading}
@@ -279,7 +294,7 @@ function LiveFeed({
       ) : (
         <>
           <dl className="mt-4 grid grid-cols-2 gap-3">
-            <div className="rounded-lg bg-background p-3">
+            <Box borderRadius="medium" background="canvas" padding="1.5u">
               <dt className="sr-only">{copy.overviewPages}</dt>
               <dd className="font-sans text-3xl font-semibold tracking-tight">
                 <TweenNumber value={snapshot.pagesCrawled} />
@@ -287,8 +302,8 @@ function LiveFeed({
               <dd className="text-xs text-muted-foreground">
                 {copy.livePages({ count: snapshot.pagesCrawled })}
               </dd>
-            </div>
-            <div className="rounded-lg bg-background p-3">
+            </Box>
+            <Box borderRadius="medium" background="canvas" padding="1.5u">
               <dt className="sr-only">{copy.overviewLanguages}</dt>
               <dd className="font-sans text-3xl font-semibold tracking-tight">
                 <TweenNumber value={snapshot.locales.length} />
@@ -296,7 +311,7 @@ function LiveFeed({
               <dd className="text-xs text-muted-foreground">
                 {copy.liveLanguages({ count: snapshot.locales.length })}
               </dd>
-            </div>
+            </Box>
           </dl>
 
           {snapshot.locales.length > 0 ? (
@@ -322,7 +337,9 @@ function LiveFeed({
                   className="flex min-w-0 items-center gap-2"
                 >
                   <CheckIcon className="size-3.5 shrink-0 text-success" aria-hidden />
-                  <span className="truncate font-mono text-xs text-muted-foreground">{path}</span>
+                  <Text tagName="span" lineClamp={1} font="mono" size="xsmall" tone="subtle">
+                    {path}
+                  </Text>
                 </motion.li>
               ))}
               {analyzing && !reduceMotion ? (
@@ -341,7 +358,7 @@ function LiveFeed({
           ) : null}
         </>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -371,7 +388,7 @@ export function ReportEmailForm({
   return (
     <>
       <form onSubmit={onSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div className="min-w-0 flex-1 space-y-2">
+        <Box minWidth="0" flexSize="grow" display="flex" flexDirection="column" spacing="1u">
           <Label htmlFor={id}>{copy.emailLabel}</Label>
           <Input
             id={id}
@@ -382,9 +399,9 @@ export function ReportEmailForm({
             value={email}
             onChange={(event) => onEmailChange(event.target.value)}
           />
-        </div>
-        <Button type="submit" variant="outline" disabled={pending}>
-          {pending ? pendingLabel : submitLabel}
+        </Box>
+        <Button type="submit" variant="outline" pending={pending} pendingLabel={pendingLabel}>
+          {submitLabel}
         </Button>
       </form>
       {error ? <p className="mt-3 text-sm text-destructive">{error}</p> : null}
@@ -432,12 +449,14 @@ export function LocalisationAuditRunningView({
         <p className="mt-2 text-sm text-muted-foreground">{copy.expectedDuration}</p>
 
         <div className="mt-10 rounded-2xl border border-border bg-background p-5 shadow-resting sm:p-8">
-          <div className="flex items-baseline justify-between gap-3">
-            <p className="text-sm font-medium">{copy.progressBarLabel}</p>
-            <p className="text-sm text-muted-foreground tabular-nums">
+          <Row spacing="1.5u" alignX="spaceBetween" alignY="baseline">
+            <Text size="small" weight="medium">
+              {copy.progressBarLabel}
+            </Text>
+            <Text size="small" tone="subtle" numeric="tabular">
               {copy.progressStepOf({ current: activeIndex + 1, total: PROGRESS_STAGES.length })}
-            </p>
-          </div>
+            </Text>
+          </Row>
           <div
             className="relative mt-3 h-2 overflow-hidden rounded-full bg-muted"
             role="progressbar"
@@ -468,12 +487,14 @@ export function LocalisationAuditRunningView({
           </div>
         </div>
 
-        <div className="mt-8 max-w-2xl rounded-2xl border border-border p-5 sm:p-6">
-          <p className="font-medium">{copy.emailWhenReadyHeading}</p>
-          <TypographyP className="mt-1" tone="subtle">
-            {copy.emailWhenReadyBody}
-          </TypographyP>
-          <div className="mt-4">{emailForm}</div>
+        <div className="flex flex-col gap-4 mt-8 max-w-2xl rounded-2xl border border-border p-5 sm:p-6">
+          <Rows spacing="0.5u">
+            <Text weight="medium" size="inherit">
+              {copy.emailWhenReadyHeading}
+            </Text>
+            <TypographyP tone="subtle">{copy.emailWhenReadyBody}</TypographyP>
+          </Rows>
+          <div>{emailForm}</div>
         </div>
       </div>
     </StatusShell>
@@ -495,9 +516,9 @@ function StatusCard({
 }) {
   return (
     <StatusShell>
-      <div className="max-w-2xl">
+      <div className="flex flex-col gap-8 max-w-2xl">
         <DomainLine domainKey={domainKey} />
-        <div className="mt-8 rounded-2xl border border-border p-6 sm:p-8">
+        <div className="rounded-2xl border border-border p-6 sm:p-8">
           <span
             className={cn(
               "flex size-10 items-center justify-center rounded-full",
@@ -542,8 +563,8 @@ export function LocalisationAuditStaleView({
         {copy.staleBody}
       </TypographyP>
       {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}
-      <Button className="mt-6" onClick={onRetry} disabled={pending}>
-        {pending ? copy.retrying : copy.retry}
+      <Button className="mt-6" onClick={onRetry} pending={pending} pendingLabel={copy.retrying}>
+        {copy.retry}
       </Button>
     </StatusCard>
   );
@@ -574,12 +595,12 @@ export function LocalisationAuditFailedView({
       <TypographyP className="mt-3" tone="subtle">
         {copy.failedBody}
       </TypographyP>
-      <p className="mt-3 rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
+      <p className="mt-3 rounded-lg bg-muted-faint p-3 text-sm text-muted-foreground">
         {errorMessage ?? copy.failedFallback}
       </p>
       {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}
-      <Button className="mt-6" onClick={onRetry} disabled={pending}>
-        {pending ? copy.retrying : copy.retry}
+      <Button className="mt-6" onClick={onRetry} pending={pending} pendingLabel={copy.retrying}>
+        {copy.retry}
       </Button>
     </StatusCard>
   );
@@ -608,7 +629,9 @@ export function LocalisationAuditBlockedView({
         {copy.blockedGuidance}
       </TypographyP>
       <p className="mt-4 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-sm">
-        <span className="text-muted-foreground">{copy.blockedUserAgent}:</span>
+        <Text tagName="span" tone="subtle" size="inherit">
+          {copy.blockedUserAgent}:
+        </Text>
         <code className="break-all rounded bg-muted px-1.5 py-0.5 text-xs">
           {LOCALISATION_AUDIT_USER_AGENT}
         </code>

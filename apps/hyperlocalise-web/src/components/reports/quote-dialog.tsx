@@ -29,6 +29,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { CostEstimate, ReportQuery } from "@/lib/go-svc/go-svc-reports-api";
 import { addDays } from "@/lib/reporting/report-period";
+import { Box } from "@/components/ui/layout/box";
 
 import { quoteDialogMessages as messages } from "./quote-dialog.messages";
 import { formatCount, formatRateAmount, formatUsd, stepLabel } from "./report-format";
@@ -123,7 +124,7 @@ export function QuoteDialog({
           <DialogTitle>{intl.formatMessage(messages.title)}</DialogTitle>
           <DialogDescription>{intl.formatMessage(messages.description)}</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4">
+        <Box display="grid" spacing="2u">
           <Field>
             <FieldLabel htmlFor={clientId}>{intl.formatMessage(messages.client)}</FieldLabel>
             <Input
@@ -152,7 +153,7 @@ export function QuoteDialog({
             />
           </Field>
           {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
-        </div>
+        </Box>
         <DialogFooter layout="row" wrap>
           <Button variant="outline" disabled={pending} onClick={onClose}>
             {intl.formatMessage(messages.cancel)}
@@ -277,14 +278,14 @@ export function quoteNotes(intl: IntlShape, estimate: CostEstimate): string[] {
   if (estimate.totals.unpricedUnits > 0) {
     notes.push(
       intl.formatMessage(messages.unpricedNote, {
-        count: formatCount(intl, estimate.totals.unpricedUnits),
+        count: Math.round(estimate.totals.unpricedUnits),
       }),
     );
   }
   if (estimate.totals.unavailableUnits > 0) {
     notes.push(
       intl.formatMessage(messages.unavailableNote, {
-        count: formatCount(intl, estimate.totals.unavailableUnits),
+        count: Math.round(estimate.totals.unavailableUnits),
       }),
     );
   }

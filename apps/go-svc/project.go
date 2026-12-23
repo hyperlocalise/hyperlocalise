@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/authz"
@@ -36,6 +37,9 @@ type projectAPI struct {
 	storedFiles *storedFileService
 	// objects deletes the screenshot images a branch merge or delete leaves behind.
 	objects *objectstore.Registry
+
+	// savingWordCounts is true while word counts are saved after a progress request answered.
+	savingWordCounts atomic.Bool
 
 	testBeforeUpdateWrite func()
 	testBeforeLocaleLock  func()
@@ -200,6 +204,7 @@ func (api *projectAPI) register(mux *http.ServeMux, verifier SessionVerifier) {
 	route("PUT "+project+"/files/hidden", bindActor(api, (*projectAPI).setFileHiddenHandler))
 	route("GET "+project+"/file-progress", bindActor(api, (*projectAPI).fileProgressHandler))
 	route("GET "+project+"/members", bindActor(api, (*projectAPI).liveProjectMembersHandler))
+	route("GET "+project+"/locale-readiness", bindActor(api, (*projectAPI).liveLocaleReadinessHandler))
 	route("GET "+project+"/jobs", bindActor(api, (*projectAPI).projectJobsListHandler))
 	route("POST "+project+"/jobs", bindActor(api, (*projectAPI).projectJobsCreateHandler))
 	route("POST "+project+"/jobs/{jobId}/actions", bindActor(api, (*projectAPI).nativeJobActionHandler))

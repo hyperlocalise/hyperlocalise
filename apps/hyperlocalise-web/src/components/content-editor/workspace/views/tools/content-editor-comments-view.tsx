@@ -61,6 +61,7 @@ const ContentEditorCommentsView = observer(function ContentEditorCommentsView() 
     if (focus && cellCommentCount !== undefined) {
       store.panelLocale.setCommentCount(focus.segmentId, focus.locale, cellCommentCount);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- compares `focus` by its fields
   }, [store, focus?.segmentId, focus?.locale, cellCommentCount]);
   if (!segment) {
     return null;

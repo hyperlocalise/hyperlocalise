@@ -33,6 +33,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import { LINEAR_PIPES_SLUG } from "@/lib/linear/constants";
 import { LINEAR_QA_FINDING_ISSUES_MAX } from "@/lib/linear/qa-finding-issues-limits";
 import { openPipesSignInWindow, waitForSignInWindowToClose } from "@/lib/pipes/sign-in-window";
+import { Text } from "@/components/ui/typography";
 
 import { qaSendToLinearMenuMessages as messages } from "./qa-send-to-linear-menu.messages";
 
@@ -189,7 +190,9 @@ export function QaSendToLinearMenu({
           ) : state?.kind === "ready" ? (
             state.teams.map((team) => (
               <DropdownMenuItem key={team.id} onClick={() => send.mutate(team)}>
-                <span className="font-mono text-xs text-muted-foreground">{team.key}</span>
+                <Text tagName="span" font="mono" size="xsmall" tone="subtle">
+                  {team.key}
+                </Text>
                 {team.name}
               </DropdownMenuItem>
             ))

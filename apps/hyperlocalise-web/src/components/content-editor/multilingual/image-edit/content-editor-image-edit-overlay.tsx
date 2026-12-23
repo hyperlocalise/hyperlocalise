@@ -21,6 +21,8 @@ import { useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 import { IMAGE_EDIT_MARK_COLOR } from "@/lib/projects/files/image-edit";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import {
   drawImageEditStrokes,
@@ -58,7 +60,7 @@ function ReferenceThumb({ image, className }: { image: Blob; className: string }
     setUrl(next);
     return () => URL.revokeObjectURL(next);
   }, [image]);
-  // eslint-disable-next-line @next/next/no-img-element -- Local object URL.
+  // Local object URL.
   return url ? <img src={url} alt="" className={cn("shrink-0 object-cover", className)} /> : null;
 }
 
@@ -92,7 +94,7 @@ const PinEditor = observer(function PinEditor({
         store.addReferences(index, Array.from(event.dataTransfer.files));
       }}
     >
-      <div className="flex items-center gap-1">
+      <Row spacing="0.5u" alignY="center" width="auto">
         <input
           autoFocus
           value={pin.text}
@@ -144,13 +146,12 @@ const PinEditor = observer(function PinEditor({
         >
           <XIcon aria-hidden />
         </Button>
-      </div>
+      </Row>
       {references.length ? (
         <ul className="flex flex-wrap gap-1 px-1 pb-1">
           {references.map((reference, at) => (
             <li
               // References are only added at the end and removed by their own button.
-              // eslint-disable-next-line react/no-array-index-key
               key={at}
               className="group relative"
             >
@@ -159,7 +160,7 @@ const PinEditor = observer(function PinEditor({
                 type="button"
                 aria-label={intl.formatMessage(messages.removeReference, { number: at + 1 })}
                 onClick={() => store.removeReference(index, at)}
-                className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-foreground text-background opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                className="absolute -top-1 -end-1 grid size-4 place-items-center rounded-full bg-foreground text-background opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
               >
                 <XIcon className="size-2.5" aria-hidden />
               </button>
@@ -229,6 +230,7 @@ export const ContentEditorImageEditOverlay = observer(function ContentEditorImag
   }, [store]);
 
   return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- The click handler only keeps clicks from the cell underneath.
     <div
       ref={container}
       data-testid="image-edit-overlay"
@@ -267,7 +269,6 @@ export const ContentEditorImageEditOverlay = observer(function ContentEditorImag
         ? store.pins.map((pin, index) => (
             <div
               // Pins are only added at the end and removed by their own button.
-              // eslint-disable-next-line react/no-array-index-key
               key={index}
               className="absolute"
               style={{ left: `${pin.x * 100}%`, top: `${pin.y * 100}%` }}
@@ -294,13 +295,17 @@ export const ContentEditorImageEditOverlay = observer(function ContentEditorImag
                   {pin.references?.[0] ? (
                     <ReferenceThumb image={pin.references[0]} className="size-4 rounded-sm" />
                   ) : null}
-                  {pin.text ? <span className="truncate">{pin.text}</span> : null}
+                  {pin.text ? (
+                    <Text tagName="span" lineClamp={1} size="inherit">
+                      {pin.text}
+                    </Text>
+                  ) : null}
                   {(pin.references?.length ?? 0) > 1 ? (
-                    <span className="shrink-0 text-muted-foreground">
+                    <Text tagName="span" flexSize="fixed" tone="subtle" size="inherit">
                       {intl.formatMessage(messages.moreReferences, {
                         count: (pin.references?.length ?? 0) - 1,
                       })}
-                    </span>
+                    </Text>
                   ) : null}
                 </span>
               ) : null}

@@ -35,6 +35,8 @@ const mocks = vi.hoisted(() => ({
   addFolder: vi.fn(),
   deleteFolder: vi.fn(),
   toastError: vi.fn(),
+  toastSuccess: vi.fn(),
+  toastWarning: vi.fn(),
 }));
 
 vi.mock("@/lib/go-svc/use-go-svc-client", () => {
@@ -50,7 +52,13 @@ vi.mock("@/lib/go-svc/use-go-svc-client", () => {
   return { useGoSvcClient: () => ({ client, loading: mocks.session.loading }) };
 });
 
-vi.mock("sonner", () => ({ toast: { error: mocks.toastError } }));
+vi.mock("sonner", () => ({
+  toast: {
+    error: mocks.toastError,
+    success: mocks.toastSuccess,
+    warning: mocks.toastWarning,
+  },
+}));
 
 function renderManagement(disabled = false) {
   const queryClient = new QueryClient({
@@ -145,10 +153,34 @@ describe("GoogleDriveFolderManagement", () => {
     await user.click(screen.getByRole("button", { name: "Add folders" }));
 
     await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith("That Google Drive folder was not found."),
+      expect(mocks.toastError).toHaveBeenCalledWith(
+        "That Google Drive folder was not found.",
+        expect.anything(),
+      ),
     );
     await waitFor(() => expect(mocks.listFolders).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(screen.getByRole("button", { name: "Add folders" })).toBeEnabled());
+  });
+
+  it("carries on after an item fails and keeps only that one selected", async () => {
+    mocks.addFolder.mockRejectedValueOnce(
+      new GoSvcClientError({ code: "forbidden", message: "Insufficient permissions." }),
+    );
+    const user = userEvent.setup();
+    renderManagement();
+    await selectCampaigns(user);
+    await user.click(screen.getByRole("checkbox", { name: "Launch brief" }));
+    await user.click(screen.getByRole("button", { name: "Add folders" }));
+
+    await waitFor(() =>
+      expect(mocks.toastWarning).toHaveBeenCalledWith(
+        "Added 1 of 2 items. The rest are still selected. Insufficient permissions.",
+        expect.anything(),
+      ),
+    );
+    expect(mocks.addFolder).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("checkbox", { name: "Campaigns" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Launch brief" })).not.toBeChecked();
   });
 
   it("removes a folder", async () => {

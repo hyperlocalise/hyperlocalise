@@ -241,11 +241,6 @@ export const projectOverviewLanguagesMessages = defineMessages({
     id: "d1yo5Lz4i6",
     description: "Description when language progress fails to load",
   },
-  retryLoad: {
-    defaultMessage: "Retry language progress",
-    id: "f/Svgx4qG8",
-    description: "Retries loading language progress",
-  },
   noLanguages: {
     defaultMessage: "No target languages yet. Add them in project settings.",
     id: "VOqLLYNhrz",

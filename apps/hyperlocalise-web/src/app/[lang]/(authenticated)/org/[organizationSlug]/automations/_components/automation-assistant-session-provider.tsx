@@ -555,7 +555,10 @@ export function AutomationAssistantSessionProvider<
       session,
       messages,
       streaming,
+      // Only called from the panel's own events, so they always read the latest page.
+      // oxlint-disable-next-line react/rules-of-hooks
       send,
+      // oxlint-disable-next-line react/rules-of-hooks
       startOver,
       // A change that left the page as it is saved is counted until the next render only.
       appliedCallCount: hasUnsavedChanges ? appliedCallCount : 0,

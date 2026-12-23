@@ -118,18 +118,12 @@ export function TmsUserConnectButton({
         size="sm"
         variant="outline"
         className={cn("hidden sm:inline-flex", className)}
-        disabled={isPending}
+        pending={isPending}
+        pendingLabel={<FormattedMessage {...tmsUserConnectButtonMessages.connecting} />}
         onClick={handleClick}
       >
-        <KeyIcon className="size-4" />
-        {isPending ? (
-          <FormattedMessage {...tmsUserConnectButtonMessages.connecting} />
-        ) : (
-          <FormattedMessage
-            {...tmsUserConnectButtonMessages.connect}
-            values={{ provider: label }}
-          />
-        )}
+        <KeyIcon className="size-4" data-icon="inline-start" />
+        <FormattedMessage {...tmsUserConnectButtonMessages.connect} values={{ provider: label }} />
       </Button>
 
       {providerKind === "crowdin" && connectMethod === "pat" ? (

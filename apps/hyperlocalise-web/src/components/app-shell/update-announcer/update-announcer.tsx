@@ -24,6 +24,10 @@ import {
   readBrowserLocalStorageItem,
   writeBrowserLocalStorageItem,
 } from "@/lib/primitives/browser-local-storage/browser-local-storage";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
+import { Box } from "@/components/ui/layout/box";
 
 import { updateAnnouncerMessages } from "./update-announcer.messages";
 import {
@@ -143,10 +147,10 @@ export function UpdateAnnouncer({
       data-leaving={leaving || undefined}
       inert={leaving}
       className={cn(
-        "fixed end-4 top-[calc(var(--app-shell-header-height)+0.5rem)] z-40 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-floating ring-1 ring-border sm:end-6 lg:end-8",
+        "fixed end-4 top-[calc(var(--app-shell-header-height)+0.5rem)] z-notice w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-popover text-popover-foreground shadow-floating ring-1 ring-border sm:end-6 lg:end-8",
         // Enters from the top edge and leaves through it. Transitions, not keyframes, so a dismiss
         // during the entrance reverses from where the card is.
-        "transition-[opacity,translate] duration-300 ease-out-quint starting:-translate-y-2 starting:opacity-0 motion-reduce:transition-opacity",
+        "transition-[opacity,translate] duration-enter ease-out-quint starting:-translate-y-2 starting:opacity-0 motion-reduce:transition-opacity",
         "data-leaving:-translate-y-2 data-leaving:opacity-0 data-leaving:duration-exit",
       )}
       onTransitionEnd={(event) => {
@@ -156,7 +160,7 @@ export function UpdateAnnouncer({
         finishExit();
       }}
     >
-      <div className="relative p-2 pb-0">
+      <Box position="relative" padding="1u" paddingBottom="0">
         <div className="relative aspect-[16/9] overflow-hidden rounded-2xl bg-muted">
           <Image src={announcement.imageSrc} alt="" fill sizes="22rem" className="object-cover" />
           {Preview ? <Preview /> : null}
@@ -171,15 +175,30 @@ export function UpdateAnnouncer({
         >
           <XIcon />
         </Button>
-      </div>
-      <div className="px-5 pt-4 pb-5">
-        <h2 id={titleId} className="text-base leading-snug font-semibold text-balance">
-          <FormattedMessage {...announcement.title} />
-        </h2>
-        <p className="mt-1.5 text-sm leading-6 text-pretty text-muted-foreground">
-          <FormattedMessage {...announcement.description} />
-        </p>
-        <div className="mt-5 flex items-center justify-end gap-2">
+      </Box>
+      <Box
+        display="flex"
+        flexDirection="column"
+        spacing="2.5u"
+        paddingX="2.5u"
+        paddingTop="2u"
+        paddingBottom="2.5u"
+      >
+        <Rows spacing="0.75u">
+          <Title
+            tagName="h2"
+            id={titleId}
+            typographyRole="card-title"
+            lineHeight="snug"
+            wrapStyle="balance"
+          >
+            <FormattedMessage {...announcement.title} />
+          </Title>
+          <Text lineHeight="loose" size="small" wrapStyle="pretty" tone="subtle">
+            <FormattedMessage {...announcement.description} />
+          </Text>
+        </Rows>
+        <Row spacing="1u" alignX="end" alignY="center">
           <Button variant="ghost" onClick={dismiss}>
             <FormattedMessage {...updateAnnouncerMessages.notNow} />
           </Button>
@@ -188,8 +207,8 @@ export function UpdateAnnouncer({
             cta={announcement.cta ?? updateAnnouncerMessages.tryNow}
             onClick={dismiss}
           />
-        </div>
-      </div>
+        </Row>
+      </Box>
     </aside>
   );
 }

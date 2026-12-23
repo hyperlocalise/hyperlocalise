@@ -601,16 +601,6 @@ export const hyperlabLibraryMessages = defineMessages({
     id: "AkJ9rmbD0Q",
     description: "Copies a JSON value",
   },
-  copied: {
-    defaultMessage: "Copied",
-    id: "LUBxfPFwEU",
-    description: "Confirmation after copying a flag key or value",
-  },
-  copyFailed: {
-    defaultMessage: "Your browser blocked the copy.",
-    id: "UkqM/j2qFp",
-    description: "Error when copying a flag key or value failed",
-  },
   description: {
     defaultMessage: "Description",
     id: "16+ugPlssq",

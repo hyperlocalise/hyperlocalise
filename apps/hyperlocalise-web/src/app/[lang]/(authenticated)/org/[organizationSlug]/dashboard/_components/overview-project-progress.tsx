@@ -12,24 +12,21 @@
  */
 import { useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/primitives/cn";
+import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
+import { Meter, MeterSwatch, type MeterTone } from "@/components/ui/meter";
 
-import {
-  APPROVED_TONE_CLASS,
-  AWAITING_TONE_CLASS,
-  UNTRANSLATED_TONE_CLASS,
-} from "../../projects/[projectId]/_components/project-overview-word-progress";
-import { formatDueLabel, formatTimeAgo } from "./overview-format";
+import { formatDueLabel } from "./overview-format";
 import type { OverviewProgressState } from "./overview-state-model";
 import { overviewStateMessages as messages } from "./overview-state.messages";
 
-function LegendItem({ toneClassName, children }: { toneClassName: string; children: string }) {
+function LegendItem({ tone, children }: { tone: MeterTone; children: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <span className={cn("size-1.5 rounded-full", toneClassName)} aria-hidden />
+    <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
+      <MeterSwatch tone={tone} />
       {children}
-    </span>
+    </Box>
   );
 }
 
@@ -54,10 +51,10 @@ export function OverviewProjectProgress({
 
   if (state.status === "loading") {
     return (
-      <div className="flex flex-col gap-2 pt-1" aria-hidden>
+      <Box display="flex" flexDirection="column" spacing="1u" paddingTop="0.5u" aria-hidden>
         <Skeleton shape="round" height={1.25} width="full" />
         <Skeleton shape="tile" height={4} width="1/2" />
-      </div>
+      </Box>
     );
   }
 
@@ -79,7 +76,7 @@ export function OverviewProjectProgress({
     } else if (progress?.isComplete && progress.lastActivityAt) {
       next.push(
         intl.formatMessage(messages.updatedAgo, {
-          time: formatTimeAgo(progress.lastActivityAt, now, intl),
+          time: formatRelativeTimestamp(progress.lastActivityAt, intl, now),
         }),
       );
     }
@@ -87,36 +84,35 @@ export function OverviewProjectProgress({
   if (!progress && next.length === 0) return null;
 
   return (
-    <div className="flex flex-col gap-2 pt-1">
+    <Box display="flex" flexDirection="column" spacing="1u" paddingTop="0.5u">
       {progress ? (
-        <div
-          role="img"
-          aria-label={intl.formatMessage(messages.progressLabel, {
+        <Meter
+          label={intl.formatMessage(messages.progressLabel, {
             reviewed: progress.approvedPercent,
             awaiting: progress.awaitingPercent,
             untranslated: progress.untranslatedPercent,
           })}
-          className="flex h-[5px] w-full overflow-hidden rounded-full bg-muted"
-        >
-          <span className={APPROVED_TONE_CLASS} style={{ width: `${progress.approvedPercent}%` }} />
-          <span className={AWAITING_TONE_CLASS} style={{ width: `${progress.awaitingPercent}%` }} />
-        </div>
+          segments={[
+            { value: progress.approvedPercent, tone: "positive" },
+            { value: progress.awaitingPercent, tone: "primary" },
+          ]}
+        />
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs leading-4 text-muted-foreground tabular-nums">
         {progress ? (
           <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <LegendItem toneClassName={APPROVED_TONE_CLASS}>
+            <LegendItem tone="positive">
               {intl.formatMessage(messages.reviewedPercent, { percent: progress.approvedPercent })}
             </LegendItem>
             {progress.awaitingPercent > 0 ? (
-              <LegendItem toneClassName={AWAITING_TONE_CLASS}>
+              <LegendItem tone="primary">
                 {intl.formatMessage(messages.awaitingPercent, {
                   percent: progress.awaitingPercent,
                 })}
               </LegendItem>
             ) : null}
             {progress.untranslatedPercent > 0 ? (
-              <LegendItem toneClassName={UNTRANSLATED_TONE_CLASS}>
+              <LegendItem tone="neutral">
                 {intl.formatMessage(messages.untranslatedPercent, {
                   percent: progress.untranslatedPercent,
                 })}
@@ -126,6 +122,6 @@ export function OverviewProjectProgress({
         ) : null}
         <span>{next.join(" · ")}</span>
       </div>
-    </div>
+    </Box>
   );
 }

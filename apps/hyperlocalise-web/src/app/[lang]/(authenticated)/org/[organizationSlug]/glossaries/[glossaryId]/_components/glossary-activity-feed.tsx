@@ -19,8 +19,9 @@ import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { toast } from "sonner";
 
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { LoadError } from "@/components/ui/load-error";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, Title } from "@/components/ui/typography";
@@ -31,6 +32,7 @@ import {
   ViewToolbarFilterMenu,
   type ViewToolbarFilterCategory,
 } from "@/components/ui/view-toolbar";
+import { SearchField } from "@/components/ui/search-field";
 import type {
   GlossaryHistoryEventRecord,
   GlossaryHistoryPageResponse,
@@ -219,14 +221,13 @@ export function GlossaryActivityFeed({
     <Box display="grid" spacing="2.5u" data-testid="glossary-activity">
       <div>
         <ViewToolbar className="bg-transparent px-0">
-          <Input
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
-            placeholder={intl.formatMessage(historyMessages.searchPlaceholder)}
-            aria-label={intl.formatMessage(historyMessages.searchLabel)}
+          <SearchField
             size="compact"
-            className="w-56 rounded-full md:w-64"
+            width="medium"
+            value={search}
+            onValueChange={setSearch}
+            label={intl.formatMessage(historyMessages.searchLabel)}
+            placeholder={intl.formatMessage(historyMessages.searchPlaceholder)}
           />
           <ViewToolbarControls>
             <ViewToolbarFilterMenu<ActivityFilterField>
@@ -270,43 +271,36 @@ export function GlossaryActivityFeed({
           ))}
         </Box>
       ) : historyQuery.isError && !invalidCursor ? (
-        <div role="alert" className="grid gap-3 rounded-lg border border-destructive-border p-4">
-          <div>
-            <Text weight="medium">
-              <FormattedMessage
-                {...(unavailable ? historyMessages.unavailableTitle : historyMessages.errorTitle)}
-              />
-            </Text>
-            <Text size="small" tone="subtle">
-              <FormattedMessage
-                {...(unavailable
-                  ? historyMessages.unavailableDescription
-                  : historyMessages.errorDescription)}
-              />
-            </Text>
-          </div>
-          {unavailable ? null : (
-            <Button
-              type="button"
-              variant="outline"
-              width="content"
-              onClick={() => void historyQuery.refetch()}
-            >
-              <FormattedMessage {...historyMessages.retry} />
-            </Button>
-          )}
-        </div>
+        <LoadError
+          title={
+            <FormattedMessage
+              {...(unavailable ? historyMessages.unavailableTitle : historyMessages.errorTitle)}
+            />
+          }
+          description={
+            <FormattedMessage
+              {...(unavailable
+                ? historyMessages.unavailableDescription
+                : historyMessages.errorDescription)}
+            />
+          }
+          onRetry={unavailable ? undefined : () => void historyQuery.refetch()}
+        />
       ) : days.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border px-5 py-10 text-center">
-          <Text weight="medium">
-            <FormattedMessage {...(hasFilters ? messages.noMatches : historyMessages.emptyTitle)} />
-          </Text>
-          {hasFilters ? null : (
-            <Text size="small" tone="subtle">
-              <FormattedMessage {...historyMessages.emptyDescription} />
-            </Text>
-          )}
-        </div>
+        <Empty size="compact" frame="dashed">
+          <EmptyHeader>
+            <EmptyTitle>
+              <FormattedMessage
+                {...(hasFilters ? messages.noMatches : historyMessages.emptyTitle)}
+              />
+            </EmptyTitle>
+            {hasFilters ? null : (
+              <EmptyDescription>
+                <FormattedMessage {...historyMessages.emptyDescription} />
+              </EmptyDescription>
+            )}
+          </EmptyHeader>
+        </Empty>
       ) : (
         <Box display="grid" spacing="3u">
           {cursorNotice ? (
@@ -365,7 +359,7 @@ function ActivityRow({
       : null;
 
   return (
-    <article className="grid gap-2 py-2.5 text-sm">
+    <Box tagName="article" display="grid" spacing="1u" paddingY="1.25u" textSize="small">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <time
           dateTime={event.occurredAt}
@@ -401,12 +395,7 @@ function ActivityRow({
             </Button>
           ) : null}
           {link ? (
-            <Button
-              nativeButton={false}
-              render={<Link href={link.href} />}
-              variant="quiet"
-              size="xs"
-            >
+            <Button render={<Link href={link.href} />} variant="quiet" size="xs">
               <FormattedMessage {...link.message} />
             </Button>
           ) : null}
@@ -422,6 +411,6 @@ function ActivityRow({
           <GlossaryChangeList changes={event.changes} />
         </div>
       ) : null}
-    </article>
+    </Box>
   );
 }

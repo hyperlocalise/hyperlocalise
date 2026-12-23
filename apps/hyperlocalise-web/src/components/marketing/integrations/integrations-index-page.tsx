@@ -71,8 +71,12 @@ export function IntegrationsIndexPage({
 
   return (
     <Box background="canvas" width="full">
-      <main
-        className="mx-auto min-h-screen max-w-7xl text-foreground"
+      <Box
+        tagName="main"
+        centered
+        minHeight="screen"
+        maxWidth="page"
+        textColor="foreground"
         data-testid="page-integrations"
       >
         <Rows spacing="0">
@@ -157,7 +161,7 @@ export function IntegrationsIndexPage({
             <MarketingFooter columns={footerColumns} />
           </Box>
         </Rows>
-      </main>
+      </Box>
     </Box>
   );
 }

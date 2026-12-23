@@ -15,6 +15,9 @@
 import type { IntlShape } from "react-intl";
 import { useIntl } from "react-intl";
 
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import {
   Table,
   TableBody,
@@ -33,7 +36,7 @@ import {
   ReportSection,
   ReportSectionState,
 } from "./report-section";
-import { ReportStatCard, ReportStatCards, ReportStatCardsSkeleton } from "./report-stat-card";
+import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
 import {
   contributorsQuery,
   useContributors,
@@ -89,12 +92,12 @@ export function ContributorsTab({
   const contributors = useContributors(input);
   const data = contributors.data;
   return (
-    <div className="flex flex-col gap-6">
+    <Rows spacing="3u">
       {contributors.isPending && !data ? (
-        <ReportStatCardsSkeleton count={3} />
+        <StatGroupSkeleton count={3} />
       ) : data ? (
-        <ReportStatCards>
-          <ReportStatCard
+        <StatGroup>
+          <Stat
             featured
             label={intl.formatMessage(messages.finished)}
             value={formatCount(intl, data.totals.finished)}
@@ -107,7 +110,7 @@ export function ContributorsTab({
             }
           />
           {data.financial ? (
-            <ReportStatCard
+            <Stat
               label={intl.formatMessage(messages.spent)}
               value={formatUsd(intl, data.totals.spentUsd)}
               detail={
@@ -117,19 +120,27 @@ export function ContributorsTab({
               }
             />
           ) : null}
-          <ReportStatCard
+          <Stat
             label={intl.formatMessage(messages.people)}
             value={formatCount(intl, data.totals.people)}
           />
-        </ReportStatCards>
+        </StatGroup>
       ) : null}
       {data && !data.financial ? (
-        <p className="text-sm text-muted-foreground">{intl.formatMessage(messages.ownWorkOnly)}</p>
+        <Text size="small" tone="subtle">
+          {intl.formatMessage(messages.ownWorkOnly)}
+        </Text>
       ) : null}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <Row
+        spacing="1.5u"
+        alignX="spaceBetween"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+      >
         <UnitSwitch value={input.state.unit} onChange={(unit) => onChange({ unit })} />
         <DownloadCsvButton download={() => csv.section("contributors", contributorsQuery(input))} />
-      </div>
+      </Row>
       <ReportSectionState query={contributors}>
         {(report) =>
           report.rows.length === 0 ? (
@@ -191,7 +202,7 @@ export function ContributorsTab({
           )
         }
       </ReportSectionState>
-    </div>
+    </Rows>
   );
 }
 

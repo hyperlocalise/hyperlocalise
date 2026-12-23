@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import { CheckIcon } from "@phosphor-icons/react";
 import { expect } from "storybook/test";
 
 import { Box } from "./box";
@@ -313,6 +314,41 @@ export const WrapWithoutConstrainingChildren: Story = {
   },
 };
 
+export const TextStyles: Story = {
+  render: () => (
+    <Rows spacing="2u">
+      <Row tagName="p" spacing="1u" alignY="center" textSize="small" textTone="subtle">
+        <CheckIcon aria-hidden />
+        All changes saved
+      </Row>
+      <Box border="standard" borderRadius="panel" padding="4u" textSize="small" textAlign="center">
+        No jobs yet
+      </Box>
+    </Rows>
+  ),
+};
+
+export const InsideButton: Story = {
+  render: () => (
+    <Rows tagName="section" spacing="1u">
+      <ul>
+        <Row tagName="li" spacing="1u" alignY="center">
+          <button type="button">
+            <Rows tagName="span" spacing="0.5u">
+              <Text tagName="span" size="small" weight="medium">
+                Homepage
+              </Text>
+              <Text tagName="span" size="xsmall" tone="subtle">
+                12 strings left
+              </Text>
+            </Rows>
+          </button>
+        </Row>
+      </ul>
+    </Rows>
+  ),
+};
+
 export const SingleSideBordersAndPanels: Story = {
   render: () => (
     <Box border="standard" borderRadius="panel" overflow="hidden">
@@ -333,4 +369,22 @@ export const SingleSideBordersAndPanels: Story = {
       borderBottomWidth: "1px",
     });
   },
+};
+
+export const FaintLinesAndFills: Story = {
+  render: () => (
+    <Box border="standard" borderRadius="large" padding="2u">
+      <Rows spacing="2u">
+        <Box border="bottom" borderTone="faint" paddingBottom="1u">
+          Quiet divider
+        </Box>
+        <Box background="faint" borderRadius="panel" padding="2u">
+          Quiet card
+        </Box>
+        <Box border="start" borderTone="faint" paddingStart="2u">
+          Quiet line at the start
+        </Box>
+      </Rows>
+    </Box>
+  ),
 };

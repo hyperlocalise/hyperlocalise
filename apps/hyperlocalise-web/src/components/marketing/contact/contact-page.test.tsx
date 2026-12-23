@@ -35,7 +35,7 @@ describe("ContactPage", () => {
         "Questions about localisation, pricing, or your account? Email us and we will reply within one business day.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Email support" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Email support" })).toHaveAttribute(
       "href",
       supportEmailMailto,
     );

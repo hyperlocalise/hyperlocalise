@@ -15,6 +15,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentProps } from "react";
+import { IntlProvider } from "react-intl";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { MailchimpResourceTree } from "./mailchimp-resource-tree";
@@ -57,16 +58,18 @@ function renderTree(props: Partial<ComponentProps<typeof MailchimpResourceTree>>
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const onToggle = vi.fn();
   const view = render(
-    <QueryClientProvider client={queryClient}>
-      <MailchimpResourceTree
-        organizationSlug="acme"
-        enabled
-        connected
-        selection={selection}
-        onToggle={onToggle}
-        {...props}
-      />
-    </QueryClientProvider>,
+    <IntlProvider locale="en" messages={{}}>
+      <QueryClientProvider client={queryClient}>
+        <MailchimpResourceTree
+          organizationSlug="acme"
+          enabled
+          connected
+          selection={selection}
+          onToggle={onToggle}
+          {...props}
+        />
+      </QueryClientProvider>
+    </IntlProvider>,
   );
   return { ...view, onToggle };
 }

@@ -63,30 +63,10 @@ export const emailIntegrationRowMessages = defineMessages({
     id: "I7LI9gWPKv",
     description: "Placeholder before the email agent is enabled",
   },
-  copiedAriaLabel: {
-    defaultMessage: "Copied!",
-    id: "H7MZFgXFSw",
-    description: "Aria label after copying the inbound email address",
-  },
   copyAriaLabel: {
     defaultMessage: "Copy email address",
     id: "2jyWXfstrf",
     description: "Aria label for the copy inbound email address button",
-  },
-  copiedTooltip: {
-    defaultMessage: "Copied!",
-    id: "uPLvPG1gYg",
-    description: "Tooltip after copying the inbound email address",
-  },
-  copyTooltip: {
-    defaultMessage: "Copy email address",
-    id: "Y+UFarvRd2",
-    description: "Tooltip for the copy inbound email address button",
-  },
-  inboundEmailCopiedToast: {
-    defaultMessage: "Inbound email copied",
-    id: "kod/dgRhlc",
-    description: "Toast after copying the email agent inbound address",
   },
   enabledToast: {
     defaultMessage: "Email agent enabled",

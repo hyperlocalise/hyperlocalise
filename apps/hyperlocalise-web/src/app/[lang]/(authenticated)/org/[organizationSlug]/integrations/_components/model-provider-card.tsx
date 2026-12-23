@@ -50,8 +50,8 @@ export function ModelProviderCard({
   interactive = true,
 }: ModelProviderCardProps) {
   const cardClassName = cn(
-    "group relative flex min-h-44 w-full flex-col rounded-lg border border-border bg-card p-5 text-left text-card-foreground transition-colors",
-    interactive && "hover:bg-accent disabled:cursor-not-allowed disabled:opacity-60",
+    "group relative flex min-h-44 w-full flex-col rounded-lg border border-border bg-card p-5 text-start text-card-foreground transition-colors",
+    interactive && "hover:bg-accent-muted disabled:cursor-not-allowed disabled:opacity-60",
   );
 
   const content = (
@@ -60,7 +60,7 @@ export function ModelProviderCard({
         <Badge
           variant="outline"
           className={cn(
-            "absolute top-4 right-4 text-2xs",
+            "absolute top-4 end-4 text-2xs",
             "border-success-border bg-success-muted text-success",
           )}
         >

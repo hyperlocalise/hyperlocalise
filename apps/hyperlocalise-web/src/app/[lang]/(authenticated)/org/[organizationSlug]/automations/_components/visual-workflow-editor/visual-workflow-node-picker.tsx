@@ -15,8 +15,10 @@
 import { createElement, useMemo, useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
-import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Text, Title } from "@/components/ui/typography";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { SearchField } from "@/components/ui/search-field";
 import {
   VISUAL_CATALOG_CATEGORY_ORDER,
   VISUAL_NODE_CATALOG,
@@ -68,28 +70,37 @@ export function VisualWorkflowNodePicker({
   }, [allowedTypes, intl, normalized]);
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col">
-      <div className="border-b border-border px-4 py-3">
-        <h2 className="text-sm font-medium text-foreground">
+    <Box display="flex" height="full" minHeight="0" flexSize="grow" flexDirection="column">
+      <Box
+        display="flex"
+        flexDirection="column"
+        spacing="1.5u"
+        border="bottom"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
+        <Title tagName="h2" size="xxsmall" weight="medium" tone="content">
           <FormattedMessage {...(heading ?? messages.pickerTitle)} />
-        </h2>
-        <Input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={intl.formatMessage(messages.pickerSearch)}
-          className="mt-3"
-          autoFocus={autoFocusSearch}
-        />
-      </div>
+        </Title>
+        <div>
+          <SearchField
+            value={query}
+            onValueChange={setQuery}
+            placeholder={intl.formatMessage(messages.pickerSearch)}
+            autoFocus={autoFocusSearch}
+            label={intl.formatMessage(messages.pickerSearch)}
+          />
+        </div>
+      </Box>
       <ScrollArea className="min-h-0 flex-1">
-        <div className="flex flex-col gap-4 p-3">
+        <Box display="flex" flexDirection="column" spacing="2u" padding="1.5u">
           {grouped.length === 0 ? (
             <p className="px-1 text-sm text-muted-foreground">
               <FormattedMessage {...messages.pickerEmpty} />
             </p>
           ) : (
             grouped.map((group) => (
-              <section key={group.category} className="grid gap-1.5">
+              <Box tagName="section" key={group.category} display="grid" spacing="0.75u">
                 <h3 className="px-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
                   {intl.formatMessage(categoryMessage(group.category))}
                 </h3>
@@ -101,12 +112,12 @@ export function VisualWorkflowNodePicker({
                     onPick={onPick}
                   />
                 ))}
-              </section>
+              </Box>
             ))
           )}
-        </div>
+        </Box>
       </ScrollArea>
-    </div>
+    </Box>
   );
 }
 
@@ -132,7 +143,7 @@ function PickerRow({
         event.dataTransfer.effectAllowed = "copy";
       }}
       className={cn(
-        "flex w-full items-start gap-3 rounded-lg border border-transparent px-2 py-2 text-left hover:border-border hover:bg-muted/60",
+        "flex w-full items-start gap-3 rounded-lg border border-transparent px-2 py-2 text-start hover:border-border hover:bg-accent-muted",
         disabled
           ? "cursor-not-allowed opacity-50 hover:border-transparent hover:bg-transparent"
           : null,
@@ -141,16 +152,16 @@ function PickerRow({
       <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
         {createElement(item.icon, { className: "size-4" })}
       </span>
-      <span className="min-w-0">
-        <span className="block text-sm font-medium text-foreground">
+      <Box tagName="span" minWidth="0">
+        <Text tagName="span" display="block" size="small" weight="medium" tone="content">
           {intl.formatMessage(titleFor(item.type))}
-        </span>
-        <span className="block text-xs text-muted-foreground">
+        </Text>
+        <Text tagName="span" display="block" size="xsmall" tone="subtle">
           {disabled && !item.enabled
             ? intl.formatMessage(messages.comingSoon)
             : intl.formatMessage(hintFor(item.type))}
-        </span>
-      </span>
+        </Text>
+      </Box>
     </button>
   );
 }

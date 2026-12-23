@@ -18,9 +18,11 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
 
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Rows } from "@/components/ui/layout/rows";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { ContentEditorCharacterMeter } from "./content-editor-character-meter";
 
@@ -193,8 +195,8 @@ export function ContentEditorSegmentMaxLengthEditor({
   }
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
+    <Rows spacing="1u">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Input
           ref={inputRef}
           type="number"
@@ -239,9 +241,9 @@ export function ContentEditorSegmentMaxLengthEditor({
             }
           }}
         />
-        <span className="text-sm text-subtle-foreground">
+        <Text tagName="span" size="small" tone="subtlest">
           <FormattedMessage {...contentEditorIntelligencePanelMessages.maxLengthUnit} />
-        </span>
+        </Text>
         {characterCount != null ? (
           <span className={usedCountClassName}>
             <FormattedMessage
@@ -255,10 +257,9 @@ export function ContentEditorSegmentMaxLengthEditor({
             type="button"
             size="sm"
 
-            disabled={isSaving}
+            pending={isSaving}
             onClick={() => void commitDraft()}
           >
-            {isSaving ? <Spinner className="size-3.5" /> : null}
             <FormattedMessage {...contentEditorIntelligencePanelMessages.maxLengthSave} />
           </Button>
         ) : null}
@@ -275,8 +276,12 @@ export function ContentEditorSegmentMaxLengthEditor({
             <FormattedMessage {...contentEditorIntelligencePanelMessages.maxLengthClear} />
           </Button>
         ) : null}
-      </div>
-      {error ? <p className="text-xs text-destructive">{error}</p> : null}
-    </div>
+      </Row>
+      {error ? (
+        <Text size="xsmall" tone="critical">
+          {error}
+        </Text>
+      ) : null}
+    </Rows>
   );
 }

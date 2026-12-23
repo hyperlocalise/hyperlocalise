@@ -51,7 +51,7 @@ function WaterfallBar({
   const left = Math.min(row.from, row.to);
   const width = Math.abs(row.to - row.from);
   return (
-    <span className="relative block h-3 rounded-full bg-muted/60">
+    <span className="relative block h-3 rounded-full bg-muted-faint">
       <motion.span
         className={cn(
           "absolute inset-y-0 origin-left rounded-full rtl:origin-right",

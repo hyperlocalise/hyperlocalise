@@ -161,6 +161,8 @@ func (s *TranslationsService) BuildProjectTranslation(ctx context.Context, proje
 
 // UploadTranslations uploads translations for a specific language in the project.
 //
+// Deprecated: use ImportTranslations instead.
+//
 // https://developer.crowdin.com/api/v2/#operation/api.projects.translations.postOnLanguage
 func (s *TranslationsService) UploadTranslations(ctx context.Context, projectID int, languageID string, req *model.UploadTranslationsRequest) (
 	*model.UploadTranslations, *Response, error,
@@ -213,6 +215,31 @@ func (s *TranslationsService) ExportProjectTranslation(ctx context.Context, proj
 ) {
 	res := new(model.DownloadLinkResponse)
 	resp, err := s.client.Post(ctx, fmt.Sprintf("/api/v2/projects/%d/translations/exports", projectID), req, res)
+
+	return res.Data, resp, err
+}
+
+// ImportTranslations imports translations from a storage into the project.
+// It is an asynchronous operation. Use ImportTranslationsStatus to check the progress.
+//
+// https://support.crowdin.com/developer/api/v2/#tag/Translations/operation/api.projects.translations.imports
+func (s *TranslationsService) ImportTranslations(ctx context.Context, projectID int, req *model.TranslationImportRequest) (
+	*model.TranslationImport, *Response, error,
+) {
+	res := new(model.TranslationImportResponse)
+	resp, err := s.client.Post(ctx, fmt.Sprintf("/api/v2/projects/%d/translations/imports", projectID), req, res)
+
+	return res.Data, resp, err
+}
+
+// ImportTranslationsStatus returns the status of a translation import by its identifier.
+//
+// https://support.crowdin.com/developer/api/v2/#tag/Translations/operation/api.projects.translations.imports.get
+func (s *TranslationsService) ImportTranslationsStatus(ctx context.Context, projectID int, importID string) (
+	*model.TranslationImport, *Response, error,
+) {
+	res := new(model.TranslationImportResponse)
+	resp, err := s.client.Get(ctx, fmt.Sprintf("/api/v2/projects/%d/translations/imports/%s", projectID, importID), nil, res)
 
 	return res.Data, resp, err
 }

@@ -12,18 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormattedMessage, useIntl } from "react-intl";
-
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 
 import { projectTargetLocaleRemovalDialogMessages as messages } from "./project-target-locale-removal-dialog.messages";
 
@@ -41,35 +31,24 @@ export function ProjectTargetLocaleRemovalDialog({
   const intl = useIntl();
 
   return (
-    <AlertDialog
+    <ConfirmDialog
       open={removedLocales.length > 0}
       onOpenChange={(open) => {
         if (!open) {
           onCancel();
         }
       }}
-    >
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            <FormattedMessage {...messages.title} values={{ count: removedLocales.length }} />
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            <FormattedMessage
-              {...messages.description}
-              values={{ locales: intl.formatList(removedLocales, { type: "conjunction" }) }}
-            />
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>
-            <FormattedMessage {...messages.cancel} />
-          </AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={onConfirm}>
-            <FormattedMessage {...messages.confirm} />
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      title={<FormattedMessage {...messages.title} values={{ count: removedLocales.length }} />}
+      description={
+        <FormattedMessage
+          {...messages.description}
+          values={{ locales: intl.formatList(removedLocales, { type: "conjunction" }) }}
+        />
+      }
+      cancelLabel={<FormattedMessage {...messages.cancel} />}
+      confirmLabel={<FormattedMessage {...messages.confirm} />}
+      destructive
+      onConfirm={onConfirm}
+    />
   );
 }

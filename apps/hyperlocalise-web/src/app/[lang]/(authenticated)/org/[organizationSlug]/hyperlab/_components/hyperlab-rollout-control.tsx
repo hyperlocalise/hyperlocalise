@@ -17,6 +17,7 @@ import { FormattedMessage } from "react-intl";
 
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 
 import { hyperlabMessages as messages } from "./hyperlab.messages";
@@ -53,21 +54,22 @@ export function HyperlabRolloutControl({
           onChange={(event) => onChange(Number(event.target.value))}
           className="h-2 w-full flex-1 cursor-pointer appearance-none rounded-full bg-muted accent-primary disabled:cursor-not-allowed"
         />
-        <Input
-          type="number"
-          min={0}
-          max={100}
-          step={1}
-          value={percent}
-          disabled={disabled}
-          onChange={(event) => onChange(percentToRollout(Number(event.target.value)))}
-          className="w-20"
-          inputMode="decimal"
-          aria-labelledby={`${id}-label ${id}-unit`}
-        />
-        <span id={`${id}-unit`} className="text-sm text-muted-foreground">
+        <Field className="w-20 shrink-0">
+          <Input
+            type="number"
+            min={0}
+            max={100}
+            step={1}
+            value={percent}
+            disabled={disabled}
+            onChange={(event) => onChange(percentToRollout(Number(event.target.value)))}
+            inputMode="decimal"
+            aria-labelledby={`${id}-label ${id}-unit`}
+          />
+        </Field>
+        <Text tagName="span" id={`${id}-unit`} size="small" tone="subtle">
           %
-        </span>
+        </Text>
       </Row>
     </Field>
   );

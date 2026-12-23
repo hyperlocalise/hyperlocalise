@@ -116,7 +116,7 @@ function nameField(page: Page) {
  */
 async function searchLibrary(page: Page, organizationSlug: string, query: string) {
   const box = page.getByRole("searchbox", { name: uiText(workspaceListHeaderMessages.search) });
-  const open = page.getByRole("button", {
+  const open = page.getByTestId("page-glossaries").getByRole("button", {
     name: uiText(workspaceListHeaderMessages.search),
     exact: true,
   });

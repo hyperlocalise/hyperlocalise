@@ -13,6 +13,7 @@
 import * as React from "react";
 
 import { type LayoutSpace, gapClassNames } from "@/components/ui/layout/tokens";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/primitives/cn";
 
 type ListElementProps<Tag extends keyof React.JSX.IntrinsicElements> = Omit<
@@ -38,13 +39,6 @@ const TONE_CLASS_NAMES = {
   subtle: "text-muted-foreground",
 } as const;
 
-const MAX_HEIGHT_CLASS_NAMES = {
-  none: undefined,
-  small: "max-h-40 overflow-y-auto",
-  medium: "max-h-64 overflow-y-auto",
-  large: "max-h-96 overflow-y-auto",
-} as const;
-
 const MARKER_CLASS_NAMES = {
   none: "list-none",
   disc: "list-disc ps-5",
@@ -62,8 +56,8 @@ const ITEM_PADDING_CLASS_NAMES = {
 type ListSharedProps = {
   size?: keyof typeof SIZE_CLASS_NAMES;
   tone?: keyof typeof TONE_CLASS_NAMES;
-  /** The list scrolls inside this height. */
-  maxHeight?: keyof typeof MAX_HEIGHT_CLASS_NAMES;
+  /** The list scrolls inside this height, and blurs at an edge that has more items past it. */
+  maxHeight?: React.ComponentProps<typeof ScrollArea>["maxHeight"];
 };
 
 type PlainListProps = {
@@ -112,8 +106,10 @@ function List({
   ...props
 }: ListProps) {
   const divided = variant === "divided";
+  const scrolls = maxHeight !== "none";
+  const frameClassName = divided ? FRAME_CLASS_NAMES[frame] : undefined;
 
-  return React.createElement(ordered ? "ol" : "ul", {
+  const list = React.createElement(ordered ? "ol" : "ul", {
     // Safari drops list semantics when `list-style` is none.
     role: "list",
     ...props,
@@ -126,8 +122,9 @@ function List({
             "list-none divide-y divide-border",
             ITEM_PADDING_CLASS_NAMES[density],
             frame === "none" ? "[--list-item-px:0px]" : "[--list-item-px:--spacing(4)]",
-            FRAME_CLASS_NAMES[frame],
-            itemHover && "[&>li]:relative [&>li]:hover:bg-muted/40",
+            // Around a list that scrolls, the frame stays put.
+            !scrolls && frameClassName,
+            itemHover && "[&>li]:relative [&>li]:hover:bg-accent-muted",
             itemHover &&
               frame !== "none" &&
               "[&>li:first-child]:rounded-t-xl [&>li:last-child]:rounded-b-xl",
@@ -135,9 +132,15 @@ function List({
         : cn(ITEM_PADDING_CLASS_NAMES.none, gapClassNames[spacing], MARKER_CLASS_NAMES[marker]),
       SIZE_CLASS_NAMES[size],
       TONE_CLASS_NAMES[tone],
-      MAX_HEIGHT_CLASS_NAMES[maxHeight],
     ),
   });
+
+  if (!scrolls) return list;
+  return (
+    <ScrollArea maxHeight={maxHeight} className={frameClassName}>
+      {list}
+    </ScrollArea>
+  );
 }
 
 function ListItem(props: ListElementProps<"li">) {

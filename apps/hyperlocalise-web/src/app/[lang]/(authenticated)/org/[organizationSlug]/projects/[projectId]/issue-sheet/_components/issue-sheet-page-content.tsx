@@ -29,6 +29,9 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import {
   Select,
   SelectContent,
@@ -49,7 +52,7 @@ import { issueListStateToApiQuery } from "../../../../_components/issue-list-url
 import { useIssueBulkActions } from "../../../../_components/use-issue-bulk-actions";
 import { useIssueListSelection } from "../../../../_components/use-issue-list-selection";
 import { useIssueListUrlState } from "../../../../_components/use-issue-list-url-state";
-import { PageHeaderTitle } from "../../../../_components/workspace-resource-shared";
+import { PageHeaderTitle } from "@/components/ui/page-header";
 import { issueSheetPageContentMessages as messages } from "./issue-sheet-page-content.messages";
 import { issueSheetSharedMessages as sharedMessages } from "./issue-sheet-shared.messages";
 
@@ -154,16 +157,22 @@ export function IssueSheetPageContent({
   );
 
   const selection = useIssueListSelection(listIssues);
+  const { resetSelectionForFilterChange } = selection;
   const filterKey = useMemo(() => JSON.stringify(apiQuery), [apiQuery]);
   const filterKeyRef = useRef(filterKey);
   useEffect(() => {
     if (filterKeyRef.current !== filterKey) {
       filterKeyRef.current = filterKey;
-      selection.resetSelectionForFilterChange();
+      resetSelectionForFilterChange();
     }
-  }, [filterKey, selection.resetSelectionForFilterChange]);
+  }, [filterKey, resetSelectionForFilterChange]);
 
-  const { runBulkAction, isPending: isBulkPending } = useIssueBulkActions({
+  const {
+    runBulkAction,
+    isPending: isBulkPending,
+    pendingCount,
+    countedProgress,
+  } = useIssueBulkActions({
     organizationSlug,
     onSettled: selection.applyBulkResult,
   });
@@ -186,7 +195,7 @@ export function IssueSheetPageContent({
           locales={projectQuery.data?.targetLocales ?? []}
           actions={
             canEditIssues ? (
-              <div className="flex items-center gap-1.5">
+              <Row spacing="0.75u" alignY="center" width="auto">
                 <IssueSheetImportMenu
                   variant="quiet"
                   size="compact"
@@ -205,7 +214,7 @@ export function IssueSheetPageContent({
                   <PlusIcon data-icon="inline-start" />
                   <FormattedMessage {...messages.issue} />
                 </Button>
-              </div>
+              </Row>
             ) : null
           }
         />
@@ -218,6 +227,8 @@ export function IssueSheetPageContent({
             selectedProjectIds={selection.selectedProjectIds}
             selectionLimitReached={selection.selectionLimitReached}
             isPending={isBulkPending}
+            pendingCount={pendingCount}
+            countedProgress={countedProgress}
             onSelectAllLoaded={selection.selectAllLoaded}
             onClearSelection={selection.clearSelection}
             onAssign={(assigneeUserId) =>
@@ -258,14 +269,14 @@ export function IssueSheetPageContent({
             );
           }}
           empty={
-            <div>
+            <Rows spacing="0.5u">
               <TypographyP size="small" weight="medium">
                 <FormattedMessage {...messages.emptyTitle} />
               </TypographyP>
-              <TypographyP className="mt-1" size="small" tone="subtle">
+              <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.emptyDescription} />
               </TypographyP>
-            </div>
+            </Rows>
           }
           error={<FormattedMessage {...messages.loadIssuesError} />}
         />
@@ -380,12 +391,18 @@ function CreateColumnDialog({
             </DialogDescription>
           </DialogHeader>
           <FieldGroup className="flex-row items-start gap-3">
-            <div className="flex shrink-0 flex-col items-start gap-1.5">
+            <Box
+              display="flex"
+              flexSize="fixed"
+              flexDirection="column"
+              alignY="start"
+              spacing="0.75u"
+            >
               <FieldLabel>
                 <FormattedMessage {...messages.columnIconLabel} />
               </FieldLabel>
               <IssueColumnIconPicker value={icon} onChange={setIcon} />
-            </div>
+            </Box>
             <Field className="min-w-0 flex-1 gap-1.5">
               <FieldLabel htmlFor="issue-sheet-column-label">
                 <FormattedMessage {...messages.columnLabelField} />

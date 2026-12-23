@@ -14,12 +14,11 @@
  */
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { FormattedMessage } from "react-intl";
 
-import { Button } from "@/components/ui/button";
 import { Rows } from "@/components/ui/layout/rows";
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 
 import { hyperlabMessages as messages } from "./hyperlab.messages";
 
@@ -40,28 +39,23 @@ export function HyperlabPageShell({
   return (
     <WorkspacePageShell data-testid={testId}>
       <Rows spacing="3u">
-        {backHref ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            width="content"
-            className="px-0"
-            nativeButton={false}
-            render={<Link href={backHref} />}
-          >
-            <ArrowLeftIcon data-icon="inline-start" />
-            <FormattedMessage {...messages.backToList} />
-          </Button>
-        ) : null}
         {/*
           List pages are named by the shell breadcrumb (HyperLab / Experiments). Detail pages
           show the resource's own name, which the breadcrumb does not include.
         */}
-        <PageHeader
-          titleVisibility={backHref ? "visible" : "shell"}
-          title={title}
-          actions={actions}
-        />
+        {backHref ? (
+          <PageHeader
+            titleVisibility="visible"
+            back={{
+              label: <FormattedMessage {...messages.backToList} />,
+              link: <Link href={backHref} />,
+            }}
+            title={title}
+            actions={actions}
+          />
+        ) : (
+          <PageHeader title={title} actions={actions} />
+        )}
         {children}
       </Rows>
     </WorkspacePageShell>

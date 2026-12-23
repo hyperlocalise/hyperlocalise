@@ -179,8 +179,8 @@ export const qaWorkspaceMessages = defineMessages({
     description: "Workspace QA overview: downloads workspace QA findings as CSV or XLSX",
   },
   exportingFindings: {
-    defaultMessage: "Exporting…",
-    id: "nx6xM9pmjI",
+    defaultMessage: "Exporting findings",
+    id: "D1RUCOJqj/",
     description: "Workspace QA overview: the findings export file is being prepared",
   },
   findingsExportFailed: {

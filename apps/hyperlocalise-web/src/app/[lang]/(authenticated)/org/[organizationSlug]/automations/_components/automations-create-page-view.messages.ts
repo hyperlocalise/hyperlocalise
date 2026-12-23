@@ -127,8 +127,8 @@ export const automationsCreatePageViewMessages = defineMessages({
       "Tab in the templates section listing the ready-made localisation workflow templates",
   },
   showAllTemplates: {
-    defaultMessage: "Show all {count} templates",
-    id: "YQE2bLfMR8",
+    defaultMessage: "Show {count, plural, one {# template} other {all # templates}}",
+    id: "52TnZjca3I",
     description: "Button that shows every template in the selected category",
   },
   showFewerTemplates: {

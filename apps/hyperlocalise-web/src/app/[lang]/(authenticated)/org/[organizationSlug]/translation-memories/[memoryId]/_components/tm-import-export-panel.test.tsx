@@ -89,7 +89,7 @@ function renderPanel() {
 const importContent = '<tmx version="1.4"><body></body></tmx>';
 
 function chooseImportFile() {
-  const input = screen.getByLabelText("Import TMX, XLIFF, XLSX, or CSV file");
+  const input = document.querySelector<HTMLInputElement>('input[type="file"]')!;
   const file = new File([importContent], "memory.tmx", {
     type: "application/xml",
   });
@@ -178,7 +178,7 @@ describe("TmImportExportPanel", () => {
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: "Import" }));
     const bytes = Uint8Array.from([0x50, 0x4b, 0x03, 0x04, 0xff, 0xfe, 0x80]);
-    fireEvent.change(screen.getByLabelText("Import TMX, XLIFF, XLSX, or CSV file"), {
+    fireEvent.change(document.querySelector<HTMLInputElement>('input[type="file"]')!, {
       target: { files: [new File([bytes], "memory.xlsx")] },
     });
 

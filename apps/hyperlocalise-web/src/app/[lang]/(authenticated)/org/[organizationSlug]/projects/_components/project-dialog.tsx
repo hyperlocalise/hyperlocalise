@@ -12,20 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { CaretDownIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Spinner } from "@/components/ui/spinner";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
@@ -169,184 +163,176 @@ export function ProjectDialog({
             <DialogTitle>{title}</DialogTitle>
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
-          <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto px-6 py-4">
-            {showTemplatePicker ? (
-              <Field className="gap-1.5">
-                <FieldLabel htmlFor={templateId}>
-                  <FormattedMessage {...projectDialogMessages.templateLabel} />
-                </FieldLabel>
-                <Select
-                  items={templateItems}
-                  value={values.templateId ?? BLANK_TEMPLATE_VALUE}
-                  disabled={isSaving}
-                  onValueChange={(value) => {
-                    const template = templates.find((item) => item.id === value) ?? null;
-                    setValues((current) => applyProjectTemplate(current, template));
-                    setErrors({});
-                  }}
-                >
-                  <SelectTrigger id={templateId}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {templateItems.map((item) => (
-                      <SelectItem key={item.value} value={item.value} label={item.label}>
-                        {item.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {values.templateId ? (
-                  <FieldDescription>
-                    <FormattedMessage {...projectDialogMessages.templateHint} />
-                  </FieldDescription>
-                ) : null}
-              </Field>
-            ) : null}
-            <Field className="gap-1.5">
-              <FieldLabel htmlFor={nameId}>
-                <FormattedMessage {...projectDialogMessages.nameLabel} />
-              </FieldLabel>
-              <Input
-                id={nameId}
-                value={values.name}
-                onChange={(event) => {
-                  setValues((current) => ({ ...current, name: event.target.value }));
-                }}
-                aria-invalid={Boolean(errors.name)}
-                aria-describedby={nameCountId}
-                disabled={isSaving}
-                placeholder={intl.formatMessage(projectDialogMessages.namePlaceholder)}
-                className="border-border bg-muted text-foreground placeholder:text-muted-foreground"
-              />
-              <div className="flex items-center justify-between gap-2">
-                <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
-                <span
-                  id={nameCountId}
-                  className="ml-auto tabular-nums text-2xs font-medium text-muted-foreground"
-                >
-                  {intl.formatMessage(projectDialogMessages.characterCount, {
-                    current: values.name.length,
-                    max: 200,
-                  })}
-                </span>
-              </div>
-            </Field>
-
-            {showLocaleFields ? (
-              <>
-                <ProjectSourceLocalePicker
-                  value={values.sourceLocale}
-                  onChange={(sourceLocale) => {
-                    setValues((current) => ({ ...current, sourceLocale }));
-                  }}
-                  disabled={isSaving}
-                  error={errors.sourceLocale}
-                />
-                <ProjectTargetLocalesPicker
-                  value={values.targetLocales}
-                  sourceLocale={values.sourceLocale}
-                  onChange={(targetLocales) => {
-                    setValues((current) => ({ ...current, targetLocales }));
-                  }}
-                  disabled={isSaving}
-                  error={errors.targetLocales}
-                />
-              </>
-            ) : null}
-
-            <Collapsible open={settingsOpen} onOpenChange={setSettingsOpen}>
-              <CollapsibleTrigger
-                render={
-                  <Button
-                    type="button"
-                    variant="quiet"
-                    size="sm"
-                    width="full"
-                    align="between"
-                    className="h-9 font-medium hover:bg-muted"
-                  >
-                    <FormattedMessage {...projectDialogMessages.settings} />
-                    <CaretDownIcon
-                      className={cn(
-                        "size-4 shrink-0 transition-transform",
-                        settingsOpen && "rotate-180",
-                      )}
-                    />
-                  </Button>
-                }
-              />
-              <CollapsibleContent className="pt-2">
+          <ScrollArea overscroll="contain" className="min-h-0 flex-1">
+            <Box display="grid" spacing="2u" paddingX="3u" paddingY="2u">
+              {showTemplatePicker ? (
                 <Field className="gap-1.5">
-                  <FieldLabel htmlFor={descriptionId}>
-                    <FormattedMessage {...projectDialogMessages.descriptionLabel} />
+                  <FieldLabel htmlFor={templateId}>
+                    <FormattedMessage {...projectDialogMessages.templateLabel} />
                   </FieldLabel>
-                  <Textarea
-                    id={descriptionId}
-                    value={values.description}
-                    onChange={(event) => {
-                      setValues((current) => ({ ...current, description: event.target.value }));
-                    }}
-                    aria-invalid={Boolean(errors.description)}
-                    aria-describedby={descriptionCountId}
+                  <Select
+                    items={templateItems}
+                    value={values.templateId ?? BLANK_TEMPLATE_VALUE}
                     disabled={isSaving}
-                    placeholder={intl.formatMessage(projectDialogMessages.descriptionPlaceholder)}
-                    className="min-h-20 border-border bg-muted text-foreground placeholder:text-muted-foreground"
-                  />
-                  <div className="flex items-center justify-between gap-2">
-                    <FieldError
-                      errors={errors.description ? [{ message: errors.description }] : undefined}
-                    />
-                    <span
-                      id={descriptionCountId}
-                      className="ml-auto tabular-nums text-2xs font-medium text-muted-foreground"
-                    >
-                      {intl.formatMessage(projectDialogMessages.characterCount, {
-                        current: values.description.length,
-                        max: 10_000,
-                      })}
-                    </span>
-                  </div>
+                    onValueChange={(value) => {
+                      const template = templates.find((item) => item.id === value) ?? null;
+                      setValues((current) => applyProjectTemplate(current, template));
+                      setErrors({});
+                    }}
+                  >
+                    <SelectTrigger id={templateId}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {templateItems.map((item) => (
+                        <SelectItem key={item.value} value={item.value} label={item.label}>
+                          {item.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {values.templateId ? (
+                    <FieldDescription>
+                      <FormattedMessage {...projectDialogMessages.templateHint} />
+                    </FieldDescription>
+                  ) : null}
                 </Field>
-              </CollapsibleContent>
-            </Collapsible>
-          </div>
+              ) : null}
+              <Field className="gap-1.5">
+                <FieldLabel htmlFor={nameId}>
+                  <FormattedMessage {...projectDialogMessages.nameLabel} />
+                </FieldLabel>
+                <Input
+                  id={nameId}
+                  value={values.name}
+                  onChange={(event) => {
+                    setValues((current) => ({ ...current, name: event.target.value }));
+                  }}
+                  aria-invalid={Boolean(errors.name)}
+                  aria-describedby={nameCountId}
+                  disabled={isSaving}
+                  placeholder={intl.formatMessage(projectDialogMessages.namePlaceholder)}
+                  className="border-border bg-muted text-foreground placeholder:text-muted-foreground"
+                />
+                <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
+                  <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
+                  <span
+                    id={nameCountId}
+                    className="ms-auto tabular-nums text-2xs font-medium text-muted-foreground"
+                  >
+                    {intl.formatMessage(projectDialogMessages.characterCount, {
+                      current: values.name.length,
+                      max: 200,
+                    })}
+                  </span>
+                </Row>
+              </Field>
+
+              {showLocaleFields ? (
+                <>
+                  <ProjectSourceLocalePicker
+                    value={values.sourceLocale}
+                    onChange={(sourceLocale) => {
+                      setValues((current) => ({ ...current, sourceLocale }));
+                    }}
+                    disabled={isSaving}
+                    error={errors.sourceLocale}
+                  />
+                  <ProjectTargetLocalesPicker
+                    value={values.targetLocales}
+                    sourceLocale={values.sourceLocale}
+                    onChange={(targetLocales) => {
+                      setValues((current) => ({ ...current, targetLocales }));
+                    }}
+                    disabled={isSaving}
+                    error={errors.targetLocales}
+                  />
+                </>
+              ) : null}
+
+              <Collapsible open={settingsOpen} onOpenChange={setSettingsOpen}>
+                <CollapsibleTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="quiet"
+                      size="sm"
+                      width="full"
+                      align="between"
+                      className="h-9 font-medium hover:bg-accent-muted"
+                    >
+                      <FormattedMessage {...projectDialogMessages.settings} />
+                      <CaretDownIcon
+                        className={cn(
+                          "size-4 shrink-0 transition-transform",
+                          settingsOpen && "rotate-180",
+                        )}
+                      />
+                    </Button>
+                  }
+                />
+                <CollapsibleContent className="pt-2">
+                  <Field className="gap-1.5">
+                    <FieldLabel htmlFor={descriptionId}>
+                      <FormattedMessage {...projectDialogMessages.descriptionLabel} />
+                    </FieldLabel>
+                    <Textarea
+                      id={descriptionId}
+                      value={values.description}
+                      onChange={(event) => {
+                        setValues((current) => ({ ...current, description: event.target.value }));
+                      }}
+                      aria-invalid={Boolean(errors.description)}
+                      aria-describedby={descriptionCountId}
+                      disabled={isSaving}
+                      placeholder={intl.formatMessage(projectDialogMessages.descriptionPlaceholder)}
+                      className="min-h-20 border-border bg-muted text-foreground placeholder:text-muted-foreground"
+                    />
+                    <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
+                      <FieldError
+                        errors={errors.description ? [{ message: errors.description }] : undefined}
+                      />
+                      <span
+                        id={descriptionCountId}
+                        className="ms-auto tabular-nums text-2xs font-medium text-muted-foreground"
+                      >
+                        {intl.formatMessage(projectDialogMessages.characterCount, {
+                          current: values.description.length,
+                          max: 10_000,
+                        })}
+                      </span>
+                    </Row>
+                  </Field>
+                </CollapsibleContent>
+              </Collapsible>
+            </Box>
+          </ScrollArea>
           <DialogFooter inset="standard" divider>
             <Button type="button" variant="outline" disabled={isSaving} onClick={requestClose}>
               <FormattedMessage {...projectDialogMessages.cancel} />
             </Button>
-            <Button type="submit" disabled={isSaving}>
-              {isSaving ? <Spinner /> : <FloppyDiskIcon />}
-              {isSaving ? (
-                <FormattedMessage {...projectDialogMessages.saving} />
-              ) : (
-                <FormattedMessage {...projectDialogMessages.saveProject} />
-              )}
+            <Button
+              type="submit"
+              pending={isSaving}
+              pendingLabel={<FormattedMessage {...projectDialogMessages.saving} />}
+            >
+              <FloppyDiskIcon data-icon="inline-start" />
+              <FormattedMessage {...projectDialogMessages.saveProject} />
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
-      <AlertDialog open={confirmDiscardOpen} onOpenChange={setConfirmDiscardOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...projectDialogMessages.discardTitle} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage {...projectDialogMessages.discardDescription} />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>
-              <FormattedMessage {...projectDialogMessages.keepEditing} />
-            </AlertDialogCancel>
-            <Button type="button" variant="destructive" onClick={discardChanges}>
-              <TrashIcon data-icon="inline-start" />
-              <FormattedMessage {...projectDialogMessages.discard} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={confirmDiscardOpen}
+        onOpenChange={setConfirmDiscardOpen}
+        title={<FormattedMessage {...projectDialogMessages.discardTitle} />}
+        description={<FormattedMessage {...projectDialogMessages.discardDescription} />}
+        cancelLabel={<FormattedMessage {...projectDialogMessages.keepEditing} />}
+        confirmLabel={<FormattedMessage {...projectDialogMessages.discard} />}
+        icon={TrashIcon}
+        destructive
+        onConfirm={discardChanges}
+      />
     </Dialog>
   );
 }

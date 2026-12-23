@@ -12,21 +12,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useState, type ReactNode } from "react";
 import { CaretDownIcon, FolderSimpleIcon, PlusCircleIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { ProjectIconTile } from "@/components/project-icon/project-icon-tile";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -37,10 +29,11 @@ import {
   CommandItems,
   CommandList,
 } from "@/components/ui/command";
+import { Box } from "@/components/ui/layout/box";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { Title, TypographyP } from "@/components/ui/typography";
+import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { resolveProjectIcon } from "@/lib/projects/project-icon";
 
 import { dictionaryProjectsPanelMessages as messages } from "./dictionary-projects-panel.messages";
@@ -96,28 +89,45 @@ export function DictionaryProjectsPanel({
 
   return (
     <aside className="grid min-w-0 content-start gap-3 border-t border-border pt-5 xl:border-s xl:border-t-0 xl:ps-6 xl:pt-0">
-      <div className="grid gap-1">
+      <Box display="grid" spacing="0.5u">
         <Title tagName="h2" typographyRole="section-title" tone="content">
           <FormattedMessage {...messages.title} />
         </Title>
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.help} />
         </TypographyP>
-      </div>
+      </Box>
 
       {loading ? (
         <div className="grid divide-y divide-border rounded-lg border border-border">
           {[0, 1].map((index) => (
-            <div key={index} className="flex items-center gap-2 px-3 py-2.5">
+            <Box
+              key={index}
+              display="flex"
+              alignY="center"
+              spacing="1u"
+              paddingX="1.5u"
+              paddingY="1.25u"
+            >
               <Skeleton shape="tile" size={5} />
               <Skeleton height={3.5} width={28} />
-            </div>
+            </Box>
           ))}
         </div>
       ) : projects.length > 0 ? (
         <ul className="grid divide-y divide-border rounded-lg border border-border">
           {projects.map((project) => (
-            <li key={project.id} className="flex min-w-0 items-center gap-2 px-3 py-2 text-sm">
+            <Box
+              tagName="li"
+              key={project.id}
+              display="flex"
+              minWidth="0"
+              alignY="center"
+              spacing="1u"
+              paddingX="1.5u"
+              paddingY="1u"
+              textSize="small"
+            >
               <ProjectIconTile icon={resolveProjectIcon(project.icon, project.id)} size="xs" />
               <span className="grid min-w-0 flex-1">
                 <OrgNavLink
@@ -127,12 +137,12 @@ export function DictionaryProjectsPanel({
                   {project.name}
                 </OrgNavLink>
                 {showPriority && project.rank && project.dictionaryCount ? (
-                  <span className="text-xs text-muted-foreground">
+                  <Text tagName="span" size="xsmall" tone="subtle">
                     <FormattedMessage
                       {...messages.priority}
                       values={{ rank: project.rank, count: project.dictionaryCount }}
                     />
-                  </span>
+                  </Text>
                 ) : null}
               </span>
               {canManage ? (
@@ -148,19 +158,19 @@ export function DictionaryProjectsPanel({
                   <XIcon weight="bold" />
                 </Button>
               ) : null}
-            </li>
+            </Box>
           ))}
         </ul>
       ) : (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.empty} />
-        </p>
+        </Text>
       )}
 
       {showPriority ? (
-        <p className="text-xs leading-5 text-muted-foreground">
+        <Text lineHeight="loose" size="xsmall" tone="subtle">
           <FormattedMessage {...messages.priorityHelp} />
-        </p>
+        </Text>
       ) : null}
 
       {canManage ? (
@@ -175,42 +185,27 @@ export function DictionaryProjectsPanel({
 
       {children}
 
-      <AlertDialog
+      <ConfirmDialog
         open={confirming !== null}
         onOpenChange={(open) => {
-          if (!open && !removing) setConfirming(null);
+          if (!open) setConfirming(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              <FormattedMessage {...messages.confirmTitle} values={{ name: confirming?.name }} />
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <FormattedMessage
-                {...messages.confirmDescription}
-                values={{ project: confirming?.name, count: wordCount, dictionary: dictionaryName }}
-              />
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={removing}>
-              <FormattedMessage {...messages.cancel} />
-            </AlertDialogCancel>
-            <Button
-              variant="destructive"
-              disabled={removing}
-              onClick={() => {
-                if (!confirming) return;
-                void onRemove(confirming.id).then(() => setConfirming(null));
-              }}
-            >
-              {removing ? <Spinner data-icon="inline-start" /> : null}
-              <FormattedMessage {...messages.confirm} />
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={<FormattedMessage {...messages.confirmTitle} values={{ name: confirming?.name }} />}
+        description={
+          <FormattedMessage
+            {...messages.confirmDescription}
+            values={{ project: confirming?.name, count: wordCount, dictionary: dictionaryName }}
+          />
+        }
+        cancelLabel={<FormattedMessage {...messages.cancel} />}
+        confirmLabel={<FormattedMessage {...messages.confirm} />}
+        destructive
+        pending={removing}
+        onConfirm={() => {
+          if (!confirming) return;
+          void onRemove(confirming.id).then(() => setConfirming(null));
+        }}
+      />
     </aside>
   );
 }
@@ -249,14 +244,14 @@ function AssignProjectPicker({
         {assignable.length === 0 ? (
           <div className="grid justify-items-center gap-1 px-4 py-6 text-center">
             <FolderSimpleIcon aria-hidden className="mb-1 size-5 text-muted-foreground" />
-            <p className="text-sm font-semibold">
+            <Text size="small" weight="semibold">
               <FormattedMessage {...messages.noOtherProjects} />
-            </p>
-            <p className="text-xs text-muted-foreground">
+            </Text>
+            <Text size="xsmall" tone="subtle">
               <FormattedMessage
                 {...(workspaceHasProjects ? messages.noOtherProjectsHelp : messages.noProjectsHelp)}
               />
-            </p>
+            </Text>
             <OrgNavLink
               href={`/org/${organizationSlug}/projects`}
               className="mt-1 text-sm font-semibold text-primary hover:underline"
@@ -284,10 +279,19 @@ function AssignProjectPicker({
                         icon={resolveProjectIcon(project.icon, project.id)}
                         size="xs"
                       />
-                      <span className="min-w-0 flex-1 truncate font-medium">{project.name}</span>
-                      <span className="text-xs text-muted-foreground">
+                      <Text
+                        tagName="span"
+                        minWidth="0"
+                        flexSize="grow"
+                        lineClamp={1}
+                        weight="medium"
+                        size="inherit"
+                      >
+                        {project.name}
+                      </Text>
+                      <Text tagName="span" size="xsmall" tone="subtle">
                         {intl.formatMessage(messages.localeCount, { count: project.localeCount })}
-                      </span>
+                      </Text>
                     </CommandItem>
                   )}
                 </CommandItems>

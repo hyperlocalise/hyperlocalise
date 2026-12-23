@@ -54,10 +54,10 @@ import {
   createConversationToolLoopAgent,
   createHyperlocaliseAgent,
   hyperlocaliseAgentStepLimit,
-  prepareConversationSkillStep,
   replaceLastUserMessage,
   toModelMessages,
 } from "./hyperlocalise-agent";
+import { prepareConversationSkillStep } from "@/lib/agent-runtime/loops/conversation-skill-step";
 import { createConversationSkillAgent } from "./conversation-skill-agent";
 import { DEFAULT_AGENT_TIMEOUT } from "@/lib/agent-runtime/subagents/constants";
 

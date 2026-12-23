@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 )
 
 // ErrorCode classifies evaluation client failures.
@@ -25,6 +26,8 @@ type Error struct {
 	Message    string
 	StatusCode int
 	QuestionID string
+	// retryAfter is how long the gateway asked to wait, or 0.
+	retryAfter time.Duration
 }
 
 func (e *Error) Error() string {

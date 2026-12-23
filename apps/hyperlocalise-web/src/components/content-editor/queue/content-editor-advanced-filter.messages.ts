@@ -223,8 +223,8 @@ export const contentEditorAdvancedFilterMessages = defineMessages({
     description: "Empty state when a Crowdin project has no labels to filter by",
   },
   labelSelectionLimit: {
-    defaultMessage: "Select up to {count} labels.",
-    id: "95K5F/R+Zw",
+    defaultMessage: "Select up to {count, plural, one {# label} other {# labels}}.",
+    id: "IpPTogn1rZ",
     description: "Shown when the Crowdin label filter has reached its selection limit",
   },
   dateRangeInvalid: {

@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import * as React from "react";
+import { useIntl } from "react-intl";
 import * as RechartsPrimitive from "recharts";
 import type { TooltipValueType } from "recharts";
 
@@ -23,13 +24,6 @@ const THEMES = { light: "", dark: ".dark" } as const;
 
 const INITIAL_DIMENSION = { width: 320, height: 200 } as const;
 type TooltipNameType = number | string;
-
-/**
- * BOLT OPTIMIZATION: Reuse Intl.NumberFormat instance.
- * Creating Intl objects is expensive (~0.02ms per instance).
- * Reusing a single instance reduces overhead by >95%.
- */
-const NUMBER_FORMATTER = new Intl.NumberFormat();
 
 function getConfigKey(...candidates: unknown[]) {
   for (const candidate of candidates) {
@@ -160,14 +154,15 @@ function ChartTooltipContent({
     nameKey?: string;
     labelKey?: string;
     /**
-     * Writes each numeric value, such as in the page's own locale or unit; the browser's number
-     * format when left out.
+     * Writes each numeric value, such as in the page's own unit; a plain number in the app's
+     * language when left out.
      */
     formatValue?: (value: number) => React.ReactNode;
   } & Omit<
     RechartsPrimitive.DefaultTooltipContentProps<TooltipValueType, TooltipNameType>,
     "accessibilityLayer"
   >) {
+  const intl = useIntl();
   const { config } = useChart();
 
   const tooltipLabel = React.useMemo(() => {
@@ -269,7 +264,7 @@ function ChartTooltipContent({
                       {item.value != null && (
                         <span className="font-medium text-foreground tabular-nums">
                           {typeof item.value === "number"
-                            ? (formatValue?.(item.value) ?? NUMBER_FORMATTER.format(item.value))
+                            ? (formatValue?.(item.value) ?? intl.formatNumber(item.value))
                             : String(item.value)}
                         </span>
                       )}

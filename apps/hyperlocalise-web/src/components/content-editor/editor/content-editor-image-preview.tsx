@@ -19,6 +19,7 @@ import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Box } from "@/components/ui/layout/box";
 
 export function ContentEditorImagePreview({
   src,
@@ -41,16 +42,23 @@ export function ContentEditorImagePreview({
     return (
       <div
         className={cn(
-          "flex min-h-40 items-center justify-center border border-dashed border-border bg-muted/30 text-sm text-muted-foreground",
+          "flex min-h-40 items-center justify-center border border-dashed border-border bg-muted-faint text-sm text-muted-foreground",
           className,
         )}
       >
-        <div className="flex flex-col items-center gap-2 px-4 text-center">
+        <Box
+          display="flex"
+          flexDirection="column"
+          alignY="center"
+          spacing="1u"
+          paddingX="2u"
+          textAlign="center"
+        >
           <ImageIcon className="size-6 opacity-60" aria-hidden />
           <span>
             {emptyLabel ?? <FormattedMessage {...contentEditorEditorPanelMessages.imageEmpty} />}
           </span>
-        </div>
+        </Box>
       </div>
     );
   }
@@ -62,12 +70,12 @@ export function ContentEditorImagePreview({
       trigger={
         <div
           className={cn(
-            "group relative overflow-hidden border border-border bg-muted/20",
+            "group relative overflow-hidden border border-border bg-muted-faint",
             fixedFrame && "flex items-center justify-center",
             className,
           )}
         >
-          {/* eslint-disable-next-line @next/next/no-img-element -- CAT asset URLs are session-authenticated API paths */}
+          {/* CAT asset URLs are session-authenticated API paths */}
           <img
             src={src}
             alt={alt}

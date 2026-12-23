@@ -1006,6 +1006,8 @@ func TestVendorIsAcceptedOnlyWhereListed(t *testing.T) {
 		"DELETE vendorTeamMembers/{workosUserId}",
 		// The editor, held to the file and languages of an open task the person owns.
 		"GET cat",
+		// How large that file is to keep on the person's computer.
+		"GET cat/offline-size",
 		"GET cat/queue",
 		// Where the next untranslated string of that queue is.
 		"GET cat/queue/next-untranslated",

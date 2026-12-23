@@ -994,6 +994,28 @@ describe("useContentEditorMutations", () => {
     expect(queueSyncFake.sync.noteRowsChanged).toHaveBeenCalledWith(["segment-1"]);
   });
 
+  it("counts strings while hiding them takes more than one request", async () => {
+    contentEditorStringsHiddenPostMock.mockImplementation(async () =>
+      jsonResponse({ updatedCount: 200, isHidden: true }),
+    );
+    const onProgress = vi.fn();
+    const { result } = renderCatMutations();
+
+    await act(async () => {
+      await result.current.setStringsHidden({
+        externalStringIds: Array.from({ length: 250 }, (_, index) => `segment-${index}`),
+        isHidden: true,
+        onProgress,
+      });
+    });
+
+    expect(onProgress.mock.calls).toEqual([
+      [0, 250],
+      [200, 250],
+      [250, 250],
+    ]);
+  });
+
   it("hides strings at once, writes them to the queue and refreshes file metadata", async () => {
     contentEditorStringsHiddenPostMock.mockResolvedValue(
       jsonResponse({ updatedCount: 2, isHidden: true }),

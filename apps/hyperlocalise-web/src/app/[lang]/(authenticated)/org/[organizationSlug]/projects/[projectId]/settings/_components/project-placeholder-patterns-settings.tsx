@@ -18,11 +18,13 @@ import { useMemo, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { LoadError } from "@/components/ui/load-error";
 import {
   PlaceholderPatternsField,
   readPlaceholderPatternsText,
 } from "@/components/placeholder-patterns/placeholder-patterns-field";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { ApiResponseError, readApiResponseError } from "@/lib/api-error";
 import { apiClient } from "@/lib/api-client-instance";
@@ -110,7 +112,15 @@ export function ProjectPlaceholderPatternsSettings({
   });
 
   return (
-    <section className="grid gap-4 rounded-lg border border-border bg-muted p-4">
+    <Box
+      tagName="section"
+      display="grid"
+      spacing="2u"
+      borderRadius="medium"
+      border="standard"
+      background="muted"
+      padding="2u"
+    >
       <ProjectSettingsSectionHeading
         icon={BracketsCurlyIcon}
         tone="dew"
@@ -118,9 +128,11 @@ export function ProjectPlaceholderPatternsSettings({
         description={<FormattedMessage {...messages.description} />}
       />
       {patternsQuery.isError ? (
-        <p className="text-sm text-destructive" role="alert">
-          {patternsQuery.error.message}
-        </p>
+        <LoadError
+          size="compact"
+          title={patternsQuery.error.message}
+          onRetry={() => void patternsQuery.refetch()}
+        />
       ) : patternsQuery.isPending ? (
         <Spinner />
       ) : (
@@ -144,19 +156,20 @@ export function ProjectPlaceholderPatternsSettings({
             disabled={save.isPending}
           />
           {canManage ? (
-            <div className="flex justify-end border-t border-border pt-4">
+            <Box display="flex" alignX="end" border="top" paddingTop="2u">
               <Button
                 type="submit"
                 size="sm"
-                disabled={!dirty || patterns.invalid || save.isPending}
+                pending={save.isPending}
+                disabled={!dirty || patterns.invalid}
               >
-                {save.isPending ? <Spinner /> : <FloppyDiskIcon className="size-4" />}
+                <FloppyDiskIcon className="size-4" data-icon="inline-start" />
                 <FormattedMessage {...messages.save} />
               </Button>
-            </div>
+            </Box>
           ) : null}
         </form>
       )}
-    </section>
+    </Box>
   );
 }

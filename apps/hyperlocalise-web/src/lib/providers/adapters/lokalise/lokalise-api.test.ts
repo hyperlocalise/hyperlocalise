@@ -14,10 +14,8 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   buildLokaliseProjectUrl,
-  buildLokaliseTaskUrl,
   collectLokaliseTaskAssignees,
   collectLokaliseTaskKeyIds,
-  collectLokaliseTaskTargetLocales,
   extractLokaliseKeyName,
   getLokaliseTaskCompletionMs,
   isLokaliseTaskCompletedAfter,
@@ -28,7 +26,7 @@ import {
   LokaliseOAuthUserResolutionError,
   parseLokaliseTaskDueDate,
   partitionLokaliseLocales,
-  summarizeLokaliseBulkUpdateChunkResult,
+  resolveLokaliseBaseUrl,
 } from "./lokalise-api";
 
 describe("LokaliseApiClient", () => {
@@ -365,7 +363,6 @@ describe("LokaliseApiClient", () => {
       status: "queued",
       taskType: "translation",
     });
-    expect(collectLokaliseTaskTargetLocales(tasks[0]!)).toEqual(["de"]);
     expect(collectLokaliseTaskAssignees(tasks[0]!)).toEqual(["DE User"]);
     expect(fetchMock).toHaveBeenCalledWith(
       "https://api.lokalise.test/api2/projects/proj.123/tasks?page=1&limit=500&filter_statuses=created%2Cqueued%2Cin_progress",
@@ -591,91 +588,6 @@ describe("LokaliseApiClient", () => {
     await expect(client.listProjects()).rejects.toBeInstanceOf(LokaliseApiError);
     await expect(client.listProjects()).rejects.toMatchObject({ status: 401 });
   });
-
-  it("lists and creates key comments", async () => {
-    let createCalls = 0;
-    const fetchMock = vi.fn(async (url, init) => {
-      const path = String(url);
-      const method = init?.method ?? "GET";
-
-      if (path.includes("/keys/4242/comments") && method === "GET") {
-        return new Response(
-          JSON.stringify({
-            comments: [
-              {
-                comment_id: 10,
-                key_id: 4242,
-                comment: "Existing note",
-                added_by: 1,
-                added_by_email: "reviewer@example.com",
-                added_at: "2026-05-01T10:00:00Z",
-                added_at_timestamp: 1746093600,
-              },
-            ],
-          }),
-          { status: 200 },
-        );
-      }
-
-      if (path.includes("/keys/4242/comments") && method === "POST") {
-        createCalls += 1;
-        return new Response(
-          JSON.stringify({
-            comments: [
-              {
-                comment_id: 11,
-                key_id: 4242,
-                comment: "New note",
-                added_by: 2,
-                added_by_email: "agent@example.com",
-                added_at: "2026-05-02T10:00:00Z",
-                added_at_timestamp: 1746180000,
-              },
-            ],
-          }),
-          { status: 200 },
-        );
-      }
-
-      return new Response(JSON.stringify({ comments: [] }), { status: 200 });
-    }) as unknown as typeof fetch;
-
-    const client = createClient(fetchMock);
-    const listed = await client.listKeyComments("proj.123", 4242);
-    const created = await client.createKeyComments("proj.123", 4242, [{ comment: "New note" }]);
-
-    expect(listed).toHaveLength(1);
-    expect(listed[0]).toMatchObject({ commentId: 10, comment: "Existing note" });
-    expect(createCalls).toBe(1);
-    expect(created[0]).toMatchObject({ commentId: 11, comment: "New note" });
-  });
-});
-
-describe("summarizeLokaliseBulkUpdateChunkResult", () => {
-  it("counts only successful keys when the bulk response reports per-key errors", () => {
-    const chunk = [
-      {
-        keyId: 4242,
-        translations: [{ languageIso: "fr", translation: "Bonjour" }],
-      },
-      {
-        keyId: 9999,
-        translations: [{ languageIso: "fr", translation: "Échec" }],
-      },
-    ];
-
-    const result = summarizeLokaliseBulkUpdateChunkResult(chunk, {
-      keys: [{ key_id: 4242 }],
-      errors: [{ message: "Key not found", key: { key_id: 9999 } }],
-    });
-
-    expect(result).toMatchObject({
-      uploaded: 1,
-      failed: 1,
-      failedKeyCount: 1,
-      failures: [{ locale: "fr", message: "Key not found" }],
-    });
-  });
 });
 
 describe("partitionLokaliseLocales", () => {
@@ -709,14 +621,6 @@ describe("partitionLokaliseLocales", () => {
 describe("buildLokaliseProjectUrl", () => {
   it("builds the app URL for a project", () => {
     expect(buildLokaliseProjectUrl("proj.123")).toBe("https://app.lokalise.com/project/proj.123/");
-  });
-});
-
-describe("buildLokaliseTaskUrl", () => {
-  it("builds the app URL for a task", () => {
-    expect(buildLokaliseTaskUrl("proj.123", 55392)).toBe(
-      "https://app.lokalise.com/project/proj.123/?task=55392",
-    );
   });
 });
 
@@ -799,5 +703,15 @@ describe("lokalise key helpers", () => {
   it("infers format from filename extension", () => {
     expect(inferFormatFromFilename("locales/en/home.json")).toBe("json");
     expect(inferFormatFromFilename("no-extension")).toBeNull();
+  });
+});
+
+describe("resolveLokaliseBaseUrl", () => {
+  it.each([
+    [null, "https://api.lokalise.com/api2"],
+    ["https://api.lokalise.com/api2/", "https://api.lokalise.com/api2"],
+    ["https://lokalise.example.com", "https://lokalise.example.com/api2"],
+  ])("resolves %s", (stored, expected) => {
+    expect(resolveLokaliseBaseUrl(stored)).toBe(expected);
   });
 });

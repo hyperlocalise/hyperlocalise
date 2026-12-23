@@ -12,14 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createElement, useEffect, useState } from "react";
-import { CheckIcon, CopyIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
+import { useEffect, useState } from "react";
+import { CheckIcon, FloppyDiskIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
 import {
   Dialog,
   DialogContent,
@@ -30,6 +31,11 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { List } from "@/components/ui/list";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -100,7 +106,6 @@ export function CanvaConnectionPanel({
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<CanvaConnectionForm>(emptyForm);
   const [revealedToken, setRevealedToken] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const [showLocalTokenActions, setShowLocalTokenActions] = useState(false);
 
   useEffect(() => {
@@ -307,14 +312,6 @@ export function CanvaConnectionPanel({
     }
   }
 
-  async function handleCopyToken() {
-    if (!revealedToken) {
-      return;
-    }
-    await navigator.clipboard.writeText(revealedToken);
-    setCopied(true);
-  }
-
   return (
     <>
       <CollapsibleIntegrationRow
@@ -328,32 +325,43 @@ export function CanvaConnectionPanel({
         isLoading={connectionsQuery.isLoading}
         isLast={isLast}
       >
-        <div className="flex flex-col gap-5">
+        <Rows spacing="2.5u">
           {connections.length > 0 ? (
-            <ul className="flex flex-col gap-2">
+            <List spacing="1u">
               {connections.map((connection) => (
-                <li
+                <Box
+                  tagName="li"
                   key={connection.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
+                  display="flex"
+                  flexWrap="wrap"
+                  alignY="center"
+                  alignX="spaceBetween"
+                  spacing="1u"
+                  borderRadius="medium"
+                  border="standard"
+                  paddingX="1.5u"
+                  paddingY="1u"
                 >
-                  <div className="min-w-0">
-                    <div className="truncate text-sm text-foreground">{connection.displayName}</div>
+                  <Box minWidth="0">
+                    <Text tagName="div" lineClamp={1} size="small" tone="content">
+                      {connection.displayName}
+                    </Text>
                     {showLocalTokenActions ? (
-                      <p className="text-xs text-muted-foreground">
+                      <Text size="xsmall" tone="subtle">
                         {intl.formatMessage(canvaConnectionPanelMessages.tokenPrefix, {
                           prefix: connection.connectionTokenPrefix,
                         })}
-                      </p>
+                      </Text>
                     ) : null}
                     {connection.canvaBrandId ? (
-                      <p className="text-xs text-muted-foreground">
+                      <Text size="xsmall" tone="subtle">
                         {intl.formatMessage(canvaConnectionPanelMessages.brandBound, {
                           brandId: connection.canvaBrandId,
                         })}
-                      </p>
+                      </Text>
                     ) : null}
-                  </div>
-                  <div className="flex items-center gap-2">
+                  </Box>
+                  <Row spacing="1u" alignY="center" width="auto">
                     {connection.enabled ? (
                       <Badge variant="secondary">
                         <FormattedMessage {...canvaConnectionPanelMessages.enabled} />
@@ -390,14 +398,14 @@ export function CanvaConnectionPanel({
                     >
                       <TrashIcon />
                     </Button>
-                  </div>
-                </li>
+                  </Row>
+                </Box>
               ))}
-            </ul>
+            </List>
           ) : null}
 
           {isConnected && !adding ? (
-            <div className="flex justify-end">
+            <Row spacing="0" alignX="end">
               <Button
                 type="button"
                 variant="outline"
@@ -407,11 +415,11 @@ export function CanvaConnectionPanel({
               >
                 <FormattedMessage {...canvaConnectionPanelMessages.addConnection} />
               </Button>
-            </div>
+            </Row>
           ) : null}
 
           {showForm ? (
-            <div className="grid gap-3">
+            <Box display="grid" spacing="1.5u">
               <Field>
                 <FieldLabel>
                   <FormattedMessage {...canvaConnectionPanelMessages.displayNameLabel} />
@@ -455,15 +463,15 @@ export function CanvaConnectionPanel({
                     ))}
                   </SelectContent>
                 </Select>
-                <p className="text-xs text-muted-foreground">
+                <Text size="xsmall" tone="subtle">
                   {apiKeys.length === 0 ? (
                     <FormattedMessage {...canvaConnectionPanelMessages.noEligibleApiKeys} />
                   ) : (
                     <FormattedMessage {...canvaConnectionPanelMessages.apiKeyHelp} />
                   )}
-                </p>
+                </Text>
               </Field>
-              <div className="flex justify-end gap-2">
+              <Row spacing="1u" alignX="end" width="auto">
                 {isConnected ? (
                   <Button
                     type="button"
@@ -485,10 +493,10 @@ export function CanvaConnectionPanel({
                   <FloppyDiskIcon />
                   <FormattedMessage {...canvaConnectionPanelMessages.save} />
                 </Button>
-              </div>
-            </div>
+              </Row>
+            </Box>
           ) : null}
-        </div>
+        </Rows>
       </CollapsibleIntegrationRow>
 
       <Dialog
@@ -496,7 +504,6 @@ export function CanvaConnectionPanel({
         onOpenChange={(open) => {
           if (!open) {
             setRevealedToken(null);
-            setCopied(false);
           }
         }}
       >
@@ -511,19 +518,13 @@ export function CanvaConnectionPanel({
           </DialogHeader>
           <Input readOnly value={revealedToken ?? ""} />
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => void handleCopyToken()}>
-              {createElement(copied ? CheckIcon : CopyIcon, {})}
-              {copied ? (
-                <FormattedMessage {...canvaConnectionPanelMessages.copied} />
-              ) : (
-                <FormattedMessage {...canvaConnectionPanelMessages.copyToken} />
-              )}
-            </Button>
+            <CopyButton value={revealedToken ?? ""} size="default">
+              <FormattedMessage {...canvaConnectionPanelMessages.copyToken} />
+            </CopyButton>
             <Button
               type="button"
               onClick={() => {
                 setRevealedToken(null);
-                setCopied(false);
               }}
             >
               <CheckIcon data-icon="inline-start" />

@@ -205,11 +205,6 @@ export const addDomainDialogMessages = defineMessages({
     defaultMessage: "Add this meta tag inside your homepage header.",
     description: "Meta tag instruction",
   },
-  copied: {
-    id: "94jQfi10Cd",
-    defaultMessage: "Verification value copied.",
-    description: "Copy status",
-  },
   dnsPropagation: {
     id: "h7r8uM5Rio",
     defaultMessage: "DNS changes can take a few minutes to propagate.",
@@ -273,13 +268,13 @@ export const addDomainDialogMessages = defineMessages({
     description: "Market tier",
   },
   rankingKeywords: {
-    id: "sLmZG0yQ3C",
-    defaultMessage: "{count} ranking keywords",
+    id: "51ptwlKYv3",
+    defaultMessage: "{count, plural, one {# ranking keyword} other {# ranking keywords}}",
     description: "Market metric",
   },
   estimatedVisits: {
-    id: "TBPUwXAr0t",
-    defaultMessage: "{count} estimated visits",
+    id: "QM6J2BFoqU",
+    defaultMessage: "{count, plural, one {# estimated visit} other {# estimated visits}}",
     description: "Market metric",
   },
   topTen: {

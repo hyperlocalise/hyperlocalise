@@ -32,7 +32,10 @@ import {
   type ContentEditorDetailsSectionId,
 } from "@/components/content-editor/workspace/store/content-editor-details-sections-store";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Title } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
+import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorDetailsSectionsMessages as messages } from "./content-editor-details-sections.messages";
@@ -120,7 +123,11 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
     // icon, so only its actions remain.
     return (
       <section aria-label={title}>
-        {action ? <div className="flex items-center justify-end gap-2 pb-2">{action}</div> : null}
+        {action ? (
+          <Box display="flex" alignY="center" alignX="end" spacing="1u" paddingBottom="1u">
+            {action}
+          </Box>
+        ) : null}
         <ContentEditorSectionErrorBoundary
           section={`intelligence.${sectionId ?? title}`}
           resetKeys={[sections?.resetKey ?? null]}
@@ -155,7 +162,17 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
             onClick={() => sections.store.toggle(sectionId)}
           >
             {iconNode}
-            <h3 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{title}</h3>
+            <Title
+              tagName="h3"
+              minWidth="0"
+              flexSize="grow"
+              lineClamp={1}
+              size="xxsmall"
+              weight="medium"
+              tone="content"
+            >
+              {title}
+            </Title>
             <CaretDownIcon
               aria-hidden
               className={cn(
@@ -167,7 +184,17 @@ export const ContentEditorDetailsSection = observer(function ContentEditorDetail
         ) : (
           <>
             {iconNode}
-            <h3 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{title}</h3>
+            <Title
+              tagName="h3"
+              minWidth="0"
+              flexSize="grow"
+              lineClamp={1}
+              size="xxsmall"
+              weight="medium"
+              tone="content"
+            >
+              {title}
+            </Title>
           </>
         )}
         {badge}
@@ -208,23 +235,19 @@ export function ContentEditorDetailsCompactRow({
       aria-label={title}
     >
       {/* When the title and value don't both fit, the value moves to its own line. */}
-      <Box
-        display="flex"
-        flexWrap="wrap"
-        alignItems="center"
-        justifyContent="spaceBetween"
-        gap="1u"
-      >
-        <Box display="flex" alignItems="center" gap="1u">
+      <Row spacing="1u" alignX="spaceBetween" alignY="center" wrap="wrap" constrainChildren={false}>
+        <Row spacing="1u" alignY="center" width="auto">
           {icon
             ? createElement(icon, { className: "size-3.5 shrink-0 text-muted-foreground" })
             : null}
-          <h3 className="text-sm font-medium text-foreground">{title}</h3>
-        </Box>
-        <Box display="flex" alignItems="center" gap="1u">
+          <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
+            {title}
+          </Title>
+        </Row>
+        <Row spacing="1u" alignY="center" width="auto">
           {children}
-        </Box>
-      </Box>
+        </Row>
+      </Row>
     </section>
   );
 }
@@ -255,7 +278,7 @@ export function ContentEditorDetailsJumpChips({
     }
     sections.store.setCollapsed(id, false);
     const element = document.getElementById(sectionElementId(sections.idPrefix, id));
-    element?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    element?.scrollIntoView?.({ behavior: preferredScrollBehavior(), block: "start" });
   }
 
   return (

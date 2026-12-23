@@ -46,6 +46,7 @@ import {
   fieldReference,
   type UpstreamField,
 } from "@/lib/visual-workflows/editor/visual-workflow-upstream-fields";
+import { Text } from "@/components/ui/typography";
 
 /** How a field reference reads as a pill. */
 export type FieldReferenceDescription = {
@@ -108,7 +109,9 @@ function FieldReferencePill({ node, selected }: ReactNodeViewProps) {
           </span>
         </>
       ) : null}
-      <span className="truncate">{description?.field ?? raw}</span>
+      <Text tagName="span" lineClamp={1} size="inherit">
+        {description?.field ?? raw}
+      </Text>
     </NodeViewWrapper>
   );
 }
@@ -378,7 +381,7 @@ export function WorkflowTemplateEditor({
         .slice(0, MENU_LIMIT),
     open: (props) => {
       const element = document.createElement("div");
-      element.style.zIndex = "100";
+      element.style.zIndex = "var(--layer-popover)";
       const unmount = props.mount(element);
       setActive(0);
       setMenu({ items: props.items, command: props.command, element, unmount });
@@ -555,6 +558,7 @@ export function WorkflowTemplateEditor({
                       {group.title}
                     </p>
                     {group.items.map(({ field, index }) => (
+                      // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- Focus stays in the editor, which handles the keys.
                       <div
                         key={`${field.nodeId}.${field.path}`}
                         role="option"

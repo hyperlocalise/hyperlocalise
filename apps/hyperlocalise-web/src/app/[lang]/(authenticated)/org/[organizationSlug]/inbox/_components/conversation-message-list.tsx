@@ -47,6 +47,9 @@ import { groupToolActivityBlocks } from "@/components/ai-elements/tool-activity"
 import { fetchFullToolOutput } from "@/components/app-shell/chat-dock/chat-run-api";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Marker, MarkerContent, MarkerIcon } from "@/components/ui/marker";
 import { Message, MessageAvatar, MessageContent, MessageFooter } from "@/components/ui/message";
 import {
@@ -58,7 +61,7 @@ import {
   MessageScrollerViewport,
 } from "@/components/ui/message-scroller";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TypographyMuted, TypographyP, TypographySmall } from "@/components/ui/typography";
+import { Text, TypographyMuted, TypographyP, TypographySmall } from "@/components/ui/typography";
 import type {
   InboxChatClarificationData,
   InboxChatStatusData,
@@ -67,10 +70,10 @@ import type {
 } from "@/lib/agent-contracts/inbox-chat-message";
 import { apiClient } from "@/lib/api-client-instance";
 import { cn } from "@/lib/primitives/cn";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 import { conversationMessageListMessages } from "./conversation-message-list.messages";
 import {
-  formatRelativeTime,
   initialsFor,
   type ConversationMessage,
   type ConversationMessageAttachment,
@@ -261,17 +264,17 @@ function getMessageItemKey(
 
 function MessageListSkeleton() {
   return (
-    <div className="flex flex-col gap-4">
+    <Rows spacing="2u">
       {Array.from({ length: 3 }).map((_, index) => (
-        <div key={index} className="flex gap-3">
+        <Row key={index} spacing="1.5u">
           <Skeleton shape="round" size={8} fixed />
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <Box display="flex" minWidth="0" flexSize="grow" flexDirection="column" spacing="1u">
             <Skeleton height={4} width={24} />
             <Skeleton height={3} width="full" />
-          </div>
-        </div>
+          </Box>
+        </Row>
       ))}
-    </div>
+    </Rows>
   );
 }
 
@@ -302,7 +305,7 @@ const PersistedMessage = memo(function PersistedMessage({
       avatarLabel={userAvatar?.label}
       createdAt={message.createdAt}
     >
-      <div className="flex flex-col gap-3">
+      <Rows spacing="1.5u">
         {message.senderType === "user" ? (
           <TypographyP className="whitespace-pre-wrap leading-6" tone="inherit" wrapStyle="pretty">
             {message.text}
@@ -327,7 +330,7 @@ const PersistedMessage = memo(function PersistedMessage({
           attachments={message.attachments}
           inverted={message.senderType === "user"}
         />
-      </div>
+      </Rows>
     </MessageFrame>
   );
 });
@@ -347,14 +350,14 @@ function MessageAttachments({
   const fileAttachments = attachments.filter((attachment) => !isImageAttachment(attachment));
   const tileClassName = inverted
     ? "border-primary-foreground/20 bg-primary-foreground/10"
-    : "border-border bg-muted/35";
+    : "border-border bg-muted-faint";
   const filenameClassName = inverted
-    ? "border-primary-foreground/20 text-primary-foreground/80 group-hover:text-primary-foreground"
+    ? "border-primary-foreground/20 text-primary-foreground"
     : "border-border text-muted-foreground group-hover:text-foreground";
   const fileLinkClassName = inverted
     ? "border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/15"
-    : "border-border bg-muted/35 text-foreground hover:bg-muted";
-  const iconClassName = inverted ? "text-primary-foreground/80" : "text-muted-foreground";
+    : "border-border bg-muted-faint text-foreground hover:bg-accent-muted";
+  const iconClassName = inverted ? "text-primary-foreground" : "text-muted-foreground";
 
   return (
     <div className="flex max-w-full flex-col gap-2">
@@ -394,7 +397,9 @@ function MessageAttachments({
           )}
         >
           <FileIcon className={cn("size-4 shrink-0", iconClassName)} />
-          <span className="min-w-0 flex-1 truncate">{attachment.filename}</span>
+          <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+            {attachment.filename}
+          </Text>
           <DownloadSimpleIcon className={cn("size-4 shrink-0", iconClassName)} />
         </a>
       ))}
@@ -422,14 +427,14 @@ function AssistantStreamMessage({
   return (
     <MessageFrame role="assistant" createdAt={createdAt}>
       {aiCreditExhausted ? (
-        <div className="flex flex-col items-start gap-2">
-          <p role="alert" className="text-sm text-destructive">
+        <Rows spacing="1u" alignX="start">
+          <Text role="alert" size="small" tone="critical">
             <FormattedMessage {...aiCreditExhaustedMessages.exhausted} />
-          </p>
+          </Text>
           {organizationSlug ? (
             <UpgradePlanButton organizationSlug={organizationSlug} variant="outline" size="xs" />
           ) : null}
-        </div>
+        </Rows>
       ) : (
         <AssistantMessageParts message={message} isStreaming={isStreaming} />
       )}
@@ -452,10 +457,9 @@ function MessageFrame({
   createdAt: string | null;
   role: "user" | "assistant";
 }) {
-  const intl = useIntl();
-  const timestamp = createdAt
-    ? formatRelativeTime(createdAt, intl)
-    : intl.formatMessage(inboxTypesMessages.relativeNow);
+  const [sentAt] = useState(() => Date.now());
+  // A message being written has no time yet.
+  const timestamp = <RelativeTime value={createdAt ?? new Date(sentAt)} format="compact" />;
 
   if (role === "assistant") {
     return (
@@ -684,10 +688,13 @@ function ClarificationOptions({
   const intl = useIntl();
 
   return (
-    <div
+    <Row
       role="group"
       aria-label={intl.formatMessage(conversationMessageListMessages.clarificationOptions)}
-      className="flex flex-wrap gap-2"
+      spacing="1u"
+      wrap="wrap"
+      constrainChildren={false}
+      width="auto"
     >
       {options.map((option) => (
         <Button
@@ -701,7 +708,7 @@ function ClarificationOptions({
           {option}
         </Button>
       ))}
-    </div>
+    </Row>
   );
 }
 
@@ -756,26 +763,32 @@ function AssistantToolPart({
           </>
         )}
         {fullOutputSource && fullOutput.output === undefined ? (
-          <div className="flex flex-col items-start gap-1 px-4 pb-3">
+          <Box
+            display="flex"
+            flexDirection="column"
+            alignY="start"
+            spacing="0.5u"
+            paddingX="2u"
+            paddingBottom="1.5u"
+          >
             <Button
               type="button"
               size="xs"
               variant="outline"
-              disabled={fullOutput.isLoading}
+              pending={fullOutput.isLoading}
+              pendingLabel={
+                <FormattedMessage {...conversationMessageListMessages.loadingFullOutput} />
+              }
               onClick={fullOutput.load}
             >
-              {fullOutput.isLoading ? (
-                <FormattedMessage {...conversationMessageListMessages.loadingFullOutput} />
-              ) : (
-                <FormattedMessage {...conversationMessageListMessages.showFullOutput} />
-              )}
+              <FormattedMessage {...conversationMessageListMessages.showFullOutput} />
             </Button>
             {fullOutput.failed ? (
               <TypographyMuted size="xsmall" tone="critical">
                 <FormattedMessage {...conversationMessageListMessages.fullOutputFailed} />
               </TypographyMuted>
             ) : null}
-          </div>
+          </Box>
         ) : null}
       </ToolContent>
     </Tool>
@@ -815,15 +828,24 @@ function AssistantSources({ parts }: { parts: SourcePart[] }) {
           part.type === "source-url" ? (
             <Source key={part.sourceId} href={part.url} title={getSourceTitle(part)} />
           ) : (
-            <div
+            <Box
               key={part.sourceId}
-              className="flex items-center gap-2 rounded-md bg-muted px-2 py-1.5 text-xs"
+              display="flex"
+              alignY="center"
+              spacing="1u"
+              borderRadius="standard"
+              background="muted"
+              paddingX="1u"
+              paddingY="0.75u"
+              textSize="xsmall"
             >
               <TypographySmall size="xsmall">
                 {part.title || part.filename || documentFallback}
               </TypographySmall>
-              <span className="text-muted-foreground">{part.mediaType}</span>
-            </div>
+              <Text tagName="span" tone="subtle" size="inherit">
+                {part.mediaType}
+              </Text>
+            </Box>
           ),
         )}
       </SourcesContent>

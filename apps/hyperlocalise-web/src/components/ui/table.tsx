@@ -125,6 +125,43 @@ const HIDE_BELOW_CLASS_NAMES = {
   large: "hidden lg:table-cell",
 } as const;
 
+/*
+ * Below the breakpoint each row becomes a block with its cells one under the other. The header
+ * hides, so cells show their own `label`. Written out in full so Tailwind sees every class.
+ */
+const STACK_BELOW_CLASS_NAMES = {
+  small: cn(
+    "max-sm:block max-sm:min-w-0",
+    "max-sm:[&>thead]:hidden",
+    "max-sm:[&>tbody]:block",
+    "max-sm:[&>tbody>tr]:grid max-sm:[&>tbody>tr]:grid-cols-[minmax(0,1fr)] max-sm:[&>tbody>tr]:gap-3 max-sm:[&>tbody>tr]:px-(--table-cell-px) max-sm:[&>tbody>tr]:py-3",
+    "max-sm:[&>thead+tbody>tr:first-child]:border-t-0",
+    "max-sm:[&>tbody>tr>*]:h-auto max-sm:[&>tbody>tr>*]:w-auto max-sm:[&>tbody>tr>*]:max-w-none max-sm:[&>tbody>tr>*]:overflow-visible max-sm:[&>tbody>tr>*]:whitespace-normal",
+    "max-sm:[&>tbody>tr>*:not([data-slot=table-state])]:p-0 max-sm:[&>tbody>tr>*:empty]:hidden",
+    "max-sm:[&_[data-slot=table-cell-stack]]:flex max-sm:[&_[data-slot=table-cell-label]]:block max-sm:[&_[data-slot=table-cell-value]]:block",
+  ),
+  medium: cn(
+    "max-md:block max-md:min-w-0",
+    "max-md:[&>thead]:hidden",
+    "max-md:[&>tbody]:block",
+    "max-md:[&>tbody>tr]:grid max-md:[&>tbody>tr]:grid-cols-[minmax(0,1fr)] max-md:[&>tbody>tr]:gap-3 max-md:[&>tbody>tr]:px-(--table-cell-px) max-md:[&>tbody>tr]:py-3",
+    "max-md:[&>thead+tbody>tr:first-child]:border-t-0",
+    "max-md:[&>tbody>tr>*]:h-auto max-md:[&>tbody>tr>*]:w-auto max-md:[&>tbody>tr>*]:max-w-none max-md:[&>tbody>tr>*]:overflow-visible max-md:[&>tbody>tr>*]:whitespace-normal",
+    "max-md:[&>tbody>tr>*:not([data-slot=table-state])]:p-0 max-md:[&>tbody>tr>*:empty]:hidden",
+    "max-md:[&_[data-slot=table-cell-stack]]:flex max-md:[&_[data-slot=table-cell-label]]:block max-md:[&_[data-slot=table-cell-value]]:block",
+  ),
+} as const;
+
+/*
+ * Browsers drop the table semantics of `<table>`, `<tr>` and `<td>` once their `display` changes,
+ * so the parts of a table that can stack state their roles.
+ */
+const TableStacksContext = React.createContext(false);
+
+function useTableRole(role: React.AriaRole) {
+  return React.useContext(TableStacksContext) ? role : undefined;
+}
+
 /**
  * True while content is wider or taller than its container. Only then does the container need a
  * tab stop, so keyboard users can scroll it without an extra stop on tables that fit.
@@ -160,6 +197,11 @@ export type TableProps = TableElementProps<"table"> & {
   layout?: "auto" | "fixed";
   /** The table scrolls sideways below this width instead of squeezing its columns. */
   minWidth?: keyof typeof MIN_WIDTH_CLASS_NAMES;
+  /**
+   * Stacks each row's cells below this breakpoint, for phones. The header hides there, so give
+   * every `TableCell` a `label`, except cells that need none, such as buttons.
+   */
+  stackBelow?: keyof typeof STACK_BELOW_CLASS_NAMES;
   /** The table scrolls inside this height. Pair with `stickyHeader`. */
   maxHeight?: keyof typeof MAX_HEIGHT_CLASS_NAMES;
   /** Keeps the header in view while the rows scroll inside `maxHeight`. */
@@ -176,6 +218,7 @@ function Table({
   density = "default",
   layout = "auto",
   minWidth = "none",
+  stackBelow,
   maxHeight = "none",
   stickyHeader = false,
   frame = "none",
@@ -190,40 +233,44 @@ function Table({
   const named = Boolean(label || labelledBy);
 
   return (
-    <div
-      ref={containerRef}
-      data-slot="table-container"
-      tabIndex={overflows ? 0 : undefined}
-      role={overflows && named ? "group" : undefined}
-      aria-label={overflows ? label : undefined}
-      aria-labelledby={overflows ? labelledBy : undefined}
-      className={cn(
-        "relative w-full overflow-auto outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-        FRAME_CLASS_NAMES[frame],
-        MAX_HEIGHT_CLASS_NAMES[maxHeight],
-      )}
-    >
-      <table
-        aria-busy={busy || undefined}
-        {...props}
-        data-slot="table"
-        data-density={density}
+    <TableStacksContext value={stackBelow !== undefined}>
+      <div
+        ref={containerRef}
+        data-slot="table-container"
+        tabIndex={overflows ? 0 : undefined}
+        role={overflows && named ? "group" : undefined}
+        aria-label={overflows ? label : undefined}
+        aria-labelledby={overflows ? labelledBy : undefined}
         className={cn(
-          "w-full text-sm",
-          DENSITY_CLASS_NAMES[density],
-          layout === "fixed"
-            ? "table-fixed [--table-head-white-space:normal]"
-            : "[--table-head-white-space:nowrap]",
-          MIN_WIDTH_CLASS_NAMES[minWidth],
-          rowHover
-            ? "[--table-row-hover:color-mix(in_oklab,var(--muted)_40%,transparent)]"
-            : "[--table-row-hover:transparent]",
-          // Collapsed borders scroll away with the rows, so a sticky header draws its own line.
-          stickyHeader &&
-            "[&>thead]:sticky [&>thead]:top-0 [&>thead]:z-10 [&>thead]:bg-background [&>thead]:shadow-[inset_0_-1px_0_var(--border)] [&>thead+tbody>tr:first-child]:border-t-0",
+          "relative w-full overflow-auto outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+          FRAME_CLASS_NAMES[frame],
+          MAX_HEIGHT_CLASS_NAMES[maxHeight],
         )}
-      />
-    </div>
+      >
+        <table
+          role={stackBelow ? "table" : undefined}
+          aria-busy={busy || undefined}
+          {...props}
+          data-slot="table"
+          data-density={density}
+          className={cn(
+            "w-full text-sm",
+            DENSITY_CLASS_NAMES[density],
+            layout === "fixed"
+              ? "table-fixed [--table-head-white-space:normal]"
+              : "[--table-head-white-space:nowrap]",
+            MIN_WIDTH_CLASS_NAMES[minWidth],
+            rowHover
+              ? "[--table-row-hover:var(--accent-muted)]"
+              : "[--table-row-hover:transparent]",
+            // Collapsed borders scroll away with the rows, so a sticky header draws its own line.
+            stickyHeader &&
+              "[&>thead]:sticky [&>thead]:top-0 [&>thead]:z-10 [&>thead]:bg-background [&>thead]:shadow-[inset_0_-1px_0_var(--border)] [&>thead+tbody>tr:first-child]:border-t-0",
+            stackBelow && STACK_BELOW_CLASS_NAMES[stackBelow],
+          )}
+        />
+      </div>
+    </TableStacksContext>
   );
 }
 
@@ -231,11 +278,13 @@ function TableHeader({
   background = "none",
   ...props
 }: TableElementProps<"thead"> & { background?: "none" | "muted" }) {
+  const role = useTableRole("rowgroup");
   return (
     <thead
+      role={role}
       {...props}
       data-slot="table-header"
-      className={cn(background === "muted" && "bg-muted/50")}
+      className={cn(background === "muted" && "bg-muted-faint")}
     />
   );
 }
@@ -247,12 +296,20 @@ function TableBody({
   /** Fades the rows in when they mount, such as when they replace loading rows. */
   fadeIn?: boolean;
 }) {
-  return <tbody {...props} data-slot="table-body" className={cn(fadeIn && "fade-in-on-mount")} />;
+  const role = useTableRole("rowgroup");
+  return (
+    <tbody
+      role={role}
+      {...props}
+      data-slot="table-body"
+      className={cn(fadeIn && "fade-in-on-mount")}
+    />
+  );
 }
 
 const ROW_BACKGROUND_CLASS_NAMES = {
   none: "hover:bg-(--table-row-hover)",
-  muted: "bg-muted/40",
+  muted: "bg-muted-faint",
   warning: "bg-warning-muted/40",
   positive: "bg-success-muted",
 } as const;
@@ -276,15 +333,17 @@ function TableRow({
   flash = false,
   ...props
 }: TableRowProps) {
+  const role = useTableRole("row");
   return (
     <tr
+      role={role}
       {...props}
       data-slot="table-row"
       data-selected={selected || undefined}
       className={cn(
         // Lines sit above body rows, so there is none under the last row or above a first row
         // that has no header.
-        "[tbody>&]:border-t [tbody>&]:border-border/60 [table>tbody:first-child>&:first-child]:border-t-0",
+        "[tbody>&]:border-t [tbody>&]:border-border-faint [table>tbody:first-child>&:first-child]:border-t-0",
         selected ? "bg-primary-muted/40" : ROW_BACKGROUND_CLASS_NAMES[background],
         props.onClick && "cursor-pointer",
         flash && "animate-suggestion-flash motion-reduce:animate-none",
@@ -334,9 +393,11 @@ function TableHead({
   ...props
 }: TableHeadProps) {
   const resolvedAlign = align ?? (numeric ? "end" : "start");
+  const role = useTableRole("columnheader");
 
   return (
     <th
+      role={role}
       scope="col"
       aria-sort={sort}
       {...props}
@@ -444,7 +505,11 @@ function cellClassName({
   );
 }
 
-export type TableCellProps = TableElementProps<"td"> & TableCellStyleProps;
+export type TableCellProps = TableElementProps<"td"> &
+  TableCellStyleProps & {
+    /** The column's name, shown beside the value while the table is stacked. */
+    label?: React.ReactNode;
+  };
 
 function TableCell({
   align,
@@ -458,10 +523,14 @@ function TableCell({
   background,
   indent,
   mono,
+  label,
+  children,
   ...props
 }: TableCellProps) {
+  const role = useTableRole("cell");
   return (
     <td
+      role={role}
       {...props}
       data-slot="table-cell"
       className={cellClassName({
@@ -477,7 +546,24 @@ function TableCell({
         indent,
         mono,
       })}
-    />
+    >
+      {label === undefined ? (
+        children
+      ) : (
+        // Outside a stacked table these wrappers lay nothing out, so `truncate` still works.
+        <div data-slot="table-cell-stack" className="contents items-baseline justify-between gap-3">
+          <div
+            data-slot="table-cell-label"
+            className="hidden shrink-0 font-sans text-xs font-normal text-muted-foreground"
+          >
+            {label}
+          </div>
+          <div data-slot="table-cell-value" className="contents min-w-0">
+            {children}
+          </div>
+        </div>
+      )}
+    </td>
   );
 }
 
@@ -496,9 +582,11 @@ function TableRowHeader({
   mono,
   ...props
 }: TableElementProps<"th"> & TableCellStyleProps) {
+  const role = useTableRole("rowheader");
   return (
     <th
       scope="row"
+      role={role}
       {...props}
       data-slot="table-row-header"
       className={cellClassName({
@@ -536,6 +624,7 @@ function TableGroupRow({
   onToggle?: () => void;
   children: React.ReactNode;
 }) {
+  const role = useTableRole("rowheader");
   const Caret = collapsed ? CaretRightIcon : CaretDownIcon;
   const label = (
     <>
@@ -550,6 +639,7 @@ function TableGroupRow({
     <TableRow background="muted">
       <th
         scope="rowgroup"
+        role={role}
         colSpan={colSpan}
         data-slot="table-group-header"
         className="px-(--table-cell-px) py-2 text-start text-xs font-medium"
@@ -594,9 +684,11 @@ function TableStateRow({
   /** Tighter padding for a row shown below existing rows. */
   compact?: boolean;
 }) {
+  const role = useTableRole("cell");
   return (
     <TableRow>
       <td
+        role={role}
         colSpan={colSpan}
         data-slot="table-state"
         className={cn("px-4", compact ? "py-4" : align === "center" ? "py-12" : "py-6")}

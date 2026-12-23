@@ -20,6 +20,7 @@ import type {
   LocalisationAuditReport,
   LocalisationAuditTeaser,
 } from "@/lib/localisation-audit/types";
+import { Box } from "@/components/ui/layout/box";
 
 import { LocalisationAuditResult } from "./localisation-audit-result";
 import { LocalisationAuditResultErrorBoundary } from "./localisation-audit-result-error-boundary";
@@ -59,8 +60,8 @@ export function LocalisationAuditResultPage({
   audit,
 }: LocalisationAuditResultPageProps) {
   return (
-    <div className="min-h-screen bg-background text-foreground">
-      <div className="mx-auto max-w-7xl">
+    <Box minHeight="screen" background="canvas" textColor="foreground">
+      <Box centered maxWidth="page">
         <LocalisationAuditResultErrorBoundary
           scope="report"
           resetKeys={[domainSlug, audit.id, audit.status]}
@@ -74,7 +75,7 @@ export function LocalisationAuditResultPage({
           />
         </LocalisationAuditResultErrorBoundary>
         <MarketingFooter columns={footerColumns} />
-      </div>
-    </div>
+      </Box>
+    </Box>
   );
 }

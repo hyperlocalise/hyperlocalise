@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { formatFileSize } from "@/components/ui/format-file-size";
 import { useRef, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import {
@@ -24,6 +25,8 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
 import { WorkspaceSetupHeadline } from "@/components/workspace-setup/workspace-setup-layout";
@@ -41,12 +44,6 @@ import {
   useWorkspaceSetupStore,
 } from "../store/workspace-setup-store-context";
 import { workspaceSetupMessages as messages } from "./workspace-setup.messages";
-
-function formatFileSize(bytes: number) {
-  return bytes >= 1_000_000
-    ? `${(bytes / 1_000_000).toFixed(1)} MB`
-    : `${Math.max(1, Math.round(bytes / 1_000))} KB`;
-}
 
 /** One file to import: pick it, see it, take it back. Prop-driven so it stays reusable. */
 export function KnowledgeFileSlot({
@@ -75,7 +72,7 @@ export function KnowledgeFileSlot({
   const locked = disabled || status === "importing" || status === "imported";
 
   return (
-    <div className="flex flex-col gap-1.5">
+    <Rows spacing="0.75u">
       <div
         className={cn(
           "flex items-center gap-3 rounded-xl border px-3.5 py-3",
@@ -91,7 +88,7 @@ export function KnowledgeFileSlot({
             {label}
           </Text>
           <Text size="small" tone="subtle" lineClamp={1}>
-            {file ? `${file.name} · ${formatFileSize(file.size)}` : hint}
+            {file ? `${file.name} · ${formatFileSize(intl, file.size)}` : hint}
           </Text>
         </div>
         {status === "importing" ? (
@@ -145,7 +142,7 @@ export function KnowledgeFileSlot({
           {error}
         </Text>
       ) : null}
-    </div>
+    </Rows>
   );
 }
 
@@ -220,22 +217,18 @@ export const KnowledgeStep = observer(function KnowledgeStep() {
         <ConnectedKnowledgeSlot kind="glossary" />
         <ConnectedKnowledgeSlot kind="memory" />
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
         <Button
           type="button"
           size="lg"
-          disabled={busy}
+          pending={busy}
+          pendingLabel={<FormattedMessage {...messages.importing} />}
           onClick={() =>
             store.hasKnowledgeFiles ? void controller.importKnowledge() : store.skipKnowledge()
           }
         >
-          {busy ? <Spinner className="size-4" /> : null}
           <FormattedMessage
-            {...(busy
-              ? messages.importing
-              : store.hasKnowledgeFiles
-                ? messages.importAndContinue
-                : messages.continue)}
+            {...(store.hasKnowledgeFiles ? messages.importAndContinue : messages.continue)}
           />
         </Button>
         {store.hasKnowledgeFiles ? (
@@ -249,7 +242,7 @@ export const KnowledgeStep = observer(function KnowledgeStep() {
             <FormattedMessage {...messages.skipForNow} />
           </Button>
         ) : null}
-      </div>
+      </Row>
     </>
   );
 });

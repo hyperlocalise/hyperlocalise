@@ -12,22 +12,18 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { observer } from "mobx-react-lite";
 import { ImageCanvas } from "./content-editor-image-canvas";
 import { ContentEditorFileGenerateDialog } from "./content-editor-file-generate-dialog";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useIntl } from "react-intl";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text, Title } from "@/components/ui/typography";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Spinner } from "@/components/ui/spinner";
@@ -191,6 +187,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
       controller.abort();
       mutationRef.current?.abort();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the props it reads are listed
   }, [props.sourceSrc, props.onDirtyChange, reload, intl]);
 
   async function persist(method: "POST" | "PATCH") {
@@ -390,35 +387,28 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
     onRevealChange: setReveal,
   };
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto bg-muted/30 p-3 sm:p-6">
+    <div className="min-h-0 flex-1 overflow-y-auto bg-muted-faint scrollbar-gutter-both p-3 sm:p-6">
       <div className="@container mx-auto flex max-w-[96rem] flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <div
-              role="radiogroup"
+        <Row
+          spacing="1.5u"
+          alignX="spaceBetween"
+          alignY="center"
+          wrap="wrap"
+          constrainChildren={false}
+        >
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
+            <SegmentedControl
               aria-label={intl.formatMessage(messages.viewMode)}
-              className="inline-flex flex-wrap items-center gap-0.5 rounded-lg border border-border/60 bg-muted/60 p-0.5"
+              size="compact"
+              value={viewMode}
+              onValueChange={changeView}
             >
               {viewModes.map(({ mode, label, disabled }) => (
-                <Button
-                  key={mode}
-                  type="button"
-                  variant="quiet"
-                  size="xs"
-                  role="radio"
-                  aria-checked={viewMode === mode}
-                  disabled={disabled}
-                  onClick={() => changeView(mode)}
-                  className={cn(
-                    "rounded-md",
-                    viewMode === mode &&
-                      "bg-background text-foreground shadow-resting hover:bg-background",
-                  )}
-                >
+                <SegmentedControlItem key={mode} value={mode} disabled={disabled}>
                   {label}
-                </Button>
+                </SegmentedControlItem>
               ))}
-            </div>
+            </SegmentedControl>
             <Button
               size="xs"
               variant="ghost"
@@ -427,8 +417,8 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
             >
               {intl.formatMessage(showRegions ? messages.hideLayers : messages.showLayers)}
             </Button>
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
+          </Row>
+          <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
             <label className="flex items-center gap-2 text-xs text-muted-foreground">
               {intl.formatMessage(messages.zoom)}
               <input
@@ -446,8 +436,8 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
             <Button size="xs" variant="ghost" onClick={() => setZoom(100)}>
               {intl.formatMessage(messages.fit)}
             </Button>
-          </div>
-        </div>
+          </Row>
+        </Row>
         <div className="grid items-start gap-4 @6xl:grid-cols-[minmax(0,1fr)_20rem]">
           <div
             className={cn(
@@ -466,7 +456,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: reduceMotion ? 0 : -24 }}
                   transition={transition}
-                  className="min-w-0 border border-border/60 bg-card shadow-resting"
+                  className="min-w-0 border border-border-faint bg-card shadow-resting"
                   aria-label={intl.formatMessage(messages.sourceAlt)}
                 >
                   <h2 className="border-b px-4 py-3 text-sm font-medium">{originalLabel}</h2>
@@ -482,14 +472,23 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                 key="target"
                 layout={reduceMotion ? false : "position"}
                 transition={transition}
-                className="min-w-0 border border-border/60 bg-card shadow-resting"
+                className="min-w-0 border border-border-faint bg-card shadow-resting"
                 aria-label={intl.formatMessage(
                   displaySource && !showGenerationCard ? messages.sourceAlt : messages.targetAlt,
                 )}
               >
                 <div>
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
-                    <h2 className="text-sm font-medium">
+                  <Box
+                    display="flex"
+                    flexWrap="wrap"
+                    alignY="center"
+                    alignX="spaceBetween"
+                    spacing="1.5u"
+                    border="bottom"
+                    paddingX="2u"
+                    paddingY="1.5u"
+                  >
+                    <Title tagName="h2" size="xxsmall" weight="medium">
                       {showGenerationCard
                         ? translatedLabel
                         : wipe
@@ -497,34 +496,33 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                           : displaySource
                             ? originalLabel
                             : translatedLabel}
-                    </h2>
-                    <div className="flex flex-wrap gap-2">
+                    </Title>
+                    <Row spacing="1u" wrap="wrap" constrainChildren={false} width="auto">
                       {props.actions}
                       {props.onRegenerate ? (
                         <Button
                           size="xs"
                           variant={props.targetSrc ? "outline" : "default"}
+                          pending={generating || props.isBusy}
+                          pendingLabel={intl.formatMessage(messages.localising)}
                           disabled={!props.canEdit || !props.sourceSrc || busy || conflict}
                           onClick={() => setGenerateOpen(true)}
                         >
-                          {generating || props.isBusy ? <Spinner /> : null}
                           {intl.formatMessage(
-                            generating || props.isBusy
-                              ? messages.localising
-                              : dirty
-                                ? props.targetSrc
-                                  ? messages.saveRegenerate
-                                  : messages.saveLocalise
-                                : props.targetSrc
-                                  ? messages.regenerate
-                                  : messages.localise,
+                            dirty
+                              ? props.targetSrc
+                                ? messages.saveRegenerate
+                                : messages.saveLocalise
+                              : props.targetSrc
+                                ? messages.regenerate
+                                : messages.localise,
                           )}
                         </Button>
                       ) : null}
-                    </div>
-                  </div>
+                    </Row>
+                  </Box>
                   {canEditImage && !showGenerationCard ? (
-                    <div className="border-b px-4 py-2">
+                    <Box border="bottom" paddingX="2u" paddingY="1u">
                       <ContentEditorImageEditActions
                         layout="toolbar"
                         store={editStore}
@@ -540,12 +538,12 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                           if (taken) requestEdit(taken.drawing);
                         }}
                       />
-                    </div>
+                    </Box>
                   ) : null}
                 </div>
                 <div>
                   {showGenerationCard ? (
-                    <div className="bg-muted/30 p-4 sm:p-6">
+                    <div className="bg-muted-faint p-4 sm:p-6">
                       <ImageGenerationLoadingCard
                         width={sourceSize?.width}
                         height={sourceSize?.height}
@@ -586,14 +584,22 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                     </p>
                   ) : null}
                   {failedInstructions !== null && !showGenerationCard ? (
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t p-4">
-                      <p role="alert" className="text-sm text-destructive">
+                    <Box
+                      display="flex"
+                      flexWrap="wrap"
+                      alignY="center"
+                      alignX="spaceBetween"
+                      spacing="1.5u"
+                      border="top"
+                      padding="2u"
+                    >
+                      <Text role="alert" size="small" tone="critical">
                         {intl.formatMessage(
                           generationRefused
                             ? aiCreditExhaustedMessages.exhausted
                             : messages.generationError,
                         )}
-                      </p>
+                      </Text>
                       {generationRefused ? null : (
                         <Button
                           size="xs"
@@ -604,7 +610,7 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                           {intl.formatMessage(messages.retry)}
                         </Button>
                       )}
-                    </div>
+                    </Box>
                   ) : null}
                   {editFailed && !showGenerationCard ? (
                     <p role="alert" className="border-t p-4 text-sm text-destructive">
@@ -629,58 +635,71 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
               </motion.section>
             </AnimatePresence>
           </div>
-          <aside
-            className="min-w-0 border border-border/60 bg-card shadow-resting"
+          <Box
+            tagName="aside"
+            minWidth="0"
+            border="standard"
+            borderTone="faint"
+            background="surface"
+            shadow="resting"
             aria-label={intl.formatMessage(messages.layers)}
           >
-            <div className="flex items-center justify-between gap-2 border-b p-4">
-              <h2 className="text-sm font-medium">
+            <Box
+              display="flex"
+              alignY="center"
+              alignX="spaceBetween"
+              spacing="1u"
+              border="bottom"
+              padding="2u"
+            >
+              <Title tagName="h2" size="xxsmall" weight="medium">
                 {intl.formatMessage(messages.layers)}
                 {layers ? (
-                  <span className="ml-2 text-muted-foreground tabular-nums">
+                  <span className="ms-2 text-muted-foreground tabular-nums">
                     {layers.regions.length}
                   </span>
                 ) : null}
-              </h2>
+              </Title>
               {layers ? (
                 <Button
                   size="xs"
                   variant="outline"
+                  pending={status === "saving"}
+                  pendingLabel={intl.formatMessage(messages.saving)}
                   disabled={!dirty || busy || !props.canEdit || conflict}
                   onClick={() => void persist("PATCH")}
                 >
-                  {intl.formatMessage(status === "saving" ? messages.saving : messages.save)}
+                  {intl.formatMessage(messages.save)}
                 </Button>
               ) : null}
-            </div>
-            <div className="flex flex-col gap-4 p-4">
+            </Box>
+            <Box display="flex" flexDirection="column" spacing="2u" padding="2u">
               {status === "loading" ? (
                 <Spinner />
               ) : !layers ? (
                 <>
-                  <p className="text-sm text-muted-foreground">
+                  <Text size="small" tone="subtle">
                     {intl.formatMessage(endpoint ? messages.intro : messages.external)}
-                  </p>
+                  </Text>
                   <Button
                     size="sm"
+                    pending={status === "extracting"}
+                    pendingLabel={intl.formatMessage(messages.extracting)}
                     disabled={!endpoint || !props.canEdit || busy || Boolean(error)}
                     onClick={() => void persist("POST")}
                   >
-                    {status === "extracting" ? <Spinner /> : null}
-                    {intl.formatMessage(
-                      status === "extracting" ? messages.extracting : messages.extract,
-                    )}
+                    {intl.formatMessage(messages.extract)}
                   </Button>
                 </>
               ) : layers.regions.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
+                <Text size="small" tone="subtle">
                   {intl.formatMessage(messages.empty)}
-                </p>
+                </Text>
               ) : (
                 <>
-                  <p className="text-xs text-muted-foreground">
+                  <Text size="xsmall" tone="subtle">
                     {intl.formatMessage(messages.inferred)}
-                  </p>
+                  </Text>
                   <div className="flex max-h-44 flex-col gap-1 overflow-y-auto">
                     {layers.regions.map((region, index) => (
                       <Button
@@ -691,12 +710,12 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                         aria-pressed={region.id === selected?.id}
                         onClick={() => canvasProps.onSelect(region.id)}
                       >
-                        <span className="text-xs text-muted-foreground tabular-nums">
+                        <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
                           {index + 1}
-                        </span>
-                        <span className="truncate">
+                        </Text>
+                        <Text tagName="span" lineClamp={1} size="inherit">
                           {region.text || intl.formatMessage(messages.region, { index: index + 1 })}
-                        </span>
+                        </Text>
                       </Button>
                     ))}
                   </div>
@@ -739,10 +758,10 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                 </>
               )}
               {error ? (
-                <div className="flex flex-col gap-2">
-                  <p role="alert" className="text-sm text-destructive">
+                <Rows spacing="1u">
+                  <Text role="alert" size="small" tone="critical">
                     {error}
-                  </p>
+                  </Text>
                   {errorRefused ? null : (
                     <Button
                       size="xs"
@@ -757,19 +776,19 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
                       {intl.formatMessage(conflict ? messages.reload : messages.retry)}
                     </Button>
                   )}
-                </div>
+                </Rows>
               ) : null}
               {dirty ? (
-                <p role="status" className="text-xs text-muted-foreground">
+                <Text role="status" size="xsmall" tone="subtle">
                   {intl.formatMessage(messages.unsaved)}
-                </p>
+                </Text>
               ) : saved ? (
-                <p role="status" className="text-xs text-muted-foreground">
+                <Text role="status" size="xsmall" tone="subtle">
                   {intl.formatMessage(messages.saved)}
-                </p>
+                </Text>
               ) : null}
-            </div>
-          </aside>
+            </Box>
+          </Box>
         </div>
       </div>
       {props.onRegenerate ? (
@@ -787,36 +806,22 @@ export const ContentEditorImageWorkspace = observer(function ContentEditorImageW
           }}
         />
       ) : null}
-      <AlertDialog
+      <ConfirmDialog
         open={pendingEdit !== null}
         onOpenChange={(open) => {
           if (!open) setPendingEdit(null);
         }}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {intl.formatMessage(imageEditMessages.editApprovedTitle, { language })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {intl.formatMessage(imageEditMessages.editApprovedDescription)}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{intl.formatMessage(imageEditMessages.cancel)}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                const drawing = pendingEdit;
-                setPendingEdit(null);
-                if (drawing) void runEdit(drawing, true);
-              }}
-            >
-              <PencilSimpleIcon data-icon="inline-start" />
-              {intl.formatMessage(imageEditMessages.editApprovedConfirm)}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+        title={intl.formatMessage(imageEditMessages.editApprovedTitle, { language })}
+        description={intl.formatMessage(imageEditMessages.editApprovedDescription)}
+        cancelLabel={intl.formatMessage(imageEditMessages.cancel)}
+        confirmLabel={intl.formatMessage(imageEditMessages.editApprovedConfirm)}
+        icon={PencilSimpleIcon}
+        onConfirm={() => {
+          const drawing = pendingEdit;
+          setPendingEdit(null);
+          if (drawing) void runEdit(drawing, true);
+        }}
+      />
     </div>
   );
 });

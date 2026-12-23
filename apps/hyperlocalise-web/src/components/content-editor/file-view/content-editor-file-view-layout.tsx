@@ -21,7 +21,7 @@ import { contentEditorFileViewMessages } from "./content-editor-file-view.messag
 
 export function FileViewHeader({ children }: { children: ReactNode }) {
   return (
-    <header className="flex min-h-12 shrink-0 items-center border-b border-border/50 bg-background py-2">
+    <header className="flex min-h-12 shrink-0 items-center border-b border-border-faint bg-background py-2">
       <Box display="flex" alignItems="center" height="full" paddingX="2u" width="full">
         {children}
       </Box>
@@ -49,9 +49,16 @@ export function FileViewLocalePill({ children }: { children: ReactNode }) {
 
 export function FileViewWorkspace({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-muted/30 dark:bg-muted/15">
+    <Box
+      display="flex"
+      minHeight="0"
+      flexSize="grow"
+      flexDirection="column"
+      overflow="hidden"
+      background="faint"
+    >
       <div className="flex min-h-0 flex-1 flex-col p-4 lg:p-6">{children}</div>
-    </div>
+    </Box>
   );
 }
 
@@ -123,11 +130,18 @@ export function FileViewPage({ toolbar, children }: { toolbar?: ReactNode; child
       shadow="resting"
     >
       {toolbar ? (
-        <div className="shrink-0 border-b border-border/60 bg-muted/20 px-3 py-1.5">
+        <Box
+          flexSize="fixed"
+          border="bottom"
+          borderTone="faint"
+          background="faint"
+          paddingX="1.5u"
+          paddingY="0.75u"
+        >
           <Row spacing="1u" alignY="center">
             {toolbar}
           </Row>
-        </div>
+        </Box>
       ) : null}
       <Box flexSize="fill" overflow="scrollY">
         {children}

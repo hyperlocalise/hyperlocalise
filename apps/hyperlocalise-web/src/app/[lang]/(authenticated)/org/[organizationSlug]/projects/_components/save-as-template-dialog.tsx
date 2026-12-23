@@ -27,7 +27,6 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Spinner } from "@/components/ui/spinner";
 
 import type { ProjectListRow } from "./project-list";
 import { saveAsTemplateDialogMessages as messages } from "./save-as-template-dialog.messages";
@@ -116,8 +115,8 @@ export function SaveAsTemplateDialog({
             >
               <FormattedMessage {...messages.cancel} />
             </Button>
-            <Button type="submit" disabled={isSaving}>
-              {isSaving ? <Spinner /> : <FloppyDiskIcon />}
+            <Button type="submit" pending={isSaving}>
+              <FloppyDiskIcon data-icon="inline-start" />
               <FormattedMessage {...messages.save} />
             </Button>
           </DialogFooter>

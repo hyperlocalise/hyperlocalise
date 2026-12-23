@@ -224,30 +224,6 @@ export function resolveTemplateCategoryTabs(templates: WorkspaceAutomationTempla
   return WORKSPACE_AUTOMATION_TEMPLATE_CATEGORIES.filter((category) => counts.has(category.id));
 }
 
-export function formatAutomationRelativeTimestamp(
-  intl: IntlShape,
-  value: string,
-  now = Date.now(),
-) {
-  const date = new Date(value);
-  const diffMs = now - date.getTime();
-  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-  if (diffHours < 24) {
-    return intl.formatNumber(Math.max(diffHours, 1), {
-      style: "unit",
-      unit: "hour",
-      unitDisplay: "narrow",
-    });
-  }
-
-  const diffDays = Math.floor(diffHours / 24);
-  return intl.formatNumber(diffDays, {
-    style: "unit",
-    unit: "day",
-    unitDisplay: "narrow",
-  });
-}
-
 export function resolveAutomationTriggerLabel(
   intl: IntlShape,
   triggerConfig: WorkspaceAutomationTriggerConfig,

@@ -15,6 +15,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 import { ContentEditorConflictNotice } from "../conflicts/content-editor-conflict-notice";
 import type { ContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync";
@@ -103,16 +104,16 @@ const LiveField = observer(function LiveField({
         if (!isEditing.current) report(true);
       }}
     >
-      <div className="relative">
+      <Box position="relative">
         {children}
-        <ContentEditorPresenceMarker segmentIds={segmentIds} targetLocale={targetLocale} />
-      </div>
+        <ContentEditorPresenceMarker segmentIds={segmentIds} targetLocale={targetLocale} isInput />
+      </Box>
       <ContentEditorConflictNotice segmentIds={segmentIds} targetLocale={targetLocale} />
       {/* Mounted with the focus, before it has anything to say, so that it is read out. */}
       {isFocused ? (
         <p
           role="status"
-          className={cn("text-xs text-pretty text-warning", editors.length > 0 && "mt-1.5")}
+          className={cn("text-xs text-pretty text-warning", editors.length > 0 && "mt-3")}
         >
           {editors.length > 0
             ? intl.formatMessage(messages.alsoEditing, {

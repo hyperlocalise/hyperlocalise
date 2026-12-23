@@ -34,6 +34,10 @@ import { IrisDownloadCta } from "../iris/iris-download-cta";
 import { CompliancePanel } from "../product/guideline-mock-ui";
 import { HyperlabExperimentsPanel } from "../product/hyperlab-mock-ui";
 import type { IntegrationIconKey } from "@/lib/integrations/integration-catalog.types";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { IntegrationLogoMark } from "../integrations/integration-logo-mark";
 import { useCaseFooterLinks } from "../use-case/use-case-page-content";
 import { useCasePageMessages } from "../use-case/use-case-page-content.messages";
@@ -98,7 +102,7 @@ function FeatureCopy({
   onDark?: boolean;
 }) {
   return (
-    <div className="flex flex-col items-start gap-5">
+    <Rows spacing="2.5u" alignX="start">
       <p
         className={cn(
           "text-xs font-semibold tracking-[0.16em] uppercase",
@@ -119,7 +123,7 @@ function FeatureCopy({
         <FormattedMessage {...body} />
       </p>
       {children}
-    </div>
+    </Rows>
   );
 }
 
@@ -246,9 +250,14 @@ export function GrowthStackOverview() {
         </div>
         <ol className="grid gap-4 md:grid-cols-3">
           {columns.map((column, index) => (
-            <li
+            <Box
+              tagName="li"
               key={column.label.id}
-              className="flex flex-col overflow-hidden rounded-xl border border-border"
+              display="flex"
+              flexDirection="column"
+              overflow="hidden"
+              borderRadius="panel"
+              border="standard"
             >
               <div className="relative isolate flex h-36 items-end overflow-hidden px-6 pb-5 text-white">
                 <Image
@@ -260,19 +269,25 @@ export function GrowthStackOverview() {
                 />
                 <div aria-hidden className="absolute inset-0 -z-10 bg-black/25" />
                 <p className="text-xs font-semibold tracking-[0.16em] uppercase">
-                  <span className="mr-2 text-white/70">0{index + 1}</span>
+                  <span className="me-2 text-white/70">0{index + 1}</span>
                   <FormattedMessage {...column.label} />
                 </p>
               </div>
-              <div className="flex flex-1 flex-col gap-3 p-6">
+              <Box
+                display="flex"
+                flexSize="grow"
+                flexDirection="column"
+                spacing="1.5u"
+                padding="3u"
+              >
                 <h3 className="text-xl font-semibold leading-tight tracking-[-0.02em] text-balance">
                   <FormattedMessage {...column.title} />
                 </h3>
-                <p className="text-sm leading-6 text-pretty text-muted-foreground">
+                <Text lineHeight="loose" size="small" wrapStyle="pretty" tone="subtle">
                   <FormattedMessage {...column.body} />
-                </p>
-              </div>
-            </li>
+                </Text>
+              </Box>
+            </Box>
           ))}
         </ol>
       </div>
@@ -290,21 +305,30 @@ function TranslationPipelinePanel({ step }: { step: number }) {
   });
 
   return (
-    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border/80 bg-background/90 shadow-raised backdrop-blur-sm">
-      <div className="flex items-start justify-between gap-3 border-b border-border/50 px-4 py-3">
+    <div className="flex w-full flex-col overflow-hidden rounded-xl border border-border-faint bg-background/90 shadow-raised backdrop-blur-sm">
+      <Box
+        display="flex"
+        alignY="start"
+        alignX="spaceBetween"
+        spacing="1.5u"
+        border="bottom"
+        borderTone="faint"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
         <div>
-          <div className="text-sm font-semibold text-foreground">
+          <Text tagName="div" size="small" weight="semibold" tone="content">
             <FormattedMessage {...m.tmsPanelTitle} />
-          </div>
-          <div className="text-xs text-muted-foreground">
+          </Text>
+          <Text tagName="div" size="xsmall" tone="subtle">
             <FormattedMessage {...m.tmsPanelSubtitle} />
-          </div>
+          </Text>
         </div>
         <span className="rounded-full bg-primary-muted px-2.5 py-1 text-[10px] font-medium text-primary">
           <FormattedMessage {...m.tmsPanelLive} />
         </span>
-      </div>
-      <div className="space-y-2 px-4 py-4">
+      </Box>
+      <Box paddingX="2u" paddingY="2u" display="flex" flexDirection="column" spacing="1u">
         {rows.map((row) => (
           <div
             key={row.locale}
@@ -312,7 +336,7 @@ function TranslationPipelinePanel({ step }: { step: number }) {
               "flex items-center gap-3 rounded-lg border px-3 py-2.5",
               row.status === "review"
                 ? "border-primary-border bg-primary-muted"
-                : "border-border/40",
+                : "border-border-faint",
             )}
           >
             <span className="w-6 text-[11px] font-semibold text-foreground">{row.locale}</span>
@@ -324,7 +348,7 @@ function TranslationPipelinePanel({ step }: { step: number }) {
             </div>
             <span
               className={cn(
-                "w-24 shrink-0 text-right text-[11px]",
+                "w-24 shrink-0 text-end text-[11px]",
                 row.status === "synced" ? "text-foreground/80" : "text-muted-foreground",
               )}
             >
@@ -333,24 +357,32 @@ function TranslationPipelinePanel({ step }: { step: number }) {
             </span>
           </div>
         ))}
-      </div>
-      <div className="grid grid-cols-2 border-t border-border/50 text-xs">
-        <div className="border-r border-border/50 px-4 py-3">
+      </Box>
+      <div className="grid grid-cols-2 border-t border-border-faint text-xs">
+        <Box
+          display="flex"
+          flexDirection="column"
+          spacing="0.5u"
+          border="end"
+          borderTone="faint"
+          paddingX="2u"
+          paddingY="1.5u"
+        >
           <div className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
             <FormattedMessage {...m.tmsPanelMemory} />
           </div>
-          <div className="mt-1 font-medium text-foreground">
+          <Text tagName="div" weight="medium" tone="content" size="inherit">
             <FormattedMessage {...m.tmsPanelMemoryValue} values={{ percent: 64 }} />
-          </div>
-        </div>
-        <div className="px-4 py-3">
+          </Text>
+        </Box>
+        <Box display="flex" flexDirection="column" spacing="0.5u" paddingX="2u" paddingY="1.5u">
           <div className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
             <FormattedMessage {...m.tmsPanelGlossary} />
           </div>
-          <div className="mt-1 font-medium text-foreground">
+          <Text tagName="div" weight="medium" tone="content" size="inherit">
             <FormattedMessage {...m.tmsPanelGlossaryValue} values={{ count: 12 }} />
-          </div>
-        </div>
+          </Text>
+        </Box>
       </div>
     </div>
   );
@@ -380,9 +412,9 @@ export function IntegrationsSection({ integrations }: { integrations: HomepageIn
           >
             <FormattedMessage {...m.integrationsTitle} />
           </h2>
-          <p className="text-lg leading-8 text-pretty text-muted-foreground">
+          <Text lineHeight="loose" size="large" wrapStyle="pretty" tone="subtle">
             <FormattedMessage {...m.integrationsBody} />
-          </p>
+          </Text>
         </div>
         <p className="mt-10 text-sm text-muted-foreground">
           <FormattedMessage {...m.integrationsLabel} />
@@ -458,8 +490,8 @@ export function QuickStartGuidesSection() {
       aria-labelledby="quick-start-heading"
       className="scroll-mt-16 border-t border-border"
     >
-      <div className="mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:px-10">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col gap-8 mx-auto max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:px-10">
+        <Row spacing="2u" alignX="spaceBetween" alignY="end" wrap="wrap" constrainChildren={false}>
           <div className="flex max-w-2xl flex-col gap-3">
             <h2
               id="quick-start-heading"
@@ -477,8 +509,8 @@ export function QuickStartGuidesSection() {
           >
             <FormattedMessage {...m.guidesAll} /> <span aria-hidden>↗</span>
           </a>
-        </div>
-        <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        </Row>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {QUICK_START_GUIDES.map((guide) => (
             <li key={guide.href}>
               <a
@@ -487,13 +519,19 @@ export function QuickStartGuidesSection() {
               >
                 <span className="flex items-center justify-between gap-3 text-sm font-semibold">
                   <FormattedMessage {...guide.title} />
-                  <span aria-hidden className="text-muted-foreground">
+                  <Text tagName="span" aria-hidden tone="subtle" size="inherit">
                     ↗
-                  </span>
+                  </Text>
                 </span>
-                <span className="text-sm leading-6 text-pretty text-muted-foreground">
+                <Text
+                  tagName="span"
+                  lineHeight="loose"
+                  size="small"
+                  wrapStyle="pretty"
+                  tone="subtle"
+                >
                   <FormattedMessage {...guide.body} />
-                </span>
+                </Text>
               </a>
             </li>
           ))}
@@ -701,14 +739,14 @@ export function LocalisationAuditCta() {
         </div>
         <ul className="grid gap-x-8 gap-y-6 border-t border-white/20 pt-8 sm:grid-cols-2 lg:grid-cols-4">
           {AUDIT_CHECKS.map((check) => (
-            <li key={check.title.id} className="flex flex-col gap-1">
+            <Rows tagName="li" key={check.title.id} spacing="0.5u">
               <span className="text-sm font-semibold text-white">
                 <FormattedMessage {...check.title} />
               </span>
               <span className="text-sm leading-6 text-pretty text-white/75">
                 <FormattedMessage {...check.body} />
               </span>
-            </li>
+            </Rows>
           ))}
         </ul>
       </div>

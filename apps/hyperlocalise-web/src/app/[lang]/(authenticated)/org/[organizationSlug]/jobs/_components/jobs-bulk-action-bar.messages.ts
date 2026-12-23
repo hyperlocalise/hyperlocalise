@@ -199,9 +199,30 @@ export const jobsBulkActionBarMessages = defineMessages({
     id: "4UcveL+/Ux",
     description: "Warning after a bulk delete when some selected jobs could not be deleted",
   },
+  stoppedToast: {
+    defaultMessage:
+      "{count, plural, one {Stopped. # job was changed. The rest are still selected.} other {Stopped. # jobs were changed. The rest are still selected.}}",
+    id: "XGJmaQCv8v",
+    description: "Toast after the person stops a bulk change to jobs part way",
+  },
   actionFailed: {
     defaultMessage: "Couldn't update the selected jobs",
     id: "SC87TwYlVI",
     description: "Error when a bulk action on jobs fails",
+  },
+  updatingProgress: {
+    defaultMessage: "{count, plural, one {Updating # job} other {Updating # jobs}}",
+    id: "i6zUYw6W2f",
+    description: "Shown in the bulk action bar while an assign or due date change is saved",
+  },
+  cancellingProgress: {
+    defaultMessage: "{count, plural, one {Cancelling # job} other {Cancelling # jobs}}",
+    id: "ywYMlQE2fV",
+    description: "Shown in the bulk cancel dialog while the selected jobs are cancelled",
+  },
+  deletingProgress: {
+    defaultMessage: "{count, plural, one {Deleting # job} other {Deleting # jobs}}",
+    id: "aF3JEFLCoL",
+    description: "Shown in the bulk delete dialog while the selected jobs are deleted",
   },
 });

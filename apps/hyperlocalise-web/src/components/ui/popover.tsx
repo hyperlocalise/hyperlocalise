@@ -72,8 +72,6 @@ function PopoverContent({
       className={cn(
         "flex max-w-(--available-width) flex-col rounded-2xl bg-popover text-sm text-popover-foreground shadow-floating ring-1 ring-border outline-hidden",
         POPUP_MOTION_CLASS_NAME,
-        // The top layer would keep it above a Base UI dialog. Remove with HL-1801.
-        "data-base-ui-inert:aria-hidden:hidden",
         // A sheet on small touch screens, with `presentation="auto"`. ui-sdk slides it in.
         "data-[presentation=sheet]:max-h-[85dvh] data-[presentation=sheet]:w-auto data-[presentation=sheet]:max-w-none data-[presentation=sheet]:overflow-y-auto data-[presentation=sheet]:rounded-b-none",
         popoverWidthClassNames[width],

@@ -17,7 +17,6 @@ import { ArrowClockwiseIcon, ListMagnifyingGlassIcon } from "@phosphor-icons/rea
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
-import { Spinner } from "@/components/ui/spinner";
 import { ContentEditorEditorShortcutKbd } from "@/components/content-editor/editor/content-editor-editor-shortcut-kbd";
 import { contentEditorFindContextMessages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
@@ -51,12 +50,11 @@ export function ContentEditorFindContextButton({
 }) {
   const intl = useIntl();
   const isMac = useIsMac();
+  const isUnavailable = !canLookupFreshContext && !canTriggerFindContext;
   const title = intl.formatMessage(
     isRefreshMode
       ? contentEditorEditorPanelMessages.refreshContextTitle
-      : canLookupFreshContext
-        ? contentEditorEditorPanelMessages.findContextTitle
-        : contentEditorEditorPanelMessages.findContextUnavailableTitle,
+      : contentEditorEditorPanelMessages.findContextTitle,
   );
 
   return (
@@ -66,15 +64,17 @@ export function ContentEditorFindContextButton({
       size={size}
       className={className}
       onClick={isRefreshMode ? onRefreshContext : onFindContext}
+      pending={isLookingUpContext}
+      pendingLabel={<FormattedMessage {...contentEditorEditorPanelMessages.findingContext} />}
       disabled={!canTriggerFindContext}
-      title={title}
+      disabledReason={
+        isUnavailable
+          ? intl.formatMessage(contentEditorEditorPanelMessages.findContextUnavailableTitle)
+          : undefined
+      }
+      title={isUnavailable ? undefined : title}
     >
-      {isLookingUpContext ? (
-        <>
-          <Spinner className="size-3.5" />
-          <FormattedMessage {...contentEditorEditorPanelMessages.findingContext} />
-        </>
-      ) : isRefreshMode ? (
+      {isRefreshMode ? (
         <>
           <ArrowClockwiseIcon className="size-3.5" />
           <FormattedMessage {...contentEditorFindContextMessages.refreshContext} />

@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import type { JobRow } from "./jobs-page-view";
+import type { JobRow } from "./job-row";
 import {
   buildMyJobsSections,
   classifyMyJob,
