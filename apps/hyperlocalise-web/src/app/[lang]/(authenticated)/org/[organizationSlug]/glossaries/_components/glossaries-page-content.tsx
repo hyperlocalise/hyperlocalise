@@ -38,7 +38,6 @@ import {
 } from "./glossary-list";
 import type { TmsProviderLiveGlossary } from "@/lib/providers/jobs/tms-provider-live";
 import {
-  CROWDIN_GLOSSARIES_DEFAULT_ORDER,
   crowdinGlossariesOrder,
   type GlossaryCreateForm,
   type GlossaryListFilters,
@@ -254,27 +253,21 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
     enabled:
       useLiveProviderGlossaries && !useLiveCrowdinGlossaries && Boolean(selectedExternalProjectId),
     queryFn: async () => {
-      const response = await apiClient.api.orgs[":organizationSlug"][
-        "tms-provider"
-      ].glossaries.$get({
-        param: { organizationSlug },
-        query: {
+      const body = await goSvcClient.tms
+        .listGlossaries<TmsProviderLiveGlossary>(organizationSlug, {
           externalProjectId: selectedExternalProjectId,
-          limit: String(CROWDIN_GLOSSARIES_PAGE_SIZE),
-          offset: "0",
-          orderBy: CROWDIN_GLOSSARIES_DEFAULT_ORDER,
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          intl.formatMessage(glossariesPageContentMessages.loadProviderGlossariesFailed, {
-            status: response.status,
-          }),
-        );
-      }
-
-      const body = (await response.json()) as { glossaries: TmsProviderLiveGlossary[] };
+        })
+        .catch((error: unknown) => {
+          throw new Error(
+            goSvcErrorMessage(
+              error,
+              intl.formatMessage(glossariesPageContentMessages.loadProviderGlossariesFailed, {
+                status: error instanceof GoSvcClientError ? error.status : 0,
+              }),
+            ),
+            { cause: error },
+          );
+        });
       const rows = body.glossaries.map((glossary: TmsProviderLiveGlossary) =>
         mapLiveTmsProviderGlossaryToListRow(glossary, activeTmsProvider!.providerKind, intl),
       );
@@ -306,31 +299,25 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
     initialPageParam: 1,
     enabled: useLiveCrowdinGlossaries,
     queryFn: async ({ pageParam }) => {
-      const response = await apiClient.api.orgs[":organizationSlug"][
-        "tms-provider"
-      ].glossaries.$get({
-        param: { organizationSlug },
-        query: {
-          limit: String(CROWDIN_GLOSSARIES_PAGE_SIZE),
-          offset: String((pageParam - 1) * CROWDIN_GLOSSARIES_PAGE_SIZE),
+      const body = await goSvcClient.tms
+        .listGlossaries<TmsProviderLiveGlossary>(organizationSlug, {
+          limit: CROWDIN_GLOSSARIES_PAGE_SIZE,
+          offset: (pageParam - 1) * CROWDIN_GLOSSARIES_PAGE_SIZE,
           orderBy: crowdinOrderBy,
-          ...(filters.searchQuery.trim() ? { filter: filters.searchQuery.trim() } : {}),
-          ...(selectedExternalProjectId ? { externalProjectId: selectedExternalProjectId } : {}),
-        },
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          intl.formatMessage(glossariesPageContentMessages.loadProviderGlossariesFailed, {
-            status: response.status,
-          }),
-        );
-      }
-
-      const body = (await response.json()) as {
-        glossaries: TmsProviderLiveGlossary[];
-        pagination?: { hasMore?: boolean };
-      };
+          filter: filters.searchQuery.trim() || undefined,
+          externalProjectId: selectedExternalProjectId || undefined,
+        })
+        .catch((error: unknown) => {
+          throw new Error(
+            goSvcErrorMessage(
+              error,
+              intl.formatMessage(glossariesPageContentMessages.loadProviderGlossariesFailed, {
+                status: error instanceof GoSvcClientError ? error.status : 0,
+              }),
+            ),
+            { cause: error },
+          );
+        });
       const rows = body.glossaries.map((glossary) =>
         mapLiveTmsProviderGlossaryToListRow(glossary, "crowdin", intl),
       );
@@ -338,7 +325,7 @@ const GlossariesPageContentView = observer(function GlossariesPageContentView({
       return {
         liveRows: rows,
         total: rows.length,
-        hasMore: body.pagination?.hasMore ?? rows.length === CROWDIN_GLOSSARIES_PAGE_SIZE,
+        hasMore: body.pagination.hasMore,
       };
     },
     getNextPageParam: (lastPage, pages) => (lastPage.hasMore ? pages.length + 1 : undefined),

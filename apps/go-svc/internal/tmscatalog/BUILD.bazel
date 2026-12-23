@@ -10,6 +10,7 @@ go_library(
         "crowdin_projects.go",
         "export.go",
         "jobs.go",
+        "live-resources.go",
         "lokalise-jobs.go",
         "lokalise_projects.go",
         "phrase-jobs.go",

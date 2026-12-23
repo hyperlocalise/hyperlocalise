@@ -217,7 +217,7 @@ func (l *lokalise) ListFiles(ctx context.Context, project Project, _ string, _ i
 	if projectID == "" {
 		return nil, errors.New("lokalise: invalid project id")
 	}
-	keys, err := l.keys(ctx, projectID, false)
+	keys, err := l.keys(ctx, projectID, false, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -280,7 +280,8 @@ func (l *lokalise) ListFiles(ctx context.Context, project Project, _ string, _ i
 	return out, nil
 }
 
-func (l *lokalise) keys(ctx context.Context, projectID string, withTranslations bool) ([]lokaliseKey, error) {
+// keys lists a project's keys, up to maxKeys when it is above 0.
+func (l *lokalise) keys(ctx context.Context, projectID string, withTranslations bool, maxKeys int) ([]lokaliseKey, error) {
 	keys := []lokaliseKey{}
 	cursor := ""
 	for {
@@ -302,6 +303,9 @@ func (l *lokalise) keys(ctx context.Context, projectID string, withTranslations 
 			return nil, err
 		}
 		keys = append(keys, body.Keys...)
+		if maxKeys > 0 && len(keys) >= maxKeys {
+			return keys[:maxKeys], nil
+		}
 		if next == "" {
 			return keys, nil
 		}

@@ -26,11 +26,9 @@ import type { ExternalTmsCommentPusher } from "@/lib/providers/shared/provider-f
 import type {
   ExternalTmsContentPuller,
   ExternalTmsFileKeyFetcher,
-  ExternalTmsGlossaryFetcher,
   ExternalTmsJobTaskFetcher,
   ExternalTmsProjectFetcher,
   ExternalTmsReviewPuller,
-  ExternalTmsTranslationMemoryFetcher,
   ExternalTmsTranslationPusher,
 } from "@/lib/providers/jobs/tms-provider-types";
 
@@ -109,30 +107,6 @@ function asJobTaskFetcher(provider: TmsProvider): ExternalTmsJobTaskFetcher {
       includeLocaleProgress: input.includeLocaleProgress,
       fetchAllTasks: input.fetchAllTasks,
       orderByRecentActivity: input.orderByRecentActivity,
-    });
-}
-
-function asGlossaryFetcher(provider: TmsProvider): ExternalTmsGlossaryFetcher {
-  return (input) =>
-    provider.fetchGlossaries({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      externalProjectId: input.externalProjectId,
-      credential: input.credential,
-      project: input.project,
-      secretMaterial: input.secretMaterial,
-    });
-}
-
-function asTranslationMemoryFetcher(provider: TmsProvider): ExternalTmsTranslationMemoryFetcher {
-  return (input) =>
-    provider.fetchTranslationMemories({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      externalProjectId: input.externalProjectId,
-      credential: input.credential,
-      project: input.project,
-      secretMaterial: input.secretMaterial,
     });
 }
 
@@ -236,21 +210,6 @@ export const tmsProviderJobTaskFetchers: Partial<
 > = Object.fromEntries(
   Object.entries(tmsProviders).map(([kind, provider]) => [kind, asJobTaskFetcher(provider)]),
 ) as Partial<Record<ExternalTmsProviderKind, ExternalTmsJobTaskFetcher>>;
-
-export const tmsProviderGlossaryFetchers: Partial<
-  Record<ExternalTmsProviderKind, ExternalTmsGlossaryFetcher>
-> = Object.fromEntries(
-  Object.entries(tmsProviders).map(([kind, provider]) => [kind, asGlossaryFetcher(provider)]),
-) as Partial<Record<ExternalTmsProviderKind, ExternalTmsGlossaryFetcher>>;
-
-export const tmsProviderTranslationMemoryFetchers: Partial<
-  Record<ExternalTmsProviderKind, ExternalTmsTranslationMemoryFetcher>
-> = Object.fromEntries(
-  Object.entries(tmsProviders).map(([kind, provider]) => [
-    kind,
-    asTranslationMemoryFetcher(provider),
-  ]),
-) as Partial<Record<ExternalTmsProviderKind, ExternalTmsTranslationMemoryFetcher>>;
 
 export const tmsProviderFileKeyFetchers = Object.fromEntries(
   Object.entries(tmsProviders).map(([kind, provider]) => [kind, asFileKeyFetcher(provider)]),

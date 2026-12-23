@@ -1231,6 +1231,29 @@ describe("GoSvcClient", () => {
     ]);
   });
 
+  it("lists the connected TMS's glossaries and translation memories through go-svc", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        Response.json({ glossaries: [], pagination: { offset: 25, limit: 25, hasMore: false } }),
+      )
+      .mockResolvedValueOnce(Response.json({ translationMemories: [] }));
+    const client = clientWith(fetchMock);
+
+    await client.tms.listGlossaries("acme", {
+      limit: 25,
+      offset: 25,
+      orderBy: "name asc",
+      filter: undefined,
+    });
+    await client.tms.listTranslationMemories("acme", "p.1");
+
+    expect(fetchMock.mock.calls.map(([url]) => String(url).replaceAll("%20", "+"))).toEqual([
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/tms/live-glossaries?limit=25&offset=25&orderBy=name+asc`,
+      `${DEFAULT_GO_SVC_BASE_URL}/v1/orgs/acme/tms/live-translation-memories?externalProjectId=p.1`,
+    ]);
+  });
+
   it("surfaces a partial Crowdin job create as an error, not a 2xx success", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       Response.json(

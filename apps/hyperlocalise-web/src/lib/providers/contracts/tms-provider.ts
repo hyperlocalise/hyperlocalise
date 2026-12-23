@@ -16,14 +16,12 @@ import type { ProviderReviewReport } from "@/lib/providers/provider-job-review/t
 import type {
   ExternalTmsApprovedTranslationUpload,
   ExternalTmsFileKeyMetadata,
-  ExternalTmsGlossaryMetadata,
   ExternalTmsJobTaskMetadata,
   ExternalTmsProjectMetadata,
   ExternalTmsSourceFileUpload,
   ExternalTmsSourceFileUploadError,
   ExternalTmsSourceFileUploadResult,
   ExternalTmsTaskContent,
-  ExternalTmsTranslationMemoryMetadata,
 } from "@/lib/providers/jobs/tms-provider-types";
 import type {
   ProviderCommentChangedItem,
@@ -217,12 +215,6 @@ export abstract class TmsProvider {
   abstract fetchFileKeys(scope: TmsProviderProjectScope): Promise<ExternalTmsFileKeyMetadata[]>;
 
   abstract fetchJobTasks(scope: TmsProviderProjectScope): Promise<ExternalTmsJobTaskMetadata[]>;
-
-  abstract fetchGlossaries(scope: TmsProviderProjectScope): Promise<ExternalTmsGlossaryMetadata[]>;
-
-  abstract fetchTranslationMemories(
-    scope: TmsProviderProjectScope,
-  ): Promise<ExternalTmsTranslationMemoryMetadata[]>;
 
   abstract pullTaskContent(scope: TmsProviderJobScope): Promise<ExternalTmsTaskContent>;
 

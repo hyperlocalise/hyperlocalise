@@ -15,7 +15,6 @@ import { createHash } from "node:crypto";
 import type { JobKind } from "@/lib/database/types";
 import { GlossaryValidationError, selectGlossaryPrimaryTerm } from "@/lib/glossary/glossary";
 import { createLogger } from "@/lib/log";
-import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
 import { buildFindingId } from "@/lib/providers/provider-job-qa/build-finding-id";
 import type { ProviderQaFinding } from "@/lib/providers/provider-job-qa/types";
@@ -32,7 +31,6 @@ import {
   providerSourcePath,
 } from "@/lib/providers/adapters/source-file-upload-shared";
 import {
-  CROWDIN_GLOSSARY_LIST_LIMIT,
   CROWDIN_RECENT_TASK_LIST_ORDER_BY,
   CrowdinApiClient,
   CrowdinApiError,
@@ -43,7 +41,6 @@ import {
   type CrowdinBranch,
   type CrowdinDirectory,
   type CrowdinFile,
-  type CrowdinGlossary,
   type CrowdinGlossaryPatch,
   type CrowdinProject,
   type CrowdinShortUser,
@@ -155,9 +152,6 @@ function isAbortError(error: unknown): boolean {
   return error instanceof Error && error.name === "AbortError";
 }
 
-const CROWDIN_GLOSSARY_FETCH_CONCURRENCY = 5;
-const CROWDIN_TM_FETCH_CONCURRENCY = 5;
-const MAX_SEGMENTS_PER_MEMORY = 2_000;
 const SAFE_DATA_IMAGE_PATTERN = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[a-zA-Z0-9+/=]+$/i;
 const HYPERLOCALISE_FINDING_MARKER_PREFIX = "[hyperlocalise:finding=";
 const MAX_CROWDIN_SCREENSHOTS_PER_SEGMENT = 8;
@@ -620,243 +614,6 @@ export class CrowdinTmsProvider extends TmsProvider {
     return tasks.map((task) => this.mapTaskToJobTaskMetadata(task, localeReadiness));
   }
 
-  /**
-   * Imports glossaries linked to the Crowdin project, including term rows per target locale.
-   *
-   * Glossaries are filtered to those explicitly linked via `projectIds` or `defaultProjectIds`.
-   * Term fetch failures produce sync rows with `syncErrorMessage` instead of failing the batch.
-   */
-  async fetchGlossaries(scope: TmsProviderProjectScope) {
-    const client = this.createClient(scope);
-    const crowdinProjectId = this.parseProjectId(scope.externalProjectId);
-
-    let glossaries: Awaited<ReturnType<CrowdinApiClient["listGlossaries"]>>;
-    try {
-      glossaries = await client.listGlossaries();
-    } catch (error) {
-      this.rethrowAuthError(error);
-      throw error;
-    }
-
-    const projectSourceLocale = scope.project.sourceLocale ?? "en";
-    const targetLocales = scope.project.targetLocales ?? [];
-    const scoped = glossaries.filter((glossary) =>
-      this.isResourceLinkedToProject({
-        projectId: crowdinProjectId,
-        projectIds: glossary.projectIds,
-        defaultProjectIds: glossary.defaultProjectIds,
-      }),
-    );
-
-    const results = await mapWithConcurrency(
-      scoped,
-      CROWDIN_GLOSSARY_FETCH_CONCURRENCY,
-      async (glossary) => {
-        try {
-          const sourceLocale = toNativeGlossaryLocale(glossary.languageId, [projectSourceLocale]);
-          const preferredLocales = [sourceLocale, ...targetLocales];
-          const languageIds = glossary.languageIds.map((languageId) =>
-            toNativeGlossaryLocale(languageId, preferredLocales),
-          );
-          const crowdinTerms = await client.listGlossaryTerms(glossary.id);
-          const terms = crowdinTerms.map((term) => ({
-            ...term,
-            languageId: toNativeGlossaryLocale(term.languageId, preferredLocales),
-          }));
-          const glossaryTargetLocales = this.uniqueLocales([
-            ...targetLocales,
-            ...languageIds.filter((locale) => locale !== sourceLocale),
-          ]);
-
-          const termRows = this.buildGlossaryTermRows({
-            glossaryId: glossary.id,
-            sourceLanguageId: sourceLocale,
-            terms,
-            targetLocales:
-              glossaryTargetLocales.length > 0 ? glossaryTargetLocales : [sourceLocale],
-          });
-
-          return glossaryTargetLocales.map((targetLocale) => ({
-            externalGlossaryId: String(glossary.id),
-            name: glossary.name,
-            description: glossary.description ?? "",
-            sourceLocale,
-            targetLocale,
-            localeCoverage: this.uniqueLocales([sourceLocale, ...languageIds]),
-            termCount: glossary.terms,
-            externalUrl: null,
-            metadata: {
-              crowdinGlossaryId: glossary.id,
-              crowdinProjectId,
-            },
-            terms: termRows
-              .filter((term) => term.targetLocale === targetLocale)
-              .map((term) => ({
-                externalKey: term.externalKey,
-                sourceTerm: term.sourceTerm,
-                targetTerm: term.targetTerm,
-                description: term.description,
-                partOfSpeech: term.partOfSpeech,
-                status: term.status,
-                forbidden: term.forbidden,
-                notes: term.notes,
-                metadata: term.metadata,
-              })),
-          }));
-        } catch (error) {
-          this.rethrowAuthError(error);
-
-          return [
-            {
-              externalGlossaryId: String(glossary.id),
-              name: glossary.name,
-              description: glossary.description ?? "",
-              sourceLocale: toNativeGlossaryLocale(glossary.languageId, [projectSourceLocale]),
-              targetLocale:
-                targetLocales[0] ??
-                toNativeGlossaryLocale(glossary.languageIds[0] ?? "", [projectSourceLocale]),
-              localeCoverage: this.uniqueLocales([
-                toNativeGlossaryLocale(glossary.languageId, [projectSourceLocale]),
-                ...glossary.languageIds.map((languageId) =>
-                  toNativeGlossaryLocale(languageId, [projectSourceLocale, ...targetLocales]),
-                ),
-              ]),
-              termCount: glossary.terms,
-              externalUrl: null,
-              syncErrorMessage:
-                error instanceof Error ? error.message : "glossary_term_fetch_failed",
-              metadata: {
-                crowdinGlossaryId: glossary.id,
-                crowdinProjectId,
-              },
-              terms: [],
-            },
-          ];
-        }
-      },
-    );
-
-    return results.flat();
-  }
-
-  private mapCrowdinGlossaryPageItem(glossary: CrowdinGlossary) {
-    const sourceLocale = toNativeGlossaryLocale(glossary.languageId, ["en"]);
-    const preferredLocales = [sourceLocale, ...glossary.languageIds];
-    const localeCoverage = this.uniqueLocales([
-      sourceLocale,
-      ...glossary.languageIds.map((languageId) =>
-        toNativeGlossaryLocale(languageId, preferredLocales),
-      ),
-    ]);
-    const targetLocale = localeCoverage.find((locale) => locale !== sourceLocale) ?? sourceLocale;
-
-    return {
-      externalGlossaryId: String(glossary.id),
-      name: glossary.name,
-      description: glossary.description ?? null,
-      sourceLocale,
-      targetLocale,
-      localeCoverage,
-      termCount: glossary.terms,
-      externalUrl: null,
-      externalProjectIds: [...glossary.projectIds, ...glossary.defaultProjectIds].map(String),
-      createdAt: glossary.createdAt ?? null,
-    };
-  }
-
-  /** Lists the account's glossaries using Crowdin's native pagination and filtering. */
-  async fetchGlossariesPage(
-    scope: Pick<
-      CrowdinLiveGlossaryScope,
-      "organizationId" | "credential" | "secretMaterial" | "signal"
-    > & {
-      fetchFn?: typeof fetch;
-      limit?: number;
-      offset?: number;
-      orderBy?: string;
-      filter?: string;
-      projectId?: string;
-    },
-  ): Promise<CrowdinLiveGlossaryPage> {
-    const client = this.createClient(scope);
-    const requestedLimit = scope.limit ?? CROWDIN_GLOSSARY_LIST_LIMIT;
-    const requestedOffset = scope.offset ?? 0;
-    // Do not pass Crowdin's `userId` filter. That parameter lists only glossaries
-    // owned by one Crowdin user and silently hides teammates' glossaries that
-    // `listGlossaries()` / project sync still see on the same credential.
-    const fetchRawPage = (limit: number, offset: number) =>
-      client.listGlossariesPage({
-        limit,
-        offset,
-        orderBy: scope.orderBy,
-        filter: scope.filter,
-      });
-
-    if (!scope.projectId) {
-      const page = await fetchRawPage(requestedLimit, requestedOffset);
-      return {
-        ...page,
-        glossaries: page.glossaries.map((glossary) => this.mapCrowdinGlossaryPageItem(glossary)),
-      };
-    }
-
-    const matching: CrowdinGlossary[] = [];
-    let crowdinOffset = 0;
-    let skipped = 0;
-    let hasMoreMatches = false;
-
-    while (true) {
-      const page = await fetchRawPage(CROWDIN_GLOSSARY_LIST_LIMIT, crowdinOffset);
-      for (const glossary of page.glossaries) {
-        const linkedProjectIds = [...glossary.projectIds, ...glossary.defaultProjectIds].map(
-          String,
-        );
-        if (!linkedProjectIds.includes(scope.projectId)) {
-          continue;
-        }
-
-        if (skipped < requestedOffset) {
-          skipped += 1;
-          continue;
-        }
-
-        if (matching.length < requestedLimit) {
-          matching.push(glossary);
-          continue;
-        }
-
-        hasMoreMatches = true;
-        break;
-      }
-
-      if (hasMoreMatches || !page.hasMore) {
-        break;
-      }
-
-      crowdinOffset += page.limit;
-    }
-
-    return {
-      glossaries: matching.map((glossary) => this.mapCrowdinGlossaryPageItem(glossary)),
-      offset: requestedOffset,
-      limit: requestedLimit,
-      hasMore: hasMoreMatches,
-    };
-  }
-
-  async fetchLiveGlossaryMetadata(
-    scope: Pick<
-      CrowdinLiveGlossaryScope,
-      "organizationId" | "credential" | "secretMaterial" | "signal"
-    > & {
-      fetchFn?: typeof fetch;
-    },
-    glossaryId: number,
-  ) {
-    const glossary = await this.createClient(scope).getGlossary(glossaryId);
-    return this.mapCrowdinGlossaryPageItem(glossary);
-  }
-
   async fetchLiveGlossary(scope: CrowdinLiveGlossaryScope, glossaryId: number) {
     const glossary = await this.createClient(scope).getGlossary(glossaryId);
     const preferredLocales = [scope.sourceLocale, ...(scope.targetLocales ?? [])];
@@ -1160,95 +917,6 @@ export class CrowdinTmsProvider extends TmsProvider {
       return false;
     await this.createClient(scope).deleteGlossaryTerm(glossaryId, termId);
     return true;
-  }
-
-  /**
-   * Imports translation memory segments linked to the Crowdin project.
-   *
-   * Segment import is capped at {@link MAX_SEGMENTS_PER_MEMORY} per memory. Memories not
-   * linked to the project are skipped.
-   */
-  async fetchTranslationMemories(scope: TmsProviderProjectScope) {
-    const client = this.createClient(scope);
-    const crowdinProjectId = this.parseProjectId(scope.externalProjectId);
-
-    let memories: Awaited<ReturnType<CrowdinApiClient["listTranslationMemories"]>>;
-    try {
-      memories = await client.listTranslationMemories();
-    } catch (error) {
-      this.rethrowAuthError(error);
-      throw error;
-    }
-
-    const sourceLocale = scope.project.sourceLocale ?? "en";
-    const targetLocales = scope.project.targetLocales ?? [];
-    const scoped = memories.filter((memory) =>
-      this.isResourceLinkedToProject({
-        projectId: crowdinProjectId,
-        projectIds: memory.projectIds,
-        defaultProjectIds: memory.defaultProjectIds,
-      }),
-    );
-
-    return mapWithConcurrency(scoped, CROWDIN_TM_FETCH_CONCURRENCY, async (memory) => {
-      try {
-        const entryTargetLocales = this.uniqueLocales([
-          ...targetLocales,
-          ...memory.languageIds.filter((locale) => locale !== memory.languageId),
-        ]);
-        const sourceLanguageId = memory.languageId || sourceLocale;
-        const buildEntries = (
-          segments: Parameters<CrowdinTmsProvider["buildTranslationMemoryEntries"]>[0]["segments"],
-        ) =>
-          this.buildTranslationMemoryEntries({
-            memoryId: memory.id,
-            sourceLanguageId,
-            targetLocales: entryTargetLocales,
-            segments,
-          });
-
-        const segments = await client.listTranslationMemorySegments(memory.id, {
-          shouldStop: (fetchedSegments) =>
-            buildEntries(fetchedSegments).length >= MAX_SEGMENTS_PER_MEMORY,
-        });
-        const syncedEntries = buildEntries(segments).slice(0, MAX_SEGMENTS_PER_MEMORY);
-
-        return {
-          externalMemoryId: String(memory.id),
-          name: memory.name,
-          description: memory.description ?? "",
-          sourceLocale: memory.languageId || sourceLocale,
-          localeCoverage: this.uniqueLocales([memory.languageId, ...memory.languageIds]),
-          segmentCount: memory.segmentsCount,
-          externalUrl: memory.webUrl,
-          metadata: {
-            crowdinTranslationMemoryId: memory.id,
-            crowdinProjectId,
-            importedSegmentCount: syncedEntries.length,
-          },
-          entries: syncedEntries,
-        };
-      } catch (error) {
-        this.rethrowAuthError(error);
-
-        return {
-          externalMemoryId: String(memory.id),
-          name: memory.name,
-          description: memory.description ?? "",
-          sourceLocale: memory.languageId || sourceLocale,
-          localeCoverage: this.uniqueLocales([memory.languageId, ...memory.languageIds]),
-          segmentCount: memory.segmentsCount,
-          externalUrl: memory.webUrl,
-          syncErrorMessage:
-            error instanceof Error ? error.message : "translation_memory_sync_failed",
-          metadata: {
-            crowdinTranslationMemoryId: memory.id,
-            crowdinProjectId,
-          },
-          entries: [],
-        };
-      }
-    });
   }
 
   /**
@@ -3043,150 +2711,6 @@ export class CrowdinTmsProvider extends TmsProvider {
     return chunks;
   }
 
-  private uniqueLocales(locales: string[]): string[] {
-    const seen = new Set<string>();
-    const unique: string[] = [];
-
-    for (const locale of locales) {
-      const trimmed = locale.trim();
-      if (!trimmed || seen.has(trimmed)) {
-        continue;
-      }
-      seen.add(trimmed);
-      unique.push(trimmed);
-    }
-
-    return unique;
-  }
-
-  private buildGlossaryTermRows(input: {
-    glossaryId: number;
-    sourceLanguageId: string;
-    terms: Array<{
-      id: number;
-      conceptId: number;
-      languageId: string;
-      text: string;
-      description: string;
-      partOfSpeech: string;
-      status: string;
-      note: string;
-    }>;
-    targetLocales: string[];
-  }) {
-    const sourceTermsByConcept = new Map<number, (typeof input.terms)[number]>();
-    const targetTermsByConcept = new Map<number, Array<(typeof input.terms)[number]>>();
-
-    for (const term of input.terms) {
-      if (term.languageId === input.sourceLanguageId) {
-        if (!sourceTermsByConcept.has(term.conceptId)) {
-          sourceTermsByConcept.set(term.conceptId, term);
-        }
-        continue;
-      }
-
-      const bucket = targetTermsByConcept.get(term.conceptId) ?? [];
-      bucket.push(term);
-      targetTermsByConcept.set(term.conceptId, bucket);
-    }
-
-    const rows: Array<{
-      externalKey: string;
-      sourceTerm: string;
-      targetTerm: string;
-      targetLocale: string;
-      description: string;
-      partOfSpeech: string;
-      status: string;
-      forbidden: boolean | null;
-      notes: string | null;
-      metadata: Record<string, unknown>;
-    }> = [];
-
-    for (const [conceptId, sourceTerm] of sourceTermsByConcept) {
-      const targets = targetTermsByConcept.get(conceptId) ?? [];
-      for (const targetLocale of input.targetLocales) {
-        const targetTerm = targets.find((term) => term.languageId === targetLocale);
-
-        if (!targetTerm?.text.trim()) {
-          continue;
-        }
-
-        rows.push({
-          externalKey: `${input.glossaryId}:${conceptId}:${targetLocale}`,
-          sourceTerm: sourceTerm.text,
-          targetTerm: targetTerm.text,
-          targetLocale,
-          description: sourceTerm.description || targetTerm.description,
-          partOfSpeech: sourceTerm.partOfSpeech || targetTerm.partOfSpeech,
-          status: targetTerm.status || sourceTerm.status,
-          forbidden: null,
-          notes: targetTerm.note || sourceTerm.note || null,
-          metadata: {
-            crowdinTermId: targetTerm.id,
-            crowdinConceptId: conceptId,
-          },
-        });
-      }
-    }
-
-    return rows;
-  }
-
-  private buildTranslationMemoryEntries(input: {
-    memoryId: number;
-    sourceLanguageId: string;
-    targetLocales: string[];
-    segments: Array<{
-      id: number;
-      records: Array<{ id: number; languageId: string; text: string }>;
-    }>;
-  }) {
-    const entries: Array<{
-      externalKey: string;
-      sourceLocale: string;
-      targetLocale: string;
-      sourceText: string;
-      targetText: string;
-      matchScore: number;
-      metadata: Record<string, unknown>;
-    }> = [];
-
-    for (const segment of input.segments) {
-      const sourceRecord = segment.records.find(
-        (record) => record.languageId === input.sourceLanguageId && record.text.trim(),
-      );
-      if (!sourceRecord) {
-        continue;
-      }
-
-      for (const targetLocale of input.targetLocales) {
-        const targetRecord = segment.records.find(
-          (record) => record.languageId === targetLocale && record.text.trim(),
-        );
-        if (!targetRecord) {
-          continue;
-        }
-
-        entries.push({
-          externalKey: `${input.memoryId}:${segment.id}:${targetLocale}`,
-          sourceLocale: input.sourceLanguageId,
-          targetLocale,
-          sourceText: sourceRecord.text,
-          targetText: targetRecord.text,
-          matchScore: 100,
-          metadata: {
-            crowdinSegmentId: segment.id,
-            crowdinSourceRecordId: sourceRecord.id,
-            crowdinTargetRecordId: targetRecord.id,
-          },
-        });
-      }
-    }
-
-    return entries;
-  }
-
   private async resolveTaskSourceStrings(
     client: CrowdinApiClient,
     projectId: number,
@@ -3378,19 +2902,6 @@ export class CrowdinTmsProvider extends TmsProvider {
     }
 
     return sanitizeExternalUrl(trimmed);
-  }
-
-  private isResourceLinkedToProject(input: {
-    projectId: number;
-    projectIds?: number[];
-    defaultProjectIds?: number[];
-  }): boolean {
-    const linkedProjectIds = [...(input.projectIds ?? []), ...(input.defaultProjectIds ?? [])];
-    if (linkedProjectIds.length === 0) {
-      return false;
-    }
-
-    return linkedProjectIds.includes(input.projectId);
   }
 
   private buildFindingMarker(findingId: string) {

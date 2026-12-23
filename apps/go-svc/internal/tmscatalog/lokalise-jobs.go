@@ -254,7 +254,7 @@ func (l *lokalise) LocaleReadiness(ctx context.Context, projectID, languageID st
 	if err != nil {
 		return nil, err
 	}
-	keys, err := l.keys(ctx, projectID, true)
+	keys, err := l.keys(ctx, projectID, true, 0)
 	if err != nil {
 		return nil, err
 	}

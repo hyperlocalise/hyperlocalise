@@ -72,7 +72,6 @@ import {
   SMARTLING_TM_SYNC_MAX_ENTRIES,
   SmartlingApiClient,
   SmartlingApiError,
-  uniqueLocales,
   type SmartlingContextBinding,
   type SmartlingFileLocaleStatus,
   type SmartlingGlossaryEntry,
@@ -101,7 +100,6 @@ const implemented = { state: "implemented" } as const satisfies TmsProviderFeatu
 const unsupported = { state: "unsupported" } as const satisfies TmsProviderFeature;
 
 const PROJECT_DETAIL_FETCH_CONCURRENCY = 15;
-const TRANSLATION_MEMORY_FETCH_CONCURRENCY = 5;
 const MAX_SMARTLING_SCREENSHOTS_PER_SEGMENT = 8;
 
 const HYPERLOCALISE_FINDING_MARKER_PREFIX = "[hyperlocalise:finding=";
@@ -546,171 +544,6 @@ export class SmartlingTmsProvider extends TmsProvider {
           kind: mapSmartlingJobKind(job.jobStatus),
         };
       }),
-    );
-  }
-
-  /**
-   * Imports account glossaries as live-search glossary rows per target locale.
-   *
-   * Term bodies are fetched on demand during glossary matching rather than at sync time.
-   */
-  async fetchGlossaries(scope: TmsProviderProjectScope) {
-    const accountUid = await this.resolveAccountUid({
-      secretMaterial: scope.secretMaterial,
-      authBaseUrl: scope.credential.baseUrl ?? undefined,
-      externalProjectId: scope.externalProjectId,
-      project: scope.project,
-    });
-    if (!accountUid) {
-      throw new Error("smartling_account_uid_required");
-    }
-
-    const client = new SmartlingApiClient({
-      credentials: scope.secretMaterial,
-      authBaseUrl: scope.credential.baseUrl ?? undefined,
-    });
-
-    let glossaries;
-    try {
-      glossaries = await client.listAccountGlossaries(accountUid);
-    } catch (error) {
-      if (error instanceof SmartlingApiError && error.status === 401) {
-        throw new Error("smartling_auth_invalid");
-      }
-      throw error;
-    }
-
-    const sourceLocale = scope.project.sourceLocale ?? "en";
-    const targetLocales = scope.project.targetLocales ?? [];
-    if (targetLocales.length === 0) {
-      return [];
-    }
-    const glossaryTargetLocales = uniqueLocales(targetLocales);
-
-    return glossaries
-      .filter((glossary) => glossary.glossaryUid)
-      .flatMap((glossary) =>
-        glossaryTargetLocales.map((targetLocale) => ({
-          externalGlossaryId: glossary.glossaryUid,
-          name: glossary.name || glossary.glossaryUid,
-          description: glossary.description ?? "",
-          sourceLocale,
-          targetLocale,
-          externalResourceType: "glossary" as const,
-          localeCoverage: uniqueLocales([sourceLocale, targetLocale, ...glossary.localeIds]),
-          termCount: null,
-          termCapabilities: { mode: "live_search" },
-          metadata: {
-            smartlingGlossaryUid: glossary.glossaryUid,
-            smartlingAccountUid: accountUid,
-          },
-          terms: [],
-        })),
-      );
-  }
-
-  /**
-   * Imports translation memory segments linked to the Smartling account.
-   *
-   * Segment import is capped at {@link SMARTLING_TM_SYNC_MAX_ENTRIES} per memory.
-   */
-  async fetchTranslationMemories(scope: TmsProviderProjectScope) {
-    const authBaseUrl = scope.credential.baseUrl ?? undefined;
-    const accountUid = await this.resolveAccountUid({
-      secretMaterial: scope.secretMaterial,
-      externalProjectId: scope.externalProjectId,
-      project: scope.project,
-      authBaseUrl,
-    });
-    if (!accountUid) {
-      throw new Error("smartling_account_uid_required");
-    }
-
-    const client = new SmartlingApiClient({ credentials: scope.secretMaterial, authBaseUrl });
-
-    let memories;
-    try {
-      memories = await client.listAccountTranslationMemories(accountUid);
-    } catch (error) {
-      if (error instanceof SmartlingApiError && error.status === 401) {
-        throw new Error("smartling_auth_invalid");
-      }
-      throw error;
-    }
-
-    const sourceLocale = scope.project.sourceLocale ?? "en";
-    const targetLocales = uniqueLocales(scope.project.targetLocales ?? []);
-
-    return mapInBatches(
-      memories.filter((memory) => memory.translationMemoryUid),
-      TRANSLATION_MEMORY_FETCH_CONCURRENCY,
-      async (memory) => {
-        const memorySourceLocale = memory.sourceLocaleId || sourceLocale;
-        const entryTargetLocales = uniqueLocales([
-          ...targetLocales,
-          ...memory.localeIds.filter((locale) => locale !== memorySourceLocale),
-        ]);
-
-        try {
-          let syncedEntryCount = 0;
-          const segments = await client.listTranslationMemoryEntries(
-            accountUid,
-            memory.translationMemoryUid,
-            {
-              sourceLocaleId: memorySourceLocale,
-              targetLocaleIds: entryTargetLocales,
-              shouldStop: (page) => {
-                syncedEntryCount += countTranslationMemoryEntries({
-                  segments: page,
-                  targetLocales: entryTargetLocales,
-                });
-                return syncedEntryCount >= SMARTLING_TM_SYNC_MAX_ENTRIES;
-              },
-            },
-          );
-          const syncedEntries = buildTranslationMemoryEntries({
-            translationMemoryUid: memory.translationMemoryUid,
-            sourceLanguageId: memorySourceLocale,
-            targetLocales: entryTargetLocales,
-            segments,
-          }).slice(0, SMARTLING_TM_SYNC_MAX_ENTRIES);
-
-          return {
-            externalMemoryId: memory.translationMemoryUid,
-            name: memory.name,
-            description: memory.description ?? "",
-            sourceLocale: memorySourceLocale,
-            localeCoverage: uniqueLocales([memorySourceLocale, ...memory.localeIds]),
-            segmentCount: syncedEntries.length,
-            metadata: {
-              smartlingTranslationMemoryUid: memory.translationMemoryUid,
-              smartlingAccountUid: accountUid,
-              importedSegmentCount: syncedEntries.length,
-            },
-            entries: syncedEntries,
-          };
-        } catch (error) {
-          if (error instanceof SmartlingApiError && error.status === 401) {
-            throw new Error("smartling_auth_invalid");
-          }
-
-          return {
-            externalMemoryId: memory.translationMemoryUid,
-            name: memory.name,
-            description: memory.description ?? "",
-            sourceLocale: memorySourceLocale,
-            localeCoverage: uniqueLocales([memorySourceLocale, ...memory.localeIds]),
-            segmentCount: null,
-            syncErrorMessage:
-              error instanceof Error ? error.message : "translation_memory_sync_failed",
-            metadata: {
-              smartlingTranslationMemoryUid: memory.translationMemoryUid,
-              smartlingAccountUid: accountUid,
-            },
-            entries: [],
-          };
-        }
-      },
     );
   }
 
@@ -1867,88 +1700,6 @@ async function loadSmartlingJobProgress(
   } catch {
     return {};
   }
-}
-
-function countTranslationMemoryEntries(input: {
-  targetLocales: string[];
-  segments: Array<{
-    sourceText: string;
-    translations: Array<{ targetLocaleId: string; translationText: string }>;
-  }>;
-}) {
-  let count = 0;
-
-  for (const segment of input.segments) {
-    const sourceText = segment.sourceText.trim();
-    if (!sourceText) {
-      continue;
-    }
-
-    for (const targetLocale of input.targetLocales) {
-      const targetTranslation = segment.translations.find(
-        (translation) =>
-          translation.targetLocaleId === targetLocale && translation.translationText.trim(),
-      );
-      if (targetTranslation) {
-        count += 1;
-      }
-    }
-  }
-
-  return count;
-}
-
-function buildTranslationMemoryEntries(input: {
-  translationMemoryUid: string;
-  sourceLanguageId: string;
-  targetLocales: string[];
-  segments: Array<{
-    entryUid: string;
-    sourceText: string;
-    sourceLocaleId: string;
-    translations: Array<{ targetLocaleId: string; translationText: string }>;
-  }>;
-}) {
-  const entries: Array<{
-    externalKey: string;
-    sourceLocale: string;
-    targetLocale: string;
-    sourceText: string;
-    targetText: string;
-    matchScore: number;
-    metadata: Record<string, unknown>;
-  }> = [];
-
-  for (const segment of input.segments) {
-    const sourceText = segment.sourceText.trim();
-    if (!sourceText) {
-      continue;
-    }
-
-    for (const targetLocale of input.targetLocales) {
-      const targetTranslation = segment.translations.find(
-        (translation) =>
-          translation.targetLocaleId === targetLocale && translation.translationText.trim(),
-      );
-      if (!targetTranslation) {
-        continue;
-      }
-
-      entries.push({
-        externalKey: `${input.translationMemoryUid}:${segment.entryUid}:${targetLocale}`,
-        sourceLocale: input.sourceLanguageId,
-        targetLocale,
-        sourceText,
-        targetText: targetTranslation.translationText.trim(),
-        matchScore: 100,
-        metadata: {
-          smartlingEntryUid: segment.entryUid,
-        },
-      });
-    }
-  }
-
-  return entries;
 }
 
 function translationLookupKey(input: {

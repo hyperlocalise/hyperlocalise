@@ -205,16 +205,6 @@ export type ExternalTmsGlossaryMetadata = {
   terms?: ExternalTmsGlossaryTermMetadata[];
 };
 
-export type ExternalTmsGlossaryFetcher = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  credential: ExternalTmsCredential;
-  project: ExternalTmsProject;
-  secretMaterial: string;
-}) => Promise<ExternalTmsGlossaryMetadata[]>;
-
 export type ExternalTmsTranslationMemoryEntryMetadata = {
   externalKey: string;
   sourceLocale: string;
@@ -237,16 +227,6 @@ export type ExternalTmsTranslationMemoryMetadata = {
   syncErrorMessage?: string | null;
   entries?: ExternalTmsTranslationMemoryEntryMetadata[];
 };
-
-export type ExternalTmsTranslationMemoryFetcher = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  credential: ExternalTmsCredential;
-  project: ExternalTmsProject;
-  secretMaterial: string;
-}) => Promise<ExternalTmsTranslationMemoryMetadata[]>;
 
 export type ExternalTmsTranslationUnit = {
   externalStringId: string;

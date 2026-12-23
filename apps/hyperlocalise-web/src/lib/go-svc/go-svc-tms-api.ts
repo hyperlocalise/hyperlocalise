@@ -35,6 +35,15 @@ export type GoSvcTmsUpdateJobBody = {
   dueDate?: string;
 };
 
+export type GoSvcTmsGlossariesQuery = {
+  /** Required for every TMS but Crowdin, which also pages, orders and filters. */
+  externalProjectId?: string;
+  limit?: number;
+  offset?: number;
+  orderBy?: string;
+  filter?: string;
+};
+
 export type SaveTmsTranslationsRequest = {
   organizationId: string;
   providerKind: "smartling";
@@ -162,6 +171,30 @@ export class GoSvcTmsApi {
     return this.request.json<{ members: T[] }>(
       orgPath(organizationSlug, "projects", projectId, "members"),
       options,
+    );
+  }
+
+  /** The connected TMS's glossaries, read in place. */
+  listGlossaries<T>(
+    organizationSlug: string,
+    query: GoSvcTmsGlossariesQuery,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{
+      glossaries: T[];
+      pagination: { offset: number; limit: number; hasMore: boolean };
+    }>(orgPath(organizationSlug, "tms", "live-glossaries"), { query, ...options });
+  }
+
+  /** The translation memories one TMS project uses, read in place. */
+  listTranslationMemories<T>(
+    organizationSlug: string,
+    externalProjectId: string,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<{ translationMemories: T[] }>(
+      orgPath(organizationSlug, "tms", "live-translation-memories"),
+      { query: { externalProjectId }, ...options },
     );
   }
 

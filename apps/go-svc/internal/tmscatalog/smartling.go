@@ -59,6 +59,7 @@ type smartlingSummary struct {
 	TranslationMemoryUID string   `json:"translationMemoryUid"`
 	Name                 string   `json:"name"`
 	GlossaryName         string   `json:"glossaryName"`
+	Description          string   `json:"description"`
 	SourceLocaleID       string   `json:"sourceLocaleId"`
 	LocaleIDs            []string `json:"localeIds"`
 }

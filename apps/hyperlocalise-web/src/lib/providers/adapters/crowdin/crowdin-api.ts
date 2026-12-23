@@ -2313,37 +2313,6 @@ export class CrowdinApiClient {
     return this.listPaginated<CrowdinGlossary>("/glossaries");
   }
 
-  async listGlossariesPage(
-    options: ListCrowdinGlossariesOptions = {},
-  ): Promise<CrowdinGlossariesPage> {
-    const limit = options.limit ?? CROWDIN_GLOSSARY_LIST_LIMIT;
-    const offset = options.offset ?? 0;
-    const params = new URLSearchParams({
-      limit: String(limit),
-      offset: String(offset),
-      orderBy: options.orderBy ?? CROWDIN_GLOSSARY_LIST_ORDER_BY,
-    });
-
-    if (options.userId !== undefined) {
-      params.set("userId", String(options.userId));
-    }
-    if (options.filter?.trim()) {
-      params.set("filter", options.filter.trim());
-    }
-
-    const response = await this.get<CrowdinListResponse<CrowdinGlossary>>(
-      `/glossaries?${params.toString()}`,
-    );
-    const glossaries = response.data.map((item) => item.data);
-
-    return {
-      glossaries,
-      offset,
-      limit,
-      hasMore: glossaries.length === limit,
-    };
-  }
-
   /**
    * List Crowdin AI prompts. Enterprise uses `/ai/prompts`; Crowdin.com uses
    * `/users/{userId}/ai/prompts`.

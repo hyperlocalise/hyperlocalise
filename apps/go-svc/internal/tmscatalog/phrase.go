@@ -260,6 +260,11 @@ type phraseStringsGlossary struct {
 	Projects []struct {
 		ID string `json:"id"`
 	} `json:"projects"`
+	Spaces []struct {
+		ID string `json:"id"`
+	} `json:"spaces"`
+	TermsCount *int   `json:"terms_count"`
+	CreatedAt  string `json:"created_at"`
 }
 
 type phraseStringsTerm struct {

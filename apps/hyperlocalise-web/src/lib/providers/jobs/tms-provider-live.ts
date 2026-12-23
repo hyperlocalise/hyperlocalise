@@ -44,7 +44,6 @@ import { catQueueHasServerSideFilter } from "@/lib/projects/content-editor/conte
 import { legacyProviderContentEditorSegmentLimit } from "@/api/routes/project/project.schema";
 import {
   buildCrowdinFileQueueCroql,
-  CROWDIN_GLOSSARY_LIST_LIMIT,
   CrowdinApiClient,
   CrowdinApiError,
   crowdinSourceStringKey,
@@ -85,7 +84,6 @@ import {
   smartlingTmsProvider,
 } from "@/lib/providers/adapters/smartling/smartling-provider";
 import { sourceContentType } from "@/lib/file-storage/source-file-metadata";
-import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { TmsProviderLiveError } from "@/lib/providers/jobs/tms-provider-live-error";
 import {
   API_TOKEN_AUTH_MODE,
@@ -98,11 +96,9 @@ import {
   type ExternalTmsProviderCredentialSummary,
 } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
 import {
-  tmsProviderGlossaryFetchers,
   tmsProviderFileKeyFetchers,
   tmsProviderJobTaskFetchers,
   tmsProviderProjectFetchers,
-  tmsProviderTranslationMemoryFetchers,
 } from "@/lib/providers/adapters/tms-provider-registry";
 import { extractProviderFileIds } from "@/lib/providers/jobs/job-provider-source-files";
 import {
@@ -115,10 +111,8 @@ import {
 import {
   mapProviderStatusToNormalized,
   type ExternalTmsFileKeyMetadata,
-  type ExternalTmsGlossaryMetadata,
   type ExternalTmsJobTaskMetadata,
   type ExternalTmsProjectMetadata,
-  type ExternalTmsTranslationMemoryMetadata,
 } from "@/lib/providers/jobs/tms-provider-types";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
 import {
@@ -128,7 +122,6 @@ import {
 
 const logger = createLogger("tms-provider-live");
 
-const LIVE_GLOSSARY_TM_FANOUT_CONCURRENCY = 5;
 const LIVE_PROJECT_LIST_CACHE_TTL_MS = 60_000;
 const maxLiveProviderInlineTextBytes = 512 * 1024;
 const maxLiveProviderStringPreviewItems = 1_000;
@@ -3472,318 +3465,6 @@ export async function getTmsProviderLiveJobFileDetail(
   });
 
   return buildTmsProviderLiveFileDetail(context, file);
-}
-
-function dedupeGlossaries(items: TmsProviderLiveGlossary[]) {
-  const byId = new Map<string, TmsProviderLiveGlossary>();
-  for (const item of items) {
-    byId.set(item.id, item);
-  }
-  return [...byId.values()];
-}
-
-function mapLiveGlossary(input: {
-  glossary: ExternalTmsGlossaryMetadata;
-  externalProjectId: string;
-  projectName: string | null;
-  providerKind: ExternalTmsProviderKind;
-}): TmsProviderLiveGlossary {
-  return {
-    id: `${input.providerKind}:glossary:${input.glossary.externalGlossaryId}`,
-    providerKind: input.providerKind,
-    name: input.glossary.name,
-    description: input.glossary.description ?? null,
-    sourceLocale: input.glossary.sourceLocale,
-    targetLocale: input.glossary.targetLocale,
-    localeCoverage: input.glossary.localeCoverage ?? [],
-    termCount: input.glossary.termCount ?? null,
-    externalUrl: input.glossary.externalUrl ?? null,
-    externalProjectId: input.externalProjectId,
-    projectName: input.projectName,
-    createdAt: input.glossary.createdAt ?? null,
-  };
-}
-
-export type TmsProviderLiveGlossariesPage = {
-  glossaries: TmsProviderLiveGlossary[];
-  offset: number;
-  limit: number;
-  hasMore: boolean;
-};
-
-/** Maps a Crowdin glossary list/detail payload onto a live glossary row for the org UI. */
-export function mapCrowdinLiveGlossaryPageItem(input: {
-  glossary: {
-    externalGlossaryId: string;
-    name: string;
-    description: string | null;
-    sourceLocale: string;
-    targetLocale: string;
-    localeCoverage: string[];
-    termCount: number | null;
-    externalUrl: string | null;
-    externalProjectIds: string[];
-    createdAt?: string | null;
-  };
-  projectById: Map<string, { name: string }>;
-  externalProjectId?: string;
-}): TmsProviderLiveGlossary | null {
-  const linkedProjectIds = input.glossary.externalProjectIds.filter((projectId) =>
-    input.projectById.has(projectId),
-  );
-  if (input.externalProjectId && !linkedProjectIds.includes(input.externalProjectId)) {
-    return null;
-  }
-
-  const externalProjectId =
-    input.externalProjectId ?? linkedProjectIds[0] ?? input.glossary.externalProjectIds[0] ?? "";
-  const project = input.projectById.get(externalProjectId);
-
-  return mapLiveGlossary({
-    glossary: {
-      externalGlossaryId: input.glossary.externalGlossaryId,
-      name: input.glossary.name,
-      description: input.glossary.description ?? undefined,
-      sourceLocale: input.glossary.sourceLocale,
-      targetLocale: input.glossary.targetLocale,
-      localeCoverage: input.glossary.localeCoverage,
-      termCount: input.glossary.termCount,
-      externalUrl: input.glossary.externalUrl,
-      createdAt: input.glossary.createdAt ?? null,
-    },
-    externalProjectId,
-    projectName: project?.name ?? null,
-    providerKind: "crowdin",
-  });
-}
-
-export async function listTmsProviderLiveGlossaries(
-  organizationId: string,
-  options?: { externalProjectId?: string; actorUserId?: string | null },
-): Promise<TmsProviderLiveGlossary[]> {
-  const glossaries: TmsProviderLiveGlossary[] = [];
-  let offset = 0;
-
-  while (true) {
-    const page = await listTmsProviderLiveGlossariesPage(organizationId, {
-      ...options,
-      limit: CROWDIN_GLOSSARY_LIST_LIMIT,
-      offset,
-    });
-    glossaries.push(...page.glossaries);
-    if (!page.hasMore || page.limit <= 0) {
-      return dedupeGlossaries(glossaries);
-    }
-    offset += page.limit;
-  }
-}
-
-export async function listTmsProviderLiveGlossariesPage(
-  organizationId: string,
-  options?: {
-    externalProjectId?: string;
-    actorUserId?: string | null;
-    limit?: number;
-    offset?: number;
-    orderBy?: string;
-    filter?: string;
-  },
-): Promise<TmsProviderLiveGlossariesPage> {
-  const context = await loadActiveTmsProviderContext(organizationId, {
-    actorUserId: options?.actorUserId,
-  });
-  const fetcher = tmsProviderGlossaryFetchers[context.providerKind];
-  if (!fetcher) {
-    throw new TmsProviderLiveError(
-      "provider_fetcher_unavailable",
-      `Live glossary fetch is not available for ${context.providerKind}.`,
-    );
-  }
-
-  const projects = await fetchLiveProjectsCached(context, options);
-
-  if (context.providerKind === "crowdin") {
-    const projectById = new Map(projects.map((project) => [project.externalProjectId, project]));
-    const crowdinPage = await crowdinTmsProvider.fetchGlossariesPage({
-      organizationId: context.organizationId,
-      credential: context.credential,
-      secretMaterial: context.secretMaterial,
-      limit: options?.limit,
-      offset: options?.offset,
-      orderBy: options?.orderBy,
-      filter: options?.filter,
-      projectId: options?.externalProjectId,
-    });
-
-    const glossaries = crowdinPage.glossaries.flatMap((glossary) => {
-      const mapped = mapCrowdinLiveGlossaryPageItem({
-        glossary,
-        projectById,
-        externalProjectId: options?.externalProjectId,
-      });
-      return mapped ? [mapped] : [];
-    });
-
-    return {
-      glossaries,
-      offset: crowdinPage.offset,
-      limit: crowdinPage.limit,
-      hasMore: crowdinPage.hasMore,
-    };
-  }
-
-  const scopedProjects = options?.externalProjectId
-    ? projects.filter((project) => project.externalProjectId === options.externalProjectId)
-    : projects.filter((project) => project.isActive !== false);
-
-  const glossariesByProject = await mapWithConcurrency(
-    scopedProjects,
-    LIVE_GLOSSARY_TM_FANOUT_CONCURRENCY,
-    async (project) => {
-      const liveProject = buildLiveProviderProject({
-        organizationId: context.organizationId,
-        credentialId: context.credential.id,
-        providerKind: context.providerKind,
-        externalProjectId: project.externalProjectId,
-        name: project.name,
-        sourceLocale: project.sourceLocale ?? "en",
-        targetLocales: project.targetLocales ?? [],
-        externalProjectUrl: project.externalProjectUrl,
-        isActive: project.isActive,
-      });
-
-      try {
-        const glossaries = await fetcher({
-          organizationId: context.organizationId,
-          projectId: liveProject.id,
-          providerKind: context.providerKind,
-          externalProjectId: project.externalProjectId,
-          credential: context.credential,
-          project: liveProject,
-          secretMaterial: context.secretMaterial,
-        });
-
-        return glossaries.map((glossary) =>
-          mapLiveGlossary({
-            glossary,
-            externalProjectId: project.externalProjectId,
-            projectName: project.name,
-            providerKind: context.providerKind,
-          }),
-        );
-      } catch (error) {
-        logger.warn("tms_provider_live_glossary_project_failed", {
-          organizationId,
-          providerKind: context.providerKind,
-          externalProjectId: project.externalProjectId,
-          error: error instanceof Error ? error.message : String(error),
-        });
-        return [];
-      }
-    },
-  );
-
-  const glossaries = dedupeGlossaries(glossariesByProject.flat());
-  return {
-    glossaries,
-    offset: 0,
-    limit: glossaries.length,
-    hasMore: false,
-  };
-}
-
-function mapLiveTranslationMemory(input: {
-  memory: ExternalTmsTranslationMemoryMetadata;
-  externalProjectId: string;
-  projectName: string;
-  providerKind: ExternalTmsProviderKind;
-}): TmsProviderLiveTranslationMemory {
-  return {
-    id: `${input.providerKind}:tm:${input.memory.externalMemoryId}`,
-    name: input.memory.name,
-    description: input.memory.description ?? null,
-    sourceLocale: input.memory.sourceLocale,
-    localeCoverage: input.memory.localeCoverage ?? [],
-    segmentCount: input.memory.segmentCount ?? null,
-    externalUrl: input.memory.externalUrl ?? null,
-    externalProjectId: input.externalProjectId,
-    projectName: input.projectName,
-  };
-}
-
-export async function listTmsProviderLiveTranslationMemories(
-  organizationId: string,
-  options?: { externalProjectId?: string; actorUserId?: string | null },
-): Promise<TmsProviderLiveTranslationMemory[]> {
-  const context = await loadActiveTmsProviderContext(organizationId, {
-    actorUserId: options?.actorUserId,
-  });
-  const fetcher = tmsProviderTranslationMemoryFetchers[context.providerKind];
-  if (!fetcher) {
-    throw new TmsProviderLiveError(
-      "provider_fetcher_unavailable",
-      `Live translation memory fetch is not available for ${context.providerKind}.`,
-    );
-  }
-
-  const projects = await fetchLiveProjectsCached(context, options);
-  const scopedProjects = options?.externalProjectId
-    ? projects.filter((project) => project.externalProjectId === options.externalProjectId)
-    : projects.filter((project) => project.isActive !== false);
-
-  const memoriesByProject = await mapWithConcurrency(
-    scopedProjects,
-    LIVE_GLOSSARY_TM_FANOUT_CONCURRENCY,
-    async (project) => {
-      const liveProject = buildLiveProviderProject({
-        organizationId: context.organizationId,
-        credentialId: context.credential.id,
-        providerKind: context.providerKind,
-        externalProjectId: project.externalProjectId,
-        name: project.name,
-        sourceLocale: project.sourceLocale ?? "en",
-        targetLocales: project.targetLocales ?? [],
-        externalProjectUrl: project.externalProjectUrl,
-        isActive: project.isActive,
-      });
-
-      try {
-        const memories = await fetcher({
-          organizationId: context.organizationId,
-          projectId: liveProject.id,
-          providerKind: context.providerKind,
-          externalProjectId: project.externalProjectId,
-          credential: context.credential,
-          project: liveProject,
-          secretMaterial: context.secretMaterial,
-        });
-
-        return memories.map((memory) =>
-          mapLiveTranslationMemory({
-            memory,
-            externalProjectId: project.externalProjectId,
-            projectName: project.name,
-            providerKind: context.providerKind,
-          }),
-        );
-      } catch (error) {
-        logger.warn("tms_provider_live_tm_project_failed", {
-          organizationId,
-          providerKind: context.providerKind,
-          externalProjectId: project.externalProjectId,
-          error: error instanceof Error ? error.message : String(error),
-        });
-        return [];
-      }
-    },
-  );
-
-  const byId = new Map<string, TmsProviderLiveTranslationMemory>();
-  for (const memory of memoriesByProject.flat()) {
-    byId.set(memory.id, memory);
-  }
-
-  return [...byId.values()];
 }
 
 export function parseTmsProviderProjectRouteId(

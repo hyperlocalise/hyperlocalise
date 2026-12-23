@@ -11,7 +11,8 @@ copies had drifted. Phrase and Lokalise jobs existed in the web app only.
 ## Decision
 
 go-svc owns the calls to the four TMSs for projects, project files, members,
-jobs, job files, job comments and language progress. The web app calls it with
+jobs, job files, job comments, language progress, and the glossary and translation
+memory lists. The web app calls it with
 `GoSvcClient.tms`, and the matching Hono routes are gone.
 
 Credentials, OAuth and token minting stay in the web app
@@ -42,10 +43,19 @@ What each TMS can do with a job:
   after translation. The job is not authorized, because that can start paid work.
   Only JSON, YAML, Java properties, ARB, iOS strings and Android strings (no plurals
   or arrays) can be saved. Other file types get an error.
+- Glossaries and translation memories are listed in place by
+  `GET /tms/live-glossaries` and `GET /tms/live-translation-memories`. Crowdin pages
+  its glossaries; the other TMSs list what one project uses, so they need
+  `externalProjectId`. `GET /tms/glossaries` and `GET /tms/translation-memories` still
+  list what can be imported, in the shape the desktop app reads.
+- These lists read metadata only. They no longer download every term or segment to
+  show a count, so a Smartling glossary shows no term count. A failed call is an
+  error, not an empty list.
+- Phrase glossaries are the Phrase Strings term bases assigned to the project or its
+  space. Phrase Strings has no translation memories, so that list is empty.
 
 ## Consequences
 
 - go-svc must be deployed before the web app that calls the new routes.
-- Still in the web app: the TMS connection status, live glossary and translation
-  memory lists, agent runs on TMS jobs, and the content editor for connected
-  projects with its job file detail. They move next.
+- Still in the web app: the TMS connection status, agent runs on TMS jobs, and the
+  content editor for connected projects with its job file detail. They move next.
