@@ -63,30 +63,23 @@ import {
 import {
   buildLokaliseKeyCommentProviderUrl,
   buildLokaliseProjectUrl,
-  buildLokaliseTaskUrl,
-  collectLokaliseTaskAssignees,
   collectLokaliseTaskKeyIds,
   collectLokaliseTaskTargetLocales,
   extractLokaliseKeyName,
-  getLokaliseTaskCompletionMs,
   inferFormatFromFilename,
   listLokaliseFilenameEntries,
-  LOKALISE_COMPLETED_TASK_MAX_PAGES,
   LOKALISE_DEFAULT_BASE_URL,
   LOKALISE_DEFAULT_BUNDLE_STRUCTURE,
-  LOKALISE_RECENT_COMPLETED_WINDOW_MS,
   LOKALISE_TM_SYNC_MAX_KEYS,
   LokaliseApiClient,
   LokaliseApiError,
   partitionLokaliseLocales,
   parseLokaliseExternalJobId,
-  parseLokaliseTaskDueDate,
   summarizeLokaliseBulkUpdateChunkResult,
   type LokaliseBulkUpdateKey,
   type LokaliseComment,
   type LokaliseGlossaryTerm,
   type LokaliseKey,
-  type LokaliseTask,
   type LokaliseTranslation,
 } from "./lokalise-api";
 
@@ -115,7 +108,6 @@ const implemented = { state: "implemented" } as const satisfies TmsProviderFeatu
 const unsupported = { state: "unsupported" } as const satisfies TmsProviderFeature;
 
 const LOCALE_FETCH_CONCURRENCY = 15;
-const LOKALISE_OPEN_TASK_STATUSES = ["created", "queued", "in_progress"] as const;
 const KEY_ID_CHUNK_SIZE = 100;
 const LOKALISE_EXPORT_ARTIFACT_METADATA_MAX_BYTES = 5 * 1024 * 1024;
 const BULK_UPDATE_CHUNK_SIZE = 50;
@@ -261,63 +253,6 @@ export class LokaliseTmsProvider extends TmsProvider {
           },
         };
       }
-    });
-  }
-
-  /**
-   * Lists open and recently completed Lokalise tasks as Hyperlocalise jobs.
-   *
-   * Completed tasks are limited to a recent time window to keep sync payloads bounded.
-   */
-  async fetchJobTasks(scope: TmsProviderProjectScope) {
-    const client = this.createClient(scope);
-
-    let tasks: LokaliseTask[];
-    try {
-      tasks = await listOpenAndRecentLokaliseTasks(client, scope.externalProjectId);
-    } catch (error) {
-      if (error instanceof LokaliseApiError && error.status === 401) {
-        throw new Error("lokalise_auth_invalid");
-      }
-      throw error;
-    }
-
-    return tasks.map((task) => {
-      const completedAtMs = getLokaliseTaskCompletionMs(task);
-
-      const createdAt = task.createdAt?.trim() || null;
-      const completedAt = completedAtMs != null ? new Date(completedAtMs).toISOString() : null;
-
-      return {
-        externalJobId: String(task.taskId),
-        externalTaskId: null,
-        externalStatus: task.status,
-        title: task.title,
-        dueDate: parseLokaliseTaskDueDate(task),
-        targetLocales: collectLokaliseTaskTargetLocales(task),
-        assignedUsers: collectLokaliseTaskAssignees(task),
-        externalUrl: buildLokaliseTaskUrl(scope.externalProjectId, task.taskId),
-        createdAt,
-        updatedAt: completedAt ?? createdAt,
-        completedAt,
-        providerPayload: {
-          taskType: task.taskType,
-          description: task.description,
-          progress: task.progress,
-          sourceLanguageIso: task.sourceLanguageIso,
-          keysCount: task.keysCount,
-          wordsCount: task.wordsCount,
-          languages: task.languages.map((language) => ({
-            languageIso: language.languageIso,
-            languageName: language.languageName,
-            status: language.status,
-            progress: language.progress,
-          })),
-          createdAt: task.createdAt,
-          completedAt: task.completedAt,
-        },
-        kind: mapLokaliseTaskKind(task.taskType),
-      };
     });
   }
 
@@ -2057,38 +1992,6 @@ function inferPrimaryFormat(keys: LokaliseKey[]) {
   }
 
   return null;
-}
-
-async function listOpenAndRecentLokaliseTasks(client: LokaliseApiClient, projectId: string) {
-  const completedAfterMs = Date.now() - LOKALISE_RECENT_COMPLETED_WINDOW_MS;
-  const [openTasks, recentCompletedTasks] = await Promise.all([
-    client.listTasks(projectId, { filterStatuses: [...LOKALISE_OPEN_TASK_STATUSES] }),
-    client.listTasks(projectId, {
-      filterStatuses: ["completed"],
-      maxPages: LOKALISE_COMPLETED_TASK_MAX_PAGES,
-      completedAfterMs,
-    }),
-  ]);
-  const tasksById = new Map<number, LokaliseTask>();
-  for (const task of [...openTasks, ...recentCompletedTasks]) {
-    tasksById.set(task.taskId, task);
-  }
-  return [...tasksById.values()];
-}
-
-function mapLokaliseTaskKind(
-  taskType: string,
-): "translation" | "research" | "review" | "sync" | "asset_management" {
-  switch (taskType) {
-    case "review":
-    case "lqa_by_ai":
-      return "review";
-    case "automatic_translation":
-      return "sync";
-    case "translation":
-    default:
-      return "translation";
-  }
 }
 
 function mapLokaliseFetcherError(error: unknown) {

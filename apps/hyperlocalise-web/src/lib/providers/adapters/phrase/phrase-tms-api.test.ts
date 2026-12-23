@@ -133,50 +133,6 @@ describe("PhraseTmsApiClient", () => {
     expect(jobs).toHaveLength(1);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
-
-  it("loads project translation memories and term bases", async () => {
-    const fetchMock = vi.fn(async (url) => {
-      const path = String(url);
-
-      if (path.includes("/transMemories")) {
-        return new Response(
-          JSON.stringify({
-            transMemories: [{ uid: "tm-1", name: "Marketing TM", id: "42" }],
-          }),
-          { status: 200 },
-        );
-      }
-
-      if (path.includes("/termBases")) {
-        return new Response(
-          JSON.stringify({
-            termBases: [{ uid: "tb-1", name: "Brand glossary", id: "7" }],
-          }),
-          { status: 200 },
-        );
-      }
-
-      return new Response("Not Found", { status: 404 });
-    }) as unknown as typeof fetch;
-
-    globalThis.fetch = fetchMock;
-
-    const client = new PhraseTmsApiClient({
-      token: "secret",
-      baseUrl: "https://cloud.memsource.com/web",
-      fetchFn: fetchMock,
-    });
-
-    const translationMemories = await client.getProjectTranslationMemories({
-      projectUid: "project-1",
-      targetLang: "fr-FR",
-      workflowStepUid: "step-1",
-    });
-    const termBases = await client.getProjectTermBases("project-1");
-
-    expect(translationMemories).toEqual([{ uid: "tm-1", name: "Marketing TM", id: "42" }]);
-    expect(termBases).toEqual([{ uid: "tb-1", name: "Brand glossary", id: "7" }]);
-  });
 });
 describe("resolvePhraseTmsBaseUrl", () => {
   it("defaults to the Phrase TMS host", () => {

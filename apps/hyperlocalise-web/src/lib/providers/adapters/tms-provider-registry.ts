@@ -26,7 +26,6 @@ import type { ExternalTmsCommentPusher } from "@/lib/providers/shared/provider-f
 import type {
   ExternalTmsContentPuller,
   ExternalTmsFileKeyFetcher,
-  ExternalTmsJobTaskFetcher,
   ExternalTmsProjectFetcher,
   ExternalTmsReviewPuller,
   ExternalTmsTranslationPusher,
@@ -91,22 +90,6 @@ function asFileKeyFetcher(provider: TmsProvider): ExternalTmsFileKeyFetcher {
       project: input.project,
       secretMaterial: input.secretMaterial,
       branch: input.branch,
-    });
-}
-
-function asJobTaskFetcher(provider: TmsProvider): ExternalTmsJobTaskFetcher {
-  return (input) =>
-    provider.fetchJobTasks({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      externalProjectId: input.externalProjectId,
-      credential: input.credential,
-      project: input.project,
-      secretMaterial: input.secretMaterial,
-      enrichResources: input.enrichResources,
-      includeLocaleProgress: input.includeLocaleProgress,
-      fetchAllTasks: input.fetchAllTasks,
-      orderByRecentActivity: input.orderByRecentActivity,
     });
 }
 
@@ -204,12 +187,6 @@ export const tmsProviderProjectFetchers: Partial<
 > = Object.fromEntries(
   Object.entries(tmsProviders).map(([kind, provider]) => [kind, asProjectFetcher(provider)]),
 ) as Partial<Record<ExternalTmsProviderKind, ExternalTmsProjectFetcher>>;
-
-export const tmsProviderJobTaskFetchers: Partial<
-  Record<ExternalTmsProviderKind, ExternalTmsJobTaskFetcher>
-> = Object.fromEntries(
-  Object.entries(tmsProviders).map(([kind, provider]) => [kind, asJobTaskFetcher(provider)]),
-) as Partial<Record<ExternalTmsProviderKind, ExternalTmsJobTaskFetcher>>;
 
 export const tmsProviderFileKeyFetchers = Object.fromEntries(
   Object.entries(tmsProviders).map(([kind, provider]) => [kind, asFileKeyFetcher(provider)]),

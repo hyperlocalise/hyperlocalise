@@ -16,7 +16,6 @@ import type { ProviderReviewReport } from "@/lib/providers/provider-job-review/t
 import type {
   ExternalTmsApprovedTranslationUpload,
   ExternalTmsFileKeyMetadata,
-  ExternalTmsJobTaskMetadata,
   ExternalTmsProjectMetadata,
   ExternalTmsSourceFileUpload,
   ExternalTmsSourceFileUploadError,
@@ -48,10 +47,6 @@ export type TmsProviderProjectScope = TmsProviderContext & {
   externalProjectId: string;
   project: ExternalTmsProject;
   branch?: string | null;
-  enrichResources?: boolean;
-  includeLocaleProgress?: boolean;
-  fetchAllTasks?: boolean;
-  orderByRecentActivity?: boolean;
   signal?: AbortSignal;
 };
 
@@ -213,8 +208,6 @@ export abstract class TmsProvider {
   abstract fetchProjects(context: TmsProviderContext): Promise<ExternalTmsProjectMetadata[]>;
 
   abstract fetchFileKeys(scope: TmsProviderProjectScope): Promise<ExternalTmsFileKeyMetadata[]>;
-
-  abstract fetchJobTasks(scope: TmsProviderProjectScope): Promise<ExternalTmsJobTaskMetadata[]>;
 
   abstract pullTaskContent(scope: TmsProviderJobScope): Promise<ExternalTmsTaskContent>;
 

@@ -60,6 +60,7 @@ export type SaveTmsTranslationsRequest = {
 export type TmsStringAction =
   | "list"
   | "list-project"
+  | "file"
   | "labels"
   | "translation"
   | "save-translation"
@@ -85,10 +86,22 @@ export type TmsStringActionRequest = {
   issueType?: string;
   externalCommentId?: string;
   isHidden?: boolean;
+  /** Asks `file` for what the file holds. */
+  includeContent?: boolean;
   /** Narrows `list-project` to some files. */
   sourcePaths?: readonly string[];
   /** Required by `list` and `list-project`. */
   list?: ProjectFileContentEditorPaginationInput;
+};
+
+/** What the server reads of one TMS job. */
+export type TmsJobAction = "detail" | "files";
+
+export type TmsJobActionRequest = {
+  organizationId: string;
+  actorUserId?: string;
+  /** `ext:{provider}:{project}:{job}` */
+  jobId: string;
 };
 
 export class GoSvcTmsApi {
@@ -244,6 +257,19 @@ export class GoSvcTmsApi {
       "/internal/tms/translations",
       { method: "POST", body, ...options },
     );
+  }
+
+  /** Server only: it needs the service token, and the caller checks access. */
+  runJobAction<T>(
+    action: TmsJobAction,
+    body: TmsJobActionRequest,
+    options: GoSvcRequestOptions = {},
+  ) {
+    return this.request.json<T>(`/internal/tms/jobs/${action}`, {
+      method: "POST",
+      body,
+      ...options,
+    });
   }
 
   /** Server only: it needs the service token, and the caller checks access. */

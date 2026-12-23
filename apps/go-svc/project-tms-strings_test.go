@@ -24,6 +24,10 @@ func TestTMSStringRoutes(t *testing.T) {
 			_, _ = w.Write([]byte(`{"data":[{"data":{"translationId":10,"text":"Bonjour","createdAt":"2026-12-01T10:00:00+00:00"}}]}`))
 		case "/projects/1/strings":
 			_, _ = w.Write([]byte(`{"data":[{"data":{"id":5,"fileId":7,"identifier":"title","text":"Hello","type":"text"}},{"data":{"id":6,"fileId":7,"identifier":"body","text":"Read","type":"text"}}]}`))
+		case "/projects/1/files/7/download":
+			_, _ = w.Write([]byte(`{"data":{"url":"http://` + r.Host + `/storage/7"}}`))
+		case "/storage/7":
+			_, _ = w.Write([]byte(`{"title":"Hello"}`))
 		case "/projects/1/labels":
 			_, _ = w.Write([]byte(`{"data":[{"data":{"id":3,"title":"Legal"}}]}`))
 		case "/projects/1/approvals", "/projects/1/comments":
@@ -69,6 +73,17 @@ func TestTMSStringRoutes(t *testing.T) {
 		"pagination":{"offset":0,"limit":1,"returnedCount":1,"totalCount":2,"hasMore":true},
 		"segments":[{"externalStringId":"5","key":"title","sourceText":"Hello","context":null,"type":"text"}]}`, listed.Body.String())
 	require.Equal(t, http.StatusBadRequest, send(serverCallToken(), "list", "crowdin", strings.Replace(list, `"limit":1`, `"limit":0`, 1)).Code)
+	const file = `"sourcePath":"app/home.json","externalResourceId":"7"`
+	opened := send(serverCallToken(), "file", "crowdin", file+`,"includeContent":true`)
+	require.Equal(t, http.StatusOK, opened.Code, opened.Body.String())
+	require.Contains(t, opened.Body.String(), `"content":{"byteSize":17,"text":"{\"title\":\"Hello\"}"}`)
+	require.Contains(t, opened.Body.String(), `"filename":"home.json"`)
+	require.Contains(t, send(serverCallToken(), "file", "crowdin", file).Body.String(), `"content":null`)
+	require.Contains(t, send(serverCallToken(), "file", "phrase", file+`,"includeContent":true`).Body.String(), `"content":null`)
+	require.Contains(t, send(serverCallToken(), "file", "crowdin", strings.Replace(file, `"7"`, `"8"`, 1)+`,"includeContent":true`).Body.String(), `"strings":[{"externalStringId":"5"`)
+	refusal = http.StatusForbidden
+	require.Contains(t, send(serverCallToken(), "file", "crowdin", file+`,"includeContent":true`).Body.String(), `"content":null`)
+	refusal = 0
 	require.JSONEq(t, `{"labels":[{"id":"3","title":"Legal"}]}`, send(serverCallToken(), "labels", "crowdin", `"targetLocale":""`).Body.String())
 
 	for _, test := range []struct {
@@ -81,6 +96,7 @@ func TestTMSStringRoutes(t *testing.T) {
 		{0, "resolve-comment", "crowdin", `"externalCommentId":"x"`, http.StatusBadRequest, "invalid_crowdin_project_or_comment_id"},
 		{0, "translation", "crowdin", fields + `,"sourcePath":"k","externalResourceId":"7","resourceType":"key"`, http.StatusNotImplemented, "provider_cat_unsupported"},
 		{0, "resolve-comment", "lokalise", `"externalCommentId":"1"`, http.StatusNotImplemented, "provider_cat_unsupported"},
+		{http.StatusUnauthorized, "file", "crowdin", file + `,"includeContent":true`, http.StatusUnauthorized, "crowdin_auth_invalid"},
 		{http.StatusUnauthorized, "translation", "crowdin", fields, http.StatusUnauthorized, "crowdin_auth_invalid"},
 		{http.StatusForbidden, "comments", "lokalise", fields, http.StatusUnauthorized, "lokalise_auth_invalid"},
 		{http.StatusServiceUnavailable, "comments", "crowdin", fields, http.StatusServiceUnavailable, "tms_provider_unavailable"},

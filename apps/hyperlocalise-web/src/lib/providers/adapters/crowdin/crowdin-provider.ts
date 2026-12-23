@@ -12,7 +12,6 @@
  */
 import { createHash } from "node:crypto";
 
-import type { JobKind } from "@/lib/database/types";
 import { GlossaryValidationError, selectGlossaryPrimaryTerm } from "@/lib/glossary/glossary";
 import { createLogger } from "@/lib/log";
 import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
@@ -31,7 +30,6 @@ import {
   providerSourcePath,
 } from "@/lib/providers/adapters/source-file-upload-shared";
 import {
-  CROWDIN_RECENT_TASK_LIST_ORDER_BY,
   CrowdinApiClient,
   CrowdinApiError,
   crowdinSourceStringKey,
@@ -46,7 +44,6 @@ import {
   type CrowdinShortUser,
   type CrowdinSourceString,
   type CrowdinStringComment,
-  type CrowdinTask,
   type CrowdinTaskComment,
   type CrowdinTaskDetails,
   type CrowdinGlossaryTerm,
@@ -81,10 +78,7 @@ import type { NormalizedGlossaryMatch } from "@/lib/providers/contracts/glossary
 import type { ExternalTmsTranslationMemoryMatcherInput } from "@/lib/providers/contracts/translation-memory-matcher";
 import { normalizeProviderTranslationMemoryMatch } from "@/lib/providers/contracts/translation-memory-match";
 import type { NormalizedTranslationMemoryMatch } from "@/lib/providers/contracts/translation-memory-match";
-import type {
-  ExternalTmsJobTaskMetadata,
-  ExternalTmsProjectMetadata,
-} from "@/lib/providers/jobs/tms-provider-types";
+import type { ExternalTmsProjectMetadata } from "@/lib/providers/jobs/tms-provider-types";
 import { TmsProviderLiveError } from "@/lib/providers/jobs/tms-provider-live-error";
 import { resolveExternalTmsSecretMaterialForActor } from "@/lib/providers/shared/tms-provider-content";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
@@ -584,34 +578,6 @@ export class CrowdinTmsProvider extends TmsProvider {
         },
       };
     });
-  }
-
-  /**
-   * Lists Crowdin tasks for a project and maps each to {@link ExternalTmsJobTaskMetadata}.
-   *
-   * When `scope.includeLocaleProgress` is true, attaches best-effort locale readiness from
-   * project language progress endpoints.
-   */
-  async fetchJobTasks(scope: TmsProviderProjectScope) {
-    const client = this.createClient(scope);
-    const projectId = this.parseProjectId(scope.externalProjectId);
-
-    let tasks: Awaited<ReturnType<CrowdinApiClient["listTasks"]>>;
-    try {
-      tasks = await client.listTasks(projectId, {
-        fetchAll: scope.fetchAllTasks ?? false,
-        orderBy: scope.orderByRecentActivity ? CROWDIN_RECENT_TASK_LIST_ORDER_BY : undefined,
-      });
-    } catch (error) {
-      this.rethrowAuthError(error);
-      throw error;
-    }
-
-    const localeReadiness = scope.includeLocaleProgress
-      ? await this.loadLocaleReadiness(client, projectId)
-      : {};
-
-    return tasks.map((task) => this.mapTaskToJobTaskMetadata(task, localeReadiness));
   }
 
   async fetchLiveGlossary(scope: CrowdinLiveGlossaryScope, glossaryId: number) {
@@ -1596,87 +1562,6 @@ export class CrowdinTmsProvider extends TmsProvider {
           rank: 1 - index * 0.01,
         }),
       );
-  }
-
-  /**
-   * Lists tasks assigned to the connected Crowdin user, optionally filtered by project.
-   *
-   * Used for user-scoped job discovery outside organization project sync.
-   */
-  async fetchUserJobTasks(input: {
-    credential: { baseUrl?: string | null };
-    secretMaterial: string;
-    externalProjectId?: string;
-    fetchAllTasks?: boolean;
-  }): Promise<ExternalTmsJobTaskMetadata[]> {
-    const client = this.createClient(input);
-
-    const projectId =
-      input.externalProjectId !== undefined ? Number(input.externalProjectId) : undefined;
-    if (projectId !== undefined && Number.isNaN(projectId)) {
-      throw new Error("invalid_crowdin_project_id");
-    }
-
-    let tasks: Awaited<ReturnType<CrowdinApiClient["listUserTasks"]>>;
-    try {
-      tasks = await client.listUserTasks({
-        ...(projectId !== undefined ? { projectId } : {}),
-        fetchAll: input.fetchAllTasks ?? false,
-      });
-    } catch (error) {
-      this.rethrowAuthError(error);
-      throw error;
-    }
-
-    return tasks.map((task) => this.mapTaskToJobTaskMetadata(task, {}));
-  }
-
-  /** Maps a Crowdin task API record to shared {@link ExternalTmsJobTaskMetadata}. */
-  mapTaskToJobTaskMetadata(
-    task: CrowdinTask,
-    localeReadinessByLanguage: Record<string, unknown>,
-  ): ExternalTmsJobTaskMetadata {
-    const targetLocales = this.extractTaskTargetLocales(task);
-    const sourceLanguageId = this.extractTaskSourceLanguageId(task);
-    const primaryLanguageId = this.extractTaskPrimaryLanguageId(task);
-    const localeReadinessKey = primaryLanguageId ?? targetLocales[0] ?? null;
-
-    const createdAt = task.createdAt?.trim() || null;
-    const updatedAt =
-      task.updatedAt?.trim() || task.resolvedAt?.trim() || task.startedAt?.trim() || createdAt;
-
-    return {
-      externalJobId: String(task.id),
-      externalTaskId: null,
-      externalStatus: task.status,
-      title: task.title,
-      dueDate: task.deadline ? new Date(task.deadline) : null,
-      targetLocales,
-      assignedUsers:
-        task.assignees?.map((assignee) =>
-          assignee.username ? assignee.username : String(assignee.id),
-        ) ?? [],
-      createdAt,
-      updatedAt,
-      completedAt: task.resolvedAt?.trim() ? task.resolvedAt : null,
-      externalUrl: task.webUrl,
-      providerPayload: {
-        projectId: task.projectId,
-        type: task.type,
-        description: task.description,
-        fileIds: task.fileIds,
-        languageId: primaryLanguageId ?? task.languageId,
-        sourceLanguageId,
-        targetLanguageId: task.targetLanguageId ?? null,
-        targetLanguageIds: targetLocales,
-        assigneeExternalUserIds:
-          task.assignees?.map((assignee) => String(assignee.id)).filter(Boolean) ?? [],
-        localeReadiness: localeReadinessKey
-          ? (localeReadinessByLanguage[localeReadinessKey] ?? null)
-          : localeReadinessByLanguage,
-      },
-      kind: this.mapTaskTypeToKind(task.type),
-    };
   }
 
   /** Converts Crowdin project language progress rows into locale readiness metadata. */
@@ -3154,54 +3039,6 @@ export class CrowdinTmsProvider extends TmsProvider {
     };
   }
 
-  private extractTaskTargetLocales(task: {
-    languageId?: string | null;
-    targetLanguageId?: string | null;
-    targetLanguages?: Array<{ id?: string | null }> | null;
-  }): string[] {
-    const fromTargetLanguages = (task.targetLanguages ?? [])
-      .map((language) => language.id)
-      .filter((id): id is string => typeof id === "string" && id.trim().length > 0);
-
-    if (fromTargetLanguages.length > 0) {
-      return [...new Set(fromTargetLanguages)];
-    }
-
-    if (task.targetLanguageId?.trim()) {
-      return [task.targetLanguageId];
-    }
-
-    if (task.languageId?.trim()) {
-      return [task.languageId];
-    }
-
-    return [];
-  }
-
-  private extractTaskSourceLanguageId(task: { sourceLanguageId?: string | null }): string | null {
-    const sourceLanguageId = task.sourceLanguageId?.trim();
-    return sourceLanguageId ? sourceLanguageId : null;
-  }
-
-  private extractTaskPrimaryLanguageId(task: {
-    languageId?: string | null;
-    targetLanguageId?: string | null;
-    targetLanguages?: Array<{ id?: string | null }> | null;
-  }): string | null {
-    const targetLanguageId = task.targetLanguageId?.trim();
-    if (targetLanguageId) {
-      return targetLanguageId;
-    }
-
-    const languageId = task.languageId?.trim();
-    if (languageId) {
-      return languageId;
-    }
-
-    const firstTargetLanguage = task.targetLanguages?.[0]?.id?.trim();
-    return firstTargetLanguage ? firstTargetLanguage : null;
-  }
-
   private mapProjectToMetadata(project: CrowdinProject) {
     return {
       externalProjectId: String(project.id),
@@ -3337,33 +3174,6 @@ export class CrowdinTmsProvider extends TmsProvider {
     url.search = "";
     url.hash = "";
     return url.toString().replace(/\/$/g, "");
-  }
-
-  private async loadLocaleReadiness(
-    client: CrowdinApiClient,
-    projectId: number,
-    languageIds?: string[],
-  ): Promise<Record<string, unknown>> {
-    try {
-      const progress = await client.listProjectLanguageProgress(projectId, { languageIds });
-      return this.mapLanguageProgressToLocaleReadiness(progress);
-    } catch {
-      // Translation progress is best-effort; do not fail task sync if it is unavailable.
-      return {};
-    }
-  }
-
-  private mapTaskTypeToKind(taskType: number): JobKind {
-    switch (taskType) {
-      case 0:
-      case 2:
-        return "translation";
-      case 1:
-      case 3:
-        return "proofread";
-      default:
-        return "translation";
-    }
   }
 
   private async resolveBranchId(

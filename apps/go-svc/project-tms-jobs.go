@@ -240,7 +240,7 @@ func (api *projectAPI) liveJobDetail(r *http.Request, actor projectActor, id liv
 	if err != nil {
 		return nil, 0, err
 	}
-	job, err := api.getLiveJobDetail(ctx, operator, conn, id, taskID)
+	job, err := api.getLiveJobDetail(ctx, operator, conn, id, taskID, liveProviderFailure)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -257,7 +257,7 @@ func (api *projectAPI) liveJobStatus(r *http.Request, actor projectActor, id liv
 	if err != nil {
 		return nil, 0, err
 	}
-	detail, err := api.getLiveJobDetail(ctx, operator, conn, id, taskID)
+	detail, err := api.getLiveJobDetail(ctx, operator, conn, id, taskID, liveProviderFailure)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -667,26 +667,38 @@ func (api *projectAPI) liveJobFiles(r *http.Request, actor projectActor, id live
 	if err != nil {
 		return nil, 0, err
 	}
+	files, err := listLiveJobFiles(ctx, operator, conn, id, taskID, liveProviderFailure)
+	if err != nil {
+		return nil, 0, err
+	}
+	return map[string]any{"files": files}, http.StatusOK, nil
+}
+
+// tmsFailureFunc turns a TMS's error into the answer of a route.
+type tmsFailureFunc func(tmsConnection, error) error
+
+// listLiveJobFiles are the project's files that a job covers, in the job's order.
+func listLiveJobFiles(ctx context.Context, operator tmscatalog.JobOperator, conn tmsConnection, id liveProjectID, taskID string, fail tmsFailureFunc) ([]liveFileRecord, error) {
 	task, err := operator.GetTask(ctx, id.externalProjectID, taskID)
 	if err != nil {
-		return nil, 0, liveProviderFailure(conn, err)
+		return nil, fail(conn, err)
 	}
 	if task == nil {
-		return nil, 0, projectJobNotFound()
+		return nil, projectJobNotFound()
 	}
 	if len(task.FileIDs) == 0 {
-		return map[string]any{"files": []liveFileRecord{}}, http.StatusOK, nil
+		return []liveFileRecord{}, nil
 	}
 	project, err := operator.GetProject(ctx, id.externalProjectID)
 	if err != nil {
-		return nil, 0, liveProviderFailure(conn, err)
+		return nil, fail(conn, err)
 	}
 	if project == nil {
-		return map[string]any{"files": []liveFileRecord{}}, http.StatusOK, nil
+		return []liveFileRecord{}, nil
 	}
 	files, err := operator.ListFiles(ctx, *project, "", liveJobFilesListLimit)
 	if err != nil {
-		return nil, 0, liveProviderFailure(conn, err)
+		return nil, fail(conn, err)
 	}
 	byID := map[string]tmscatalog.File{}
 	for _, file := range files {
@@ -701,7 +713,7 @@ func (api *projectAPI) liveJobFiles(r *http.Request, actor projectActor, id live
 		}
 		records = append(records, liveFile(conn.ProviderKind, id.externalProjectID, file, now))
 	}
-	return map[string]any{"files": records}, http.StatusOK, nil
+	return records, nil
 }
 
 func (api *projectAPI) liveJobComments(r *http.Request, actor projectActor, id liveProjectID, taskID string) (any, int, error) {
@@ -855,17 +867,17 @@ func (api *projectAPI) listLiveProjectJobs(ctx context.Context, actor projectAct
 	return jobs, nil
 }
 
-func (api *projectAPI) getLiveJobDetail(ctx context.Context, operator tmscatalog.JobOperator, conn tmsConnection, id liveProjectID, taskID string) (liveJobDetailRecord, error) {
+func (api *projectAPI) getLiveJobDetail(ctx context.Context, operator tmscatalog.JobOperator, conn tmsConnection, id liveProjectID, taskID string, fail tmsFailureFunc) (liveJobDetailRecord, error) {
 	task, err := operator.GetTask(ctx, id.externalProjectID, taskID)
 	if err != nil {
-		return liveJobDetailRecord{}, liveProviderFailure(conn, err)
+		return liveJobDetailRecord{}, fail(conn, err)
 	}
 	if task == nil {
 		return liveJobDetailRecord{}, projectJobNotFound()
 	}
 	project, err := operator.GetProject(ctx, id.externalProjectID)
 	if err != nil {
-		return liveJobDetailRecord{}, liveProviderFailure(conn, err)
+		return liveJobDetailRecord{}, fail(conn, err)
 	}
 	name := "Unknown project"
 	if project != nil {

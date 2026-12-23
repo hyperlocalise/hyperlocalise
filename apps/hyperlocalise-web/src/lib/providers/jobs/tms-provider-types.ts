@@ -162,20 +162,6 @@ export type ExternalTmsProjectMemberMetadata = {
   role?: string | null;
 };
 
-export type ExternalTmsJobTaskFetcher = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  credential: ExternalTmsCredential;
-  project: ExternalTmsProject;
-  secretMaterial: string;
-  enrichResources?: boolean;
-  includeLocaleProgress?: boolean;
-  fetchAllTasks?: boolean;
-  orderByRecentActivity?: boolean;
-}) => Promise<ExternalTmsJobTaskMetadata[]>;
-
 export type ExternalTmsGlossaryTermMetadata = {
   externalKey: string;
   sourceTerm: string;

@@ -20,8 +20,10 @@ import { app } from "@/api/app";
 import type { AppType } from "@/api/typed-app";
 import { db, schema } from "@/lib/database/client";
 import { upsertOrganizationExternalTmsProviderCredential } from "@/lib/providers/credentials/organization-external-tms-provider-credentials";
-import * as tmsProviderLive from "@/lib/providers/jobs/tms-provider-live";
-import type { TmsProviderLiveFileDetail } from "@/lib/providers/jobs/tms-provider-live";
+import { err, ok } from "@/lib/primitives/result/results";
+import { TmsProviderLiveError } from "@/lib/providers/jobs/tms-provider-live-error";
+import * as tmsProviderLive from "@/lib/providers/jobs/tms-provider-live-job-files";
+import type { TmsProviderLiveFileDetail } from "@/lib/providers/jobs/tms-provider-live-job-files";
 import { uniqueTestProjectIdentifier } from "@/lib/projects/issue-identifier/test-project-identifier";
 import { createProviderCredentialTestFixture } from "../provider-credential/provider-credential.fixture";
 
@@ -52,8 +54,9 @@ vi.mock("workflow/api", () => ({
   start: vi.fn(async () => ({ runId: "wrun_provider_sync_test" })),
 }));
 
-vi.mock("@/lib/providers/jobs/tms-provider-live", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/providers/jobs/tms-provider-live")>();
+vi.mock("@/lib/providers/jobs/tms-provider-live-job-files", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/lib/providers/jobs/tms-provider-live-job-files")>();
   return {
     ...actual,
     getTmsProviderLiveJobDetail: (...args: unknown[]) => getTmsProviderLiveJobDetailMock(...args),
@@ -152,7 +155,7 @@ describe("tmsProviderRoutes", () => {
 
     const getJobFileDetail = vi
       .spyOn(tmsProviderLive, "getTmsProviderLiveJobFileDetail")
-      .mockResolvedValue(fileDetail);
+      .mockResolvedValue(ok(fileDetail));
 
     const response = await client.api.orgs[":organizationSlug"]["tms-provider"].jobs[
       ":encodedJobId"
@@ -181,7 +184,7 @@ describe("tmsProviderRoutes", () => {
     const identity = fixture.createWorkosIdentityWithRole("admin");
     const headers = await fixture.authHeadersFor(identity);
 
-    vi.spyOn(tmsProviderLive, "getTmsProviderLiveJobFileDetail").mockResolvedValue(null);
+    vi.spyOn(tmsProviderLive, "getTmsProviderLiveJobFileDetail").mockResolvedValue(ok(null));
 
     const response = await client.api.orgs[":organizationSlug"]["tms-provider"].jobs[
       ":encodedJobId"
@@ -198,6 +201,31 @@ describe("tmsProviderRoutes", () => {
 
     expect(response.status).toBe(404);
     await expect(response.json()).resolves.toEqual({ error: "file_not_found" });
+  });
+
+  it("answers with the TMS's error when the job's files can't be read", async () => {
+    const identity = fixture.createWorkosIdentityWithRole("admin");
+    const headers = await fixture.authHeadersFor(identity);
+
+    vi.spyOn(tmsProviderLive, "getTmsProviderLiveJobFileDetail").mockResolvedValue(
+      err(new TmsProviderLiveError("crowdin_auth_invalid", "Crowdin credentials are invalid.")),
+    );
+
+    const response = await client.api.orgs[":organizationSlug"]["tms-provider"].jobs[
+      ":encodedJobId"
+    ].files.detail.$get(
+      {
+        param: {
+          organizationSlug: identity.organization.slug ?? "missing",
+          encodedJobId: "ext:crowdin:902807:99",
+        },
+        query: { sourcePath: "locales/en.json" },
+      },
+      { headers },
+    );
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({ error: "crowdin_auth_invalid" });
   });
 
   it("returns 403 when reading live job file detail without jobs:read", async () => {
@@ -288,70 +316,74 @@ describe("tmsProviderRoutes", () => {
       isActive: true,
     });
 
-    getTmsProviderLiveJobDetailMock.mockResolvedValue({
-      id: "ext:crowdin:902807:99",
-      projectId,
-      projectName: "Crowdin project",
-      createdByUserId: null,
-      kind: "translation",
-      type: null,
-      status: "running",
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      completedAt: null,
-      workflowRunId: null,
-      lastError: null,
-      inputPayload: null,
-      outcomeKind: null,
-      outcomePayload: null,
-      reviewCriteria: null,
-      reviewTargetLocale: null,
-      syncConnectorKind: null,
-      syncDirection: null,
-      assetType: null,
-      assetOperation: null,
-      externalProviderKind: "crowdin",
-      externalTaskId: "99",
-      externalStatus: "in_progress",
-      externalTitle: "Translate homepage",
-      externalDueDate: null,
-      externalTargetLocales: ["fr"],
-      externalAssignedUsers: [],
-      externalSyncState: null,
-      externalJobId: "99",
-      externalUrl: "https://crowdin.com/task/99",
-      externalProviderPayload: { type: 0 },
-    });
-
-    listTmsProviderLiveJobFilesMock.mockResolvedValue([
-      {
-        origin: "provider",
-        sourcePath: "locales/en.json",
-        sourceHash: null,
-        commitSha: null,
+    getTmsProviderLiveJobDetailMock.mockResolvedValue(
+      ok({
+        id: "ext:crowdin:902807:99",
+        projectId,
+        projectName: "Crowdin project",
+        createdByUserId: null,
+        kind: "translation",
+        type: null,
+        status: "running",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        completedAt: null,
         workflowRunId: null,
-        uploadedAt: new Date().toISOString(),
-        storedFileId: null,
-        metadata: {},
-        filename: "en.json",
-        byteSize: null,
-        provider: {
-          kind: "crowdin",
-          resourceType: "file",
-          externalProjectId: "902807",
-          externalResourceId: "12",
-          externalUrl: "https://crowdin.com/file/12",
-          syncState: "synced",
-          sourceLocale: "en",
-          targetLocales: ["fr"],
-          localeReadiness: {},
-          revision: "1",
-          format: "json",
-          lastSyncedAt: new Date().toISOString(),
+        lastError: null,
+        inputPayload: null,
+        outcomeKind: null,
+        outcomePayload: null,
+        reviewCriteria: null,
+        reviewTargetLocale: null,
+        syncConnectorKind: null,
+        syncDirection: null,
+        assetType: null,
+        assetOperation: null,
+        externalProviderKind: "crowdin",
+        externalTaskId: "99",
+        externalStatus: "in_progress",
+        externalTitle: "Translate homepage",
+        externalDueDate: null,
+        externalTargetLocales: ["fr"],
+        externalAssignedUsers: [],
+        externalSyncState: null,
+        externalJobId: "99",
+        externalUrl: "https://crowdin.com/task/99",
+        externalProviderPayload: { type: 0 },
+      }),
+    );
+
+    listTmsProviderLiveJobFilesMock.mockResolvedValue(
+      ok([
+        {
+          origin: "provider",
+          sourcePath: "locales/en.json",
+          sourceHash: null,
+          commitSha: null,
+          workflowRunId: null,
+          uploadedAt: new Date().toISOString(),
+          storedFileId: null,
+          metadata: {},
+          filename: "en.json",
+          byteSize: null,
+          provider: {
+            kind: "crowdin",
+            resourceType: "file",
+            externalProjectId: "902807",
+            externalResourceId: "12",
+            externalUrl: "https://crowdin.com/file/12",
+            syncState: "synced",
+            sourceLocale: "en",
+            targetLocales: ["fr"],
+            localeReadiness: {},
+            revision: "1",
+            format: "json",
+            lastSyncedAt: new Date().toISOString(),
+          },
+          latestJob: null,
         },
-        latestJob: null,
-      },
-    ]);
+      ]),
+    );
 
     const response = await client.api.orgs[":organizationSlug"]["tms-provider"].jobs[
       ":encodedJobId"

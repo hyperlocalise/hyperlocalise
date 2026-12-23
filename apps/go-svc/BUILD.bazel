@@ -270,6 +270,7 @@ go_library(
         "project-org-job-tasks.go",
         "project-source-locale-lock.go",
         "project-templates.go",
+        "project-tms-job-files.go",
         "project-tms-jobs.go",
         "project-tms-live.go",
         "project-tms-strings.go",

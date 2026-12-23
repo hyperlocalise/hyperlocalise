@@ -72,12 +72,6 @@ export interface PhraseTmsJobPart {
   } | null;
 }
 
-export interface PhraseTmsResourceReference {
-  uid: string;
-  name: string;
-  id: string | null;
-}
-
 export interface PhraseTmsSearchSegmentResult {
   score: number | null;
   segmentId: string | null;
@@ -222,28 +216,6 @@ export class PhraseTmsApiClient {
     }
 
     return [...byUid.values()];
-  }
-
-  async getProjectTranslationMemories(input: {
-    projectUid: string;
-    targetLang?: string | null;
-    workflowStepUid?: string | null;
-  }): Promise<PhraseTmsResourceReference[]> {
-    const path = this.buildPath(
-      `/api2/v3/projects/${encodeURIComponent(input.projectUid)}/transMemories`,
-      {
-        targetLang: input.targetLang,
-        wfStepUid: input.workflowStepUid,
-      },
-    );
-    const response = await this.get<PhraseTmsTransMemoriesApiRecord>(path);
-    return normalizePhraseTmsResourceList(response.transMemories);
-  }
-
-  async getProjectTermBases(projectUid: string): Promise<PhraseTmsResourceReference[]> {
-    const path = `/api2/v1/projects/${encodeURIComponent(projectUid)}/termBases`;
-    const response = await this.get<PhraseTmsTermBasesApiRecord>(path);
-    return normalizePhraseTmsResourceList(response.termBases);
   }
 
   async listLqaConversations(jobUid: string): Promise<PhraseTmsConversation[]> {
@@ -398,20 +370,6 @@ type PhraseTmsJobPartApiRecord = {
     status?: string | null;
     errorMessage?: string | null;
   } | null;
-};
-
-type PhraseTmsTransMemoriesApiRecord = {
-  transMemories?: PhraseTmsResourceApiRecord[];
-};
-
-type PhraseTmsTermBasesApiRecord = {
-  termBases?: PhraseTmsResourceApiRecord[];
-};
-
-type PhraseTmsResourceApiRecord = {
-  uid?: string;
-  name?: string;
-  id?: string | number | null;
 };
 
 type PhraseTmsSearchSegmentResponseApiRecord = {
@@ -640,20 +598,4 @@ function normalizePhraseTmsConversation(
       .filter((comment): comment is PhraseTmsConversationComment => comment != null),
     lqaReference: normalizePhraseTmsConversationReference(conversation.references),
   };
-}
-
-function normalizePhraseTmsResourceList(
-  resources: PhraseTmsResourceApiRecord[] | undefined,
-): PhraseTmsResourceReference[] {
-  if (!resources) {
-    return [];
-  }
-
-  return resources
-    .map((resource) => ({
-      uid: resource.uid?.trim() || "",
-      name: resource.name?.trim() || "",
-      id: resource.id == null ? null : String(resource.id),
-    }))
-    .filter((resource) => resource.uid.length > 0);
 }

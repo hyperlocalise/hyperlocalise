@@ -57,8 +57,8 @@ What each TMS can do with a job:
 ## Consequences
 
 - go-svc must be deployed before the web app that calls the new routes.
-- Still in the web app: the TMS connection status, agent runs on TMS jobs, and the
-  content editor for connected projects with its job file detail. They move next.
+- Still in the web app: the TMS connection status, starting agent runs (go-svc reads
+  the job and its files), and the server's own project and file lists.
 
 ## Content editor strings
 
@@ -75,3 +75,15 @@ filters and paging, and one string's translation, comments, issues and hidden st
 - A file's strings are found by the file, not by listing the project: Phrase by upload
   (`q=uploads:{id}`), Lokalise by `filter_filenames` and `filter_platforms`.
 - No provider counts a filtered list, so `totalCount` is only what is known so far.
+
+## Opening files and jobs
+
+The web app's server calls `POST /internal/tms/jobs/{detail,files}` for a job and its
+files, and `POST /internal/tms/strings/file` for a file's content, up to 512 KB of text.
+
+- Only Crowdin and Smartling give a source file back. When Crowdin refuses the
+  download, go-svc answers up to 1,000 of the file's strings instead.
+- A file whose content the TMS refuses still opens, without content. Only credentials
+  that no longer work are an error.
+- Crowdin's download link carries its own signature, so go-svc sends no credentials to
+  it, and refuses a link that is not to a public https host.

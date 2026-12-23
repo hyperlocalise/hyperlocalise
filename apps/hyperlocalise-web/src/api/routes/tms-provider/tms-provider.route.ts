@@ -33,12 +33,13 @@ import {
 } from "@/lib/providers/jobs/job-provider-actions";
 import { parseProviderJobId } from "@/lib/providers/jobs/tms-provider-resource-id";
 import type { ProviderAgentTranslationQueue } from "@/lib/workflow/types";
+import { isErr } from "@/lib/primitives/result/results";
+import { getTmsProviderConnection } from "@/lib/providers/jobs/tms-provider-live";
 import {
-  getTmsProviderConnection,
+  getTmsProviderLiveJobDetail,
   getTmsProviderLiveJobFileDetail,
   listTmsProviderLiveJobFiles,
-  getTmsProviderLiveJobDetail,
-} from "@/lib/providers/jobs/tms-provider-live";
+} from "@/lib/providers/jobs/tms-provider-live-job-files";
 import { tmsProviderLiveErrorResponse } from "@/lib/providers/jobs/tms-provider-live-error-response";
 import { projectIdSchema } from "@/lib/projects/identity/project-id";
 
@@ -113,21 +114,20 @@ export function createTmsProviderRoutes(options: CreateTmsProviderRoutesOptions 
 
       const query = c.req.valid("query");
 
-      try {
-        const file = await getTmsProviderLiveJobFileDetail(
-          c.var.auth.organization.localOrganizationId,
-          c.req.param("encodedJobId"),
-          query.sourcePath,
-          { actorUserId: c.var.auth.user.localUserId },
-        );
-        if (!file) {
-          return c.json({ error: "file_not_found" }, 404);
-        }
-
-        return c.json({ file }, 200);
-      } catch (error) {
-        return tmsProviderLiveErrorResponse(c, error);
+      const file = await getTmsProviderLiveJobFileDetail(
+        c.var.auth.organization.localOrganizationId,
+        c.req.param("encodedJobId"),
+        query.sourcePath,
+        { actorUserId: c.var.auth.user.localUserId },
+      );
+      if (isErr(file)) {
+        return tmsProviderLiveErrorResponse(c, file.error);
       }
+      if (!file.value) {
+        return c.json({ error: "file_not_found" }, 404);
+      }
+
+      return c.json({ file: file.value }, 200);
     })
     .post("/jobs/:encodedJobId/agent-runs", validateCreateTmsProviderJobAgentRunBody, async (c) => {
       const payload = c.req.valid("json");
@@ -202,28 +202,21 @@ export function createTmsProviderRoutes(options: CreateTmsProviderRoutesOptions 
         return badRequestResponse(c, "invalid_provider_action", "Unknown provider action");
       }
 
-      let job;
-      try {
-        job = await getTmsProviderLiveJobDetail(organizationId, encodedJobId, {
-          actorUserId: c.var.auth.user.localUserId,
-        });
-      } catch (error) {
-        return tmsProviderLiveErrorResponse(c, error);
+      const actor = { actorUserId: c.var.auth.user.localUserId };
+      const jobResult = await getTmsProviderLiveJobDetail(organizationId, encodedJobId, actor);
+      if (isErr(jobResult)) {
+        return tmsProviderLiveErrorResponse(c, jobResult.error);
       }
-
+      const job = jobResult.value;
       if (!job) {
         return notFoundResponse(c, "job_not_found", "Provider job not found");
       }
 
-      let liveFiles;
-      try {
-        liveFiles = await listTmsProviderLiveJobFiles(organizationId, encodedJobId, {
-          actorUserId: c.var.auth.user.localUserId,
-        });
-      } catch (error) {
-        return tmsProviderLiveErrorResponse(c, error);
+      const liveFiles = await listTmsProviderLiveJobFiles(organizationId, encodedJobId, actor);
+      if (isErr(liveFiles)) {
+        return tmsProviderLiveErrorResponse(c, liveFiles.error);
       }
-      const sourceFiles = (liveFiles ?? []).map((file) => ({
+      const sourceFiles = (liveFiles.value ?? []).map((file) => ({
         id: file.provider.externalResourceId,
         displayName: file.filename,
         sourcePath: file.sourcePath,
