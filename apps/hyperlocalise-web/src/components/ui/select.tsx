@@ -54,7 +54,12 @@ const CONTENT_WIDTHS = {
   wide: "w-88 max-w-(--available-width)",
 } as const;
 
-/** Without an option for it, an empty string means nothing is chosen, so the placeholder shows. */
+/**
+ * Picks one value from a longer list. For two to five short options use `SegmentedControl`, and for
+ * a list people type to search and pick several from, use `Combobox`.
+ *
+ * Without an option for it, an empty string means nothing is chosen, so the placeholder shows.
+ */
 function Select<T = string, Multiple extends boolean | undefined = false>(
   props: SDK.SelectProps<T, Multiple>,
 ) {

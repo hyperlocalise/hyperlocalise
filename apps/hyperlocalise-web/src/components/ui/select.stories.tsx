@@ -28,6 +28,7 @@ import {
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 import { Button } from "./button";
+import { Row } from "./layout/row";
 
 const GROUPS = [
   {
@@ -98,58 +99,82 @@ function ModelPicker() {
   );
 }
 
+const LOCALES = [
+  { value: "fr", label: "French" },
+  { value: "de", label: "German" },
+  { value: "ja", label: "Japanese" },
+];
+
 const meta = {
   title: "UI/Select",
   component: Select,
-} satisfies Meta<typeof Select>;
+  tags: ["autodocs"],
+  args: { defaultValue: "fr", items: LOCALES, disabled: false },
+  argTypes: {
+    items: { control: false },
+    // Only read when the select first shows, so changing it here would do nothing.
+    defaultValue: { control: false },
+    value: { control: false },
+    container: { control: false },
+    children: { control: false },
+  },
+} satisfies Meta<typeof Select<string>>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Overview: Story = {
-  render: () => (
-    <div className="flex gap-4 p-6">
-      <Select
-        defaultValue="fr"
-        items={[
-          { value: "fr", label: "French" },
-          { value: "de", label: "German" },
-          { value: "ja", label: "Japanese" },
-        ]}
-        open
-      >
-        <SelectTrigger aria-label="Target locale" trailing="Locale">
-          <SelectValue placeholder="Select locale" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            <SelectLabel>Locales</SelectLabel>
-            <SelectItem value="fr" trailing="FR">
-              French
-            </SelectItem>
-            <SelectItem value="de">German</SelectItem>
-            <SelectSeparator />
-            <SelectItem value="ja">Japanese</SelectItem>
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-      <Select defaultValue="review">
-        <SelectTrigger aria-label="Job status" size="sm">
-          <SelectValue placeholder="Status" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="draft">Draft</SelectItem>
-          <SelectItem value="review">In review</SelectItem>
-        </SelectContent>
-      </Select>
-    </div>
+/** One value from a list. Pass `items`, so the trigger can show the name of the chosen value. */
+export const Default: Story = {
+  render: (args) => (
+    <Select {...args}>
+      <SelectTrigger aria-label="Target locale" width="sm">
+        <SelectValue placeholder="Select locale" />
+      </SelectTrigger>
+      <SelectContent>
+        {LOCALES.map((locale) => (
+          <SelectItem key={locale.value} value={locale.value}>
+            {locale.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   ),
   play: async ({ canvas, canvasElement }) => {
+    const trigger = canvas.getByRole("combobox", { name: "Target locale" });
+    await expect(trigger).toHaveTextContent("French");
+    await userEvent.click(trigger);
+    const page = within(canvasElement.ownerDocument.body);
+    await userEvent.click(await page.findByRole("option", { name: "German" }));
+    await waitFor(() => expect(trigger).toHaveTextContent("German"));
+  },
+};
+
+/** Options under a heading. `trailing` adds a short detail to an option or to the trigger. */
+export const Groups: Story = {
+  render: () => (
+    <Select defaultValue="fr" items={LOCALES}>
+      <SelectTrigger aria-label="Target locale" trailing="Locale">
+        <SelectValue placeholder="Select locale" />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectGroup>
+          <SelectLabel>Locales</SelectLabel>
+          <SelectItem value="fr" trailing="FR">
+            French
+          </SelectItem>
+          <SelectItem value="de">German</SelectItem>
+          <SelectSeparator />
+          <SelectItem value="ja">Japanese</SelectItem>
+        </SelectGroup>
+      </SelectContent>
+    </Select>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const trigger = canvas.getByRole("combobox", { name: "Target locale" });
+    await userEvent.click(trigger);
     const popup = within(canvasElement.ownerDocument.body);
     await expect(await popup.findByRole("option", { name: /French/ })).toHaveTextContent("FR");
-    await expect(canvas.getByRole("combobox", { name: "Target locale" })).toHaveTextContent(
-      "French",
-    );
+    await expect(trigger).toHaveTextContent("French");
   },
 };
 
@@ -194,9 +219,10 @@ export const Searchable: Story = {
   },
 };
 
+/** `fit` follows the text, `full` takes the line, and `fill` takes what is left in a row. */
 export const Widths: Story = {
   render: () => (
-    <div className="grid w-96 gap-3 p-6">
+    <div className="grid w-96 gap-3">
       {(["fit", "full"] as const).map((width) => (
         <Select key={width} defaultValue="fr">
           <SelectTrigger width={width} aria-label={width}>
@@ -232,7 +258,7 @@ export const Widths: Story = {
 /** The name shortens first, so the detail and the caret stay inside the trigger. */
 export const LongNames: Story = {
   render: () => (
-    <div className="w-64 p-6">
+    <div className="w-64">
       <Select defaultValue="long">
         <SelectTrigger width="full" aria-label="Model" trailing="Managed">
           translation-model-with-a-very-long-name
@@ -254,9 +280,10 @@ export const LongNames: Story = {
   },
 };
 
+/** Nothing chosen yet, not valid, and disabled. */
 export const States: Story = {
   render: () => (
-    <div className="flex gap-3 p-6">
+    <Row spacing="1.5u" wrap="wrap">
       <Select>
         <SelectTrigger aria-label="Empty">
           <SelectValue placeholder="Choose a locale" />
@@ -272,7 +299,7 @@ export const States: Story = {
           <SelectValue placeholder="Choose a locale" />
         </SelectTrigger>
       </Select>
-    </div>
+    </Row>
   ),
 };
 
@@ -312,6 +339,7 @@ const checkNestedSelect: Story["play"] = async ({ canvas, canvasElement, userEve
   await waitFor(() => expect(trigger).toHaveFocus());
 };
 
+/** Opens above a dialog. Escape closes the list first and leaves the dialog open. */
 export const InDialog: Story = {
   render: () => (
     <Dialog>
@@ -326,6 +354,7 @@ export const InDialog: Story = {
   play: checkNestedSelect,
 };
 
+/** Opens above a popover, which stays open while an option is chosen. */
 export const InPopover: Story = {
   render: () => (
     <Popover>
@@ -380,20 +409,18 @@ const SCOPES = [
 /** `description` explains an option. The trigger still shows only its name. */
 export const Descriptions: Story = {
   render: () => (
-    <div className="p-6">
-      <Select defaultValue="all" items={SCOPES}>
-        <SelectTrigger aria-label="Scope" width="xs">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent width="content" alignItemWithTrigger={false}>
-          {SCOPES.map((scope) => (
-            <SelectItem key={scope.value} value={scope.value} description={scope.hint}>
-              {scope.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </div>
+    <Select defaultValue="all" items={SCOPES}>
+      <SelectTrigger aria-label="Scope" width="xs">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent width="content" alignItemWithTrigger={false}>
+        {SCOPES.map((scope) => (
+          <SelectItem key={scope.value} value={scope.value} description={scope.hint}>
+            {scope.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   ),
   play: async ({ canvas, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
@@ -408,7 +435,7 @@ export const Descriptions: Story = {
 /** `ghost` for a value edited in place, `active` for a filter that is on. */
 export const Variants: Story = {
   render: () => (
-    <div className="flex flex-col items-start gap-4 p-6">
+    <div className="flex flex-col items-start gap-4">
       <Select defaultValue="Open">
         <SelectTrigger aria-label="Status" variant="ghost" size="sm" width="sm">
           <SelectValue />
