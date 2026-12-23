@@ -1685,6 +1685,25 @@ describe("ContentEditorWorkspaceOrchestrator file scope", () => {
     expect(queuePanel(store, "all", true).map((segment) => segment.id)).toEqual(["seg-09"]);
   });
 
+  it("unticks the open row when a search leaves it out of the list", () => {
+    const row = (id: string, index: number) => ({ id, index, key: id, sourceText: id });
+    const listed = (...ids: string[]) =>
+      createContentEditorWorkspaceState({
+        selectedSegmentId: ids[0],
+        queueSegments: ids.map((id, index) => row(id, index + 1)),
+        segments: undefined,
+      });
+    const store = createCatWorkspace(listed("seg-01", "seg-02"));
+    store.attachServerTargetSource({ get: () => undefined, subscribe: () => () => undefined });
+    store.toggleSegmentChecked("seg-01", true);
+    store.toggleSegmentChecked("seg-02", true);
+
+    store.ingestQueue(listed("seg-02"));
+
+    expect(store.queue.selectedSegmentId).toBe("seg-01");
+    expect([...store.queue.checkedSegmentIds]).toEqual(["seg-02"]);
+  });
+
   it("keeps the previous provider kind while a Crowdin markdown file is loading", () => {
     const store = createCatWorkspace(
       createContentEditorWorkspaceState({

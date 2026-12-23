@@ -130,6 +130,8 @@ type editorCatQueueFile struct {
 	CanEditTranslations bool     `json:"canEditTranslations"`
 	// CanApproveTranslations is false for someone who may edit but not approve.
 	CanApproveTranslations bool `json:"canApproveTranslations"`
+	// CanManageStrings is false for someone who may not hide, lock or limit the length of strings.
+	CanManageStrings bool `json:"canManageStrings"`
 	// The project's QA check policy, sent only to a person here through a task, who cannot read
 	// the project's QA settings: their saves are checked against the same rules as everyone's.
 	QaChecks                  map[string]qaCheckSetting  `json:"qaChecks,omitempty"`
@@ -444,6 +446,7 @@ func (api *editorCatAPI) loadTextFileQueue(r *http.Request, actor editorCatActor
 		TargetLocale:           query.targetLocale,
 		CanEditTranslations:    actor.CanEditLocale(query.targetLocale),
 		CanApproveTranslations: actor.CanEditLocale(query.targetLocale) && actor.CanApproveLocale(query.targetLocale),
+		CanManageStrings:       actor.CanManageSegments(),
 		Truncated:              pagination.HasMore,
 		Segments:               keys,
 		Pagination:             &pagination,
@@ -469,6 +472,7 @@ func (api *editorCatAPI) loadAllFilesQueue(r *http.Request, actor editorCatActor
 		TargetLocale:           query.targetLocale,
 		CanEditTranslations:    actor.CanEditLocale(query.targetLocale),
 		CanApproveTranslations: actor.CanEditLocale(query.targetLocale) && actor.CanApproveLocale(query.targetLocale),
+		CanManageStrings:       actor.CanManageSegments(),
 		Truncated:              pagination.HasMore,
 		Segments:               keys,
 		Pagination:             &pagination,
@@ -546,6 +550,7 @@ func (api *editorCatAPI) loadWholeFileQueue(r *http.Request, actor editorCatActo
 		TargetLocale:           query.targetLocale,
 		CanEditTranslations:    actor.CanEditLocale(query.targetLocale),
 		CanApproveTranslations: actor.CanEditLocale(query.targetLocale) && actor.CanApproveLocale(query.targetLocale),
+		CanManageStrings:       actor.CanManageSegments(),
 		Truncated:              false,
 		Segments:               segments,
 	}, nil
