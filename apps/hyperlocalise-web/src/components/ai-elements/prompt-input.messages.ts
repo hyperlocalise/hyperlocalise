@@ -15,24 +15,6 @@
 import { defineMessages } from "react-intl";
 
 export const promptInputMessages = defineMessages({
-  addPhotosOrFiles: {
-    id: "MNV3NDchKr",
-
-    defaultMessage: "Add photos or files",
-    description: "Menu item label for attaching photos or files to a prompt",
-  },
-  takeScreenshot: {
-    id: "pg1KEuGKDm",
-
-    defaultMessage: "Take screenshot",
-    description: "Menu item label for capturing a screenshot attachment",
-  },
-  screenshotFailed: {
-    id: "/YNPd3zKRL",
-
-    defaultMessage: "Couldn't take a screenshot. Try again.",
-    description: "Error toast when capturing a screenshot attachment fails",
-  },
   noFilesMatchTypes: {
     id: "QDxYX6HLaI",
 

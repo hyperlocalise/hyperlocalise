@@ -23,14 +23,13 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { cn } from "@/lib/primitives/cn";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import type { FileUIPart, SourceDocumentUIPart } from "ai";
 import type { ComponentProps, HTMLAttributes, ReactNode } from "react";
 import { createElement, createContext, useCallback, useContext, useMemo } from "react";
-import { FormattedMessage, useIntl } from "react-intl";
+import { useIntl } from "react-intl";
 
 import { attachmentsMessages } from "./attachments.messages";
 
@@ -383,48 +382,3 @@ export const AttachmentRemove = ({
     </Button>
   );
 };
-
-// ============================================================================
-// AttachmentHoverCard - Hover preview
-// ============================================================================
-
-export type AttachmentHoverCardProps = ComponentProps<typeof HoverCard>;
-
-export const AttachmentHoverCard = ({
-  openDelay = 0,
-  closeDelay = 0,
-  ...props
-}: AttachmentHoverCardProps) => (
-  <HoverCard closeDelay={closeDelay} openDelay={openDelay} {...props} />
-);
-
-export type AttachmentHoverCardTriggerProps = ComponentProps<typeof HoverCardTrigger>;
-
-export const AttachmentHoverCardTrigger = (props: AttachmentHoverCardTriggerProps) => (
-  <HoverCardTrigger {...props} />
-);
-
-export type AttachmentHoverCardContentProps = ComponentProps<typeof HoverCardContent>;
-
-export const AttachmentHoverCardContent = ({
-  align = "start",
-  className,
-  ...props
-}: AttachmentHoverCardContentProps) => (
-  <HoverCardContent align={align} className={cn("w-auto p-2", className)} {...props} />
-);
-
-// ============================================================================
-// AttachmentEmpty - Empty state
-// ============================================================================
-
-export type AttachmentEmptyProps = HTMLAttributes<HTMLDivElement>;
-
-export const AttachmentEmpty = ({ className, children, ...props }: AttachmentEmptyProps) => (
-  <div
-    className={cn("flex items-center justify-center p-4 text-muted-foreground text-sm", className)}
-    {...props}
-  >
-    {children ?? <FormattedMessage {...attachmentsMessages.noAttachments} />}
-  </div>
-);

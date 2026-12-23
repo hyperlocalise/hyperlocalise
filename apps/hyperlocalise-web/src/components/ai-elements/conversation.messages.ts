@@ -27,17 +27,4 @@ export const conversationMessages = defineMessages({
     defaultMessage: "Start a conversation to see messages here",
     description: "Empty state description prompting the user to send a message",
   },
-  scrollToBottomAria: {
-    id: "6CddYQ5t2q",
-
-    defaultMessage: "Scroll to bottom",
-    description: "Accessible label and tooltip for scrolling to the latest message",
-  },
-  downloadConversationAria: {
-    id: "jyL5Pnsg0T",
-
-    defaultMessage: "Download conversation",
-    description:
-      "Accessible label and tooltip for the button that downloads the conversation as a file",
-  },
 });
