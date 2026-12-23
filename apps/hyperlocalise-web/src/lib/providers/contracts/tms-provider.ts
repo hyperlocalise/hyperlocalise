@@ -14,7 +14,6 @@ import type * as schema from "@/lib/database/schema";
 import type { Result } from "@/lib/primitives/result/results";
 import type { ProviderReviewReport } from "@/lib/providers/provider-job-review/types";
 import type {
-  ExternalTmsApprovedTranslationUpload,
   ExternalTmsFileKeyMetadata,
   ExternalTmsProjectMetadata,
   ExternalTmsSourceFileUpload,
@@ -50,10 +49,6 @@ export type TmsProviderJobScope = TmsProviderProjectScope & {
   externalJobId: string;
 };
 
-export type TmsProviderPushTranslationsScope = TmsProviderJobScope & {
-  translations: ExternalTmsApprovedTranslationUpload[];
-};
-
 export type TmsProviderPullReviewScope = TmsProviderJobScope & {
   content: ExternalTmsTaskContent;
 };
@@ -71,13 +66,6 @@ export type TmsProviderCommentPushScope = {
   secretMaterial: string;
   feedback: ProviderQaFeedbackUpload[];
   knownExternalIds: Map<string, { issueUid: string; commentUid?: string | null }>;
-};
-
-export type TmsProviderPushTranslationsResult = {
-  uploaded: number;
-  failed: number;
-  asyncOperations: Array<Record<string, unknown>>;
-  failures: Array<{ locale: string; message: string; fileId?: string | null }>;
 };
 
 export type TmsProviderCommentPushResult = {
@@ -205,15 +193,9 @@ export abstract class TmsProvider {
 
   abstract fetchFileKeys(scope: TmsProviderProjectScope): Promise<ExternalTmsFileKeyMetadata[]>;
 
-  abstract pullTaskContent(scope: TmsProviderJobScope): Promise<ExternalTmsTaskContent>;
-
   abstract uploadSourceFile(
     scope: TmsProviderSourceFileUploadScope,
   ): Promise<Result<ExternalTmsSourceFileUploadResult, ExternalTmsSourceFileUploadError>>;
-
-  abstract pushTranslations(
-    scope: TmsProviderPushTranslationsScope,
-  ): Promise<TmsProviderPushTranslationsResult>;
 
   pullReview(_scope: TmsProviderPullReviewScope): Promise<ProviderReviewReport | null> {
     return Promise.resolve(null);

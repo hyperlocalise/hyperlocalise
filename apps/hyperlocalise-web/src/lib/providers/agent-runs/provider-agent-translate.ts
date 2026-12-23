@@ -32,7 +32,6 @@ import type {
   ExternalTmsTaskContent,
   ExternalTmsTranslationUnit,
 } from "@/lib/providers/jobs/tms-provider-types";
-import { getProviderContentPuller } from "@/lib/providers/adapters/tms-provider-registry";
 import {
   resolveProviderAgentRunSourceFiles,
   readProviderAgentRunSourceFilesFromSnapshot,
@@ -279,7 +278,6 @@ async function translateProviderUnits(input: {
         organizationId: input.organizationId,
         providerKind: input.providerKind as ExternalTmsProviderKind,
         actorUserId: input.actorUserId,
-        externalJobUid: input.content.externalTaskId,
         translationMemoryMatchResolution: defaultTranslationMemoryMatchResolution,
       },
     );
@@ -507,8 +505,6 @@ export async function executeProviderAgentTranslation(input: {
     };
   }
 
-  const pullContent = getProviderContentPuller(run.providerKind);
-
   if (run.status === "queued") {
     try {
       await startAgentRun({
@@ -539,7 +535,6 @@ export async function executeProviderAgentTranslation(input: {
       projectId,
       providerKind: run.providerKind,
       externalJobId: run.externalJobId,
-      pullContent,
       actorUserId: run.actorUserId,
     });
   } catch (error) {

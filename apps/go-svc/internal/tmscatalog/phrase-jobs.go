@@ -102,15 +102,8 @@ func (p *phraseStrings) ListUserTasks(ctx context.Context, projectID string, opt
 func (p *phraseStrings) GetTask(ctx context.Context, projectID, taskID string) (*Task, error) {
 	projectID = strings.TrimSpace(projectID)
 	taskID = strings.TrimSpace(taskID)
-	if projectID == "" || taskID == "" {
-		return nil, nil
-	}
-	var job phraseJob
-	path := phraseJobsPath(projectID) + "/" + url.PathEscape(taskID) + "?omit_translation_keys=false"
-	if err := p.client.doJSON(ctx, http.MethodGet, path, nil, &job); err != nil {
-		if phraseNotFound(err) {
-			return nil, nil
-		}
+	job, err := p.job(ctx, projectID, taskID)
+	if err != nil || job == nil {
 		return nil, err
 	}
 	locales, err := p.jobLocales(ctx, projectID, taskID)
@@ -120,7 +113,7 @@ func (p *phraseStrings) GetTask(ctx context.Context, projectID, taskID string) (
 		}
 		return nil, err
 	}
-	task := mapPhraseJob(projectID, job, locales)
+	task := mapPhraseJob(projectID, *job, locales)
 	return &task, nil
 }
 

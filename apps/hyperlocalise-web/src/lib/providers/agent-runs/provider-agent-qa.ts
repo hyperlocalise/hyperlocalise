@@ -26,7 +26,6 @@ import type { ExternalTmsProviderKind } from "@/lib/providers/credentials/organi
 import { defaultTranslationMemoryMatchResolution } from "@/lib/providers/capabilities/match-resolution";
 import { collectGlossaryUsageForUnits } from "@/lib/translation/concordance";
 import { collectTranslationMemoryUsageForUnits } from "@/lib/translation/concordance";
-import { getProviderContentPuller } from "@/lib/providers/adapters/tms-provider-registry";
 import { loadProjectGlossaryTerms } from "@/lib/providers/provider-job-qa/load-glossary-terms";
 import { resolveProjectGlossarySourceLocale } from "@/lib/glossary/query-glossary-terms";
 import {
@@ -263,8 +262,6 @@ export async function prepareProviderAgentQaRun(input: {
     };
   }
 
-  const pullContent = getProviderContentPuller(run.providerKind);
-
   if (run.status === "queued") {
     try {
       await startAgentRun({
@@ -294,7 +291,6 @@ export async function prepareProviderAgentQaRun(input: {
       projectId,
       providerKind: run.providerKind,
       externalJobId: run.externalJobId,
-      pullContent,
       actorUserId: run.actorUserId,
     });
 

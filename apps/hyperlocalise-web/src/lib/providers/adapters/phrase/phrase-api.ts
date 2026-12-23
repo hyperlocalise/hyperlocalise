@@ -677,73 +677,6 @@ export class PhraseApiClient {
     return normalizePhraseKey(record);
   }
 
-  async upsertTranslation(
-    projectId: string,
-    input: {
-      keyId: string;
-      localeName: string;
-      content: string;
-      branch?: string | null;
-      unverified?: boolean;
-    },
-  ): Promise<PhraseTranslation> {
-    const listOptions = input.branch ? { branch: input.branch } : {};
-    const updatePayload = {
-      content: input.content,
-      unverified: input.unverified ?? false,
-    };
-
-    try {
-      const record = await this.post<PhraseTranslationApiRecord>(
-        `/projects/${encodeURIComponent(projectId)}/translations`,
-        {
-          key_id: input.keyId,
-          locale_name: input.localeName,
-          ...updatePayload,
-        },
-        { branch: input.branch },
-      );
-
-      return normalizePhraseTranslation(record);
-    } catch (error) {
-      if (!isPhraseTranslationConflict(error)) {
-        throw error;
-      }
-    }
-
-    const existing = await this.findTranslationForKey(
-      projectId,
-      input.keyId,
-      input.localeName,
-      listOptions,
-    );
-    if (!existing) {
-      throw new PhraseApiError(
-        `Phrase translation already exists for key ${input.keyId} in locale ${input.localeName}, but it could not be resolved for update`,
-        409,
-        null,
-      );
-    }
-
-    const record = await this.patch<PhraseTranslationApiRecord>(
-      `/projects/${encodeURIComponent(projectId)}/translations/${encodeURIComponent(existing.id)}`,
-      updatePayload,
-      { branch: input.branch },
-    );
-
-    return normalizePhraseTranslation(record);
-  }
-
-  private async findTranslationForKey(
-    projectId: string,
-    keyId: string,
-    localeName: string,
-    options: PhraseListOptions,
-  ): Promise<PhraseTranslation | null> {
-    const translations = await this.listTranslations(projectId, localeName, options);
-    return translations.find((translation) => translation.keyId === keyId) ?? null;
-  }
-
   buildLocaleDownloadMetadata(input: {
     projectId: string;
     locale: PhraseLocale;
@@ -889,16 +822,6 @@ export function phraseStringsAuthorizationHeader(token: string): string {
     return trimmed;
   }
   return `token ${trimmed}`;
-}
-
-function isPhraseTranslationConflict(error: unknown): boolean {
-  if (!(error instanceof PhraseApiError)) return false;
-  if (error.status === 409) return true;
-  if (error.status === 422) {
-    const body = error.responseBody as { message?: string } | null;
-    return typeof body?.message === "string" && /already exist/i.test(body.message);
-  }
-  return false;
 }
 
 type PhraseProjectApiRecord = {

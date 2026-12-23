@@ -15,6 +15,8 @@ type lokaliseListedKey struct {
 	Filenames    json.RawMessage             `json:"filenames"`
 	Description  *string                     `json:"description"`
 	Context      *string                     `json:"context"`
+	IsHidden     bool                        `json:"is_hidden"`
+	IsArchived   bool                        `json:"is_archived"`
 	IsPlural     bool                        `json:"is_plural"`
 	Translations []lokaliseStringTranslation `json:"translations"`
 }

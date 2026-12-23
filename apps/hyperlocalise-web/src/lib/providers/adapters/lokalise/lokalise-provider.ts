@@ -29,17 +29,11 @@ import {
   type TmsProviderContext,
   type TmsProviderFeature,
   type TmsProviderFeatureId,
-  type TmsProviderJobScope,
   type TmsProviderProjectScope,
   type TmsProviderPullReviewScope,
-  type TmsProviderPushTranslationsScope,
   type TmsProviderSourceFileUploadScope,
 } from "@/lib/providers/contracts/tms-provider";
-import type {
-  ExternalTmsApprovedTranslationUpload,
-  ExternalTmsContentPuller,
-  ExternalTmsFileKeyFetcher,
-} from "@/lib/providers/jobs/tms-provider-types";
+import type { ExternalTmsFileKeyFetcher } from "@/lib/providers/jobs/tms-provider-types";
 import type { ExternalTmsCommentPusher } from "@/lib/providers/shared/provider-feedback-types";
 import { buildFindingId } from "@/lib/providers/provider-job-qa/build-finding-id";
 import type { ProviderQaFinding } from "@/lib/providers/provider-job-qa/types";
@@ -58,7 +52,6 @@ import {
   buildLokaliseKeyCommentProviderUrl,
   buildLokaliseProjectUrl,
   collectLokaliseTaskKeyIds,
-  collectLokaliseTaskTargetLocales,
   extractLokaliseKeyName,
   inferFormatFromFilename,
   listLokaliseFilenameEntries,
@@ -68,8 +61,6 @@ import {
   LokaliseApiError,
   partitionLokaliseLocales,
   parseLokaliseExternalJobId,
-  summarizeLokaliseBulkUpdateChunkResult,
-  type LokaliseBulkUpdateKey,
   type LokaliseComment,
   type LokaliseKey,
   type LokaliseTranslation,
@@ -100,9 +91,6 @@ const implemented = { state: "implemented" } as const satisfies TmsProviderFeatu
 const unsupported = { state: "unsupported" } as const satisfies TmsProviderFeature;
 
 const LOCALE_FETCH_CONCURRENCY = 15;
-const KEY_ID_CHUNK_SIZE = 100;
-const LOKALISE_EXPORT_ARTIFACT_METADATA_MAX_BYTES = 5 * 1024 * 1024;
-const BULK_UPDATE_CHUNK_SIZE = 50;
 const lokaliseScreenshotDetailConcurrency = 5;
 
 /** Typed error surfaced by live CAT operations when Lokalise auth or input validation fails. */
@@ -406,141 +394,6 @@ export class LokaliseTmsProvider extends TmsProvider {
   }
 
   /**
-   * Pulls task-scoped keys, translations, and optional bundle export metadata.
-   *
-   * When the task lists explicit key ids, only those keys are fetched; otherwise all project
-   * keys are loaded.
-   */
-  async pullTaskContent(scope: TmsProviderJobScope) {
-    const client = this.createClient(scope);
-
-    const projectId = scope.externalProjectId.trim();
-    if (!projectId) {
-      throw new Error("invalid_lokalise_project_id");
-    }
-
-    const parsedJobId = parseLokaliseExternalJobId(scope.externalJobId);
-    if (!parsedJobId) {
-      throw new Error("invalid_lokalise_job_id");
-    }
-    let task;
-    try {
-      task = await client.getTask(projectId, parsedJobId.taskId);
-    } catch (error) {
-      throw mapLokaliseFetcherError(error);
-    }
-
-    const sourceLocale =
-      task.sourceLanguageIso?.trim() || scope.project.sourceLocale?.trim() || null;
-    const targetLocales = collectLokaliseTaskTargetLocales(task);
-    if (targetLocales.length === 0) {
-      throw new Error("lokalise_task_missing_target_language");
-    }
-
-    const taskKeyIds = collectLokaliseTaskKeyIds(task);
-    let keys: LokaliseKey[];
-    try {
-      keys =
-        taskKeyIds.length > 0
-          ? await listKeysByIds(client, projectId, taskKeyIds)
-          : await client.listKeys(projectId, { includeTranslations: true });
-    } catch (error) {
-      throw mapLokaliseFetcherError(error);
-    }
-
-    const units: Awaited<ReturnType<ExternalTmsContentPuller>>["units"] = keys.map((key) => {
-      const keyName = extractLokaliseKeyName(key.keyName);
-      const translationsByLocale = new Map(
-        key.translations.map((translation) => [translation.languageIso, translation]),
-      );
-      const sourceTranslation = sourceLocale ? translationsByLocale.get(sourceLocale) : null;
-      const sourceText = sourceTranslation?.translation?.trim() || keyName;
-      const primaryFilename = pickPrimaryFilename(key);
-
-      const targetEntries = targetLocales.flatMap((locale) => {
-        const translation = translationsByLocale.get(locale);
-        if (!translation?.translation?.trim()) {
-          return [];
-        }
-
-        const readiness = mapLokaliseTranslationReadiness({
-          content: translation.translation,
-          isUnverified: translation.isUnverified,
-          isReviewed: translation.isReviewed,
-          isArchived: key.isArchived,
-          isHidden: key.isHidden,
-        });
-
-        return [
-          {
-            locale,
-            text: translation.translation.trim(),
-            externalTranslationId: String(translation.translationId),
-            isApproved: readiness === "ready",
-          },
-        ];
-      });
-
-      return {
-        externalStringId: String(key.keyId),
-        key: keyName,
-        sourceText,
-        context: key.context ?? key.description,
-        fileId: primaryFilename,
-        translations: targetEntries,
-        providerPayload: {
-          tags: key.tags,
-          platforms: key.platforms,
-          filenames: buildNonEmptyFilenamesPayload(key.filenames),
-          isPlural: key.isPlural,
-          isHidden: key.isHidden,
-          isArchived: key.isArchived,
-        },
-      };
-    });
-
-    let exportArtifact: Awaited<ReturnType<ExternalTmsContentPuller>>["exportArtifact"] = null;
-    try {
-      const format = inferPrimaryFormat(keys) ?? "json";
-      const download = await client.requestFileDownload(projectId, {
-        format,
-        originalFilenames: false,
-        bundleStructure: LOKALISE_DEFAULT_BUNDLE_STRUCTURE,
-        filterLangs: [...new Set([...(sourceLocale ? [sourceLocale] : []), ...targetLocales])],
-      });
-      const byteLength = await client.getDownloadByteLength(
-        download.bundleUrl,
-        LOKALISE_EXPORT_ARTIFACT_METADATA_MAX_BYTES,
-      );
-      exportArtifact = {
-        url: download.bundleUrl,
-        format,
-        byteLength,
-      };
-    } catch {
-      // File export is best-effort for agent workflows.
-    }
-
-    return {
-      externalJobId: scope.externalJobId,
-      externalTaskId: String(task.taskId),
-      sourceLocale,
-      targetLocales,
-      units,
-      exportArtifact,
-      providerPayload: {
-        taskId: task.taskId,
-        status: task.status,
-        title: task.title,
-        taskType: task.taskType,
-        keysCount: task.keysCount,
-        wordsCount: task.wordsCount,
-        keyIds: taskKeyIds,
-      },
-    };
-  }
-
-  /**
    * Uploads a source file to Lokalise and returns the async process id.
    *
    * Requires explicit file format and resolvable source locale.
@@ -597,91 +450,6 @@ export class LokaliseTmsProvider extends TmsProvider {
         branch: scope.file.branch?.trim() || null,
       },
     });
-  }
-
-  /**
-   * Writes approved translations via Lokalise bulk key update API.
-   *
-   * Batches updates in chunks of {@link BULK_UPDATE_CHUNK_SIZE}. Resolves default target
-   * locale from the linked task when translations omit locale.
-   */
-  async pushTranslations(scope: TmsProviderPushTranslationsScope) {
-    const client = this.createClient(scope);
-
-    const projectId = scope.externalProjectId.trim();
-    if (!projectId) {
-      throw new Error("invalid_lokalise_project_id");
-    }
-
-    const parsedJobId = parseLokaliseExternalJobId(scope.externalJobId);
-    if (!parsedJobId) {
-      throw new Error("invalid_lokalise_job_id");
-    }
-    let defaultTargetLocale: string | null = null;
-    let taskTargetLocales: string[] = [];
-    try {
-      const task = await client.getTask(projectId, parsedJobId.taskId);
-      taskTargetLocales = collectLokaliseTaskTargetLocales(task);
-      defaultTargetLocale = taskTargetLocales[0] ?? null;
-    } catch (error) {
-      throw mapLokaliseFetcherError(error);
-    }
-
-    const { batches, failures: payloadFailures } = buildLokaliseTranslationWriteBackBatches({
-      translations: scope.translations,
-      defaultTargetLocale,
-      taskTargetLocales,
-    });
-
-    let uploaded = 0;
-    let failed = payloadFailures.length;
-    const failures = [...payloadFailures];
-    const asyncOperations: Array<Record<string, unknown>> = [];
-
-    for (let index = 0; index < batches.length; index += BULK_UPDATE_CHUNK_SIZE) {
-      const chunk = batches.slice(index, index + BULK_UPDATE_CHUNK_SIZE);
-      try {
-        const response = await client.bulkUpdateKeys(projectId, chunk);
-        const chunkResult = summarizeLokaliseBulkUpdateChunkResult(chunk, response);
-        uploaded += chunkResult.uploaded;
-        failed += chunkResult.failed;
-        failures.push(...chunkResult.failures);
-
-        asyncOperations.push({
-          type: "lokalise_bulk_update_keys",
-          keysRequested: chunk.length,
-          keysUpdated: response.keys?.length ?? 0,
-          keysFailed: chunkResult.failedKeyCount,
-          status:
-            chunkResult.failed > 0
-              ? chunkResult.uploaded > 0
-                ? "partial"
-                : "failed"
-              : "succeeded",
-        });
-      } catch (error) {
-        failed += chunk.reduce((count, batch) => count + batch.translations.length, 0);
-        const message =
-          error instanceof Error ? error.message : "lokalise_translation_upload_failed";
-        for (const batch of chunk) {
-          for (const translation of batch.translations) {
-            failures.push({
-              locale: translation.languageIso,
-              fileId: null,
-              message,
-            });
-          }
-        }
-        asyncOperations.push({
-          type: "lokalise_bulk_update_keys",
-          keysRequested: chunk.length,
-          status: "failed",
-          error: message,
-        });
-      }
-    }
-
-    return { uploaded, failed, failures, asyncOperations };
   }
 
   /**
@@ -1141,103 +909,6 @@ function buildLokaliseFileSourcePath(
   return `files/${trimmedPlatform}/${trimmedFilename}`;
 }
 
-type LokaliseTranslationWriteBackEntry = {
-  keyId: number;
-  keyName: string | null;
-  locale: string;
-  text: string;
-};
-
-function buildLokaliseTranslationWriteBackBatches(input: {
-  translations: ExternalTmsApprovedTranslationUpload[];
-  defaultTargetLocale: string | null;
-  taskTargetLocales?: string[];
-}): {
-  batches: LokaliseBulkUpdateKey[];
-  failures: Array<{ locale: string; message: string; fileId?: string | null }>;
-} {
-  const entriesByKeyId = new Map<number, LokaliseTranslationWriteBackEntry[]>();
-  const translationLocalesByKeyId = new Map<number, Map<string, string>>();
-  const failures: Array<{ locale: string; message: string; fileId?: string | null }> = [];
-  const taskTargetLocales = (input.taskTargetLocales ?? [])
-    .map((locale) => locale.trim())
-    .filter(Boolean);
-  const allowDefaultTargetLocale = taskTargetLocales.length <= 1;
-
-  for (const translation of input.translations) {
-    const requestedLocale = translation.locale.trim();
-    const locale =
-      requestedLocale || (allowDefaultTargetLocale ? input.defaultTargetLocale?.trim() || "" : "");
-    const text = translation.text.trim();
-    const keyId = parseLokaliseKeyId(translation.externalStringId);
-    const keyName = translation.key?.trim() || null;
-
-    if (!locale) {
-      failures.push({
-        locale: translation.locale,
-        fileId: translation.fileId ?? null,
-        message:
-          requestedLocale || allowDefaultTargetLocale
-            ? "lokalise_translation_missing_locale"
-            : "lokalise_translation_ambiguous_locale",
-      });
-      continue;
-    }
-
-    if (keyId == null) {
-      failures.push({
-        locale,
-        fileId: translation.fileId ?? null,
-        message: "lokalise_translation_missing_key_id",
-      });
-      continue;
-    }
-
-    if (!text) {
-      failures.push({
-        locale,
-        fileId: translation.fileId ?? null,
-        message: "lokalise_translation_missing_text",
-      });
-      continue;
-    }
-
-    const localesForKey = translationLocalesByKeyId.get(keyId) ?? new Map<string, string>();
-    const previousText = localesForKey.get(locale);
-    if (previousText !== undefined && previousText !== text) {
-      failures.push({
-        locale,
-        fileId: translation.fileId ?? null,
-        message: "lokalise_translation_duplicate_locale",
-      });
-      continue;
-    }
-    localesForKey.set(locale, text);
-    translationLocalesByKeyId.set(keyId, localesForKey);
-
-    const existing = entriesByKeyId.get(keyId) ?? [];
-    if (!previousText) {
-      existing.push({ keyId, keyName, locale, text });
-      entriesByKeyId.set(keyId, existing);
-    }
-  }
-
-  const batches: LokaliseBulkUpdateKey[] = [];
-  for (const entries of entriesByKeyId.values()) {
-    batches.push({
-      keyId: entries[0]!.keyId,
-      translations: entries.map((entry) => ({
-        languageIso: entry.locale,
-        translation: entry.text,
-        isUnverified: false,
-        isReviewed: true,
-      })),
-    });
-  }
-
-  return { batches, failures };
-}
-
 function parseLokaliseKeyId(externalStringId: string | null | undefined) {
   const trimmed = externalStringId?.trim() ?? "";
   if (!trimmed) {
@@ -1517,22 +1188,6 @@ function countTranslationState(keys: LokaliseKey[], locale: string): LocaleProgr
   return { total, translated, approved };
 }
 
-async function listKeysByIds(client: LokaliseApiClient, projectId: string, keyIds: number[]) {
-  const keysById = new Map<number, LokaliseKey>();
-  for (let index = 0; index < keyIds.length; index += KEY_ID_CHUNK_SIZE) {
-    const chunk = keyIds.slice(index, index + KEY_ID_CHUNK_SIZE);
-    const page = await client.listKeys(projectId, {
-      includeTranslations: true,
-      filterKeyIds: chunk,
-    });
-    for (const key of page) {
-      keysById.set(key.keyId, key);
-    }
-  }
-
-  return [...keysById.values()];
-}
-
 function pickPrimaryFilename(key: LokaliseKey) {
   for (const platform of key.platforms) {
     const normalizedPlatform = platform.trim().toLowerCase();
@@ -1557,22 +1212,6 @@ function buildNonEmptyFilenamesPayload(filenames: LokaliseKey["filenames"]) {
   return Object.fromEntries(
     listLokaliseFilenameEntries(filenames).map((entry) => [entry.platform, entry.filename]),
   );
-}
-
-function inferPrimaryFormat(keys: LokaliseKey[]) {
-  for (const key of keys) {
-    const filename = pickPrimaryFilename(key);
-    if (!filename) {
-      continue;
-    }
-
-    const format = inferFormatFromFilename(filename);
-    if (format) {
-      return format;
-    }
-  }
-
-  return null;
 }
 
 function mapLokaliseFetcherError(error: unknown) {

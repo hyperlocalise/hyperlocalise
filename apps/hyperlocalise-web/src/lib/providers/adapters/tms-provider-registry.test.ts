@@ -17,9 +17,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   getProviderCommentPusher,
-  getProviderContentPuller,
   getProviderReviewPuller,
-  getProviderTranslationPusher,
   getTmsProvider,
   listTmsProviderParityRows,
   providerSupportsCommentPush,
@@ -53,9 +51,7 @@ describe("tmsProviders", () => {
     for (const provider of Object.values(tmsProviders)) {
       expect(typeof provider.fetchProjects).toBe("function");
       expect(typeof provider.fetchFileKeys).toBe("function");
-      expect(typeof provider.pullTaskContent).toBe("function");
       expect(typeof provider.uploadSourceFile).toBe("function");
-      expect(typeof provider.pushTranslations).toBe("function");
     }
   });
 
@@ -114,13 +110,6 @@ describe("optional provider operations", () => {
       expect(getProviderCommentPusher(provider.kind) != null).toBe(
         providerSupportsCommentPush(provider.kind),
       );
-    }
-  });
-
-  it("always exposes content pull and translation push for all providers", () => {
-    for (const provider of providerKinds) {
-      expect(getProviderContentPuller(provider)).toBeTypeOf("function");
-      expect(getProviderTranslationPusher(provider)).toBeTypeOf("function");
     }
   });
 });

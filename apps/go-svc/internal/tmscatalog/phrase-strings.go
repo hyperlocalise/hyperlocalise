@@ -18,6 +18,9 @@ type phraseTranslation struct {
 	Locale     phraseLocale `json:"locale"`
 	// LocaleName stands in for Locale in some answers.
 	LocaleName string `json:"locale_name"`
+	Key        struct {
+		ID string `json:"id"`
+	} `json:"key"`
 }
 
 func (t phraseTranslation) in(locale phraseLocale) bool {
@@ -143,6 +146,10 @@ func (p *phraseStrings) SaveStringTranslation(ctx context.Context, ref StringRef
 	if err != nil {
 		return nil, err
 	}
+	return p.saveKeyTranslation(ctx, ref, locale, text)
+}
+
+func (p *phraseStrings) saveKeyTranslation(ctx context.Context, ref StringRef, locale phraseLocale, text string) (*StringTranslation, error) {
 	existing, err := p.keyTranslation(ctx, ref, locale)
 	if err != nil {
 		return nil, err

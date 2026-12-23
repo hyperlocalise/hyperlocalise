@@ -57,8 +57,10 @@ What each TMS can do with a job:
 ## Consequences
 
 - go-svc must be deployed before the web app that calls the new routes.
-- Still in the web app: the TMS connection status, starting agent runs (go-svc reads
-  the job and its files), and the server's own project and file lists.
+- Still in the web app: the TMS connection status, starting agent runs and recording
+  their results, pulling reviews, posting an agent's comments, moving source files,
+  importing glossaries and editing live memory segments, and the server's own project
+  and file lists.
 
 ## Content editor strings
 
@@ -88,3 +90,30 @@ files, and `POST /internal/tms/strings/file` for a file's content, up to 512 KB 
 - Crowdin's download link carries its own signature, so go-svc sends no credentials to
   it, and refuses a link that is not to a public https host. Every TMS request connects
   only to public addresses and follows no redirect, as in the web app.
+
+## Glossary and translation memory matches
+
+`POST /internal/tms/matches/{glossary,memory}` looks up a source text for the content
+editor and for agent runs.
+
+- Crowdin and Phrase TMS search on their side. Lokalise and Smartling can't, so go-svc
+  reads the glossary or memory and scores the text itself. Smartling glossaries are not
+  searched.
+- A failed search is an error to the caller, which decides whether to go on without
+  matches.
+
+## Agent runs on a job's strings
+
+`POST /internal/tms/jobs/content` reads a job's strings with their translations, and
+`POST /internal/tms/jobs/save` saves what a person approved.
+
+- Crowdin translations are added string by string and then approved. Importing a file
+  would need one in the source file's own format. When the connection may not approve,
+  the translation is saved and waits for review.
+- Phrase jobs are Phrase Strings jobs, on their own branch if they have one.
+- Smartling translations are imported, and the job is not authorized. That starts
+  Smartling's workflow, which can cost money.
+- A save names each string and language the TMS refused, so the rest still count. The
+  web app sends 200 translations a request, to stay within the time limit.
+- `POST /internal/tms/translations` is what the web app called before. It can go once
+  no deployed web app calls it.

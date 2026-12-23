@@ -287,14 +287,6 @@ export function phraseTmsAuthorizationHeader(token: string): string {
   return `ApiToken ${trimmed}`;
 }
 
-export function mapPhraseTmsFetcherError(error: unknown) {
-  if (error instanceof PhraseTmsApiError && error.status === 401) {
-    return new Error("phrase_auth_invalid");
-  }
-
-  return error instanceof Error ? error : new Error("phrase_fetch_failed");
-}
-
 type PhraseTmsJobsPageApiRecord = {
   content?: PhraseTmsJobPartApiRecord[];
   totalPages?: number;

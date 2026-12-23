@@ -14,8 +14,6 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   buildPhraseExternalJobId,
-  buildPhraseJobScopeTag,
-  filterPhraseKeysForJobScope,
   findPhraseTmsJobPart,
   normalizePhraseTaskLocaleSuffix,
   parsePhraseExternalJobId,
@@ -30,10 +28,6 @@ describe("phrase job context", () => {
     });
     expect(buildPhraseExternalJobId("phrase-job-1", "fr-FR")).toBe("phrase-job-1-task-fr-fr");
     expect(normalizePhraseTaskLocaleSuffix("fr_FR")).toBe("fr-fr");
-  });
-
-  it("builds stable job scope tags", () => {
-    expect(buildPhraseJobScopeTag("phrase-job-1")).toBe("hyperlocalise:job:phrase-job-1");
   });
 
   it("finds TMS job parts by external job id", () => {
@@ -91,15 +85,5 @@ describe("phrase job context", () => {
         "strings-project-1",
       ),
     ).toBeNull();
-  });
-
-  it("filters keys by job tag and returns none when no keys match", () => {
-    const keys = [{ tags: ["hyperlocalise:job:job-1"] }, { tags: ["other"] }];
-
-    expect(filterPhraseKeysForJobScope({ keys, jobTag: "hyperlocalise:job:job-1" })).toHaveLength(
-      1,
-    );
-    expect(filterPhraseKeysForJobScope({ keys, jobTag: "missing" })).toHaveLength(0);
-    expect(filterPhraseKeysForJobScope({ keys, jobTag: null })).toHaveLength(2);
   });
 });

@@ -15,10 +15,7 @@ import type {
   ProjectFileDetailResponse,
 } from "@/api/routes/project/project.schema";
 import { sourceContentType } from "@/lib/file-storage/source-file-metadata";
-import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
-import { createGoSvcServerClient } from "@/lib/go-svc/go-svc-server-client";
-import type { TmsJobAction } from "@/lib/go-svc/go-svc-tms-api";
-import { err, isErr, ok, type Result } from "@/lib/primitives/result/results";
+import { isErr, ok } from "@/lib/primitives/result/results";
 import {
   buildSourceStringsPreviewContent,
   normalizeProjectFileContent,
@@ -27,7 +24,11 @@ import type {
   TmsProviderLiveFile,
   TmsProviderLiveJobDetail,
 } from "@/lib/providers/jobs/tms-provider-live";
-import { TmsProviderLiveError } from "@/lib/providers/jobs/tms-provider-live-error";
+import {
+  runTmsJobAction,
+  type ActorOptions,
+  type TmsJobResult,
+} from "@/lib/providers/jobs/tms-provider-live-job-action";
 import {
   readTmsProviderLiveSourceFile,
   type TmsProviderLiveSourceFileContent,
@@ -39,44 +40,12 @@ import {
 
 /** Jobs and files of a connected TMS, for the server. go-svc talks to the TMS. */
 
-type TmsJobResult<T> = Promise<Result<T, TmsProviderLiveError>>;
-type ActorOptions = { actorUserId?: string | null };
-
 /** What go-svc says of a file. It has no source hash or provider metadata. */
 export type TmsProviderJobFile = Pick<
   TmsProviderLiveFile,
   "sourcePath" | "filename" | "uploadedAt" | "provider"
 >;
 export type TmsProviderLiveFileDetail = ProjectFileDetailResponse["file"];
-
-/** The job is gone, or belongs to a TMS that is no longer connected. */
-const JOB_NOT_FOUND_CODES = new Set(["job_not_found", "provider_project_unavailable"]);
-
-async function runTmsJobAction<T>(
-  organizationId: string,
-  action: TmsJobAction,
-  jobId: string,
-  options?: ActorOptions,
-): TmsJobResult<T | null> {
-  try {
-    return ok(
-      await createGoSvcServerClient().tms.runJobAction<T>(action, {
-        organizationId,
-        jobId,
-        actorUserId: options?.actorUserId ?? undefined,
-      }),
-    );
-  } catch (error) {
-    if (!(error instanceof GoSvcClientError)) {
-      throw error;
-    }
-    if (JOB_NOT_FOUND_CODES.has(error.code)) {
-      return ok(null);
-    }
-    const code = error.code === "tms_not_connected" ? "no_active_tms_provider" : error.code;
-    return err(new TmsProviderLiveError(code, error.message));
-  }
-}
 
 /** Null when the connected TMS has no such job. */
 export async function getTmsProviderLiveJobDetail(

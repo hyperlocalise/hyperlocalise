@@ -22,11 +22,9 @@ import {
 } from "@/lib/providers/contracts/tms-provider";
 import type { ExternalTmsCommentPusher } from "@/lib/providers/shared/provider-feedback-types";
 import type {
-  ExternalTmsContentPuller,
   ExternalTmsFileKeyFetcher,
   ExternalTmsProjectFetcher,
   ExternalTmsReviewPuller,
-  ExternalTmsTranslationPusher,
 } from "@/lib/providers/jobs/tms-provider-types";
 
 export const tmsProviders: Record<ExternalTmsProviderKind, TmsProvider> = {
@@ -87,33 +85,6 @@ function asFileKeyFetcher(provider: TmsProvider): ExternalTmsFileKeyFetcher {
     });
 }
 
-function asContentPuller(provider: TmsProvider): ExternalTmsContentPuller {
-  return (input) =>
-    provider.pullTaskContent({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      externalProjectId: input.externalProjectId,
-      externalJobId: input.externalJobId,
-      credential: input.credential,
-      project: input.project,
-      secretMaterial: input.secretMaterial,
-    });
-}
-
-function asTranslationPusher(provider: TmsProvider): ExternalTmsTranslationPusher {
-  return (input) =>
-    provider.pushTranslations({
-      organizationId: input.organizationId,
-      projectId: input.projectId,
-      externalProjectId: input.externalProjectId,
-      externalJobId: input.externalJobId,
-      credential: input.credential,
-      project: input.project,
-      secretMaterial: input.secretMaterial,
-      translations: input.translations,
-    });
-}
-
 function asReviewPuller(provider: TmsProvider): ExternalTmsReviewPuller {
   const bound = provider.pullReview.bind(provider);
   return async (input) => {
@@ -163,18 +134,6 @@ export const tmsProviderProjectFetchers: Partial<
 export const tmsProviderFileKeyFetchers = Object.fromEntries(
   Object.entries(tmsProviders).map(([kind, provider]) => [kind, asFileKeyFetcher(provider)]),
 ) as Record<ExternalTmsProviderKind, ExternalTmsFileKeyFetcher>;
-
-export function getProviderContentPuller(
-  providerKind: ExternalTmsProviderKind,
-): ExternalTmsContentPuller {
-  return asContentPuller(tmsProviders[providerKind]);
-}
-
-export function getProviderTranslationPusher(
-  providerKind: ExternalTmsProviderKind,
-): ExternalTmsTranslationPusher {
-  return asTranslationPusher(tmsProviders[providerKind]);
-}
 
 export function providerSupportsReviewPull(providerKind: ExternalTmsProviderKind): boolean {
   return (
