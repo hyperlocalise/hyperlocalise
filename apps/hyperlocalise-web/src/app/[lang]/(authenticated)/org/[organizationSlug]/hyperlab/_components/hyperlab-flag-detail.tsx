@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { Box } from "@/components/ui/layout/box";
 import { Input } from "@/components/ui/input";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -194,17 +195,19 @@ const HyperlabFlagDetailConnected = observer(function HyperlabFlagDetailConnecte
               ) : null}
             </Row>
             {saveMutation.error ? <SaveErrorAlert error={saveMutation.error} /> : null}
-            <Field className="max-w-2xl">
-              <FieldLabel htmlFor="hyperlab-flag-description">
-                <FormattedMessage {...messages.description} />
-              </FieldLabel>
-              <Input
-                id="hyperlab-flag-description"
-                value={store.description}
-                onChange={(event) => store.setDescription(event.target.value)}
-                disabled={!canWrite}
-              />
-            </Field>
+            <Box maxWidth="form">
+              <Field>
+                <FieldLabel htmlFor="hyperlab-flag-description">
+                  <FormattedMessage {...messages.description} />
+                </FieldLabel>
+                <Input
+                  id="hyperlab-flag-description"
+                  value={store.description}
+                  onChange={(event) => store.setDescription(event.target.value)}
+                  disabled={!canWrite}
+                />
+              </Field>
+            </Box>
             {flag.kind === "config" ? (
               <Rows tagName="section" spacing="1.5u">
                 <TypographyH4 id="hyperlab-flag-config-label" className="pb-0">

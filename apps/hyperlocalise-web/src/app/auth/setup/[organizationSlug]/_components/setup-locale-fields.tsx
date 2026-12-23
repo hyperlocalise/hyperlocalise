@@ -115,7 +115,7 @@ export function SetupSourceLocaleField({
   const selected = options.find((option) => option.code === value) ?? null;
 
   return (
-    <Field className="gap-2">
+    <Field density="compact">
       <FieldLabel htmlFor={fieldId}>
         <FormattedMessage {...messages.sourceLanguageLabel} />
       </FieldLabel>
@@ -203,7 +203,7 @@ export function SetupTargetLocalesField({
   }, [intl, query, sourceKey, value]);
 
   return (
-    <Field className="gap-2">
+    <Field density="compact">
       <FieldLabel htmlFor={fieldId}>
         <FormattedMessage {...messages.targetLanguagesLabel} />
       </FieldLabel>

@@ -14,7 +14,8 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, fn, userEvent, within } from "storybook/test";
 
-import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
+import { Row } from "@/components/ui/layout/row";
 import { Input } from "@/components/ui/input";
 import type { IssueSheetColumnIconId } from "@/lib/projects/issue-sheet/issue-sheet-column-icons";
 
@@ -52,16 +53,16 @@ function PickerStory({
 
   return (
     <div className="w-80">
-      <FieldGroup className="flex-row items-start gap-3">
+      <Row spacing="1.5u" alignY="start">
         <div className="flex shrink-0 flex-col items-start gap-1.5">
           <FieldLabel>Icon</FieldLabel>
           {picker}
         </div>
-        <Field className="min-w-0 flex-1 gap-1.5">
+        <Field density="compact" width="fill">
           <FieldLabel htmlFor="story-column-label">Label</FieldLabel>
           <Input id="story-column-label" placeholder="Column label, e.g. Sprint" />
         </Field>
-      </FieldGroup>
+      </Row>
     </div>
   );
 }

@@ -392,35 +392,35 @@ export function TmEntryListToolbar({
                       />
                     </WorkspaceFilterField>
                     <div className="sm:col-span-2">
-                      <DateRangeInput
-                        labels="visible"
-                        fromLabel={intl.formatMessage(messages.modifiedFromLabel)}
-                        toLabel={intl.formatMessage(messages.modifiedToLabel)}
-                        value={{ from: state.modifiedFrom ?? "", to: state.modifiedTo ?? "" }}
-                        onValueChange={(range) =>
-                          onStateChange({
-                            modifiedFrom: range.from || undefined,
-                            modifiedTo: range.to || undefined,
-                          })
-                        }
-                      />
+                      <Rows spacing="1.5u">
+                        <DateRangeInput
+                          labels="visible"
+                          fromLabel={intl.formatMessage(messages.modifiedFromLabel)}
+                          toLabel={intl.formatMessage(messages.modifiedToLabel)}
+                          value={{ from: state.modifiedFrom ?? "", to: state.modifiedTo ?? "" }}
+                          onValueChange={(range) =>
+                            onStateChange({
+                              modifiedFrom: range.from || undefined,
+                              modifiedTo: range.to || undefined,
+                            })
+                          }
+                        />
+
+                        <WorkspaceFilterField label={intl.formatMessage(messages.importBatchLabel)}>
+                          <Input
+                            value={importBatchDraft}
+                            onChange={(event) => setImportBatchDraft(event.currentTarget.value)}
+                            onBlur={() =>
+                              commitUuidFilter(importBatchDraft, (importBatchId) =>
+                                onStateChange({ importBatchId }),
+                              )
+                            }
+                            placeholder={intl.formatMessage(messages.importBatchPlaceholder)}
+                            aria-label={intl.formatMessage(messages.importBatchLabel)}
+                          />
+                        </WorkspaceFilterField>
+                      </Rows>
                     </div>
-                    <WorkspaceFilterField
-                      className="sm:col-span-2"
-                      label={intl.formatMessage(messages.importBatchLabel)}
-                    >
-                      <Input
-                        value={importBatchDraft}
-                        onChange={(event) => setImportBatchDraft(event.currentTarget.value)}
-                        onBlur={() =>
-                          commitUuidFilter(importBatchDraft, (importBatchId) =>
-                            onStateChange({ importBatchId }),
-                          )
-                        }
-                        placeholder={intl.formatMessage(messages.importBatchPlaceholder)}
-                        aria-label={intl.formatMessage(messages.importBatchLabel)}
-                      />
-                    </WorkspaceFilterField>
                   </CollapsibleContent>
                 </Collapsible>
               </div>

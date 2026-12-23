@@ -658,8 +658,8 @@ function OwningTeamLanguagesDialog({
               />
             </DialogDescription>
           </DialogHeader>
-          <FieldSet className="gap-3">
-            <FieldLegend variant="label" className="mb-3">
+          <FieldSet density="compact">
+            <FieldLegend variant="label">
               <FormattedMessage {...messages.languagesLabel} />
             </FieldLegend>
             <ScrollArea overscroll="contain" maxHeight="small">
@@ -886,8 +886,8 @@ function ProjectGrantDialog({
             </FieldDescription>
           </Field>
 
-          <FieldSet className="gap-3">
-            <FieldLegend variant="label" className="mb-3">
+          <FieldSet density="compact">
+            <FieldLegend variant="label">
               <FormattedMessage {...messages.languagesLabel} />
             </FieldLegend>
             <ScrollArea overscroll="contain" maxHeight="small">

@@ -20,7 +20,7 @@ import {
 } from "@/components/project-icon/project-icon-tile";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldLabel, FieldTitle, type FieldWidth } from "@/components/ui/field";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -154,7 +154,7 @@ type WorkspaceFilterControlProps = {
 
 type WorkspaceFilterFieldProps = {
   label: string;
-  className?: string;
+  width?: FieldWidth;
 } & (
   | { children: ReactNode; renderControl?: never; controlId?: never; labelId?: never }
   | {
@@ -167,7 +167,7 @@ type WorkspaceFilterFieldProps = {
 
 export function WorkspaceFilterField({
   label,
-  className,
+  width,
   children,
   renderControl,
   controlId,
@@ -176,20 +176,21 @@ export function WorkspaceFilterField({
   const id = useId();
   const fieldControlId = controlId ?? `${id}-control`;
   const fieldLabelId = labelId ?? `${id}-label`;
-  const labelClassName = "text-xs font-medium text-muted-foreground";
 
   return (
-    <Field className={cn("grid min-w-0 gap-1.5", className)}>
+    <Field density="compact" width={width}>
       {renderControl ? (
         <>
-          <FieldLabel id={fieldLabelId} htmlFor={fieldControlId} className={labelClassName}>
+          <FieldLabel id={fieldLabelId} htmlFor={fieldControlId} size="xsmall" tone="subtle">
             {label}
           </FieldLabel>
           {renderControl({ id: fieldControlId, "aria-labelledby": fieldLabelId })}
         </>
       ) : (
         <>
-          <span className={labelClassName}>{label}</span>
+          <FieldTitle size="xsmall" tone="subtle">
+            {label}
+          </FieldTitle>
           {children}
         </>
       )}

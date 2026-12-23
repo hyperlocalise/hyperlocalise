@@ -103,7 +103,7 @@ export function GlossaryProposalRejectPopover({
             </Button>
           ))}
         </Row>
-        <Field className="gap-1.5">
+        <Field density="compact">
           <FieldLabel htmlFor={noteId}>
             <FormattedMessage {...messages.rejectNote} />
           </FieldLabel>

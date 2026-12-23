@@ -621,7 +621,7 @@ export function ProjectSettingsPageContent({
                       ) : null
                     }
                   />
-                  <Field className="gap-1.5">
+                  <Field density="compact">
                     <FieldLabel htmlFor="project-name">
                       <FormattedMessage {...projectSettingsPageContentMessages.nameLabel} />
                     </FieldLabel>
@@ -641,7 +641,7 @@ export function ProjectSettingsPageContent({
                     </Row>
                     <FieldError errors={errors.name ? [{ message: errors.name }] : undefined} />
                   </Field>
-                  <Field className="gap-1.5">
+                  <Field density="compact">
                     <FieldLabel htmlFor="project-identifier">
                       <FormattedMessage {...projectSettingsPageContentMessages.identifierLabel} />
                     </FieldLabel>
@@ -663,7 +663,7 @@ export function ProjectSettingsPageContent({
                       errors={errors.identifier ? [{ message: errors.identifier }] : undefined}
                     />
                   </Field>
-                  <Field className="gap-1.5">
+                  <Field density="compact">
                     <FieldLabel htmlFor="project-description">
                       <FormattedMessage {...projectSettingsPageContentMessages.descriptionLabel} />
                     </FieldLabel>
@@ -725,7 +725,7 @@ export function ProjectSettingsPageContent({
                     />
                   }
                 />
-                <Field className="gap-1.5" invalid={Boolean(errors.translationContext)}>
+                <Field density="compact" invalid={Boolean(errors.translationContext)}>
                   <MarkdownEditor
                     id="translation-context"
                     value={values.translationContext}

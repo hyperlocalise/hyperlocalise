@@ -242,7 +242,7 @@ export function CreateDistributionDialog({
               {step === "content" ? (
                 <>
                   <Grid columns={{ base: 1, small: 3 }} spacing="2u">
-                    <Field className="gap-1.5" invalid={missing.includes("name")}>
+                    <Field density="compact" invalid={missing.includes("name")}>
                       <FieldLabel htmlFor="new-distribution-name">
                         <FormattedMessage {...tabMessages.nameLabel} />
                       </FieldLabel>
@@ -259,7 +259,7 @@ export function CreateDistributionDialog({
                         </FieldError>
                       ) : null}
                     </Field>
-                    <Field className="gap-1.5">
+                    <Field density="compact">
                       <FieldLabel>
                         <FormattedMessage {...tabMessages.branchLabel} />
                       </FieldLabel>
@@ -286,7 +286,7 @@ export function CreateDistributionDialog({
                         </SelectContent>
                       </Select>
                     </Field>
-                    <Field className="gap-1.5">
+                    <Field density="compact">
                       <FieldLabel>
                         <FormattedMessage {...tabMessages.formatLabel} />
                       </FieldLabel>

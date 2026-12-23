@@ -283,7 +283,7 @@ function PickField({
   onChange: (value: string) => void;
 }) {
   return (
-    <Field className="w-56">
+    <Field width="md">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select
         value={value}

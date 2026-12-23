@@ -418,8 +418,8 @@ export function StoryblokConnectionPanel({
         ) : null}
 
         {discoveredSelectedSpace && folders.length > 0 ? (
-          <FieldSet className="gap-3">
-            <FieldLegend variant="label" className="mb-3">
+          <FieldSet density="compact">
+            <FieldLegend variant="label">
               <FormattedMessage {...messages.foldersLabel} />
             </FieldLegend>
             <FieldDescription>

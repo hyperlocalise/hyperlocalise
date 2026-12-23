@@ -62,7 +62,7 @@ export function QaFilter({
 }) {
   const id = useId();
   return (
-    <Field className="w-full sm:w-48">
+    <Field width="sm">
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <Select
         value={value}
