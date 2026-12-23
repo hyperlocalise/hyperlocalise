@@ -413,6 +413,8 @@ After a sign-out, press `q` and run the command again to sign in.
 
 Published distributions go to the `hyperlocalise-e2e-ota` bucket in Floci, and the web app serves them at `http://localhost:3000/api/ota/<hash>/manifest.json`. A test can also publish to a customer's bucket: `createBucket` makes one in Floci, and `seedDestination` saves the destination without checking it. Experiments, audiences and shared flags need the `workspace-hyperlab` flag. A website reads flags from `http://localhost:8081/ofrep/v1/evaluate/flags` with a Hyperlab key. That address keeps each visitor's answer for a minute, so a test that changes something asks for a new visitor, or for one flag at `/ofrep/v1/evaluate/flags/<key>`, which is always worked out again.
 
+`startOtaApp` in `helpers/ota-app.ts` reads a release as an app does, with the JavaScript SDK. The SDK looks for a new release by itself only every 15 minutes, so the test moves the app's clock with `wait`, or calls `ota.refresh()` to look at once.
+
 To connect a bucket through the app, which accepts only public HTTPS addresses, use the endpoint `https://storage.customer-bucket.test` and the public base URL `https://storage.customer-bucket.test/<bucket>`. The [mock gateway](#mock-gateway) passes both on to Floci. Your machine reads the same files at `http://localhost:4566/<bucket>`. Floci accepts only access keys that exist: `createAccessKeys` in `helpers/own-bucket-fixture.ts` makes them for an IAM user, and a wrong or deleted key is refused as in AWS. It does not evaluate policies, so every key can use every bucket.
 
 These cases have no test:
@@ -422,7 +424,8 @@ These cases have no test:
 - **Keys with too few permissions.** Floci does not evaluate policies.
 - **A right-to-left app language.** The app has none. The layout test sets `dir="rtl"` on the page itself, and checks Arabic translations in the normal layout.
 - **What a screen reader says.** Tests check roles, names and focus, not speech.
-- **An SDK that reads a release.** Tests read the public files over HTTP. No SDK runs in the stack.
+- **An Android or iOS app that reads a release.** Only the JavaScript SDK runs in a test.
+- **The published SDK package.** `flows/ota-sdk.e2e.ts` runs the source in `apps/ota-js`, because `@hyperlocalise/ota` is not on npm yet.
 
 ### Scheduled jobs
 
@@ -561,6 +564,7 @@ Start from these helpers:
 | `helpers/project-overview.ts` | Open a project's overview on `main` or a version branch, read a language's row, and work out from the database the progress it must show. |
 | `helpers/project-locales.ts` | Add or remove a target language in a project's settings. |
 | `helpers/releases-fixture.ts` | Add a project that is ready to publish, create and publish a distribution, open its Releases page or a release review, save a customer's bucket, add an experiment, and read what apps get. |
+| `helpers/ota-app.ts` | Start an app that reads a release with the JavaScript SDK, move its clock, take it offline, open it again on the same device, and read its requests, the releases it heard about and its errors. |
 | `helpers/own-bucket-fixture.ts` | Make, replace or delete a customer's access keys, connect their bucket on the Storage & delivery page, and read the saved destination and the files in the bucket. |
 | `helpers/hyperlab-fixture.ts` | Create or turn off a Hyperlab key on the settings page, and ask the evaluation API for one flag or every flag of a visitor, as a website does. |
 | `helpers/file-settings.ts` | Open and save a file's import filters, segmentation or placeholder format, read what was saved and the file's strings, and check that the API refuses a change. |
