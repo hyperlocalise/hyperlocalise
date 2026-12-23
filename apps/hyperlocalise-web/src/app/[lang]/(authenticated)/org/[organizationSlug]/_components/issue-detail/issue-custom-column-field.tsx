@@ -130,7 +130,9 @@ export function IssueCustomColumnField({
         isLoading={membersLoading}
         disabled={disabled}
         size={variant === "sidebar" ? "ghost" : "default"}
-        triggerClassName={variant === "sidebar" ? issuePropertyControlClassName : undefined}
+        triggerClassName={
+          variant === "sidebar" ? cn(issuePropertyControlClassName, "ms-0 my-0") : undefined
+        }
         onChange={(assigneeUserId) => {
           onChange(assigneeUserId ?? "");
         }}

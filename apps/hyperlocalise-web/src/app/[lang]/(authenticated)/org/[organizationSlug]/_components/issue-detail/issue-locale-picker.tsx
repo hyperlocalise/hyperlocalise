@@ -193,13 +193,15 @@ export function IssueLocalePicker({
         className={cn("w-full", triggerClassName)}
       >
         <SelectValue placeholder={resolvedPlaceholder}>
-          {trimmedValue
-            ? formatLocaleDisplayName(intl, trimmedValue)
-            : allowAny
-              ? intl.formatMessage(messages.anyLocale)
-              : allowClear
-                ? intl.formatMessage(messages.clearLocale)
-                : undefined}
+          {trimmedValue ? (
+            <Text tagName="span" lineClamp={1} size="inherit">
+              {formatLocaleDisplayName(intl, trimmedValue)}
+            </Text>
+          ) : allowAny ? (
+            intl.formatMessage(messages.anyLocale)
+          ) : allowClear ? (
+            intl.formatMessage(messages.clearLocale)
+          ) : undefined}
         </SelectValue>
       </SelectTrigger>
       <SelectContent
