@@ -48,10 +48,10 @@ type Story = StoryObj<typeof meta>;
 
 export const AllEventTypes: Story = {
   play: async ({ canvas, canvasElement }) => {
-    await expect(canvas.getByRole("button", { name: "Event types" })).toHaveTextContent(
+    await expect(canvas.getByRole("button", { name: /^Event types/ })).toHaveTextContent(
       "All event types",
     );
-    await userEvent.click(canvas.getByRole("button", { name: "Event types" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Event types/ }));
     const body = within(canvasElement.ownerDocument.body);
     await expect(body.getByText("Filter by event type")).toBeInTheDocument();
     await expect(body.getByText("Membership")).toBeInTheDocument();
@@ -66,11 +66,9 @@ export const SelectedEventTypes: Story = {
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByText("3 event types")).toBeInTheDocument();
     await expect(canvas.getByRole("button", { name: "Remove Member Invited" })).toBeInTheDocument();
-    await userEvent.click(canvas.getByRole("button", { name: "Event types" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Event types/ }));
     const body = within(canvasElement.ownerDocument.body);
-    await expect(
-      body.getByRole("checkbox", { name: "Project Settings Changed" }),
-    ).toBeInTheDocument();
+    await expect(body.getByRole("option", { name: "Project Settings Changed" })).toBeChecked();
     await expect(body.getByText("Project Settings Changed")).toBeInTheDocument();
   },
 };
@@ -78,7 +76,7 @@ export const SelectedEventTypes: Story = {
 export const SearchAndSelect: Story = {
   play: async ({ canvas, canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
-    await userEvent.click(canvas.getByRole("button", { name: "Event types" }));
+    await userEvent.click(canvas.getByRole("button", { name: /^Event types/ }));
     await userEvent.type(body.getByPlaceholderText("Search event types…"), "workspace");
     await expect(body.getByText("Workspace Updated")).toBeInTheDocument();
     await userEvent.click(body.getByText("Workspace Updated"));

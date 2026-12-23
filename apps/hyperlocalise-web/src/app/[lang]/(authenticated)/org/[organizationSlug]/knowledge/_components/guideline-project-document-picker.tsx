@@ -137,12 +137,12 @@ export function GuidelineProjectDocumentPicker({
   const showSectionHeader = placement === "footer";
 
   return (
-    <div
-      className={
-        placement === "footer"
-          ? "flex flex-col gap-3 border-t border-border pt-4"
-          : "flex flex-col gap-3"
-      }
+    <Box
+      display="flex"
+      flexDirection="column"
+      spacing="1.5u"
+      border={placement === "footer" ? "top" : undefined}
+      paddingTop={placement === "footer" ? "2u" : undefined}
     >
       {showSectionHeader ? (
         <Rows spacing="0.5u">
@@ -191,6 +191,6 @@ export function GuidelineProjectDocumentPicker({
           <FormattedMessage {...messages.assign} />
         </Button>
       </Box>
-    </div>
+    </Box>
   );
 }

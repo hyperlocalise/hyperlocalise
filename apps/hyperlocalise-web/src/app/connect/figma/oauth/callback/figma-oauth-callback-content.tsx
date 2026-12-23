@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { OauthConsentCard } from "@/components/oauth-consent/oauth-consent-card";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Spinner } from "@/components/ui/spinner";
 
@@ -86,14 +87,14 @@ export function FigmaOauthCallbackContent({ state }: { state: FigmaOauthCallback
         </p>
       ) : null}
       {state.kind !== "pending" ? (
-        <div className="mt-5 flex justify-center">
+        <Box display="flex" alignX="center" paddingTop="2.5u">
           <Button
             variant={state.kind === "connected" ? "default" : "outline"}
             onClick={() => window.close()}
           >
             <FormattedMessage {...messages.closeTab} />
           </Button>
-        </div>
+        </Box>
       ) : null}
     </OauthConsentCard>
   );

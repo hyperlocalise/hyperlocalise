@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/command";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { apiClient } from "@/lib/api-client-instance";
 import { readApiError } from "@/lib/api-error";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
@@ -405,14 +406,22 @@ export function CrowdinJobAssigneesField({
             variant="ghost"
             size="default"
             disabled={disabled || saveAssignees.isPending || membersQuery.isLoading}
-            aria-label={triggerAria}
             width="full"
             align="between"
             className="h-auto min-w-0 max-w-full shrink gap-2 overflow-hidden px-2 py-1.5 font-normal hover:bg-accent-muted"
           />
         }
       >
-        <Text tagName="span" minWidth="0" flexSize="grow" alignment="start" size="small">
+        {/* Names everyone, where the visible text shortens the list to "Ada +4". */}
+        <VisuallyHidden>{triggerAria}</VisuallyHidden>
+        <Text
+          tagName="span"
+          minWidth="0"
+          flexSize="grow"
+          alignment="start"
+          size="small"
+          aria-hidden={selectedLabels.length > 0 ? true : undefined}
+        >
           <JobAssigneeOverflowLabel labels={selectedLabels} emptyLabel={emptyLabel} />
         </Text>
         <CaretDownIcon className="size-4 shrink-0 text-muted-foreground" />

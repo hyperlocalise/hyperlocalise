@@ -198,7 +198,7 @@ async function changeShareRole(
 /** Calls a go-svc route of the project, and returns the status and the JSON answer. */
 function projectRequest(
   { authorization, project }: Caller,
-  method: "GET" | "POST",
+  method: "GET" | "POST" | "PATCH",
   path = "",
   body?: unknown,
 ) {
@@ -432,7 +432,7 @@ describe("project sharing levels", () => {
   );
 
   it(
-    "lets a developer upload and import with a Manager share, but not with a Reviewer share, and never approve",
+    "lets a developer upload, import and change settings and branches with a Manager share, but not with a Reviewer share, and never approve",
     async () => {
       const { page, admin, adminAuthorization, adminSecret, project, file } =
         await provisionUploadedProject();
@@ -458,17 +458,42 @@ describe("project sharing levels", () => {
           status: "approved",
         });
 
+      const description = "Texts of the trip planner";
+      const changeSettings = () => projectRequest(caller, "PATCH", "", { description });
+      const createBranch = () =>
+        projectRequest(caller, "POST", "/branches", { name: "spring", clone: false });
+      const readSettings = async () => {
+        const [saved] = await db
+          .select({ description: schema.projects.description })
+          .from(schema.projects)
+          .where(eq(schema.projects.id, project.projectId));
+        const branches = await db
+          .select({ name: schema.projectBranches.name })
+          .from(schema.projectBranches)
+          .where(eq(schema.projectBranches.projectId, project.projectId));
+        return { ...saved!, hasBranch: branches.some(({ name }) => name === "spring") };
+      };
+
       const before = await readProjectState(project.projectId);
-      for (const refused of [await upload(), await importFrench()]) {
+      const settingsBefore = await readSettings();
+      for (const refused of [
+        await upload(),
+        await importFrench(),
+        await changeSettings(),
+        await createBranch(),
+      ]) {
         expect(refused).toMatchObject({
           status: 403,
           body: { error: "project_grant_forbidden" },
         });
       }
       expect(await readProjectState(project.projectId)).toEqual(before);
+      expect(await readSettings()).toEqual(settingsBefore);
 
       await changeShareRole(adminAuthorization, project, grantId, "manager");
 
+      const changed = await changeSettings();
+      expect(changed.status, JSON.stringify(changed.body)).toBe(200);
       const uploaded = await upload();
       expect(uploaded.status, JSON.stringify(uploaded.body)).toBe(201);
       expect(
@@ -487,6 +512,10 @@ describe("project sharing levels", () => {
           [BUTTON.key]: { text: imported[BUTTON.key], status: "needs_review" },
         });
       }, BACKGROUND_WORK);
+      const branched = await createBranch();
+      expect(branched.status, JSON.stringify(branched.body)).toBe(201);
+      expect(await readSettings()).toEqual({ description, hasBranch: true });
+
       const afterImport = await readProjectState(project.projectId);
       expect(
         await saveTranslation(caller, file, {
@@ -598,11 +627,16 @@ describe("project sharing levels", () => {
       // Signing in needs a signed-out browser.
       await page.context().clearCookies();
       const { tokens } = await signInMcpClient(page, viewer.identity);
+      const listed = await callMcpTool(tokens.accessToken, "list_projects");
+      expect(listed.body.projects).toContainEqual(expect.objectContaining({ id: projectId }));
       const translation = {
         projectId,
         translationKeyId: file.keyIds[TITLE.key],
         targetLocale: FRENCH,
       };
+      const read = await callMcpTool(tokens.accessToken, "get_translation", translation);
+      expect(read.isError, JSON.stringify(read.body)).toBe(false);
+      expect(JSON.stringify(read.body)).toContain(FRENCH_TEXTS[TITLE.key]!.text);
       for (const [tool, args] of [
         ["update_translation", { ...translation, targetText: text }],
         ["update_translation", { ...translation, targetText: text, approve: true }],
@@ -615,11 +649,9 @@ describe("project sharing levels", () => {
         const answer = await callMcpTool(tokens.accessToken, tool, args);
         const call = `${tool} ${JSON.stringify(args)}: ${JSON.stringify(answer.body)}`;
         expect(answer.isError, call).toBe(true);
-        // Until HL-1946 is fixed, MCP does not find a project that is only shared with someone.
-        expect(
-          ["forbidden", "locale_forbidden", "project_not_found", "translation_not_found"],
-          call,
-        ).toContain(answer.body.error);
+        expect(answer.body.error, call).toBe(
+          tool === "upload_sources" ? "forbidden" : "locale_forbidden",
+        );
       }
       expect(await readProjectState(projectId)).toEqual(before);
     },

@@ -206,7 +206,10 @@ export function ProjectTargetLocalesPicker({
       return;
     }
 
-    toggleLocale(canonical);
+    // Typing a language only adds it. One that is chosen already stays chosen.
+    if (!selected.has(canonical.toLowerCase())) {
+      toggleLocale(canonical);
+    }
     setCustomLocale("");
     setCustomError(undefined);
     setShowCustomInput(false);

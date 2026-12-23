@@ -435,21 +435,28 @@ type contentEditorBehavior struct {
 	approvedTranslationsOnSourceChange string
 	sourceTextEditable                 bool
 	pretranslation                     nativeproject.Pretranslation
+	// grantOnly is true for someone who manages the project only through a grant. The editor
+	// routes hold them to their grants, so the editor offers them no project-wide text changes.
+	grantOnly bool
 }
 
 func loadContentEditorBehavior(ctx context.Context, db interface {
 	QueryRow(context.Context, string, ...any) pgx.Row
 }, projectID string, actor projectActor,
 ) (contentEditorBehavior, error) {
+	accessSQL := formatQaProjectTeamAccessSQL(3, 4, 2)
+	if actor.canMutateProjects() {
+		accessSQL = formatProjectManageAccessSQL(3, 4, 2)
+	}
 	var behavior contentEditorBehavior
 	err := db.QueryRow(ctx, `
 		select p.automatically_group_identical_strings, p.cat_grouping_revision,
 			p.approved_translations_on_source_change, p.source_text_editable,
 			p.pretranslation_memory_threshold, p.pretranslation_confirm_exact_matches,
 			p.pretranslation_lock_exact_matches, p.pretranslation_ai_fill,
-			p.pretranslation_strict_terminology
+			p.pretranslation_strict_terminology, not `+formatQaProjectTeamAccessSQL(3, 4, 2)+`
 		from projects p
-		where `+nativeProjectOwnedWhere+formatQaProjectTeamAccessSQL(3, 4, 2),
+		where `+nativeProjectOwnedWhere+accessSQL,
 		projectID,
 		actor.organizationID,
 		actor.canReadAllTeams(),
@@ -457,7 +464,8 @@ func loadContentEditorBehavior(ctx context.Context, db interface {
 	).Scan(&behavior.automaticallyGroupIdenticalStrings, &behavior.groupingRevision, &behavior.approvedTranslationsOnSourceChange,
 		&behavior.sourceTextEditable, &behavior.pretranslation.MemoryThreshold,
 		&behavior.pretranslation.ConfirmExactMatches, &behavior.pretranslation.LockExactMatches,
-		&behavior.pretranslation.AIFill, &behavior.pretranslation.StrictTerminology)
+		&behavior.pretranslation.AIFill, &behavior.pretranslation.StrictTerminology,
+		&behavior.grantOnly)
 	return behavior, err
 }
 
@@ -471,11 +479,11 @@ func (b contentEditorBehavior) response(actor projectActor) map[string]any {
 			"pretranslation":                     b.pretranslation,
 			"canManage":                          actor.canManageContentEditorBehavior(),
 			// The content editor's source text control; the same roles the editor route allows.
-			"canEditSourceText": b.sourceTextEditable && actor.canMutateProjects(),
+			"canEditSourceText": !b.grantOnly && b.sourceTextEditable && actor.canMutateProjects(),
 			// Editing tags and the design link in the content editor; the editor route allows the same roles.
-			"canEditKeyDetails": actor.canMutateProjects(),
+			"canEditKeyDetails": !b.grantOnly && actor.canMutateProjects(),
 			// Find and replace across strings; the replace routes allow the same roles.
-			"canFindReplace": roleCanFindReplace(actor.role),
+			"canFindReplace": !b.grantOnly && roleCanFindReplace(actor.role),
 		},
 	}
 }

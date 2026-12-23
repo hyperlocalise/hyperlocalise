@@ -14,12 +14,21 @@
  */
 
 import { createContext, useContext } from "react";
-import type { DomainResearchCatalog } from "@/lib/domains/research-prototype";
+import type { DomainResearchCatalog, DomainResearchDomain } from "@/lib/domains/research-prototype";
 
-export const DomainResearchContext = createContext<DomainResearchCatalog | null | undefined>(
-  undefined,
-);
+export type DomainResearchContextValue = {
+  domain: DomainResearchDomain;
+  localeId: string | null;
+  /** The locale's research; null on pages that work without it. */
+  catalog: DomainResearchCatalog | null;
+};
+
+export const DomainResearchContext = createContext<DomainResearchContextValue | null>(null);
+
+export function useDomainResearch() {
+  return useContext(DomainResearchContext);
+}
 
 export function useDomainResearchCatalog(_linkedDomainId?: string) {
-  return useContext(DomainResearchContext) ?? null;
+  return useDomainResearch()?.catalog ?? null;
 }

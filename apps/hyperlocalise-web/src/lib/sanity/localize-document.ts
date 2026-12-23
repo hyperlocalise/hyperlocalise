@@ -14,7 +14,7 @@ import { createHash } from "node:crypto";
 
 import { and, desc, eq, inArray, or, sql } from "drizzle-orm";
 
-import { isTranslationImportAllowed } from "@/api/auth/capability-guards";
+import { isProjectWriteAllowed, isTranslationImportAllowed } from "@/api/auth/capability-guards";
 import type { ApiAuthContext } from "@/api/auth/workos";
 import {
   buildAccessibleJobsWhere,
@@ -706,6 +706,22 @@ function emptyLocaleProgress(segmentCount = 0): SanityLocaleProgress {
   return { segmentCount, approvedCount: 0, reviewCount: 0 };
 }
 
+/** The JSON source file of a document's text, as it is stored, and its hash. */
+function buildSanitySourceFile(segments: SanityDocumentSegment[]) {
+  const translationFile = segmentsToTranslationFile(segments);
+  const segmentCount = Object.keys(translationFile).length;
+  if (segmentCount === 0) {
+    throw new Error("sanity_no_text_segments");
+  }
+  const fileBody = JSON.stringify(translationFile, null, 2);
+  const sourceHash = createHash("sha256").update(fileBody).digest("hex");
+  return { fileBody, sourceHash, segmentCount };
+}
+
+/**
+ * Saves the document's text as a new version of its source file. Like every other source file
+ * change, it needs an API key whose owner may change projects.
+ */
 export async function collectSanityDocument(input: {
   auth: ApiAuthContext;
   apiKeyId: string;
@@ -718,6 +734,10 @@ export async function collectSanityDocument(input: {
   segments: SanityDocumentSegment[];
   fileStorageAdapter?: FileStorageAdapter;
 }): Promise<CollectSanityDocumentResult> {
+  if (!isProjectWriteAllowed(input.auth.membership.role)) {
+    throw new Error("source_upload_forbidden");
+  }
+
   const project = await getAccessibleSanityProject(input.auth, input.projectId);
   if (!project) {
     throw new Error("sanity_project_not_found");
@@ -731,14 +751,7 @@ export async function collectSanityDocument(input: {
     documentTitle: input.documentTitle,
     documentId: input.documentId,
   });
-  const translationFile = segmentsToTranslationFile(input.segments);
-  const segmentCount = Object.keys(translationFile).length;
-  if (segmentCount === 0) {
-    throw new Error("sanity_no_text_segments");
-  }
-
-  const fileBody = JSON.stringify(translationFile, null, 2);
-  const sourceHash = createHash("sha256").update(fileBody).digest("hex");
+  const { fileBody, sourceHash, segmentCount } = buildSanitySourceFile(input.segments);
   const adapter = input.fileStorageAdapter;
   const filename = buildSanityDocumentFileName({
     documentTitle: input.documentTitle,
@@ -874,13 +887,15 @@ export async function importSanityPluginTargetTranslations(input: {
   });
 }
 
+type StoredSanityDocument = CollectedSanityDocument & { sourceHash: string | null };
+
 export async function listCollectedSanityDocuments(input: {
   organizationId: string;
   projectId: string;
   sanityProjectId: string;
   dataset: string;
   documentIds: string[];
-}): Promise<CollectedSanityDocument[]> {
+}): Promise<StoredSanityDocument[]> {
   const uniquePageIds = [
     ...new Set(input.documentIds.filter((documentId) => documentId.trim().length > 0)),
   ];
@@ -913,7 +928,7 @@ export async function listCollectedSanityDocuments(input: {
     )
     .orderBy(desc(schema.storedFiles.createdAt));
 
-  const latestByPageId = new Map<string, CollectedSanityDocument>();
+  const latestByPageId = new Map<string, StoredSanityDocument>();
   for (const row of rows) {
     const metadata =
       row.metadata && typeof row.metadata === "object" && !Array.isArray(row.metadata)
@@ -932,13 +947,14 @@ export async function listCollectedSanityDocuments(input: {
       documentId,
       sourcePath,
       sourceFileId: row.id,
+      sourceHash: readStoredFileMetadataString(metadata, "sourceHash"),
       segmentCount,
     });
   }
 
   return uniquePageIds
     .map((documentId) => latestByPageId.get(documentId))
-    .filter((page): page is CollectedSanityDocument => page != null);
+    .filter((page): page is StoredSanityDocument => page != null);
 }
 
 async function listSanityDatasetJobs(input: {
@@ -1115,7 +1131,15 @@ export async function listSanityDocumentLocaleStatuses(input: {
     page.status = "waiting_for_review";
   }
 
-  return { locales, documents: pages };
+  return {
+    locales,
+    documents: pages.map(({ documentId, sourcePath, sourceFileId, segmentCount }) => ({
+      documentId,
+      sourcePath,
+      sourceFileId,
+      segmentCount,
+    })),
+  };
 }
 
 export async function startSanityLocalization(input: {
@@ -1148,18 +1172,32 @@ export async function startSanityLocalization(input: {
   }
 
   const organizationId = input.auth.organization.localOrganizationId;
-  const collected = await collectSanityDocument({
-    auth: input.auth,
-    apiKeyId: input.apiKeyId,
-    projectId: project.id,
-    sanityProjectId: input.sanityProjectId,
-    dataset: input.dataset,
-    documentId: input.documentId,
-    documentType: input.documentType,
-    documentTitle: input.documentTitle,
-    segments: input.segments,
-    fileStorageAdapter: input.fileStorageAdapter,
-  });
+  // The plugin's document view sends the source text with every Translate. Someone who may not
+  // change source files can still translate a document whose text is already stored.
+  const unchanged = isProjectWriteAllowed(input.auth.membership.role)
+    ? null
+    : await findUnchangedSanityCollectedPage({
+        auth: input.auth,
+        projectId: project.id,
+        sanityProjectId: input.sanityProjectId,
+        dataset: input.dataset,
+        documentId: input.documentId,
+        segments: input.segments,
+      });
+  const collected =
+    unchanged ??
+    (await collectSanityDocument({
+      auth: input.auth,
+      apiKeyId: input.apiKeyId,
+      projectId: project.id,
+      sanityProjectId: input.sanityProjectId,
+      dataset: input.dataset,
+      documentId: input.documentId,
+      documentType: input.documentType,
+      documentTitle: input.documentTitle,
+      segments: input.segments,
+      fileStorageAdapter: input.fileStorageAdapter,
+    }));
 
   const created = await createFileTranslationJob({
     organizationId,
@@ -1323,7 +1361,7 @@ async function findLatestSanityCollectedPage(input: {
   dataset: string;
   documentId: string;
   projectId: string;
-}): Promise<{ sourceFileId: string; sourcePath: string } | null> {
+}): Promise<StoredSanityDocument | null> {
   const organizationId = input.auth.organization.localOrganizationId;
   const pages = await listCollectedSanityDocuments({
     organizationId,
@@ -1332,11 +1370,21 @@ async function findLatestSanityCollectedPage(input: {
     dataset: input.dataset,
     documentIds: [input.documentId],
   });
-  const page = pages[0];
-  if (!page) {
-    return null;
-  }
-  return { sourceFileId: page.sourceFileId, sourcePath: page.sourcePath };
+  return pages[0] ?? null;
+}
+
+/** The document's stored source file, when these segments hold exactly the text it has. */
+async function findUnchangedSanityCollectedPage(input: {
+  auth: ApiAuthContext;
+  sanityProjectId: string;
+  dataset: string;
+  documentId: string;
+  projectId: string;
+  segments: SanityDocumentSegment[];
+}): Promise<StoredSanityDocument | null> {
+  const { sourceHash } = buildSanitySourceFile(input.segments);
+  const page = await findLatestSanityCollectedPage(input);
+  return page?.sourceHash === sourceHash ? page : null;
 }
 
 async function getSanityTranslationJobSnapshot(input: {

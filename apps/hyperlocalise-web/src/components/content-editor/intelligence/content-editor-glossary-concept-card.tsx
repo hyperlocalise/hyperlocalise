@@ -278,7 +278,6 @@ export function ContentEditorGlossaryConceptCard({
   expanded: boolean;
   onToggle: () => void;
 }) {
-  const intl = useIntl();
   const contentId = `glossary-concept-${concept.id.replaceAll(/[^a-zA-Z0-9_-]/g, "-")}`;
   const { isUntranslatable, sourceTerms, targetTerms, collapsedTerms } =
     resolveConceptDisplayTerms(concept);
@@ -290,11 +289,6 @@ export function ContentEditorGlossaryConceptCard({
         className="flex w-full items-center justify-between gap-3 px-3 py-(--editor-item-py-tight) text-start transition-colors hover:bg-background/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         aria-expanded={expanded}
         aria-controls={contentId}
-        aria-label={intl.formatMessage(
-          expanded
-            ? contentEditorIntelligencePanelMessages.glossaryConceptCollapse
-            : contentEditorIntelligencePanelMessages.glossaryConceptExpand,
-        )}
         onClick={onToggle}
       >
         <Row

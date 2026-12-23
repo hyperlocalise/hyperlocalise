@@ -79,7 +79,7 @@ describe("content editor layout onboarding", () => {
     const workspace = renderEditor();
 
     const picker = await screen.findByRole("dialog", { name: "How do you like to work?" });
-    await user.click(within(picker).getByRole("button", { name: /^Review:/ }));
+    await user.click(within(picker).getByRole("button", { name: /^Review/ }));
 
     await waitFor(() =>
       expect(workspace.layout.model).toEqual(createContentEditorLayoutPreset("review", "strings")),

@@ -25,7 +25,7 @@ import { contentEditorConflictNoticeMessages as conflictMessages } from "@/compo
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { contentEditorPresenceMessages as presenceMessages } from "@/components/content-editor/presence/content-editor-presence.messages";
 import { projectFileCatWorkspaceMessages } from "@/components/content-editor/project-file/project-file-content-editor-workspace.messages";
-import { documentEditorMessages } from "@/components/document-editor/document-editor.messages";
+import { documentEditorMessages } from "@/packages/editing-documents/document-editor.messages";
 import { db, schema } from "@/lib/database/client";
 import { WORKSPACE_HARMONIA_READS_FLAG } from "@/lib/flags/workos-flag-entities";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";

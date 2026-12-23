@@ -389,13 +389,17 @@ function QueuedMessageList({
   const removeLabel = intl.formatMessage(replyComposerMessages.removeQueued);
 
   return (
-    <section
-      className="mb-2 flex flex-col gap-1.5"
+    <Box
+      tagName="section"
+      display="flex"
+      flexDirection="column"
+      spacing="0.75u"
+      paddingBottom="1u"
       aria-label={intl.formatMessage(replyComposerMessages.queuedHeading)}
     >
-      <p className="px-1 text-xs font-medium text-muted-foreground">
+      <Box tagName="p" paddingX="0.5u" textSize="xsmall" textWeight="medium" textTone="subtle">
         <FormattedMessage {...replyComposerMessages.queuedHeading} />
-      </p>
+      </Box>
       <List ordered spacing="0.75u">
         {messages.map((message) => (
           <li
@@ -448,7 +452,7 @@ function QueuedMessageList({
           </li>
         ))}
       </List>
-    </section>
+    </Box>
   );
 }
 

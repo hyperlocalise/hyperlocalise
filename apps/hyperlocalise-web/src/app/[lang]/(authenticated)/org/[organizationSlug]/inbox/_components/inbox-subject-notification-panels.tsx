@@ -254,9 +254,9 @@ export function InboxJobNotificationPanel({
 
         {related.length > 1 ? (
           <div className="flex max-w-sm flex-col gap-1">
-            <h3 className="text-xs font-medium text-muted-foreground">
+            <Title tagName="h3" typographyRole="label-title" tone="subtle">
               {intl.formatMessage(messages.jobHistory)}
-            </h3>
+            </Title>
             <List ordered spacing="0">
               {related.map((entry) => {
                 const entryVisual = getNotificationListItemVisual(entry.type, intl);
@@ -333,7 +333,7 @@ export function InboxStringCommentNotificationPanel({
       <Box display="flex" maxWidth="form" flexDirection="column" spacing="2u">
         <PanelHeader notification={notification} icon={<ChatTextIcon className="size-4" />} />
         <div className="flex flex-col gap-2 text-sm leading-6 text-pretty text-foreground">
-          <p>{summary}</p>
+          <Text size="inherit">{summary}</Text>
           {commentExcerpt ? (
             <blockquote className="rounded-md bg-muted px-3 py-2 text-foreground">
               {commentExcerpt}

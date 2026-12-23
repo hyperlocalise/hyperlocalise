@@ -16,6 +16,7 @@ import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/typography";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { isLiveProviderMemoryId } from "@/lib/providers/jobs/tms-provider-resource-id";
 
@@ -93,7 +94,7 @@ function MemoryProjectsCell({
 
   return (
     <Tooltip whenTruncated>
-      <TooltipTrigger render={<span />}>{label}</TooltipTrigger>
+      <TooltipTrigger render={<Text tagName="span" size="inherit" />}>{label}</TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
   );
@@ -133,7 +134,9 @@ export function useTranslationMemoriesTableColumns(
       cell: (memory) =>
         memory.localeSummary ? (
           <Tooltip whenTruncated>
-            <TooltipTrigger render={<span />}>{memory.localeSummary}</TooltipTrigger>
+            <TooltipTrigger render={<Text tagName="span" size="inherit" />}>
+              {memory.localeSummary}
+            </TooltipTrigger>
             <TooltipContent>{memory.localeSummary}</TooltipContent>
           </Tooltip>
         ) : null,

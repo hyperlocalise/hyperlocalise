@@ -469,7 +469,7 @@ export const FirstRun: Story = {
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     const picker = await body.findByRole("dialog", { name: "How do you like to work?" });
-    await userEvent.click(within(picker).getByRole("button", { name: /^Review:/ }));
+    await userEvent.click(within(picker).getByRole("button", { name: /^Review/ }));
 
     await body.findByText("This is where you translate");
     await userEvent.click(body.getByRole("button", { name: "Next" }));

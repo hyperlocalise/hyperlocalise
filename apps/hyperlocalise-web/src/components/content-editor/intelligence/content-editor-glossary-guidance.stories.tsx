@@ -178,9 +178,7 @@ export const UntranslatableConcept: Story = {
     await expect(canvas.queryByText("Hyperlocalise FR")).not.toBeInTheDocument();
 
     // The first concept opens on its own.
-    await expect(
-      canvas.getByRole("button", { name: "Hide glossary concept details" }),
-    ).toBeInTheDocument();
+    await expect(canvas.getByRole("button", { expanded: true })).toBeInTheDocument();
     await expect(canvas.getByText("Brand name that must stay in English.")).toBeInTheDocument();
     await expect(canvas.queryByText("Hyperlocalise FR")).not.toBeInTheDocument();
   },

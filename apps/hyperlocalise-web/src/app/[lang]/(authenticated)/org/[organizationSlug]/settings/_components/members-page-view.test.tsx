@@ -298,7 +298,7 @@ describe("MembersPageView", () => {
 
     expect(screen.getByRole("columnheader", { name: "Projects" })).toBeInTheDocument();
     expect(screen.getByText("All projects")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Show the projects Mina Chen can see" }));
+    await user.click(screen.getByRole("button", { name: /Show what Mina Chen can see$/ }));
 
     expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ workosUserId: "user_001" }));
   });

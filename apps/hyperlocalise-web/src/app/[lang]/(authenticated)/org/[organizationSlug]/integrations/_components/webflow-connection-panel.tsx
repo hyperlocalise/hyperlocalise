@@ -374,12 +374,12 @@ export function WebflowConnectionPanel({
                           );
                         }}
                       />
-                      <span>
+                      <Text tagName="span" size="inherit">
                         {collection.displayName}{" "}
                         <Text tagName="span" tone="subtle" size="inherit">
                           ({collection.slug})
                         </Text>
-                      </span>
+                      </Text>
                     </label>
                   );
                 })}

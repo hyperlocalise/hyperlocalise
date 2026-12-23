@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { CopyButton } from "@/components/ui/copy-button";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
+import { List } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
@@ -67,7 +68,7 @@ export function GitLabEgressAddresses({ organizationSlug }: { organizationSlug: 
           <FormattedMessage {...messages.egressUnavailable} />
         </Text>
       ) : (
-        <ul className="grid gap-1">
+        <List spacing="0.5u">
           {allowlist.map((address) => (
             <Row
               tagName="li"
@@ -84,7 +85,7 @@ export function GitLabEgressAddresses({ organizationSlug }: { organizationSlug: 
               />
             </Row>
           ))}
-        </ul>
+        </List>
       )}
     </Box>
   );

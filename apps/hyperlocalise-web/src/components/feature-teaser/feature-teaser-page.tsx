@@ -15,6 +15,7 @@
 import type { ReactNode } from "react";
 import { useIntl } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageShell } from "@/components/ui/page-shell";
 import { AutomationsMockUI } from "@/components/marketing/product/automations-mock-ui";
@@ -74,9 +75,9 @@ export function FeatureTeaserPage({ feature }: { feature: FeatureTeaserId }) {
         statusLabel={intl.formatMessage(featureTeaserMessages.previewBadge)}
       />
 
-      <section aria-label={intl.formatMessage(config.pageTitle)}>
+      <Box tagName="section" aria-label={intl.formatMessage(config.pageTitle)}>
         <FeatureTeaserShowcase feature={feature} aside={ctaPanel} />
-      </section>
+      </Box>
     </PageShell>
   );
 }

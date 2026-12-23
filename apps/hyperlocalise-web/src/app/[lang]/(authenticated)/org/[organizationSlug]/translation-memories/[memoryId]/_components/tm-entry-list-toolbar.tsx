@@ -22,6 +22,7 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Grid } from "@/components/ui/layout/grid";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -240,7 +241,7 @@ export function TmEntryListToolbar({
           ))}
         </SegmentedControl>
 
-        <div className="ms-auto flex items-center gap-1.5">
+        <Row spacing="0.75u" pushToEnd alignY="center" width="auto">
           <ExpandingSearchField
             pageSearch
             value={searchDraft}
@@ -286,7 +287,7 @@ export function TmEntryListToolbar({
                   <FormattedMessage {...messages.filterPopoverTitle} />
                 </PopoverTitle>
               </PopoverHeader>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <Grid columns={{ small: 2, base: 1 }} spacing="1.5u">
                 <FilterField label={intl.formatMessage(messages.sourceLocaleLabel)}>
                   <IssueLocalePicker
                     value={state.sourceLocale}
@@ -418,7 +419,7 @@ export function TmEntryListToolbar({
                     </div>
                   </CollapsibleContent>
                 </Collapsible>
-              </div>
+              </Grid>
             </PopoverContent>
           </Popover>
 
@@ -490,7 +491,7 @@ export function TmEntryListToolbar({
               </Row>
             </PopoverContent>
           </Popover>
-        </div>
+        </Row>
       </Row>
 
       {chips.length > 0 ? (

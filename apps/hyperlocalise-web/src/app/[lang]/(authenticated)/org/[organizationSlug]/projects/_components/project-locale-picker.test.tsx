@@ -78,4 +78,22 @@ describe("ProjectTargetLocalesPicker", () => {
       "Target locale cannot match the source locale.",
     );
   });
+
+  it("adds a typed locale, and keeps one that is chosen already", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    renderTargetLocalesPicker({ onChange });
+
+    for (const locale of ["fr-FR", "FR-fr"]) {
+      await user.click(screen.getByRole("button", { name: "Add other target locale" }));
+      await user.type(screen.getByPlaceholderText("Other target locale"), locale);
+      await user.click(screen.getByRole("button", { name: "Add" }));
+    }
+    expect(onChange).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Add other target locale" }));
+    await user.type(screen.getByPlaceholderText("Other target locale"), "fr-CA");
+    await user.click(screen.getByRole("button", { name: "Add" }));
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(["fr-CA", "fr-FR", "zu-ZA"]);
+  });
 });

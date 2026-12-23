@@ -1056,12 +1056,13 @@ export function getLocalisationAuditResultCopy(locale: string) {
       id: "YERN0OVymW",
       description: "Link from a localisation audit result to the public leaderboard",
     }),
-    relatedScoreLink: (values: { name: string; score: number }) =>
+    relatedScore: (values: { score: number }) =>
       intl.formatMessage(
         {
-          defaultMessage: "{name}, score {score} out of 100",
-          id: "UqnycL+GOr",
-          description: "Accessible label for a related localisation audit score link",
+          defaultMessage: "Score {score} out of 100",
+          id: "mH8Hz41ck6",
+          description:
+            "Read by screen readers in place of the bare number in a related localisation audit link",
         },
         values,
       ),

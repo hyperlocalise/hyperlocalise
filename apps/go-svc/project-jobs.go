@@ -308,8 +308,24 @@ func (api *projectAPI) requireAccessibleNativeProject(ctx context.Context, actor
 }
 
 func (api *projectAPI) requireNativeProjectWith(ctx context.Context, actor projectActor, projectID, accessSQL string) error {
-	if strings.HasPrefix(projectID, "ext:") {
+	exists, err := api.nativeProjectExistsWith(ctx, actor, projectID, accessSQL)
+	if err != nil {
+		return err
+	}
+	if !exists {
 		return projectNotFound()
+	}
+	return nil
+}
+
+// reachesProjectThroughTeam is false for someone who reaches a native project only through grants.
+func (api *projectAPI) reachesProjectThroughTeam(ctx context.Context, actor projectActor, projectID string) (bool, error) {
+	return api.nativeProjectExistsWith(ctx, actor, projectID, formatQaProjectTeamAccessSQL(3, 4, 2))
+}
+
+func (api *projectAPI) nativeProjectExistsWith(ctx context.Context, actor projectActor, projectID, accessSQL string) (bool, error) {
+	if strings.HasPrefix(projectID, "ext:") {
+		return false, nil
 	}
 	var exists bool
 	if err := api.pool.QueryRow(ctx, `
@@ -320,12 +336,9 @@ func (api *projectAPI) requireNativeProjectWith(ctx context.Context, actor proje
         )`,
 		projectID, actor.organizationID, actor.canReadAllTeams(), actor.userID,
 	).Scan(&exists); err != nil {
-		return fmt.Errorf("check native job project: %w", err)
+		return false, fmt.Errorf("check native job project: %w", err)
 	}
-	if !exists {
-		return projectNotFound()
-	}
-	return nil
+	return exists, nil
 }
 
 func (api *projectAPI) projectJobParams(r *http.Request, actor projectActor) (projectID, jobID string, err error) {

@@ -26,6 +26,7 @@ import type {
   ProjectVisualContextCoverageCounts,
   ProjectVisualContextCoverageResponse,
 } from "@/lib/visual-context/project-screenshots.types";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
@@ -120,7 +121,14 @@ export function ContextCoverageCardView({
     >
       {compact ? (
         <>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Row
+            spacing="1.5u"
+            spacingY="0.5u"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+          >
             <Title tagName="h2" id={titleId} size="xxsmall">
               <FormattedMessage {...messages.screenshotTitle} />
             </Title>
@@ -149,9 +157,18 @@ export function ContextCoverageCardView({
                 <CaretDownIcon className={cn(filesOpen && "rotate-180")} />
               </Button>
             ) : null}
-          </div>
+          </Row>
           <CoverageBar counts={coverage} label={barLabel} />
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium">
+          <Row
+            spacing="2u"
+            spacingY="0.5u"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            textSize="xsmall"
+            textWeight="medium"
+            width="auto"
+          >
             <Box
               tagName="span"
               display="inline-flex"
@@ -191,7 +208,7 @@ export function ContextCoverageCardView({
                 <ArrowRightIcon />
               </Link>
             ) : null}
-          </div>
+          </Row>
         </>
       ) : (
         <Row spacing="1.5u" alignY="start" width="auto">
@@ -223,7 +240,14 @@ export function ContextCoverageCardView({
             </Text>
             <CoverageBar counts={coverage} label={barLabel} />
             {coverage.uncoveredStrings > 0 || coverage.pendingStrings > 0 ? (
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+              <Row
+                spacing="2u"
+                spacingY="0.5u"
+                alignY="center"
+                wrap="wrap"
+                constrainChildren={false}
+                textSize="small"
+              >
                 {coverage.uncoveredStrings > 0 ? (
                   <Link href={href("without")} className="font-medium text-primary hover:underline">
                     <FormattedMessage
@@ -243,18 +267,30 @@ export function ContextCoverageCardView({
                     />
                   </Link>
                 ) : null}
-              </div>
+              </Row>
             ) : null}
           </Box>
         </Row>
       )}
       {(compact ? coverage.files.length > 0 : coverage.files.length > 1) ? (
-        <div id={fileListId} hidden={compact && !filesOpen}>
-          <div className={cn("flex flex-col gap-1.5", compact && "border-t pt-2")}>
-            <span className="text-2xs font-medium tracking-wider text-muted-foreground uppercase">
+        <Box id={fileListId} hidden={compact && !filesOpen}>
+          <Box
+            display="flex"
+            flexDirection="column"
+            spacing="0.75u"
+            border={compact ? "top" : undefined}
+            paddingTop={compact ? "1u" : undefined}
+          >
+            <Text
+              tagName="span"
+              size="xxsmall"
+              weight="medium"
+              capitalization="label"
+              tone="subtle"
+            >
               <FormattedMessage {...messages.filesHeading} />
-            </span>
-            <ul className="flex flex-col">
+            </Text>
+            <List spacing="0">
               {files.map((file) => {
                 const filePercents = contextCoveragePercents(file);
                 return (
@@ -265,9 +301,9 @@ export function ContextCoverageCardView({
                     <Text tagName="span" lineClamp={1} font="mono" size="small" tone="content">
                       {file.sourcePath ?? intl.formatMessage(messages.noFile)}
                     </Text>
-                    <span className="hidden sm:block">
+                    <Box tagName="span" hideBelow="small" display="block">
                       <CoverageBar counts={file} label={barLabel} />
-                    </span>
+                    </Box>
                     <Text
                       tagName="span"
                       alignment="end"
@@ -309,7 +345,7 @@ export function ContextCoverageCardView({
                   </li>
                 );
               })}
-            </ul>
+            </List>
             {canExpand ? (
               <Button
                 type="button"
@@ -328,8 +364,8 @@ export function ContextCoverageCardView({
                 )}
               </Button>
             ) : null}
-          </div>
-        </div>
+          </Box>
+        </Box>
       ) : null}
     </section>
   );

@@ -256,7 +256,9 @@ export class IssueSheetCommentService extends ProjectServiceBase {
 
     if (input.mentionedIssueIds.length > 0) {
       // Match mention-suggestions: only issues in projects the actor can access.
-      const accessibleProjectsWhere = await buildAccessibleProjectsWhere(input.auth);
+      const accessibleProjectsWhere = await buildAccessibleProjectsWhere(input.auth, {
+        includeGrants: true,
+      });
       const issues = await this.database
         .select({ id: schema.issueSheetIssues.id })
         .from(schema.issueSheetIssues)

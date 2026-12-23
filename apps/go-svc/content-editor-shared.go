@@ -63,6 +63,7 @@ var (
 	filenameFromSourcePath                   = contenteditor.FilenameFromSourcePath
 	formatEditorCatAuthor                    = contenteditor.FormatAuthor
 	formatGlossaryTime                       = contenteditor.FormatGlossaryTime
+	formatProjectManageAccessSQL             = contenteditor.FormatProjectManageAccessSQL
 	formatProjectReadAccessSQL               = contenteditor.FormatProjectReadAccessSQL
 	formatQaProjectTeamAccessSQL             = contenteditor.FormatQaProjectTeamAccessSQL
 	grantRoleActions                         = contenteditor.GrantRoleActions

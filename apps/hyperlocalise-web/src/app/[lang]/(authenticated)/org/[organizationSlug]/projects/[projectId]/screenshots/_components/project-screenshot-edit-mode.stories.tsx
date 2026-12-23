@@ -194,14 +194,12 @@ export const Tagging: Story = {
   play: async ({ args }) => {
     const body = within(document.body);
     await expect(await body.findByText("1 tagged · 1 to review")).toBeInTheDocument();
-    await expect(body.getByRole("button", { name: "Box for checkout.title" })).toHaveAttribute(
-      "data-tone",
-      "manual",
-    );
-    await expect(body.getByRole("button", { name: "Box for checkout.total" })).toHaveAttribute(
-      "data-tone",
-      "auto",
-    );
+    await expect(
+      body.getByRole("button", { name: /^Box( \d+)? for checkout\.title$/ }),
+    ).toHaveAttribute("data-tone", "manual");
+    await expect(
+      body.getByRole("button", { name: /^Box( \d+)? for checkout\.total$/ }),
+    ).toHaveAttribute("data-tone", "auto");
     await userEvent.click(body.getByRole("button", { name: "Add strings" }));
     await waitFor(() => expect(args.onSearchKeys).toHaveBeenCalled());
   },
@@ -229,7 +227,9 @@ export const DrawAndBind: Story = {
     await expect(marker.top).toBeCloseTo(30, 0);
     await expect(marker.width).toBeCloseTo(30, 0);
     await expect(marker.height).toBeCloseTo(10, 0);
-    await expect(await body.findByRole("button", { name: "Box for checkout.pay" })).toBeVisible();
+    await expect(
+      await body.findByRole("button", { name: /^Box( \d+)? for checkout\.pay$/ }),
+    ).toBeVisible();
     await expect(body.queryByTestId("image-lightbox-draft-marker")).not.toBeInTheDocument();
   },
 };
@@ -296,7 +296,9 @@ export const DragAndBind: Story = {
     await expect(marker.left + marker.width / 2).toBeCloseTo(50, 0);
     await expect(marker.top + marker.height / 2).toBeCloseTo(50, 0);
     await expect(marker.width).toBeCloseTo(7, 0);
-    await expect(await body.findByRole("button", { name: "Box for checkout.pay" })).toBeVisible();
+    await expect(
+      await body.findByRole("button", { name: /^Box( \d+)? for checkout\.pay$/ }),
+    ).toBeVisible();
   },
 };
 
@@ -305,8 +307,8 @@ export const MoveSelectAndRemove: Story = {
     const body = within(document.body);
     await editLayer();
     await userEvent.click(await body.findByRole("button", { name: "Tagged 1" }));
-    await userEvent.click(await body.findByRole("button", { name: "Select checkout.title" }));
-    const marker = body.getByRole("button", { name: "Box for checkout.title" });
+    await userEvent.click(await body.findByRole("button", { name: /checkout\.title Manual$/ }));
+    const marker = body.getByRole("button", { name: /^Box( \d+)? for checkout\.title$/ });
     await expect(marker).toHaveAttribute("aria-pressed", "true");
 
     await userEvent.keyboard("{ArrowRight}");
@@ -323,7 +325,7 @@ export const MoveSelectAndRemove: Story = {
     await waitFor(() => expect(args.onRemoveBinding).toHaveBeenCalledWith("binding-title"));
     await waitFor(() =>
       expect(
-        body.queryByRole("button", { name: "Box for checkout.title" }),
+        body.queryByRole("button", { name: /^Box( \d+)? for checkout\.title$/ }),
       ).not.toBeInTheDocument(),
     );
 
@@ -347,10 +349,9 @@ export const AcceptAutomaticMatch: Story = {
     );
     await expect(args.onAcceptBinding).toHaveBeenCalledWith("binding-total");
     await waitFor(() =>
-      expect(body.getByRole("button", { name: "Box for checkout.total" })).toHaveAttribute(
-        "data-tone",
-        "manual",
-      ),
+      expect(
+        body.getByRole("button", { name: /^Box( \d+)? for checkout\.total$/ }),
+      ).toHaveAttribute("data-tone", "manual"),
     );
     await expect(body.getByText("2 tagged · 0 to review")).toBeInTheDocument();
   },
@@ -364,10 +365,9 @@ export const MissingAfterReplace: Story = {
     const body = within(document.body);
     const badge = await body.findByText("Not found on new image");
     await waitFor(() => expect(badge).toBeVisible());
-    await expect(body.getByRole("button", { name: "Box for checkout.title" })).toHaveAttribute(
-      "data-tone",
-      "missing",
-    );
+    await expect(
+      body.getByRole("button", { name: /^Box( \d+)? for checkout\.title$/ }),
+    ).toHaveAttribute("data-tone", "missing");
   },
 };
 
