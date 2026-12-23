@@ -113,7 +113,7 @@ function DatePickerPopup({
       align="start"
       sideOffset={4}
       className={cn(
-        "flex w-auto flex-col items-center gap-2 rounded-2xl bg-popover p-3 text-sm text-popover-foreground shadow-floating ring-1 ring-border outline-hidden",
+        "scrollbar-gutter-both flex w-auto flex-col items-center gap-2 rounded-2xl bg-popover p-3 text-sm text-popover-foreground shadow-floating ring-1 ring-border outline-hidden",
         "data-[presentation=sheet]:max-h-[85dvh] data-[presentation=sheet]:overflow-y-auto data-[presentation=sheet]:rounded-b-none",
         POPUP_MOTION_CLASS_NAME,
       )}

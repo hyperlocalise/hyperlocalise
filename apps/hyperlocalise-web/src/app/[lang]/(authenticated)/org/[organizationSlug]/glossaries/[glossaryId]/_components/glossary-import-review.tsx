@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRightIcon } from "@phosphor-icons/react";
@@ -35,7 +36,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "@/components/ui/table";
-import { Text, TypographyH1, TypographyH2 } from "@/components/ui/typography";
+import { Text, TypographyH2 } from "@/components/ui/typography";
 import type {
   GlossaryImportPreview,
   GlossaryImportPreviewRow,
@@ -100,29 +101,19 @@ export function GlossaryImportReview({
 
   return (
     <main className="mx-auto grid w-full max-w-5xl gap-6 py-8" data-testid="page-glossary-import">
-      <Row
-        spacing="2u"
-        alignX="spaceBetween"
-        alignY="end"
-        wrap="wrap"
-        constrainChildren={false}
-        width="auto"
-      >
-        <Box minWidth="0">
-          <TypographyH1>
-            <FormattedMessage {...messages.reviewTitle} />
-          </TypographyH1>
-          <Text tone="subtle" breakBehavior="anywhere">
+      <PageHeader
+        titleVisibility="visible"
+        back={{
+          label: <FormattedMessage {...messages.backToGlossary} />,
+          link: <OrgNavLink href={`/org/${organizationSlug}/glossaries/${glossaryId}`} />,
+        }}
+        title={<FormattedMessage {...messages.reviewTitle} />}
+        description={
+          <Text tagName="span" size="inherit" breakBehavior="anywhere">
             {[glossaryName, run.sourceFilename].filter(Boolean).join(" · ")}
           </Text>
-        </Box>
-        <Button
-          variant="outline"
-          render={<OrgNavLink href={`/org/${organizationSlug}/glossaries/${glossaryId}`} />}
-        >
-          <FormattedMessage {...messages.backToGlossary} />
-        </Button>
-      </Row>
+        }
+      />
 
       {run.status === "failed" ? (
         <>

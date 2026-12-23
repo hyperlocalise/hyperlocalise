@@ -79,7 +79,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { PageHeader } from "../../../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/primitives/cn";
 import type { BulkProgress } from "@/lib/primitives/run-bulk/run-bulk";
 import type { ProjectScreenshotUploadRow } from "@/lib/visual-context/project-screenshot-uploads";

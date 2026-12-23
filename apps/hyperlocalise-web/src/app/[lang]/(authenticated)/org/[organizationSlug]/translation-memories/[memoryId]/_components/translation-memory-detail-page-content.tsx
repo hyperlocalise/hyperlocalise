@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useMemo, useRef } from "react";
 import { observer } from "mobx-react-lite";
@@ -54,7 +55,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Rows } from "@/components/ui/layout/rows";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Select,
@@ -354,37 +354,25 @@ const TranslationMemoryDetailPageContentView = observer(
         data-testid="page-translation-memory"
       >
         <Box tagName="section" display="grid" spacing="1.5u">
-          <OrgNavLink
-            href={`/org/${organizationSlug}/translation-memories`}
-            className="w-fit text-sm text-muted-foreground hover:text-foreground"
-          >
-            <FormattedMessage {...messages.backToList} />
-          </OrgNavLink>
-          <Row
-            spacing="1.5u"
-            alignX="spaceBetween"
-            alignY="start"
-            wrap="wrap"
-            constrainChildren={false}
-            width="auto"
-          >
-            <Rows spacing="0.5u" minWidth="0">
-              <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-                <h1 className="text-2xl font-semibold tracking-tight">{memory.name}</h1>
-                <Badge intent="neutral" appearance="muted">
-                  {memory.source === "native" ? (
-                    <FormattedMessage {...messages.sourceWorkspace} />
-                  ) : (
-                    <FormattedMessage {...messages.sourceProvider} />
-                  )}
-                </Badge>
-              </Row>
-              {memory.description ? (
-                <TypographyP size="small" tone="subtle" className="max-w-prose">
-                  {memory.description}
-                </TypographyP>
-              ) : null}
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+          <PageHeader
+            titleVisibility="visible"
+            back={{
+              label: <FormattedMessage {...messages.backToList} />,
+              link: <OrgNavLink href={`/org/${organizationSlug}/translation-memories`} />,
+            }}
+            title={memory.name}
+            badge={
+              <Badge intent="neutral" appearance="muted">
+                {memory.source === "native" ? (
+                  <FormattedMessage {...messages.sourceWorkspace} />
+                ) : (
+                  <FormattedMessage {...messages.sourceProvider} />
+                )}
+              </Badge>
+            }
+            description={memory.description}
+            meta={
+              <>
                 <span>
                   <FormattedMessage
                     {...messages.entryCount}
@@ -436,74 +424,77 @@ const TranslationMemoryDetailPageContentView = observer(
                     </Button>
                   </>
                 ) : null}
-              </div>
-            </Rows>
-            <Row spacing="0.75u" alignY="center" width="auto">
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="pill"
-                      size="icon-sm"
-                      aria-label={intl.formatMessage(messages.moreActions)}
-                    />
-                  }
-                >
-                  <DotsThreeIcon className="size-4" weight="bold" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-52">
-                  {canEdit ? (
-                    <DropdownMenuItem onClick={() => importActionRef.current?.()}>
-                      <UploadSimpleIcon className="size-4" />
-                      <FormattedMessage {...messages.importAction} />
-                    </DropdownMenuItem>
-                  ) : null}
-                  <DropdownMenuItem onClick={() => exportActionRef.current?.()}>
-                    <DownloadSimpleIcon className="size-4" />
-                    <FormattedMessage {...messages.exportAction} />
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => pageStore.setImportHistoryOpen(true)}>
-                    <ClockIcon className="size-4" />
-                    <FormattedMessage {...messages.importHistory} />
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  {!isLiveProviderMemory ? (
-                    <DropdownMenuItem onClick={() => pageStore.setProjectsOpen(true)}>
-                      <FolderSimpleIcon className="size-4" />
-                      <FormattedMessage {...messages.manageProjects} />
-                    </DropdownMenuItem>
-                  ) : null}
-                  <TmEntryCleanupSubmenu
-                    organizationSlug={organizationSlug}
-                    memoryId={memoryId}
-                    store={pageStore}
-                    canReview={canReview}
-                    canDelete={canEdit}
-                  />
-                  {canDeleteMemory ? (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        variant="destructive"
-                        disabled={deleteMemory.isPending}
-                        onClick={() => pageStore.setDeleteMemoryOpen(true)}
-                      >
-                        <TrashIcon className="size-4" />
-                        <FormattedMessage {...messages.deleteMemory} />
+              </>
+            }
+            actions={
+              <>
+                {" "}
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="pill"
+                        size="icon-sm"
+                        aria-label={intl.formatMessage(messages.moreActions)}
+                      />
+                    }
+                  >
+                    <DotsThreeIcon className="size-4" weight="bold" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="min-w-52">
+                    {canEdit ? (
+                      <DropdownMenuItem onClick={() => importActionRef.current?.()}>
+                        <UploadSimpleIcon className="size-4" />
+                        <FormattedMessage {...messages.importAction} />
                       </DropdownMenuItem>
-                    </>
-                  ) : null}
-                </DropdownMenuContent>
-              </DropdownMenu>
-              {canEdit ? (
-                <Button type="button" size="sm" onClick={() => pageStore.openAddEntry()}>
-                  <PlusIcon data-icon="inline-start" />
-                  <FormattedMessage {...messages.addEntry} />
-                </Button>
-              ) : null}
-            </Row>
-          </Row>
+                    ) : null}
+                    <DropdownMenuItem onClick={() => exportActionRef.current?.()}>
+                      <DownloadSimpleIcon className="size-4" />
+                      <FormattedMessage {...messages.exportAction} />
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => pageStore.setImportHistoryOpen(true)}>
+                      <ClockIcon className="size-4" />
+                      <FormattedMessage {...messages.importHistory} />
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    {!isLiveProviderMemory ? (
+                      <DropdownMenuItem onClick={() => pageStore.setProjectsOpen(true)}>
+                        <FolderSimpleIcon className="size-4" />
+                        <FormattedMessage {...messages.manageProjects} />
+                      </DropdownMenuItem>
+                    ) : null}
+                    <TmEntryCleanupSubmenu
+                      organizationSlug={organizationSlug}
+                      memoryId={memoryId}
+                      store={pageStore}
+                      canReview={canReview}
+                      canDelete={canEdit}
+                    />
+                    {canDeleteMemory ? (
+                      <>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          variant="destructive"
+                          disabled={deleteMemory.isPending}
+                          onClick={() => pageStore.setDeleteMemoryOpen(true)}
+                        >
+                          <TrashIcon className="size-4" />
+                          <FormattedMessage {...messages.deleteMemory} />
+                        </DropdownMenuItem>
+                      </>
+                    ) : null}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                {canEdit ? (
+                  <Button type="button" size="sm" onClick={() => pageStore.openAddEntry()}>
+                    <PlusIcon data-icon="inline-start" />
+                    <FormattedMessage {...messages.addEntry} />
+                  </Button>
+                ) : null}
+              </>
+            }
+          />
           <TmImportHistory
             organizationSlug={organizationSlug}
             memoryId={memoryId}

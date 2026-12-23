@@ -14,13 +14,7 @@
  */
 import { type FormEvent, useEffect, useState } from "react";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
-import {
-  ArrowLeftIcon,
-  CheckIcon,
-  DotsThreeIcon,
-  PlusIcon,
-  UserMinusIcon,
-} from "@phosphor-icons/react";
+import { CheckIcon, DotsThreeIcon, PlusIcon, UserMinusIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import type { TeamRole } from "@/lib/teams/team.schema";
@@ -68,7 +62,8 @@ import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
 
 import { WorkspacePeopleNav } from "../../../_components/workspace-people-nav";
-import { PageHeader, WorkspacePageShell } from "../../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../../_components/workspace-resource-shared";
 
 import { AddTeamMemberDialog } from "./add-team-member-dialog";
 import { TeamDialog } from "./team-dialog";
@@ -356,36 +351,27 @@ export function TeamDetailPageView({
     <WorkspacePageShell>
       <WorkspacePeopleNav organizationSlug={organizationSlug} />
 
-      <Rows spacing="1.5u">
-        <Button
-          render={<OrgNavLink href={`/org/${organizationSlug}/settings/teams`} />}
-          variant="link"
-          size="sm"
-          width="content"
-          tone="muted"
-          className="gap-1 font-normal hover:no-underline"
-        >
-          <ArrowLeftIcon />
-          <FormattedMessage {...teamDetailPageViewMessages.backToTeams} />
-        </Button>
-
-        <PageHeader
-          title={team?.name ?? intl.formatMessage(teamDetailPageViewMessages.pageTitleFallback)}
-          actions={
-            pageState.canManageTeams && team ? (
-              <Button
-                type="button"
-                variant="outline"
-                width="full-on-mobile"
-                onClick={() => onEditOpenChange(true)}
-                disabled={isSavingTeam}
-              >
-                <FormattedMessage {...teamDetailPageViewMessages.editTeam} />
-              </Button>
-            ) : null
-          }
-        />
-      </Rows>
+      <PageHeader
+        titleVisibility="visible"
+        back={{
+          label: <FormattedMessage {...teamDetailPageViewMessages.backToTeams} />,
+          link: <OrgNavLink href={`/org/${organizationSlug}/settings/teams`} />,
+        }}
+        title={team?.name ?? intl.formatMessage(teamDetailPageViewMessages.pageTitleFallback)}
+        actions={
+          pageState.canManageTeams && team ? (
+            <Button
+              type="button"
+              variant="outline"
+              width="full-on-mobile"
+              onClick={() => onEditOpenChange(true)}
+              disabled={isSavingTeam}
+            >
+              <FormattedMessage {...teamDetailPageViewMessages.editTeam} />
+            </Button>
+          ) : null
+        }
+      />
 
       <Box
         tagName="section"

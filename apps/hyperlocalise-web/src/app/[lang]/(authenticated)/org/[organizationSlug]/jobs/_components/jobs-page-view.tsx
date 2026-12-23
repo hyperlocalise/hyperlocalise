@@ -50,7 +50,8 @@ import { jobsPageViewMessages } from "./jobs-page-view.messages";
 import { MyJobsView } from "./my-jobs-view";
 import { formatLocaleList, getCrowdinTargetLocales } from "./provider-crowdin-job-display";
 
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import {
   ProjectPageShell,
   ProjectSectionHeader,

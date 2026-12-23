@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useMemo, useState, type ReactNode } from "react";
 import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
@@ -751,24 +752,12 @@ function BillingAiCreditCard({
 
 function BillingPageHeading({ action }: { action?: ReactNode }) {
   return (
-    <Row
-      spacing="2u"
-      alignX="spaceBetween"
-      alignY="center"
-      wrap="wrap"
-      constrainChildren={false}
-      width="auto"
-    >
-      <Rows spacing="0.5u">
-        <h1 className="font-heading text-3xl leading-9 font-semibold tracking-tight text-foreground">
-          <FormattedMessage {...billingSettingsContentMessages.pageTitle} />
-        </h1>
-        <p className="text-sm leading-5 text-muted-foreground">
-          <FormattedMessage {...billingSettingsContentMessages.pageDescription} />
-        </p>
-      </Rows>
-      {action}
-    </Row>
+    <PageHeader
+      titleVisibility="visible"
+      title={<FormattedMessage {...billingSettingsContentMessages.pageTitle} />}
+      description={<FormattedMessage {...billingSettingsContentMessages.pageDescription} />}
+      actions={action}
+    />
   );
 }
 

@@ -12,19 +12,17 @@
  */
 "use client";
 
+import { PageHeader } from "@/components/ui/page-header";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Rows } from "@/components/ui/layout/rows";
 import { OperationProgress } from "@/components/ui/operation-progress";
-import { TypographyH1, TypographyP } from "@/components/ui/typography";
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -149,27 +147,15 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
       data-testid="page-guideline-upload"
       className="mx-auto flex w-full max-w-4xl flex-col gap-6"
     >
-      <Rows tagName="header" spacing="1.5u">
-        <Button
-          type="button"
-          variant="quiet"
-          size="sm"
-          width="content"
-          className="-ms-2"
-          render={<Link href={backHref} />}
-        >
-          <ArrowLeftIcon data-icon="inline-start" />
-          <FormattedMessage {...messages.backToGuideline} />
-        </Button>
-        <Rows spacing="0.5u">
-          <TypographyH1 className="text-2xl md:text-3xl">
-            <FormattedMessage {...messages.title} />
-          </TypographyH1>
-          <TypographyP tone="subtle">
-            <FormattedMessage {...messages.description} />
-          </TypographyP>
-        </Rows>
-      </Rows>
+      <PageHeader
+        titleVisibility="visible"
+        back={{
+          label: <FormattedMessage {...messages.backToGuideline} />,
+          link: <Link href={backHref} />,
+        }}
+        title={<FormattedMessage {...messages.title} />}
+        description={<FormattedMessage {...messages.description} />}
+      />
 
       <GuidelineScopeToolbar
         localeSuggestions={localeSuggestions}

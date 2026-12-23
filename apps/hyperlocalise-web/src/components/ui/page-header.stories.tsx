@@ -14,6 +14,7 @@ import { FlaskIcon, TrayIcon } from "@phosphor-icons/react/ssr";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -25,7 +26,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 
-import { PageHeader, WorkspacePageShell } from "./workspace-resource-shared";
+import { PageHeader } from "./page-header";
 
 const LONG_LOCALIZED_TITLE =
   "Lokalisierungsexperiment für Preisseiten mit Mehrsprachigkeitsunterstützung (Überarbeitung)";
@@ -40,7 +41,7 @@ const viewportParameters = {
 };
 
 const meta = {
-  title: "App/Workspace/Page Header",
+  title: "UI/Page Header",
   component: PageHeader,
   parameters: { layout: "padded", ...viewportParameters },
   args: { title: "Projects" },
@@ -52,9 +53,9 @@ type Story = StoryObj<typeof meta>;
 /** The shell breadcrumb names list pages, so the `h1` is for assistive technology only. */
 export const ShellOwnedTitle: Story = {
   render: () => (
-    <WorkspacePageShell>
+    <main className="flex flex-col gap-4">
       <PageHeader title="Projects" actions={<Button size="sm">Create project</Button>} />
-    </WorkspacePageShell>
+    </main>
   ),
   play: async ({ canvas }) => {
     const heading = canvas.getByRole("heading", { level: 1, name: "Projects" });
@@ -70,7 +71,7 @@ export const ShellOwnedTitle: Story = {
 export const VisibleTitleWithNestedHeadings: Story = {
   globals: { viewport: { value: "wide", isRotated: false } },
   render: () => (
-    <WorkspacePageShell>
+    <main className="flex flex-col gap-4">
       <PageHeader
         titleVisibility="visible"
         icon={FlaskIcon}
@@ -103,7 +104,7 @@ export const VisibleTitleWithNestedHeadings: Story = {
           </Empty>
         </CardContent>
       </Card>
-    </WorkspacePageShell>
+    </main>
   ),
   play: async ({ canvas }) => {
     const pageTitle = canvas.getByRole("heading", {
@@ -123,7 +124,7 @@ export const VisibleTitleWithNestedHeadings: Story = {
 export const LongLocalizedTitleNarrow: Story = {
   globals: { viewport: { value: "narrow", isRotated: false } },
   render: () => (
-    <WorkspacePageShell>
+    <main className="flex flex-col gap-4">
       <PageHeader
         titleVisibility="visible"
         title={LONG_LOCALIZED_TITLE}
@@ -137,7 +138,7 @@ export const LongLocalizedTitleNarrow: Story = {
           </CardTitle>
         </CardHeader>
       </Card>
-    </WorkspacePageShell>
+    </main>
   ),
   play: async ({ canvas, canvasElement }) => {
     const heading = canvas.getByRole("heading", { level: 1, name: LONG_LOCALIZED_TITLE });
@@ -145,4 +146,36 @@ export const LongLocalizedTitleNarrow: Story = {
     await expect(heading.scrollWidth).toBeLessThanOrEqual(heading.clientWidth + 1);
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(canvasElement.clientWidth + 1);
   },
+};
+
+/** A resource's page: the way back, its status beside the name, and its counts under it. */
+export const ResourceDetail: Story = {
+  render: () => (
+    <PageHeader
+      titleVisibility="visible"
+      back={{ label: "Translation memories", link: <a href="#memories" /> }}
+      title="Product UI"
+      badge={
+        <Badge intent="neutral" appearance="muted">
+          Workspace
+        </Badge>
+      }
+      description="Approved translations from the web and mobile apps."
+      meta={
+        <>
+          <span>1,204 entries</span>
+          <span aria-hidden>·</span>
+          <span>12 languages</span>
+        </>
+      }
+      actions={
+        <>
+          <Button size="sm" variant="outline">
+            Export
+          </Button>
+          <Button size="sm">Add entry</Button>
+        </>
+      }
+    />
+  ),
 };

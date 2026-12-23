@@ -51,11 +51,6 @@ export const domainResearchShellMessages = defineMessages({
     id: "Zln5rf1e7d",
     description: "Missing locale research explanation",
   },
-  sectionLabel: {
-    defaultMessage: "Domains",
-    id: "szhXuo8hoK",
-    description: "Section label above a domain research heading",
-  },
   loading: {
     defaultMessage: "Loading domain research…",
     id: "x0FiVbjynu",

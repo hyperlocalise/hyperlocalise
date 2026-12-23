@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { type ReactNode, useId, useLayoutEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { observer } from "mobx-react-lite";
@@ -165,24 +166,11 @@ const DomainResearchShellView = observer(function DomainResearchShellView({
   return (
     <WorkspacePageShell className="gap-5">
       <div className={styles.header}>
-        <Row
-          spacing="1.5u"
-          alignX="spaceBetween"
-          alignY="center"
-          wrap="wrap"
-          constrainChildren={false}
-          width="auto"
-        >
-          <div className="min-w-0 space-y-1">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              <FormattedMessage {...messages.sectionLabel} />
-            </p>
-            <h1 className="truncate text-2xl font-medium tracking-tight text-foreground">
-              {domain.domainKey}
-            </h1>
-          </div>
-          <DomainStatusBadge status={domain.status} />
-        </Row>
+        <PageHeader
+          titleVisibility="visible"
+          title={domain.domainKey}
+          badge={<DomainStatusBadge status={domain.status} />}
+        />
       </div>
 
       {store.showLocaleSelector && locale ? (

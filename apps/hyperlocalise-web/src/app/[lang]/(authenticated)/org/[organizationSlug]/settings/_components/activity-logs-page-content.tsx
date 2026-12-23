@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { PageHeader } from "@/components/ui/page-header";
 import { useEffect, useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { CaretDownIcon } from "@phosphor-icons/react";
@@ -151,14 +152,11 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
   return (
     <SettingsPageBody width="wide" data-testid="page-activity-logs">
       <Rows spacing="4u">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            <FormattedMessage {...messages.pageTitle} />
-          </h1>
-          <Text size="small" tone="subtle">
-            <FormattedMessage {...messages.pageDescription} />
-          </Text>
-        </div>
+        <PageHeader
+          titleVisibility="visible"
+          title={<FormattedMessage {...messages.pageTitle} />}
+          description={<FormattedMessage {...messages.pageDescription} />}
+        />
 
         <section className="space-y-4" aria-label={intl.formatMessage(messages.activityListLabel)}>
           <Row

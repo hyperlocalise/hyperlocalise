@@ -75,7 +75,8 @@ import { identityInitials, identityTintClass } from "@/lib/primitives/identity-v
 import type { TeamSummaryRow } from "../teams/_components/teams-api";
 
 import { WorkspacePeopleNav } from "../../_components/workspace-people-nav";
-import { PageHeader, WorkspacePageShell } from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 
 import { membersPageContentMessages } from "./members-page-content.messages";
 import {

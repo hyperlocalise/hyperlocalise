@@ -51,7 +51,7 @@ import { issueListStateToApiQuery } from "../../../../_components/issue-list-url
 import { useIssueBulkActions } from "../../../../_components/use-issue-bulk-actions";
 import { useIssueListSelection } from "../../../../_components/use-issue-list-selection";
 import { useIssueListUrlState } from "../../../../_components/use-issue-list-url-state";
-import { PageHeaderTitle } from "../../../../_components/workspace-resource-shared";
+import { PageHeaderTitle } from "@/components/ui/page-header";
 import { issueSheetPageContentMessages as messages } from "./issue-sheet-page-content.messages";
 import { issueSheetSharedMessages as sharedMessages } from "./issue-sheet-shared.messages";
 

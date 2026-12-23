@@ -60,11 +60,8 @@ import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import type { VisualWorkflowRecord } from "@/lib/visual-workflows/visual-workflow-types";
 
-import {
-  PageHeader,
-  toneClass,
-  WorkspacePageShell,
-} from "../../_components/workspace-resource-shared";
+import { PageHeader } from "@/components/ui/page-header";
+import { toneClass, WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import { AutomationAssistantPrompt } from "./automation-assistant-prompt";
 import { AutomationIconTile } from "./automation-icon-tile";
 import {
