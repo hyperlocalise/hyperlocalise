@@ -52,20 +52,20 @@ type AiRequest = {
   status: number | null;
 };
 
-async function readRequests(query: Record<string, string>) {
+async function readRequests(query: string[][]) {
   const response = await fetch(new URL(`/requests?${new URLSearchParams(query)}`, AI_MOCK_URL));
   expect(response.status).toBe(200);
   return ((await response.json()) as { requests: AiRequest[] }).requests;
 }
 
-/** The requests that carried this text, wherever they were sent. */
-export function aiRequestsWithText(text: string) {
-  return readRequests({ contains: text });
+/** The requests that carried every one of these texts, wherever they were sent. */
+export function aiRequestsWithText(...texts: [string, ...string[]]) {
+  return readRequests(texts.map((text) => ["contains", text]));
 }
 
 /** The requests that were sent with this key, wherever they were sent. */
 export function aiRequestsWithKey(key: string) {
-  return readRequests({ key });
+  return readRequests([["key", key]]);
 }
 
 /** Makes the providers refuse a key from now on, as they do once it is revoked. */
