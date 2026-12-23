@@ -205,6 +205,12 @@ export const importTranslationsDialogMessages = defineMessages({
     id: "OU8fBJwEsj",
     description: "Import row error when the source file was not ready in time",
   },
+  failedNotUtf8: {
+    defaultMessage:
+      "The file isn't saved as UTF-8, so nothing was imported. Save it as UTF-8 (in Excel, as “CSV UTF-8”) and import it again.",
+    id: "iHUxog3EEi",
+    description: "Import row error when the file is saved in an encoding other than UTF-8",
+  },
   failedImport: {
     defaultMessage: "The file couldn't be imported. Check that it matches the source file.",
     id: "ZnT0J4K4dA",

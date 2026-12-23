@@ -570,10 +570,14 @@ async function prepareSandboxStep(sandboxId: string) {
 async function writeSourceFileStep(sandboxId: string, filename: string, content: Buffer | string) {
   "use step";
   const { writeFileToSandbox } = await import("@/lib/translation/sandbox");
+  const { withoutGettextByteOrderMark } = await import("@/lib/projects/files/text-file-encoding");
   return writeFileToSandbox(
     sandboxId,
     filename,
-    typeof content === "string" ? Buffer.from(content, "utf8") : content,
+    withoutGettextByteOrderMark(
+      filename,
+      typeof content === "string" ? Buffer.from(content, "utf8") : content,
+    ),
   );
 }
 
@@ -590,6 +594,7 @@ async function recreateSandboxWithSourceStep(input: {
     disposeTranslationSandbox,
     writeFileToSandbox,
   } = await import("@/lib/translation/sandbox");
+  const { withoutGettextByteOrderMark } = await import("@/lib/projects/files/text-file-encoding");
 
   if (input.previousSandboxId) {
     try {
@@ -604,7 +609,10 @@ async function recreateSandboxWithSourceStep(input: {
   await writeFileToSandbox(
     sandboxId,
     input.filename,
-    typeof input.content === "string" ? Buffer.from(input.content, "utf8") : input.content,
+    withoutGettextByteOrderMark(
+      input.filename,
+      typeof input.content === "string" ? Buffer.from(input.content, "utf8") : input.content,
+    ),
   );
   return { sandboxId };
 }

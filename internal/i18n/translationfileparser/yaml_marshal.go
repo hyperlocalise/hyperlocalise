@@ -35,6 +35,12 @@ func MarshalYAMLWithPrune(template []byte, values map[string]string, pruneKeys m
 }
 
 func marshalYAML(template []byte, values map[string]string, pruneKeys map[string]struct{}, sourceLocale, targetLocale string) ([]byte, error) {
+	return keepTextLayout(template, func(plain []byte) ([]byte, error) {
+		return marshalPlainYAML(plain, values, pruneKeys, sourceLocale, targetLocale)
+	})
+}
+
+func marshalPlainYAML(template []byte, values map[string]string, pruneKeys map[string]struct{}, sourceLocale, targetLocale string) ([]byte, error) {
 	var doc yaml.Node
 	if len(bytes.TrimSpace(template)) == 0 {
 		return nil, fmt.Errorf("yaml decode: empty YAML document")
@@ -61,6 +67,7 @@ func marshalYAML(template []byte, values map[string]string, pruneKeys map[string
 		return nil, err
 	}
 	renameYAMLLocaleRoot(root, sourceLocale, targetLocale)
+	restoreCharacters := hideAstralCharacters(&doc)
 
 	var out bytes.Buffer
 	encoder := yaml.NewEncoder(&out)
@@ -72,7 +79,62 @@ func marshalYAML(template []byte, values map[string]string, pruneKeys map[string
 	if err := encoder.Close(); err != nil {
 		return nil, fmt.Errorf("yaml encode: %w", err)
 	}
-	return out.Bytes(), nil
+	return restoreCharacters(out.Bytes()), nil
+}
+
+// hideAstralCharacters puts a private use character in place of each character outside the
+// basic plane, such as an emoji: yaml.v3 writes those as \U0001F600 and quotes the text. It
+// returns the function that puts them back in the encoded file. A file that itself uses nearly
+// every private use character keeps the escapes.
+func hideAstralCharacters(doc *yaml.Node) func([]byte) []byte {
+	const firstPrivate, lastPrivate = '\uE000', '\uF8FF'
+	astral := map[rune]struct{}{}
+	taken := map[rune]struct{}{}
+	visitYAMLTexts(doc, func(text *string) {
+		for _, r := range *text {
+			switch {
+			case r > 0xFFFF:
+				astral[r] = struct{}{}
+			case r >= firstPrivate && r <= lastPrivate:
+				taken[r] = struct{}{}
+			}
+		}
+	})
+	if len(astral) == 0 || len(astral)+len(taken) > lastPrivate-firstPrivate+1 {
+		return func(out []byte) []byte { return out }
+	}
+	next := firstPrivate
+	hide := make([]string, 0, len(astral)*2)
+	show := make([]string, 0, len(astral)*2)
+	for r := range astral {
+		for {
+			if _, ok := taken[next]; !ok {
+				break
+			}
+			next++
+		}
+		hide = append(hide, string(r), string(next))
+		show = append(show, string(next), string(r))
+		next++
+	}
+	hider := strings.NewReplacer(hide...)
+	visitYAMLTexts(doc, func(text *string) { *text = hider.Replace(*text) })
+	shower := strings.NewReplacer(show...)
+	return func(out []byte) []byte { return []byte(shower.Replace(string(out))) }
+}
+
+// visitYAMLTexts calls visit for every text the encoder writes from node: scalars and comments.
+// An alias is written by its name, so the node it points at is visited only in its own place.
+func visitYAMLTexts(node *yaml.Node, visit func(text *string)) {
+	if node.Kind == yaml.ScalarNode {
+		visit(&node.Value)
+	}
+	visit(&node.HeadComment)
+	visit(&node.LineComment)
+	visit(&node.FootComment)
+	for _, child := range node.Content {
+		visitYAMLTexts(child, visit)
+	}
 }
 
 func validateYAMLMarshalTemplate(root *yaml.Node) error {
