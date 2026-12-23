@@ -75,6 +75,10 @@ type AlertProps = Omit<React.ComponentProps<"div">, "role"> &
     role?: React.AriaRole;
   };
 
+/**
+ * A notice that stays on the page. Set `intent` for how it looks and `announce` for how screen
+ * readers hear it. For the result of an action that needs no follow-up, use a toast.
+ */
 function Alert({
   className,
   variant,

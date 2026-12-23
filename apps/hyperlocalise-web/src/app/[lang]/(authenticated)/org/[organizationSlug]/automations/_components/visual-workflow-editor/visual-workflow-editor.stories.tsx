@@ -897,10 +897,8 @@ export const InvalidStep: Story = {
 export const TypedDataPortsNarrow: Story = {
   beforeEach: withWiringShown,
   name: "Typed data ports — narrow viewport",
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   parameters: {
-    viewport: {
-      defaultViewport: "mobile1",
-    },
     docs: {
       description: {
         story:
@@ -1096,7 +1094,7 @@ export const HumanApprovalSucceeded: Story = {
 
 export const HumanApprovalFailedNarrow: Story = {
   name: "Human approval — failed, narrow viewport",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: {
     initialName: visualWorkflowHumanApprovalDraft.name,
     initialNodes: humanApprovalNodesWithStatus("failed"),
@@ -1316,9 +1314,7 @@ export const TryCatchNode: Story = {
 
 export const TryCatchEditorNarrow: Story = {
   name: "Try / Catch editor — narrow viewport",
-  parameters: {
-    viewport: { defaultViewport: "mobile1" },
-  },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: {
     initialName: visualWorkflowTryCatchDraft.name,
     initialNodes: visualWorkflowTryCatchDraft.nodes.map((node) =>
@@ -1403,7 +1399,7 @@ export const CallWorkflowSucceeded: Story = {
 
 export const CallWorkflowFailedNarrow: Story = {
   name: "Call Workflow — failed, narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...CallWorkflowConfigured.args, initialNodes: callWorkflowNodesWithStatus("failed") },
 };
 
@@ -1452,7 +1448,7 @@ export const CreateAndMergeObjects: Story = {
 
 export const CreateAndMergeObjectsNarrow: Story = {
   name: "Create and Merge Objects — narrow preview",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: {
     ...CreateAndMergeObjects.args,
     initialNodes: visualWorkflowObjectNodesDraft.nodes.map((node) =>
@@ -1557,7 +1553,7 @@ export const SelectPathConfigured: Story = {
 
 export const SelectPathNarrow: Story = {
   name: "Get Field — narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...SelectPathConfigured.args },
   play: async ({ canvas }) => {
     await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).not.toHaveLength(
@@ -1689,9 +1685,12 @@ export const CoalesceInvalid: Story = {
 
 export const CoalesceNarrow: Story = {
   name: "Default Value — narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...CoalesceConfigured.args },
   play: async ({ canvas }) => {
+    // The name shares its row with the badge only, so it stays readable on a phone.
+    const name = canvas.getByRole("textbox", { name: "Workflow name" });
+    await expect(name.offsetWidth).toBeGreaterThan(150);
     await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).not.toHaveLength(
       0,
     );
@@ -1804,7 +1803,7 @@ export const CompareInvalid: Story = {
 
 export const CompareNarrow: Story = {
   name: "Compare — narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...CompareConfigured.args },
   play: async ({ canvas }) => {
     await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).not.toHaveLength(
@@ -2015,7 +2014,7 @@ export const ArrayTransformFind: Story = {
 
 export const ArrayTransformNarrow: Story = {
   name: "Array Transform — narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...ArrayTransformConfigured.args },
   play: async ({ canvas }) => {
     await expect(await canvas.findAllByText("Succeeded", {}, { timeout: 10_000 })).not.toHaveLength(
@@ -2219,7 +2218,7 @@ export const JsonOperationsInvalid: Story = {
 
 export const JsonOperationsNarrow: Story = {
   name: "JSON Operations — narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...JsonOperationsConfigured.args },
   play: async ({ canvas }) => {
     await waitFor(async () =>
@@ -2467,7 +2466,7 @@ export const FileOperationsValidationError: Story = {
 
 export const FileOperationsNarrow: Story = {
   name: "File Operations — narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...FileOperationsConfigured.args },
   play: async ({ canvas }) => {
     await waitFor(async () =>
@@ -2682,7 +2681,7 @@ export const TextOperationsValidationError: Story = {
 
 export const TextOperationsNarrow: Story = {
   name: "Text Operations — narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...TextOperationsConfigured.args },
   play: async ({ canvas }) => {
     await waitFor(async () =>
@@ -2898,7 +2897,7 @@ export const CreateTranslationJobEmpty: Story = {
 
 export const CreateTranslationJobNarrow: Story = {
   name: "Create Translation Job — narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...CreateTranslationJobConfigured.args },
   play: async ({ canvas }) => {
     await waitFor(async () =>
@@ -3115,7 +3114,7 @@ export const TranslationQaEmpty: Story = {
 
 export const TranslationQaNarrow: Story = {
   name: "Translation QA — narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...TranslationQaConfigured.args },
   play: async ({ canvas }) => {
     await waitFor(async () =>
@@ -3358,7 +3357,7 @@ export const CreatePullRequestEmpty: Story = {
 
 export const CreatePullRequestNarrow: Story = {
   name: "Create Pull Request — narrow",
-  parameters: { viewport: { defaultViewport: "mobile1" } },
+  globals: { viewport: { value: "mobile1", isRotated: false } },
   args: { ...CreatePullRequestConfigured.args },
   play: async ({ canvas }) => {
     await waitFor(async () =>
