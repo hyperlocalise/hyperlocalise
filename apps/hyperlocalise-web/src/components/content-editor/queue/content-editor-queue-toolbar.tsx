@@ -652,7 +652,7 @@ function ContentEditorBulkBar({
             <FormattedMessage {...contentEditorBulkBarMessages.more} />
             <ButtonChevron />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" className="w-48">
+          <DropdownMenuContent align="start" width="2xs">
             {moreActions.length > 0 ? (
               <DropdownMenuGroup>
                 {moreActions.map((action) => (

@@ -442,7 +442,7 @@ const TranslationMemoryDetailPageContentView = observer(
                   >
                     <DotsThreeIcon className="size-4" weight="bold" />
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="min-w-52">
+                  <DropdownMenuContent align="end" minWidth="xs">
                     {canEdit ? (
                       <DropdownMenuItem onClick={() => importActionRef.current?.()}>
                         <UploadSimpleIcon className="size-4" />

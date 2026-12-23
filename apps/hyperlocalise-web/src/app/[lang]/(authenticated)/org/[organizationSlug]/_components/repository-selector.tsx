@@ -239,9 +239,9 @@ export function RepositorySelector({
           </RepositorySelectorTrigger>
         }
       />
-      <DropdownMenuContent className="min-w-72" align="end">
+      <DropdownMenuContent minWidth="md" align="end">
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="text-xs text-muted-foreground">
+          <DropdownMenuLabel>
             <FormattedMessage
               {...messages.selectRepositoriesLabel}
               values={{ max: MAX_SELECTED_CHAT_REPOSITORIES }}

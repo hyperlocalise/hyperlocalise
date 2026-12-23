@@ -474,7 +474,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
                 <FormattedMessage {...m.useInVariant} />
                 <CaretDownIcon className="size-3" aria-hidden />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-72">
+              <DropdownMenuContent align="end" width="md">
                 <DropdownMenuGroup>
                   {group.variants.map((variant) => (
                     <DropdownMenuItem

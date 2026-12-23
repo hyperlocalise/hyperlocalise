@@ -964,7 +964,7 @@ function HeaderModelSelector({
         <FormattedMessage {...AUTOMATION_MODEL_MESSAGES[form.model]} />
         <CaretDownIcon className="size-3.5" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="min-w-56" align="start">
+      <DropdownMenuContent minWidth="xs" align="start">
         <DropdownMenuGroup>
           <DropdownMenuLabel>
             <FormattedMessage {...workspaceAutomationFormMessages.modelLabel} />
@@ -1070,7 +1070,7 @@ function HeaderProjectSelector({
         {isLoading ? <Skeleton shape="round" height={3.5} width={20} /> : triggerLabel}
         <CaretDownIcon className="size-3.5" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="min-w-56" align="start">
+      <DropdownMenuContent minWidth="xs" align="start">
         <DropdownMenuGroup>
           <DropdownMenuLabel>
             <FormattedMessage {...workspaceAutomationFormMessages.projectsMenu} />
@@ -1169,7 +1169,6 @@ function AddToolMenu({
     <Box width="full">
       <DropdownMenu>
         <DropdownMenuTrigger
-          className="w-full"
           render={
             <Button
               type="button"
@@ -1184,7 +1183,7 @@ function AddToolMenu({
           <PlusIcon className="size-4" />
           <FormattedMessage {...workspaceAutomationFormMessages.addTool} />
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="w-80" align="start" sideOffset={2}>
+        <DropdownMenuContent width="lg" align="start" sideOffset={2}>
           <DropdownMenuGroup>
             <DropdownMenuLabel>
               <FormattedMessage {...workspaceAutomationFormMessages.builtInTools} />
@@ -1232,7 +1231,7 @@ function AddToolMenu({
                   <FormattedMessage {...workspaceAutomationFormMessages.githubToolsMenu} />
                 </Box>
               </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="min-w-56">
+              <DropdownMenuSubContent minWidth="xs">
                 <DropdownMenuItem
                   disabled={
                     form.githubEnabled ||
@@ -1841,7 +1840,7 @@ function AddToolMenu({
                   <FormattedMessage {...workspaceAutomationFormMessages.jobsToolsMenu} />
                 </Box>
               </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="min-w-56">
+              <DropdownMenuSubContent minWidth="xs">
                 <DropdownMenuItem
                   disabled={form.createNativeTmsJobEnabled}
                   onClick={() =>
@@ -1894,7 +1893,7 @@ function AddToolMenu({
                   <FormattedMessage {...workspaceAutomationFormMessages.issuesToolsMenu} />
                 </Box>
               </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="min-w-56">
+              <DropdownMenuSubContent minWidth="xs">
                 <DropdownMenuItem
                   disabled={form.listIssuesEnabled}
                   onClick={() => onChange({ ...form, listIssuesEnabled: true })}
@@ -2016,9 +2015,9 @@ function AddToolMenu({
                 <Box tagName="span" minWidth="0" flexSize="grow">
                   {COMING_SOON_GOOGLE_MENU_LABEL}
                 </Box>
-                <ComingSoonBadge className="ms-0" />
+                <ComingSoonBadge />
               </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="min-w-56">
+              <DropdownMenuSubContent minWidth="xs">
                 {COMING_SOON_GOOGLE_TOOLS.map((tool) => (
                   <DropdownMenuItem key={tool.id} disabled>
                     <AutomationToolMenuIcon icon={tool.icon ?? siGoogle} />
@@ -2271,7 +2270,6 @@ function SkillsSettings({
         ))}
         <DropdownMenu>
           <DropdownMenuTrigger
-            className="w-full"
             render={
               <Button
                 type="button"
@@ -2286,18 +2284,18 @@ function SkillsSettings({
             <PlusIcon className="size-4" />
             <FormattedMessage {...workspaceAutomationFormMessages.addSkill} />
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-56" align="start" sideOffset={2}>
+          <DropdownMenuContent width="xs" align="start" sideOffset={2}>
             {WORKSPACE_AUTOMATION_SKILL_CATEGORIES.map((category) => {
               const CategoryIcon = SKILL_CATEGORY_ICONS[category];
               return (
                 <DropdownMenuSub key={category}>
-                  <DropdownMenuSubTrigger className="gap-2.5">
+                  <DropdownMenuSubTrigger>
                     <CategoryIcon className="size-4" />
                     <Box tagName="span" flexSize="grow">
                       <FormattedMessage {...SKILL_CATEGORY_LABELS[category]} />
                     </Box>
                   </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="w-72">
+                  <DropdownMenuSubContent width="md">
                     {WORKSPACE_AUTOMATION_SKILLS.filter((skill) => skill.category === category).map(
                       (skill) => {
                         const availability = resolveWorkspaceAutomationSkillAvailability(
@@ -2316,7 +2314,7 @@ function SkillsSettings({
                                 disabled={
                                   availability !== "available" || missingIntegrations.length > 0
                                 }
-                                className="items-start"
+                                align="start"
                                 onClick={() => onAddSkill(skill.id)}
                               >
                                 <SkillIcon skill={skill} className="mt-0.5 shrink-0" />

@@ -124,7 +124,7 @@ export function BreadcrumbCrumbSelector({
           )}
           {menuLabel ? <VisuallyHidden>{menuLabel}</VisuallyHidden> : null}
         </DropdownMenuTrigger>
-        <DropdownMenuContent className="min-w-56" align="start">
+        <DropdownMenuContent minWidth="xs" align="start">
           <DropdownMenuGroup>
             {menuLabel ? <DropdownMenuLabel>{menuLabel}</DropdownMenuLabel> : null}
             {isError ? (
