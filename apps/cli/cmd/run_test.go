@@ -2919,6 +2919,7 @@ func TestRunEntriesArtifactGolden(t *testing.T) {
 				{Key: "html.body.p.4", Status: runsvc.EntryStatusFailed, Error: &runsvc.EntryResultError{Code: runsvc.EntryErrorRenderFallback, Message: "the file was written with the source text"}},
 				{Key: "html.body.p.5", Status: runsvc.EntryStatusPending},
 				{Key: "html.body.p.6", Status: runsvc.EntryStatusSkipped},
+				{Key: "html.body.p.7", Status: runsvc.EntryStatusFailed, Error: &runsvc.EntryResultError{Code: runsvc.EntryErrorTranslationFailed, Reason: "model_rate_limited", Message: "429"}},
 			},
 		}},
 		UnusedPrefills:   []runsvc.UnusedPrefills{{Keys: []string{"html.old"}}, {Locale: "fr", Keys: []string{"html.p.3"}}},

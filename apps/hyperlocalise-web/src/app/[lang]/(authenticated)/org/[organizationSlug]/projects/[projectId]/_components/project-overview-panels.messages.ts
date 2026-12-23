@@ -130,6 +130,11 @@ export const projectOverviewPanelsMessages = defineMessages({
     id: "rKPBTbTbx3",
     description: "Project overview sheet: label for strings still to translate",
   },
+  fieldLanguagesLeft: {
+    defaultMessage: "Languages left",
+    id: "HZxoNT22xP",
+    description: "Project overview sheet: label for the job's languages that did not finish",
+  },
   stringsCount: {
     defaultMessage: "{count, plural, one {# string} other {# strings}}",
     id: "GCvIoZzmab",
@@ -180,15 +185,16 @@ export const projectOverviewPanelsMessages = defineMessages({
     id: "cy6GziNN56",
     description: "Project overview sheet: link to the job page",
   },
-  retryStrings: {
-    defaultMessage: "Retry {count, plural, one {# string} other {# strings}}",
-    id: "Ho7v6L7KVt",
-    description: "Project overview sheet: button that retries a failed job, with the strings left",
+  retryLanguages: {
+    defaultMessage: "Retry {count, plural, one {# language} other {# languages}}",
+    id: "3MwN6csGTJ",
+    description:
+      "Project overview sheet: button that retries only the languages of a failed job that did not finish",
   },
   retryJob: {
     defaultMessage: "Retry job",
-    id: "SeMzvw99+G",
-    description: "Project overview sheet: button that retries a failed job when counts are unknown",
+    id: "gYJm4UUcqh",
+    description: "Project overview sheet: button that runs all of a failed job again",
   },
   retrying: {
     defaultMessage: "Retrying…",
@@ -444,6 +450,12 @@ export const projectOverviewPanelsMessages = defineMessages({
     id: "yhD6I1Fvto",
     description: "Project overview dialog: description",
   },
+  changesJobTitle: {
+    defaultMessage: "Source changes in {file}",
+    id: "jC+qQf7PJ5",
+    description:
+      "Project overview dialog: title of the agent job that translates only the strings that changed in one file",
+  },
   fieldSource: {
     defaultMessage: "Source",
     id: "rLnx/NhwYy",
@@ -478,6 +490,13 @@ export const projectOverviewPanelsMessages = defineMessages({
     defaultMessage: "Loading files…",
     id: "P7VvKOR++k",
     description: "Project overview dialog: loading files",
+  },
+  largeChangesNote: {
+    defaultMessage:
+      "{count, plural, one {# file has too many changed strings for a job of its own, so all its untranslated text is translated.} other {# files have too many changed strings for a job of their own, so all their untranslated text is translated.}}",
+    id: "JEQ9WXr5Yy",
+    description:
+      "Project overview dialog: note that files with thousands of changed strings are translated in full, not only their changed strings",
   },
   noTranslatableFiles: {
     defaultMessage: "No uploaded files can be translated by the agent.",

@@ -521,3 +521,33 @@ func TestDeleteMemoryRemovesItsProjectLinks(t *testing.T) {
 
 	require.Equal(t, []string{kept}, projectLinks(t, scope, "project_memories", "memory_id", projectID))
 }
+
+func TestMemoryListSearchesNames(t *testing.T) {
+	api, scope := memoryTestAPI(t, "admin")
+	marketing := scope.MustMemory(t, "", "Marketing site 2025")
+	scope.MustMemory(t, "", "Product TM")
+
+	search := func(query string) (ids []string, total int) {
+		rec := memoryRequest(api, scope, "GET", scope.OrgPath("/translation-memories")+query, "")
+		require.Equal(t, 200, rec.Code, rec.Body.String())
+		var body struct {
+			Memories []struct {
+				ID string `json:"id"`
+			} `json:"memories"`
+			Total int `json:"total"`
+		}
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		for _, memory := range body.Memories {
+			ids = append(ids, memory.ID)
+		}
+		return ids, body.Total
+	}
+	ids, total := search("?limit=1&search=2025+marketing")
+	require.Equal(t, []string{marketing}, ids)
+	require.Equal(t, 1, total)
+	ids, total = search("?search=_")
+	require.Empty(t, ids)
+	require.Zero(t, total)
+	_, total = search("?search=")
+	require.Equal(t, 2, total)
+}

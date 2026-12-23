@@ -102,6 +102,9 @@ const FIRST_PAGE_MIN_SEARCH_LENGTH = 2;
 /** Small enough to only decide between commands that match about equally well. */
 const RECENT_SCORE_BONUS = 0.04;
 
+/** Results from a search arrive late, so they go below rows that already match about as well. */
+const FOUND_WEIGHT = 0.85;
+
 export type CommandMenuVisibleCommand = {
   command: CommandMenuCommand;
   /** The page or section it belongs to, when it is shown outside of it. */
@@ -460,7 +463,7 @@ export class CommandMenuStore {
           .filter((command) => !localIds.has(command.id))
           .map((command) => ({
             command,
-            score: scoreCommand(command, context, query),
+            score: scoreCommand(command, context, query) * FOUND_WEIGHT,
           }));
     const commands = [...scored, ...found].slice(0, MAX_ROWS_PER_SECTION);
     return {

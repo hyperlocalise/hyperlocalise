@@ -70,9 +70,13 @@ describe("SearchField", () => {
     expect(onPageKey.mock.results.map((result) => result.value)).toEqual([true, false]);
   });
 
-  it("shows its shortcut only while empty, and says when results are loading", () => {
-    const { rerender } = render(<Harness shortcut={["/"]} />);
+  it("takes focus on / as the page's search, and shows that key only while empty", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Harness pageSearch />);
     expect(screen.getByText("/")).toBeInTheDocument();
+    await user.keyboard("/");
+    expect(screen.getByRole("searchbox")).toHaveFocus();
+    expect(screen.getByRole("searchbox")).toHaveValue("");
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "a" } });
     expect(screen.queryByText("/")).not.toBeInTheDocument();
     rerender(<Harness pending />);

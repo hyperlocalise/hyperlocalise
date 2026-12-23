@@ -28,7 +28,7 @@ These must match the web app's WorkOS configuration. Without them, valid session
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `PORT` | `8080` | HTTP listen port. |
-| `HUNSPELL_DICT_DIR` | `/usr/share/hunspell` | Directory containing Hunspell `.aff` / `.dic` files. The container image bundles dictionaries at the default path. |
+| `HUNSPELL_DICT_DIR` | `/usr/share/hunspell` | Directory containing Hunspell `.aff` / `.dic` files. The container image bundles dictionaries at the default path. Each one is loaded when its language is first checked; all 30 together take about 700 MB of memory. |
 | `WORKOS_COOKIE_DOMAIN` | _(unset)_ | Cookie `Domain` attribute when setting a refreshed session cookie. Leave unset for host-only cookies. |
 | `WORKOS_API_HOSTNAME` | `api.workos.com` | WorkOS API host used for session refresh and JWKS (`/sso/jwks/{client_id}`). Point at the WorkOS emulator in local e2e. |
 | `WORKOS_API_HTTPS` | `true` | Set `false` for the local emulator. |
@@ -391,7 +391,7 @@ go run ./apps/go-svc
 
 ### Measure spell check
 
-`make spellcheck-quality` checks about 345,000 words of published translations (this
+`make spellcheck-quality` checks about 438,000 words of published translations (this
 repository's own, Home Assistant's and Django's) and prints, for each language, how
 many correct words are flagged and how many made-up typos are missed, next to the
 saved results in `testdata/spellcheck-quality.csv`. Run it by hand before and after
@@ -490,6 +490,7 @@ read-side preview.
 | GET | `/tms/jobs` | Live Crowdin jobs from the connected TMS (`mine`, `recent`) |
 | GET | `/projects/{projectId}/files` | Native repository files, or the TMS file tree for `ext:` ids |
 | GET | `/projects/{projectId}/file-progress?locale=` | Per-file translation and approval progress for one locale |
+| GET | `/projects/{projectId}/source-changes?branch=` | Native strings added or changed since the last content sync or upload, per file, and what is left to translate of them per locale |
 | GET | `/projects/{projectId}/members` | Live Crowdin project members for `ext:` ids |
 | GET | `/workspace-files` | Native repository files across every accessible project |
 
@@ -579,7 +580,7 @@ Session-authenticated job reads under `/v1/orgs/{organizationSlug}/...` (also `/
 | GET | `/jobs/{jobId}/files` | Live Crowdin or Smartling job files |
 | GET | `/jobs/{jobId}/comments` | Live Crowdin task comments |
 | GET | `/jobs/{jobId}/events` | List a native job's progress events, oldest first (newest 500) |
-| POST | `/jobs/{jobId}/retry` | Re-queue a queued or failed native translation job and have the web app start its workflow |
+| POST | `/jobs/{jobId}/retry` | Re-queue a queued or failed native translation job and have the web app start its workflow. `scope=remaining` runs only the languages that did not finish, and is refused with `job_languages_finished` when all did; without it the whole job runs again. `retriedLocales` names the languages |
 | POST | `/jobs/{jobId}/cancel` | Cancel an open native job; `cascade=true` also cancels the unfinished jobs after it |
 | POST | `/jobs/{jobId}/mark-failed` | Mark an agent job failed |
 | POST | `/jobs/{jobId}/reopen` | Put a task that was marked done back to open, for a manager or the job's creator. An opened step after it waits again (`requeuedLaterJobIds`); a finished or cancelled one refuses it with `later_step_finished` |

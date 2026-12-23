@@ -13,11 +13,11 @@
  * Version 2.0 or later.
  */
 import * as React from "react";
+import { matchesShortcut } from "@ui-sdk/core/shortcuts";
 import { renderElement, type RenderProp } from "@ui-sdk/react/primitive";
 import { cva, type VariantProps } from "class-variance-authority";
 
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useIsMac } from "@/hooks/use-is-mac";
 import { cn } from "@/lib/primitives/cn";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton, type SkeletonLength } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Kbd } from "@/components/ui/kbd";
+import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { SidebarSimpleIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 import { sidebarMessages } from "@/components/ui/sidebar.messages";
@@ -41,7 +41,7 @@ const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
 const SIDEBAR_WIDTH = "16rem";
 const SIDEBAR_WIDTH_MOBILE = "18rem";
 const SIDEBAR_WIDTH_ICON = "3rem";
-const SIDEBAR_KEYBOARD_SHORTCUT = "b";
+export const SIDEBAR_KEYBOARD_SHORTCUT = "mod+b";
 
 type SidebarContextProps = {
   state: "expanded" | "collapsed";
@@ -129,7 +129,11 @@ function SidebarProvider({
   // Adds a keyboard shortcut to toggle the sidebar.
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === SIDEBAR_KEYBOARD_SHORTCUT && (event.metaKey || event.ctrlKey)) {
+      // The content editor's files panel and bold text use the same keys, and come first.
+      const isTakenByPage =
+        event.defaultPrevented ||
+        (event.target instanceof HTMLElement && event.target.isContentEditable);
+      if (!isTakenByPage && matchesShortcut(event, SIDEBAR_KEYBOARD_SHORTCUT)) {
         event.preventDefault();
         toggleSidebar({ instant: true });
       }
@@ -289,13 +293,11 @@ function Sidebar({
 
 function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<typeof Button>) {
   const { state, toggleSidebar } = useSidebar();
-  const isMac = useIsMac();
   const intl = useIntl();
 
   const label = intl.formatMessage(
     state === "expanded" ? sidebarMessages.collapse : sidebarMessages.expand,
   );
-  const shortcutLabel = isMac ? "⌘B" : "Ctrl+B";
 
   return (
     <Tooltip>
@@ -321,7 +323,7 @@ function SidebarTrigger({ className, onClick, ...props }: React.ComponentProps<t
       />
       <TooltipContent side="bottom" align="start">
         {label}
-        <Kbd className="ms-2">{shortcutLabel}</Kbd>
+        <Shortcut keys={SIDEBAR_KEYBOARD_SHORTCUT} />
       </TooltipContent>
     </Tooltip>
   );

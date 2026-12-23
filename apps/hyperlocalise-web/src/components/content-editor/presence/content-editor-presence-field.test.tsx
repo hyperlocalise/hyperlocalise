@@ -90,6 +90,25 @@ describe("ContentEditorPresenceField", () => {
     expect(leaveString).toHaveBeenCalledTimes(1);
   });
 
+  it("puts no marker over a whole panel, but still reports it", () => {
+    renderWithContentEditorProviders(
+      <ContentEditorLiveSyncContext.Provider
+        value={{ edits, presence, focusString, leaveString } as unknown as ContentEditorLiveSync}
+      >
+        <ContentEditorPresenceField segmentIds={["a"]} targetLocale="fr" isOpen isPane>
+          <p>Document</p>
+        </ContentEditorPresenceField>
+      </ContentEditorLiveSyncContext.Provider>,
+    );
+    graceIsOn("a", false);
+    expect(screen.queryByText("Grace Hopper is on this string")).toBeNull();
+    expect(focusString).toHaveBeenLastCalledWith(expect.anything(), {
+      segmentIds: ["a"],
+      targetLocale: "fr",
+      editing: false,
+    });
+  });
+
   it("warns only while both are in the string and the other has typed", () => {
     renderWithContentEditorProviders(field("a"));
     const input = screen.getByRole("textbox");

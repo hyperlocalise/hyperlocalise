@@ -47,12 +47,16 @@ func (s *Store) Complete(ctx context.Context, input CompleteInput) error {
 	if outputFiles == nil {
 		outputFiles = []OutputFile{}
 	}
-	outcome, err := encodeJSON(completedOutcome(outputFiles, input))
-	if err != nil {
-		return err
-	}
 	var organizationID string
-	err = s.inTx(ctx, func(tx pgx.Tx) error {
+	err := s.inTx(ctx, func(tx pgx.Tx) error {
+		earlier, err := earlierOutputFiles(ctx, tx, input)
+		if err != nil {
+			return err
+		}
+		outcome, err := encodeJSON(completedOutcome(append(earlier, outputFiles...), input))
+		if err != nil {
+			return err
+		}
 		updated, err := jobwrite.UpdateTracked(ctx, tx, "",
 			`status = 'succeeded', outcome_payload = $4::jsonb, last_error = null, completed_at = now(), updated_at = now()`,
 			`j.kind = 'translation' and j.id = $1 and j.project_id = $2 and j.workflow_run_id = $3`,
@@ -103,6 +107,35 @@ func (s *Store) Complete(ctx context.Context, input CompleteInput) error {
 			"operation_key", operationKey, "error", err)
 	}
 	return nil
+}
+
+// earlierOutputFiles returns the files earlier runs of the job made for languages this run did not
+// cover, so retrying the remaining languages keeps the finished ones in the job's outcome. A run of
+// the whole job covers every language and has none.
+func earlierOutputFiles(ctx context.Context, tx pgx.Tx, input CompleteInput) ([]OutputFile, error) {
+	covered := append([]string{}, input.FailedLocales...)
+	for _, file := range input.OutputFiles {
+		covered = append(covered, file.Locale)
+	}
+	rows, err := tx.Query(ctx, `
+        select distinct on (e.locale) f.id, e.locale, f.filename
+        from jobs j
+        join job_events e on e.job_id = j.id and e.type = 'locale_completed'
+        join stored_files f on f.id = e.payload->>'fileId' and f.organization_id = j.organization_id
+        where j.id = $1 and j.input_payload->'targetLocales' ? e.locale and e.locale <> all($2::text[])
+        order by e.locale, e.created_at desc, e.id desc`, input.JobID, covered)
+	if err != nil {
+		return nil, fmt.Errorf("list earlier output files: %w", err)
+	}
+	files, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (OutputFile, error) {
+		var file OutputFile
+		err := row.Scan(&file.FileID, &file.Locale, &file.Filename)
+		return file, err
+	})
+	if err != nil {
+		return nil, fmt.Errorf("read earlier output files: %w", err)
+	}
+	return files, nil
 }
 
 // completedOutcome is the succeeded job's outcome_payload: its output files (always written),

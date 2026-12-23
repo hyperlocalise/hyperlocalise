@@ -31,8 +31,10 @@ Index `(job_id, created_at)`.
 Event types, modeled as a TypeScript discriminated union:
 
 - Workflow: `job_started`, `context_ready`, `strings_extracted`, `tm_reused`, `locale_progress`, `locale_retrying`, `locale_completed`, `locale_failed`, `job_succeeded`, `job_failed`.
-- The Go workers add why to `locale_failed` and `job_failed`: `cause` is the reason most strings failed, such as `model_rate_limited`, and `failureCounts` is the number of failed strings for each reason. Both are optional. The job's outcome holds the same two fields, next to the unchanged `code`.
-- User actions from Hono mutation routes: `job_cancelled`, `job_retried`, `job_marked_failed`.
+- `locale_failed` and `job_failed` say why: `cause` is the reason most strings failed, such as `model_rate_limited`, and `failureCounts` is the number of failed strings for each reason. Both are optional. The job's outcome holds the same two fields, next to the unchanged `code`.
+- Go workers and Workflow jobs use the same reasons. Workflow jobs add a few of their own, for example `provider_key_rejected` when the workspace's own provider key is refused. The full list is in `src/lib/job-events/failure-cause.ts`. When a Workflow job stops on an error nobody expected, `job_failed` also has `stage`, the part of the run that crashed.
+- The Go chunk worker records `locale_retrying` when strings of a language wait for another attempt: `cause` is why, `attempt` is the attempt that comes next, `maxAttempts` the limit and `nextAttemptAt` when it is due. It is recorded once per language and attempt, not once per chunk, since the read below is capped. Workflow jobs retry at once and record an empty payload.
+- User actions from Hono mutation routes: `job_cancelled`, `job_retried`, `job_marked_failed`. A retry of only the languages that did not finish records them as `targetLocales` on `job_retried`; a retry of the whole job records an empty payload.
 
 Payloads never contain source text, translations, or filenames.
 

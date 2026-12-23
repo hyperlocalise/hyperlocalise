@@ -109,6 +109,7 @@ export function useAgentJobProgress(
     if (!changed && !ended) return;
     void queryClient.invalidateQueries({ queryKey: ["project-overview-jobs", organizationSlug] });
     void queryClient.invalidateQueries({ queryKey: ["project-locale-progress", organizationSlug] });
+    void queryClient.invalidateQueries({ queryKey: ["project-source-changes", organizationSlug] });
   }, [ended, organizationSlug, queryClient, signature]);
 
   return useMemo(() => {
@@ -227,12 +228,33 @@ export function useLocaleFileProgress(
   });
 }
 
-/** Retries a whole job. go-svc reuses the translations the failed run already saved. */
+/** What the last content sync or upload changed in the source, for native projects. */
+export function useProjectSourceChanges(
+  organizationSlug: string,
+  projectId: string,
+  options: { enabled: boolean; branch: string | null },
+) {
+  const { client } = useGoSvcClient();
+  return useQuery({
+    queryKey: ["project-source-changes", organizationSlug, projectId, options.branch],
+    enabled: options.enabled,
+    // Syncs run in the background, so read it again on every visit.
+    staleTime: 0,
+    // Without it the page still offers the whole project's work, so do not keep people waiting.
+    retry: 1,
+    queryFn: async () =>
+      (await client.project.sourceChanges(organizationSlug, projectId, { branch: options.branch }))
+        .sourceChanges,
+  });
+}
+
+/** Retries a job, or only its languages that did not finish. go-svc reuses the translations the failed run already saved. */
 export function useRetryJob(organizationSlug: string, projectId: string) {
   const { client } = useGoSvcClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (jobId: string) => client.job.retry<ApiJob>(organizationSlug, jobId),
+    mutationFn: ({ jobId, scope }: { jobId: string; scope?: "remaining" }) =>
+      client.job.retry<ApiJob>(organizationSlug, jobId, { scope }),
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({

@@ -32,6 +32,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import { Shortcut } from "@/components/ui/shortcuts/shortcut";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
 import {
@@ -653,12 +654,22 @@ function NavigationGroupItems({
             ? unreadBadgeLabel
             : formatInboxUnreadBadgeLabel(qaErrors);
           const badge = qaErrorsLabel ?? dynamicBadge ?? previewBadgeLabel ?? item.badge;
-          const tooltip = badge
+          const tooltipLabel = badge
             ? intl.formatMessage(appShellNavigationMessages.badgeSeparator, {
                 label: item.label,
                 badge,
               })
             : item.label;
+          const tooltip = item.shortcut
+            ? {
+                children: (
+                  <>
+                    {tooltipLabel}
+                    <Shortcut keys={item.shortcut} />
+                  </>
+                ),
+              }
+            : tooltipLabel;
           const href = itemSearch ? `${item.href}?${itemSearch}` : item.href;
 
           return (

@@ -193,6 +193,13 @@ func TestDictionaryListPagination(t *testing.T) {
 	require.Contains(t, filtered.Body.String(), first)
 	require.NotContains(t, filtered.Body.String(), second)
 
+	searched := dictionaryRequest(api, scope, "GET", scope.OrgPath("/dictionaries?limit=1&search=ALPH"), "")
+	require.Equal(t, 200, searched.Code, searched.Body.String())
+	require.Contains(t, searched.Body.String(), first)
+	require.Contains(t, searched.Body.String(), `"total":1`)
+	wildcard := dictionaryRequest(api, scope, "GET", scope.OrgPath("/dictionaries?search=%25"), "")
+	require.Contains(t, wildcard.Body.String(), `"total":0`)
+
 	invalid := dictionaryRequest(api, scope, "GET", scope.OrgPath("/dictionaries?limit=999&offset=20&projectId="+scope.ProjectID), "")
 	require.Equal(t, 200, invalid.Code, invalid.Body.String())
 	require.Contains(t, invalid.Body.String(), `"total":2`)

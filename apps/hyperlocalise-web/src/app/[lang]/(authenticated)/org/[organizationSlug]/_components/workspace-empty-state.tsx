@@ -16,11 +16,10 @@ import { useId, type ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 import type { Icon } from "@phosphor-icons/react";
 
-import { AgentPulse } from "@/components/ai-elements/agent-pulse";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 
 import { workspaceEmptyStateMessages as messages } from "./workspace-empty-state.messages";
 
@@ -71,15 +70,22 @@ export function WorkspaceEmptyState({
           <Text size="xsmall" weight="medium" tone="subtle">
             <FormattedMessage {...messages.eyebrow} />
           </Text>
-          <h2
+          <Title
             id={titleId}
-            className="mt-2 text-2xl leading-tight font-semibold tracking-tight text-balance text-foreground"
+            tagName="h2"
+            typographyRole="page-title"
+            className="mt-2 leading-tight tracking-tight text-balance text-foreground"
           >
             {title}
-          </h2>
-          <p className="mt-3 max-w-md text-sm leading-6 text-pretty text-muted-foreground">
+          </Title>
+          <Text
+            tagName="p"
+            size="small"
+            tone="subtle"
+            className="mt-3 max-w-md leading-6 text-pretty"
+          >
             {description}
-          </p>
+          </Text>
           <div className="mt-6 flex flex-wrap items-center gap-2">
             {action}
             {secondaryAction}
@@ -126,7 +132,7 @@ export function WorkspaceEmptyStateSheet({
   return (
     <div
       className={cn(
-        "empty-state-float flex w-[min(18rem,80%)] flex-col gap-2 rounded-xl bg-popover p-3 shadow-floating ring-1 ring-border",
+        "flex w-[min(18rem,80%)] flex-col gap-2 rounded-xl bg-popover p-3 shadow-floating ring-1 ring-border",
         className,
       )}
     >
@@ -135,10 +141,47 @@ export function WorkspaceEmptyStateSheet({
   );
 }
 
+/** A stand-in for a line of text in a sketch row. Pass `delay` when the unicorn writes it. */
+export function WorkspaceEmptyStateLine({
+  width,
+  delay,
+}: {
+  /** A width class, such as `w-16`. */
+  width: string;
+  delay?: { animationDelay: string };
+}) {
+  return (
+    <span
+      className={cn(
+        "h-1.5 shrink-0 rounded-full",
+        delay ? "empty-state-fill bg-primary-solid/70" : "bg-foreground/60",
+        width,
+      )}
+      style={delay}
+    />
+  );
+}
+
+/** The small icon that pops in at the end of a sketch row once it is finished. */
+export function WorkspaceEmptyStateMark({
+  delay,
+  children,
+}: {
+  delay: { animationDelay: string };
+  children: ReactNode;
+}) {
+  return (
+    <span className="empty-state-pop ms-auto flex" style={delay}>
+      {children}
+    </span>
+  );
+}
+
 /**
  * Four sketch rows the unicorn works through: it hops down one row at a time,
  * and `renderRow` finishes each row as it lands (pass `delay` to the row's
- * animated parts). Rows are a fixed height so the hops line up.
+ * animated parts). It plays once and rests on the last row. Rows are a fixed height so the hops
+ * line up.
  */
 export function WorkspaceEmptyStateRows<Row>({
   rows,
@@ -150,7 +193,13 @@ export function WorkspaceEmptyStateRows<Row>({
   return (
     <Box position="relative" display="flex" flexDirection="column" spacing="0.75u">
       <span className="empty-state-unicorn absolute inset-x-0 top-0 flex h-6 items-center justify-end rounded-md bg-primary-muted">
-        <AgentPulse className="m-0 -me-10 size-8 rtl:-scale-x-100" />
+        {/* Not `AgentPulse`: no agent is working here. */}
+        <img
+          src="/images/unicorn.svg"
+          alt=""
+          draggable={false}
+          className="-me-12 size-14 shrink-0 rtl:-scale-x-100"
+        />
       </span>
       {rows.map((row, index) => (
         <div key={index} className="relative flex h-6 items-center gap-2 px-2">

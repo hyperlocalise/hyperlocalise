@@ -33,6 +33,8 @@ export type FileTranslationPrepareMessage = {
   runId: string;
   /** How the job's tokens are charged, left out for the old way. The Lambdas cannot read flags. */
   metered?: true;
+  /** Run only these of the job's languages. */
+  targetLocales?: string[];
 };
 
 let client: SQSClient | null = null;
@@ -96,8 +98,12 @@ async function runsOnPipeline(jobId: string): Promise<{ organizationId: string }
 /**
  * Starts a file job on the queued Go pipeline when it qualifies, and returns the run ID that
  * owns it. Returns null when the job should run in the sandbox workflow instead.
+ * `targetLocales` limits the run to those of the job's languages.
  */
-export async function startFileTranslationPipeline(jobId: string): Promise<string | null> {
+export async function startFileTranslationPipeline(
+  jobId: string,
+  targetLocales?: string[],
+): Promise<string | null> {
   const eligible = await runsOnPipeline(jobId);
   if (!eligible) return null;
   const runId = `ftp_${randomUUID()}`;
@@ -110,6 +116,7 @@ export async function startFileTranslationPipeline(jobId: string): Promise<strin
         jobId,
         runId,
         ...(metered ? { metered } : {}),
+        ...(targetLocales?.length ? { targetLocales } : {}),
       } satisfies FileTranslationPrepareMessage),
       // Fair queues: one workspace's large jobs do not hold up the others.
       MessageGroupId: eligible.organizationId,

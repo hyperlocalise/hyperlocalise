@@ -95,10 +95,15 @@ export const myJobsViewMessages = defineMessages({
     id: "XN8jBQXyWF",
     description: "Button that reveals more rows in a long My Jobs section",
   },
-  allCaughtUp: {
-    defaultMessage: "You're all caught up. Nothing here needs you right now.",
-    id: "4wBjYLxehJ",
-    description: "Shown on a My Jobs tab when every job on it is finished",
+  allCaughtUpTitle: {
+    defaultMessage: "You're all caught up",
+    id: "o6PZPgzIe1",
+    description: "Title shown on a My Jobs tab when every job on it is finished",
+  },
+  allCaughtUpDescription: {
+    defaultMessage: "Nothing here needs you right now.",
+    id: "IuQ1AtE3ke",
+    description: "Line under the all caught up title on a My Jobs tab",
   },
   emptyAssigned: {
     defaultMessage: "Nothing is assigned to you yet.",

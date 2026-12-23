@@ -28,6 +28,7 @@ import { AppShellBreadcrumb } from "./app-shell-breadcrumb";
 import { AppShellCommandMenu } from "./app-shell-command-menu";
 import { AppShellRail } from "./app-shell-rail";
 import { AppShellScopedPanel } from "./app-shell-scoped-panel";
+import { AppShellShortcuts } from "./app-shell-shortcuts";
 import { TmsUserConnectButton } from "./tms-user-connect-button";
 import { TmsUserOAuthErrorToast } from "./tms-user-oauth-error-toast";
 import {
@@ -41,6 +42,7 @@ import { AppShellHeaderActions } from "./store/app-shell-header-actions";
 import { AppShellSessionProvider } from "./store/app-shell-session-context";
 import { AppShellStoreProvider } from "./store/app-shell-store-context";
 import { SidebarStoreBridge } from "./store/sidebar-store-bridge";
+import type { OrganizationCapability } from "@/api/auth/policy";
 import type { WorkspaceFeatureFlagState } from "@/lib/flags/workos-flag-entities";
 import type { TmsUserConnectCta } from "@/lib/providers/credentials/tms-user-connection-shared";
 import { useTmsUserConnectCta } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/_hooks/use-tms-user-connect-cta";
@@ -49,6 +51,8 @@ import { OrganizationSwitcher } from "./organization-switcher";
 import { Separator } from "@/components/ui/separator";
 import { AppShellFooter } from "./app-shell-footer";
 import { UpdateAnnouncer } from "./update-announcer/update-announcer";
+
+const NO_CAPABILITIES: readonly OrganizationCapability[] = [];
 
 type AppShellClientProps = {
   autumnConfigured?: boolean;
@@ -74,6 +78,8 @@ type AppShellClientProps = {
   canDeleteQueries?: boolean;
   /** Admins and localization managers act on many jobs at once from the jobs list. */
   canManageJobs?: boolean;
+  /** Decides which settings pages and create commands the command menu has. */
+  capabilities?: readonly OrganizationCapability[];
   user: {
     id: string;
     name: string;
@@ -98,6 +104,7 @@ export function AppShellClient({
   canManageGuidelines = false,
   canDeleteQueries = false,
   canManageJobs = false,
+  capabilities = NO_CAPABILITIES,
   user,
 }: AppShellClientProps) {
   const intl = useIntl();
@@ -246,11 +253,17 @@ export function AppShellClient({
               canManageGuidelines={canManageGuidelines}
               currentUser={organizationSlug ? currentUser : undefined}
             />
+            <AppShellShortcuts
+              navigationGroups={resolvedNavigationGroups}
+              commandMenuShortcut={commandMenuShortcut}
+              isContentEditor={isContentEditorWorkspaceRoute}
+            />
             <AppShellCommandMenu
               organizationSlug={organizationSlug}
               navigationGroups={resolvedNavigationGroups}
               workspaceFeatureFlags={workspaceFeatureFlags}
               canManageGuidelines={canManageGuidelines}
+              capabilities={capabilities}
               shortcut={commandMenuShortcut}
             />
           </SidebarProvider>

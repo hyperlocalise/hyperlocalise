@@ -1,11 +1,14 @@
 package runsvc
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"testing"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/cli/internal/i18n/lockfile"
+	"github.com/hyperlocalise/hyperlocalise/internal/i18n/translationfileparser"
+	"github.com/hyperlocalise/hyperlocalise/internal/mt"
 	config "github.com/hyperlocalise/hyperlocalise/pkg/i18nconfig"
 )
 
@@ -285,6 +288,41 @@ func TestFailureResultCode(t *testing.T) {
 		if got := failureResultCode(c.task, c.err); got != c.want {
 			t.Errorf("%s: %q, want %q", c.name, got, c.want)
 		}
+	}
+}
+
+func TestFailureResultReason(t *testing.T) {
+	cases := []struct {
+		name string
+		code string
+		err  error
+		want string
+	}{
+		{"timeout", EntryErrorTranslationFailed, fmt.Errorf("translate: %w", context.DeadlineExceeded), "model_timeout"},
+		{"unknown provider error", EntryErrorTranslationFailed, errors.New("quotes SECRET"), "model_error"},
+		{"mt key refused", EntryErrorTranslationFailed, &mt.Error{Code: mt.ErrorCodeAuthFailed}, "model_auth_failed"},
+		{"mt rate limited", EntryErrorTranslationFailed, &mt.Error{Code: mt.ErrorCodeRateLimited}, "model_rate_limited"},
+		{"no column", EntryErrorWriteFailed, &targetFlushError{Err: fmt.Errorf("sheet: %w", translationfileparser.ErrXLSXTargetColumnMissing)}, EntryReasonTargetColumnMissing},
+		{"disk full", EntryErrorWriteFailed, errors.New("disk full"), ""},
+		{"validation", EntryErrorValidationFailed, &postTranslateValidationError{msg: "tag"}, ""},
+	}
+	for _, c := range cases {
+		if got := failureResultReason(c.code, c.err); got != c.want {
+			t.Errorf("%s: %q, want %q", c.name, got, c.want)
+		}
+	}
+}
+
+func TestTaskOutcomesCarryTheReason(t *testing.T) {
+	svc := newOutcomeService(Input{})
+	task := outcomeTask("a")
+	svc.markOutcome(executedSet, task)
+	outcomes := svc.taskOutcomes([]Task{task}, []Failure{{
+		TargetPath: task.TargetPath, TargetLocale: task.TargetLocale, EntryKey: "a", Reason: "429",
+		resultCode: EntryErrorTranslationFailed, resultReason: "model_rate_limited",
+	}})
+	if len(outcomes) != 1 || outcomes[0].err == nil || outcomes[0].err.Reason != "model_rate_limited" {
+		t.Fatalf("outcomes = %+v", outcomes)
 	}
 }
 

@@ -10,6 +10,13 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import {
+  failureCauseMessage,
+  workspaceKeyFailureCause,
+  type FailureCause,
+  type FailureCounts,
+} from "@/lib/job-events/failure-cause";
+import { classifyModelFailure, NO_TRANSLATION_PROBLEM } from "@/lib/translation/model-failure";
 import { readTranslationModelChoice } from "./translation-model-choice";
 import { and, eq, isNull, or } from "drizzle-orm";
 
@@ -31,7 +38,10 @@ import { isErr } from "@/lib/primitives/result/results";
 import { captureAnalysis, captureCompletions, captureJobStatus } from "@/lib/reporting/capture";
 import { defaultTranslationMemoryMatchResolution } from "@/lib/providers/capabilities/match-resolution";
 import { TranslationContextBuilder } from "@/lib/translation/context";
-import { OrganizationModelResolver } from "@/lib/translation/generation";
+import {
+  OrganizationModelResolver,
+  StringTranslationOutputError,
+} from "@/lib/translation/generation";
 import { generationModelFromGatewayId } from "@/lib/translation/generation-provenance";
 import { recordJobGenerationProvenance } from "@/lib/translation/generation-provenance-store";
 import type {
@@ -59,6 +69,20 @@ export type ClaimTranslationJobResult =
       job: StoredTranslationJob;
     };
 
+const TRANSLATION_FAILED_MESSAGE = "the AI model returned an error. Try again.";
+
+/** Why a string job's model call gave no translation to save. */
+function stringJobFailureCause(error: unknown, credentialSource: "gateway" | "byok"): FailureCause {
+  if (error instanceof StringTranslationOutputError) {
+    const problems = [...error.localeProblems.values()];
+    return problems.length > 0 && problems.every((problem) => problem === NO_TRANSLATION_PROBLEM)
+      ? "empty_answer"
+      : "answer_rejected";
+  }
+  const cause = classifyModelFailure(error);
+  return credentialSource === "byok" ? workspaceKeyFailureCause(cause) : cause;
+}
+
 export type TranslationJobExecutionResult =
   | {
       ok: true;
@@ -68,6 +92,9 @@ export type TranslationJobExecutionResult =
       ok: false;
       code: string;
       message: string;
+      failedLocales?: string[];
+      cause?: FailureCause;
+      failureCounts?: FailureCounts;
     };
 
 type StoredTranslationJob = NonNullable<Awaited<ReturnType<TranslationJobRepository["getStored"]>>>;
@@ -372,14 +399,26 @@ class TranslationJobExecutor {
       customInstructions: Boolean(parsedInput.data.context?.trim()),
     });
 
-    const result = await organizationGenerator.translateStringJob(
-      contextResult.context.toStringTranslationInput(
-        organizationGenerator.project.name,
-        organizationGenerator.project.translationContext,
-      ),
-    );
-
-    return { ok: true, result };
+    try {
+      const result = await organizationGenerator.translateStringJob(
+        contextResult.context.toStringTranslationInput(
+          organizationGenerator.project.name,
+          organizationGenerator.project.translationContext,
+        ),
+      );
+      return { ok: true, result };
+    } catch (error) {
+      const cause = stringJobFailureCause(error, organizationGenerator.credentialSource);
+      const failedLocales = [...new Set(parsedInput.data.targetLocales)];
+      return {
+        ok: false,
+        code: "translation_execution_failed",
+        message: failureCauseMessage(cause) ?? TRANSLATION_FAILED_MESSAGE,
+        failedLocales,
+        cause,
+        failureCounts: { [cause]: failedLocales.length },
+      };
+    }
   }
 }
 
@@ -525,6 +564,11 @@ class TranslationJobCompletionService {
     message: string;
     failedLocales?: string[];
     followUpJobId?: string | null;
+    /** Why most strings failed, and how many failed for each reason. */
+    cause?: string;
+    failureCounts?: FailureCounts;
+    /** The part of the run that crashed. */
+    stage?: string;
   }) {
     const didFail = await db.transaction(async (tx) => {
       const [updatedJob] = await updateJobs(tx, {
@@ -537,6 +581,9 @@ class TranslationJobCompletionService {
               ? { failedLocales: input.failedLocales }
               : {}),
             ...(input.followUpJobId ? { followUpJobId: input.followUpJobId } : {}),
+            ...(input.cause ? { cause: input.cause } : {}),
+            ...(input.failureCounts ? { failureCounts: input.failureCounts } : {}),
+            ...(input.stage ? { stage: input.stage } : {}),
           },
           lastError: input.message,
           completedAt: new Date(),
@@ -620,6 +667,11 @@ export class TranslationJobService {
     message: string;
     failedLocales?: string[];
     followUpJobId?: string | null;
+    /** Why most strings failed, and how many failed for each reason. */
+    cause?: string;
+    failureCounts?: FailureCounts;
+    /** The part of the run that crashed. */
+    stage?: string;
   }) {
     return this.completion.fail(input);
   }
@@ -658,6 +710,11 @@ export async function failTranslationJob(input: {
   message: string;
   failedLocales?: string[];
   followUpJobId?: string | null;
+  /** Why most strings failed, and how many failed for each reason. */
+  cause?: string;
+  failureCounts?: FailureCounts;
+  /** The part of the run that crashed. */
+  stage?: string;
 }) {
   return defaultJobService.fail(input);
 }

@@ -293,12 +293,3 @@ export function wordProgressTotals(
     ),
   };
 }
-
-export function selectedWordCount(
-  rows: readonly LanguageRowModel[],
-  selected: ReadonlySet<string>,
-) {
-  return rows
-    .filter((row) => selected.has(row.row.locale))
-    .reduce((sum, row) => sum + untranslatedWords(row.row), 0);
-}

@@ -10,7 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { useHotkeys } from "react-hotkeys-hook";
+import { useHotkeys } from "@/hooks/use-hotkeys";
 
 import { CONTENT_EDITOR_SEGMENT_CHECKBOX_ATTRIBUTE } from "@/components/content-editor/segment/content-editor-segment-checkbox";
 

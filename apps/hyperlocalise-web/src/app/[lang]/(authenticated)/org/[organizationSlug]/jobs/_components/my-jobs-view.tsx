@@ -25,7 +25,8 @@ import {
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
-import { Empty, EmptyDescription } from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
+import { EmptyScene } from "@/components/ui/empty-scene";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -600,8 +601,6 @@ function MyJobsTabPanel({
   renderJobLink,
   tab,
 }: TabPanelProps) {
-  const intl = useIntl();
-
   if (error) {
     return (
       <div className="rounded-xl border bg-card px-4 py-10 text-center">
@@ -638,30 +637,36 @@ function MyJobsTabPanel({
         </MyJobsNotice>
       ) : null}
       {jobs.length === 0 ? (
-        <Box
-          borderRadius="panel"
-          border="standard"
-          background="surface"
-          paddingX="2u"
-          paddingY="6u"
-          textAlign="center"
-          textSize="small"
-          textTone="subtle"
-        >
-          {intl.formatMessage(
-            hasFilters
-              ? messages.emptyFiltered
-              : tab === "assigned"
-                ? messages.emptyAssigned
-                : messages.emptyCreated,
-          )}
-        </Box>
+        hasFilters ? (
+          <MyJobsNotice>
+            <FormattedMessage {...messages.emptyFiltered} />
+          </MyJobsNotice>
+        ) : (
+          <Empty frame="dashed">
+            <EmptyHeader>
+              <EmptyScene scene="languages" />
+              <EmptyTitle>
+                <FormattedMessage
+                  {...(tab === "assigned" ? messages.emptyAssigned : messages.emptyCreated)}
+                />
+              </EmptyTitle>
+            </EmptyHeader>
+          </Empty>
+        )
       ) : (
         <>
           {hasOpenWork ? null : (
-            <MyJobsNotice>
-              <FormattedMessage {...messages.allCaughtUp} />
-            </MyJobsNotice>
+            <Empty frame="dashed">
+              <EmptyHeader>
+                <EmptyScene scene="rest" />
+                <EmptyTitle>
+                  <FormattedMessage {...messages.allCaughtUpTitle} />
+                </EmptyTitle>
+                <EmptyDescription>
+                  <FormattedMessage {...messages.allCaughtUpDescription} />
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           )}
           {sections.map((section) => (
             <MyJobsSectionCard key={section.intent} context={context} section={section} />

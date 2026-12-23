@@ -21,7 +21,7 @@ import {
   UploadSimpleIcon,
 } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
-import { useHotkeys } from "react-hotkeys-hook";
+import { useHotkeys } from "@/hooks/use-hotkeys";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { ContentEditorActivityLogDialog } from "@/components/content-editor/activity-log/content-editor-activity-log-dialog";
@@ -42,6 +42,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { shortcutStore } from "@/components/ui/shortcuts/shortcut-store";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { VIEW_TOOLBAR_TRIGGER_CLASS } from "@/components/ui/view-toolbar";
 import { cn } from "@/lib/primitives/cn";
@@ -53,7 +54,6 @@ import { ContentEditorExportDialog } from "./content-editor-export-dialog";
 import type { ContentEditorFindReplaceHandlers } from "./content-editor-find-replace";
 import { ContentEditorFindReplaceDialog } from "./content-editor-find-replace-dialog";
 import { ContentEditorImportDialog } from "./content-editor-import-dialog";
-import { ContentEditorShortcutsDialog } from "./content-editor-shortcuts-dialog";
 
 export const ContentEditorOverflowMenu = observer(function ContentEditorOverflowMenu({
   filterLabel,
@@ -75,11 +75,6 @@ export const ContentEditorOverflowMenu = observer(function ContentEditorOverflow
   const isMac = useIsMac();
   const store = useOptionalCatWorkspace();
 
-  useHotkeys("?", () => store?.ui.openChromeDialog("shortcuts"), {
-    enabled: Boolean(store),
-    useKey: true,
-    preventDefault: true,
-  });
   useHotkeys(getCatShortcutHotkey("findReplace"), () => store?.ui.openChromeDialog("findReplace"), {
     enabled: Boolean(store && findReplace),
     enableOnFormTags: true,
@@ -172,7 +167,7 @@ export const ContentEditorOverflowMenu = observer(function ContentEditorOverflow
             </>
           ) : null}
           <DropdownMenuGroup>
-            <DropdownMenuItem onClick={() => ui.openChromeDialog("shortcuts")}>
+            <DropdownMenuItem onClick={() => shortcutStore.setHelpOpen(true)}>
               <KeyboardIcon className="size-4" aria-hidden />
               <FormattedMessage {...messages.keyboardShortcuts} />
               <DropdownMenuShortcut>
@@ -219,10 +214,6 @@ export const ContentEditorOverflowMenu = observer(function ContentEditorOverflow
           {...activityScope}
         />
       ) : null}
-      <ContentEditorShortcutsDialog
-        open={ui.chromeDialog === "shortcuts"}
-        onOpenChange={closeDialog}
-      />
     </>
   );
 });

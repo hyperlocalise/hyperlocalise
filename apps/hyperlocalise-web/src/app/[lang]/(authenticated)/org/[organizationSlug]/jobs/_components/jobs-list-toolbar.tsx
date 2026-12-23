@@ -97,6 +97,7 @@ export function JobsListToolbar({
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <div className="min-w-[12rem] flex-1 md:max-w-md">
           <SearchField
+            pageSearch
             value={searchDraft}
             onValueChange={onSearchDraftChange}
             placeholder={intl.formatMessage(jobsPageViewMessages.filterSearchPlaceholder)}

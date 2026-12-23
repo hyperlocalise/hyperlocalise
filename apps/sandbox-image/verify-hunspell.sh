@@ -9,32 +9,42 @@
 #   2. Hunspell reports the pair under "LOADED DICTIONARY",
 #   3. the word list is non-empty (a real word is accepted and nonsense is not),
 # where step 3 uses words sampled from the dictionary itself so the check works
-# for Latin, Devanagari and Hangul alike.
+# for every script alike.
 set -uo pipefail
 
 DICT_DIR="${DICT_DIR:-/usr/share/hunspell}"
 
 # BCP 47 -> dictionary basename, mirroring internal/i18n/spellcheck/registry.go.
 LOCALES="
+ar-SA:ar
+cs-CZ:cs_CZ
+da-DK:da_DK
 de-DE:de_DE_frami
+el-GR:el_GR
 en-AU:en_AU
 en-GB:en_GB
 en-US:en_US
 es-AR:es_AR
 es-ES:es_ES
 es-MX:es_MX
+fa-IR:fa-IR
 fr-FR:fr
 hi-IN:hi_IN
+hu-HU:hu_HU
 id-ID:id_ID
 it-IT:it_IT
 ko-KR:ko_KR
 ms-MY:ms_MY
+nb-NO:nb_NO
 nl-NL:nl_NL
 pl-PL:pl_PL
 pt-BR:pt_BR
 pt-PT:pt_PT
+ro-RO:ro_RO
+ru-RU:ru_RU
 sv-SE:sv_SE
 tr-TR:tr_TR
+uk-UA:uk_UA
 vi-VN:vi_VN
 "
 
@@ -76,15 +86,17 @@ for entry in $LOCALES; do
     #
     # Strip affix flags and morphology, keep stems of at least five characters
     # so the nonsense word below cannot be a real word, and let Hunspell pick
-    # the first stem it accepts (bare stems may require an affix).
+    # the first stem it accepts (bare stems may require an affix). The length is
+    # checked again because Hunspell can print only a part of a stem.
     sample="$(awk 'NR > 1 {
             sub(/\/.*$/, ""); sub(/\t.*$/, "");
             gsub(/^[ \t]+|[ \t]+$/, "");
             if ($0 != "" && $0 !~ /[ 0-9._-]/) print
         }' "$dic" \
+        | iconv -c -f "${encoding/ISO8859/ISO-8859}" -t UTF-8 \
         | grep -E '^.{5,}$' \
         | hunspell -i UTF-8 -d "$dict" -G 2>/dev/null \
-        | head -n1)"
+        | grep -m1 -E '^.{5,}$')"
 
     if [ -z "$sample" ]; then
         wordlist="FAIL: empty word list"

@@ -12,6 +12,8 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
+import { FAILURE_CAUSES } from "@/lib/job-events/failure-cause";
+
 import { jobFailureCodeMessage } from "./job-failure-code";
 import { jobFailureCodeMessages } from "./job-failure-code.messages";
 
@@ -43,6 +45,10 @@ describe("jobFailureCodeMessage", () => {
     expect(jobFailureCodeMessage("output_assembly_failed")).toBe(
       jobFailureCodeMessages.outputAssemblyFailed,
     );
+  });
+
+  it.each(FAILURE_CAUSES)("has a reason for %s", (cause) => {
+    expect(jobFailureCodeMessage(cause)).not.toBeNull();
   });
 
   it("returns null for unknown or missing codes so the recorded message is used", () => {

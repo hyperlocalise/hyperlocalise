@@ -772,6 +772,49 @@ func TestOrgJobsListFiltersAndVisibility(t *testing.T) {
         {"path":["limit"],"message":"Invalid input: expected int, received number"}]}}`, rec.Body.String())
 }
 
+func TestOrgJobsListSearch(t *testing.T) {
+	f := newProjectJobsFixture(t, "admin")
+	job := func(kind, payload string) string {
+		return mustProjectJob(t, f.scope, projectJobSeed{kind: kind, inputPayload: payload})
+	}
+	titled := job("translation", `{"metadata":{"title":"Spring checkout copy"}}`)
+	text := job("translation", `{"sourceText":"Proceed to payment"}`)
+	named := job("translation", `{"sourceFileId":"file_x","metadata":{"sourceFilename":"home.json","sourcePath":"web/home.json"}}`)
+	storedFileID := mustJobSourceStoredFile(t, f.scope, "pricing.json", `{}`)
+	mustJobSourceVersion(t, f.scope, storedFileID, "marketing/pricing.json", time.Now())
+	stored := job("translation", `{"sourceFileId":"`+storedFileID+`"}`)
+	review := job("review", `{}`)
+	_, err := f.scope.Pool.Exec(t.Context(), `insert into review_job_details (job_id, criteria, target_locale, config) values ($1, 'brand tone', 'fr', '{}')`, review)
+	require.NoError(t, err)
+
+	search := func(text, rest string) []string {
+		return decodeProjectJobIDs(t, f.get(t, "/jobs?search="+url.QueryEscape(text)+rest))
+	}
+	require.Equal(t, []string{titled}, search("copy SPRING", ""))
+	require.Equal(t, []string{text}, search("payment", ""))
+	require.Equal(t, []string{named}, search("web/home", ""))
+	require.Equal(t, []string{stored}, search("marketing/pricing", ""))
+	require.Equal(t, []string{review}, search("brand tone", ""))
+	require.Equal(t, []string{titled}, search(titled, ""))
+	require.Empty(t, search("spring payment", ""))
+	require.Empty(t, search("%", ""))
+	require.Empty(t, search("spring", "&status=failed"))
+	require.Len(t, search(" ", ""), 5)
+
+	// An older match is found however many newer jobs there are.
+	_, err = f.scope.Pool.Exec(t.Context(), `update jobs set updated_at = now() - interval '1 year' where id = $1`, titled)
+	require.NoError(t, err)
+	require.Equal(t, []string{titled}, search("spring", "&limit=1"))
+}
+
+func TestOrgJobsListSearchHidesFieldsFromVendors(t *testing.T) {
+	require.Contains(t, jobNameSearchSQL(projectActor{role: "admin"}), "sourceText")
+	vendor := projectActor{role: "translator", vendor: true}
+	for _, field := range []string{"sourceText", "r.criteria", "scope"} {
+		require.NotContains(t, jobNameSearchSQL(vendor), field)
+	}
+}
+
 func TestOrgJobDetailErrors(t *testing.T) {
 	f := newProjectJobsFixture(t, "admin")
 	jobID := mustProjectJob(t, f.scope, projectJobSeed{})

@@ -26,6 +26,7 @@ import {
   inProgressJobEvents,
   jobEventsFixture,
   partialFailureJobEvents,
+  waitingToRetryJobEvents,
 } from "./job-activity.fixture";
 
 const succeededTerminalEvent = partialFailureJobEvents.find(
@@ -45,6 +46,27 @@ describe("buildJobActivity", () => {
     expect(buildJobActivity([], { jobStatus: "queued" })).toEqual([]);
   });
 
+  it("keeps a language waiting while its other strings finish, until the retry is due", () => {
+    const german = (events: typeof waitingToRetryJobEvents) =>
+      onlyRun(buildJobActivity(events, { jobStatus: "running" })).locales.find(
+        (item) => item.locale === "de-DE",
+      );
+    expect(german(waitingToRetryJobEvents)).toMatchObject({
+      status: "retrying",
+      translatedCount: 200,
+      retry: { cause: "model_rate_limited", attempt: 2 },
+    });
+
+    const progress = waitingToRetryJobEvents.at(-1)!;
+    const retry = waitingToRetryJobEvents.at(-2)!;
+    if (retry.type !== "locale_retrying") throw new Error("expected a retry");
+    const due = { ...progress, id: "event-due", createdAt: retry.payload.nextAttemptAt! };
+    expect(german([...waitingToRetryJobEvents, due as typeof progress])).toMatchObject({
+      status: "translating",
+      retry: null,
+    });
+  });
+
   it("tracks per-locale progress for a running job", () => {
     const run = onlyRun(buildJobActivity(inProgressJobEvents, { jobStatus: "running" }));
 
@@ -61,6 +83,7 @@ describe("buildJobActivity", () => {
         translatedCount: 220,
         totalCount: 340,
         reusedCount: 80,
+        retry: null,
       },
       {
         locale: "de-DE",
@@ -68,6 +91,7 @@ describe("buildJobActivity", () => {
         translatedCount: 120,
         totalCount: 340,
         reusedCount: null,
+        retry: null,
       },
       {
         locale: "ja-JP",
@@ -75,6 +99,7 @@ describe("buildJobActivity", () => {
         translatedCount: 40,
         totalCount: 340,
         reusedCount: null,
+        retry: null,
       },
     ]);
     expect(run.steps).toHaveLength(inProgressJobEvents.length);
@@ -116,6 +141,21 @@ describe("buildJobActivity", () => {
     });
     expect(items[1]).toMatchObject({ type: "job_retried", actorUserId: "user-1" });
     expect(items[2]).toMatchObject({ id: "run-2", stage: "preparing", stringCount: 42 });
+  });
+
+  it("names the languages a retry covered", () => {
+    const [retry] = buildJobActivity(
+      jobEventsFixture([
+        {
+          type: "job_retried",
+          workflowRunId: null,
+          actorUserId: "user-1",
+          payload: { targetLocales: ["de-DE", "es-ES"] },
+        },
+      ]),
+      { jobStatus: "queued" },
+    );
+    expect(retry).toMatchObject({ type: "job_retried", locales: ["de-DE", "es-ES"] });
   });
 
   it("marks unfinished runs as stopped once the job is cancelled", () => {
@@ -206,6 +246,7 @@ describe("buildJobActivity", () => {
         translatedCount: 10,
         totalCount: 10,
         reusedCount: null,
+        retry: null,
       },
     ]);
   });

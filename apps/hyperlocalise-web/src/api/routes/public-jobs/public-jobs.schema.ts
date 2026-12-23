@@ -152,6 +152,10 @@ export const createPublicJobBodySchema = z.discriminatedUnion("type", [
         .refine((input) => input.sourceFileIds === undefined, {
           message: "Pick strings with one of stringIds, keys, or tags",
           path: ["sourceFileIds"],
+        })
+        .refine((input) => input.sourceVersionIds === undefined, {
+          message: "Pick strings with one of stringIds, keys, or tags",
+          path: ["sourceVersionIds"],
         }),
     })
     .strict(),

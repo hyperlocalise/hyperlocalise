@@ -327,8 +327,9 @@ func (api *dictionaryAPI) listDictionaries(r *http.Request, actor dictionaryActo
 			return map[string]any{"dictionaries": []dictionaryRecord{}}, 200, nil
 		}
 	}
-	where := `d.organization_id=$1 and ($2='' or exists(select 1 from project_spellcheck_word_libraries a where a.library_id=d.id and a.organization_id=$1 and a.project_id=$2))`
-	rows, err := api.pool.Query(r.Context(), `select `+dictionaryColumns+` from spellcheck_word_libraries d where `+where+` order by d.created_at desc limit $3 offset $4`, actor.organizationID, projectID, limit, offset)
+	where := `d.organization_id=$1 and ($2='' or exists(select 1 from project_spellcheck_word_libraries a where a.library_id=d.id and a.organization_id=$1 and a.project_id=$2)) and d.name ilike all($3::text[])`
+	patterns := nameSearchPatterns(r.URL.Query().Get("search"))
+	rows, err := api.pool.Query(r.Context(), `select `+dictionaryColumns+` from spellcheck_word_libraries d where `+where+` order by d.created_at desc limit $4 offset $5`, actor.organizationID, projectID, patterns, limit, offset)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -372,7 +373,7 @@ func (api *dictionaryAPI) listDictionaries(r *http.Request, actor dictionaryActo
 		records[i].Projects = &attached
 	}
 	var total int
-	err = api.pool.QueryRow(r.Context(), `select count(*) from spellcheck_word_libraries d where `+where, actor.organizationID, projectID).Scan(&total)
+	err = api.pool.QueryRow(r.Context(), `select count(*) from spellcheck_word_libraries d where `+where, actor.organizationID, projectID, patterns).Scan(&total)
 	return map[string]any{"dictionaries": records, "total": total}, 200, err
 }
 

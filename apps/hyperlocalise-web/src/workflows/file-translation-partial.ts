@@ -77,6 +77,10 @@ export const FILE_TRANSLATION_WORKFLOW_ERROR_CODES = [
   "leftover_locales",
   "excel_target_column_missing",
   "provider_key_rejected",
+  "source_entries_failed",
+  "sandbox_timeout",
+  "sandbox_disconnect",
+  "translation_model_key_missing",
 ] as const;
 
 export type FileTranslationWorkflowErrorCode =

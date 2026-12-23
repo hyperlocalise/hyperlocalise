@@ -682,6 +682,76 @@ describe("project job create", () => {
     expect(clonePayload?.inputPayload).toMatchObject({ branch: "feature-checkout" });
   });
 
+  it("creates a key job from the strings that source file versions changed", async () => {
+    const { identity, organization, project } = await createFixture.createStoredProjectFixture();
+    const headers = await createFixture.authHeadersFor(identity);
+    const scope = { organizationId: organization.id, projectId: project.id };
+    const storedFile = await insertStoredSourceFile({
+      ...scope,
+      filename: "en.json",
+      contentType: "application/json",
+    });
+    const [file] = await db
+      .insert(schema.repositorySourceFiles)
+      .values({ ...scope, sourcePath: "en.json" })
+      .returning({ id: schema.repositorySourceFiles.id });
+    const [first, second] = await db
+      .insert(schema.repositorySourceFileVersions)
+      .values(
+        [1, 2].map(() => ({
+          ...scope,
+          repositorySourceFileId: file!.id,
+          sourcePath: "en.json",
+          storedFileId: storedFile.id,
+        })),
+      )
+      .returning({ id: schema.repositorySourceFileVersions.id });
+    const [, changed] = await db
+      .insert(schema.projectTranslationKeys)
+      .values(
+        [
+          { key: "old", sourceChangedVersionId: first!.id },
+          { key: "changed", sourceChangedVersionId: second!.id },
+          { key: "hidden", sourceChangedVersionId: second!.id, isHidden: true },
+        ].map((row) => ({
+          ...scope,
+          ...row,
+          repositorySourceFileId: file!.id,
+          sourceText: row.key,
+          normalizedSourceText: row.key,
+        })),
+      )
+      .returning({ id: schema.projectTranslationKeys.id });
+
+    const response = await createClient.api.orgs[":organizationSlug"].projects[
+      ":projectId"
+    ].jobs.$post(
+      {
+        param: {
+          organizationSlug: identity.organization.slug ?? "missing-slug",
+          projectId: project.id,
+        },
+        json: {
+          type: "keys",
+          title: "Changes",
+          keysInput: {
+            sourceLocale: "en-US",
+            targetLocales: ["fr-FR"],
+            sourceVersionIds: [second!.id],
+          },
+        },
+      },
+      { headers },
+    );
+    expect(response.status).toBe(201);
+    const body = (await response.json()) as { job: { id: string } };
+    const rows = await db
+      .select({ id: schema.translationJobKeys.translationKeyId })
+      .from(schema.translationJobKeys)
+      .where(eq(schema.translationJobKeys.jobId, body.job.id));
+    expect(rows).toEqual([{ id: changed!.id }]);
+  });
+
   it("creates a proofread job that waits for the job it comes after", async () => {
     const { identity, organization, project } = await createFixture.createStoredProjectFixture();
     const headers = await createFixture.authHeadersFor(identity);
@@ -2315,6 +2385,19 @@ describe("starting the workflow of work go-svc recorded", () => {
     });
     expect(elsewhere.status).toBe(404);
     expect(enqueueJob).toHaveBeenCalledTimes(1);
+  });
+
+  it("starts a retry of the languages left with only those", async () => {
+    const { job, payload } = await setUpJob();
+    const response = await postGoSvcJobAction(startApp, "translation_job_start", {
+      ...payload,
+      jobId: job.id,
+      targetLocales: ["de-DE"],
+    });
+    expect(response.status).toBe(200);
+    expect(enqueueJob).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ jobId: job.id, targetLocales: ["de-DE"] }),
+    );
   });
 
   it("leaves a job that has moved on alone", async () => {

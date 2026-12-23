@@ -245,6 +245,7 @@ export function TmEntryListToolbar({
 
         <div className="ms-auto flex items-center gap-1.5">
           <ExpandingSearchField
+            pageSearch
             value={searchDraft}
             onValueChange={onSearchDraftChange}
             placeholder={intl.formatMessage(messages.searchPlaceholder)}

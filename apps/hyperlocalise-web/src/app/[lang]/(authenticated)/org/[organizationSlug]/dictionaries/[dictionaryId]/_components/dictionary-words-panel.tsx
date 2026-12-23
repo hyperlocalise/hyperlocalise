@@ -261,6 +261,7 @@ export function DictionaryWordsPanel({
       >
         <div className="min-w-48 flex-1">
           <SearchField
+            pageSearch
             value={query}
             onValueChange={onQueryChange}
             label={intl.formatMessage(messages.searchLabel)}

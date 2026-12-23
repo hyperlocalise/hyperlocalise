@@ -508,8 +508,8 @@ services:
       postgres:
         condition: service_healthy
 
-  # Creates the workspace that dev@hyperlocalise.local signs in to. The emulator has the same user
-  # and organization in e2e/workos-emulate.config.yaml.
+  # Creates the people and workspaces to sign in to by hand. The emulator has the same
+  # ones in e2e/workos-emulate.config.yaml.
   seed:
     image: hyperlocalise-e2e-web
     pull_policy: never
@@ -518,12 +518,15 @@ services:
     network_mode: service:postgres
     environment:
       DATABASE_URL: postgresql://hyperlocalise:hyperlocalise@localhost:5432/hyperlocalise
+      LOCAL_SEED_S3_ENDPOINT: http://floci:4566
     # Mounted, so editing the seed does not need a new image.
     volumes:
       - ./apps/hyperlocalise-web/scripts/seed-local-db.ts:/app/scripts/seed-local-db.ts:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
+      floci:
+        condition: service_healthy
 
   go-svc:
     <<: *app

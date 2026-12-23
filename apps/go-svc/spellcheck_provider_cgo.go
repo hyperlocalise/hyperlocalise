@@ -7,8 +7,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"github.com/hyperlocalise/hyperlocalise/apps/go-svc/internal/hunspell"
 	"github.com/hyperlocalise/hyperlocalise/internal/i18n/spellcheck"
@@ -17,14 +19,22 @@ import (
 
 var newHunspellDictionary = hunspell.New
 
+// localeHandle loads its dictionary when a word is first looked up. All of them
+// together take several hundred megabytes, and one server rarely sees every
+// language.
 type localeHandle struct {
-	mu   sync.Mutex
-	dict *hunspell.Dictionary
+	locale  string
+	affPath string
+	dicPath string
+
+	mu      sync.Mutex
+	dict    *hunspell.Dictionary
+	loadErr error
 }
 
 type hunspellSpellChecker struct {
 	handles map[string]*localeHandle
-	// siblings holds the loaded regional variants of each locale.
+	// siblings holds the regional variants of each locale that have files.
 	siblings map[string][]string
 }
 
@@ -44,32 +54,30 @@ func newHunspellSpellChecker(dictDir string, registry *spellcheck.Registry) *hun
 			continue
 		}
 
-		affPath := filepath.Join(dictDir, files.AffFile)
-		dicPath := filepath.Join(dictDir, files.DicFile)
-
-		dict, err := newHunspellDictionary(affPath, dicPath)
-		if err != nil {
-			slog.Warn("spellcheck: dictionary load failed",
+		handle := &localeHandle{
+			locale:  locale,
+			affPath: filepath.Join(dictDir, files.AffFile),
+			dicPath: filepath.Join(dictDir, files.DicFile),
+		}
+		if err := handle.checkFiles(); err != nil {
+			slog.Warn("spellcheck: dictionary file missing",
 				"locale", locale,
-				"aff_path", affPath,
-				"dic_path", dicPath,
 				"error", err,
 			)
 			continue
 		}
-
-		handles[locale] = &localeHandle{dict: dict}
+		handles[locale] = handle
 	}
 
 	if len(handles) == 0 {
-		slog.Warn("spellcheck: no dictionaries loaded; spelling will be skipped for all locales")
+		slog.Warn("spellcheck: no dictionaries found; spelling will be skipped for all locales")
 	} else if len(handles) < len(locales) {
-		slog.Warn("spellcheck: loaded a subset of dictionaries",
-			"loaded", len(handles),
+		slog.Warn("spellcheck: found a subset of dictionaries",
+			"found", len(handles),
 			"configured", len(locales),
 		)
 	} else {
-		slog.Info("spellcheck: dictionaries loaded", "loaded", len(handles))
+		slog.Info("spellcheck: dictionaries found", "found", len(handles))
 	}
 
 	siblings := make(map[string][]string, len(handles))
@@ -84,13 +92,62 @@ func newHunspellSpellChecker(dictDir string, registry *spellcheck.Registry) *hun
 	return &hunspellSpellChecker{handles: handles, siblings: siblings}
 }
 
+func (h *localeHandle) checkFiles() error {
+	for _, path := range []string{h.affPath, h.dicPath} {
+		if _, err := os.Stat(path); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// load returns the dictionary, and reads it on the first call. A dictionary that
+// cannot be read is not tried again. The caller holds h.mu.
+func (h *localeHandle) load() (*hunspell.Dictionary, error) {
+	if h.dict != nil || h.loadErr != nil {
+		return h.dict, h.loadErr
+	}
+	start := time.Now()
+	dict, err := newHunspellDictionary(h.affPath, h.dicPath)
+	if err != nil {
+		slog.Warn("spellcheck: dictionary load failed",
+			"locale", h.locale,
+			"aff_path", h.affPath,
+			"dic_path", h.dicPath,
+			"error", err,
+		)
+		h.loadErr = fmt.Errorf("%w: %q: %w", spellcheck.ErrUnsupportedLocale, h.locale, err)
+		return nil, h.loadErr
+	}
+	slog.Info("spellcheck: dictionary loaded",
+		"locale", h.locale,
+		"duration_ms", time.Since(start).Milliseconds(),
+	)
+	h.dict = dict
+	return dict, nil
+}
+
+func (h *localeHandle) ensureLoaded() error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	_, err := h.load()
+	return err
+}
+
+func (h *localeHandle) close() error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.dict == nil {
+		h.loadErr = hunspell.ErrClosed
+		return nil
+	}
+	return h.dict.Close()
+}
+
 func closeHandles(handles map[string]*localeHandle) error {
 	var errs []error
 	for locale, h := range handles {
-		h.mu.Lock()
-		err := h.dict.Close()
-		h.mu.Unlock()
-		if err != nil {
+		if err := h.close(); err != nil {
 			errs = append(errs, fmt.Errorf("locale %q: %w", locale, err))
 		}
 	}
@@ -109,6 +166,9 @@ func (c *hunspellSpellChecker) Check(ctx context.Context, locale string, words [
 			"word_count", len(words),
 		)
 		return nil, fmt.Errorf("%w: %q", spellcheck.ErrUnsupportedLocale, locale)
+	}
+	if err := handle.ensureLoaded(); err != nil {
+		return nil, err
 	}
 
 	words = uniqueWords(words)
@@ -148,7 +208,12 @@ func (c *hunspellSpellChecker) lookup(locale, word string) (bool, error) {
 	if !ok {
 		return false, nil
 	}
-	return handle.spell(word)
+	known, err := handle.spell(word)
+	if errors.Is(err, spellcheck.ErrUnsupportedLocale) {
+		// A regional variant that cannot be read is like one we do not have.
+		return false, nil
+	}
+	return known, err
 }
 
 // spell and suggest hold the lock per call rather than per request, so a long
@@ -156,7 +221,11 @@ func (c *hunspellSpellChecker) lookup(locale, word string) (bool, error) {
 func (h *localeHandle) spell(word string) (bool, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	return h.dict.Spell(word)
+	dict, err := h.load()
+	if err != nil {
+		return false, err
+	}
+	return dict.Spell(word)
 }
 
 func (h *localeHandle) suggest(word string) ([]string, error) {
@@ -164,7 +233,11 @@ func (h *localeHandle) suggest(word string) ([]string, error) {
 	word = norm.NFC.String(word)
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	return h.dict.Suggest(word)
+	dict, err := h.load()
+	if err != nil {
+		return nil, err
+	}
+	return dict.Suggest(word)
 }
 
 func (c *hunspellSpellChecker) Close() error {

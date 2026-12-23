@@ -26,7 +26,6 @@ import {
   EyeIcon,
   FunnelSimpleIcon,
   GitBranchIcon,
-  ImagesIcon,
   UploadSimpleIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
@@ -69,6 +68,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
+import { EmptyScene } from "@/components/ui/empty-scene";
 import { Input } from "@/components/ui/input";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -389,11 +389,9 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
       {capturesSection}
 
       {showEmptyProject ? (
-        <Empty frame="outline" className="min-h-80 bg-muted">
+        <Empty frame="dashed">
           <EmptyHeader>
-            <EmptyMedia variant="icon" tone="primary">
-              <ImagesIcon />
-            </EmptyMedia>
+            <EmptyScene scene="pictures" />
             <EmptyTitle>
               <FormattedMessage {...messages.emptyTitle} />
             </EmptyTitle>
@@ -1011,6 +1009,7 @@ function Toolbar({
   return (
     <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
       <SearchField
+        pageSearch
         width="large"
         value={query.search}
         onValueChange={(search) => onQueryChange({ search })}

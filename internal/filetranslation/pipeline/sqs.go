@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
@@ -48,6 +49,20 @@ func (q *SQSQueue) Send(ctx context.Context, groupID string, bodies []string) er
 		if len(result.Failed) > 0 {
 			return fmt.Errorf("send messages: %d of %d failed", len(result.Failed), len(entries))
 		}
+	}
+	return nil
+}
+
+// RetryAfter makes a received message come back after wait, counted from now, instead of the
+// queue's visibility timeout.
+func (q *SQSQueue) RetryAfter(ctx context.Context, receiptHandle string, wait time.Duration) error {
+	_, err := q.Client.ChangeMessageVisibility(ctx, &sqs.ChangeMessageVisibilityInput{
+		QueueUrl:          aws.String(q.QueueURL),
+		ReceiptHandle:     aws.String(receiptHandle),
+		VisibilityTimeout: int32(wait / time.Second),
+	})
+	if err != nil {
+		return fmt.Errorf("change message visibility: %w", err)
 	}
 	return nil
 }

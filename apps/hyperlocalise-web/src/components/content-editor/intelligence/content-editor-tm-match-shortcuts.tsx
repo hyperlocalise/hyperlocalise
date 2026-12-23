@@ -15,7 +15,7 @@
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { CheckIcon } from "@phosphor-icons/react";
 import { useState, type ReactNode } from "react";
-import { useHotkeys } from "react-hotkeys-hook";
+import { useHotkeys } from "@/hooks/use-hotkeys";
 import { FormattedMessage } from "react-intl";
 
 import { isCommentInputFocused } from "@/components/content-editor/editor/content-editor-editor-hotkeys";

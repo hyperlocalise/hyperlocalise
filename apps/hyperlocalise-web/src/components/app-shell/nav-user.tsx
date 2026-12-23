@@ -19,6 +19,7 @@ import {
   CreditCardIcon,
   GlobeIcon,
   KeyIcon,
+  KeyboardIcon,
   SignOutIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react";
@@ -33,10 +34,15 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
+import { Shortcut } from "@/components/ui/shortcuts/shortcut";
+import { shortcutStore } from "@/components/ui/shortcuts/shortcut-store";
+import { HELP_SHORTCUT } from "@/components/ui/shortcuts/shortcuts-dialog";
+import { shortcutsMessages } from "@/components/ui/shortcuts/shortcuts.messages";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -166,6 +172,13 @@ export function NavUser({
                 {getNativeLocaleDisplayName(activeLocale)}
               </Text>
             </Row>
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => shortcutStore.setHelpOpen(true)}>
+            <KeyboardIcon className="size-4" />
+            <FormattedMessage {...shortcutsMessages.title} />
+            <DropdownMenuShortcut>
+              <Shortcut keys={HELP_SHORTCUT} />
+            </DropdownMenuShortcut>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuGroup>

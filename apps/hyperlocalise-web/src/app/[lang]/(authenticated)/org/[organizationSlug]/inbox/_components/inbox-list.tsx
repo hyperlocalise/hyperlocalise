@@ -34,6 +34,9 @@ import {
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
+import { SHORTCUT_PRIORITY } from "@/components/ui/shortcuts/shortcut-store";
+import { shortcutsMessages } from "@/components/ui/shortcuts/shortcuts.messages";
+import { useShortcutGroup } from "@/components/ui/shortcuts/use-shortcut-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyMuted, TypographySmall } from "@/components/ui/typography";
 import { stripMarkdown } from "@/lib/markdown/strip-markdown";
@@ -726,18 +729,6 @@ function rowContainsSelection(row: InboxListRow, selection: InboxSelection): boo
   );
 }
 
-function isTypingTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-  return (
-    target.isContentEditable ||
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT"
-  );
-}
-
 /**
  * j / k (or Alt with the down / up arrows) move to the next or previous row. The row is clicked, so
  * it navigates and selects exactly as a pointer click does.
@@ -749,46 +740,51 @@ function useInboxListKeyboardNavigation({
   sections: { rows: InboxListRow[] }[];
   selection: InboxSelection;
 }) {
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (
-        event.metaKey ||
-        event.ctrlKey ||
-        event.defaultPrevented ||
-        isTypingTarget(event.target)
-      ) {
-        return;
-      }
-      const isNext = event.key === "j" || (event.altKey && event.key === "ArrowDown");
-      const isPrevious = event.key === "k" || (event.altKey && event.key === "ArrowUp");
-      if (!isNext && !isPrevious) {
-        return;
-      }
-      const rows = sections.flatMap((section) => section.rows);
-      if (rows.length === 0) {
-        return;
-      }
-      const current = rows.findIndex((row) => rowContainsSelection(row, selection));
-      const nextIndex =
-        current === -1 ? 0 : Math.min(rows.length - 1, Math.max(0, current + (isNext ? 1 : -1)));
-      if (nextIndex === current) {
-        return;
-      }
-      const next = rowSelection(rows[nextIndex]!);
-      const element = document.querySelector<HTMLElement>(
-        `[data-inbox-row="${next.kind}:${next.id}"]`,
-      );
-      if (!element) {
-        return;
-      }
-      event.preventDefault();
-      element.click();
-      element.focus({ preventScroll: true });
-      element.scrollIntoView({ block: "nearest" });
+  const intl = useIntl();
+  function move(step: 1 | -1) {
+    const rows = sections.flatMap((section) => section.rows);
+    if (rows.length === 0) {
+      return;
     }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [sections, selection]);
+    const current = rows.findIndex((row) => rowContainsSelection(row, selection));
+    const nextIndex = current === -1 ? 0 : Math.min(rows.length - 1, Math.max(0, current + step));
+    if (nextIndex === current) {
+      return;
+    }
+    const next = rowSelection(rows[nextIndex]!);
+    const element = document.querySelector<HTMLElement>(
+      `[data-inbox-row="${next.kind}:${next.id}"]`,
+    );
+    if (!element) {
+      return;
+    }
+    element.click();
+    element.focus({ preventScroll: true });
+    element.scrollIntoView({ block: "nearest" });
+  }
+  useShortcutGroup({
+    id: "page",
+    label: intl.formatMessage(shortcutsMessages.thisPage),
+    priority: SHORTCUT_PRIORITY.page,
+    shortcuts: [
+      {
+        id: "inbox-next",
+        label: intl.formatMessage(inboxListMessages.nextRow),
+        keys: "j alt+arrowdown",
+        allowInInput: false,
+        repeat: true,
+        run: () => move(1),
+      },
+      {
+        id: "inbox-previous",
+        label: intl.formatMessage(inboxListMessages.previousRow),
+        keys: "k alt+arrowup",
+        allowInInput: false,
+        repeat: true,
+        run: () => move(-1),
+      },
+    ],
+  });
 }
 
 function InboxLoadMoreNotifications({

@@ -611,6 +611,18 @@ describe("ContentEditorLiveSync", () => {
       expect(sync.presence.peopleIn("fr")).toEqual([]);
     });
 
+    it("is back on an open preview when the person leaves an input beside it", () => {
+      const input = {};
+      configure();
+      receive(view({}));
+      sync.focusString({}, { segmentIds: ["a"], targetLocale: "fr", editing: false });
+      sync.focusString(input, { segmentIds: ["b"], targetLocale: "fr", editing: true });
+      sync.leaveString(input);
+      expect(setFocus).toHaveBeenLastCalledWith(
+        expect.objectContaining({ keyId: "a", editing: false }),
+      );
+    });
+
     it("says which string this person is on once its file is live", () => {
       const field = {};
       configure();

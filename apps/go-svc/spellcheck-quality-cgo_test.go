@@ -44,24 +44,34 @@ type qualityPair struct{ source, target string }
 
 // qualityLocales names each locale in Home Assistant and Django ("" for none).
 var qualityLocales = map[string]struct{ homeAssistant, django string }{
+	"ar-SA": {"ar", "ar"},
+	"cs-CZ": {"cs", "cs"},
+	"da-DK": {"da", "da"},
 	"de-DE": {"de", "de"},
+	"el-GR": {"el", "el"},
 	"en-AU": {"", "en_AU"},
 	"en-GB": {"en-GB", "en_GB"},
 	"es-AR": {"", "es_AR"},
 	"es-ES": {"es", "es"},
 	"es-MX": {"es-419", "es_MX"},
+	"fa-IR": {"fa", "fa"},
 	"fr-FR": {"fr", "fr"},
 	"hi-IN": {"hi", "hi"},
+	"hu-HU": {"hu", "hu"},
 	"id-ID": {"id", "id"},
 	"it-IT": {"it", "it"},
 	"ko-KR": {"ko", "ko"},
 	"ms-MY": {"", "ms"},
+	"nb-NO": {"nb", "nb"},
 	"nl-NL": {"nl", "nl"},
 	"pl-PL": {"pl", "pl"},
 	"pt-BR": {"pt-BR", "pt_BR"},
 	"pt-PT": {"pt", "pt"},
+	"ro-RO": {"ro", "ro"},
+	"ru-RU": {"ru", "ru"},
 	"sv-SE": {"sv", "sv"},
 	"tr-TR": {"tr", "tr"},
+	"uk-UA": {"uk", "uk"},
 	"vi-VN": {"vi", "vi"},
 }
 
@@ -101,6 +111,7 @@ func TestSpellcheckQuality(t *testing.T) {
 		for i, locale := range locales {
 			t.Run(locale, func(t *testing.T) {
 				t.Parallel()
+				require.NoError(t, checker.handles[locale].ensureLoaded())
 				names := qualityLocales[locale]
 				pairs := slices.Concat(
 					ownQualityPairs(t, locale),

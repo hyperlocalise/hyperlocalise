@@ -151,7 +151,14 @@ export async function insertKeyJobKeys(
     jobId: string;
     selection: Pick<
       KeysTranslationJobInput,
-      "stringIds" | "keys" | "tags" | "sourceFileIds" | "needing" | "branch" | "targetLocales"
+      | "stringIds"
+      | "keys"
+      | "tags"
+      | "sourceFileIds"
+      | "sourceVersionIds"
+      | "needing"
+      | "branch"
+      | "targetLocales"
     >;
     /**
      * Refuse the selection when a named key matches no string, instead of linking the keys that
@@ -161,7 +168,14 @@ export async function insertKeyJobKeys(
   },
 ): Promise<Result<number, KeyJobSelectionError>> {
   const keys = schema.projectTranslationKeys;
-  const { stringIds, keys: keyNames, tags, sourceFileIds, needing } = input.selection;
+  const {
+    stringIds,
+    keys: keyNames,
+    tags,
+    sourceFileIds,
+    sourceVersionIds,
+    needing,
+  } = input.selection;
   const askedBranch = input.selection.branch
     ? resolvedProjectBranchName(input.selection.branch)
     : null;
@@ -192,6 +206,7 @@ export async function insertKeyJobKeys(
               ),
             )
           : undefined,
+        sourceVersionIds ? inArray(keys.sourceChangedVersionId, sourceVersionIds) : undefined,
         sourceFileIds && needing
           ? stringNeedsWorkIn(input.selection.targetLocales, needing)
           : undefined,

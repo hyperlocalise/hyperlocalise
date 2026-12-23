@@ -11,8 +11,9 @@
  * Version 2.0 or later.
  */
 
+/** An inline tag's placeholder (`\x1eHL…PH_…\x1f`), which a file writer turns back into markup. */
 // oxlint-disable-next-line no-control-regex
-const INLINE_TAG_PLACEHOLDER = /\x1eHL[A-Z]+PH_[A-Z0-9_]+_\d+\x1f/g;
+export const INLINE_TAG_PLACEHOLDER = /\x1eHL[A-Z]+PH_[A-Z0-9_]+_\d+\x1f/g;
 
 function placeholderCounts(text: string): Map<string, number> {
   const counts = new Map<string, number>();

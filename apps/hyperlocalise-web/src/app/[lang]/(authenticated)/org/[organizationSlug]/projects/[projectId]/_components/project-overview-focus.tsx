@@ -49,6 +49,7 @@ import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title, TypographyP } from "@/components/ui/typography";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import type { ProjectSourceChanges } from "@/lib/go-svc/go-svc-project-api";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import { RelativeTime } from "@/components/ui/relative-time";
@@ -63,7 +64,7 @@ import type {
   ProjectOverviewFocus,
   TmsStatus,
 } from "./project-overview-focus-model";
-import { jobLocales, jobSourceFiles } from "./project-overview-focus-model";
+import { jobLocales, jobSourceFiles, sourceFileName } from "./project-overview-focus-model";
 import { projectOverviewFocusMessages as messages } from "./project-overview-focus.messages";
 import { stripTrailingJobTimestamp } from "./project-overview-view-model";
 
@@ -88,6 +89,21 @@ function workAmount(work: { words: number; strings: number }, intl: IntlShape) {
 export function jobTitle(job: ApiJob, intl: IntlShape) {
   return stripTrailingJobTimestamp(getJobName(job, intl));
 }
+
+/** "2 new strings and 3 changed strings", leaving out a count of zero. */
+function changedStringsAmount(changes: ProjectSourceChanges, intl: IntlShape) {
+  return intl.formatList([
+    ...(changes.newStrings > 0
+      ? [intl.formatMessage(messages.newStringsCount, { count: changes.newStrings })]
+      : []),
+    ...(changes.changedStrings > 0
+      ? [intl.formatMessage(messages.changedStringsCount, { count: changes.changedStrings })]
+      : []),
+  ]);
+}
+
+/** The panel names this many files. */
+export const PROJECT_OVERVIEW_FILE_LIMIT = 4;
 
 const FOCUS_HEADING_ID = "project-overview-focus";
 
@@ -364,13 +380,16 @@ export function AttentionList({
   );
 }
 
-function FileChips({ files }: { files: readonly { name: string; count?: number }[] }) {
+/** `key` tells apart files of the same name in different folders. */
+export type FileChip = { key: string; name: string; count?: number };
+
+function FileChips({ files }: { files: readonly FileChip[] }) {
   if (files.length === 0) return null;
   return (
     <ul className="flex flex-wrap gap-2">
       {files.map((file) => (
         <li
-          key={file.name}
+          key={file.key}
           className="inline-flex max-w-60 items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1.5 text-sm text-foreground"
         >
           <FileTextIcon className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
@@ -424,10 +443,12 @@ export type ProjectOverviewFocusPanelProps = {
   languageCount: number;
   editorHref: string | null;
   untranslatedHref: string | null;
+  /** The editor filtered to the strings the last sync or upload added or changed. */
+  changesHref: string | null;
   /** The editor filtered to strings awaiting approval. */
   reviewHref: string | null;
   /** Files that still have words to translate, from file progress. */
-  changedFiles: readonly { name: string; count?: number }[];
+  changedFiles: readonly FileChip[];
   agentProgress: JobProgressSummary | null;
   aiAccess: "allowed" | "denied" | "loading";
   selectingLanguages: boolean;
@@ -441,6 +462,96 @@ export type ProjectOverviewFocusPanelProps = {
   isRetryingSync: boolean;
   onReconnect: () => void;
 };
+
+/** The heading of a state with strings to translate; it names the branch when it is not the default. */
+function WorkHeading({
+  isDefaultBranch,
+  branch,
+  title,
+  linkHref,
+  linkLabel,
+}: Pick<ProjectOverviewFocusPanelProps, "isDefaultBranch" | "branch"> & {
+  title: ReactNode;
+  linkHref: string | null;
+  linkLabel: ReactNode;
+}) {
+  return (
+    <FocusHeading
+      icon={!isDefaultBranch ? <GitBranchIcon className="size-4" aria-hidden /> : null}
+      trailing={linkHref ? <TextLink href={linkHref}>{linkLabel}</TextLink> : null}
+    >
+      {!isDefaultBranch && branch ? (
+        <FormattedMessage {...messages.changesOnBranch} values={{ branch }} />
+      ) : (
+        title
+      )}
+    </FocusHeading>
+  );
+}
+
+/** Translate with the agent, or open the strings in the editor. */
+function WorkActions({
+  viewOnly,
+  aiAccess,
+  upgradeAction,
+  selectingLanguages,
+  languageCount,
+  onTranslateAll,
+  onChooseLanguages,
+  canTranslate,
+  canChooseLanguages,
+  openHref,
+  openLabel,
+}: Pick<
+  ProjectOverviewFocusPanelProps,
+  | "viewOnly"
+  | "aiAccess"
+  | "upgradeAction"
+  | "selectingLanguages"
+  | "languageCount"
+  | "onTranslateAll"
+  | "onChooseLanguages"
+> & {
+  /** False when every string has a translation already, so the agent has nothing to draft. */
+  canTranslate: boolean;
+  canChooseLanguages: boolean;
+  openHref: string | null;
+  openLabel: ReactNode;
+}) {
+  if (viewOnly) return null;
+  const agentOffered = canTranslate && aiAccess !== "denied";
+  return (
+    <ActionsRow>
+      {!agentOffered ? (
+        canTranslate ? (
+          upgradeAction
+        ) : null
+      ) : selectingLanguages ? (
+        <Button type="button" variant="outline" onClick={onTranslateAll}>
+          <LightningIcon data-icon="inline-start" />
+          <FormattedMessage {...messages.translateAllLanguages} values={{ count: languageCount }} />
+        </Button>
+      ) : (
+        <>
+          <Button type="button" onClick={onTranslateAll} disabled={aiAccess === "loading"}>
+            <LightningIcon data-icon="inline-start" />
+            <FormattedMessage {...messages.translateChanges} />
+          </Button>
+          {canChooseLanguages ? (
+            <Button type="button" variant="outline" onClick={onChooseLanguages}>
+              <FormattedMessage {...messages.chooseLanguages} />
+            </Button>
+          ) : null}
+        </>
+      )}
+      {openHref ? (
+        <Button render={<Link href={openHref} />} variant={agentOffered ? "outline" : "default"}>
+          {openLabel}
+        </Button>
+      ) : null}
+    </ActionsRow>
+  );
+}
 
 export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps) {
   const intl = useIntl();
@@ -614,32 +725,66 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
       );
     }
 
-    case "work-to-translate": {
-      const recentlySynced =
-        project.lastSyncedAt !== null &&
-        Date.now() - Date.parse(project.lastSyncedAt) < 24 * 60 * 60 * 1000;
-      const title =
-        !props.isDefaultBranch && props.branch
-          ? intl.formatMessage(messages.changesOnBranch, { branch: props.branch })
-          : intl.formatMessage(recentlySynced ? messages.sourceUpdatedTitle : messages.readyTitle);
+    case "source-updated": {
+      const { changes } = focus;
       const denied = props.aiAccess === "denied";
+      const untranslated = changes.locales.filter((row) => row.untranslatedStrings > 0);
       return (
         <FocusSection>
-          <FocusHeading
-            icon={!props.isDefaultBranch ? <GitBranchIcon className="size-4" aria-hidden /> : null}
-            trailing={
-              props.untranslatedHref ? (
-                <TextLink href={props.untranslatedHref}>
-                  <FormattedMessage {...messages.viewChanges} />
-                </TextLink>
-              ) : null
-            }
-          >
-            {title}
-          </FocusHeading>
+          <WorkHeading
+            {...props}
+            title={<FormattedMessage {...messages.sourceUpdatedTitle} />}
+            linkHref={props.changesHref}
+            linkLabel={<FormattedMessage {...messages.viewChanges} />}
+          />
           <Description>
             <FormattedMessage
-              {...(denied ? messages.workDescriptionNoAgent : messages.workDescription)}
+              {...(untranslated.length === 0
+                ? messages.sourceUpdatedDescriptionTranslated
+                : denied
+                  ? messages.sourceUpdatedDescriptionNoAgent
+                  : messages.sourceUpdatedDescription)}
+              values={{
+                strings: changedStringsAmount(changes, intl),
+                files:
+                  changes.files.length === 1
+                    ? sourceFileName(changes.files[0]!.sourcePath)
+                    : intl.formatMessage(messages.filesCount, { count: changes.files.length }),
+              }}
+            />
+          </Description>
+          <FileChips
+            files={changes.files.slice(0, PROJECT_OVERVIEW_FILE_LIMIT).map((file) => ({
+              key: file.sourcePath,
+              name: sourceFileName(file.sourcePath),
+              count: file.newStrings + file.changedStrings,
+            }))}
+          />
+          <WorkActions
+            {...props}
+            canTranslate={untranslated.length > 0}
+            canChooseLanguages={untranslated.length > 1}
+            openHref={props.changesHref}
+            openLabel={<FormattedMessage {...messages.openChangedStrings} />}
+          />
+        </FocusSection>
+      );
+    }
+
+    case "work-to-translate":
+      return (
+        <FocusSection>
+          <WorkHeading
+            {...props}
+            title={<FormattedMessage {...messages.readyTitle} />}
+            linkHref={props.untranslatedHref}
+            linkLabel={<FormattedMessage {...messages.viewStrings} />}
+          />
+          <Description>
+            <FormattedMessage
+              {...(props.aiAccess === "denied"
+                ? messages.workDescriptionNoAgent
+                : messages.workDescription)}
               values={{
                 words: workAmount(focus, intl),
                 languages: intl.formatMessage(messages.languagesCount, {
@@ -649,56 +794,15 @@ export function ProjectOverviewFocusPanel(props: ProjectOverviewFocusPanelProps)
             />
           </Description>
           <FileChips files={props.changedFiles} />
-          {props.viewOnly ? null : (
-            <ActionsRow>
-              {denied ? (
-                <>
-                  {props.upgradeAction}
-                  {props.untranslatedHref ? (
-                    <Button render={<Link href={props.untranslatedHref} />}>
-                      <FormattedMessage {...messages.openChangedStrings} />
-                    </Button>
-                  ) : null}
-                </>
-              ) : (
-                <>
-                  {props.selectingLanguages ? (
-                    <Button type="button" variant="outline" onClick={props.onTranslateAll}>
-                      <LightningIcon data-icon="inline-start" />
-                      <FormattedMessage
-                        {...messages.translateAllLanguages}
-                        values={{ count: props.languageCount }}
-                      />
-                    </Button>
-                  ) : (
-                    <>
-                      <Button
-                        type="button"
-                        onClick={props.onTranslateAll}
-                        disabled={props.aiAccess === "loading"}
-                      >
-                        <LightningIcon data-icon="inline-start" />
-                        <FormattedMessage {...messages.translateChanges} />
-                      </Button>
-                      {focus.locales.length > 1 ? (
-                        <Button type="button" variant="outline" onClick={props.onChooseLanguages}>
-                          <FormattedMessage {...messages.chooseLanguages} />
-                        </Button>
-                      ) : null}
-                    </>
-                  )}
-                  {props.untranslatedHref ? (
-                    <Button render={<Link href={props.untranslatedHref} />} variant="outline">
-                      <FormattedMessage {...messages.openChangedStrings} />
-                    </Button>
-                  ) : null}
-                </>
-              )}
-            </ActionsRow>
-          )}
+          <WorkActions
+            {...props}
+            canTranslate
+            canChooseLanguages={focus.locales.length > 1}
+            openHref={props.untranslatedHref}
+            openLabel={<FormattedMessage {...messages.openUntranslatedStrings} />}
+          />
         </FocusSection>
       );
-    }
 
     case "ready-to-review":
       return (

@@ -36,6 +36,15 @@
         {
           "key": "html.body.p.6",
           "status": "skipped"
+        },
+        {
+          "key": "html.body.p.7",
+          "status": "failed",
+          "error": {
+            "code": "translation_failed",
+            "reason": "model_rate_limited",
+            "message": "429"
+          }
         }
       ]
     }

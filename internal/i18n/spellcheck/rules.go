@@ -255,8 +255,13 @@ func (r *wordRules) isVariantSpelling(word string) bool {
 
 // languageAccepts reports whether a rule of the language accepts word.
 func (r *wordRules) languageAccepts(word string) bool {
-	if languageOf(r.locale) == "ko" {
+	switch languageOf(r.locale) {
+	case "ko":
 		return r.koreanCorrect(word)
+	case "fa":
+		return r.persianCorrect(word)
+	case "nb":
+		return r.norwegianCompound(word)
 	}
 	accepted := false
 	for _, variant := range languageVariants(r.locale, word) {
@@ -274,10 +279,12 @@ func languageVariants(locale, word string) []string {
 	switch languageOf(locale) {
 	case "vi":
 		return vietnameseNewToneStyle(word)
-	case "id":
-		return malayPassive(word)
-	case "ms":
+	case "id", "ms":
 		return append(malayPassive(word), malayStem(word)...)
+	case "el":
+		return greekCapitals(word)
+	case "ro":
+		return []string{romanianCommas.Replace(word)}
 	case "hi":
 		return hindiVariants(locale, word)
 	default:
@@ -326,7 +333,8 @@ func malayPassive(word string) []string {
 	return []string{"di" + lower}
 }
 
-// malayStem drops "-nya" (its, the), which Malay joins to any noun or verb.
+// malayStem drops "-nya" (its, the), which Indonesian and Malay join to any noun
+// or verb.
 func malayStem(word string) []string {
 	stem, ok := strings.CutSuffix(strings.ToLower(word), "nya")
 	if !ok || utf8.RuneCountInString(stem) < 3 {

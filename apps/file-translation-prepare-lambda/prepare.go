@@ -182,6 +182,9 @@ func (p *preparer) Prepare(ctx context.Context, message pipeline.PrepareMessage,
 	}
 	job := jobRef{JobID: message.JobID, RunID: message.RunID, ProjectID: claim.Job.ProjectID, OrganizationID: claim.Job.OrganizationID, Metered: message.Metered}
 	input, inputErr := parseFileJobInput(claim.Job.Type, claim.Job.InputPayload)
+	if len(message.TargetLocales) > 0 {
+		input.TargetLocales = message.TargetLocales
+	}
 	servicelog.Identify(ctx, "organization_id", job.OrganizationID, "project_id", job.ProjectID, "stored_file_id", input.SourceFileID)
 	servicelog.NoteContext(ctx, "file_format", input.FileFormat)
 	if err := p.store.startRun(ctx, runStart{

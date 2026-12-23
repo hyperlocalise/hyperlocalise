@@ -23,6 +23,8 @@ import {
   jobEventsFixture,
   timedOutJobEvents,
   failedThenRetriedJobEvents,
+  waitingToRetryJobEvents,
+  JOB_ACTIVITY_FIXTURE_START,
 } from "./job-activity.fixture";
 import { timelineEvents } from "./job-run-timeline";
 
@@ -135,6 +137,102 @@ describe("Agent timeline", () => {
     await user.click(details.getByRole("button", { name: "Copy diagnostics" }));
     const data = JSON.parse(await navigator.clipboard.readText());
     expect(data.retries).toMatchObject([{ type: "locale_retrying", locale: "fr-FR" }]);
+  });
+  it("shows why a language waits, when it goes on, and what became of the retry", async () => {
+    const user = userEvent.setup();
+    const at = (minutes: number, events = waitingToRetryJobEvents) => (
+      <IntlProvider locale="en">
+        <JobActivityView
+          items={buildJobActivity(events, { jobStatus: "running" })}
+          createdAt={events[0]!.createdAt}
+          createdByName="Alex"
+          resolveActorName={() => null}
+          buildJobHref={() => null}
+          loadFailed={false}
+          now={JOB_ACTIVITY_FIXTURE_START + minutes * 60_000}
+        />
+      </IntlProvider>
+    );
+    const { rerender } = render(at(3));
+    expect(
+      screen.getByText("The AI provider is busy. Attempt 2 of 3 starts in 9 minutes."),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Show timeline" }));
+    expect(await screen.findByText("Waiting to retry de-DE")).toBeVisible();
+    expect(screen.getByText("Attempt 2 of 3 · The AI provider is busy.")).toBeVisible();
+
+    rerender(at(13));
+    expect(screen.queryByText(/starts/)).toBeNull();
+
+    const progress = waitingToRetryJobEvents.at(-1)!;
+    const later = {
+      ...progress,
+      id: "event-later",
+      createdAt: new Date(JOB_ACTIVITY_FIXTURE_START + 13 * 60_000).toISOString(),
+    } as typeof progress;
+    rerender(at(14, [...waitingToRetryJobEvents, later]));
+    expect(screen.getByText("Retried de-DE")).toBeVisible();
+  });
+  it.each([
+    { cancelledAt: 5, title: "Stopped before retrying de-DE" },
+    { cancelledAt: 13, title: "Retried de-DE" },
+  ])("says '$title' for a job cancelled after $cancelledAt minutes", async (scenario) => {
+    const user = userEvent.setup();
+    const [cancelled] = jobEventsFixture([
+      { type: "job_cancelled", payload: {}, workflowRunId: null },
+    ]);
+    const events = [
+      ...waitingToRetryJobEvents,
+      {
+        ...cancelled!,
+        id: "event-cancelled",
+        createdAt: new Date(
+          JOB_ACTIVITY_FIXTURE_START + scenario.cancelledAt * 60_000,
+        ).toISOString(),
+      },
+    ];
+    render(
+      <IntlProvider locale="en">
+        <JobActivityView
+          items={buildJobActivity(events, { jobStatus: "cancelled" })}
+          createdAt={events[0]!.createdAt}
+          createdByName="Alex"
+          resolveActorName={() => null}
+          buildJobHref={() => null}
+          loadFailed={false}
+          now={JOB_ACTIVITY_FIXTURE_START + 60 * 60_000}
+        />
+      </IntlProvider>,
+    );
+    await user.click(screen.getByRole("button", { name: "Show timeline" }));
+    expect(await screen.findByText(scenario.title)).toBeVisible();
+  });
+  it.each([
+    { failedAt: 5, retries: 0 },
+    { failedAt: 13, retries: 1 },
+  ])("lists $retries retries for a job that failed after $failedAt minutes", async (scenario) => {
+    const user = userEvent.setup();
+    const [failure] = jobEventsFixture([
+      {
+        type: "job_failed",
+        payload: { code: "timeout", failedLocales: ["de-DE"], followUpJobId: null },
+      },
+    ]);
+    const events = [
+      ...waitingToRetryJobEvents,
+      {
+        ...failure!,
+        id: "event-failed",
+        createdAt: new Date(JOB_ACTIVITY_FIXTURE_START + scenario.failedAt * 60_000).toISOString(),
+      },
+    ];
+    render(activity(events));
+    await user.click(screen.getByRole("button", { name: "Show timeline" }));
+    await user.click(await screen.findByRole("button", { name: /The run failed/ }));
+    const details = within(screen.getByRole("region", { name: "Failure details" }));
+    // The last progress stays either way.
+    expect(details.getByText(/200 of 340/)).toBeVisible();
+    expect(details.queryAllByText(/Last retry/)).toHaveLength(scenario.retries);
   });
   it("says why a locale's strings failed", async () => {
     const user = userEvent.setup();

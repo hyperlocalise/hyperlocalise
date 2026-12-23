@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   claimTranslationJobStep: vi.fn(),
   ensureAiFeaturesAllowedStep: vi.fn(),
   failTranslationJobStep: vi.fn(),
+  recordJobEventsStep: vi.fn(),
   planKeyTranslationJob: vi.fn(),
   translateKeyBatch: vi.fn(),
   findKeyTranslationMemoryFuzzyMatches: vi.fn(),
@@ -31,7 +32,7 @@ vi.mock("./steps/translation-job", () => ({
   claimTranslationJobStep: mocks.claimTranslationJobStep,
   ensureAiFeaturesAllowedStep: mocks.ensureAiFeaturesAllowedStep,
   failTranslationJobStep: mocks.failTranslationJobStep,
-  recordJobEventsStep: vi.fn(),
+  recordJobEventsStep: mocks.recordJobEventsStep,
 }));
 
 vi.mock("@/lib/translation/key-translation-job", () => ({
@@ -323,7 +324,45 @@ describe("keyTranslationJobWorkflow", () => {
     await keyTranslationJobWorkflow(event);
 
     expect(mocks.failTranslationJobStep).toHaveBeenCalledWith(
-      expect.objectContaining({ code: "translation_execution_failed" }),
+      expect.objectContaining({ code: "translation_execution_failed", stage: "plan" }),
     );
+    expect(JSON.stringify(mocks.failTranslationJobStep.mock.calls)).not.toContain(
+      "database unavailable",
+    );
+  });
+
+  it("adds up why strings failed over all batches and names the main reason", async () => {
+    mocks.translateKeyBatch
+      .mockResolvedValueOnce({
+        translated: {},
+        failed: { "fr-FR": 10 },
+        failureCounts: { "fr-FR": { model_timeout: 4, model_rate_limited: 6 } },
+        tokenUsage: null,
+      })
+      .mockResolvedValueOnce({
+        translated: {},
+        failed: { "fr-FR": 2 },
+        failureCounts: { "fr-FR": { model_timeout: 2 } },
+        tokenUsage: null,
+      });
+
+    await keyTranslationJobWorkflow(event);
+
+    const details = {
+      cause: "model_rate_limited",
+      failureCounts: { model_timeout: 6, model_rate_limited: 6 },
+    };
+    expect(mocks.failTranslationJobStep).toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: "key_translation_failed",
+        failedLocales: ["fr-FR"],
+        ...details,
+      }),
+    );
+    expect(
+      mocks.recordJobEventsStep.mock.calls
+        .flatMap(([call]) => call.events)
+        .filter((recorded) => recorded.type === "locale_failed"),
+    ).toEqual([{ type: "locale_failed", locale: "fr-FR", payload: details }]);
   });
 });

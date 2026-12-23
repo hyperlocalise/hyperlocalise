@@ -31,6 +31,9 @@ vi.mock("@/lib/env", async (importOriginal) => {
   };
 });
 
+// These tests count the calls to Autumn, and reading the flag calls WorkOS.
+vi.mock("@/lib/billing/usage-billing-flag", () => ({ isUsageBillingEnabled: async () => false }));
+
 import { createProjectTestFixture } from "@/api/routes/project/project.fixture";
 import { db, schema } from "@/lib/database/client";
 import {
@@ -357,6 +360,69 @@ describe("translation job workflow billing", () => {
           "the translation environment disconnected mid-run. This is usually temporary — try again.",
         code: "sandbox_timeout",
       },
+    });
+  });
+
+  it("keeps the files of languages an earlier run finished", async () => {
+    stubAutumnFetch();
+    const { project, user } = await projectFixture.createStoredProjectFixture();
+    const workflowRunId = `run_${randomUUID()}`;
+    const { job } = await insertRunningTranslationJob({
+      organizationId: project.organizationId,
+      projectId: project.id,
+      createdByUserId: user.id,
+      workflowRunId,
+      type: "file",
+      usageSource: "translation_job_create",
+    });
+    await db
+      .update(schema.jobs)
+      .set({ inputPayload: { targetLocales: ["fr-FR", "de-DE", "es-ES"] } })
+      .where(eq(schema.jobs.id, job.id));
+    const addFile = async (locale: string) => {
+      const id = `file_${randomUUID()}`;
+      const filename = `messages.${locale}.json`;
+      await db.insert(schema.storedFiles).values({
+        id,
+        organizationId: project.organizationId,
+        projectId: project.id,
+        role: "output",
+        sourceKind: "job_output",
+        storageProvider: "s3",
+        storageKey: id,
+        storageUrl: id,
+        filename,
+        contentType: "application/json",
+        byteSize: 2,
+        sha256: "hash",
+      });
+      return { fileId: id, locale, filename };
+    };
+    const french = await addFile("fr-FR");
+    const oldGerman = await addFile("de-DE");
+    await db.insert(schema.jobEvents).values(
+      [french, oldGerman].map(({ fileId, locale }) => ({
+        jobId: job.id,
+        organizationId: project.organizationId,
+        workflowRunId: "run_earlier",
+        type: "locale_completed" as const,
+        locale,
+        payload: { fileId },
+      })),
+    );
+
+    const german = { fileId: "file_new_de", locale: "de-DE", filename: "messages.de-DE.json" };
+    await completeFileTranslationJobStep({
+      jobId: job.id,
+      projectId: project.id,
+      workflowRunId,
+      outputFiles: [german],
+      failedLocales: ["es-ES"],
+    });
+
+    expect((await getJobState(job.id))?.outcomePayload).toEqual({
+      outputFiles: [french, german],
+      failedLocales: ["es-ES"],
     });
   });
 

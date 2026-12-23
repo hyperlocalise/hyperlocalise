@@ -747,76 +747,146 @@ func (api *projectAPI) markJobFailed(ctx context.Context, actor projectActor, sc
 	return nil
 }
 
-// retryJob queues a translation job again and starts its workflow. A queued job can be retried
-// too, which is how someone restarts one whose workflow never began.
-func (api *projectAPI) retryJob(ctx context.Context, actor projectActor, scope jobScope) error {
-	job, err := api.requeueJob(ctx, actor, scope, false)
+// retryScopeRemaining retries only the languages of a job that did not finish. A retry without a
+// scope runs the whole job again, as installed copies of Iris expect.
+const retryScopeRemaining = "remaining"
+
+// parseRetryScope reads a retry's optional scope and reports whether it asks for the remaining
+// languages only.
+func parseRetryScope(scope string) (bool, error) {
+	switch scope {
+	case "":
+		return false, nil
+	case retryScopeRemaining:
+		return true, nil
+	default:
+		return false, projectFailure(http.StatusBadRequest, "invalid_retry_scope", "Unknown retry scope")
+	}
+}
+
+// retryJob queues a translation job again and starts its workflow, for all its languages or, with
+// remaining, only those that did not finish. It returns the languages it retries. A queued job can
+// be retried too, which is how someone restarts one whose workflow never began.
+func (api *projectAPI) retryJob(ctx context.Context, actor projectActor, scope jobScope, remaining bool) ([]string, error) {
+	job, _, err := api.requeueJob(ctx, actor, scope, remaining, false)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := api.ensureJobAIAllowed(ctx, actor.organizationID, job.ModelSource); err != nil {
-		return err
+		return nil, err
 	}
 	// The plan check above calls the billing provider, so it runs between two short
 	// transactions instead of holding the job's lock.
-	if job, err = api.requeueJob(ctx, actor, scope, true); err != nil {
-		return err
+	job, locales, err := api.requeueJob(ctx, actor, scope, remaining, true)
+	if err != nil {
+		return nil, err
 	}
 	api.publishJobActivity(ctx, actor, "job_retried", job.ID, job.Kind, job.ProjectID, map[string]any{"status": "queued"})
-	return api.startTranslationJob(ctx, actor, job.ID, job.projectID(), "queue_unavailable", false)
+	// The workflow runs the job's own languages unless it is told to run fewer.
+	var only []string
+	if len(locales) < len(job.TargetLocales) {
+		only = locales
+	}
+	if err := api.startTranslationJob(ctx, actor, job.ID, job.projectID(), "queue_unavailable", false, only); err != nil {
+		return nil, err
+	}
+	return locales, nil
 }
 
-// requeueJob checks a job can be retried and, with commit, queues it again.
-func (api *projectAPI) requeueJob(ctx context.Context, actor projectActor, scope jobScope, commit bool) (actionJob, error) {
+// remainingJobLocales returns the job's languages that have not finished: those whose latest
+// outcome, in any of its runs, is not locale_completed.
+func remainingJobLocales(ctx context.Context, tx pgx.Tx, job actionJob) ([]string, error) {
+	rows, err := tx.Query(ctx, `
+        select locale from (
+            select distinct on (locale) locale, type
+            from job_events
+            where job_id = $1 and locale is not null and type in ('locale_completed', 'locale_failed')
+            order by locale, created_at desc, id desc
+        ) latest
+        where type = 'locale_completed'`, job.ID)
+	if err != nil {
+		return nil, fmt.Errorf("list finished job languages: %w", err)
+	}
+	finished, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("read finished job languages: %w", err)
+	}
+	remaining := []string{}
+	for _, locale := range job.TargetLocales {
+		if !slices.Contains(finished, locale) {
+			remaining = append(remaining, locale)
+		}
+	}
+	if len(remaining) == 0 && len(job.TargetLocales) > 0 {
+		return nil, projectFailure(http.StatusConflict, "job_languages_finished",
+			"Every language of this job already finished. Retry the whole job to run them again")
+	}
+	return remaining, nil
+}
+
+// requeueJob checks a job can be retried and, with commit, queues it again. It returns the
+// languages the retry covers.
+func (api *projectAPI) requeueJob(ctx context.Context, actor projectActor, scope jobScope, remaining, commit bool) (actionJob, []string, error) {
 	tx, err := api.beginJobTx(ctx)
 	if err != nil {
-		return actionJob{}, err
+		return actionJob{}, nil, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
 
 	job, err := lockActionJob(ctx, tx, scope)
 	if err != nil {
-		return actionJob{}, err
+		return actionJob{}, nil, err
 	}
 	if err := holdJobActionToGrants(ctx, tx, actor, job, false); err != nil {
-		return actionJob{}, err
+		return actionJob{}, nil, err
 	}
 	if !actor.mayManageJob(job.CreatedBy) {
-		return actionJob{}, projectFailure(http.StatusForbidden, "forbidden", "Only managers or the job's creator can retry it")
+		return actionJob{}, nil, projectFailure(http.StatusForbidden, "forbidden", "Only managers or the job's creator can retry it")
 	}
 	if job.External || job.Kind != "translation" || (job.Status != "queued" && job.Status != "failed") ||
 		job.ProjectID == nil || job.DetailsType == nil {
-		return actionJob{}, jobActionUnavailable()
+		return actionJob{}, nil, jobActionUnavailable()
+	}
+	locales := job.TargetLocales
+	event := map[string]any{}
+	if remaining {
+		if locales, err = remainingJobLocales(ctx, tx, job); err != nil {
+			return actionJob{}, nil, err
+		}
+		event["targetLocales"] = locales
 	}
 	if !commit {
-		return job, nil
+		return job, locales, nil
 	}
 	if _, err := updateJobsTracked(ctx, tx, actor.userID, `
             status = 'queued', workflow_run_id = null, last_error = null, outcome_payload = null,
             completed_at = null, updated_at = now()`,
 		`j.id = $1 and j.organization_id = $2`, job.ID, actor.organizationID); err != nil {
-		return actionJob{}, err
+		return actionJob{}, nil, err
 	}
 	if _, err := tx.Exec(ctx, `update translation_job_details set outcome_kind = null where job_id = $1`, job.ID); err != nil {
-		return actionJob{}, fmt.Errorf("clear translation outcome: %w", err)
+		return actionJob{}, nil, fmt.Errorf("clear translation outcome: %w", err)
 	}
-	if err := insertJobEvent(ctx, tx, actor, job.ID, "job_retried"); err != nil {
-		return actionJob{}, err
+	if err := insertJobEventWithPayload(ctx, tx, actor, job.ID, "job_retried", event); err != nil {
+		return actionJob{}, nil, err
 	}
 	if err := tx.Commit(ctx); err != nil {
-		return actionJob{}, fmt.Errorf("commit job retry: %w", err)
+		return actionJob{}, nil, fmt.Errorf("commit job retry: %w", err)
 	}
-	return job, nil
+	return job, locales, nil
 }
 
 // startTranslationJob asks the web app to start the workflow of a queued translation job that is
 // already committed. When the web app says it did not start, the job is marked failed with
 // errorCode. When the answer was lost the workflow may be running, so the job is left queued: it
-// can be retried, and the workflow runs a job only once however often it is started.
-func (api *projectAPI) startTranslationJob(ctx context.Context, actor projectActor, jobID, projectID, errorCode string, created bool) error {
-	_, _, err := callJobWorkflow(ctx, actor, "translation_job_start", map[string]any{
-		"jobId": jobID, "projectId": projectID, "created": created,
-	})
+// can be retried, and the workflow runs a job only once however often it is started. targetLocales
+// limits the run to those languages; empty runs all of the job's.
+func (api *projectAPI) startTranslationJob(ctx context.Context, actor projectActor, jobID, projectID, errorCode string, created bool, targetLocales []string) error {
+	payload := map[string]any{"jobId": jobID, "projectId": projectID, "created": created}
+	if len(targetLocales) > 0 {
+		payload["targetLocales"] = targetLocales
+	}
+	_, _, err := callJobWorkflow(ctx, actor, "translation_job_start", payload)
 	if err == nil {
 		return nil
 	}
@@ -894,6 +964,8 @@ func (api *projectAPI) nativeJobActionHandler(r *http.Request, actor projectActo
 		// untranslated strings.
 		CompleteWithUntranslated bool `json:"completeWithUntranslated"`
 		Cascade                  bool `json:"cascade"`
+		// Scope is a retry's: "remaining" retries only the languages that did not finish.
+		Scope string `json:"scope"`
 	}
 	if err := decodeProjectBody(r, &body); err != nil {
 		return nil, 0, err
@@ -921,7 +993,13 @@ func (api *projectAPI) nativeJobActionHandler(r *http.Request, actor projectActo
 	case "mark_failed":
 		err = api.markJobFailed(ctx, actor, scope)
 	case "retry":
-		err = api.retryJob(ctx, actor, scope)
+		var remaining bool
+		if remaining, err = parseRetryScope(body.Scope); err == nil {
+			var locales []string
+			if locales, err = api.retryJob(ctx, actor, scope, remaining); err == nil {
+				result["retriedLocales"] = locales
+			}
+		}
 	case "assign", "due":
 		err = api.changeProjectJob(ctx, actor, scope, body.Action, body.AssigneeUserID, body.DueAt)
 	case "claim", "release":

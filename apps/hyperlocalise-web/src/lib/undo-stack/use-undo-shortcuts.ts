@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useCallback, useEffect, useEffectEvent, useState } from "react";
-import { useHotkeys } from "react-hotkeys-hook";
+import { useHotkeys } from "@/hooks/use-hotkeys";
 
 import { useIsMac } from "@/hooks/use-is-mac";
 

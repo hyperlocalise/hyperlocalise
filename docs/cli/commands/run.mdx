@@ -376,6 +376,13 @@ Each entry has one `status`:
 - `write_failed`: the target file could not be written
 - `not_written`: the target file was not written with this string, for example after a sibling key failed
 
+`error.reason` says why within that code. It is left out when the code says it all, and by CLIs before the release that added it:
+
+- For `translation_failed`: `model_rate_limited`, `model_timeout`, `model_unavailable`, `model_auth_failed`, `model_quota_exhausted`, `model_not_found`, `model_request_rejected`, `model_input_too_long`, `content_filtered`, `output_truncated`, `empty_answer`, or `model_error` for anything else
+- For `write_failed`: `excel_target_column_missing`, when the workbook has no column for the locale
+
+Match on `code` and `reason`, not on `message`: the message is for people and can quote the provider.
+
 `unusedPrefills` lists prefilled keys that no string of the run took, per locale. `rejectedPrefills` lists prefilled keys whose value could not be written as it is, for example because it lost an inline tag. Those strings are translated instead. Together they mean a stored translation is never dropped silently.
 
 ## Failure output

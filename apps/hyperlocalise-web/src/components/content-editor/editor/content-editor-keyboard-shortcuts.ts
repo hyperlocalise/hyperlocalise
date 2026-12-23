@@ -12,6 +12,7 @@
  */
 import type { MessageDescriptor } from "react-intl";
 
+import { formatKeyCaps, joinKeyCaps } from "@/components/ui/shortcuts/shortcut-keys";
 import { contentEditorShortcutsDialogMessages as messages } from "@/components/content-editor/shared/content-editor-chrome.messages";
 
 type ShortcutKeyToken =
@@ -30,7 +31,7 @@ type ShortcutKeyToken =
 export type ContentEditorShortcutGroup = "editing" | "navigation" | "workspace";
 
 type ContentEditorShortcutDefinition = {
-  /** `react-hotkeys-hook` binding. Letters and digits match the physical key. */
+  /** `useHotkeys` binding. Matches the character typed, whatever the keyboard layout. */
   hotkey: string;
   keys: readonly ShortcutKeyToken[];
   label: MessageDescriptor;
@@ -215,6 +216,8 @@ export const CONTENT_EDITOR_SHORTCUTS = {
     alternateKeys: ["?"],
     label: messages.openShortcuts,
     group: "workspace",
+    // The app lists its own shortcut list, for every page.
+    hiddenFromDialog: true,
   },
 } as const satisfies Record<string, ContentEditorShortcutDefinition>;
 
@@ -226,47 +229,22 @@ export const CONTENT_EDITOR_SHORTCUT_GROUPS: readonly ContentEditorShortcutGroup
   "workspace",
 ];
 
-const MAC_KEY_LABELS: Record<string, string> = {
-  mod: "⌘",
-  shift: "⇧",
-  alt: "⌥",
-  enter: "↵",
-  backspace: "⌫",
-  esc: "Esc",
-};
-
-const OTHER_KEY_LABELS: Record<string, string> = {
-  mod: "Ctrl",
-  shift: "Shift",
-  alt: "Alt",
-  enter: "Enter",
-  backspace: "Backspace",
-  esc: "Esc",
-};
-
-const ARROW_KEY_LABELS: Record<string, string> = {
-  left: "←",
-  right: "→",
-  up: "↑",
-  down: "↓",
-};
-
 export function getModKeyLabel(isMac: boolean): string {
-  return isMac ? MAC_KEY_LABELS.mod : OTHER_KEY_LABELS.mod;
-}
-
-function formatShortcutKeys(isMac: boolean, keys: readonly ShortcutKeyToken[]): string[] {
-  const labels = isMac ? MAC_KEY_LABELS : OTHER_KEY_LABELS;
-  return keys.map((key) => labels[key] ?? ARROW_KEY_LABELS[key] ?? key);
+  return formatKeyCaps(["mod"], isMac)[0]!;
 }
 
 export function getCatShortcutKeys(isMac: boolean, shortcut: ContentEditorShortcutId): string[] {
-  return formatShortcutKeys(isMac, CONTENT_EDITOR_SHORTCUTS[shortcut].keys);
+  return formatKeyCaps(CONTENT_EDITOR_SHORTCUTS[shortcut].keys, isMac);
 }
 
 export function getCatShortcutLabel(isMac: boolean, shortcut: ContentEditorShortcutId): string {
   const keys = getCatShortcutKeys(isMac, shortcut);
-  return isMac ? keys.join("") : keys.join("+");
+  return joinKeyCaps(keys, isMac);
+}
+
+/** The keys in the form the shared shortcut components read, such as `"mod+shift+V"`. */
+export function getCatShortcutBinding(shortcut: ContentEditorShortcutId): string {
+  return CONTENT_EDITOR_SHORTCUTS[shortcut].keys.join("+");
 }
 
 const ARIA_KEY_NAMES: Record<string, string> = {
@@ -295,6 +273,8 @@ export function getCatShortcutHotkey(shortcut: ContentEditorShortcutId): string 
 export type ContentEditorShortcutDialogRow = {
   id: ContentEditorShortcutId;
   label: MessageDescriptor;
+  /** Every way to run it, in the form the shared shortcut list reads. */
+  binding: string;
   keys: string[];
   alternateKeys?: string[];
 };
@@ -318,9 +298,13 @@ export function getCatShortcutDialogRows(
       {
         id,
         label: definition.label,
-        keys: formatShortcutKeys(isMac, definition.dialogKeys ?? definition.keys),
+        binding: [definition.dialogKeys ?? definition.keys, definition.alternateKeys ?? []]
+          .filter((keys) => keys.length > 0)
+          .map((keys) => keys.join("+"))
+          .join(" "),
+        keys: formatKeyCaps(definition.dialogKeys ?? definition.keys, isMac),
         alternateKeys: definition.alternateKeys
-          ? formatShortcutKeys(isMac, definition.alternateKeys)
+          ? formatKeyCaps(definition.alternateKeys, isMac)
           : undefined,
       },
     ];
