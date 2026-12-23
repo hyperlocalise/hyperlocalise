@@ -403,7 +403,7 @@ export async function openReport(
 /** Waits for a figure at the top of a report, found by its label. */
 export async function expectFigure(page: Page, label: string, value: string) {
   await page
-    .locator('[data-slot="report-stat-card"]')
+    .locator('[data-slot="stat"]')
     .filter({ has: page.getByText(label, { exact: true }) })
     .getByText(value, { exact: true })
     .waitFor({ state: "visible", timeout: UI_TIMEOUT_MS });

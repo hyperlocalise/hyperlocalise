@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Stat, StatGroup } from "@/components/ui/stat";
 import { useIntl } from "react-intl";
 
 import { QaExportMenu } from "@/components/qa/qa-export-menu";
@@ -19,7 +20,7 @@ import { qaCheckLabel } from "@/components/qa/qa-findings-table";
 import {
   QA_OVERVIEW_MAX_CHART_ROWS,
   QaBarChartCard,
-  QaMetricCard,
+  qaCountChange,
   QaOverviewTray,
   QaTrendChartCard,
   qaFindingsChartConfig,
@@ -143,37 +144,40 @@ export function QaProjectOverview({
           : undefined
       }
       metrics={
-        <>
-          <QaMetricCard
+        <StatGroup frame="none" minColumns={2}>
+          <Stat
             label={intl.formatMessage(overviewMessages.errorsMetric)}
             value={intl.formatNumber(report.errorCount)}
             detail={selectedScan}
-            emphasis={report.errorCount > 0 ? "risk" : undefined}
-            change={previous ? report.errorCount - previous.errorCount : undefined}
+            tone={report.errorCount > 0 ? "critical" : undefined}
+            {...qaCountChange(intl, previous ? report.errorCount - previous.errorCount : undefined)}
           />
-          <QaMetricCard
+          <Stat
             label={intl.formatMessage(overviewMessages.warningsMetric)}
             value={intl.formatNumber(report.warningCount)}
             detail={intl.formatMessage(messages.languagesWithFindings, { count: locales.length })}
-            emphasis={report.warningCount > 0 ? "watch" : undefined}
-            change={previous ? report.warningCount - previous.warningCount : undefined}
+            tone={report.warningCount > 0 ? "warning" : undefined}
+            {...qaCountChange(
+              intl,
+              previous ? report.warningCount - previous.warningCount : undefined,
+            )}
           />
           {quality ? (
-            <QaMetricCard
+            <Stat
               label={intl.formatMessage(messages.qualityMetric)}
               value={intl.formatNumber(quality.score, { maximumFractionDigits: 1 })}
               detail={qualityDetail}
-              emphasis={quality.passed ? undefined : "risk"}
+              tone={quality.passed ? undefined : "critical"}
             />
           ) : (
-            <QaMetricCard
+            <Stat
               label={intl.formatMessage(overviewMessages.segmentsMetric)}
               value={intl.formatNumber(report.segmentCount)}
               detail={selectedScan}
             />
           )}
           {estimation ? (
-            <QaMetricCard
+            <Stat
               label={intl.formatMessage(messages.estimateMetric)}
               value={
                 estimation.averageScore == null
@@ -184,10 +188,10 @@ export function QaProjectOverview({
                 count: estimation.belowThresholdCount,
                 threshold: intl.formatNumber(estimation.threshold),
               })}
-              emphasis={estimation.belowThresholdCount > 0 ? "watch" : undefined}
+              tone={estimation.belowThresholdCount > 0 ? "warning" : undefined}
             />
           ) : (
-            <QaMetricCard
+            <Stat
               label={intl.formatMessage(messages.lastCheckedMetric)}
               value={intl.formatDate(report.completedAt ?? report.createdAt, {
                 month: "short",
@@ -198,7 +202,7 @@ export function QaProjectOverview({
               )}
             />
           )}
-        </>
+        </StatGroup>
       }
       charts={
         <>

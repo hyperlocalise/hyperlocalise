@@ -33,7 +33,7 @@ import {
   ReportSection,
   ReportSectionState,
 } from "./report-section";
-import { ReportStatCard, ReportStatCards, ReportStatCardsSkeleton } from "./report-stat-card";
+import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
 import {
   contributorsQuery,
   useContributors,
@@ -91,10 +91,10 @@ export function ContributorsTab({
   return (
     <div className="flex flex-col gap-6">
       {contributors.isPending && !data ? (
-        <ReportStatCardsSkeleton count={3} />
+        <StatGroupSkeleton count={3} />
       ) : data ? (
-        <ReportStatCards>
-          <ReportStatCard
+        <StatGroup>
+          <Stat
             featured
             label={intl.formatMessage(messages.finished)}
             value={formatCount(intl, data.totals.finished)}
@@ -107,7 +107,7 @@ export function ContributorsTab({
             }
           />
           {data.financial ? (
-            <ReportStatCard
+            <Stat
               label={intl.formatMessage(messages.spent)}
               value={formatUsd(intl, data.totals.spentUsd)}
               detail={
@@ -117,11 +117,11 @@ export function ContributorsTab({
               }
             />
           ) : null}
-          <ReportStatCard
+          <Stat
             label={intl.formatMessage(messages.people)}
             value={formatCount(intl, data.totals.people)}
           />
-        </ReportStatCards>
+        </StatGroup>
       ) : null}
       {data && !data.financial ? (
         <p className="text-sm text-muted-foreground">{intl.formatMessage(messages.ownWorkOnly)}</p>

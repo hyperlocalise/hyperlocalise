@@ -44,7 +44,8 @@ import {
 } from "./report-format";
 import { chartDayLabel, spansYears } from "./report-chart";
 import { ReportSection, ReportSectionState, DownloadCsvButton } from "./report-section";
-import { ReportStatCard, ReportStatCards, ReportStatCardsSkeleton } from "./report-stat-card";
+import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
+import { Sparkline } from "@/components/ui/sparkline";
 import { reportsPageMessages as pageMessages } from "./reports-page.messages";
 import {
   useReportCsv,
@@ -69,7 +70,7 @@ export function ActivityTab({
   return (
     <div className="flex flex-col gap-10">
       {activity.isPending && !activity.data ? (
-        <ReportStatCardsSkeleton count={5} />
+        <StatGroupSkeleton count={5} />
       ) : (
         <ReportSectionState query={activity}>
           {(data) => <ActivityCards data={data} />}
@@ -109,8 +110,8 @@ function ActivityCards({ data }: { data: ActivityData }) {
   const progress = progressOf(current);
   return (
     <div className="flex flex-col gap-2">
-      <ReportStatCards>
-        <ReportStatCard
+      <StatGroup>
+        <Stat
           featured
           label={intl.formatMessage(messages.wordsFinished)}
           value={formatCount(intl, current.finished)}
@@ -118,41 +119,44 @@ function ActivityCards({ data }: { data: ActivityData }) {
           goodWhen="up"
           hint={intl.formatMessage(messages.wordsFinishedDetail)}
           // The series follows the chart's step; the cards are about translation.
-          sparkline={
-            data.step === "translation"
-              ? data.series.map((point) =>
+          chart={
+            data.step === "translation" ? (
+              <Sparkline
+                size="small"
+                values={data.series.map((point) =>
                   SUMMARY_SOURCES.reduce((sum, key) => sum + point[key], 0),
-                )
-              : undefined
+                )}
+              />
+            ) : undefined
           }
         />
-        <ReportStatCard
+        <Stat
           label={intl.formatMessage(messages.progress)}
           value={formatShare(intl, progress)}
           {...change(progress, progressOf(previous), true)}
           goodWhen="up"
           hint={intl.formatMessage(messages.progressDetail)}
         />
-        <ReportStatCard
+        <Stat
           label={intl.formatMessage(messages.wordsToTranslate)}
           value={formatCount(intl, current.arrived)}
           {...change(current.arrived, previous.arrived)}
           hint={intl.formatMessage(messages.wordsToTranslateDetail)}
         />
-        <ReportStatCard
+        <Stat
           label={intl.formatMessage(messages.wordsReviewed)}
           value={formatCount(intl, current.reviewed)}
           {...change(current.reviewed, previous.reviewed)}
           goodWhen="up"
           hint={intl.formatMessage(messages.wordsReviewedDetail)}
         />
-        <ReportStatCard
+        <Stat
           label={intl.formatMessage(messages.sourceWords)}
           value={formatCount(intl, current.source)}
           {...change(current.source, previous.source)}
           hint={intl.formatMessage(messages.sourceWordsDetail)}
         />
-      </ReportStatCards>
+      </StatGroup>
       {current.uncounted > 0 ? (
         <p className="text-xs text-muted-foreground">
           {intl.formatMessage(pageMessages.notCounted, { count: current.uncounted })}

@@ -55,7 +55,7 @@ import {
   ReportSection,
   ReportSectionState,
 } from "./report-section";
-import { ReportStatCard, ReportStatCards } from "./report-stat-card";
+import { Stat, StatGroup } from "@/components/ui/stat";
 import { reportsPageMessages as pageMessages } from "./reports-page.messages";
 import {
   reportsQueryKey,
@@ -322,8 +322,8 @@ function TaskCards({
       })
     : [];
   return (
-    <ReportStatCards>
-      <ReportStatCard
+    <StatGroup>
+      <Stat
         label={intl.formatMessage(
           step === "review" ? messages.unitsToReview : messages.unitsToTranslate,
           { unit: unitLabel(intl, data.unit) },
@@ -334,24 +334,24 @@ function TaskCards({
           languages: intl.formatMessage(messages.languagesCount, { count: languages }),
         })}
       />
-      <ReportStatCard
+      <Stat
         label={intl.formatMessage(messages.finished)}
         value={formatCount(intl, totals.arrivedDone)}
         hint={intl.formatMessage(messages.finishedDetail, { step: stepLabel(intl, step) })}
       />
-      <ReportStatCard
+      <Stat
         featured
         label={intl.formatMessage(messages.progress)}
         value={formatShare(intl, totals.arrived > 0 ? totals.arrivedDone / totals.arrived : null)}
         hint={intl.formatMessage(messages.progressDetail)}
       />
-      <ReportStatCard
+      <Stat
         label={intl.formatMessage(messages.approved)}
         value={formatShare(intl, review.arrived > 0 ? review.arrivedDone / review.arrived : null)}
         hint={intl.formatMessage(messages.approvedDetail)}
       />
       {estimate ? (
-        <ReportStatCard
+        <Stat
           label={intl.formatMessage(messages.estimatedCost)}
           value={
             nothingPriced
@@ -372,7 +372,7 @@ function TaskCards({
             .join(" · ")}
         />
       ) : null}
-    </ReportStatCards>
+    </StatGroup>
   );
 }
 

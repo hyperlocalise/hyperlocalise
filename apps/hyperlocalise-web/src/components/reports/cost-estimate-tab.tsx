@@ -33,7 +33,7 @@ import {
   unitLabel,
 } from "./report-format";
 import { DownloadCsvButton, ReportEmpty, ReportSectionState } from "./report-section";
-import { ReportStatCard, ReportStatCards } from "./report-stat-card";
+import { Stat, StatGroup } from "@/components/ui/stat";
 import {
   costEstimateQuery,
   useReportCsv,
@@ -213,8 +213,8 @@ function EstimateBody({
       data.rows.every((row) => row.pricing === "none" || row.unestimated));
   return (
     <>
-      <ReportStatCards>
-        <ReportStatCard
+      <StatGroup>
+        <Stat
           label={intl.formatMessage(messages.unitsInEstimate, { unit: unitName })}
           value={formatCount(intl, totals.units)}
           detail={
@@ -232,7 +232,7 @@ function EstimateBody({
           }
         />
         {totals.weighted !== null && totals.weightedBasis ? (
-          <ReportStatCard
+          <Stat
             label={intl.formatMessage(messages.weighted, {
               basis: intl.formatMessage(BASIS_NOUN[totals.weightedBasis]),
             })}
@@ -240,7 +240,7 @@ function EstimateBody({
             hint={intl.formatMessage(messages.weightedDetail)}
           />
         ) : null}
-        <ReportStatCard
+        <Stat
           featured
           label={intl.formatMessage(messages.estimatedCost)}
           value={
@@ -256,12 +256,12 @@ function EstimateBody({
                   : intl.formatMessage(messages.estimatedCostNoCard)
           }
         />
-        <ReportStatCard
+        <Stat
           label={intl.formatMessage(messages.memorySavings)}
           value={formatShare(intl, totals.memorySavings)}
           hint={intl.formatMessage(messages.memorySavingsDetail)}
         />
-      </ReportStatCards>
+      </StatGroup>
       <MatchBandTable
         label={intl.formatMessage(messages.tableLabel)}
         rows={data.rows}

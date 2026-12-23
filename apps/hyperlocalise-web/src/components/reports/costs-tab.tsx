@@ -27,7 +27,7 @@ import { describeChange } from "@/lib/reporting/report-period";
 import { costsTabMessages as messages } from "./costs-tab.messages";
 import { formatUsd, statCardChange } from "./report-format";
 import { DownloadCsvButton, ReportEmpty, ReportSectionState } from "./report-section";
-import { ReportStatCard, ReportStatCards, ReportStatCardsSkeleton } from "./report-stat-card";
+import { Stat, StatGroup, StatGroupSkeleton } from "@/components/ui/stat";
 import { reportsPageMessages as pageMessages } from "./reports-page.messages";
 import { costsQuery, useReportCsv, useCosts, type SectionInput } from "./reports-queries";
 
@@ -43,10 +43,10 @@ export function CostsTab({ input }: { input: SectionInput }) {
   return (
     <div className="flex flex-col gap-6">
       {costs.isPending && !costs.data ? (
-        <ReportStatCardsSkeleton count={3} />
+        <StatGroupSkeleton count={3} />
       ) : costs.data ? (
-        <ReportStatCards>
-          <ReportStatCard
+        <StatGroup>
+          <Stat
             featured
             label={intl.formatMessage(messages.totalSpent)}
             value={formatUsd(intl, costs.data.totals.totalUsd)}
@@ -61,17 +61,17 @@ export function CostsTab({ input }: { input: SectionInput }) {
               (amount) => formatUsd(intl, amount.toFixed(8)),
             )}
           />
-          <ReportStatCard
+          <Stat
             label={intl.formatMessage(messages.people)}
             value={formatUsd(intl, costs.data.totals.peopleUsd)}
             hint={intl.formatMessage(messages.peopleDetail)}
           />
-          <ReportStatCard
+          <Stat
             label={intl.formatMessage(messages.ai)}
             value={formatUsd(intl, costs.data.totals.aiUsd)}
             hint={intl.formatMessage(messages.aiDetail)}
           />
-        </ReportStatCards>
+        </StatGroup>
       ) : null}
       <div className="flex justify-end">
         <DownloadCsvButton download={() => csv.section("costs", costsQuery(input))} />

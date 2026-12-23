@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatGroup } from "@/components/ui/stat";
 import { FormattedMessage, useIntl } from "react-intl";
 import { ArrowClockwiseIcon, Spinner } from "@phosphor-icons/react";
 import { useDomainResearchCatalog } from "./domain-research-context";
@@ -23,7 +24,7 @@ import { getDomainMetricHistory } from "@/lib/domains/research-metric-history";
 import { Button } from "@/components/ui/button";
 import { useDomainOverview } from "./use-domain-overview";
 
-import { DomainMetricCard } from "./domain-metric-card";
+import { DomainStat } from "./domain-stat";
 import { DomainOverviewTables } from "./domain-overview-tables";
 import { domainMetricMessages as messages } from "./domain-metric.messages";
 import { domainOverviewViewMessages as overviewMessages } from "./domain-overview-view.messages";
@@ -104,16 +105,16 @@ export function DomainOverviewView({
   ];
   return (
     <Box display="grid" spacing="3u">
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <StatGroup>
         {metrics.map((metric) => (
-          <DomainMetricCard
+          <DomainStat
             key={metric.key}
             label={metric.label}
             value={metric.value}
             history={history?.[metric.key]}
           />
         ))}
-      </section>
+      </StatGroup>
       {live ? (
         <Box tagName="section" display="grid" spacing="1.5u">
           <Row
