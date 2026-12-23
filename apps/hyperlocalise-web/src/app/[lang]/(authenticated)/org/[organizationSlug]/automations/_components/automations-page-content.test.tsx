@@ -258,7 +258,8 @@ describe("AutomationsPageContent", () => {
     ]);
     renderPage();
 
-    expect(await screen.findByText("Failed · 2h")).toBeTruthy();
+    const lastRun = await screen.findByText(/^Failed ·/);
+    expect(lastRun).toHaveTextContent("Failed · 2h");
   });
 
   it("says Never when an agent has no recorded last run", async () => {

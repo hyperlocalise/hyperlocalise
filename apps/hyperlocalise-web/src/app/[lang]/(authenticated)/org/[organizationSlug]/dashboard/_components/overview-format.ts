@@ -70,12 +70,3 @@ export function formatLanguageList(locales: readonly string[], intl: IntlShape) 
     count: names.length - VISIBLE_LANGUAGES,
   });
 }
-
-/** A relative time such as "12 minutes ago". */
-export function formatTimeAgo(value: string, now: number, intl: IntlShape) {
-  const minutes = Math.max(0, Math.floor((now - Date.parse(value)) / 60_000));
-  if (minutes < 60) return intl.formatRelativeTime(-minutes, "minute", { numeric: "auto" });
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return intl.formatRelativeTime(-hours, "hour", { numeric: "auto" });
-  return intl.formatRelativeTime(-Math.floor(hours / 24), "day", { numeric: "auto" });
-}

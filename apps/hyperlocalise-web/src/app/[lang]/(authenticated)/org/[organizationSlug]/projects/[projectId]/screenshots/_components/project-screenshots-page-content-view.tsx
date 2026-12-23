@@ -22,7 +22,6 @@ import {
   DownloadSimpleIcon,
   EyeIcon,
   FunnelSimpleIcon,
-  MagnifyingGlassIcon,
   GitBranchIcon,
   ImagesIcon,
   UploadSimpleIcon,
@@ -93,6 +92,7 @@ import {
 } from "@/lib/visual-context/project-screenshots.types";
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
+import { SearchField } from "@/components/ui/search-field";
 
 import { ProjectPageShell } from "../../_components/project-page-shell";
 import {
@@ -975,17 +975,13 @@ function Toolbar({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <div className="relative w-full sm:w-72">
-        <MagnifyingGlassIcon className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          type="search"
-          value={query.search}
-          onChange={(event) => onQueryChange({ search: event.target.value })}
-          placeholder={intl.formatMessage(messages.searchPlaceholder)}
-          aria-label={intl.formatMessage(messages.searchLabel)}
-          className="ps-9"
-        />
-      </div>
+      <SearchField
+        width="large"
+        value={query.search}
+        onValueChange={(search) => onQueryChange({ search })}
+        label={intl.formatMessage(messages.searchLabel)}
+        placeholder={intl.formatMessage(messages.searchPlaceholder)}
+      />
       <LabeledSelect
         label={intl.formatMessage(messages.filterLabel)}
         value={query.filter}

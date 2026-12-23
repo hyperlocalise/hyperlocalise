@@ -78,6 +78,7 @@ import { ContentEditorGroupVariantsCell } from "../groups/content-editor-group-v
 import { useHasGroupTranslationVariants } from "../groups/use-content-editor-group-variants";
 import { ContentEditorOccurrenceBadge } from "../groups/content-editor-occurrence-badge";
 import { contentEditorRepeatCount } from "@/components/content-editor/groups/content-editor-repeat-count";
+import { Meter } from "@/components/ui/meter";
 
 const KEY_WIDTH = 224;
 const LANGUAGE_WIDTH = 320;
@@ -466,6 +467,7 @@ function LocaleColumnHeader({
   const intl = useIntl();
   const flag = getLocaleFlagEmoji(locale);
   const language = formatLocaleDisplayName(intl, locale);
+  const approved = progress ? Math.min(progress.approved, progress.translated) : 0;
   const progressLabel = progress
     ? intl.formatMessage(messages.localeProgress, {
         translated: intl.formatNumber(progress.translated / 100, { style: "percent" }),
@@ -491,23 +493,16 @@ function LocaleColumnHeader({
       ) : null}
       {progress && progressLabel ? (
         <div className="ms-auto flex shrink-0 items-center gap-1.5" title={progressLabel}>
-          <div
-            role="meter"
-            aria-label={progressLabel}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(progress.translated)}
-            className="relative h-1 w-12 overflow-hidden rounded-full bg-muted"
-          >
-            <div
-              className="absolute inset-y-0 start-0 rounded-full bg-success-solid"
-              style={{ width: `${Math.min(100, progress.translated)}%` }}
+          <span className="w-12">
+            <Meter
+              size="small"
+              label={progressLabel}
+              segments={[
+                { value: approved, tone: "positive" },
+                { value: progress.translated - approved, tone: "primary" },
+              ]}
             />
-            <div
-              className="absolute inset-y-0 start-0 rounded-full bg-success-solid"
-              style={{ width: `${Math.min(100, progress.approved)}%` }}
-            />
-          </div>
+          </span>
           <span aria-hidden className="text-2xs font-normal text-muted-foreground tabular-nums">
             {intl.formatNumber(progress.translated / 100, {
               style: "percent",

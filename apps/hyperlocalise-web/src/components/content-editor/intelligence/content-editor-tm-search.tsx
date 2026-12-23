@@ -15,7 +15,7 @@
 import { ContentEditorTmNeedsReviewBadge } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
-import { MagnifyingGlassIcon, PlusIcon } from "@phosphor-icons/react";
+import { PlusIcon } from "@phosphor-icons/react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -26,14 +26,10 @@ import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/c
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
+import { InputGroupButton } from "@/components/ui/input-group";
 import { Spinner } from "@/components/ui/spinner";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { SearchField } from "@/components/ui/search-field";
 import { useIsMac } from "@/hooks/use-is-mac";
 
 import {
@@ -435,26 +431,20 @@ function ContentEditorTmSearchForm({
   return (
     <div className="space-y-3">
       <form className="space-y-2" onSubmit={handleSubmit} role="search">
-        <InputGroup>
-          <InputGroupAddon>
-            <MagnifyingGlassIcon className="size-3.5" />
-          </InputGroupAddon>
-          <InputGroupInput
-            ref={inputRef}
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={placeholder}
-            aria-label={intl.formatMessage(messages.inputLabel)}
-            data-content-editor-tm-search="true"
-            maxLength={500}
-          />
-          <InputGroupAddon align="inline-end">
+        <SearchField
+          ref={inputRef}
+          value={query}
+          onValueChange={setQuery}
+          placeholder={placeholder}
+          label={intl.formatMessage(messages.inputLabel)}
+          data-content-editor-tm-search="true"
+          maxLength={500}
+          action={
             <InputGroupButton type="submit" disabled={!query.trim()}>
               <FormattedMessage {...messages.search} />
             </InputGroupButton>
-          </InputGroupAddon>
-        </InputGroup>
+          }
+        />
         {panel ? null : (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <ToggleGroup<ContentEditorDetailsSearchFilter>

@@ -29,7 +29,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -39,6 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
+import { SearchField } from "@/components/ui/search-field";
 
 import { allSelectedPushRowsHaveEligibleLocales } from "./content-editor-integration-toolbar-visibility";
 import {
@@ -194,11 +194,11 @@ export function ContentEditorSanityPushDialog({
           </div>
         ) : null}
         <div className="flex flex-col gap-1.5">
-          <Input
+          <SearchField
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onValueChange={setSearch}
             placeholder={intl.formatMessage(messages.searchDocumentsPlaceholder)}
-            aria-label={intl.formatMessage(messages.searchDocumentsLabel)}
+            label={intl.formatMessage(messages.searchDocumentsLabel)}
           />
           <div className="flex items-center gap-1.5">
             <Button

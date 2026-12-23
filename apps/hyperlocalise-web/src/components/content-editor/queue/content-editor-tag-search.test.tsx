@@ -187,7 +187,7 @@ describe("tag search in the content editor search box", () => {
     const onSearch = vi.fn();
     renderWithContentEditorProviders(<Harness providerKind="crowdin" onSearch={onSearch} />);
 
-    const box = screen.getByRole("textbox", { name: /Search segments/ });
+    const box = screen.getByRole("searchbox", { name: /Search segments/ });
     await user.type(box, "tag:a ");
     await waitFor(() => expect(onSearch).toHaveBeenLastCalledWith("tag:a "));
   });

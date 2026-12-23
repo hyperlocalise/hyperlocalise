@@ -25,7 +25,7 @@ import {
   WarningIcon,
   type Icon,
 } from "@phosphor-icons/react";
-import { useIntl, type IntlShape, type MessageDescriptor } from "react-intl";
+import { useIntl, type MessageDescriptor } from "react-intl";
 
 import {
   activityLogEventActions,
@@ -41,7 +41,8 @@ import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
 import { cn } from "@/lib/primitives/cn";
-import { formatTimestamp } from "@/lib/time-zone/format-timestamp";
+import { RelativeTime } from "@/components/ui/relative-time";
+import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
 import { diffRevisionText } from "./content-editor-revision-diff";
 import {
@@ -132,18 +133,6 @@ function kindVisual(kind: SegmentActivityKind): KindVisual {
         label: messages.kindOther,
       };
   }
-}
-
-function formatRelativeTime(date: string, now: number, intl: IntlShape): string {
-  const seconds = Math.round((new Date(date).getTime() - now) / 1000);
-  const absolute = Math.abs(seconds);
-  if (absolute < 60) return intl.formatRelativeTime(seconds, "second", { numeric: "auto" });
-  const minutes = Math.round(seconds / 60);
-  if (Math.abs(minutes) < 60)
-    return intl.formatRelativeTime(minutes, "minute", { numeric: "auto" });
-  const hours = Math.round(minutes / 60);
-  if (Math.abs(hours) < 24) return intl.formatRelativeTime(hours, "hour", { numeric: "auto" });
-  return intl.formatRelativeTime(Math.round(hours / 24), "day", { numeric: "auto" });
 }
 
 function actionMessage(item: ActivityLogItem): MessageDescriptor {
@@ -250,13 +239,9 @@ function ActivityEntry({
                 {intl.formatMessage(translationOriginMessages[origin])}
               </span>
             ) : null}
-            <time
-              className="ms-auto shrink-0 text-xs whitespace-nowrap text-muted-foreground"
-              dateTime={item.createdAt}
-              title={formatTimestamp(item.createdAt, intl)}
-            >
-              {formatRelativeTime(item.createdAt, now, intl)}
-            </time>
+            <span className="ms-auto shrink-0 text-xs whitespace-nowrap text-muted-foreground">
+              <RelativeTime value={item.createdAt} now={now} />
+            </span>
           </Box>
           <p
             className={cn(
@@ -348,15 +333,15 @@ export function ContentEditorSegmentActivityList({
               {status.kind === "approved"
                 ? intl.formatMessage(messages.summaryApproved, {
                     name: status.item.actor.displayName,
-                    time: formatRelativeTime(status.item.createdAt, now, intl),
+                    time: formatRelativeTimestamp(status.item.createdAt, intl, now),
                   })
                 : status.kind === "needs_review"
                   ? intl.formatMessage(messages.summaryNeedsReview, {
-                      time: formatRelativeTime(status.item.createdAt, now, intl),
+                      time: formatRelativeTimestamp(status.item.createdAt, intl, now),
                     })
                   : intl.formatMessage(messages.summaryEdited, {
                       name: status.item.actor.displayName,
-                      time: formatRelativeTime(status.item.createdAt, now, intl),
+                      time: formatRelativeTimestamp(status.item.createdAt, intl, now),
                     })}
             </span>
           </p>

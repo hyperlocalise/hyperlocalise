@@ -45,7 +45,7 @@ import type {
 } from "@/lib/go-svc/go-svc-client.types";
 import { goSvcErrorMessage } from "@/lib/go-svc/go-svc-error";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
-import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 import { usageStatusMessages } from "./glossary-concept-status-table";
 import { GlossaryPersonAvatar } from "./glossary-history-visuals";
@@ -250,7 +250,6 @@ export function GlossaryProposalsTab({
           {proposals.map((proposal) => {
             const isSelected = selectedIds.has(proposal.termId);
             const name = proposal.proposedBy?.displayName ?? intl.formatMessage(messages.someone);
-            const time = formatRelativeTimestamp(proposal.createdAt, intl);
             return (
               <TableRow key={proposal.termId} selected={isSelected} alignY="top">
                 {canReview ? (
@@ -293,8 +292,11 @@ export function GlossaryProposalsTab({
                       userId={proposal.proposedBy?.userId}
                       avatarUrl={proposal.proposedBy?.avatarUrl}
                     />
-                    <span title={intl.formatDate(proposal.createdAt, { dateStyle: "long" })}>
-                      <FormattedMessage {...messages.meta} values={{ name, time }} />
+                    <span>
+                      <FormattedMessage
+                        {...messages.meta}
+                        values={{ name, time: <RelativeTime value={proposal.createdAt} /> }}
+                      />
                     </span>
                   </span>
                 </TableCell>

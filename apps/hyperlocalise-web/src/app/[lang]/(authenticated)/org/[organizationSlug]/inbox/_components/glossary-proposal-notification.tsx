@@ -24,11 +24,11 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 import { getNotificationListItemVisual, INBOX_TONE_CLASS_NAMES } from "./inbox-list-item-visuals";
 import type { InboxIssueNotification } from "./inbox-notifications-api";
 import { inboxNotificationsMessages as messages } from "./inbox-notifications.messages";
-import { formatRelativeTime } from "./inbox-types";
 
 const REASON_MESSAGES: Record<string, MessageDescriptor> = {
   already_in_glossary: messages.glossaryReasonAlreadyInGlossary,
@@ -117,13 +117,10 @@ export function InboxGlossaryProposalPanel({
               {notification.payload.issueTitle}
             </Title>
             <Text size="xsmall" tone="subtle">
-              {[
-                visual.typeIconLabel,
-                targetLocale ? formatLocaleDisplayName(intl, targetLocale) : null,
-                formatRelativeTime(notification.createdAt, intl),
-              ]
-                .filter(Boolean)
-                .join(" · ")}
+              {visual.typeIconLabel}
+              {" · "}
+              {targetLocale ? `${formatLocaleDisplayName(intl, targetLocale)} · ` : null}
+              <RelativeTime value={notification.createdAt} format="compact" />
             </Text>
           </Rows>
         </Row>

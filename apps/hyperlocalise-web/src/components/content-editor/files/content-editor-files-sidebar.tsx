@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { Fragment, useState, useSyncExternalStore, type ReactNode } from "react";
-import { EyeIcon, EyeSlashIcon, MagnifyingGlassIcon, StackIcon } from "@phosphor-icons/react";
+import { EyeIcon, EyeSlashIcon, StackIcon } from "@phosphor-icons/react";
 import { useDefaultLayout, type LayoutStorage } from "react-resizable-panels";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -28,8 +28,8 @@ import { ProjectFilesTree } from "@/app/[lang]/(authenticated)/org/[organization
 import { projectFilesTreeMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/project-files-tree.messages";
 import { projectFilesTreeCollapsedFoldersStorageKey } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/projects/[projectId]/files/_components/use-project-files-tree-collapsed-folders";
 import { Button } from "@/components/ui/button";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
+import { SearchField } from "@/components/ui/search-field";
 import {
   CAT_PANEL_COLLAPSED_SIZE,
   useContentEditorCollapsiblePanel,
@@ -141,18 +141,13 @@ export function ContentEditorFilesSidebar({
         ) : null}
 
         <div className="flex items-center gap-1">
-          <InputGroup className="h-8 min-w-0 flex-1">
-            <InputGroupAddon>
-              <MagnifyingGlassIcon className="size-4" aria-hidden />
-            </InputGroupAddon>
-            <InputGroupInput
-              type="search"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.currentTarget.value)}
-              placeholder={intl.formatMessage(projectFilesTreeMessages.searchFiles)}
-              aria-label={intl.formatMessage(projectFilesTreeMessages.searchFiles)}
-            />
-          </InputGroup>
+          <SearchField
+            size="sm"
+            value={searchQuery}
+            onValueChange={setSearchQuery}
+            label={intl.formatMessage(projectFilesTreeMessages.searchFiles)}
+            placeholder={intl.formatMessage(projectFilesTreeMessages.searchFiles)}
+          />
           {onHiddenFilesHiddenChange ? (
             <Button
               type="button"

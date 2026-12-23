@@ -40,6 +40,7 @@ import { stripMarkdown } from "@/lib/markdown/strip-markdown";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { cn } from "@/lib/primitives/cn";
 import { displayTimeZone } from "@/lib/time-zone/calendar-day";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 import {
   getConversationListItemVisual,
@@ -74,7 +75,6 @@ import type { InboxIssueNotification } from "./inbox-notifications-api";
 import { glossaryProposalSummary } from "./glossary-proposal-notification";
 import { inboxNotificationsMessages } from "./inbox-notifications.messages";
 import {
-  formatRelativeTime,
   getConversationParticipantAvatar,
   getSourceLabel,
   type Conversation,
@@ -888,7 +888,7 @@ function InboxListItemContent({
   /** Small pills shown before the subtitle, such as the task's languages. */
   chips?: ReactNode;
   footer?: ReactNode;
-  timestamp: string;
+  timestamp: ReactNode;
   titleWeight?: "regular" | "bold";
   showMeta?: boolean;
   isUnread?: boolean;
@@ -1023,7 +1023,7 @@ const ConversationListItem = memo(function ConversationListItem({
       <InboxListItemContent
         title={conversation.title}
         subtitle={preview}
-        timestamp={formatRelativeTime(conversation.lastMessageAt, intl)}
+        timestamp={<RelativeTime value={conversation.lastMessageAt} format="compact" />}
       />
     </>
   );
@@ -1128,7 +1128,7 @@ const NotificationListItem = memo(function NotificationListItem({
             </p>
           ) : null
         }
-        timestamp={formatRelativeTime(notification.createdAt, intl)}
+        timestamp={<RelativeTime value={notification.createdAt} format="compact" />}
         titleWeight={isUnread ? "bold" : "regular"}
         isUnread={isUnread}
       />

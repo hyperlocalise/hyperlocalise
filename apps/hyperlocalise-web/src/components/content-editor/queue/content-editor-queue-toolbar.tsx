@@ -27,11 +27,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { ViewToolbarControls, ViewToolbarIconButton } from "@/components/ui/view-toolbar";
+import { SearchField } from "@/components/ui/search-field";
 import type { CatBilingualImportHandler } from "@/lib/projects/content-editor/content-editor-bilingual-import";
 import type { ContentEditorFindReplaceHandlers } from "./content-editor-find-replace";
 import type { ContentEditorFilteredExportFormat } from "@/lib/projects/content-editor/content-editor-filtered-export";
@@ -375,29 +375,21 @@ export function ContentEditorQueueToolbar({
                   />
                 </InputGroup>
               ) : (
-                <>
-                  <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    value={search}
-                    maxLength={CONTENT_EDITOR_SEARCH_MAX_LENGTH}
-                    inputMode="search"
-                    enterKeyHint="search"
-                    autoCapitalize="none"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    onChange={(event) => onSearchChange(event.target.value)}
-                    placeholder={intl.formatMessage(
-                      contentEditorQueuePanelMessages.searchPlaceholder,
-                    )}
-                    aria-label={intl.formatMessage(contentEditorQueuePanelMessages.searchAria)}
-                    font="mono"
-                    size="sm"
-                    className="pl-9 text-xs [@media(pointer:coarse)]:text-base"
-                    data-content-editor-string-search="true"
-                  />
-                </>
+                <SearchField
+                  size="sm"
+                  font="mono"
+                  pending={isSearching}
+                  value={search}
+                  onValueChange={onSearchChange}
+                  maxLength={CONTENT_EDITOR_SEARCH_MAX_LENGTH}
+                  placeholder={intl.formatMessage(
+                    contentEditorQueuePanelMessages.searchPlaceholder,
+                  )}
+                  label={intl.formatMessage(contentEditorQueuePanelMessages.searchAria)}
+                  data-content-editor-string-search="true"
+                />
               )}
-              {isSearching ? (
+              {isSearching && tagSearch.active ? (
                 <Spinner className="absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2" />
               ) : (
                 <ContentEditorShortcutHint

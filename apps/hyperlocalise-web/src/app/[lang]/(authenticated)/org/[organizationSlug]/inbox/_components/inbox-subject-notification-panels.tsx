@@ -25,6 +25,7 @@ import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
+import { RelativeTime } from "@/components/ui/relative-time";
 
 import { jobDetailLayoutHelpersMessages as jobKindMessages } from "../../projects/[projectId]/jobs/[jobId]/_components/job-detail-layout-helpers.messages";
 
@@ -34,7 +35,6 @@ import { getInboxJobDue } from "./inbox-job-due";
 import { InboxLocaleChip } from "./inbox-locale-chip";
 import { stripTitleLocaleSuffix } from "./inbox-list-grouping";
 import { getNotificationListItemVisual, INBOX_TONE_CLASS_NAMES } from "./inbox-list-item-visuals";
-import { formatRelativeTime } from "./inbox-types";
 
 function PanelHeader({
   notification,
@@ -68,7 +68,7 @@ function PanelHeader({
         <Text size="xsmall" tone="subtle">
           {visual.typeIconLabel}
           {" · "}
-          {formatRelativeTime(notification.createdAt, intl)}
+          <RelativeTime value={notification.createdAt} format="compact" />
         </Text>
       </Rows>
     </Row>
@@ -209,7 +209,7 @@ export function InboxJobNotificationPanel({
                 <InboxLocaleChip key={locale} locale={locale} className="px-2 py-0.5 text-xs" />
               ))}
               <Text tagName="span" tone="subtle" size="inherit">
-                {formatRelativeTime(notification.createdAt, intl)}
+                <RelativeTime value={notification.createdAt} format="compact" />
               </Text>
             </div>
           </Rows>
@@ -274,7 +274,7 @@ export function InboxJobNotificationPanel({
                       {entryVisual.typeIconLabel}
                     </span>
                     <Text tagName="span" tone="subtle" size="inherit">
-                      {formatRelativeTime(entry.createdAt, intl)}
+                      <RelativeTime value={entry.createdAt} format="compact" />
                     </Text>
                   </li>
                 );

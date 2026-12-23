@@ -402,7 +402,7 @@ describe("TmEntryExplorer", () => {
 
     await user.click(screen.getByRole("button", { name: "Search source and target text" }));
     await user.type(
-      screen.getByRole("textbox", { name: "Search source and target text" }),
+      screen.getByRole("searchbox", { name: "Search source and target text" }),
       "invoice",
     );
 

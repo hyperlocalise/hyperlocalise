@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { useState } from "react";
-import { CaretDownIcon, MagnifyingGlassIcon, XIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -26,10 +26,10 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { SearchField } from "@/components/ui/search-field";
 import type { DictionaryWord, DictionaryWordSort } from "@/lib/spellcheck-dictionary/client";
 import { cn } from "@/lib/primitives/cn";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
@@ -239,18 +239,12 @@ export function DictionaryWordsPanel({
         paddingX="1.5u"
         paddingY="1.25u"
       >
-        <div className="relative min-w-48 flex-1">
-          <MagnifyingGlassIcon
-            aria-hidden
-            className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            type="search"
+        <div className="min-w-48 flex-1">
+          <SearchField
             value={query}
-            aria-label={intl.formatMessage(messages.searchLabel)}
+            onValueChange={onQueryChange}
+            label={intl.formatMessage(messages.searchLabel)}
             placeholder={intl.formatMessage(messages.search, { count: localeTotal })}
-            onChange={(event) => onQueryChange(event.target.value)}
-            className="ps-8"
           />
         </div>
         <DropdownMenu>

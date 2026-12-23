@@ -55,8 +55,8 @@ import {
 import { OverviewConnectAgentCard } from "../../_components/overview/overview-connect-agent-card";
 import { OverviewDeveloperResources } from "../../_components/overview/overview-developer-resources";
 import { IssuePriorityIcon } from "../../_components/issue-detail/issue-priority-icon";
-import { formatCompactRelativeTimestamp } from "../../_components/workspace-files-shared";
 import { PageHeader } from "@/components/ui/page-header";
+import { RelativeTime } from "@/components/ui/relative-time";
 import { WorkspacePageShell } from "../../_components/workspace-resource-shared";
 import { getJobTargetLocaleIds, type JobRow } from "../../jobs/_components/jobs-page-view";
 import { jobDueDate } from "../../jobs/_components/jobs-view-helpers";
@@ -1185,7 +1185,7 @@ function OverviewBoardRow({
           </p>
         </Box>
         <span className="flex w-8 shrink-0 justify-end text-end text-xs leading-4 text-muted-foreground">
-          {formatCompactRelativeTimestamp(issue.updatedAt, intl)}
+          <RelativeTime value={issue.updatedAt} format="compact" />
         </span>
       </>
     ),

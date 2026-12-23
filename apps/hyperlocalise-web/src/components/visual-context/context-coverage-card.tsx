@@ -29,6 +29,7 @@ import type {
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
+import { Meter, MeterSwatch } from "@/components/ui/meter";
 
 import { contextCoverageCardMessages as messages } from "./context-coverage-card.messages";
 import {
@@ -36,9 +37,6 @@ import {
   CONTEXT_COVERAGE_COLLAPSED_FILE_COUNT,
   contextCoveragePercents,
 } from "./context-coverage-model";
-
-const COVERED_TONE_CLASS = "bg-success-solid";
-const PENDING_TONE_CLASS = "bg-warning-solid";
 
 /** Prefix of every coverage query of a project, to refetch after bindings change. */
 export const contextCoverageQueryKey = (organizationSlug: string, projectId: string) =>
@@ -49,31 +47,19 @@ export type ContextCoverage = ProjectVisualContextCoverageResponse["coverage"];
 function CoverageBar({
   counts,
   label,
-  className,
 }: {
   counts: ProjectVisualContextCoverageCounts;
   label: string;
-  className?: string;
 }) {
   const percents = contextCoveragePercents(counts);
   return (
-    <div
-      role="progressbar"
-      aria-label={label}
-      aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={percents.covered}
-      className={cn("relative flex h-1.5 w-full overflow-hidden rounded-full bg-muted", className)}
-    >
-      <div
-        className={cn("h-full transition-[width]", COVERED_TONE_CLASS)}
-        style={{ width: `${percents.covered}%` }}
-      />
-      <div
-        className={cn("h-full transition-[width]", PENDING_TONE_CLASS)}
-        style={{ width: `${percents.pending}%` }}
-      />
-    </div>
+    <Meter
+      label={label}
+      segments={[
+        { value: percents.covered, tone: "positive" },
+        { value: percents.pending, tone: "warning" },
+      ]}
+    />
   );
 }
 
@@ -162,10 +148,10 @@ export function ContextCoverageCardView({
               </Button>
             ) : null}
           </div>
-          <CoverageBar counts={coverage} label={barLabel} className="bg-secondary" />
+          <CoverageBar counts={coverage} label={barLabel} />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-medium">
             <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-              <span className={cn("size-2 rounded-full", COVERED_TONE_CLASS)} />
+              <MeterSwatch tone="positive" />
               <FormattedMessage
                 {...messages.coveredLegend}
                 values={{ count: coverage.coveredStrings }}
@@ -176,7 +162,7 @@ export function ContextCoverageCardView({
                 href={href("auto_only")}
                 className="inline-flex items-center gap-1.5 text-primary hover:underline"
               >
-                <span className={cn("size-2 rounded-full", PENDING_TONE_CLASS)} />
+                <MeterSwatch tone="warning" />
                 <FormattedMessage
                   {...messages.pendingLink}
                   values={{ count: coverage.pendingStrings }}
@@ -271,7 +257,9 @@ export function ContextCoverageCardView({
                     <Text tagName="span" lineClamp={1} font="mono" size="small" tone="content">
                       {file.sourcePath ?? intl.formatMessage(messages.noFile)}
                     </Text>
-                    <CoverageBar counts={file} label={barLabel} className="hidden sm:flex" />
+                    <span className="hidden sm:block">
+                      <CoverageBar counts={file} label={barLabel} />
+                    </span>
                     <Text
                       tagName="span"
                       alignment="end"

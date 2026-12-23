@@ -16,7 +16,6 @@ import { useEffect, useId, useMemo, useRef, useState, type DragEvent } from "rea
 import {
   CheckIcon,
   ImageIcon,
-  MagnifyingGlassIcon,
   PlusIcon,
   TrashIcon,
   WarningCircleIcon,
@@ -43,12 +42,12 @@ import type {
   ImageLightboxEditOptions,
 } from "@/components/ui/image-lightbox/image-lightbox-edit-layer";
 import { markerForDrop } from "@/components/ui/image-lightbox/image-lightbox-markers";
-import { Input } from "@/components/ui/input";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Spinner } from "@/components/ui/spinner";
+import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/primitives/cn";
 import type {
   ProjectScreenshotBinding,
@@ -720,17 +719,13 @@ function StringSearch({
       <VisuallyHidden tagName="h3" id={headingId}>
         <FormattedMessage {...messages.addTitle} />
       </VisuallyHidden>
-      <div className="relative">
-        <MagnifyingGlassIcon className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          className="ps-9"
-          value={search}
-          autoFocus={hasDraft}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder={intl.formatMessage(messages.searchPlaceholder)}
-          aria-label={intl.formatMessage(messages.searchLabel)}
-        />
-      </div>
+      <SearchField
+        autoFocus={hasDraft}
+        value={search}
+        onValueChange={setSearch}
+        label={intl.formatMessage(messages.searchLabel)}
+        placeholder={intl.formatMessage(messages.searchPlaceholder)}
+      />
       <div className="mt-2">
         {status === "loading" && results.length === 0 ? (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">

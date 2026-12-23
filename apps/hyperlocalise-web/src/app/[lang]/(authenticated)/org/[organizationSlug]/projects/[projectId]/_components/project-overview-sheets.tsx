@@ -56,8 +56,8 @@ import {
 } from "@/lib/providers/agent-runs/agent-run-proposals";
 import { List, ListItem } from "@/components/ui/list";
 import { DescriptionItem, DescriptionList } from "@/components/ui/description-list";
+import { RelativeTime } from "@/components/ui/relative-time";
 
-import { formatRelativeTimestamp } from "../../../_components/workspace-files-shared";
 import { getJobTargetLocaleIds, type ApiJob } from "../../../jobs/_components/jobs-page-view";
 import type { AgentRunRecord } from "../jobs/[jobId]/_components/job-detail-types";
 
@@ -292,7 +292,7 @@ export function FailedJobSheet({
                       />
                     </Text>
                     <Text tagName="span" size="xsmall" tone="subtle" numeric="tabular">
-                      {formatRelativeTimestamp(event.createdAt, intl)}
+                      <RelativeTime value={event.createdAt} />
                     </Text>
                   </Row>
                 </ListItem>

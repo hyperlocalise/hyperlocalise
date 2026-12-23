@@ -184,7 +184,7 @@ describe("jobs list bulk actions", () => {
     await userEvent.click(screen.getByRole("tab", { name: "Native" }));
     expect(store.jobSource).toBe("native");
 
-    await userEvent.type(screen.getByRole("textbox"), "checkout");
+    await userEvent.type(screen.getByRole("searchbox"), "checkout");
     expect(screen.getByText("Spring launch")).toBeVisible();
     expect(screen.queryByText("Copy job_running")).toBeNull();
   });

@@ -30,7 +30,6 @@ import {
   DownloadSimpleIcon,
   FunnelSimpleIcon,
   LockSimpleIcon,
-  MagnifyingGlassIcon,
   PlusIcon,
   TrashIcon,
   UploadSimpleIcon,
@@ -56,7 +55,6 @@ import {
 import { useBulkRun } from "@/hooks/use-bulk-run";
 import { OrgNavLink } from "@/components/app-shell/org-nav-link";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -94,6 +92,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { Text } from "@/components/ui/typography";
+import { ExpandingSearchField } from "@/components/ui/search-field";
 import { readApiError } from "@/lib/api-error";
 import { getLocaleLabel } from "@/lib/i18n/locales";
 import { apiClient } from "@/lib/api-client-instance";
@@ -327,7 +326,6 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   const store = useGlossaryDetailPageStore();
   const { client: goSvcClient } = useGoSvcClient();
   const glossaryHref = store.glossaryHref;
-  const [searchOpen, setSearchOpen] = useState(false);
 
   const activeTab = parseGlossaryDetailTab(useSearchParams().get("tab"));
 
@@ -715,12 +713,10 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
   ]
     .filter(Boolean)
     .join(" · ");
-  const searchLabel = intl.formatMessage(messages.searchConceptsLabel);
   const filterLabel =
     activeDropdownFilterCount > 0
       ? `${intl.formatMessage(messages.filtersButton)} (${activeDropdownFilterCount})`
       : intl.formatMessage(messages.filtersButton);
-  const searchVisible = searchOpen || store.conceptSearch !== "";
   const conceptIdsOnPage = concepts.map((concept) => concept.id);
   const selectedOnPage = conceptIdsOnPage.filter((id) => store.isConceptSelected(id));
   const selectedConcepts = concepts.filter((concept) => store.isConceptSelected(concept.id));
@@ -996,40 +992,12 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
               </span>
             ) : null}
             <div className="ms-auto flex items-center gap-1.5">
-              {searchVisible ? (
-                <Input
-                  type="search"
-                  autoFocus={searchOpen && store.conceptSearch === ""}
-                  value={store.conceptSearch}
-                  onChange={(event) => store.setConceptSearch(event.currentTarget.value)}
-                  onBlur={() => {
-                    if (store.conceptSearch === "") setSearchOpen(false);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape") {
-                      store.setConceptSearch("");
-                      setSearchOpen(false);
-                    }
-                  }}
-                  placeholder={intl.formatMessage(messages.searchConceptsPlaceholder)}
-                  aria-label={searchLabel}
-                  size="compact"
-                  className="w-56 rounded-full md:w-72"
-                />
-              ) : (
-                <ToolbarTool label={searchLabel}>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon-sm"
-                    className={TOOLBAR_TOOL_CLASS}
-                    aria-label={searchLabel}
-                    onClick={() => setSearchOpen(true)}
-                  >
-                    <MagnifyingGlassIcon />
-                  </Button>
-                </ToolbarTool>
-              )}
+              <ExpandingSearchField
+                value={store.conceptSearch}
+                onValueChange={(value) => store.setConceptSearch(value)}
+                placeholder={intl.formatMessage(messages.searchConceptsPlaceholder)}
+                label={intl.formatMessage(messages.searchConceptsLabel)}
+              />
               <GlossaryLanguagesMenu
                 languages={targetLanguages}
                 visibleLocales={visibleTargetLocales}

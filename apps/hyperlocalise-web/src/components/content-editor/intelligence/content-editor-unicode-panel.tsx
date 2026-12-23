@@ -12,15 +12,15 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { CaretDownIcon, MagnifyingGlassIcon, TextAaIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, TextAaIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { insertTextIntoActiveContentEditorTarget } from "@/components/content-editor/editor/content-editor-target-insert";
 import { contentEditorUnicodePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/primitives/cn";
 
 import {
@@ -105,17 +105,13 @@ function UnicodeTableBody({
       <p className="text-xs font-medium text-muted-foreground">
         <FormattedMessage {...contentEditorUnicodePanelMessages.category} />
       </p>
-      <div className="relative">
-        <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
-          placeholder={intl.formatMessage(contentEditorUnicodePanelMessages.searchPlaceholder)}
-          aria-label={intl.formatMessage(contentEditorUnicodePanelMessages.searchAria)}
-          size="sm"
-          className="pl-8"
-        />
-      </div>
+      <SearchField
+        size="sm"
+        value={query}
+        onValueChange={onQueryChange}
+        label={intl.formatMessage(contentEditorUnicodePanelMessages.searchAria)}
+        placeholder={intl.formatMessage(contentEditorUnicodePanelMessages.searchPlaceholder)}
+      />
       {characters.length > 0 ? (
         <div className="grid grid-cols-4 gap-0.5 sm:grid-cols-5">
           {characters.map((character) => (
