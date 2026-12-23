@@ -99,6 +99,18 @@ export async function readXliffUnitKeyAliasesStep(input: {
   return xliffUnitKeyAliases(Buffer.from(content).toString("utf8"));
 }
 
+/** The locale a Rails-style YAML source file has as its only top-level key, or null. */
+export async function readYamlSourceLocaleRootStep(input: {
+  organizationId: string;
+  projectId: string;
+  sourcePath: string;
+  branchName?: string | null;
+}): Promise<string | null> {
+  "use step";
+  const { loadYamlSourceLocaleRoot } = await import("@/lib/projects/files/yaml-source-locale-root");
+  return loadYamlSourceLocaleRoot(input);
+}
+
 export async function getSourceIngestReadinessStep(input: {
   organizationId: string;
   projectId: string;
