@@ -19,6 +19,10 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { insertTextIntoActiveContentEditorTarget } from "@/components/content-editor/editor/content-editor-target-insert";
 import { contentEditorUnicodePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Box } from "@/components/ui/layout/box";
+import { Grid } from "@/components/ui/layout/grid";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SearchField } from "@/components/ui/search-field";
 import { cn } from "@/lib/primitives/cn";
@@ -102,9 +106,9 @@ function UnicodeTableBody({
 
   return (
     <div className="space-y-3">
-      <p className="text-xs font-medium text-muted-foreground">
+      <Text size="xsmall" weight="medium" tone="subtle">
         <FormattedMessage {...contentEditorUnicodePanelMessages.category} />
-      </p>
+      </Text>
       <SearchField
         size="sm"
         value={query}
@@ -113,7 +117,7 @@ function UnicodeTableBody({
         placeholder={intl.formatMessage(contentEditorUnicodePanelMessages.searchPlaceholder)}
       />
       {characters.length > 0 ? (
-        <div className="grid grid-cols-4 gap-0.5 sm:grid-cols-5">
+        <Grid columns={{ base: 4, small: 5 }} spacing="0.25u">
           {characters.map((character) => (
             <UnicodeCharacterButton
               key={character.codePoint}
@@ -122,7 +126,7 @@ function UnicodeTableBody({
               onInsert={onInsert}
             />
           ))}
-        </div>
+        </Grid>
       ) : (
         <p className="py-2 text-sm text-muted-foreground">
           <FormattedMessage {...contentEditorUnicodePanelMessages.emptySearch} values={{ query }} />
@@ -171,9 +175,9 @@ export function ContentEditorUnicodePanel({
   if (variant === "tab") {
     return (
       <div className="space-y-3">
-        <h3 className="sr-only">
+        <VisuallyHidden tagName="h3">
           <FormattedMessage {...contentEditorUnicodePanelMessages.title} />
-        </h3>
+        </VisuallyHidden>
         {table}
       </div>
     );
@@ -181,9 +185,15 @@ export function ContentEditorUnicodePanel({
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <section className="overflow-hidden rounded-xl border border-border bg-background">
+      <Box
+        tagName="section"
+        overflow="hidden"
+        borderRadius="panel"
+        border="standard"
+        background="canvas"
+      >
         <CollapsibleTrigger
-          className="flex w-full items-center gap-2 px-3.5 py-(--editor-item-py) text-left outline-hidden transition-colors hover:bg-muted/40 focus-visible:bg-muted/40"
+          className="flex w-full items-center gap-2 px-3.5 py-(--editor-item-py) text-start outline-hidden transition-colors hover:bg-muted/40 focus-visible:bg-muted/40"
           aria-label={intl.formatMessage(
             open
               ? contentEditorUnicodePanelMessages.collapseAria
@@ -210,7 +220,7 @@ export function ContentEditorUnicodePanel({
         <CollapsibleContent>
           <div className="border-t border-border px-3.5 py-(--editor-panel-py)">{table}</div>
         </CollapsibleContent>
-      </section>
+      </Box>
     </Collapsible>
   );
 }

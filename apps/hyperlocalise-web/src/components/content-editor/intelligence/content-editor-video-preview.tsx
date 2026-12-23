@@ -15,6 +15,10 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import {
   Select,
   SelectContent,
@@ -81,7 +85,7 @@ export const ContentEditorVideoPreview = observer(function ContentEditorVideoPre
   return (
     <div className="space-y-2" data-testid="content-editor-video-preview">
       {captures.length > 1 ? (
-        <div className="flex min-w-0 items-center gap-2">
+        <Row spacing="1u" alignY="center">
           <RowLabel label={messages.videoLabel} />
           <Select
             value={capture.captureId}
@@ -104,7 +108,7 @@ export const ContentEditorVideoPreview = observer(function ContentEditorVideoPre
               ))}
             </SelectContent>
           </Select>
-        </div>
+        </Row>
       ) : null}
       <VideoCapture
         key={`${capture.revisionId}:${props.targetLocale}`}
@@ -222,7 +226,7 @@ const VideoCapture = observer(function VideoCapture(
   return (
     <div className="space-y-2">
       {cues.length > 0 ? (
-        <div className="flex min-w-0 items-center gap-2">
+        <Row spacing="1u" alignY="center">
           <RowLabel label={messages.captionsLabel} />
           <ToggleGroup
             size="sm"
@@ -245,7 +249,7 @@ const VideoCapture = observer(function VideoCapture(
               <FormattedMessage {...messages.captionsOff} />
             </ToggleGroupItem>
           </ToggleGroup>
-        </div>
+        </Row>
       ) : null}
 
       <figure className="overflow-hidden rounded-xl border border-border bg-background">
@@ -253,12 +257,12 @@ const VideoCapture = observer(function VideoCapture(
           {title}
         </figcaption>
         {load.status === "loading" ? (
-          <div className="p-3" role="status">
-            <span className="sr-only">
+          <Box padding="1.5u" role="status">
+            <VisuallyHidden>
               <FormattedMessage {...messages.loading} />
-            </span>
+            </VisuallyHidden>
             <Skeleton shape="control" width="full" aspectRatio="16/9" />
-          </div>
+          </Box>
         ) : null}
         {video ? (
           <div className="relative bg-black">
@@ -337,9 +341,9 @@ const VideoCapture = observer(function VideoCapture(
             disabled={!video}
             onSeek={seek}
           />
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage {...messages.recordedHelp} />
-          </p>
+          </Text>
         </div>
       ) : null}
       {activeCue ? (
@@ -351,9 +355,9 @@ const VideoCapture = observer(function VideoCapture(
         />
       ) : null}
       {notice ? (
-        <p className="text-xs text-muted-foreground" role="status">
+        <Text size="xsmall" tone="subtle" role="status">
           <FormattedMessage {...notice} />
-        </p>
+        </Text>
       ) : null}
     </div>
   );
@@ -373,9 +377,9 @@ function TimeRow({
   const intl = useIntl();
   return (
     <div className="flex flex-wrap items-center gap-1.5 text-xs">
-      <span className="text-muted-foreground">
+      <Text tagName="span" tone="subtle" size="inherit">
         <FormattedMessage {...label} />
-      </span>
+      </Text>
       {ranges.map((range) => {
         const values = { start: formatVideoTime(range.startMs), end: formatVideoTime(range.endMs) };
         return (

@@ -26,6 +26,8 @@ import { Button } from "@/components/ui/button";
 import { GoSvcClientError, type GoSvcClient } from "@/lib/go-svc/go-svc-client";
 import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Text, Title } from "@/components/ui/typography";
 
 import { diffRevisionText } from "./content-editor-revision-diff";
 import { contentEditorSegmentRevisionsMessages as messages } from "./content-editor-segment-revisions.messages";
@@ -176,14 +178,21 @@ export function SegmentRevisions({
   const busy = restore.isPending || undo.isPending;
 
   return (
-    <section className="flex flex-col gap-3 border-b pb-4">
-      <h3 className="text-sm font-medium">
+    <Box
+      tagName="section"
+      display="flex"
+      flexDirection="column"
+      spacing="1.5u"
+      border="bottom"
+      paddingBottom="2u"
+    >
+      <Title tagName="h3" size="xxsmall" weight="medium">
         <FormattedMessage {...messages.title} />
-      </h3>
+      </Title>
       {revisions.isPending ? (
-        <p className="text-xs text-muted-foreground" role="status">
+        <Text size="xsmall" tone="subtle" role="status">
           <FormattedMessage {...messages.loading} />
-        </p>
+        </Text>
       ) : revisions.isError ? (
         <div role="alert" className="flex items-center gap-2 text-xs">
           <FormattedMessage {...messages.loadError} />
@@ -192,9 +201,9 @@ export function SegmentRevisions({
           </Button>
         </div>
       ) : items.length === 0 ? (
-        <p className="text-xs text-muted-foreground">
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.empty} />
-        </p>
+        </Text>
       ) : (
         <ol className="flex flex-col gap-3">
           {items.map((revision, index) => {
@@ -205,11 +214,15 @@ export function SegmentRevisions({
                   <Badge variant={revision.actor.kind === "user" ? "secondary" : "outline"}>
                     <FormattedMessage {...revisionAuthorMessage(revision)} />
                   </Badge>
-                  <span className="font-medium">{revision.actor.displayName}</span>
-                  <span className="text-muted-foreground">
+                  <Text tagName="span" weight="medium" size="inherit">
+                    {revision.actor.displayName}
+                  </Text>
+                  <Text tagName="span" tone="subtle" size="inherit">
                     {intl.formatDate(revision.createdAt)} · {intl.formatTime(revision.createdAt)}
-                  </span>
-                  <span className="text-muted-foreground">{revision.status}</span>
+                  </Text>
+                  <Text tagName="span" tone="subtle" size="inherit">
+                    {revision.status}
+                  </Text>
                   <Badge variant="outline" title={intl.formatMessage(messages.originHint)}>
                     <FormattedMessage {...translationOriginMessages[revision.origin]} />
                   </Badge>
@@ -285,7 +298,7 @@ export function SegmentRevisions({
           setPendingUndo(null);
         }}
       />
-    </section>
+    </Box>
   );
 }
 

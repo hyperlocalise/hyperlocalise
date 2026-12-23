@@ -16,6 +16,8 @@ import { useId, useState } from "react";
 import { BookOpenTextIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useSpellcheckDictionaryContext } from "@/components/content-editor/project-file/spellcheck-dictionary-context";
 import { Button } from "@/components/ui/button";
@@ -64,9 +66,9 @@ export function ContentEditorAddToDictionary({ word }: { word: string }) {
         <FormattedMessage {...messages.trigger} />
       </PopoverTrigger>
       <PopoverContent align="start" width="lg" spacing="1.5u" className="grid">
-        <p className="text-sm font-semibold">
+        <Text size="small" weight="semibold">
           <FormattedMessage {...messages.title} values={{ word, locale: dictionary.locale }} />
-        </p>
+        </Text>
         {dictionary.dictionaries.length > 1 ? (
           <RadioGroup
             label={<FormattedMessage {...messages.dictionaryLabel} />}
@@ -85,7 +87,7 @@ export function ContentEditorAddToDictionary({ word }: { word: string }) {
             ))}
           </RadioGroup>
         ) : others.length > 0 ? (
-          <p className="text-xs text-muted-foreground">
+          <Text size="xsmall" tone="subtle">
             <FormattedMessage
               {...messages.alsoUses}
               values={{
@@ -95,9 +97,9 @@ export function ContentEditorAddToDictionary({ word }: { word: string }) {
                 ),
               }}
             />
-          </p>
+          </Text>
         ) : null}
-        <div className="flex items-center gap-2">
+        <Row spacing="1u" alignY="center" width="auto">
           <Checkbox
             id={allLocalesId}
             checked={allLocales}
@@ -106,8 +108,8 @@ export function ContentEditorAddToDictionary({ word }: { word: string }) {
           <Label htmlFor={allLocalesId} className="text-sm font-normal">
             <FormattedMessage {...messages.allLocales} />
           </Label>
-        </div>
-        <div className="flex justify-end gap-2">
+        </Row>
+        <Row spacing="1u" alignX="end" width="auto">
           <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
             <FormattedMessage {...messages.cancel} />
           </Button>
@@ -120,7 +122,7 @@ export function ContentEditorAddToDictionary({ word }: { word: string }) {
           >
             <FormattedMessage {...messages.add} />
           </Button>
-        </div>
+        </Row>
       </PopoverContent>
     </Popover>
   );

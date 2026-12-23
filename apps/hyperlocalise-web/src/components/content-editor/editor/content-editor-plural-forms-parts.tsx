@@ -17,6 +17,8 @@ import { useIntl, type IntlShape } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
 
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import {
   pluralFormTokens,
@@ -91,9 +93,9 @@ export function ContentEditorPluralRawOnlyHint({
     return null;
   }
   return (
-    <p className="text-xs text-muted-foreground">
+    <Text size="xsmall" tone="subtle">
       {intl.formatMessage(messages.rawOnlyHint, { arg: state.source.arg })}
-    </p>
+    </Text>
   );
 }
 
@@ -145,7 +147,7 @@ export function ContentEditorPluralFormTokens({
     return null;
   }
   return (
-    <div className="flex min-w-0 flex-wrap gap-1">
+    <Row spacing="0.5u" wrap="wrap" constrainChildren={false} width="auto" minWidth="0">
       {tokens.map((token) => (
         <button
           key={token}
@@ -164,7 +166,7 @@ export function ContentEditorPluralFormTokens({
           {token}
         </button>
       ))}
-    </div>
+    </Row>
   );
 }
 

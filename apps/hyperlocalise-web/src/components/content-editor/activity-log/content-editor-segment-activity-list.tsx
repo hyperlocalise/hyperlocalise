@@ -34,9 +34,10 @@ import {
 import { activityLogsPageContentMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/activity-logs-page-content.messages";
 import { formatInternalMarkupForDisplay } from "@/components/content-editor/message-format/content-editor-internal-markup";
 import { translationOriginMessages } from "@/components/content-editor/shared/translation-origin.messages";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import type { CatSegmentRevision } from "@/lib/go-svc/go-svc-cat-revisions.types";
-import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Rows } from "@/components/ui/layout/rows";
@@ -220,7 +221,7 @@ function ActivityEntry({
           </div>
         </Column>
         <Column width="fluid">
-          <Box display="flex" flexWrap="wrap" alignItems="center" gap="1u">
+          <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             <span
               className={cn(
                 "rounded-full border px-1.5 text-2xs leading-4 font-medium",
@@ -242,7 +243,7 @@ function ActivityEntry({
             <span className="ms-auto shrink-0 text-xs whitespace-nowrap text-muted-foreground">
               <RelativeTime value={item.createdAt} now={now} />
             </span>
-          </Box>
+          </Row>
           <p
             className={cn(
               "mt-1 text-sm leading-5 break-words text-muted-foreground",
@@ -250,7 +251,11 @@ function ActivityEntry({
             )}
           >
             {intl.formatMessage(activityLogsPageContentMessages.eventDescription, {
-              actor: <span className="font-medium text-foreground">{item.actor.displayName}</span>,
+              actor: (
+                <Text tagName="span" weight="medium" tone="content" size="inherit">
+                  {item.actor.displayName}
+                </Text>
+              ),
               action: intl.formatMessage(actionMessage(item)),
               target: "",
             })}

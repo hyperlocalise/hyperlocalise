@@ -28,6 +28,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { Box } from "@/components/ui/layout/box";
 import { OperationProgress } from "@/components/ui/operation-progress";
 import { Spinner } from "@/components/ui/spinner";
 import { ViewToolbarControls, ViewToolbarIconButton } from "@/components/ui/view-toolbar";
@@ -277,7 +278,15 @@ export function ContentEditorQueueToolbar({
   ) : null;
 
   return (
-    <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+    <Box
+      display="flex"
+      minWidth="0"
+      flexSize="grow"
+      flexWrap="wrap"
+      alignY="center"
+      alignX="end"
+      spacing="1u"
+    >
       {jobId && onQueueAdvancedChange ? (
         <div
           role="status"
@@ -390,11 +399,11 @@ export function ContentEditorQueueToolbar({
                 />
               )}
               {isSearching && tagSearch.active ? (
-                <Spinner className="absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2" />
+                <Spinner className="absolute top-1/2 end-2.5 size-3.5 -translate-y-1/2" />
               ) : (
                 <ContentEditorShortcutHint
                   shortcut="searchStrings"
-                  className="top-1/2 right-2 -translate-y-1/2"
+                  className="top-1/2 end-2 -translate-y-1/2"
                 />
               )}
               {tagSearch.suggestions}
@@ -477,7 +486,7 @@ export function ContentEditorQueueToolbar({
           findReplace={findReplace}
         />
       </ViewToolbarControls>
-    </div>
+    </Box>
   );
 }
 

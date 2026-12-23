@@ -15,6 +15,7 @@
 import { useIntl } from "react-intl";
 
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import { getCatShortcutKeys } from "./content-editor-keyboard-shortcuts";
 
@@ -83,7 +84,7 @@ export function ContentEditorEditorShortcutHintBar({ isMac }: { isMac: boolean }
             ))}
           </KbdGroup>
           <span>{label}</span>
-          <span className="sr-only">({keys.join(" + ")})</span>
+          <VisuallyHidden>({keys.join(" + ")})</VisuallyHidden>
         </span>
       ))}
     </div>

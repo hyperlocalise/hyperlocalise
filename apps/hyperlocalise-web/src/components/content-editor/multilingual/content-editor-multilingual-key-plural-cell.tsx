@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/primitives/cn";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
@@ -294,9 +295,9 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
             </p>
           ) : null}
           {cells.some((draft) => draft?.saving) ? (
-            <p role="status" className="text-xs text-muted-foreground">
+            <Text role="status" size="xsmall" tone="subtle">
               {intl.formatMessage(messages.saving)}
-            </p>
+            </Text>
           ) : null}
         </div>
       );

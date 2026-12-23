@@ -14,6 +14,8 @@ import { observer } from "mobx-react-lite";
 import { useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 
 import { contentEditorPersonTint } from "../editor/content-editor-comment-avatar";
 import { useContentEditorLiveSync } from "../project-file/live-sync/content-editor-live-sync-context";
@@ -77,16 +79,16 @@ export const ContentEditorPresenceMarker = observer(function ContentEditorPresen
             tint.fill,
           )}
         >
-          <span dir="auto" className="truncate">
+          <Text tagName="span" dir="auto" lineClamp={1} size="inherit">
             {nameOf(first)}
-          </span>
+          </Text>
           {people.length > 1 ? (
             <span>{intl.formatMessage(messages.more, { count: people.length - 1 })}</span>
           ) : null}
         </span>
-        <span className="sr-only">
+        <VisuallyHidden>
           {intl.formatMessage(messages.onString, { names, count: people.length })}
-        </span>
+        </VisuallyHidden>
       </div>
     </>
   );

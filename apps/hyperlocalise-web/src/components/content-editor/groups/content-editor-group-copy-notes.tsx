@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { MarkdownContent } from "@/components/markdown-editor/markdown-editor";
 import { Badge } from "@/components/ui/badge";
+import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 
 import {
@@ -79,9 +80,9 @@ function MergedRowContextBody(props: MergedRowContextProps) {
         </div>
       ) : null}
       {isError ? (
-        <p className="text-xs text-destructive">
+        <Text size="xsmall" tone="critical">
           <FormattedMessage {...m.copiesLoadFailed} />
-        </p>
+        </Text>
       ) : null}
     </div>
   );
@@ -113,18 +114,22 @@ export function ContentEditorGroupCopyNotes({
               </p>
             )
           ) : null}
-          <p className="text-xs font-medium text-muted-foreground">
+          <Text size="xsmall" weight="medium" tone="subtle">
             <FormattedMessage {...m.copiesSharingNote} values={{ count: group.copies.length }} />
-          </p>
+          </Text>
           <ul className="space-y-0.5 text-xs text-muted-foreground">
             {group.copies.map((copy) => {
               const limit = copyCharacterLimit(copy);
               return (
                 <li key={copy.id} className="flex min-w-0 items-center gap-1.5">
-                  <span className="truncate font-mono text-muted-foreground">{copy.key}</span>
-                  <span className="truncate">{copy.sourcePath}</span>
+                  <Text tagName="span" lineClamp={1} font="mono" tone="subtle" size="inherit">
+                    {copy.key}
+                  </Text>
+                  <Text tagName="span" lineClamp={1} size="inherit">
+                    {copy.sourcePath}
+                  </Text>
                   {limit !== undefined ? (
-                    <Badge variant="outline" size="sm" className="ml-auto h-4 px-1 font-normal">
+                    <Badge variant="outline" size="sm" className="ms-auto h-4 px-1 font-normal">
                       <FormattedMessage {...m.copyLimit} values={{ count: limit }} />
                     </Badge>
                   ) : null}

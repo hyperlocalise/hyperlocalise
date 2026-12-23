@@ -11,6 +11,9 @@
  * use of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { LoadError } from "@/components/ui/load-error";
 import { useContentEditorTaskScope } from "@/components/content-editor/shared/content-editor-task-scope-context";
 import { createContext, useContext, useState, type ReactNode } from "react";
@@ -232,7 +235,7 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
           {selection.label} · {query.targetLocale}
         </SheetDescription>
       </SheetHeader>
-      <div className="flex flex-col gap-3 px-6 pb-6">
+      <Box display="flex" flexDirection="column" spacing="1.5u" paddingX="3u" paddingBottom="3u">
         {segmentId && occurrenceSourcePath !== "*" ? (
           <SegmentRevisions
             key={`${segmentId}:${occurrenceSourcePath}`}
@@ -290,7 +293,7 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
                 ? event.payload.operationMemberIds.length
                 : entries.length;
           return (
-            <article key={key} className="border-b py-3">
+            <Box tagName="article" key={key} border="bottom" paddingY="1.5u">
               <p className="flex flex-wrap items-center gap-2 font-medium">
                 <Badge variant={event.actor.kind === "user" ? "secondary" : "outline"}>
                   <FormattedMessage
@@ -303,43 +306,43 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
                 {event.actor.displayName} · {action(event.eventType)}
               </p>
               {typeof event.payload.restoredFromRevisionId === "string" ? (
-                <p className="text-xs text-muted-foreground">
+                <Text size="xsmall" tone="subtle">
                   <FormattedMessage {...revisionMessages.restoredLabel} />
-                </p>
+                </Text>
               ) : typeof event.payload.operationId === "string" &&
                 event.payload.operationId.startsWith("undo:") ? (
-                <p className="text-xs text-muted-foreground">
+                <Text size="xsmall" tone="subtle">
                   <FormattedMessage {...revisionMessages.undoneLabel} />
-                </p>
+                </Text>
               ) : null}
               {event.payload.qaOverridden === true ? (
-                <p className="text-xs text-warning">
+                <Text size="xsmall" tone="warn">
                   <FormattedMessage
                     defaultMessage="Saved past QA warnings"
                     id="mqP6p6j5+K"
                     description="Activity note on a translation someone saved despite QA warnings"
                   />
-                </p>
+                </Text>
               ) : null}
-              <p className="text-xs text-muted-foreground">
+              <Text size="xsmall" tone="subtle">
                 {intl.formatDate(event.createdAt)} · {intl.formatTime(event.createdAt)}
-              </p>
+              </Text>
               {event.payload.operationId ? (
-                <p className="text-xs">
+                <Text size="xsmall">
                   <FormattedMessage
                     defaultMessage="Bulk apply · {count} occurrences"
                     id="Fuq0/iamLg"
                     description="Activity bulk operation size"
                     values={{ count }}
                   />
-                </p>
+                </Text>
               ) : null}
               {entries.map((entry) => (
                 <div key={entry.id} className="mt-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="break-all text-xs">
+                  <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+                    <Text tagName="span" breakBehavior="all" size="xsmall">
                       {typeof entry.payload.sourcePath === "string" ? entry.payload.sourcePath : ""}
-                    </span>
+                    </Text>
                     {selection.groupId &&
                     !segmentId &&
                     typeof entry.payload.segmentId === "string" ? (
@@ -363,14 +366,14 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
                         />
                       </Button>
                     ) : null}
-                  </div>
+                  </Row>
                   <ActivityTranslationPreview scope={scope} entry={entry} />
                   {typeof entry.payload.nextStatus === "string" ? (
-                    <p className="text-xs">{entry.payload.nextStatus}</p>
+                    <Text size="xsmall">{entry.payload.nextStatus}</Text>
                   ) : null}
                 </div>
               ))}
-            </article>
+            </Box>
           );
         })}
         {logs.hasNextPage ? (
@@ -382,7 +385,7 @@ function ActivityPanel({ scope, selection }: { scope: Scope; selection: Selectio
             />
           </Button>
         ) : null}
-      </div>
+      </Box>
     </>
   );
 }
@@ -492,7 +495,7 @@ function ActivityTranslationText({
     savedVersion != null && currentVersion != null && savedVersion === currentVersion;
   return (
     <div className="mt-2 rounded-md bg-muted p-3">
-      <p className="text-xs text-muted-foreground">
+      <Text size="xsmall" tone="subtle">
         {unchangedSinceEvent ? (
           <FormattedMessage
             defaultMessage="Translation saved in this edit"
@@ -506,7 +509,7 @@ function ActivityTranslationText({
             description="Translation may have changed since this edit"
           />
         )}
-      </p>
+      </Text>
       <p className="mt-2 whitespace-pre-wrap break-words text-sm">{text || "—"}</p>
     </div>
   );

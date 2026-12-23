@@ -39,6 +39,8 @@ import {
   type TranslationImportProtections,
   type TranslationImportStatus,
 } from "@/lib/projects/files/translation-file-import-state-schema";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { UploadSimpleIcon } from "@phosphor-icons/react";
 
 export function ContentEditorImportDialog({
@@ -86,9 +88,9 @@ export function ContentEditorImportDialog({
         </DialogHeader>
 
         <div className="space-y-2">
-          <p className="text-sm font-medium text-foreground">
+          <Text size="small" weight="medium" tone="content">
             <FormattedMessage {...messages.fileLabel} />
-          </p>
+          </Text>
           <input
             ref={inputRef}
             type="file"
@@ -99,7 +101,7 @@ export function ContentEditorImportDialog({
               event.currentTarget.value = "";
             }}
           />
-          <div className="flex items-center gap-3">
+          <Row spacing="1.5u" alignY="center">
             <Button
               type="button"
               variant="outline"
@@ -112,7 +114,7 @@ export function ContentEditorImportDialog({
             <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">
               {selectedFile ? selectedFile.name : <FormattedMessage {...messages.noFileSelected} />}
             </span>
-          </div>
+          </Row>
         </div>
 
         <TranslationImportStatusToggle

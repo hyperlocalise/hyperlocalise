@@ -51,6 +51,9 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text, Title } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -280,13 +283,15 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
   return (
     <div className="rounded-xl border border-border bg-muted/20 p-3">
       {showTitle ? (
-        <h3 className="text-sm font-medium text-foreground">
+        <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
           <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryTitle} />
-        </h3>
+        </Title>
       ) : null}
       <div className={cn("grid gap-3", showTitle && "mt-3")}>
-        <p className="text-sm text-muted-foreground">{sharedWithTeamNote}</p>
-        <div className="grid min-w-0 gap-1.5">
+        <Text size="small" tone="subtle">
+          {sharedWithTeamNote}
+        </Text>
+        <Box display="grid" minWidth="0" spacing="0.75u">
           <Field className="gap-1.5">
             <FieldLabel htmlFor={primaryTermId}>
               <FormattedMessage
@@ -305,9 +310,9 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
             onChange={(draft) => store.setGlossarySourceMetadata(draft)}
             disabled={isBusy}
           />
-        </div>
+        </Box>
         {translatable ? (
-          <div className="grid min-w-0 gap-1.5">
+          <Box display="grid" minWidth="0" spacing="0.75u">
             <Field className="gap-1.5">
               <FieldLabel htmlFor={targetTermId}>
                 <FormattedMessage
@@ -326,7 +331,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
               onChange={(draft) => store.setGlossaryTargetMetadata(draft)}
               disabled={isBusy}
             />
-          </div>
+          </Box>
         ) : null}
         <Field className="gap-1.5">
           <FieldLabel htmlFor={definitionId}>
@@ -353,7 +358,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
             {...contentEditorIntelligencePanelMessages.addToGlossaryTranslatableLabel}
           />
         </label>
-        <div className="flex items-center justify-between gap-3">
+        <Row spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
           <Popover open={pickerOpen} onOpenChange={setPickerOpen}>
             <PopoverTrigger
               render={
@@ -447,7 +452,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
           >
             <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryAction} />
           </Button>
-        </div>
+        </Row>
       </div>
       <Dialog
         open={isCreateDialogOpen}

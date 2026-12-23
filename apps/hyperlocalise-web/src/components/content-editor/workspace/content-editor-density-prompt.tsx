@@ -18,6 +18,8 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { Button } from "@/components/ui/button";
 import { useEditorRowPreferences } from "@/components/user-preferences/user-preferences-provider";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 
 import type { ContentEditorDensity } from "./content-editor-density";
 import { useContentEditorRowPreferenceActions } from "./content-editor-row-preferences";
@@ -59,21 +61,23 @@ export const ContentEditorDensityPrompt = observer(function ContentEditorDensity
         className,
       )}
     >
-      <div className="flex shrink-0 items-end gap-2" aria-hidden>
+      <Box display="flex" flexSize="fixed" alignY="end" spacing="1u" aria-hidden>
         <DensityThumbnail
           density="comfortable"
           caption={intl.formatMessage(messages.promptBefore)}
         />
         <span className="pb-4 text-xs text-muted-foreground">→</span>
         <DensityThumbnail density="compact" caption={intl.formatMessage(messages.promptAfter)} />
-      </div>
+      </Box>
       <div className="min-w-48 flex-1">
-        <p className="text-sm font-medium text-foreground">{title}</p>
-        <p className="text-xs text-muted-foreground">
+        <Text size="small" weight="medium" tone="content">
+          {title}
+        </Text>
+        <Text size="xsmall" tone="subtle">
           <FormattedMessage {...messages.promptBody} />
-        </p>
+        </Text>
       </div>
-      <div className="flex shrink-0 items-center gap-1.5">
+      <Box display="flex" flexSize="fixed" alignY="center" spacing="0.75u">
         <Button type="button" variant="ghost" size="sm" onClick={markSeen}>
           <FormattedMessage {...messages.promptKeep} />
         </Button>
@@ -87,7 +91,7 @@ export const ContentEditorDensityPrompt = observer(function ContentEditorDensity
         >
           <FormattedMessage {...messages.promptTry} />
         </Button>
-      </div>
+      </Box>
     </section>
   );
 });

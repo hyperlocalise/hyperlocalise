@@ -33,6 +33,7 @@ import {
   type ContentEditorUniverHostHandle,
 } from "@/components/content-editor/file-view/content-editor-univer-host";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/primitives/cn";
 
@@ -219,7 +220,9 @@ export function ContentEditorOfficeFileViewerPane({
       {saveActionsContainer ? (
         createPortal(saveButton, saveActionsContainer)
       ) : saveButton ? (
-        <div className="flex justify-end">{saveButton}</div>
+        <Row spacing="0" alignX="end">
+          {saveButton}
+        </Row>
       ) : null}
       <div
         className={cn(

@@ -27,6 +27,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
+import { Text } from "@/components/ui/typography";
 import { Rows } from "@/components/ui/layout/rows";
 import { List, ListItem } from "@/components/ui/list";
 import { contentEditorQaSaveOverrideDialogMessages as messages } from "./content-editor-qa-save-override-dialog.messages";
@@ -64,9 +65,13 @@ export function ContentEditorQaSaveOverrideDialog({
           {uniqueChecks.map((check) => (
             <ListItem key={`${check.id}-${check.message}`}>
               <Rows spacing="0.5u">
-                <span className="font-medium">{check.label}</span>
+                <Text tagName="span" weight="medium" size="inherit">
+                  {check.label}
+                </Text>
                 {check.message ? (
-                  <span className="text-muted-foreground">{check.message}</span>
+                  <Text tagName="span" tone="subtle" size="inherit">
+                    {check.message}
+                  </Text>
                 ) : null}
               </Rows>
             </ListItem>

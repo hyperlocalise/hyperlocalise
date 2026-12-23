@@ -17,6 +17,9 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
+import { Text } from "@/components/ui/typography";
 import { LoadError } from "@/components/ui/load-error";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -154,21 +157,21 @@ export function ContentEditorIterablePushDialog({
           <DialogDescription>
             <FormattedMessage {...messages.selectItemsDescription} />
           </DialogDescription>
-          <p className="text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">
+          <Text size="small" tone="subtle">
+            <Text tagName="span" weight="medium" tone="content" size="inherit">
               <FormattedMessage {...messages.pushPolicyLabel} />
-            </span>
+            </Text>
             {": "}
             <FormattedMessage
               {...(selectedAutomation?.overwriteWhenRemoteNewer
                 ? messages.pushPolicyOverwrite
                 : messages.pushPolicyKeepRemote)}
             />
-          </p>
+          </Text>
           <ContentEditorPushApproveHint />
         </DialogHeader>
         {candidates.length > 1 ? (
-          <div className="flex flex-col gap-2">
+          <Rows spacing="1u">
             <Label htmlFor="iterable-push-automation">
               <FormattedMessage {...messages.automationLabel} />
             </Label>
@@ -191,16 +194,16 @@ export function ContentEditorIterablePushDialog({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </Rows>
         ) : null}
-        <div className="flex flex-col gap-1.5">
+        <Rows spacing="0.75u">
           <SearchField
             value={search}
             onValueChange={setSearch}
             placeholder={intl.formatMessage(messages.searchItemsPlaceholder)}
             label={intl.formatMessage(messages.searchItemsLabel)}
           />
-          <div className="flex items-center gap-1.5">
+          <Row spacing="0.75u" alignY="center">
             <Button
               type="button"
               variant="link"
@@ -228,8 +231,8 @@ export function ContentEditorIterablePushDialog({
                 void itemsQuery.refetch();
               }}
             />
-          </div>
-        </div>
+          </Row>
+        </Rows>
         <ScrollArea overscroll="contain" className="min-h-0 flex-1 rounded-lg border border-border">
           {itemsQuery.isLoading ? (
             <div className="flex items-center justify-center gap-2 p-8 text-muted-foreground">
@@ -315,7 +318,9 @@ function IterablePushItemRow({
         onCheckedChange={(nextChecked) => onCheckedChange(nextChecked === true)}
       />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{item.name}</span>
+        <Text tagName="span" display="block" lineClamp={1} weight="medium" size="inherit">
+          {item.name}
+        </Text>
         <span className="mt-0.5 block truncate font-mono text-xs text-muted-foreground">
           {item.sourcePath}
         </span>

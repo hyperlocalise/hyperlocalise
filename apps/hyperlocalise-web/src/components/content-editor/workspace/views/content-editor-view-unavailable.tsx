@@ -14,6 +14,7 @@
  */
 import { createElement } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
+import { Text } from "@/components/ui/typography";
 
 import type { ContentEditorViewDefinition } from "./content-editor-view-registry";
 import { contentEditorViewUnavailableMessages as messages } from "./content-editor-view-registry.messages";
@@ -28,9 +29,9 @@ export function ContentEditorViewUnavailable({ view }: { view: ContentEditorView
       className="flex h-full min-h-0 flex-col items-center justify-center gap-2 px-6 py-8 text-center"
     >
       {createElement(view.icon, { className: "size-5 text-muted-foreground", "aria-hidden": true })}
-      <p className="text-sm font-medium text-foreground">
+      <Text size="small" weight="medium" tone="content">
         <FormattedMessage {...messages.title} />
-      </p>
+      </Text>
       <p className="max-w-64 text-xs text-muted-foreground">
         <FormattedMessage
           {...messages.description}

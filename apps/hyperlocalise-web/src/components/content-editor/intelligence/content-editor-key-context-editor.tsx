@@ -17,6 +17,8 @@ import { PencilSimpleIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/primitives/cn";
 import { countRunes } from "@/lib/qa/count-runes";
@@ -155,11 +157,11 @@ export function ContentEditorKeyContextEditor({
           </span>
         </div>
         {error ? (
-          <p className="text-xs text-destructive" role="alert">
+          <Text size="xsmall" tone="critical" role="alert">
             {error}
-          </p>
+          </Text>
         ) : null}
-        <div className="flex items-center gap-2">
+        <Row spacing="1u" alignY="center">
           <Button
             type="submit"
             size="sm"
@@ -179,7 +181,7 @@ export function ContentEditorKeyContextEditor({
           >
             <FormattedMessage {...messages.cancel} />
           </Button>
-        </div>
+        </Row>
       </form>
     );
   }
@@ -187,7 +189,7 @@ export function ContentEditorKeyContextEditor({
   return (
     <div className="space-y-2">
       {children}
-      <div className="flex flex-wrap items-center gap-1">
+      <Row spacing="0.5u" alignY="center" wrap="wrap" constrainChildren={false}>
         {current ? (
           <>
             <Button
@@ -227,11 +229,11 @@ export function ContentEditorKeyContextEditor({
             <FormattedMessage {...messages.addContext} />
           </Button>
         )}
-      </div>
+      </Row>
       {error ? (
-        <p className="text-xs text-destructive" role="alert">
+        <Text size="xsmall" tone="critical" role="alert">
           {error}
-        </p>
+        </Text>
       ) : null}
     </div>
   );

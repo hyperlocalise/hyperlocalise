@@ -23,7 +23,11 @@ import { ListIcon, QuestionIcon, RowsIcon } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
 import { ButtonGroup } from "@/components/ui/button-group";
+import { useDirection } from "@/components/ui/direction";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -92,7 +96,8 @@ const ROW_HEIGHTS = {
 } as const;
 const TWO_LINE_MIN_HEIGHT = 48;
 const PLURAL_LINE_HEIGHT = 22;
-const KEY_COLUMN_SHADOW_CLASS_NAME = "shadow-[6px_0_8px_-6px_rgb(0_0_0/0.15)]";
+const KEY_COLUMN_SHADOW_CLASS_NAME =
+  "shadow-[6px_0_8px_-6px_rgb(0_0_0/0.15)] rtl:shadow-[-6px_0_8px_-6px_rgb(0_0_0/0.15)]";
 const DENSITY_STORAGE_KEY = "hl:content-editor:multilingual-density";
 
 type RowDensity = keyof typeof ROW_HEIGHTS;
@@ -475,14 +480,22 @@ function LocaleColumnHeader({
       })
     : null;
   return (
-    <div className="flex min-w-0 flex-1 items-center gap-2" title={language}>
+    <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="1u" title={language}>
       {flag ? <span aria-hidden>{flag}</span> : null}
-      <span aria-hidden className="truncate font-mono text-xs font-medium text-foreground">
+      <Text
+        tagName="span"
+        aria-hidden
+        lineClamp={1}
+        font="mono"
+        size="xsmall"
+        weight="medium"
+        tone="content"
+      >
         {locale}
-      </span>
-      <span className="sr-only">
+      </Text>
+      <VisuallyHidden>
         {isSource ? intl.formatMessage(messages.source, { language }) : language}
-      </span>
+      </VisuallyHidden>
       {isSource ? (
         <span
           aria-hidden
@@ -503,15 +516,22 @@ function LocaleColumnHeader({
               ]}
             />
           </span>
-          <span aria-hidden className="text-2xs font-normal text-muted-foreground tabular-nums">
+          <Text
+            tagName="span"
+            aria-hidden
+            size="xxsmall"
+            weight="regular"
+            tone="subtle"
+            numeric="tabular"
+          >
             {intl.formatNumber(progress.translated / 100, {
               style: "percent",
               maximumFractionDigits: 0,
             })}
-          </span>
+          </Text>
         </div>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -534,9 +554,9 @@ function MultilingualHelpPopover() {
         <QuestionIcon className="size-4" aria-hidden />
       </PopoverTrigger>
       <PopoverContent align="end" spacing="1.5u">
-        <p className="text-xs font-medium text-muted-foreground">
+        <Text size="xsmall" weight="medium" tone="subtle">
           {intl.formatMessage(messages.shortcutsTitle)}
-        </p>
+        </Text>
         <dl className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-2 text-sm">
           {SHORTCUTS.map((shortcut) => (
             <div key={shortcut.message.id} className="contents">
@@ -553,9 +573,9 @@ function MultilingualHelpPopover() {
             </div>
           ))}
         </dl>
-        <p className="text-xs font-medium text-muted-foreground">
+        <Text size="xsmall" weight="medium" tone="subtle">
           {intl.formatMessage(messages.legendTitle)}
-        </p>
+        </Text>
         <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
           {LEGEND_STATUSES.map((item) => (
             <li key={item.status} className="flex items-center gap-2">
@@ -612,6 +632,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
 }) {
   const intl = useIntl();
   const keyIdPrefix = useId();
+  const direction = useDirection();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [localDrafts] = useState(() => new MultilingualDrafts());
   const drafts = providedDrafts ?? localDrafts;
@@ -687,6 +708,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   }, [rowVirtualizer, estimateRowSize]);
   const columnVirtualizer = useVirtualizer({
     horizontal: true,
+    isRtl: direction === "rtl",
     count: columns.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () => LANGUAGE_WIDTH,
@@ -744,8 +766,25 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
   }, [checkForNearEnd, lastRow]);
   const width = columnVirtualizer.getTotalSize();
   return (
-    <section className="flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
-      <div className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2">
+    <Box
+      tagName="section"
+      flexSize="fill"
+      display="flex"
+      height="full"
+      flexDirection="column"
+      overflow="hidden"
+      background="canvas"
+    >
+      <Box
+        display="flex"
+        flexSize="fixed"
+        flexWrap="wrap"
+        alignY="center"
+        spacing="1u"
+        border="bottom"
+        paddingX="1.5u"
+        paddingY="1u"
+      >
         <ButtonGroup aria-label={intl.formatMessage(messages.highlight)}>
           {CELL_HIGHLIGHTS.map((option) => (
             <Button
@@ -784,7 +823,9 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
           <DropdownMenu>
             <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
               {intl.formatMessage(messages.languages)}{" "}
-              <span className="tabular-nums">{visibleLocales.length}</span>
+              <Text tagName="span" numeric="tabular" size="inherit">
+                {visibleLocales.length}
+              </Text>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuGroup>
@@ -802,20 +843,22 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                     }}
                   >
                     {formatLocaleDisplayName(intl, locale)}{" "}
-                    <span className="text-muted-foreground">{locale}</span>
+                    <Text tagName="span" tone="subtle" size="inherit">
+                      {locale}
+                    </Text>
                   </DropdownMenuCheckboxItem>
                 ))}
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
-      </div>
+      </Box>
       <ContentEditorNewStringsNotice />
       <div
         ref={scrollRef}
         className="min-h-0 flex-1 overflow-auto [overflow-anchor:none]"
         onScroll={(event) => {
-          const scrolled = event.currentTarget.scrollLeft > 0;
+          const scrolled = event.currentTarget.scrollLeft !== 0;
           if (scrolled !== isScrolledX) setIsScrolledX(scrolled);
         }}
         onMouseLeave={() => setHoveredColumn(null)}
@@ -842,7 +885,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
               role="columnheader"
               aria-colindex={1}
               className={cn(
-                "sticky left-0 z-30 flex h-full items-center border-r bg-background px-3 text-xs font-medium text-muted-foreground transition-shadow",
+                "sticky start-0 z-30 flex h-full items-center border-e bg-background px-3 text-xs font-medium text-muted-foreground transition-shadow",
                 isScrolledX && KEY_COLUMN_SHADOW_CLASS_NAME,
               )}
               style={{ width: KEY_WIDTH }}
@@ -856,10 +899,10 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                 key={column.key}
                 className={cn(
                   "absolute top-0 flex h-full items-center px-4 transition-colors",
-                  column.index === 0 && "border-r",
+                  column.index === 0 && "border-e",
                   hoveredColumn === column.key && "bg-muted/40",
                 )}
-                style={{ left: column.start, width: column.size }}
+                style={{ insetInlineStart: column.start, width: column.size }}
                 onMouseEnter={() => setHoveredColumn(String(column.key))}
               >
                 <LocaleColumnHeader
@@ -894,7 +937,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                 aria-rowindex={row.index + 2}
                 key={row.key}
                 className={cn(
-                  "group/row absolute left-0 grid grid-cols-1 grid-rows-[1fr_auto_1fr] border-b border-border/50 transition-colors",
+                  "group/row absolute start-0 grid grid-cols-1 grid-rows-[1fr_auto_1fr] border-b border-border/50 transition-colors",
                   isSelected ? "bg-accent/40" : "hover:bg-muted/30",
                 )}
                 style={{ top: row.start, height: row.size, width }}
@@ -906,7 +949,7 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                   aria-labelledby={showSelection ? `${keyIdPrefix}-${row.index}` : undefined}
                   title={rowKey}
                   className={cn(
-                    "sticky left-0 z-10 col-start-1 row-span-full isolate flex h-full items-center gap-1.5 border-r bg-background px-3 font-mono text-xs transition-shadow",
+                    "sticky start-0 z-10 col-start-1 row-span-full isolate flex h-full items-center gap-1.5 border-e bg-background px-3 font-mono text-xs transition-shadow",
                     isScrolledX && KEY_COLUMN_SHADOW_CLASS_NAME,
                   )}
                   style={{ width: KEY_WIDTH }}
@@ -933,9 +976,14 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                       }}
                     />
                   ) : null}
-                  <span id={`${keyIdPrefix}-${row.index}`} className="truncate">
+                  <Text
+                    tagName="span"
+                    id={`${keyIdPrefix}-${row.index}`}
+                    lineClamp={1}
+                    size="inherit"
+                  >
                     {rowKey}
-                  </span>
+                  </Text>
                   {contentEditorRepeatCount(segment) > 0 ? (
                     <ContentEditorOccurrenceBadge
                       count={contentEditorRepeatCount(segment)}
@@ -951,10 +999,10 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                     key={column.key}
                     className={cn(
                       "relative col-start-1 row-span-full grid grid-cols-1 grid-rows-subgrid transition-colors",
-                      column.index === 0 && "border-r",
+                      column.index === 0 && "border-e",
                       hoveredColumn === column.key && "bg-muted/30",
                     )}
-                    style={{ left: column.start, width: column.size }}
+                    style={{ insetInlineStart: column.start, width: column.size }}
                     onMouseEnter={() => setHoveredColumn(String(column.key))}
                   >
                     {column.index === 0 && pluralForms ? (
@@ -1047,9 +1095,9 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
         ) : null}
       </div>
       <div className="flex min-h-10 shrink-0 items-center justify-between gap-3 border-t px-3 py-1 text-xs text-muted-foreground">
-        <span className="tabular-nums">
+        <Text tagName="span" numeric="tabular" size="inherit">
           {intl.formatMessage(messages.count, { count: segments.length })}
-        </span>
+        </Text>
         {hasMore ? (
           <Button
             size="sm"
@@ -1063,6 +1111,6 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
           </Button>
         ) : null}
       </div>
-    </section>
+    </Box>
   );
 });

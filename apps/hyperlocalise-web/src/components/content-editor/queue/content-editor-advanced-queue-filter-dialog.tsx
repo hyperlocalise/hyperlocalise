@@ -19,6 +19,9 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { useQuery } from "@tanstack/react-query";
 
 import { fetchProjectFileContentEditorLabels } from "@/components/content-editor/project-file/project-file-content-editor-api";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
@@ -135,13 +138,13 @@ function LabelMultiSelect({
       </PopoverTrigger>
       <PopoverContent align="start" width="sm" padding="1u">
         <ScrollArea overscroll="contain" className="max-h-56">
-          <div className="flex flex-col gap-1">
+          <Rows spacing="0.5u">
             {isLoading ? (
-              <div className="flex flex-col gap-1" aria-busy="true">
+              <Rows spacing="0.5u" aria-busy="true">
                 <div className="h-8 w-full rounded-md bg-muted/60" />
                 <div className="h-8 w-5/6 rounded-md bg-muted/60" />
                 <div className="h-8 w-2/3 rounded-md bg-muted/60" />
-              </div>
+              </Rows>
             ) : labels.length === 0 ? (
               <p className="px-2 py-1.5 text-sm text-muted-foreground">
                 <FormattedMessage {...messages.noLabels} />
@@ -171,7 +174,7 @@ function LabelMultiSelect({
                 );
               })
             )}
-          </div>
+          </Rows>
         </ScrollArea>
         {atLimit ? (
           <p className="px-2 pt-2 text-xs text-muted-foreground tabular-nums">
@@ -200,7 +203,7 @@ function FilterRow({
       <Label htmlFor={htmlFor} className="min-w-0 text-xs font-medium text-muted-foreground">
         {label}
       </Label>
-      <div className="min-w-0">{children}</div>
+      <Box minWidth="0">{children}</Box>
     </div>
   );
 }
@@ -321,7 +324,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
             onOpenChange(false);
           }}
         >
-          <div className="flex flex-col gap-4">
+          <Rows spacing="2u">
             <p className="text-2xs font-semibold tracking-wider text-muted-foreground uppercase">
               <FormattedMessage {...messages.stringsSection} />
             </p>
@@ -370,7 +373,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
               />
             </FilterRow>
 
-            <div className="flex flex-col gap-1.5">
+            <Rows spacing="0.75u">
               <div className="min-h-4">
                 {invalidDateRange ? (
                   <p role="alert" className="text-xs leading-4 text-destructive">
@@ -383,7 +386,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
                   <FormattedMessage {...messages.timeZoneHint} values={{ timeZone }} />
                 </p>
               ) : null}
-            </div>
+            </Rows>
 
             {showLabels ? (
               <>
@@ -459,7 +462,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
                     placeholder={selectPlaceholder}
                   />
                 </div>
-                <div className="flex items-center gap-2">
+                <Row spacing="1u" alignY="center">
                   <Checkbox
                     id="cat-without-labels"
                     checked={draft.withoutLabels === true}
@@ -473,7 +476,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
                   <Label htmlFor="cat-without-labels" className="text-xs font-medium">
                     <FormattedMessage {...messages.withoutLabels} />
                   </Label>
-                </div>
+                </Row>
               </>
             ) : null}
 
@@ -608,7 +611,7 @@ export function ContentEditorAdvancedQueueFilterDialog({
                 ]}
               />
             </FilterRow>
-          </div>
+          </Rows>
 
           <DialogFooter>
             <Button

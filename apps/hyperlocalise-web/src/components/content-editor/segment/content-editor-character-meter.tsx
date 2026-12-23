@@ -24,6 +24,7 @@ import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
 import { Meter, type MeterTone } from "@/components/ui/meter";
+import { Text } from "@/components/ui/typography";
 import { createElement } from "react";
 
 const NEAR_LIMIT_RATIO = 0.9;
@@ -88,7 +89,7 @@ function CharacterMeterStatus({
     >
       {createElement(STATE_ICON[state], { className: "size-3.5 shrink-0", "aria-hidden": true })}
       {/* In a narrow cell the status gives way to the count, which says the same in numbers. */}
-      <span className="truncate">
+      <Text tagName="span" lineClamp={1} size="inherit">
         {state === "over" && maxLength != null ? (
           <FormattedMessage
             {...contentEditorTargetEditorMessages.characterMeterOverLimit}
@@ -101,7 +102,7 @@ function CharacterMeterStatus({
         ) : (
           <FormattedMessage {...contentEditorTargetEditorMessages.characterMeterNoLimit} />
         )}
-      </span>
+      </Text>
     </span>
   );
 }

@@ -30,6 +30,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Box } from "@/components/ui/layout/box";
+import { Text } from "@/components/ui/typography";
 import {
   Select,
   SelectContent,
@@ -203,7 +205,16 @@ export function ContentEditorFileTreePicker({
           </DialogDescription>
         </DialogHeader>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-hidden px-6 py-2">
+        <Box
+          display="flex"
+          minHeight="0"
+          flexSize="grow"
+          flexDirection="column"
+          spacing="2u"
+          overflow="hidden"
+          paddingX="3u"
+          paddingY="1u"
+        >
           {onSelectAllFiles ? (
             <Button
               type="button"
@@ -219,7 +230,7 @@ export function ContentEditorFileTreePicker({
           ) : null}
 
           {showRepositorySelect && repositoryFullNames ? (
-            <div className="flex shrink-0 flex-col gap-1.5">
+            <Box display="flex" flexSize="fixed" flexDirection="column" spacing="0.75u">
               <p className="text-2xs font-medium tracking-wide text-muted-foreground uppercase">
                 <FormattedMessage {...contentEditorHeaderPickersMessages.repositoryDialogLabel} />
               </p>
@@ -228,10 +239,17 @@ export function ContentEditorFileTreePicker({
                 selectedRepositoryFullName={dialogRepositoryFullName || null}
                 onRepositoryChange={setDialogRepositoryFullName}
               />
-            </div>
+            </Box>
           ) : null}
 
-          <div className="min-h-0 flex-1 overflow-hidden rounded-lg border border-border bg-background">
+          <Box
+            minHeight="0"
+            flexSize="grow"
+            overflow="hidden"
+            borderRadius="medium"
+            border="standard"
+            background="canvas"
+          >
             <ProjectFilesTree
               files={files}
               selectedSourcePath={dialogAllFiles ? "" : dialogSourcePath}
@@ -246,8 +264,8 @@ export function ContentEditorFileTreePicker({
               )}
               fillHeight
             />
-          </div>
-        </div>
+          </Box>
+        </Box>
 
         <DialogFooter inset="standard" divider>
           <Button variant="outline" onClick={() => setOpen(false)}>
@@ -370,12 +388,12 @@ function RepositorySelectValueLabel({ value, count }: { value: string; count: nu
     return (
       <>
         <StackIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-        <span className="truncate">
+        <Text tagName="span" lineClamp={1} size="inherit">
           <FormattedMessage
             {...contentEditorHeaderPickersMessages.allRepositories}
             values={{ count }}
           />
-        </span>
+        </Text>
       </>
     );
   }
@@ -383,7 +401,9 @@ function RepositorySelectValueLabel({ value, count }: { value: string; count: nu
   return (
     <>
       <RepositoryProviderIcon provider={provider} className="size-4 shrink-0" />
-      <span className="truncate">{fullName}</span>
+      <Text tagName="span" lineClamp={1} size="inherit">
+        {fullName}
+      </Text>
     </>
   );
 }

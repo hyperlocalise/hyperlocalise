@@ -20,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 import { contentEditorIntelligencePanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { ContentEditorCharacterMeter } from "./content-editor-character-meter";
 
@@ -193,7 +195,7 @@ export function ContentEditorSegmentMaxLengthEditor({
 
   return (
     <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
+      <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Input
           ref={inputRef}
           type="number"
@@ -238,9 +240,9 @@ export function ContentEditorSegmentMaxLengthEditor({
             }
           }}
         />
-        <span className="text-sm text-subtle-foreground">
+        <Text tagName="span" size="small" tone="subtlest">
           <FormattedMessage {...contentEditorIntelligencePanelMessages.maxLengthUnit} />
-        </span>
+        </Text>
         {characterCount != null ? (
           <span className={usedCountClassName}>
             <FormattedMessage
@@ -273,8 +275,12 @@ export function ContentEditorSegmentMaxLengthEditor({
             <FormattedMessage {...contentEditorIntelligencePanelMessages.maxLengthClear} />
           </Button>
         ) : null}
-      </div>
-      {error ? <p className="text-xs text-destructive">{error}</p> : null}
+      </Row>
+      {error ? (
+        <Text size="xsmall" tone="critical">
+          {error}
+        </Text>
+      ) : null}
     </div>
   );
 }
