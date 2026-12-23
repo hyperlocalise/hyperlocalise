@@ -713,23 +713,6 @@ export class LokaliseApiClient {
     return comments;
   }
 
-  async createKeyComments(
-    projectId: string,
-    keyId: number,
-    comments: Array<{ comment: string }>,
-  ): Promise<LokaliseComment[]> {
-    if (comments.length === 0) {
-      return [];
-    }
-
-    const response = await this.post<LokaliseKeyCommentsCreateResponse>(
-      `/projects/${encodeURIComponent(projectId)}/keys/${encodeURIComponent(String(keyId))}/comments`,
-      { comments },
-    );
-
-    return (response.comments ?? []).map(normalizeLokaliseComment);
-  }
-
   async listScreenshotsForKey(
     projectId: string,
     keyId: number,
@@ -1114,12 +1097,6 @@ type LokaliseCommentApiRecord = {
 };
 
 type LokaliseKeyCommentsListResponse = {
-  project_id?: string;
-  key_id?: number;
-  comments?: LokaliseCommentApiRecord[];
-};
-
-type LokaliseKeyCommentsCreateResponse = {
   project_id?: string;
   key_id?: number;
   comments?: LokaliseCommentApiRecord[];
@@ -1556,20 +1533,6 @@ export function isLokaliseTaskCompletedAfter(task: LokaliseTask, afterMs: number
 
 export function buildLokaliseProjectUrl(projectId: string) {
   return `https://app.lokalise.com/project/${encodeURIComponent(projectId)}/`;
-}
-
-export function buildLokaliseTaskUrl(projectId: string, taskId: number | string) {
-  return `https://app.lokalise.com/project/${encodeURIComponent(projectId)}/?task=${encodeURIComponent(String(taskId))}`;
-}
-
-export function buildLokaliseKeyCommentProviderUrl(input: {
-  projectId: string;
-  taskId: number | string;
-  keyId: number;
-  commentId: number;
-}) {
-  const taskUrl = buildLokaliseTaskUrl(input.projectId, input.taskId);
-  return `${taskUrl}&key=${encodeURIComponent(String(input.keyId))}&comment=${encodeURIComponent(String(input.commentId))}`;
 }
 
 export function collectLokaliseTaskAssignees(task: LokaliseTask) {

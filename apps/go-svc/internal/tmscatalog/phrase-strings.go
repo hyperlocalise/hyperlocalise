@@ -40,10 +40,12 @@ type phraseComment struct {
 	CreatedAt *string `json:"created_at"`
 	UpdatedAt *string `json:"updated_at"`
 	User      *struct {
+		ID       string  `json:"id"`
 		Username *string `json:"username"`
 		Name     *string `json:"name"`
 	} `json:"user"`
-	Locales []phraseLocale `json:"locales"`
+	Locales    []phraseLocale `json:"locales"`
+	HasReplies bool           `json:"has_replies"`
 }
 
 // phraseBranch is the branch a resource id (branch::id) or a branch path
@@ -178,14 +180,24 @@ func (p *phraseStrings) saveKeyTranslation(ctx context.Context, ref StringRef, l
 	return &StringTranslation{Text: text, ExternalID: trimmedPtr(&saved.ID)}, nil
 }
 
-func (p *phraseStrings) StringComments(ctx context.Context, ref StringRef) ([]StringComment, error) {
-	path := phraseStringsPath(ref, "/keys/"+url.PathEscape(ref.StringID)+"/comments")
+// keyComments lists a key's comments, or what is at suffix under them. A key that
+// is gone has none.
+func (p *phraseStrings) keyComments(ctx context.Context, ref StringRef, suffix, order string) ([]phraseComment, error) {
+	path := phraseStringsPath(ref, "/keys/"+url.PathEscape(ref.StringID)+"/comments"+suffix)
 	separator := "?"
 	if strings.Contains(path, "?") {
 		separator = "&"
 	}
-	comments, err := phraseStringsList[phraseComment](ctx, p.client, path+separator+"order=desc")
-	if err != nil && !notFound(err) {
+	comments, err := phraseStringsList[phraseComment](ctx, p.client, path+separator+"order="+order)
+	if notFound(err) {
+		return nil, nil
+	}
+	return comments, err
+}
+
+func (p *phraseStrings) StringComments(ctx context.Context, ref StringRef) ([]StringComment, error) {
+	comments, err := p.keyComments(ctx, ref, "", "desc")
+	if err != nil {
 		return nil, err
 	}
 	mapped := make([]StringComment, len(comments))

@@ -10,7 +10,6 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import type {} from "@/api/routes/project/project.schema";
 import {} from "@/lib/projects/content-editor/project-file-content-editor-pagination";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import { err, ok, type Result } from "@/lib/primitives/result/results";
@@ -21,25 +20,13 @@ import {
 } from "@/lib/providers/adapters/source-file-upload-shared";
 import {
   TmsProvider,
-  type TmsProviderCommentPushScope,
   type TmsProviderContext,
   type TmsProviderFeature,
   type TmsProviderFeatureId,
   type TmsProviderProjectScope,
-  type TmsProviderPullReviewScope,
   type TmsProviderSourceFileUploadScope,
 } from "@/lib/providers/contracts/tms-provider";
 import type { ExternalTmsFileKeyFetcher } from "@/lib/providers/jobs/tms-provider-types";
-import type { ExternalTmsCommentPusher } from "@/lib/providers/shared/provider-feedback-types";
-import { buildFindingId } from "@/lib/providers/provider-job-qa/build-finding-id";
-import type { ProviderQaFinding, ProviderQaSeverity } from "@/lib/providers/provider-job-qa/types";
-import { buildProviderReviewThreadId } from "@/lib/providers/provider-job-review/build-thread-id";
-import { buildProviderReviewReport } from "@/lib/providers/provider-job-review/normalize-provider-review";
-import type {
-  ProviderReviewThread,
-  ProviderReviewThreadKind,
-  ProviderReviewThreadState,
-} from "@/lib/providers/provider-job-review/types";
 import {
   pixelRectToPercentMarkers,
   type ContentEditorVisualContext,
@@ -52,8 +39,6 @@ import {
   SmartlingApiError,
   type SmartlingContextBinding,
   type SmartlingFileLocaleStatus,
-  type SmartlingIssue,
-  type SmartlingIssueTemplate,
 } from "./smartling-api";
 
 /**
@@ -76,8 +61,6 @@ const unsupported = { state: "unsupported" } as const satisfies TmsProviderFeatu
 const PROJECT_DETAIL_FETCH_CONCURRENCY = 15;
 const MAX_SMARTLING_SCREENSHOTS_PER_SEGMENT = 8;
 
-const HYPERLOCALISE_FINDING_MARKER_PREFIX = "[hyperlocalise:finding=";
-
 /** Typed error surfaced by live CAT operations when Smartling auth or input validation fails. */
 export class SmartlingLiveCatError extends Error {
   constructor(
@@ -88,28 +71,6 @@ export class SmartlingLiveCatError extends Error {
     this.name = "SmartlingLiveCatError";
   }
 }
-
-/** Builds the Hyperlocalise finding marker embedded in Smartling issue text for idempotent write-back. */
-export function buildHyperlocaliseFindingMarker(findingId: string) {
-  return `${HYPERLOCALISE_FINDING_MARKER_PREFIX}${findingId}]`;
-}
-
-/** Parses a Hyperlocalise finding id from Smartling issue text, if present. */
-export function parseHyperlocaliseFindingMarker(issueText: string | null | undefined) {
-  if (!issueText) {
-    return null;
-  }
-
-  const match = issueText.match(/\[hyperlocalise:finding=([^\]]+)\]/);
-  return match?.[1] ?? null;
-}
-
-/** One QA finding mapped to a Smartling issue create payload. */
-export type SmartlingCommentWriteBackEntry = {
-  findingId: string;
-  finding: ProviderQaFinding;
-  issueTemplate: SmartlingIssueTemplate;
-};
 
 /**
  * Smartling implementation of the shared TMS provider contract.
@@ -417,250 +378,6 @@ export class SmartlingTmsProvider extends TmsProvider {
   }
 
   /**
-   * Pulls Smartling string issues for job-scoped hashcodes into a normalized provider review report.
-   */
-  async pullReview(scope: TmsProviderPullReviewScope & { fetchFn?: typeof fetch }) {
-    const projectId = scope.externalProjectId.trim();
-    const jobUid = scope.externalJobId.trim();
-    if (!projectId || !jobUid) {
-      throw new Error("invalid_smartling_project_or_job_id");
-    }
-
-    const client = this.createClient({
-      credential: scope.credential,
-      secretMaterial: scope.secretMaterial,
-      fetchFn: scope.fetchFn,
-    });
-
-    let projectDetails: Awaited<ReturnType<typeof client.getProjectDetails>>;
-    let jobFiles: Awaited<ReturnType<typeof client.listJobFiles>>;
-    try {
-      [projectDetails, jobFiles] = await Promise.all([
-        client.getProjectDetails(projectId),
-        client.listJobFiles(projectId, jobUid),
-      ]);
-    } catch (error) {
-      if (error instanceof SmartlingApiError && error.status === 401) {
-        throw new Error("smartling_auth_invalid");
-      }
-      throw error;
-    }
-
-    const stringKeyById = new Map(
-      scope.content.units.map((unit) => [unit.externalStringId, unit.key] as const),
-    );
-
-    const hashcodes = new Set<string>();
-    for (const unit of scope.content.units) {
-      const hashcode = unit.externalStringId.trim();
-      if (hashcode) {
-        hashcodes.add(hashcode);
-      }
-    }
-
-    const fileUris = jobFiles.map((file) => file.fileUri).filter(Boolean);
-    if (fileUris.length > 0) {
-      const hashcodesByFile = await mapWithConcurrency(fileUris, 5, async (fileUri) => {
-        const strings = await client.listSourceStrings(projectId, { fileUri });
-        return strings
-          .map((sourceString) => sourceString.hashcode?.trim() ?? "")
-          .filter((hashcode) => hashcode.length > 0);
-      });
-
-      for (const fileHashcodes of hashcodesByFile) {
-        for (const hashcode of fileHashcodes) {
-          hashcodes.add(hashcode);
-        }
-      }
-    }
-
-    const hashcodeList = [...hashcodes];
-    const issues: Awaited<ReturnType<typeof client.listIssues>> = [];
-
-    if (hashcodeList.length === 0) {
-      return buildProviderReviewReport([]);
-    }
-
-    for (const chunk of chunkArray(hashcodeList, 50)) {
-      const pageIssues = await client.listIssues(projectId, {
-        stringFilter: { hashcodes: chunk },
-      });
-      issues.push(...pageIssues);
-    }
-
-    const projectWebUrl = buildSmartlingProjectUrl(projectDetails.accountUid, projectId);
-    const threads = issues.map((issue) =>
-      normalizeSmartlingIssueToThread({
-        issue,
-        externalProjectId: projectId,
-        externalJobId: jobUid,
-        stringKeyById,
-        projectWebUrl,
-      }),
-    );
-
-    const deduped = new Map(threads.map((thread) => [thread.threadId, thread] as const));
-    return buildProviderReviewReport([...deduped.values()]);
-  }
-
-  /**
-   * Pushes QA findings to Smartling as issues tagged with Hyperlocalise finding markers.
-   *
-   * Skips findings whose marker already exists remotely or in `knownExternalIds`.
-   */
-  async pushComments(scope: TmsProviderCommentPushScope) {
-    const client = new SmartlingApiClient({ credentials: scope.secretMaterial });
-    const projectId = scope.externalProjectId.trim();
-
-    if (!projectId) {
-      throw new Error("invalid_smartling_project_id");
-    }
-
-    const locales = new Set(
-      scope.feedback.map((item) => item.finding.item.locale?.trim()).filter(Boolean),
-    );
-    const defaultLocaleId = locales.size === 1 ? ([...locales][0] ?? null) : null;
-
-    const { entries, failures: validationFailures } = buildSmartlingCommentWriteBackEntries({
-      findings: scope.feedback.map((item) => item.finding),
-      defaultLocaleId,
-    });
-
-    const entryByFindingId = new Map(entries.map((entry) => [entry.findingId, entry]));
-    const changedItems: Awaited<ReturnType<ExternalTmsCommentPusher>>["changedItems"] = [];
-    const failures = [...validationFailures];
-    let posted = 0;
-    let skipped = 0;
-    let failed = validationFailures.length;
-
-    const feedbackByFindingId = new Map(
-      scope.feedback.map((item) => [item.findingId || buildFindingId(item.finding), item]),
-    );
-
-    for (const failure of validationFailures) {
-      const item = feedbackByFindingId.get(failure.findingId);
-      changedItems.push({
-        type: "provider_comment",
-        findingId: failure.findingId,
-        status: "failed",
-        hashcode: item?.finding.item.externalStringId?.trim() || null,
-        locale: item?.finding.item.locale?.trim() || null,
-        message: failure.message,
-      });
-    }
-
-    const hashcodes = [
-      ...new Set(
-        entries
-          .map((entry) => entry.issueTemplate.string.hashcode)
-          .filter((hashcode) => hashcode.length > 0),
-      ),
-    ];
-
-    const remoteIssueIdsByFindingId = new Map<string, string>();
-    if (hashcodes.length > 0) {
-      try {
-        const remoteIssues = await client.listIssues(projectId, {
-          stringFilter: { hashcodes },
-          issueStateCodes: ["OPENED"],
-          limit: 500,
-        });
-
-        for (const issue of remoteIssues) {
-          const findingId = parseHyperlocaliseFindingMarker(issue.issueText);
-          if (findingId && issue.issueUid) {
-            remoteIssueIdsByFindingId.set(findingId, issue.issueUid);
-          }
-        }
-      } catch (error) {
-        if (error instanceof SmartlingApiError && error.status === 401) {
-          throw new Error("smartling_auth_invalid");
-        }
-        throw this.mapSmartlingFetcherError(error);
-      }
-    }
-
-    for (const item of scope.feedback) {
-      const findingId = item.findingId || buildFindingId(item.finding);
-      const entry = entryByFindingId.get(findingId);
-      if (!entry) {
-        continue;
-      }
-
-      const known = scope.knownExternalIds.get(findingId) ?? null;
-      const remoteIssueUid = remoteIssueIdsByFindingId.get(findingId) ?? null;
-      const existingIssueUid = known?.issueUid ?? remoteIssueUid;
-
-      if (existingIssueUid) {
-        skipped += 1;
-        changedItems.push({
-          type: "provider_comment",
-          findingId,
-          status: "skipped",
-          externalIssueUid: existingIssueUid,
-          externalCommentUid: known?.commentUid ?? null,
-          hashcode: entry.issueTemplate.string.hashcode,
-          locale: entry.issueTemplate.string.localeId,
-          message: "provider_comment_already_exists",
-        });
-        continue;
-      }
-
-      try {
-        const issue = await client.createIssue(projectId, entry.issueTemplate);
-        if (!issue.issueUid) {
-          failed += 1;
-          failures.push({
-            findingId,
-            message: "smartling_issue_missing_uid",
-          });
-          changedItems.push({
-            type: "provider_comment",
-            findingId,
-            status: "failed",
-            hashcode: entry.issueTemplate.string.hashcode,
-            locale: entry.issueTemplate.string.localeId,
-            message: "smartling_issue_missing_uid",
-          });
-          continue;
-        }
-
-        posted += 1;
-        changedItems.push({
-          type: "provider_comment",
-          findingId,
-          status: "posted",
-          externalIssueUid: issue.issueUid,
-          externalCommentUid: null,
-          hashcode: entry.issueTemplate.string.hashcode,
-          locale: entry.issueTemplate.string.localeId,
-        });
-      } catch (error) {
-        failed += 1;
-        const message =
-          error instanceof Error ? error.message : "smartling_provider_comment_create_failed";
-        failures.push({ findingId, message });
-        changedItems.push({
-          type: "provider_comment",
-          findingId,
-          status: "failed",
-          hashcode: entry.issueTemplate.string.hashcode,
-          locale: entry.issueTemplate.string.localeId,
-          message,
-        });
-      }
-    }
-
-    return {
-      posted,
-      skipped,
-      failed,
-      changedItems,
-      failures,
-    };
-  }
-
-  /**
    * Loads screenshot visual context bindings for a Smartling source string hashcode.
    *
    * Downloads image context assets and maps coordinate bindings to percent-based CAT markers.
@@ -798,14 +515,6 @@ async function mapInBatches<T, R>(
   return results;
 }
 
-function chunkArray<T>(items: T[], size: number): T[][] {
-  const chunks: T[][] = [];
-  for (let index = 0; index < items.length; index += size) {
-    chunks.push(items.slice(index, index + size));
-  }
-  return chunks;
-}
-
 function normalizeSmartlingProject(
   project: {
     accountUid: string;
@@ -848,145 +557,6 @@ function buildSmartlingFileUrl(accountUid: string, projectId: string, fileUri: s
 
 function displayNameOf(fileUri: string) {
   return fileUri.split("/").filter(Boolean).at(-1) ?? fileUri;
-}
-
-function mapIssueState(issueStateCode: string | null | undefined): ProviderReviewThreadState {
-  const normalized = issueStateCode?.trim().toUpperCase() ?? "";
-  if (normalized === "RESOLVED" || normalized === "CLOSED") {
-    return "resolved";
-  }
-  if (normalized === "OPENED" || normalized === "OPEN") {
-    return "open";
-  }
-  return "unknown";
-}
-
-function normalizeSmartlingIssueToThread(input: {
-  issue: SmartlingIssue;
-  externalProjectId: string;
-  externalJobId: string;
-  stringKeyById: Map<string, string>;
-  projectWebUrl: string | null;
-}): ProviderReviewThread {
-  const hashcode = input.issue.string?.hashcode?.trim() ?? "";
-  const kind: ProviderReviewThreadKind = "issue";
-  const externalThreadId = input.issue.issueUid;
-  const stringKey = input.stringKeyById.get(hashcode) ?? hashcode;
-
-  return {
-    threadId: buildProviderReviewThreadId({
-      providerKind: "smartling",
-      externalProjectId: input.externalProjectId,
-      externalJobId: input.externalJobId,
-      kind,
-      externalThreadId,
-    }),
-    kind,
-    state: mapIssueState(input.issue.issueStateCode),
-    subject: input.issue.issueText ?? "",
-    issueType: input.issue.issueTypeCode ?? null,
-    item: {
-      externalStringId: hashcode,
-      key: stringKey,
-      locale: input.issue.string?.localeId || undefined,
-      field: "target",
-    },
-    locale: input.issue.string?.localeId ?? null,
-    comments: [
-      {
-        externalCommentId: externalThreadId,
-        body: input.issue.issueText ?? "",
-        createdAt: null,
-        updatedAt: null,
-      },
-    ],
-    createdAt: null,
-    updatedAt: null,
-    providerContext: {
-      externalProjectId: input.externalProjectId,
-      externalJobId: input.externalJobId,
-      externalThreadId,
-      externalCommentId: externalThreadId,
-      providerUrl: input.projectWebUrl,
-    },
-  };
-}
-
-/** Maps Hyperlocalise QA severity to Smartling issue severity level codes. */
-export function mapProviderSeverityToSmartling(severity: ProviderQaSeverity) {
-  switch (severity) {
-    case "error":
-      return "HIGH";
-    case "warning":
-      return "MEDIUM";
-    case "info":
-    default:
-      return "LOW";
-  }
-}
-
-function formatIssueText(finding: ProviderQaFinding, findingId: string) {
-  const lines = [
-    buildHyperlocaliseFindingMarker(findingId),
-    `[${finding.checkType}] ${finding.message}`,
-  ];
-
-  if (finding.suggestedFix) {
-    lines.push(`Suggested fix: ${finding.suggestedFix}`);
-  }
-
-  if (typeof finding.confidence === "number") {
-    lines.push(`Confidence: ${finding.confidence}`);
-  }
-
-  return lines.join("\n");
-}
-
-/** Builds Smartling issue templates from QA findings, including validation failures. */
-export function buildSmartlingCommentWriteBackEntries(input: {
-  findings: ProviderQaFinding[];
-  defaultLocaleId: string | null;
-}): {
-  entries: SmartlingCommentWriteBackEntry[];
-  failures: Array<{ findingId: string; message: string }>;
-} {
-  const entries: SmartlingCommentWriteBackEntry[] = [];
-  const failures: Array<{ findingId: string; message: string }> = [];
-
-  for (const finding of input.findings) {
-    const findingId = buildFindingId(finding);
-    const hashcode = finding.item.externalStringId.trim();
-    const localeId = finding.item.locale?.trim() || input.defaultLocaleId?.trim() || "";
-
-    if (!hashcode) {
-      failures.push({
-        findingId,
-        message: "smartling_comment_missing_hashcode",
-      });
-      continue;
-    }
-
-    if (!localeId) {
-      failures.push({
-        findingId,
-        message: "smartling_comment_missing_locale",
-      });
-      continue;
-    }
-
-    entries.push({
-      findingId,
-      finding,
-      issueTemplate: {
-        string: { hashcode, localeId },
-        issueTypeCode: "REVIEW",
-        issueText: formatIssueText(finding, findingId),
-        issueSeverityLevelCode: mapProviderSeverityToSmartling(finding.severity),
-      },
-    });
-  }
-
-  return { entries, failures };
 }
 
 function mapSmartlingFileLocaleStatusToReadiness(

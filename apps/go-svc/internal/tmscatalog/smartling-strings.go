@@ -37,8 +37,13 @@ type smartlingIssue struct {
 	UID         string  `json:"issueUid"`
 	Text        string  `json:"issueText"`
 	State       string  `json:"issueStateCode"`
+	Type        string  `json:"issueTypeCode"`
 	CreatedDate *string `json:"createdDate"`
-	String      struct {
+	// ResolvedDate and the users are absent until someone resolves the issue.
+	ResolvedDate *string `json:"resolvedDate"`
+	ReportedBy   string  `json:"reportedByUserUid"`
+	ResolvedBy   string  `json:"resolvedByUserUid"`
+	String       struct {
 		Hashcode string `json:"hashcode"`
 		LocaleID string `json:"localeId"`
 	} `json:"string"`
@@ -177,13 +182,17 @@ func (s *smartling) AddStringComment(ctx context.Context, ref StringRef, comment
 	if known, ok := smartlingIssueKinds[comment.IssueType]; ok && comment.Issue {
 		kind = known
 	}
+	return s.createIssue(ctx, ref.ProjectID, hashcode, ref.Locale, kind, smartlingIssueSeverity, comment.Text)
+}
+
+func (s *smartling) createIssue(ctx context.Context, projectID, hashcode, locale string, kind [2]string, severity, text string) (*StringComment, error) {
 	var created smartlingIssue
-	err = s.doData(ctx, http.MethodPost, smartlingIssuesPath(ref.ProjectID), map[string]any{
-		"string":                 map[string]string{"hashcode": hashcode, "localeId": ref.Locale},
+	err := s.doData(ctx, http.MethodPost, smartlingIssuesPath(projectID), map[string]any{
+		"string":                 map[string]string{"hashcode": hashcode, "localeId": locale},
 		"issueTypeCode":          kind[0],
 		"issueSubTypeCode":       kind[1],
-		"issueText":              comment.Text,
-		"issueSeverityLevelCode": smartlingIssueSeverity,
+		"issueText":              text,
+		"issueSeverityLevelCode": severity,
 	}, &created)
 	if err != nil {
 		return nil, err

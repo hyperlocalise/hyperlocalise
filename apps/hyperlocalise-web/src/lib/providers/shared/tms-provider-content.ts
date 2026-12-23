@@ -67,7 +67,7 @@ export type ExternalTmsTranslationPushResult = {
   failures: ExternalTmsContentSyncFailure[];
 };
 
-type ExternalTmsJobInput = {
+export type ExternalTmsJobInput = {
   organizationId: string;
   projectId: string;
   providerKind: ExternalTmsProviderKind;
@@ -142,9 +142,9 @@ export async function pushExternalTmsTranslations(
   };
 }
 
-const JOB_NOT_FOUND_MESSAGE = "The job was not found in the connected TMS.";
+export const JOB_NOT_FOUND_MESSAGE = "The job was not found in the connected TMS.";
 
-function unwrapJobResult<T>(result: Result<T | null, TmsProviderLiveError>): T {
+export function unwrapJobResult<T>(result: Result<T | null, TmsProviderLiveError>): T {
   if (isErr(result)) {
     throw result.error;
   }
@@ -217,7 +217,7 @@ export async function resolveExternalTmsSecretMaterialForActor(input: {
   });
 }
 
-async function loadEncodedJobId(input: ExternalTmsJobInput) {
+export async function loadEncodedJobId(input: ExternalTmsJobInput) {
   const [project] = await db
     .select({ externalProjectId: schema.projects.externalProjectId })
     .from(schema.projects)

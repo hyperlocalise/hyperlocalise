@@ -35,12 +35,20 @@ type crowdinStringComment struct {
 	Text        string  `json:"text"`
 	LanguageID  string  `json:"languageId"`
 	Type        string  `json:"type"`
+	StringID    int     `json:"stringId"`
+	IssueType   *string `json:"issueType"`
 	IssueStatus *string `json:"issueStatus"`
 	CreatedAt   string  `json:"createdAt"`
-	User        *struct {
-		Username string  `json:"username"`
-		FullName *string `json:"fullName"`
-	} `json:"user"`
+	ResolvedAt  *string `json:"resolvedAt"`
+
+	User     *crowdinCommentUser `json:"user"`
+	Resolver *crowdinCommentUser `json:"resolver"`
+}
+
+type crowdinCommentUser struct {
+	ID       int     `json:"id"`
+	Username string  `json:"username"`
+	FullName *string `json:"fullName"`
 }
 
 var crowdinIssueTypes = []string{"general_question", "translation_mistake", "context_request", "source_mistake"}

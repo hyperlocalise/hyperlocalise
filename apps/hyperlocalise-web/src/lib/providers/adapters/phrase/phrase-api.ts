@@ -472,27 +472,6 @@ export class PhraseApiClient {
     return pageItems.length > 0 ? 1 : 0;
   }
 
-  async listCommentReplies(
-    projectId: string,
-    keyId: string,
-    commentId: string,
-    options: PhraseListOptions = {},
-  ): Promise<PhraseKeyComment[]> {
-    return this.paginate({
-      buildPath: (page, perPage) =>
-        this.buildPath(
-          `/projects/${encodeURIComponent(projectId)}/keys/${encodeURIComponent(keyId)}/comments/${encodeURIComponent(commentId)}/replies`,
-          {
-            page,
-            per_page: perPage,
-            branch: options.branch,
-            order: "asc",
-          },
-        ),
-      normalize: (record) => normalizePhraseKeyComment(record as PhraseKeyCommentApiRecord),
-    });
-  }
-
   async listTranslations(
     projectId: string,
     localeName: string,

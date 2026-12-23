@@ -58,7 +58,7 @@ function view(overrides: Partial<ComponentProps<typeof ProjectScreenshotsPageCon
         onMatch={vi.fn(async () => undefined)}
         bulkRun={null}
         onDownload={vi.fn()}
-        isDownloading={false}
+        downloadingCount={0}
         onRename={vi.fn(async () => true)}
         isRenaming={false}
         onDelete={vi.fn(async () => undefined)}

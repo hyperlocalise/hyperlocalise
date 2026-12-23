@@ -93,6 +93,10 @@ func TestLiveCrowdinJobs(t *testing.T) {
 			_ = json.NewEncoder(w).Encode(map[string]any{"data": []map[string]any{{"data": map[string]any{
 				"id": 1, "name": "home.json", "type": "json", "revisionId": 1, "status": "active",
 			}}}})
+		case r.Method == http.MethodGet && r.URL.Path == "/projects/7/comments":
+			_, _ = w.Write([]byte(`{"data":[{"data":{"id":4,"stringId":5,"text":"Wrong","type":"issue","issueStatus":"unresolved"}}]}`))
+		case r.Method == http.MethodPost && r.URL.Path == "/projects/7/comments":
+			_, _ = w.Write([]byte(`{"data":{"id":6}}`))
 		case r.Method == http.MethodGet && r.URL.Path == "/projects/7/strings":
 			_, _ = w.Write([]byte(`{"data":[{"data":{"id":5,"identifier":"title","text":"Hello"}}]}`))
 		case r.Method == http.MethodGet && (r.URL.Path == "/projects/7/approvals" || r.URL.Path == "/projects/7/languages/fr/translations"):
@@ -160,7 +164,8 @@ func TestLiveCrowdinJobs(t *testing.T) {
 	api.registerInternal(internal)
 	send := func(token, action, jobID string) *httptest.ResponseRecorder {
 		body := `{"organizationId":"` + scope.OrganizationID + `","jobId":"` + jobID + `","translations":[
-			{"externalStringId":"5","locale":"fr","text":"Bonjour"},{"externalStringId":"6","locale":"fr","text":""}]}`
+			{"externalStringId":"5","locale":"fr","text":"Bonjour"},{"externalStringId":"6","locale":"fr","text":""}],
+			"findings":[{"findingId":"f1","externalStringId":"5","locale":"fr","severity":"error","text":"Wrong"}]}`
 		req := httptest.NewRequest(http.MethodPost, "/internal/tms/jobs/"+action, strings.NewReader(body))
 		req.Header.Set(serverCallTokenHeader, token)
 		rec := httptest.NewRecorder()
@@ -171,6 +176,8 @@ func TestLiveCrowdinJobs(t *testing.T) {
 	require.Contains(t, send(serverCallToken(), "files", "ext:crowdin:7:10").Body.String(), `"home.json"`)
 	require.Contains(t, send(serverCallToken(), "content", "ext:crowdin:7:10").Body.String(), `"units":[{"externalStringId":"5","key":"title","sourceText":"Hello"`)
 	require.JSONEq(t, `{"failures":[{"externalStringId":"6","locale":"fr","message":"The translation is empty"}]}`, send(serverCallToken(), "save", "ext:crowdin:7:10").Body.String())
+	require.Contains(t, send(serverCallToken(), "review", "ext:crowdin:7:10").Body.String(), `"threadId":"crowdin:7:10:issue:4","kind":"issue","state":"open"`)
+	require.JSONEq(t, `{"results":[{"findingId":"f1","status":"posted","externalCommentId":"6","message":null}]}`, send(serverCallToken(), "comment", "ext:crowdin:7:10").Body.String())
 	for _, test := range []struct {
 		token, action, jobID string
 		status               int
@@ -180,6 +187,7 @@ func TestLiveCrowdinJobs(t *testing.T) {
 		{serverCallToken(), "delete", "ext:crowdin:7:10", http.StatusNotFound, "not_found"},
 		{serverCallToken(), "detail", "job_1", http.StatusBadRequest, "invalid_encoded_job_id"},
 		{serverCallToken(), "files", "ext:crowdin:7:99", http.StatusNotFound, "job_not_found"},
+		{serverCallToken(), "review", "ext:crowdin:7:99", http.StatusNotFound, "job_not_found"},
 		{serverCallToken(), "content", "ext:crowdin:7:99", http.StatusNotFound, "job_not_found"},
 		{serverCallToken(), "detail", "ext:phrase:7:10", http.StatusConflict, "provider_project_unavailable"},
 	} {

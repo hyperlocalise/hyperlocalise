@@ -61,7 +61,7 @@ const meta = {
     onMatch: fn(async () => undefined),
     bulkRun: null,
     onDownload: fn(),
-    isDownloading: false,
+    downloadingCount: 0,
     onRename: fn(async () => true),
     isRenaming: false,
     onDelete: fn(async () => undefined),

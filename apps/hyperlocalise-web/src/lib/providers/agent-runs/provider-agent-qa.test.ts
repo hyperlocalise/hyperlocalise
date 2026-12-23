@@ -50,6 +50,10 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
+  pullProviderReviewForJobMock.mockResolvedValue({
+    threads: [],
+    summary: { total: 0, open: 0, resolved: 0, byKind: {} },
+  });
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => new Response("{}", { status: 200 })) as unknown as typeof fetch,
