@@ -421,7 +421,6 @@
   "src/components/model-picker/provider-logo.tsx": 1,
   "src/components/not-found/not-found-recovery.tsx": 2,
   "src/components/oauth-consent/oauth-consent-card.tsx": 6,
-  "src/components/onboarding/onboarding-flow-host.tsx": 1,
   "src/components/placeholder-patterns/placeholder-patterns-field.tsx": 4,
   "src/components/project-icon/project-icon-picker.tsx": 3,
   "src/components/project-icon/project-icon-tile.tsx": 2,
@@ -465,5 +464,6 @@
   "src/packages/editing-markdown/markdown-content.tsx": 3,
   "src/packages/editing-markdown/markdown-editor.tsx": 3,
   "src/packages/editing-markdown/mentioning/mention-list.tsx": 8,
-  "src/packages/editing-markdown/rewriting-with-ai/rewrite-popover.tsx": 1
+  "src/packages/editing-markdown/rewriting-with-ai/rewrite-popover.tsx": 1,
+  "src/packages/onboarding/onboarding-flow-host.tsx": 1
 }
