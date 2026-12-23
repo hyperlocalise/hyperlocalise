@@ -42,7 +42,6 @@ import {
   issueSheetTemplates,
 } from "@/lib/projects/issue-sheet/issue-sheet-templates";
 import { issueSheetTemplateMessages } from "@/lib/projects/issue-sheet/issue-sheet-templates.messages";
-import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import {
