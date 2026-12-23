@@ -11,8 +11,14 @@
  * Version 2.0 or later.
  */
 
+import { resolveSourcePath } from "@/lib/i18n/i18n-pathresolver";
+
 const SUPPORTED_LOCALISATION_EXTENSIONS = [".json", ".jsonc", ".arb"] as const;
 
+/** `{{target}}`, `{{localeDir}}` and the CLI's other tokens, and `[locale]`. */
+const LOCALE_TOKEN = /\{\{\w+\}\}|\[locale\]/g;
+
+/** Paths and globs of files. Those read from a config hold no locale tokens. */
 export type I18nBucketFilePatterns = {
   sourcePatterns: string[];
   targetPatterns: string[];
@@ -27,7 +33,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-function collectBucketFilePatterns(buckets: unknown): I18nBucketFilePatterns {
+/** A pattern of the files of every locale. */
+function localeTokensToGlob(pattern: string): string {
+  return pattern.replace(LOCALE_TOKEN, "*");
+}
+
+function collectBucketFilePatterns(
+  buckets: unknown,
+  sourceLocale: string | null,
+): I18nBucketFilePatterns {
   const sourcePatterns = new Set<string>();
   const targetPatterns = new Set<string>();
 
@@ -52,10 +66,11 @@ function collectBucketFilePatterns(buckets: unknown): I18nBucketFilePatterns {
 
       const entry = file as BucketFileEntry;
       if (typeof entry.from === "string" && entry.from.trim().length > 0) {
-        sourcePatterns.add(entry.from.trim());
+        const pattern = entry.from.trim();
+        sourcePatterns.add(sourceLocale ? resolveSourcePath(pattern, sourceLocale) : pattern);
       }
       if (typeof entry.to === "string" && entry.to.trim().length > 0) {
-        targetPatterns.add(entry.to.trim());
+        targetPatterns.add(localeTokensToGlob(entry.to.trim()));
       }
     }
   }
@@ -69,7 +84,9 @@ function collectBucketFilePatterns(buckets: unknown): I18nBucketFilePatterns {
 export function extractI18nBucketFilePatternsFromConfigJson(
   configJson: Record<string, unknown>,
 ): I18nBucketFilePatterns {
-  return collectBucketFilePatterns(configJson.buckets);
+  const source = isRecord(configJson.locales) ? configJson.locales.source : null;
+  const sourceLocale = typeof source === "string" ? source.trim() : "";
+  return collectBucketFilePatterns(configJson.buckets, sourceLocale || null);
 }
 
 function globPatternToRegExp(pattern: string): RegExp {
@@ -135,14 +152,7 @@ export function pathMatchesLocalisationPatterns(
   return allPatterns.some(
     (pattern) =>
       pathMatchesPattern(normalizedPath, pattern) ||
-      pathMatchesPattern(
-        normalizedPath,
-        pattern
-          .replace("{{source}}", "*")
-          .replace("{{target}}", "*")
-          .replace("{{locale}}", "*")
-          .replace("{{localeDir}}", "*"),
-      ),
+      pathMatchesPattern(normalizedPath, localeTokensToGlob(pattern)),
   );
 }
 

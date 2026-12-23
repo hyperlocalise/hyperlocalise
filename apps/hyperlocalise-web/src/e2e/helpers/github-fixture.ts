@@ -13,7 +13,7 @@
 import { randomUUID } from "node:crypto";
 
 import { and, eq } from "drizzle-orm";
-import type { Page } from "playwright";
+import type { Locator, Page } from "playwright";
 import { expect, vi } from "vite-plus/test";
 
 import { githubIntegrationRowMessages } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/github-integration-row.messages";
@@ -150,12 +150,8 @@ export async function enableGithubRepository(page: Page, repository: GithubRepos
   ).waitFor({ state: "visible", timeout: UI_TIMEOUT });
 }
 
-/**
- * Has every push to `main` send source files to this project and bring its translations back, in
- * the settings that open from the repository's row. The repository must be on.
- */
-export async function setUpGithubSync(page: Page, projectName: string) {
-  const messages = repositoryAutomationSettingsPanelMessages;
+/** Opens a repository's sync settings from GitHub's row on the Integrations page. */
+async function openGithubSyncSettings(page: Page) {
   await githubRow(page)
     .row.getByRole("button", {
       name: uiText(repositoryAutomationSettingsActionMessages.automationButton),
@@ -165,6 +161,40 @@ export async function setUpGithubSync(page: Page, projectName: string) {
   const settings = page.getByRole("dialog", {
     name: uiText(repositoryAutomationSettingsActionMessages.sheetTitle),
   });
+  return settings;
+}
+
+/** Starts a run on each push to `main` and to these branches, and saves the settings. */
+async function saveGithubPushTrigger(page: Page, settings: Locator, branches: string[] = []) {
+  const messages = repositoryAutomationSettingsPanelMessages;
+  await settings.getByRole("button", { name: uiText(messages.triggerOnPush), exact: true }).click();
+  // A push trigger starts with `main`, and shows a button that takes it out.
+  await settings
+    .getByRole("button", {
+      name: uiText(messages.removeBranchPatternAriaLabel, { branch: "main" }),
+      exact: true,
+    })
+    .waitFor({ state: "visible" });
+  for (const branch of branches) {
+    await settings.getByLabel(uiText(messages.branchPatternsLabel), { exact: true }).fill(branch);
+    await settings
+      .getByRole("button", { name: uiText(messages.addBranchPattern), exact: true })
+      .click();
+  }
+  await settings.getByRole("button", { name: uiText(messages.saveSettings), exact: true }).click();
+  await toast(page, uiPattern(messages.saveSuccessToast)).waitFor({
+    state: "visible",
+    timeout: UI_TIMEOUT,
+  });
+}
+
+/**
+ * Has every push to `main` send source files to this project and bring its translations back, in
+ * the settings that open from the repository's row. The repository must be on.
+ */
+export async function setUpGithubSync(page: Page, projectName: string) {
+  const messages = repositoryAutomationSettingsPanelMessages;
+  const settings = await openGithubSyncSettings(page);
   for (const label of [messages.pushSourceLabel, messages.pullTranslationsLabel]) {
     await settings
       .getByRole("switch", { name: uiText(label), exact: true })
@@ -176,19 +206,19 @@ export async function setUpGithubSync(page: Page, projectName: string) {
       .click();
     await page.getByRole("option", { name: projectName, exact: true }).click();
   }
-  await settings.getByRole("button", { name: uiText(messages.triggerOnPush), exact: true }).click();
-  // A push trigger starts with `main`, and shows a button that takes it out.
+  await saveGithubPushTrigger(page, settings);
+}
+
+/** Turns on the localization check of the commits pushed to `main` and to these branches. */
+export async function setUpGithubValidation(page: Page, branches: string[]) {
+  const settings = await openGithubSyncSettings(page);
   await settings
-    .getByRole("button", {
-      name: uiText(messages.removeBranchPatternAriaLabel, { branch: "main" }),
+    .getByRole("switch", {
+      name: uiText(repositoryAutomationSettingsPanelMessages.validationLabel),
       exact: true,
     })
-    .waitFor({ state: "visible" });
-  await settings.getByRole("button", { name: uiText(messages.saveSettings), exact: true }).click();
-  await toast(page, uiPattern(messages.saveSuccessToast)).waitFor({
-    state: "visible",
-    timeout: UI_TIMEOUT,
-  });
+    .click({ timeout: UI_TIMEOUT });
+  await saveGithubPushTrigger(page, settings, branches);
 }
 
 /** Commits as a colleague and pushes. Returns the commit and the push event GitHub sent for it. */
@@ -291,4 +321,36 @@ export async function waitForGithubSync(delivery: GithubDelivery | undefined) {
     });
     return run!;
   }, SYNC_WORK);
+}
+
+/** Waits for the localization check a push started, and reads what it said about each commit. */
+export async function waitForGithubValidation(delivery: GithubDelivery | undefined) {
+  const answer = pushAnswer(delivery);
+  expect(answer).toMatchObject({ ignored: false, automation: { outcome: "enqueued" } });
+  const { jobId } = answer.automation!;
+  const run = await vi.waitFor(async () => {
+    const [job] = await db
+      .select({
+        status: schema.githubRepositoryAutomationJobs.status,
+        lastError: schema.githubRepositoryAutomationJobs.lastError,
+        completedAt: schema.githubRepositoryAutomationJobs.completedAt,
+      })
+      .from(schema.githubRepositoryAutomationJobs)
+      .where(eq(schema.githubRepositoryAutomationJobs.id, jobId));
+    expect(job?.completedAt).toBeInstanceOf(Date);
+    return { status: job!.status, lastError: job!.lastError };
+  }, SYNC_WORK);
+  const commits = await db
+    .select({
+      commitSha: schema.githubRepositoryAutomationCommitResults.commitSha,
+      parentCommitSha: schema.githubRepositoryAutomationCommitResults.parentCommitSha,
+      status: schema.githubRepositoryAutomationCommitResults.status,
+      skipReason: schema.githubRepositoryAutomationCommitResults.skipReason,
+      changedPaths: schema.githubRepositoryAutomationCommitResults.changedPaths,
+      report: schema.githubRepositoryAutomationCommitResults.hlCheckReport,
+    })
+    .from(schema.githubRepositoryAutomationCommitResults)
+    .where(eq(schema.githubRepositoryAutomationCommitResults.jobId, jobId))
+    .orderBy(schema.githubRepositoryAutomationCommitResults.createdAt);
+  return { ...run, commits };
 }

@@ -29,14 +29,15 @@ export function shellQuote(value: string): string {
   return `'${value.replaceAll("'", `'\\''`)}'`;
 }
 
-/** Runs a real command in the web container, outside the mock. */
+/** Runs a real command in the web container, outside the mock. `input` is what it reads from stdin. */
 export function runInContainer(
   file: string,
   args: string[],
   options: ExecFileOptions = {},
+  input = "",
 ): Promise<CommandResponse> {
   return new Promise((resolve) => {
-    execFile(
+    const child = execFile(
       file,
       args,
       {
@@ -51,6 +52,9 @@ export function runInContainer(
         resolve({ stdout, stderr: stderr || error?.message || "", exitCode });
       },
     );
+    // A command that ends before it reads its input is no failure of its own.
+    child.stdin?.on("error", () => undefined);
+    child.stdin?.end(input);
   });
 }
 
@@ -120,7 +124,7 @@ export async function copyToSandbox(
  */
 export async function runHyperlocaliseCli(
   args: string[],
-  { exec }: CommandHandlerContext,
+  { exec, stdin }: CommandHandlerContext,
 ): Promise<CommandResponse> {
   if (!exec) {
     throw new Error("the sandbox mock did not provide exec");
@@ -140,17 +144,22 @@ export async function runHyperlocaliseCli(
         ? join(root, arg)
         : arg;
 
-    const { stdout, stderr, exitCode } = await runInContainer(CLI_PATH, args.map(toLocalPath), {
-      cwd: join(root, cwd),
-      env: {
-        ...sandboxEnv,
-        HOME: root,
-        PATH: process.env.PATH,
-        NODE_ENV: "production",
-        // The certificate of the AI mock, which answers for the AI providers.
-        ...(process.env.SSL_CERT_DIR ? { SSL_CERT_DIR: process.env.SSL_CERT_DIR } : {}),
+    const { stdout, stderr, exitCode } = await runInContainer(
+      CLI_PATH,
+      args.map(toLocalPath),
+      {
+        cwd: join(root, cwd),
+        env: {
+          ...sandboxEnv,
+          HOME: root,
+          PATH: process.env.PATH,
+          NODE_ENV: "production",
+          // The certificate of the AI mock, which answers for the AI providers.
+          ...(process.env.SSL_CERT_DIR ? { SSL_CERT_DIR: process.env.SSL_CERT_DIR } : {}),
+        },
       },
-    });
+      stdin,
+    );
     await copyToSandbox(exec, root, before);
     return {
       stdout: stdout?.replaceAll(root, ""),
