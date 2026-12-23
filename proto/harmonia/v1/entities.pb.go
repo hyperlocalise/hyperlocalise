@@ -503,7 +503,25 @@ type Key struct {
 	Version   int64                  `protobuf:"varint,11,opt,name=version,proto3" json:"version,omitempty"`
 	UpdatedAt *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	// Link to the key's design. Empty when it has none.
-	DesignUrl     string `protobuf:"bytes,13,opt,name=design_url,json=designUrl,proto3" json:"design_url,omitempty"`
+	DesignUrl string `protobuf:"bytes,13,opt,name=design_url,json=designUrl,proto3" json:"design_url,omitempty"`
+	// The key's place in its file, from 1. Zero when the file reports no order: those keys come
+	// after the others, by name and then id.
+	Position int32 `protobuf:"varint,14,opt,name=position,proto3" json:"position,omitempty"`
+	// The format's own type for the key. Empty when it has none.
+	Type string `protobuf:"bytes,15,opt,name=type,proto3" json:"type,omitempty"`
+	// "image_url" or "video_url" when the source text is a link to one. Empty for text.
+	ContentKind string `protobuf:"bytes,16,opt,name=content_kind,json=contentKind,proto3" json:"content_kind,omitempty"`
+	// The markup behind each inline-tag placeholder in source_text, by placeholder name.
+	InlineTags map[string]string `protobuf:"bytes,17,rep,name=inline_tags,json=inlineTags,proto3" json:"inline_tags,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// The CLDR category when the key is one form of a plural message, for example "few".
+	PluralCategory string `protobuf:"bytes,18,opt,name=plural_category,json=pluralCategory,proto3" json:"plural_category,omitempty"`
+	// The scope's locale does not use this plural form. It is here for other locales, so lists
+	// and counts leave it out.
+	UnusedPluralForm bool `protobuf:"varint,19,opt,name=unused_plural_form,json=unusedPluralForm,proto3" json:"unused_plural_form,omitempty"`
+	// Not a string to translate: the file no longer has it, or it only marks a callout block. It is
+	// here because it can come back with its translation, so lists and counts leave it out. A string
+	// someone hid by hand is hidden, not unlisted.
+	Unlisted      bool `protobuf:"varint,20,opt,name=unlisted,proto3" json:"unlisted,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -627,6 +645,55 @@ func (x *Key) GetDesignUrl() string {
 		return x.DesignUrl
 	}
 	return ""
+}
+
+func (x *Key) GetPosition() int32 {
+	if x != nil {
+		return x.Position
+	}
+	return 0
+}
+
+func (x *Key) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *Key) GetContentKind() string {
+	if x != nil {
+		return x.ContentKind
+	}
+	return ""
+}
+
+func (x *Key) GetInlineTags() map[string]string {
+	if x != nil {
+		return x.InlineTags
+	}
+	return nil
+}
+
+func (x *Key) GetPluralCategory() string {
+	if x != nil {
+		return x.PluralCategory
+	}
+	return ""
+}
+
+func (x *Key) GetUnusedPluralForm() bool {
+	if x != nil {
+		return x.UnusedPluralForm
+	}
+	return false
+}
+
+func (x *Key) GetUnlisted() bool {
+	if x != nil {
+		return x.Unlisted
+	}
+	return false
 }
 
 // Comment is a comment or review issue on a key in one locale. Threads are
@@ -928,7 +995,7 @@ const file_harmonia_v1_entities_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12'\n" +
-	"\x0fsource_outdated\x18\v \x01(\bR\x0esourceOutdated\"\xf3\x02\n" +
+	"\x0fsource_outdated\x18\v \x01(\bR\x0esourceOutdated\"\xbb\x05\n" +
 	"\x03Key\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1d\n" +
 	"\n" +
@@ -948,7 +1015,18 @@ const file_harmonia_v1_entities_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12\x1d\n" +
 	"\n" +
-	"design_url\x18\r \x01(\tR\tdesignUrl\"\xa1\x05\n" +
+	"design_url\x18\r \x01(\tR\tdesignUrl\x12\x1a\n" +
+	"\bposition\x18\x0e \x01(\x05R\bposition\x12\x12\n" +
+	"\x04type\x18\x0f \x01(\tR\x04type\x12!\n" +
+	"\fcontent_kind\x18\x10 \x01(\tR\vcontentKind\x12A\n" +
+	"\vinline_tags\x18\x11 \x03(\v2 .harmonia.v1.Key.InlineTagsEntryR\n" +
+	"inlineTags\x12'\n" +
+	"\x0fplural_category\x18\x12 \x01(\tR\x0epluralCategory\x12,\n" +
+	"\x12unused_plural_form\x18\x13 \x01(\bR\x10unusedPluralForm\x12\x1a\n" +
+	"\bunlisted\x18\x14 \x01(\bR\bunlisted\x1a=\n" +
+	"\x0fInlineTagsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xa1\x05\n" +
 	"\aComment\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x15\n" +
 	"\x06key_id\x18\x02 \x01(\tR\x05keyId\x12\x16\n" +
@@ -1020,7 +1098,7 @@ func file_harmonia_v1_entities_proto_rawDescGZIP() []byte {
 }
 
 var file_harmonia_v1_entities_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_harmonia_v1_entities_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_harmonia_v1_entities_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_harmonia_v1_entities_proto_goTypes = []any{
 	(EntityKind)(0),               // 0: harmonia.v1.EntityKind
 	(TranslationStatus)(0),        // 1: harmonia.v1.TranslationStatus
@@ -1031,7 +1109,8 @@ var file_harmonia_v1_entities_proto_goTypes = []any{
 	(*Key)(nil),                   // 6: harmonia.v1.Key
 	(*Comment)(nil),               // 7: harmonia.v1.Comment
 	(*SegmentLock)(nil),           // 8: harmonia.v1.SegmentLock
-	(*timestamppb.Timestamp)(nil), // 9: google.protobuf.Timestamp
+	nil,                           // 9: harmonia.v1.Key.InlineTagsEntry
+	(*timestamppb.Timestamp)(nil), // 10: google.protobuf.Timestamp
 }
 var file_harmonia_v1_entities_proto_depIdxs = []int32{
 	5,  // 0: harmonia.v1.Record.translation:type_name -> harmonia.v1.Translation
@@ -1040,19 +1119,20 @@ var file_harmonia_v1_entities_proto_depIdxs = []int32{
 	8,  // 3: harmonia.v1.Record.segment_lock:type_name -> harmonia.v1.SegmentLock
 	1,  // 4: harmonia.v1.Translation.status:type_name -> harmonia.v1.TranslationStatus
 	2,  // 5: harmonia.v1.Translation.origin:type_name -> harmonia.v1.TranslationOrigin
-	9,  // 6: harmonia.v1.Translation.reviewed_at:type_name -> google.protobuf.Timestamp
-	9,  // 7: harmonia.v1.Translation.updated_at:type_name -> google.protobuf.Timestamp
-	9,  // 8: harmonia.v1.Key.updated_at:type_name -> google.protobuf.Timestamp
-	3,  // 9: harmonia.v1.Comment.type:type_name -> harmonia.v1.CommentType
-	9,  // 10: harmonia.v1.Comment.resolved_at:type_name -> google.protobuf.Timestamp
-	9,  // 11: harmonia.v1.Comment.created_at:type_name -> google.protobuf.Timestamp
-	9,  // 12: harmonia.v1.Comment.updated_at:type_name -> google.protobuf.Timestamp
-	9,  // 13: harmonia.v1.SegmentLock.created_at:type_name -> google.protobuf.Timestamp
-	14, // [14:14] is the sub-list for method output_type
-	14, // [14:14] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	10, // 6: harmonia.v1.Translation.reviewed_at:type_name -> google.protobuf.Timestamp
+	10, // 7: harmonia.v1.Translation.updated_at:type_name -> google.protobuf.Timestamp
+	10, // 8: harmonia.v1.Key.updated_at:type_name -> google.protobuf.Timestamp
+	9,  // 9: harmonia.v1.Key.inline_tags:type_name -> harmonia.v1.Key.InlineTagsEntry
+	3,  // 10: harmonia.v1.Comment.type:type_name -> harmonia.v1.CommentType
+	10, // 11: harmonia.v1.Comment.resolved_at:type_name -> google.protobuf.Timestamp
+	10, // 12: harmonia.v1.Comment.created_at:type_name -> google.protobuf.Timestamp
+	10, // 13: harmonia.v1.Comment.updated_at:type_name -> google.protobuf.Timestamp
+	10, // 14: harmonia.v1.SegmentLock.created_at:type_name -> google.protobuf.Timestamp
+	15, // [15:15] is the sub-list for method output_type
+	15, // [15:15] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_harmonia_v1_entities_proto_init() }
@@ -1072,7 +1152,7 @@ func file_harmonia_v1_entities_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_harmonia_v1_entities_proto_rawDesc), len(file_harmonia_v1_entities_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   5,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

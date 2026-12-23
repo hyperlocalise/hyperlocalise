@@ -106,6 +106,7 @@ func run(ctx context.Context) error {
 		Epoch:                           settings.epoch,
 		ServerVersion:                   settings.version,
 		AllowJSON:                       settings.allowJSON,
+		VersionPolicy:                   settings.versionPolicy,
 		MaxConnections:                  settings.maxConnections,
 		MaxSubscriptionsPerOrganization: settings.maxSubscriptionsPerOrganization,
 		Metrics:                         metrics,
