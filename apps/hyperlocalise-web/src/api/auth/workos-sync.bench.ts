@@ -47,11 +47,21 @@ function whileLocked(lock: () => [query: string, id: string]) {
   return {
     beforeEach: async () => {
       const client = await db.$client.connect();
-      await client.query("begin");
-      const [query, id] = lock();
-      await client.query(query, [id]);
       let released: Promise<void> | undefined;
-      const rollback = () => (released ??= client.query("rollback").then(() => client.release()));
+      // A connection that fails to roll back is dropped, which ends its transaction too.
+      const rollback = () =>
+        (released ??= client.query("rollback").then(
+          () => client.release(),
+          (error: Error) => client.release(error),
+        ));
+      try {
+        await client.query("begin");
+        const [query, id] = lock();
+        await client.query(query, [id]);
+      } catch (error) {
+        await rollback();
+        throw error;
+      }
       const timer = setTimeout(rollback, LOCK_HELD_MS);
       release = () => {
         clearTimeout(timer);
