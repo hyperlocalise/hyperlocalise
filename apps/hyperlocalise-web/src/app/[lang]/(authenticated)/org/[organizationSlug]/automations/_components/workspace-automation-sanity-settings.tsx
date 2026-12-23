@@ -33,6 +33,7 @@ import {
   ComboboxValue,
 } from "@/components/ui/combobox";
 import { Label } from "@/components/ui/label";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import {
@@ -587,7 +588,7 @@ export function WorkspaceAutomationSanitySettings({
 
   return (
     <div className="space-y-4 rounded-lg border border-border p-4">
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="sanity-project">Sanity project</Label>
         {canLoad && projectsQuery.isPending ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -635,9 +636,9 @@ export function WorkspaceAutomationSanitySettings({
             {errors.sanityProjectId}
           </Text>
         ) : null}
-      </div>
+      </Rows>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="sanity-dataset">Dataset</Label>
         {canLoadDatasets && datasetsQuery.isPending ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -681,7 +682,7 @@ export function WorkspaceAutomationSanitySettings({
             {errors.sanityDataset}
           </Text>
         ) : null}
-      </div>
+      </Rows>
 
       <div className="space-y-2">
         <Label htmlFor="sanity-document-types">Document types</Label>
@@ -733,7 +734,7 @@ export function WorkspaceAutomationSanitySettings({
               <ComboboxList>
                 {(type: (typeof translatableDocumentTypes)[number]) => (
                   <ComboboxItem key={type.name} value={type}>
-                    <span className="min-w-0 flex-1 truncate">
+                    <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
                       <Text tagName="span" display="block" lineClamp={1} size="inherit">
                         {type.title}
                       </Text>
@@ -746,7 +747,7 @@ export function WorkspaceAutomationSanitySettings({
                       >
                         {sanityDocumentI18nModeLabel(type.i18nMode)}
                       </Text>
-                    </span>
+                    </Text>
                   </ComboboxItem>
                 )}
               </ComboboxList>
@@ -877,7 +878,7 @@ export function WorkspaceAutomationSanitySettings({
           </Row>
 
           <div className="grid gap-4 sm:grid-cols-1">
-            <div className="space-y-2">
+            <Rows spacing="1u">
               <Label htmlFor="sanity-locale-document-type">Document type</Label>
               {localeCatalogTypeOptions.length > 0 ? (
                 <Select
@@ -927,7 +928,7 @@ export function WorkspaceAutomationSanitySettings({
                 Sanity document type that stores each language (usually{" "}
                 <code className="text-xs">locale</code>).
               </Text>
-            </div>
+            </Rows>
 
             <div className="space-y-2">
               <Label htmlFor="sanity-locale-tag-field">Language tag field</Label>
@@ -988,7 +989,7 @@ export function WorkspaceAutomationSanitySettings({
         </CollapsibleContent>
       </Collapsible>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="sanity-source-locale">Sanity source locale</Label>
         <Select
           value={selectedSanitySourceLocale || undefined}
@@ -1063,7 +1064,7 @@ export function WorkspaceAutomationSanitySettings({
             })}
           </ul>
         ) : null}
-      </div>
+      </Rows>
 
       <label className="flex items-center gap-2 text-sm">
         <Checkbox
@@ -1085,7 +1086,7 @@ export function WorkspaceAutomationSanitySettings({
         Overwrite Sanity drafts when remote target is newer
       </label>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="sanity-existing-translation-policy">Existing Sanity translations</Label>
         <Select
           value={form.sanityExistingTranslationPolicy}
@@ -1114,7 +1115,7 @@ export function WorkspaceAutomationSanitySettings({
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </Rows>
     </div>
   );
 }

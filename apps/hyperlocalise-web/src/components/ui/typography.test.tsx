@@ -162,6 +162,23 @@ describe("typography components", () => {
     expect(markup).toContain("-webkit-line-clamp:8");
   });
 
+  it("sizes text inside a flex row", () => {
+    const text = renderToStaticMarkup(
+      <Text minWidth="0" flexSize="grow" lineClamp={1}>
+        Long name
+      </Text>,
+    );
+    const title = renderToStaticMarkup(
+      <Title typographyRole="card-title" tagName="h2" flexSize="fixed">
+        Name
+      </Title>,
+    );
+
+    expect(text).toMatch(/class="[^"]*truncate flex-1 min-w-0/);
+    expect(text).not.toMatch(/minWidth|flexSize/i);
+    expect(title).toContain("shrink-0");
+  });
+
   it("does not leak token props onto inline code", () => {
     const markup = renderToStaticMarkup(
       React.createElement(

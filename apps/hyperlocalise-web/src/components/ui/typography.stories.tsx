@@ -14,6 +14,7 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, waitFor } from "storybook/test";
 
 import { Box } from "./layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "./layout/rows";
 import {
   Text,
@@ -201,6 +202,21 @@ export const Wrappers: Story = {
       <TypographyLarge>Large emphasis text</TypographyLarge>
       <TypographySmall>Small supporting text</TypographySmall>
       <TypographyMuted>Muted metadata and timestamps</TypographyMuted>
+    </div>
+  ),
+};
+
+export const InARow: Story = {
+  render: () => (
+    <div className="w-64">
+      <Row spacing="1u" alignY="center">
+        <Text flexSize="grow" lineClamp={1} minWidth="0" size="small">
+          marketing-homepage-hero-headline.json
+        </Text>
+        <Text flexSize="fixed" numeric="tabular" size="xsmall" tone="subtle">
+          128 words
+        </Text>
+      </Row>
     </div>
   ),
 };

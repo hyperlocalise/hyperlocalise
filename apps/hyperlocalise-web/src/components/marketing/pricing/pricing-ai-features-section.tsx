@@ -22,6 +22,7 @@ import {
   TranslateIcon,
 } from "@phosphor-icons/react/ssr";
 
+import { Rows } from "@/components/ui/layout/rows";
 import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
@@ -78,14 +79,14 @@ export function PricingAiFeaturesSection({
               >
                 <FeatureIcon className="size-5" weight="duotone" />
               </span>
-              <div className="space-y-1.5">
+              <Rows spacing="0.75u">
                 <p className="text-sm font-semibold text-foreground sm:text-base">
                   {feature.title}
                 </p>
                 <Text size="small" tone="subtle">
                   {feature.description}
                 </Text>
-              </div>
+              </Rows>
             </li>
           );
         })}

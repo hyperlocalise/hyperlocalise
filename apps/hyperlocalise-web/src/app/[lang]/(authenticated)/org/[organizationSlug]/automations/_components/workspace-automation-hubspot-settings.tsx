@@ -14,6 +14,7 @@
  */
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import {
   Select,
@@ -72,7 +73,7 @@ export function WorkspaceAutomationHubspotSettings({
         Push writes unpublished drafts — it never publishes.
       </Text>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="hubspot-existing-translation-policy">Existing HubSpot translations</Label>
         <Select
           value={form.hubspotExistingTranslationPolicy}
@@ -108,7 +109,7 @@ export function WorkspaceAutomationHubspotSettings({
           When a HubSpot locale copy already exists, import it into the project. The default never
           overwrites work already in Hyperlocalise.
         </Text>
-      </div>
+      </Rows>
 
       <label className="flex items-center gap-2 text-sm">
         <Checkbox

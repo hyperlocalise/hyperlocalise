@@ -20,6 +20,7 @@ import { LAVENDER_MESH_GRADIENT_SRC } from "@/components/marketing/hero-frame-me
 import { REQUEST_DEMO_URL } from "@/components/marketing/request-demo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 
 import { hyperlabMockMessages } from "./hyperlab-mock-ui.messages";
@@ -168,7 +169,7 @@ export function HyperlabExperimentsPanel({ rolloutPercent }: { rolloutPercent: n
 
       <MockNav active="experiments" />
 
-      <div className="space-y-4 p-4">
+      <Box padding="2u" display="flex" flexDirection="column" spacing="2u">
         <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
           <FormattedMessage {...hyperlabMockMessages.rolloutLabel} />
         </div>
@@ -193,7 +194,7 @@ export function HyperlabExperimentsPanel({ rolloutPercent }: { rolloutPercent: n
             </div>
           </div>
         ))}
-      </div>
+      </Box>
     </div>
   );
 }

@@ -13,7 +13,7 @@
  * Version 2.0 or later.
  */
 import { CaretUpDownIcon, LockSimpleIcon } from "@phosphor-icons/react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
@@ -26,6 +26,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -46,7 +47,9 @@ function ChannelName({ channel }: { channel: SlackChannelOption }) {
   const intl = useIntl();
   return (
     <>
-      <span className="min-w-0 truncate">{slackChannelLabel(channel.name)}</span>
+      <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+        {slackChannelLabel(channel.name)}
+      </Text>
       {channel.isPrivate ? (
         <LockSimpleIcon
           className="size-3.5 shrink-0 text-muted-foreground"
@@ -89,6 +92,7 @@ export function SlackChannelField({
   // reads an earlier step) stays in the typed box, and anything else shows the list.
   const [mode, setMode] = useState<"auto" | "typed" | "list">("auto");
   const typed = mode === "typed" || (mode === "auto" && value.trim() !== "" && !selected);
+  const listId = useId();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const labelId = `${id}-label`;
@@ -153,6 +157,7 @@ export function SlackChannelField({
               variant="outline"
               role="combobox"
               aria-expanded={open}
+              aria-controls={open ? listId : undefined}
               aria-labelledby={labelId}
               aria-invalid={invalid || undefined}
               className={cn(
@@ -174,7 +179,7 @@ export function SlackChannelField({
         <PopoverContent align="start" width="lg" padding="0" spacing="0" sideOffset={4}>
           <Command filter={false} query={search} onQueryChange={setSearch}>
             <CommandInput placeholder={intl.formatMessage(messages.searchChannels)} />
-            <CommandList>
+            <CommandList id={listId}>
               {matching.length > 0 ? (
                 <CommandGroup>
                   {matching.slice(0, CHANNEL_LIST_LIMIT).map((channel) => (

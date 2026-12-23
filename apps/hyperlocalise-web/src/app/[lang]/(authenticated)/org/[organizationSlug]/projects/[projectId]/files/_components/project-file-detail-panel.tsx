@@ -441,7 +441,7 @@ export function ProjectFileDetailPanelView({
       </header>
 
       {orderedJobsByLocale.length > 0 ? (
-        <section className="space-y-3">
+        <Rows tagName="section" spacing="1.5u">
           <TypographyP size="xsmall" weight="medium" tone="subtle" capitalization="uppercase">
             <FormattedMessage {...messages.jobsByLocale} />
           </TypographyP>
@@ -477,7 +477,7 @@ export function ProjectFileDetailPanelView({
               </div>
             ))}
           </Rows>
-        </section>
+        </Rows>
       ) : null}
     </Box>
   );

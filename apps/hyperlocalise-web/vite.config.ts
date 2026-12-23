@@ -69,6 +69,51 @@ const localeCatalogIgnorePatterns = ["_posts/**", "lang/*.json"] as const;
 
 const isCi = process.env.CI === "true";
 
+// Accessibility rules that fail the check.
+const accessibilityRules: DummyRuleMap = {
+  "jsx-a11y/alt-text": "error",
+  "jsx-a11y/anchor-ambiguous-text": "error",
+  "jsx-a11y/anchor-is-valid": "error",
+  "jsx-a11y/aria-activedescendant-has-tabindex": "error",
+  "jsx-a11y/aria-props": "error",
+  "jsx-a11y/aria-proptypes": "error",
+  // Our own components take a `role` prop that is not an ARIA role.
+  "jsx-a11y/aria-role": ["error", { ignoreNonDOM: true }],
+  "jsx-a11y/aria-unsupported-elements": "error",
+  "jsx-a11y/autocomplete-valid": "error",
+  "jsx-a11y/heading-has-content": "error",
+  "jsx-a11y/html-has-lang": "error",
+  "jsx-a11y/iframe-has-title": "error",
+  "jsx-a11y/img-redundant-alt": "error",
+  "jsx-a11y/lang": "error",
+  "jsx-a11y/mouse-events-have-key-events": "error",
+  "jsx-a11y/no-access-key": "error",
+  "jsx-a11y/no-aria-hidden-on-focusable": "error",
+  "jsx-a11y/no-distracting-elements": "error",
+  "jsx-a11y/no-interactive-element-to-noninteractive-role": "error",
+  "jsx-a11y/role-has-required-aria-props": "error",
+  "jsx-a11y/scope": "error",
+  "jsx-a11y/tabindex-no-positive": "error",
+};
+
+// On by default with the jsx-a11y plugin. We don't follow these yet, so they would only warn.
+const accessibilityRulesOff: DummyRuleMap = {
+  "jsx-a11y/anchor-has-content": "off",
+  "jsx-a11y/click-events-have-key-events": "off",
+  "jsx-a11y/control-has-associated-label": "off",
+  "jsx-a11y/interactive-supports-focus": "off",
+  "jsx-a11y/label-has-associated-control": "off",
+  "jsx-a11y/media-has-caption": "off",
+  "jsx-a11y/no-autofocus": "off",
+  "jsx-a11y/no-noninteractive-element-interactions": "off",
+  "jsx-a11y/no-noninteractive-element-to-interactive-role": "off",
+  "jsx-a11y/no-noninteractive-tabindex": "off",
+  "jsx-a11y/no-redundant-roles": "off",
+  "jsx-a11y/no-static-element-interactions": "off",
+  "jsx-a11y/prefer-tag-over-role": "off",
+  "jsx-a11y/role-supports-aria-props": "off",
+};
+
 export default defineConfig({
   cacheDir: ".cache/vite",
   fmt: {
@@ -97,13 +142,21 @@ export default defineConfig({
       ...localeCatalogIgnorePatterns,
     ],
     options: { typeAware: true, typeCheck: true },
+    // Setting `plugins` replaces the defaults, so unicorn, typescript and oxc are listed again.
+    plugins: ["unicorn", "typescript", "oxc", "jsx-a11y"],
     jsPlugins: ["eslint-plugin-formatjs", "./oxlint-plugin/index.ts"],
     rules: {
       ...formatjsStrictRules,
+      ...accessibilityRules,
+      ...accessibilityRulesOff,
+      "typescript/ban-ts-comment": "error",
+      "typescript/no-explicit-any": "error",
       // Most UI is not localized yet; re-enable as /localise coverage grows.
       "formatjs/no-literal-string-in-jsx": "off",
       "hyperlocalise/no-sparkles-icon": "error",
       "hyperlocalise/require-centered-scroll-gutter": "error",
+      "hyperlocalise/require-format-locale": "error",
+      "hyperlocalise/require-icon-button-name": "error",
     },
     overrides: [
       {

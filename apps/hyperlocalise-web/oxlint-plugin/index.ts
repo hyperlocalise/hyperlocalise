@@ -14,6 +14,8 @@ import { definePlugin } from "@oxlint/plugins";
 
 import noSparklesIcon from "./rules/no-sparkles-icon.ts";
 import requireCenteredScrollGutter from "./rules/require-centered-scroll-gutter.ts";
+import requireFormatLocale from "./rules/require-format-locale.ts";
+import requireIconButtonName from "./rules/require-icon-button-name.ts";
 
 // Our own UI rules, shared in spirit with Iris's tools/oxlint-plugin-iris.
 export default definePlugin({
@@ -21,5 +23,7 @@ export default definePlugin({
   rules: {
     "no-sparkles-icon": noSparklesIcon,
     "require-centered-scroll-gutter": requireCenteredScrollGutter,
+    "require-format-locale": requireFormatLocale,
+    "require-icon-button-name": requireIconButtonName,
   },
 });

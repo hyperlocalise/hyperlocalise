@@ -392,7 +392,7 @@ function JobBoardCard({
             className="size-5 rounded-md p-0.5"
           />
         </span>
-        <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+        <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="xsmall" tone="subtle">
           <FormattedMessage
             {...jobsKanbanBoardMessages.kindWithTaskId}
             values={{
@@ -400,7 +400,7 @@ function JobBoardCard({
               taskId: job.externalTaskId ?? job.id,
             }}
           />
-        </span>
+        </Text>
         {contentEditorHref
           ? renderJobLink({
               href: contentEditorHref,
@@ -436,11 +436,11 @@ function JobBoardCard({
         <div className="mt-2.5 flex items-center gap-1.5">
           {localeIds.length > 0 ? <LocaleChips localeIds={localeIds} /> : null}
           {!projectId ? (
-            <span className="min-w-0 truncate text-2xs text-muted-foreground">
+            <Text tagName="span" minWidth="0" lineClamp={1} size="xxsmall" tone="subtle">
               {job.projectName ??
                 job.projectId ??
                 intl.formatMessage(jobsKanbanBoardMessages.workspaceFallback)}
-            </span>
+            </Text>
           ) : null}
           <span className="flex-1" />
           <DueChip job={job} now={now} />
@@ -645,9 +645,15 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
       </Box>
       <Box display="flex" flexDirection="column" spacing="1u" paddingX="1u" paddingBottom="1u">
         {Array.from({ length: 2 }, (_, index) => (
-          <div
+          <Box
             key={index}
-            className="space-y-2.5 rounded-lg border border-border bg-background p-3"
+            borderRadius="medium"
+            border="standard"
+            background="canvas"
+            padding="1.5u"
+            display="flex"
+            flexDirection="column"
+            spacing="1.25u"
           >
             <Skeleton height={3} width="2/5" />
             <Skeleton height={4} width="4/5" />
@@ -656,7 +662,7 @@ function BoardColumnSkeleton({ columnKey, label }: { columnKey: KanbanStatus; la
               <Skeleton height={4} width={10} />
               <Skeleton shape="round" size={5} align="end" />
             </Row>
-          </div>
+          </Box>
         ))}
       </Box>
     </div>

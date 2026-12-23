@@ -28,6 +28,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Label } from "@/components/ui/label";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -136,7 +137,7 @@ export function WorkspaceAutomationBrazeSettings({
 
   return (
     <div className="space-y-4">
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="braze-source-locale">Source locale</Label>
         <Select
           value={form.brazeSourceLocale}
@@ -166,7 +167,7 @@ export function WorkspaceAutomationBrazeSettings({
             {errors.brazeSourceLocale}
           </Text>
         ) : null}
-      </div>
+      </Rows>
 
       <LibraryPicker
         id="braze-templates"
@@ -204,7 +205,7 @@ export function WorkspaceAutomationBrazeSettings({
         }
       />
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="braze-existing-translation-policy">Existing Braze translations</Label>
         <Select
           value={form.brazeExistingTranslationPolicy}
@@ -240,7 +241,7 @@ export function WorkspaceAutomationBrazeSettings({
           When a locale-suffixed Braze copy already exists, import it into the project. The default
           never overwrites work already in Hyperlocalise.
         </Text>
-      </div>
+      </Rows>
 
       <label className="flex items-center gap-2 text-sm">
         <Checkbox

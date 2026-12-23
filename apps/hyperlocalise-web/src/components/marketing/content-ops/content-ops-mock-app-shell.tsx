@@ -43,7 +43,7 @@ import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.mes
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/primitives/cn";
@@ -135,7 +135,17 @@ function MockFloatingFooterPanel({
   return (
     <section className="absolute right-2 bottom-11 z-30 flex max-h-[min(16rem,42vh)] w-[min(24rem,calc(100%-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating">
       <header className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
-        <h3 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">{title}</h3>
+        <Title
+          tagName="h3"
+          minWidth="0"
+          flexSize="grow"
+          lineClamp={1}
+          size="xxsmall"
+          weight="medium"
+          tone="content"
+        >
+          {title}
+        </Title>
         <Button variant="quiet" size="icon-compact" aria-label={closeLabel} onClick={onClose}>
           <XIcon className="size-3.5" />
         </Button>

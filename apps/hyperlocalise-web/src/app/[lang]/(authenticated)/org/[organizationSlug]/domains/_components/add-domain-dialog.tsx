@@ -630,11 +630,11 @@ export const AddDomainDialog = observer(function AddDomainDialog({
                             </span>
                             <Text tagName="span" tone="subtle" size="inherit">
                               {intl.formatMessage(messages.rankingKeywords, {
-                                count: market.organicCount.toLocaleString(),
+                                count: intl.formatNumber(market.organicCount),
                               })}
                               {" · "}
                               {intl.formatMessage(messages.estimatedVisits, {
-                                count: market.organicEtv.toLocaleString(undefined, {
+                                count: intl.formatNumber(market.organicEtv, {
                                   maximumFractionDigits: 0,
                                 }),
                               })}

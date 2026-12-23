@@ -53,6 +53,9 @@ export type TypographyNumeric = (typeof typographyNumerics)[number];
 export const typographyBreaks = ["normal", "word", "anywhere", "all"] as const;
 export type TypographyBreak = (typeof typographyBreaks)[number];
 
+export const typographyFlexSizes = ["fixed", "grow"] as const;
+export type TypographyFlexSize = (typeof typographyFlexSizes)[number];
+
 export const typographySizes = [
   "xxlarge",
   "xlarge",
@@ -84,6 +87,10 @@ export type SharedTypographyProps = TypographyHtmlProps & {
    */
   breakBehavior?: TypographyBreak;
   lineClamp?: number;
+  /** In a flex row or column, `fixed` keeps the text at its own size and `grow` takes the free space. */
+  flexSize?: TypographyFlexSize;
+  /** `0` lets the text shrink inside a flex or grid parent, so it can truncate or wrap. */
+  minWidth?: "0";
   tone?: TypographyTone;
   wrapStyle?: TypographyWrapStyle;
 };
@@ -205,6 +212,11 @@ const breakClasses = {
   all: "break-all",
 } as const satisfies Record<TypographyBreak, string | undefined>;
 
+const flexSizeClasses = {
+  fixed: "shrink-0",
+  grow: "flex-1",
+} as const satisfies Record<TypographyFlexSize, string>;
+
 const lineClampClasses = {
   1: "truncate",
   2: "line-clamp-2",
@@ -264,14 +276,13 @@ function typographyUtilityClasses({
   alignment,
   breakBehavior,
   capitalization = "default",
+  flexSize,
   lineClamp,
+  minWidth,
   numeric,
   tone,
   wrapStyle,
-}: Pick<
-  SharedTypographyProps,
-  "alignment" | "breakBehavior" | "capitalization" | "lineClamp" | "numeric" | "tone" | "wrapStyle"
->) {
+}: Omit<SharedTypographyProps, keyof TypographyHtmlProps>) {
   return cn(
     alignment ? alignmentClasses[alignment] : undefined,
     tone ? toneClasses[tone] : undefined,
@@ -279,6 +290,8 @@ function typographyUtilityClasses({
     numeric ? numericClasses[numeric] : undefined,
     breakBehavior ? breakClasses[breakBehavior] : undefined,
     lineClampClass(lineClamp),
+    flexSize ? flexSizeClasses[flexSize] : undefined,
+    minWidth === "0" ? "min-w-0" : undefined,
     capitalization === "uppercase" ? "uppercase" : undefined,
   );
 }
@@ -314,7 +327,9 @@ function Text({
   className,
   display,
   font,
+  flexSize,
   lineClamp,
+  minWidth,
   numeric,
   size = "medium",
   style,
@@ -339,7 +354,9 @@ function Text({
           alignment,
           breakBehavior,
           capitalization,
+          flexSize,
           lineClamp,
+          minWidth,
           numeric,
           tone,
           wrapStyle,
@@ -359,7 +376,9 @@ function Title({
   children,
   className,
   floatingBlob,
+  flexSize,
   lineClamp,
+  minWidth,
   numeric,
   size,
   style,
@@ -389,7 +408,9 @@ function Title({
           alignment,
           breakBehavior,
           capitalization,
+          flexSize,
           lineClamp,
+          minWidth,
           numeric,
           tone,
           wrapStyle: resolvedWrapStyle,
@@ -452,7 +473,9 @@ function TypographyInlineCode({
   breakBehavior,
   capitalization,
   className,
+  flexSize,
   lineClamp,
+  minWidth,
   numeric,
   style,
   tone,
@@ -468,7 +491,9 @@ function TypographyInlineCode({
           alignment,
           breakBehavior,
           capitalization,
+          flexSize,
           lineClamp,
+          minWidth,
           numeric,
           tone,
           wrapStyle,

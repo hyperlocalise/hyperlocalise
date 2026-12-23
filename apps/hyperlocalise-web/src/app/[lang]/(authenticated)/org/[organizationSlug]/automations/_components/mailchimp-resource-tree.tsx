@@ -16,6 +16,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { CaretRightIcon, FileIcon, FolderIcon } from "@phosphor-icons/react";
 
+import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Box } from "@/components/ui/layout/box";
@@ -156,7 +157,9 @@ function MailchimpTreeGroup({
                     aria-label={resource.name}
                   />
                   <FileIcon className={cn(TREE_ICON_CLASS, "text-muted-foreground")} />
-                  <span className="min-w-0 truncate text-sm">{resource.name}</span>
+                  <Text tagName="span" minWidth="0" lineClamp={1} size="small">
+                    {resource.name}
+                  </Text>
                 </Box>
               );
             })
@@ -169,12 +172,12 @@ function MailchimpTreeGroup({
             >
               <Checkbox checked={false} disabled aria-label={resource.name} />
               <FileIcon className={cn(TREE_ICON_CLASS, "opacity-50")} />
-              <span className="min-w-0 text-sm">
+              <Text tagName="span" minWidth="0" size="small">
                 <Text tagName="span" display="block" lineClamp={1} size="inherit">
                   {resource.name}
                 </Text>
                 <span className="block text-xs leading-snug">Drag-and-drop</span>
-              </span>
+              </Text>
             </div>
           ))}
         </div>
@@ -247,7 +250,7 @@ export function MailchimpResourceTree({
   const library = libraryQuery.data;
 
   return (
-    <div className="space-y-2">
+    <Rows spacing="1u">
       <ScrollArea className="max-h-72 rounded-lg border bg-canvas">
         <Box paddingY="0.5u">
           {GROUPS.map((group) => (
@@ -274,6 +277,6 @@ export function MailchimpResourceTree({
           ))}
         </ul>
       ) : null}
-    </div>
+    </Rows>
   );
 }

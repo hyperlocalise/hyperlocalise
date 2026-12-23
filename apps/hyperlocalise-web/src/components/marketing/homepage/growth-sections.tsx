@@ -314,7 +314,7 @@ function TranslationPipelinePanel({ step }: { step: number }) {
           <FormattedMessage {...m.tmsPanelLive} />
         </span>
       </div>
-      <div className="space-y-2 px-4 py-4">
+      <Box paddingX="2u" paddingY="2u" display="flex" flexDirection="column" spacing="1u">
         {rows.map((row) => (
           <div
             key={row.locale}
@@ -343,7 +343,7 @@ function TranslationPipelinePanel({ step }: { step: number }) {
             </span>
           </div>
         ))}
-      </div>
+      </Box>
       <div className="grid grid-cols-2 border-t border-border/50 text-xs">
         <div className="border-e border-border/50 px-4 py-3">
           <div className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">

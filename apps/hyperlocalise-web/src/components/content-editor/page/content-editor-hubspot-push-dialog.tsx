@@ -190,14 +190,14 @@ export function ContentEditorHubspotPushDialog({
         ) : null}
         <Box display="flex" minHeight="0" flexSize="grow" flexDirection="column" spacing="1u">
           <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="min-w-0 flex-1">
+            <Box minWidth="0" flexSize="grow">
               <SearchField
                 value={search}
                 onValueChange={setSearch}
                 placeholder={intl.formatMessage(messages.searchItemsPlaceholder)}
                 label={intl.formatMessage(messages.searchItemsLabel)}
               />
-            </div>
+            </Box>
             <Row spacing="0.75u" alignY="center" width="auto">
               <Button
                 type="button"

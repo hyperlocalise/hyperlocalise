@@ -1010,7 +1010,9 @@ function RowHeader({
       width="auto"
       minWidth="0"
     >
-      <span className="min-w-0 font-mono text-xs break-all">{keyName}</span>
+      <Text tagName="span" minWidth="0" font="mono" size="xsmall" breakBehavior="all">
+        {keyName}
+      </Text>
       <Badge variant="outline">{locale}</Badge>
       {children}
       {editorHref ? (

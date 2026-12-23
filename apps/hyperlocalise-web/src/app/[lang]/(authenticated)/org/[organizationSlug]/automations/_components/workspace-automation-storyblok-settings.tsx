@@ -18,6 +18,8 @@ import { useIntl } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Box } from "@/components/ui/layout/box";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import {
   Select,
@@ -124,8 +126,15 @@ export function WorkspaceAutomationStoryblokSettings({
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-border p-4">
-      <div className="space-y-2">
+    <Box
+      borderRadius="medium"
+      border="standard"
+      padding="2u"
+      display="flex"
+      flexDirection="column"
+      spacing="2u"
+    >
+      <Rows spacing="1u">
         <Label htmlFor="storyblok-connection">Connection</Label>
         {connections.length === 0 ? (
           <Text size="small" tone="subtle">
@@ -169,9 +178,9 @@ export function WorkspaceAutomationStoryblokSettings({
             {errors.storyblokConnectionId}
           </p>
         ) : null}
-      </div>
+      </Rows>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label>Folders</Label>
         {!selectedConnection ? (
           <Text size="small" tone="subtle">
@@ -215,9 +224,9 @@ export function WorkspaceAutomationStoryblokSettings({
           Leave all unticked to use the connection's folders, or every story when the connection has
           none. Only fields marked Translatable in Storyblok are imported.
         </Text>
-      </div>
+      </Rows>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label>Languages</Label>
         {!selectedConnection ? (
           <Text size="small" tone="subtle">
@@ -253,9 +262,9 @@ export function WorkspaceAutomationStoryblokSettings({
         <Text size="xsmall" tone="subtle">
           The space's default language is the source. It should be the project's source language.
         </Text>
-      </div>
+      </Rows>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <Label htmlFor="storyblok-existing-translation-policy">
           Existing Storyblok translations
         </Label>
@@ -294,12 +303,12 @@ export function WorkspaceAutomationStoryblokSettings({
           When a language already has translations in Storyblok, import them into the project. The
           default never overwrites work already in Hyperlocalise.
         </Text>
-      </div>
+      </Rows>
 
       <Text size="xsmall" tone="subtle">
         Push writes approved translations onto each story as field-level translations. It doesn't
         publish the story.
       </Text>
-    </div>
+    </Box>
   );
 }

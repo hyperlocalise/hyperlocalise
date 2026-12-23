@@ -334,7 +334,7 @@ export function ContentEditorSegmentActivityList({
                 "aria-hidden": true,
               },
             )}
-            <span className="min-w-0 truncate">
+            <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
               {status.kind === "approved"
                 ? intl.formatMessage(messages.summaryApproved, {
                     name: status.item.actor.displayName,
@@ -348,7 +348,7 @@ export function ContentEditorSegmentActivityList({
                       name: status.item.actor.displayName,
                       time: formatRelativeTimestamp(status.item.createdAt, intl, now),
                     })}
-            </span>
+            </Text>
           </p>
           {status.kind === "approved" && editsSinceApproval > 0 ? (
             <p className="mt-0.5 text-xs font-medium text-warning">

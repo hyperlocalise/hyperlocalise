@@ -20,6 +20,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { HeroFrameLoadingShell } from "@/components/marketing/hero-frame-mesh-stage";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Title } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 
 import {
@@ -75,9 +76,17 @@ function EditorIssuesOverlay() {
       className="absolute inset-x-4 bottom-4 z-20 flex max-h-[16rem] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating sm:inset-x-auto sm:right-4 sm:w-[24rem]"
     >
       <header className="flex h-10 shrink-0 items-center gap-2 border-b border-border px-3">
-        <h3 className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+        <Title
+          tagName="h3"
+          minWidth="0"
+          flexSize="grow"
+          lineClamp={1}
+          size="xxsmall"
+          weight="medium"
+          tone="content"
+        >
           <FormattedMessage {...contentOpsMockStageMessages.editorIssuesPanelTitle} />
-        </h3>
+        </Title>
         <Button
           type="button"
           variant="quiet"

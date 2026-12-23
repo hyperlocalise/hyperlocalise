@@ -111,9 +111,9 @@ export function ContentEditorImportDialog({
             >
               <FormattedMessage {...messages.chooseFile} />
             </Button>
-            <span className="min-w-0 truncate font-mono text-xs text-muted-foreground">
+            <Text tagName="span" minWidth="0" lineClamp={1} font="mono" size="xsmall" tone="subtle">
               {selectedFile ? selectedFile.name : <FormattedMessage {...messages.noFileSelected} />}
-            </span>
+            </Text>
           </Row>
         </div>
 

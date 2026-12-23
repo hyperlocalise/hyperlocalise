@@ -169,7 +169,9 @@ function CoverageScorecard({ page, copy }: { page: ComparePage; copy: CompareDet
                 {product.highlight ? <BrandTopBar /> : null}
                 <Row spacing="1.5u" alignY="center" width="auto">
                   <IntegrationLogoMark logoSrc={product.logoSrc} name={product.name} size="sm" />
-                  <p className="min-w-0 flex-1 truncate font-semibold">{product.name}</p>
+                  <Text minWidth="0" flexSize="grow" lineClamp={1} weight="semibold" size="inherit">
+                    {product.name}
+                  </Text>
                   <p className="text-2xl font-semibold tracking-[-0.03em] tabular-nums">
                     {counts.yes}
                     <Text tagName="span" size="small" weight="medium" tone="subtle">

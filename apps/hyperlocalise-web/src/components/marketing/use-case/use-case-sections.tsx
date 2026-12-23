@@ -399,7 +399,14 @@ export function UseCaseGuideSection({ story }: { story: UseCaseStory }) {
             body={<FormattedMessage {...scenario.body} />}
           />
           {event && (
-            <div className="space-y-2 border-t pt-5" aria-live={playing ? "off" : "polite"}>
+            <Box
+              border="top"
+              paddingTop="2.5u"
+              display="flex"
+              flexDirection="column"
+              spacing="1u"
+              aria-live={playing ? "off" : "polite"}
+            >
               <TypographyP weight="medium" className="text-primary">
                 <FormattedMessage {...event.time} />
               </TypographyP>
@@ -409,7 +416,7 @@ export function UseCaseGuideSection({ story }: { story: UseCaseStory }) {
               <TypographyP tone="subtlest" size="large">
                 <FormattedMessage {...event.body} />
               </TypographyP>
-            </div>
+            </Box>
           )}
         </div>
       </div>

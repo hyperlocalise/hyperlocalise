@@ -196,17 +196,18 @@ function PreviewMember({ name, role, note }: { name: string; role: string; note:
       >
         {identityInitials(name)}
       </Text>
-      <Text tagName="span" size="small" lineClamp={1} className="min-w-0 grow">
+      <Text tagName="span" size="small" lineClamp={1} minWidth="0" className="grow">
         {name}
       </Text>
-      <Text tagName="span" size="small" tone="subtle" className="w-32 shrink-0">
+      <Text tagName="span" size="small" tone="subtle" flexSize="fixed" className="w-32">
         {role}
       </Text>
       <Text
         tagName="span"
         size="xsmall"
         weight="medium"
-        className="shrink-0 rounded-full bg-secondary px-2 py-0.5"
+        flexSize="fixed"
+        className="rounded-full bg-secondary px-2 py-0.5"
       >
         {note}
       </Text>

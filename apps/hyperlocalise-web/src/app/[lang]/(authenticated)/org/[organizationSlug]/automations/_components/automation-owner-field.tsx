@@ -162,7 +162,13 @@ export function AutomationOwnerField({
                         saveOwner.mutate(member.userId);
                       }}
                     >
-                      <span className="min-w-0 flex-1 truncate">
+                      <Text
+                        tagName="span"
+                        minWidth="0"
+                        flexSize="grow"
+                        lineClamp={1}
+                        size="inherit"
+                      >
                         <Text tagName="span" display="block" lineClamp={1} size="inherit">
                           {label}
                         </Text>
@@ -177,7 +183,7 @@ export function AutomationOwnerField({
                             {member.email}
                           </Text>
                         ) : null}
-                      </span>
+                      </Text>
                     </CommandItem>
                   );
                 }}

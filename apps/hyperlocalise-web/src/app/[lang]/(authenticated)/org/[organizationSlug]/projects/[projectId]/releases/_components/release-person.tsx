@@ -48,7 +48,9 @@ export function ReleasePerson({ person }: { person: OtaHistoryPerson | null }) {
       <Avatar size="sm" aria-hidden>
         <AvatarFallback>{initials || "?"}</AvatarFallback>
       </Avatar>
-      <span className="min-w-0 break-words">{name}</span>
+      <Text tagName="span" minWidth="0" breakBehavior="word" size="inherit">
+        {name}
+      </Text>
     </span>
   );
 }

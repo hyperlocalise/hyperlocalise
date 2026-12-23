@@ -18,6 +18,7 @@ import { FormattedMessage } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -71,14 +72,14 @@ export function AiEngineCurrentSetupPanel({
   return (
     <div className="rounded-lg border border-border bg-card px-5 py-4 text-card-foreground">
       <Row spacing="2u" alignX="spaceBetween" alignY="start" wrap="wrap" constrainChildren={false}>
-        <div className="space-y-1">
+        <Rows spacing="0.5u">
           <Text size="small" weight="medium" tone="content">
             <FormattedMessage {...aiEnginePageContentMessages.currentSetupTitle} />
           </Text>
           <Text size="small" tone="subtle">
             <FormattedMessage {...aiEnginePageContentMessages.currentSetupDescription} />
           </Text>
-        </div>
+        </Rows>
         {!isIncluded && onManageProvider ? (
           <Button
             type="button"

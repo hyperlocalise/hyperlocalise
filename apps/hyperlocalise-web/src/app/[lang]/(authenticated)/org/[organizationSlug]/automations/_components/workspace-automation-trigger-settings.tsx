@@ -268,7 +268,9 @@ function BranchPatternSelector({
                 key={branch}
                 onClick={() => onChange(branches.filter((value) => value !== branch))}
               >
-                <span className="min-w-0 flex-1 truncate">{branch}</span>
+                <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="inherit">
+                  {branch}
+                </Text>
                 <DropdownMenuHint>
                   <FormattedMessage {...workspaceAutomationFormMessages.removeShortcut} />
                 </DropdownMenuHint>

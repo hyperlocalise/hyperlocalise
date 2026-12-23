@@ -430,9 +430,9 @@ export function ContentEditorFindReplaceDialog({
                 data-testid="find-replace-current"
               >
                 <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                  <span className="min-w-0 truncate font-mono">
+                  <Text tagName="span" minWidth="0" lineClamp={1} font="mono" size="inherit">
                     {current.sourcePath} · {current.key}
-                  </span>
+                  </Text>
                   <span className="shrink-0">
                     <FormattedMessage
                       {...messages.matchPosition}

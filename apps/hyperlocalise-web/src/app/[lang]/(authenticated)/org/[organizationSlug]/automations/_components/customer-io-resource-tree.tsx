@@ -32,7 +32,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { TypographyP } from "@/components/ui/typography";
+import { Text, TypographyP } from "@/components/ui/typography";
 import type { WorkspaceAutomationFormState } from "@/lib/agents/workspace-automation-view-model";
 import type {
   CustomerIoResourceKind,
@@ -286,10 +286,12 @@ function CustomerIoTreeActions({
             aria-label={`Select ${action.name || action.id}`}
           />
           <ActionTypeIcon type={action.type} />
-          <span className="min-w-0 truncate text-sm text-muted-foreground">
+          <Text tagName="span" minWidth="0" lineClamp={1} size="small" tone="subtle">
             {action.name || action.id}
-          </span>
-          <span className="shrink-0 text-xs text-muted-foreground">{action.type} · Default</span>
+          </Text>
+          <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
+            {action.type} · Default
+          </Text>
         </Box>
       ))}
       {hiddenTranslations > 0 ? (
@@ -359,11 +361,13 @@ function CustomerIoTreeGroup({
           />
         </Button>
         <GroupIcon className={TREE_ICON_CLASS} weight="fill" />
-        <span className="min-w-0 truncate text-sm font-medium">{group.label}</span>
+        <Text tagName="span" minWidth="0" lineClamp={1} size="small" weight="medium">
+          {group.label}
+        </Text>
         {libraryQuery.data ? (
-          <span className="shrink-0 text-xs text-muted-foreground">
+          <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
             {selectedCount > 0 ? `${selectedCount} selected` : `${resources.length}`}
-          </span>
+          </Text>
         ) : null}
       </Box>
       {expandedGroups ? (
@@ -415,7 +419,9 @@ function CustomerIoTreeGroup({
                       aria-label={`Select ${resource.name}`}
                     />
                     <FolderIcon className={cn(TREE_ICON_CLASS, "text-muted-foreground")} />
-                    <span className="min-w-0 truncate text-sm">{resource.name}</span>
+                    <Text tagName="span" minWidth="0" lineClamp={1} size="small">
+                      {resource.name}
+                    </Text>
                   </Box>
                   {expanded ? (
                     <CustomerIoTreeActions

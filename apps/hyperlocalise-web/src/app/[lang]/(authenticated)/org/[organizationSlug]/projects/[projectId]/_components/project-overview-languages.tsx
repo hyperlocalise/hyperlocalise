@@ -385,7 +385,16 @@ function LanguageRow({
               {model.label}
             </button>
           ) : (
-            <span className="min-w-0 truncate font-medium text-foreground">{model.label}</span>
+            <Text
+              tagName="span"
+              minWidth="0"
+              lineClamp={1}
+              weight="medium"
+              tone="content"
+              size="inherit"
+            >
+              {model.label}
+            </Text>
           )}
         </span>
         <span role="cell">

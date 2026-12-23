@@ -12,14 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import {
-  Fragment,
-  createElement,
-  forwardRef,
-  useEffect,
-  useImperativeHandle,
-  useState,
-} from "react";
+import { Fragment, createElement, forwardRef, useImperativeHandle } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { SuggestionKeyDownProps, SuggestionProps } from "@tiptap/suggestion";
 
@@ -33,6 +26,7 @@ import {
   type MarkdownSlashCommandItem,
 } from "./markdown-editor-slash-items";
 import { markdownEditorFloatingHost } from "./markdown-editor-floating-host";
+import { useMarkdownSuggestionHighlight } from "./use-markdown-suggestion-highlight";
 
 export type MarkdownSlashCommandListHandle = {
   onKeyDown: (event: globalThis.KeyboardEvent) => boolean;
@@ -49,29 +43,20 @@ export const MarkdownSlashCommandList = forwardRef<
   MarkdownSlashCommandListProps
 >(function MarkdownSlashCommandList({ items, emptyLabel, command }, ref) {
   const isMac = useIsMac();
-  const [selectedIndex, setSelectedIndex] = useState(0);
-
-  useEffect(() => {
-    setSelectedIndex(0);
-  }, [items]);
+  const { listRef, selectedIndex, setSelectedIndex, moveSelection } =
+    useMarkdownSuggestionHighlight(items);
 
   useImperativeHandle(ref, () => ({
     onKeyDown: (event: globalThis.KeyboardEvent) => {
       if (event.key === "ArrowUp") {
         event.preventDefault();
-        if (items.length === 0) {
-          return true;
-        }
-        setSelectedIndex((index) => (index + items.length - 1) % items.length);
+        moveSelection(-1);
         return true;
       }
 
       if (event.key === "ArrowDown") {
         event.preventDefault();
-        if (items.length === 0) {
-          return true;
-        }
-        setSelectedIndex((index) => (index + 1) % items.length);
+        moveSelection(1);
         return true;
       }
 
@@ -94,7 +79,7 @@ export const MarkdownSlashCommandList = forwardRef<
       tabStop={false}
       className="max-h-80 w-72 rounded-xl border border-border bg-popover text-popover-foreground shadow-floating"
     >
-      <Box padding="0.75u" role="listbox">
+      <Box ref={listRef} padding="0.75u" role="listbox">
         {items.length === 0 ? (
           <p className="px-2.5 py-2 text-sm text-muted-foreground">{emptyLabel}</p>
         ) : (
@@ -125,7 +110,8 @@ export const MarkdownSlashCommandList = forwardRef<
                       ? "bg-muted text-foreground"
                       : "text-foreground hover:bg-muted/70",
                   )}
-                  onMouseEnter={() => setSelectedIndex(index)}
+                  // Not onMouseEnter: it also fires when the arrow keys scroll a row under a still pointer.
+                  onMouseMove={() => setSelectedIndex(index)}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => command(item)}
                 >

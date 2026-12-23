@@ -278,7 +278,9 @@ function CreateJobPropertyPicker({
         }
       >
         {isLoading ? <Spinner data-icon="inline-start" /> : <Icon data-icon="inline-start" />}
-        <span className="min-w-0 truncate">{triggerLabel}</span>
+        <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+          {triggerLabel}
+        </Text>
       </PopoverTrigger>
       <PopoverContent align="start" width="lg" padding="0" sideOffset={6}>
         {loadError && items.length > 0 ? (
@@ -355,7 +357,13 @@ function CreateJobPropertyPicker({
                         }
                       }}
                     >
-                      <span className="min-w-0 flex-1 truncate">
+                      <Text
+                        tagName="span"
+                        minWidth="0"
+                        flexSize="grow"
+                        lineClamp={1}
+                        size="inherit"
+                      >
                         <Text tagName="span" display="block" lineClamp={1} size="inherit">
                           {item.label}
                         </Text>
@@ -370,7 +378,7 @@ function CreateJobPropertyPicker({
                             {item.secondary}
                           </Text>
                         ) : null}
-                      </span>
+                      </Text>
                     </CommandItem>
                   );
                 }}

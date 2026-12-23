@@ -16,6 +16,7 @@ import { FormattedMessage } from "react-intl";
 
 import { ContentEditorSegmentKeyMeta } from "@/components/content-editor/segment/content-editor-segment-key-meta";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Rows } from "@/components/ui/layout/rows";
 
 import { ContentEditorMessagePreview } from "./content-editor-target-editor";
 
@@ -35,8 +36,8 @@ export function ContentEditorEditorSourceSection({
   placeholderPatterns?: readonly string[];
 }) {
   return (
-    <section className="space-y-3">
-      <div className="space-y-1">
+    <Rows tagName="section" spacing="1.5u">
+      <Rows spacing="0.5u">
         <ContentEditorSegmentKeyMeta segmentKey={segmentKey} sourcePath={sourcePath} />
         <h3 className="text-xs font-medium text-muted-foreground">
           <FormattedMessage
@@ -44,7 +45,7 @@ export function ContentEditorEditorSourceSection({
             values={{ locale: sourceLocale }}
           />
         </h3>
-      </div>
+      </Rows>
       <p className="text-pretty text-base leading-relaxed text-foreground lg:text-lg">
         <ContentEditorMessagePreview
           message={sourceText}
@@ -52,6 +53,6 @@ export function ContentEditorEditorSourceSection({
           placeholderPatterns={placeholderPatterns}
         />
       </p>
-    </section>
+    </Rows>
   );
 }

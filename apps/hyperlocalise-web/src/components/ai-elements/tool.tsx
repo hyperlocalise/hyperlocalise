@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { cn } from "@/lib/primitives/cn";
+import { Text } from "@/components/ui/typography";
 import type { DynamicToolUIPart, ToolUIPart } from "ai";
 import {
   ArrowRightIcon,
@@ -183,7 +184,9 @@ export const ToolHeader = ({
       )}
       {...props}
     >
-      <span className="shrink-0 text-foreground">{name}</span>
+      <Text tagName="span" flexSize="fixed" tone="content" size="inherit">
+        {name}
+      </Text>
       {muted ? (
         <span
           className={cn("min-w-0 truncate text-muted-foreground", isPending && "agent-shimmer")}

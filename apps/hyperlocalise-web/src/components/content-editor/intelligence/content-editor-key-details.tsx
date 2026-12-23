@@ -25,6 +25,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 import { Spinner } from "@/components/ui/spinner";
 import { FieldError } from "@/components/ui/field";
@@ -233,7 +234,9 @@ function KeyTags({
                 {tag}
               </button>
             ) : (
-              <span className="min-w-0 truncate">{tag}</span>
+              <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+                {tag}
+              </Text>
             )}
             {editing ? (
               <Button
@@ -455,7 +458,9 @@ function DesignLink({
   const name = (
     <>
       <TargetIcon className="size-3.5 shrink-0" />
-      <span className="min-w-0 truncate">{target.name}</span>
+      <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+        {target.name}
+      </Text>
     </>
   );
 

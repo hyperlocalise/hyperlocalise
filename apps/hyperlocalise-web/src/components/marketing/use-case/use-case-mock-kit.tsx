@@ -280,9 +280,16 @@ function ChatMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "chat
                     <div key={tool.name} className="flex items-center gap-2 text-xs">
                       <WrenchIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
                       <code className="font-mono text-[0.7rem] font-medium">{tool.name}</code>
-                      <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                      <Text
+                        tagName="span"
+                        minWidth="0"
+                        flexSize="grow"
+                        lineClamp={1}
+                        tone="subtle"
+                        size="inherit"
+                      >
                         <FormattedMessage {...tool.detail} />
-                      </span>
+                      </Text>
                       <StatusChip status={tool.status} compact />
                     </div>
                   ))}

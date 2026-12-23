@@ -159,7 +159,7 @@ function BranchSwitcher({
                     className="group flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-start text-sm outline-none hover:bg-accent focus-visible:bg-accent"
                   >
                     <GitBranchIcon className="size-4 shrink-0 text-muted-foreground" />
-                    <Text tagName="span" size="small" lineClamp={1} className="min-w-0 flex-1">
+                    <Text tagName="span" size="small" lineClamp={1} minWidth="0" flexSize="grow">
                       {branch.title ?? branch.name}
                     </Text>
                     {isCurrent ? (

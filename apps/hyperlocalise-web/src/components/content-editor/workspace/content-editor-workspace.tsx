@@ -16,6 +16,7 @@ import { useCallback, useLayoutEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -234,7 +235,7 @@ const ContentEditorCompactSegmentHeader = observer(function ContentEditorCompact
 
   return (
     <Box flexSize="fixed" border="bottom" paddingX="2u" paddingY="1.5u">
-      <div className="min-w-0 space-y-1">
+      <Rows spacing="0.5u" minWidth="0">
         <Text font="mono" size="xsmall" tone="subtle" numeric="tabular">
           {totalSegments != null ? (
             <FormattedMessage
@@ -258,7 +259,7 @@ const ContentEditorCompactSegmentHeader = observer(function ContentEditorCompact
           sourcePath={segment.sourcePath}
           keyClassName="text-sm font-medium text-foreground"
         />
-      </div>
+      </Rows>
     </Box>
   );
 });

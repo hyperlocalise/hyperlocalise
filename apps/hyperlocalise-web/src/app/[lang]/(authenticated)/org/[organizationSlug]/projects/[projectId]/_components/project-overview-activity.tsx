@@ -165,7 +165,8 @@ function ActivityRow({
             size="xsmall"
             tone="subtle"
             numeric="tabular"
-            className="shrink-0 whitespace-nowrap"
+            flexSize="fixed"
+            className="whitespace-nowrap"
           >
             {trailing}
           </Text>

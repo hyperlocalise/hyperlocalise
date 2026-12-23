@@ -33,7 +33,7 @@ import { UpgradePlanButton } from "@/components/billing/upgrade-plan-button";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
-import { TypographyMuted } from "@/components/ui/typography";
+import { Text, TypographyMuted } from "@/components/ui/typography";
 import { apiClient } from "@/lib/api-client-instance";
 import { useAiFeaturesAccess } from "@/lib/billing/use-ai-features-access";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
@@ -337,12 +337,17 @@ export const ChatDockPanel = observer(function ChatDockPanel({
       <header className="h-12 shrink-0 border-b border-border">
         <Box paddingX="1.5u" display="flex" alignItems="center" height="full">
           <Row spacing="1u" alignY="center">
-            <p
+            <Text
               title={tab.title}
-              className="min-w-0 flex-1 truncate text-sm font-medium text-foreground"
+              minWidth="0"
+              flexSize="grow"
+              lineClamp={1}
+              size="small"
+              weight="medium"
+              tone="content"
             >
               {tab.title}
-            </p>
+            </Text>
             {!tab.isPending ? (
               <Button
                 variant="ghost"

@@ -593,14 +593,14 @@ export function LocalisationAuditReportView({
                 return (
                   <li key={dimension}>
                     <Row spacing="1.5u" alignX="spaceBetween" alignY="baseline">
-                      <p className="min-w-0 text-sm font-medium">
+                      <Text minWidth="0" size="small" weight="medium">
                         {labels[dimension]}
                         {share != null && share > 0 ? (
                           <span className="ms-2 text-xs font-normal text-muted-foreground">
                             {copy.dimensionShare({ percent: share })}
                           </span>
                         ) : null}
-                      </p>
+                      </Text>
                       <p
                         className={cn(
                           "text-lg font-semibold tabular-nums",

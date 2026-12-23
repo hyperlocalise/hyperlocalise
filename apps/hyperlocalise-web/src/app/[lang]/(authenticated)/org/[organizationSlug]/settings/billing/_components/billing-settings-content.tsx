@@ -240,8 +240,9 @@ function ConfiguredBillingSettingsPanel({
         subscriptions: customer?.subscriptions,
         balances: customer?.balances,
         plans,
+        locale: intl.locale,
       }),
-    [customer?.balances, customer?.subscriptions, plans],
+    [customer?.balances, customer?.subscriptions, intl.locale, plans],
   );
   const isScheduledForCancel = planUsageSummary.isScheduledForCancel;
   const aiCreditMeter = useMemo(
@@ -532,7 +533,15 @@ function ConfiguredBillingSettingsPanel({
               {invoices.map((invoice) => (
                 <ListItem key={invoice.id}>
                   <Row spacing="1.5u" alignY="center">
-                    <span className="min-w-0 flex-1 truncate font-medium text-foreground">
+                    <Text
+                      tagName="span"
+                      minWidth="0"
+                      flexSize="grow"
+                      lineClamp={1}
+                      weight="medium"
+                      tone="content"
+                      size="inherit"
+                    >
                       {invoice.hostedInvoiceUrl ? (
                         <a
                           href={invoice.hostedInvoiceUrl}
@@ -545,7 +554,7 @@ function ConfiguredBillingSettingsPanel({
                       ) : (
                         intl.formatDate(new Date(invoice.createdAt), { dateStyle: "medium" })
                       )}
-                    </span>
+                    </Text>
                     <Text tagName="span" tone="subtle" numeric="tabular" size="inherit">
                       {formatBillingUsd(intl, invoice.total, invoice.currency)}
                     </Text>

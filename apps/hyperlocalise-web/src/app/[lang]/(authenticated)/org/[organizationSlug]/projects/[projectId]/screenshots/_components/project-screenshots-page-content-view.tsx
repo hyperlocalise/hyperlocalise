@@ -660,15 +660,17 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
             {deleteTarget?.map((screenshot) => (
               <ListItem key={screenshot.id}>
                 <Row spacing="1.5u" alignX="spaceBetween" alignY="start">
-                  <span className="min-w-0 truncate">{screenshotName(screenshot, intl)}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">
+                  <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
+                    {screenshotName(screenshot, intl)}
+                  </Text>
+                  <Text tagName="span" flexSize="fixed" size="xsmall" tone="subtle">
                     <FormattedMessage
                       {...messages.bindingCount}
                       values={{
                         count: screenshot.manualBindingsCount + screenshot.autoBindingsCount,
                       }}
                     />
-                  </span>
+                  </Text>
                 </Row>
               </ListItem>
             ))}
@@ -826,9 +828,9 @@ function UploadDialog({
           </label>
           {matchAfterUpload ? (
             <div className="ms-6 flex flex-wrap items-center gap-2">
-              <span className="min-w-0 break-all text-muted-foreground">
+              <Text tagName="span" minWidth="0" breakBehavior="all" tone="subtle" size="inherit">
                 <MatchScopeSummary scope={matchAfterUploadScope} />
-              </span>
+              </Text>
               <Button size="xs" variant="outline" onClick={onEditScope}>
                 <FormattedMessage {...messages.changeScope} />
               </Button>
@@ -1197,12 +1199,12 @@ function ScreenshotCard({
             </Badge>
           ) : null}
           {screenshot.manualBindingsCount > 0 ? (
-            <span className="shrink-0 text-sm">
+            <Text tagName="span" flexSize="fixed" size="small">
               <FormattedMessage
                 {...messages.manualCount}
                 values={{ count: screenshot.manualBindingsCount }}
               />
-            </span>
+            </Text>
           ) : null}
           {screenshot.autoBindingsCount > 0 ? (
             <Badge variant="warning">

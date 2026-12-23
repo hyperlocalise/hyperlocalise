@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import {
@@ -92,7 +93,7 @@ export function JobsListToolbar({
   const filterChipCount = chips.filter((chip) => chip.key !== "search").length;
 
   return (
-    <div className="space-y-3">
+    <Rows spacing="1.5u">
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <div className="min-w-[12rem] flex-1 md:max-w-md">
           <SearchField
@@ -206,6 +207,6 @@ export function JobsListToolbar({
           </Button>
         </Row>
       ) : null}
-    </div>
+    </Rows>
   );
 }
