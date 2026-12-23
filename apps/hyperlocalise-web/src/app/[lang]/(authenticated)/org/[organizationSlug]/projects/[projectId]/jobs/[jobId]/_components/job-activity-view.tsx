@@ -35,7 +35,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatusIcon, type StatusPanelStatus } from "@/components/ui/status-panel";
 import { Text, TypographyH4 } from "@/components/ui/typography";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
-import { useShowUnicorn } from "@/components/user-preferences/user-preferences-provider";
 import { unicornDoneWord } from "@/lib/i18n/unicorn-words";
 import { cn } from "@/lib/primitives/cn";
 
@@ -460,11 +459,10 @@ function RunCard({
   const showStart = open && run.steps.some((event) => event.type === "job_started");
   const live = isRunActive(run.stage) && !stale;
   const followUpHref = run.followUpJobId ? buildJobHref(run.followUpJobId) : null;
-  const showUnicorn = useShowUnicorn();
   const withUnicorn = new Set(
     run.locales
       .filter(isLocaleWorking)
-      .slice(0, showUnicorn ? MAX_UNICORNS : 0)
+      .slice(0, MAX_UNICORNS)
       .map((locale) => locale.locale),
   );
 
@@ -510,7 +508,6 @@ function RunCard({
         {live && run.stage === "preparing" ? (
           <AgentProgress
             value={null}
-            unicorn={showUnicorn}
             aria-label={intl.formatMessage(messages.stagePreparing)}
             className="my-1"
           />

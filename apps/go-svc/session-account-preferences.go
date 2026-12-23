@@ -55,12 +55,10 @@ type userAppearancePreferences struct {
 	// EditorTipsSeen lists the content editor tips and tours already shown, so
 	// they don't repeat in another browser.
 	EditorTipsSeen []string `json:"editorTipsSeen"`
-	// ShowUnicorn is off for people who turned the unicorn mascot off.
-	ShowUnicorn bool `json:"showUnicorn"`
 }
 
-// userAppearancePreferencesPatch is the PATCH body. The editor fields and
-// showUnicorn are optional so clients that predate them keep the stored values.
+// userAppearancePreferencesPatch is the PATCH body. The editor fields are
+// optional so clients that predate them keep the stored values.
 type userAppearancePreferencesPatch struct {
 	Theme         string  `json:"theme"`
 	Locale        string  `json:"locale"`
@@ -71,7 +69,6 @@ type userAppearancePreferencesPatch struct {
 	// EditorTipsSeen is merged into the saved list, never replacing it, so two
 	// browsers marking different tips at once both keep theirs.
 	EditorTipsSeen []string `json:"editorTipsSeen"`
-	ShowUnicorn    *bool    `json:"showUnicorn"`
 }
 
 func (api *sessionAccountAPI) registerAppearance(mux *http.ServeMux, verifier SessionVerifier) {
@@ -113,11 +110,10 @@ func (api *sessionAccountAPI) patchAppearancePreferences(w http.ResponseWriter, 
 	}
 	var saved userAppearancePreferences
 	if err := api.pool.QueryRow(r.Context(), `
-        insert into user_preferences (user_id, theme, locale, timezone, hour_cycle, editor_density, editor_one_line, editor_tips_seen, show_unicorn, updated_at)
+        insert into user_preferences (user_id, theme, locale, timezone, hour_cycle, editor_density, editor_one_line, editor_tips_seen, updated_at)
         values (
             $1, $2, $3, $4, $5, coalesce($6::text, $8), coalesce($7::boolean, false),
             array(select distinct tip from unnest($9::text[]) as tip order by tip),
-            coalesce($11::boolean, true),
             now()
         )
         on conflict (user_id) do update set
@@ -133,13 +129,12 @@ func (api *sessionAccountAPI) patchAppearancePreferences(w http.ResponseWriter, 
                 order by tip
                 limit $10
             ),
-            show_unicorn = coalesce($11::boolean, user_preferences.show_unicorn),
             updated_at = excluded.updated_at
-        returning theme, locale, timezone, hour_cycle, editor_density, editor_one_line, editor_tips_seen, show_unicorn`,
+        returning theme, locale, timezone, hour_cycle, editor_density, editor_one_line, editor_tips_seen`,
 		account.ID, body.Theme, body.Locale, body.Timezone, body.HourCycle,
 		body.EditorDensity, body.EditorOneLine, defaultUserEditorDensity,
-		tipsSeen, userEditorTipsSeenMax, body.ShowUnicorn,
-	).Scan(&saved.Theme, &saved.Locale, &saved.Timezone, &saved.HourCycle, &saved.EditorDensity, &saved.EditorOneLine, &saved.EditorTipsSeen, &saved.ShowUnicorn); err != nil {
+		tipsSeen, userEditorTipsSeenMax,
+	).Scan(&saved.Theme, &saved.Locale, &saved.Timezone, &saved.HourCycle, &saved.EditorDensity, &saved.EditorOneLine, &saved.EditorTipsSeen); err != nil {
 		logRequestFailure(r, "session_account_request_failed", "update_appearance_preferences", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{
 			"error":   "internal_error",
@@ -222,11 +217,11 @@ func isUserEditorTipID(tip string) bool {
 func loadUserAppearancePreferences(ctx context.Context, db dictionaryDB, userID string) (*userAppearancePreferences, error) {
 	var preferences userAppearancePreferences
 	err := db.QueryRow(ctx, `
-        select theme, locale, timezone, hour_cycle, editor_density, editor_one_line, editor_tips_seen, show_unicorn
+        select theme, locale, timezone, hour_cycle, editor_density, editor_one_line, editor_tips_seen
         from user_preferences
         where user_id = $1`,
 		userID,
-	).Scan(&preferences.Theme, &preferences.Locale, &preferences.Timezone, &preferences.HourCycle, &preferences.EditorDensity, &preferences.EditorOneLine, &preferences.EditorTipsSeen, &preferences.ShowUnicorn)
+	).Scan(&preferences.Theme, &preferences.Locale, &preferences.Timezone, &preferences.HourCycle, &preferences.EditorDensity, &preferences.EditorOneLine, &preferences.EditorTipsSeen)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

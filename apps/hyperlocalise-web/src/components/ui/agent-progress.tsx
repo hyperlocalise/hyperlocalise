@@ -75,7 +75,7 @@ export function AgentProgress({
   ...props
 }: {
   value: number | null;
-  /** Turn off for people who hid it (`useShowUnicorn`), and in long lists, where a few are enough. */
+  /** Turn off for long lists, where a few unicorns are enough. */
   unicorn?: boolean;
   "aria-label": string;
   className?: string;
@@ -89,11 +89,9 @@ export function AgentProgress({
         {...props}
       >
         <span aria-hidden className="agent-rainbow agent-trail h-1.5 w-12 rounded-s-full" />
-        {unicorn ? (
-          <span aria-hidden className="-ms-2">
-            <TrottingUnicorn />
-          </span>
-        ) : null}
+        <span aria-hidden className="-ms-2">
+          <TrottingUnicorn />
+        </span>
       </SDK.Progress>
     );
   }

@@ -50,8 +50,6 @@ export const userPreferences = pgTable("user_preferences", {
   editorOneLine: boolean("editor_one_line").notNull().default(false),
   /** Content editor tips and tours someone has seen, so they don't repeat on another browser. */
   editorTipsSeen: text("editor_tips_seen").array().notNull().default([]),
-  /** The unicorn that greets people on Overview and runs along an agent's progress bar. */
-  showUnicorn: boolean("show_unicorn").notNull().default(true),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow()

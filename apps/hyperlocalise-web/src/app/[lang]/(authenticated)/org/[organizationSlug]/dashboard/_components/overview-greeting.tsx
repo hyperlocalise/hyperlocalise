@@ -15,7 +15,6 @@
 import { useIntl } from "react-intl";
 
 import { Text } from "@/components/ui/typography";
-import { useShowUnicorn } from "@/components/user-preferences/user-preferences-provider";
 import { unicornGreeting } from "@/lib/i18n/unicorn-words";
 
 import { getJobTargetLocaleIds } from "../../jobs/_components/job-row";
@@ -39,14 +38,11 @@ function greetingLocales({ mode, progressByProjectId }: OverviewAdaptiveState): 
  */
 export function OverviewGreeting({ adaptive }: { adaptive: OverviewAdaptiveState }) {
   const intl = useIntl();
-  const showUnicorn = useShowUnicorn();
-  const greeting = showUnicorn
-    ? unicornGreeting({
-        locales: greetingLocales(adaptive),
-        now: adaptive.now,
-        timeZone: intl.timeZone,
-      })
-    : null;
+  const greeting = unicornGreeting({
+    locales: greetingLocales(adaptive),
+    now: adaptive.now,
+    timeZone: intl.timeZone,
+  });
   if (!greeting) return null;
 
   return (

@@ -31,7 +31,6 @@ vi.mock("@/components/user-preferences/user-preferences-provider", () => ({
       hourCycle: "h12",
       editorDensity: "comfortable",
       editorOneLine: false,
-      showUnicorn: true,
     },
     update: mocks.update,
   }),
@@ -59,8 +58,6 @@ describe("Settings forms", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("switch", { name: /one line per segment/i }));
     expect(mocks.update).toHaveBeenCalledWith({ editorOneLine: true });
-    await userEvent.click(screen.getByRole("switch", { name: "Show the unicorn" }));
-    expect(mocks.update).toHaveBeenCalledWith({ showUnicorn: false });
   });
 
   it("keeps notification controls connected to their callbacks", async () => {
