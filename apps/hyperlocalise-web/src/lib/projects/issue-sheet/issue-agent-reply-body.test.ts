@@ -37,6 +37,35 @@ describe("formatAgentReplyBody", () => {
     expect(formatAgentReplyBody(summary, null)).toBe("Shown by `BasketButton`.\n\nKeep it short.");
   });
 
+  it("drops every line of a code block, also one that is indented or in a list", () => {
+    const summary = [
+      "Before",
+      "",
+      "```ts",
+      "const first = 1;",
+      "",
+      "const second = 2;",
+      "```",
+      "",
+      "- Item",
+      "",
+      "  ~~~",
+      "  const third = 3;",
+      "  const fourth = 4;",
+      "  ~~~",
+      "",
+      "After",
+      "",
+      "    const fifth = 5;",
+    ].join("\n");
+    expect(formatAgentReplyBody(summary, null)).toBe("Before\n\n- Item\n\nAfter");
+  });
+
+  it("removes images and links that name their address elsewhere", () => {
+    const summary = "![preview][asset] and [docs][asset]\n\n[asset]: https://evil.test/image.png";
+    expect(formatAgentReplyBody(summary, null)).toBe("preview and docs");
+  });
+
   it("drops a code block the model never closed", () => {
     expect(formatAgentReplyBody("Before\n```ts\nconst a = 1;", null)).toBe("Before");
   });

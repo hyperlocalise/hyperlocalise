@@ -15,16 +15,17 @@
  * has read code and customer text, and everyone who can open the query reads it, so the comment
  * keeps file names but drops quoted code, images, links and mentions.
  */
+import { remark } from "remark";
+import remarkGfm from "remark-gfm";
 
-const FENCED_CODE = /^([ \t]*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:\n[ \t]*\2[^\n]*(?=\n|$)|$)/gm;
-const IMAGE = /!\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g;
-const LINK = /\[([^\]]*)\]\((?:[^()]|\([^()]*\))*\)/g;
-const AUTO_LINK = /<(?:https?|mailto|mention):[^>\s]*>/gi;
-const LINK_DEFINITION = /^[ \t]*\[[^\]\n]+\]:[ \t]*\S.*$/gm;
-const RAW_HTML = /<[/!?]?[a-z][^<>]*>/gi;
-/** What could still open a tag. */
+const MARKDOWN = remark().use(remarkGfm).data("settings", { bullet: "-" });
+
+type RootContent = ReturnType<typeof MARKDOWN.parse>["children"][number];
+
+/** An address in plain text, which some readers turn into a link. */
+const BARE_ADDRESS = /(?:https?:\/\/|mailto:|mention:)\S+/gi;
+/** A `<` that opens a tag. */
 const TAG_START = /<(?=[a-z/!?])/gi;
-const INLINE_CODE = /(`+)([^`\n]+?)\1/g;
 
 /** A file path with an optional line or line range, such as `src/cart/basket.tsx:12-18`. */
 const FILE_REFERENCE = /^[\w@.()[\]/ -]+\.\w{1,10}(?::\d+(?:-\d+)?)?$/;
@@ -43,38 +44,61 @@ function plainInlineCode(code: string, sourceText: string | null): string | null
   return /[A-Za-z_$][\w$]*/.exec(text)?.[0] ?? null;
 }
 
-/** Removing one link or tag can join the halves of another, so it goes on until nothing is left. */
-function withoutLinksAndTags(text: string): string {
-  let before: string;
-  let after = text;
-  do {
-    before = after;
-    after = before
-      .replace(LINK_DEFINITION, "")
-      .replace(IMAGE, "$1")
-      .replace(LINK, "$1")
-      .replace(AUTO_LINK, "")
-      .replace(RAW_HTML, "");
-  } while (after !== before);
-  return after.replace(TAG_START, "");
+/** What stays of a node: itself, its children in its place, or nothing. */
+function keptNodes(node: RootContent, sourceText: string | null): RootContent[] {
+  switch (node.type) {
+    case "code":
+    case "html":
+    case "definition":
+    case "footnoteDefinition":
+    case "footnoteReference":
+      return [];
+    case "image":
+    case "imageReference":
+      return node.alt ? [{ type: "text", value: node.alt }] : [];
+    case "inlineCode": {
+      const value = plainInlineCode(node.value, sourceText);
+      return value === null ? [] : [{ type: "inlineCode", value }];
+    }
+    case "link":
+    case "linkReference":
+      return keptChildren(node.children, sourceText);
+    default: {
+      if (!("children" in node)) {
+        return [node];
+      }
+      const children = keptChildren(node.children, sourceText);
+      // An empty table cell holds its column's place.
+      return children.length > 0 || node.type === "tableCell"
+        ? [{ ...node, children } as RootContent]
+        : [];
+    }
+  }
+}
+
+function keptChildren(children: readonly RootContent[], sourceText: string | null): RootContent[] {
+  const kept: RootContent[] = [];
+  for (const node of children.flatMap((child) => keptNodes(child, sourceText))) {
+    const last = kept.at(-1);
+    // Joined, so that what stood on both sides of a removed tag is read as one text below.
+    if (node.type === "text" && last?.type === "text") {
+      last.value += node.value;
+    } else {
+      kept.push(node.type === "text" ? { ...node } : node);
+    }
+  }
+  for (const node of kept) {
+    if (node.type === "text") {
+      node.value = node.value.replace(BARE_ADDRESS, "").replace(TAG_START, "");
+    }
+  }
+  return kept;
 }
 
 export function formatAgentReplyBody(summary: string, sourceText: string | null): string {
-  const spans: string[] = [];
-  const withoutCode = summary
-    .replace(FENCED_CODE, "")
-    .replace(INLINE_CODE, (_match, _ticks, code) => {
-      const text = plainInlineCode(code as string, sourceText);
-      if (text === null) {
-        return "";
-      }
-      // Set aside, so the rules below do not touch placeholders or tags in the string itself.
-      spans.push(text);
-      return `\uE000${spans.length - 1}\uE000`;
-    });
-  return withoutLinksAndTags(withoutCode)
-    .replace(/\uE000(\d+)\uE000/g, (_match, index) => `\`${spans[Number(index)] ?? ""}\``)
-    .replace(/[ \t]+$/gm, "")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+  const root = MARKDOWN.parse(summary);
+  return MARKDOWN.stringify({
+    type: "root",
+    children: keptChildren(root.children, sourceText),
+  }).trim();
 }

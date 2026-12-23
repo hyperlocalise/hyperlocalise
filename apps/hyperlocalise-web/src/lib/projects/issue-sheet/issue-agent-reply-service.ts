@@ -32,8 +32,8 @@ export type IssueAgentReplyResult =
   /** Another run has it, a newer try replaced it, or the comment was deleted. */
   | { status: "skipped" };
 
-const replies = schema.issueCommentAgentReplies;
-const comments = schema.issueSheetComments;
+const REPLIES = schema.issueCommentAgentReplies;
+const COMMENTS = schema.issueSheetComments;
 
 /**
  * Runs the Hyperlocalise agent's reply to a query comment that mentions it. go-svc records the
@@ -47,9 +47,9 @@ export class IssueAgentReplyService extends ProjectServiceBase {
 
   async run(event: IssueAgentReplyEventData): Promise<IssueAgentReplyResult> {
     const [claimed] = await this.database
-      .update(replies)
+      .update(REPLIES)
       .set({ status: "running" })
-      .where(and(this.isAttempt(event), eq(replies.status, "queued")))
+      .where(and(this.isAttempt(event), eq(REPLIES.status, "queued")))
       .returning();
     if (!claimed) {
       return { status: "skipped" };
@@ -80,23 +80,23 @@ export class IssueAgentReplyService extends ProjectServiceBase {
 
   async fail(event: IssueAgentReplyEventData, errorCode: string): Promise<IssueAgentReplyResult> {
     const failed = await this.database
-      .update(replies)
+      .update(REPLIES)
       .set({ status: "failed", errorCode, completedAt: new Date() })
-      .where(and(this.isAttempt(event), inArray(replies.status, ["queued", "running"])))
-      .returning({ id: replies.id });
+      .where(and(this.isAttempt(event), inArray(REPLIES.status, ["queued", "running"])))
+      .returning({ id: REPLIES.id });
     return failed.length > 0 ? { status: "failed", errorCode } : { status: "skipped" };
   }
 
   private isAttempt(event: IssueAgentReplyEventData) {
     return and(
-      eq(replies.id, event.replyId),
-      eq(replies.organizationId, event.organizationId),
-      eq(replies.attempt, event.attempt),
+      eq(REPLIES.id, event.replyId),
+      eq(REPLIES.organizationId, event.organizationId),
+      eq(REPLIES.attempt, event.attempt),
     );
   }
 
   /** The question, the string it is about, and the member the search runs as. */
-  private async loadRequest(reply: typeof replies.$inferSelect) {
+  private async loadRequest(reply: typeof REPLIES.$inferSelect) {
     if (!reply.requestedByUserId) {
       return null;
     }
@@ -106,7 +106,7 @@ export class IssueAgentReplyService extends ProjectServiceBase {
     const members = schema.organizationMemberships;
     const [row] = await this.database
       .select({
-        comment: comments.body,
+        comment: COMMENTS.body,
         title: issues.title,
         description: issues.description,
         issueSourcePath: issues.sourcePath,
@@ -120,8 +120,8 @@ export class IssueAgentReplyService extends ProjectServiceBase {
         workosUserId: schema.users.workosUserId,
         email: schema.users.email,
       })
-      .from(comments)
-      .innerJoin(issues, eq(issues.id, comments.issueId))
+      .from(COMMENTS)
+      .innerJoin(issues, eq(issues.id, COMMENTS.issueId))
       .innerJoin(
         members,
         and(
@@ -137,8 +137,8 @@ export class IssueAgentReplyService extends ProjectServiceBase {
       .leftJoin(files, eq(files.id, keys.repositorySourceFileId))
       .where(
         and(
-          eq(comments.id, reply.requestCommentId),
-          eq(comments.organizationId, reply.organizationId),
+          eq(COMMENTS.id, reply.requestCommentId),
+          eq(COMMENTS.organizationId, reply.organizationId),
         ),
       )
       .limit(1);
@@ -212,23 +212,23 @@ export class IssueAgentReplyService extends ProjectServiceBase {
       // Locked, so a retry or a deleted comment cannot leave two replies or a stray one.
       const [reply] = await tx
         .select()
-        .from(replies)
-        .where(and(this.isAttempt(event), eq(replies.status, "running")))
+        .from(REPLIES)
+        .where(and(this.isAttempt(event), eq(REPLIES.status, "running")))
         .limit(1)
         .for("update");
       if (!reply) {
         return null;
       }
       const [parent] = await tx
-        .select({ path: comments.path, depth: comments.depth })
-        .from(comments)
-        .where(eq(comments.id, reply.requestCommentId))
+        .select({ path: COMMENTS.path, depth: COMMENTS.depth })
+        .from(COMMENTS)
+        .where(eq(COMMENTS.id, reply.requestCommentId))
         .limit(1);
       if (!parent) {
         return null;
       }
       const [comment] = await tx
-        .insert(comments)
+        .insert(COMMENTS)
         .values({
           organizationId: reply.organizationId,
           projectId: reply.projectId,
@@ -240,20 +240,20 @@ export class IssueAgentReplyService extends ProjectServiceBase {
           authorKind: "agent",
           body,
         })
-        .returning({ id: comments.id });
+        .returning({ id: COMMENTS.id });
       await tx
-        .update(comments)
+        .update(COMMENTS)
         .set({ path: sql`${parent.path} || '.' || ${commentPathSegmentSql}` })
-        .where(eq(comments.id, comment.id));
+        .where(eq(COMMENTS.id, comment.id));
       await tx
-        .update(replies)
+        .update(REPLIES)
         .set({
           status: "done",
           replyCommentId: comment.id,
           errorCode: null,
           completedAt: new Date(),
         })
-        .where(eq(replies.id, reply.id));
+        .where(eq(REPLIES.id, reply.id));
       return { commentId: comment.id, issueId: reply.issueId };
     });
     if (!posted) {
