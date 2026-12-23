@@ -210,6 +210,7 @@ func redactJobForVendor(job *jobWithProjectRecord) {
 	job.WorkflowRunID = nil
 	job.InteractionID = nil
 	job.ContextSnapshot = nil
+	job.GenerationModel = nil
 	job.ReviewCriteria = nil
 	job.ReviewConfig = nil
 	var payload map[string]json.RawMessage

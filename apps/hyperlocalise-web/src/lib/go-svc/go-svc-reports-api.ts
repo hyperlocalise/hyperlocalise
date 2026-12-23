@@ -128,6 +128,8 @@ export type AiUsageTotals = {
   inputTokens: number;
   outputTokens: number;
   cacheAndReasoningTokens: number;
+  /** Source characters translated by Lara, once per target language. */
+  characters: number;
   images: number;
   videos: number;
   chargeUsd: string;
@@ -153,7 +155,13 @@ export type AiUsageReport = {
   pageSize: number;
   series: {
     groups: { key: string | null; label: string | null; other: boolean }[];
-    points: { start: string; calls: number[]; tokens: number[]; chargeUsd: number[] }[];
+    points: {
+      start: string;
+      calls: number[];
+      tokens: number[];
+      characters: number[];
+      chargeUsd: number[];
+    }[];
   };
   automationName: string | null;
   /** The member, and the Iris thread, the usage is narrowed to, by name. */

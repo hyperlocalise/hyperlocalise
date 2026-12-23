@@ -294,13 +294,14 @@ func queryReportingMTUsage(ctx context.Context, db DB, in reportingMTUsageInput)
         from reporting_daily_by_task s where %s and s.step = %s and s.finished_strings > 0`,
 		reportingRawSummaryFilters(&args, in.scope, projectIDs, in.query.sourceLocale, in.period), args.add(in.step))
 	// Each task's engine and profile: the model and key its AI calls used most, ties to the
-	// first model by name, read from AI usage since a while before the period. Reading AI usage
+	// first model by name. A task Lara translated names Lara, whatever its reviews used.
+	// AI usage is read from a while before the period on. Reading AI usage
 	// is the costly part, so it is only read when rows are broken down by engine or profile.
 	ctes := "base as (" + base + "), "
 	extraColumns, extraJoins := ", null::text as engine, null::text as profile", ""
 	if slices.Contains(in.query.groupBy, "engine") || slices.Contains(in.query.groupBy, "profile") {
 		org := args.add(in.scope.organizationID)
-		usageWhere := fmt.Sprintf(`u.feature_id = 'ai_tokens' and u.status <> 'rejected' and u.model_id is not null
+		usageWhere := fmt.Sprintf(`u.model_id is not null
             and u.created_at >= %s - interval '%d days' and u.created_at < %s
             and t.id in (select distinct job_id from base where job_id is not null)`,
 			reportingDayStart(args.add(in.period.From)), reportingMTUsageLookbackDays, reportingDayEnd(args.add(in.period.To)))
@@ -310,7 +311,7 @@ func queryReportingMTUsage(ctx context.Context, db DB, in reportingMTUsageInput)
             from (%s) u
             where u.job_id is not null
             group by 1, 2, 3
-            order by u.job_id, count(*) desc, 2, 3
+            order by u.job_id, sum(u.characters) > 0 desc, count(*) desc, 2, 3
         ), `, reportingAttributedUsageSQL(org, usageWhere))
 		extraColumns, extraJoins = ", mt.engine, mt.profile", "\n            left join engines mt on mt.job_id = s.job_id"
 	}

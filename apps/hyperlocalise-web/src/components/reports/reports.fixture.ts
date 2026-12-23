@@ -153,6 +153,7 @@ const aiTotals = (
   inputTokens,
   outputTokens,
   cacheAndReasoningTokens: 0,
+  characters: 0,
   images: 0,
   videos: 0,
   chargeUsd: "0.00000000",
@@ -231,12 +232,43 @@ export const reportsAiUsage: AiUsage = {
         .slice(0, 10),
       calls: [70 + ((index * 13) % 20), 8 + (index % 5)],
       tokens: [650_000 + ((index * 61_300) % 200_000), 45_000 + ((index * 7_100) % 20_000)],
+      characters: [0, 0],
       chargeUsd: [1.2 + ((index * 17) % 30) / 100, 0],
     })),
   },
   automationName: null,
   memberName: null,
   threadTitle: null,
+};
+
+const laraTotals = aiTotals(320, 0, 0, { characters: 2_600_000, chargeUsd: "9.10000000" });
+const llmTotals = aiTotals(140, 1_200_000, 380_000, { chargeUsd: "3.40000000" });
+
+/** AI usage by model where Lara translated most of the text. */
+export const reportsLaraAiUsage: AiUsage = {
+  ...reportsAiUsage,
+  groupBy: "model",
+  thenBy: null,
+  totals: aiTotals(460, 1_200_000, 380_000, { characters: 2_600_000, chargeUsd: "12.50000000" }),
+  previous: aiTotals(410, 1_100_000, 350_000, { characters: 2_100_000, chargeUsd: "11.00000000" }),
+  rows: [
+    { key: "lara/lara", label: null, ...laraTotals, children: [] },
+    { key: "openai/gpt-6-luna", label: null, ...llmTotals, children: [] },
+  ],
+  totalGroups: 2,
+  series: {
+    groups: [
+      { key: "lara/lara", label: null, other: false },
+      { key: "openai/gpt-6-luna", label: null, other: false },
+    ],
+    points: reportsAiUsage.series.points.map(({ start }, index) => ({
+      start,
+      calls: [10 + (index % 4), 5],
+      tokens: [0, 55_000 + ((index * 3_100) % 9_000)],
+      characters: [80_000 + ((index * 7_300) % 25_000), 0],
+      chargeUsd: [0.3, 0.12],
+    })),
+  },
 };
 
 /** The volume chart's series by project and week: two projects, nothing past the fifth. */

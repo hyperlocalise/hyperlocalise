@@ -14,8 +14,9 @@ import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { ReportsPage } from "./reports-page";
-import { reportsOrganizationSlug } from "./reports.fixture";
+import { reportsLaraAiUsage, reportsOrganizationSlug } from "./reports.fixture";
 import {
+  createReportsMswHandlers,
   reportsActivityErrorMswHandlers,
   reportsLoadingMswHandlers,
   reportsMemberMswHandlers,
@@ -66,6 +67,22 @@ export const AiUsage: Story = {
     const table = await canvas.findByRole("table", { name: "Breakdown" });
     await expect(within(table).getByText("openai/gpt-6-luna")).toBeInTheDocument();
     await expect(within(table).getAllByText("Own key")).toHaveLength(2);
+  },
+};
+
+/** Lara counts source characters, not tokens: it adds a card, a column and a chart option. */
+export const AiUsageWithLara: Story = {
+  parameters: {
+    nextjs: {
+      appDirectory: true,
+      navigation: { pathname, query: { tab: "ai", ai: "model", measure: "characters" } },
+    },
+    msw: { handlers: createReportsMswHandlers({ aiUsage: reportsLaraAiUsage }) },
+  },
+  play: async ({ canvas }) => {
+    const table = await canvas.findByRole("table", { name: "Breakdown" });
+    await expect(within(table).getByText("Lara")).toBeInTheDocument();
+    await expect(within(table).getByText("Characters")).toBeInTheDocument();
   },
 };
 

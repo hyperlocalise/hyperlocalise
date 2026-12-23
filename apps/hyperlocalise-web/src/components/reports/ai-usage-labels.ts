@@ -14,6 +14,8 @@
 
 import type { IntlShape } from "react-intl";
 
+import { formatModelName } from "@/lib/models/format-model-name";
+import { isMachineTranslationProvider } from "@/lib/providers/shared/model-preferences";
 import {
   aiOrigin,
   type AiChannel,
@@ -76,6 +78,12 @@ export function aiGroupLabel(intl: Intl, dimension: AiUsageDimension, group: Gro
       return keyTypeLabel(intl, group.key as AiKeyType);
     case "feature":
       return featureLabel(intl, group.key);
+    case "model":
+    case "provider": {
+      // Lara is a product, not a model id; LLMs keep the id billing records.
+      const provider = group.key.split("/")[0]!;
+      return isMachineTranslationProvider(provider) ? formatModelName(group.key) : group.key;
+    }
     default:
       return group.label ?? group.key;
   }
