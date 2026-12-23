@@ -14,6 +14,7 @@
  */
 import { useIntl } from "react-intl";
 
+import { Rows } from "@/components/ui/layout/rows";
 import { Badge } from "@/components/ui/badge";
 import type { AgentRunGlossaryMatchUsage } from "@/lib/translation/glossary-match";
 import {
@@ -101,13 +102,13 @@ export function GlossaryMatchesDetail({ matches }: { matches: AgentRunGlossaryMa
       flexDirection="column"
       spacing="1u"
     >
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <Text size="xsmall" weight="medium" tone="subtle" capitalization="label">
         {intl.formatMessage(messages.glossaryTermsUsed)}
-      </p>
+      </Text>
       <List spacing="1u">
         {matches.map((match, index) => (
           <ListItem key={`${match.glossaryId}:${match.targetLocale}:${index}`}>
-            <div className="space-y-1 text-sm text-subtle-foreground">
+            <Rows spacing="0.5u" textSize="small" textTone="subtlest">
               <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                 <Text tagName="span" weight="medium" tone="content" size="inherit">
                   {match.glossaryName}
@@ -125,14 +126,14 @@ export function GlossaryMatchesDetail({ matches }: { matches: AgentRunGlossaryMa
                   {formatGlossaryTermStatusLabel(match)}
                 </Badge>
               </Row>
-              <p className="text-xs whitespace-pre-wrap text-muted-foreground">
+              <Text size="xsmall" preserveWhitespace tone="subtle">
                 {intl.formatMessage(messages.glossaryTermPair, {
                   sourceTerm: match.sourceTerm,
                   targetTerm: match.targetTerm,
                   targetLocale: match.targetLocale,
                 })}
-              </p>
-            </div>
+              </Text>
+            </Rows>
           </ListItem>
         ))}
       </List>

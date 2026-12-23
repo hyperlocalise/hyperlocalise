@@ -18,6 +18,7 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import { GoSvcClientError } from "@/lib/go-svc/go-svc-client";
 import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 import type { TmsProviderLiveJobComment } from "@/lib/providers/jobs/tms-provider-live";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { List, ListItem } from "@/components/ui/list";
@@ -128,9 +129,9 @@ export function TmsLiveJobCommentsSection({
               {comment.text}
             </p>
             {timeSpent ? (
-              <p className="mt-2 text-xs text-muted-foreground">
+              <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="1u">
                 <FormattedMessage {...messages.timeSpentLabel} values={{ duration: timeSpent }} />
-              </p>
+              </Box>
             ) : null}
           </ListItem>
         );

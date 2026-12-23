@@ -23,6 +23,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
+import { List } from "@/components/ui/list";
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -566,17 +567,17 @@ function EventInspector({
       </dl>
       {reasons.length > 0 && (
         <Box border="top" paddingTop="1.5u" display="flex" flexDirection="column" spacing="1u">
-          <h4 className="font-medium">
+          <Title tagName="h4" size="xxsmall" weight="medium">
             <FormattedMessage {...messages.failureBreakdown} />
-          </h4>
+          </Title>
           <ul className="space-y-1 text-xs leading-5">
             {reasons.map(({ cause, count, message }) => (
-              <li key={cause}>
+              <Box tagName="li" key={cause}>
                 <Text tagName="span" weight="medium" numeric="tabular" size="inherit">
                   <FormattedMessage {...messages.failedStrings} values={{ count }} />
                 </Text>{" "}
                 · {message ? <FormattedMessage {...message} /> : <code>{cause}</code>}
-              </li>
+              </Box>
             ))}
           </ul>
         </Box>
@@ -585,11 +586,15 @@ function EventInspector({
         <div className="space-y-1 border-t pt-3 text-xs leading-5 text-muted-foreground">
           {context.map((event) => {
             if (event.type !== "guideline_context")
-              return <p key={event.id}>{stepMessage(event)}</p>;
+              return (
+                <Text size="inherit" key={event.id}>
+                  {stepMessage(event)}
+                </Text>
+              );
             const payload = event.payload;
             if (payload.step === "result" && payload.status === "ok" && payload.titles?.length) {
               return (
-                <div key={event.id}>
+                <Box key={event.id}>
                   <Text tone="content" size="inherit">
                     <FormattedMessage {...messages.retrieval} /> ·{" "}
                     <FormattedMessage {...messages.retrieved} />
@@ -599,10 +604,12 @@ function EventInspector({
                   </h4>
                   <ol className="list-inside list-decimal">
                     {payload.titles.map((title, i) => (
-                      <li key={i}>{title}</li>
+                      <Box tagName="li" key={i}>
+                        {title}
+                      </Box>
                     ))}
                   </ol>
-                </div>
+                </Box>
               );
             }
             const label =
@@ -612,30 +619,34 @@ function EventInspector({
                   ? messages.search
                   : null;
             return (
-              <div key={event.id}>
+              <Box key={event.id}>
                 {label && (
                   <Text tagName="span" weight="medium" tone="content" size="inherit">
                     <FormattedMessage {...label} /> ·{" "}
                   </Text>
                 )}
-                <span>{stepMessage(event)}</span>
-              </div>
+                <Text tagName="span" size="inherit">
+                  {stepMessage(event)}
+                </Text>
+              </Box>
             );
           })}
         </div>
       )}
       {reuse.length > 1 && (
-        <ul>
+        <List spacing="0">
           {reuse.map((event) => (
-            <li key={event.id}>{stepMessage(event)}</li>
+            <Box tagName="li" key={event.id}>
+              {stepMessage(event)}
+            </Box>
           ))}
-        </ul>
+        </List>
       )}
       {failed(step) && progress.length + retries.length > 0 && (
         <Box border="top" paddingTop="1.5u" display="flex" flexDirection="column" spacing="1u">
-          <h4 className="font-medium">
+          <Title tagName="h4" size="xxsmall" weight="medium">
             <FormattedMessage {...messages.lastProgress} />
-          </h4>
+          </Title>
           {progress.map((event) => (
             <Text key={event.id} lineHeight="loose" size="xsmall">
               {stepMessage(event)}

@@ -239,7 +239,18 @@ export function ProjectFileDetailPanelView({
   if (!file || !sourcePath) {
     if (requestedSourcePath) {
       return (
-        <div className="flex h-full min-h-48 flex-col items-center justify-center gap-2 px-6 py-10 text-center">
+        <Box
+          display="flex"
+          height="full"
+          minHeight="section"
+          flexDirection="column"
+          alignY="center"
+          alignX="center"
+          spacing="1u"
+          paddingX="3u"
+          paddingY="5u"
+          textAlign="center"
+        >
           <TypographyP size="small" weight="medium" tone="content">
             <FormattedMessage {...messages.fileNotFound} />
           </TypographyP>
@@ -249,40 +260,69 @@ export function ProjectFileDetailPanelView({
           <TypographyP className="max-w-sm" size="small" tone="subtle">
             <FormattedMessage {...messages.fileNotFoundDescription} />
           </TypographyP>
-        </div>
+        </Box>
       );
     }
 
     return (
-      <div className="flex h-full min-h-48 flex-col items-center justify-center gap-2 px-6 py-10 text-center">
+      <Box
+        display="flex"
+        height="full"
+        minHeight="section"
+        flexDirection="column"
+        alignY="center"
+        alignX="center"
+        spacing="1u"
+        paddingX="3u"
+        paddingY="5u"
+        textAlign="center"
+      >
         <TypographyP size="small" weight="medium" tone="content">
           <FormattedMessage {...messages.selectFile} />
         </TypographyP>
         <TypographyP className="max-w-sm" size="small" tone="subtle">
           <FormattedMessage {...messages.selectFileDescription} />
         </TypographyP>
-      </div>
+      </Box>
     );
   }
 
   if (isLoading) {
     return (
-      <div className="flex h-full min-h-48 items-center justify-center gap-2 px-6 py-10">
+      <Box
+        display="flex"
+        height="full"
+        minHeight="section"
+        alignY="center"
+        alignX="center"
+        spacing="1u"
+        paddingX="3u"
+        paddingY="5u"
+      >
         <Spinner />
         <TypographyP size="small" tone="subtle">
           <FormattedMessage {...messages.loadingFile} />
         </TypographyP>
-      </div>
+      </Box>
     );
   }
 
   if (error) {
     return (
-      <div className="flex h-full min-h-48 flex-col justify-center gap-2 px-6 py-10">
+      <Box
+        display="flex"
+        height="full"
+        minHeight="section"
+        flexDirection="column"
+        alignX="center"
+        spacing="1u"
+        paddingX="3u"
+        paddingY="5u"
+      >
         <TypographyP tone="critical" size="small">
           {error instanceof Error ? error.message : intl.formatMessage(messages.loadDetailsFailed)}
         </TypographyP>
-      </div>
+      </Box>
     );
   }
 
@@ -342,7 +382,14 @@ export function ProjectFileDetailPanelView({
           canApprove={canApproveImports}
         />
       ) : null}
-      <header className="space-y-2 border-b border-border pb-4">
+      <Box
+        tagName="header"
+        display="flex"
+        flexDirection="column"
+        spacing="1u"
+        border="bottom"
+        paddingBottom="2u"
+      >
         <TypographyP font="mono" size="small" weight="medium" tone="content">
           {sourcePath}
         </TypographyP>
@@ -438,7 +485,7 @@ export function ProjectFileDetailPanelView({
               : null}
           </Box>
         ) : null}
-      </header>
+      </Box>
 
       {orderedJobsByLocale.length > 0 ? (
         <Rows tagName="section" spacing="1.5u">

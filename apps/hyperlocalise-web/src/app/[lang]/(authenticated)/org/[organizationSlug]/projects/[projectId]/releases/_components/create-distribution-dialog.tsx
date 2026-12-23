@@ -19,6 +19,7 @@ import { PlusIcon, WarningIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Grid } from "@/components/ui/layout/grid";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -240,7 +241,7 @@ export function CreateDistributionDialog({
             <Box display="flex" flexDirection="column" spacing="2u" paddingX="3u">
               {step === "content" ? (
                 <>
-                  <div className="grid gap-4 sm:grid-cols-3">
+                  <Grid columns={{ base: 1, small: 3 }} spacing="2u">
                     <Field className="gap-1.5" invalid={missing.includes("name")}>
                       <FieldLabel htmlFor="new-distribution-name">
                         <FormattedMessage {...tabMessages.nameLabel} />
@@ -311,9 +312,9 @@ export function CreateDistributionDialog({
                         </SelectContent>
                       </Select>
                     </Field>
-                  </div>
+                  </Grid>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <Grid columns={{ base: 1, small: 2 }} spacing="2u">
                     <SelectionList
                       title={intl.formatMessage(tabMessages.filesLabel)}
                       searchLabel={intl.formatMessage(messages.searchFiles)}
@@ -344,7 +345,7 @@ export function CreateDistributionDialog({
                         ) : null
                       }
                     />
-                  </div>
+                  </Grid>
 
                   {duplicates.map((duplicate) => (
                     <Alert key={duplicate.exportName} announce="polite" intent="destructive">
@@ -362,9 +363,9 @@ export function CreateDistributionDialog({
                         <Text font="mono" size="xsmall" breakBehavior="all">
                           {intl.formatList(duplicate.sourcePaths, { type: "unit" })}
                         </Text>
-                        <p>
+                        <Text size="inherit">
                           <FormattedMessage {...messages.duplicateHelp} />
-                        </p>
+                        </Text>
                       </AlertDescription>
                     </Alert>
                   ))}
@@ -390,16 +391,16 @@ export function CreateDistributionDialog({
                           ))}
                         </List>
                         {collisions.length > MAX_LISTED_COLLISIONS ? (
-                          <p>
+                          <Text size="inherit">
                             <FormattedMessage
                               {...messages.moreCollisions}
                               values={{ count: collisions.length - MAX_LISTED_COLLISIONS }}
                             />
-                          </p>
+                          </Text>
                         ) : null}
-                        <p>
+                        <Text size="inherit">
                           <FormattedMessage {...messages.resourceNamesHelp} />
-                        </p>
+                        </Text>
                       </AlertDescription>
                     </Alert>
                   ) : null}
