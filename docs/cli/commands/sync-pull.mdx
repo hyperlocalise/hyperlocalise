@@ -9,6 +9,10 @@ description: "Download translated files from Hyperlocalise or pull translation e
 hyperlocalise sync pull [--config <path>] [flags]
 ```
 
+<Note>
+Pulling from Hyperlocalise needs CLI v1.18.0 or later. Earlier releases fail on nested JSON, YAML, PO and most other string files with `parse translation export JSON`. [Upgrade the CLI](/cli/getting-started/install), in CI as well.
+</Note>
+
 ## Default behavior
 
 `sync pull` follows `i18n.yml`:

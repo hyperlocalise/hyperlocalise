@@ -9,6 +9,7 @@ description: "Hyperlocalise CLI v1.18.0: hl screenshots for CI uploads, Lara Tra
 
 ## Breaking changes
 
+- `hl sync pull` (native Hyperlocalise sync) needs v1.18.0 or later. Hyperlocalise now returns each file in its own format ([#3819](https://github.com/hyperlocalise/hyperlocalise/pull/3819)), and earlier releases fail on nested JSON, YAML, PO and most other string files with `parse translation export JSON`. [Upgrade the CLI](/cli/getting-started/install), in CI as well.
 - `hl sync pull` (native Hyperlocalise sync) [fails when a file is missing](https://github.com/hyperlocalise/hyperlocalise/pull/3832). If the platform has no translation for a source and locale (404), or the locale isn't one of the project's target languages (`locale_not_in_project`), the pull now exits non-zero and lists each missing file. It used to count them as skipped and pass. To keep the old behaviour, pass `--allow-missing`. The text, JSON and Markdown reports gain a `missing` count.
 - `hl run` and `hl check` [reject ICU plurals](https://github.com/hyperlocalise/hyperlocalise/pull/3829) that are missing a form the target locale needs. For example, a Polish translation that keeps English's `one`/`other` shape now fails validation until it adds `few` and `many`.
 
