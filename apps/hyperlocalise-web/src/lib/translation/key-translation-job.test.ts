@@ -109,6 +109,7 @@ import { StringTranslationOutputError } from "@/lib/translation/generation";
 import { LaraStringTranslationError } from "@/lib/translation/lara-string-translation";
 
 import {
+  countKeyJobCharacters,
   captureKeyTranslationAnalysis,
   chargeFailedKeyTranslationRun,
   completeKeyTranslationJob,
@@ -726,6 +727,34 @@ describe("key jobs and the project's pre-translation settings", () => {
       status: "needs_review",
       origin: "machine",
     });
+  });
+
+  it.each([
+    ["counts the characters each language needs beyond exact memory matches", true, 3 * 2 + 4],
+    ["counts nothing when AI fill is off", false, 0],
+  ])("%s", async (_name, aiFill, expected) => {
+    const job = await createJob(
+      [
+        { key: "none", sourceText: "Two" },
+        { key: "exact", sourceText: "Four" },
+      ],
+      false,
+      [],
+      { aiFill },
+    );
+    memoryFor({ "fr-FR": { [job.ids.exact!]: { text: "Quatre", score: 100 } } });
+    const plan = await planKeyTranslationJob({ jobId: job.jobId, projectId: job.projectId });
+
+    await expect(
+      countKeyJobCharacters({
+        organizationId: job.organizationId,
+        jobId: job.jobId,
+        projectId: job.projectId,
+        sourceLocale: "en-US",
+        pretranslation: plan!.pretranslation,
+        items: plan!.items,
+      }),
+    ).resolves.toBe(expected);
   });
 
   it("leaves what the memory did not fill for people when AI fill is off", async () => {

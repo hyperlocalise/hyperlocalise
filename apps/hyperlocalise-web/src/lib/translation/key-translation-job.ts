@@ -80,6 +80,7 @@ import {
 } from "@/lib/projects/pretranslation-policy";
 import { captureAnalysis, captureJobStatus, recordCompletions } from "@/lib/reporting/capture";
 import { findCustomPlaceholderMismatch } from "@/lib/translation/custom-placeholder-protection";
+import { countRunes } from "@/lib/qa/count-runes";
 import type { MemoryMatch } from "@/lib/reporting/memory-match-index";
 import {
   findFileTranslationMemoryFuzzyMatches,
@@ -744,6 +745,70 @@ async function findKeyMemoryMatches(input: {
     }
   }
   return matches;
+}
+
+/**
+ * Source characters of a key job's strings, once per language each still needs, without exact
+ * memory matches: what the job is expected to send to a machine translation engine. A project that
+ * also reuses fuzzy matches sends less.
+ */
+export async function countKeyJobCharacters(input: {
+  organizationId: string;
+  jobId: string;
+  projectId: string;
+  sourceLocale: string;
+  pretranslation?: PretranslationPolicy;
+  items: KeyTranslationJobPlan["items"];
+}): Promise<number> {
+  if (input.pretranslation?.aiFill === false) return 0;
+  const keys = schema.projectTranslationKeys;
+  let characters = 0;
+  for (let start = 0; start < input.items.length; start += KEY_SOURCE_LOOKUP_BATCH_SIZE) {
+    const items = input.items.slice(start, start + KEY_SOURCE_LOOKUP_BATCH_SIZE);
+    const rows = await db
+      .select({
+        id: keys.id,
+        key: keys.key,
+        context: keys.context,
+        sourceText: keys.sourceText,
+        isHidden: keys.isHidden,
+        placeholderPatterns: effectivePlaceholderPatternsSql(
+          schema.repositorySourceFiles.placeholderPatterns,
+          keys.projectId,
+        ),
+      })
+      .from(keys)
+      .leftJoin(
+        schema.repositorySourceFiles,
+        eq(schema.repositorySourceFiles.id, keys.repositorySourceFileId),
+      )
+      .where(
+        and(
+          eq(keys.organizationId, input.organizationId),
+          eq(keys.projectId, input.projectId),
+          inArray(
+            keys.id,
+            items.map((item) => item.translationKeyId),
+          ),
+        ),
+      );
+    const keysById = new Map(rows.map((row) => [row.id, row] as const));
+    const matches = await findKeyMemoryMatches({
+      ...input,
+      items,
+      memoryThreshold: EXACT_MEMORY_MATCH_SCORE,
+      keysById,
+    });
+    for (const item of items) {
+      const key = keysById.get(item.translationKeyId);
+      if (!key || key.isHidden || !key.sourceText.trim()) continue;
+      const languages = item.targetLocales.filter(
+        (locale) => !matches.has(lockKey(key.id, locale)),
+      ).length;
+      characters += languages * countRunes(key.sourceText);
+    }
+  }
+  return characters;
 }
 
 /**
