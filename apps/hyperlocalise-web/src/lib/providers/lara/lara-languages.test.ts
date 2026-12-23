@@ -42,11 +42,18 @@ describe("laraLanguageFor", () => {
     // The base language would be Simplified Chinese.
     ["zh-Hant", "zh-TW"],
     ["zh-Hant-HK", "zh-HK"],
-    ["zh-MO", "zh-TW"],
+    ["zh-MO", "zh-HK"],
     ["sr", "sr-Cyrl-RS"],
     ["sr-Latn", "sr-Latn-RS"],
   ])("sends %s as %s", (locale, expected) => {
     expect(laraLanguageFor(locale, LISTED)).toBe(expected);
+  });
+
+  it.each([
+    ["zh-Hant", "zh-TW"],
+    ["fr-FR", "fr-FR"],
+  ])("sends %s as %s when the list can't be read", (locale, expected) => {
+    expect(laraLanguageFor(locale, null)).toBe(expected);
   });
 
   it.each(["tlh", "pa-Arab", "not a locale"])("refuses %s", (locale) => {

@@ -126,8 +126,8 @@ export class LaraStringTranslationEngine {
     listed: string[] | null,
   ): Promise<LanguageResult> {
     const { sourceText, sourceLocale, maxLength } = input.jobInput;
-    const source = listed ? laraLanguageFor(sourceLocale, listed) : sourceLocale;
-    const target = listed ? laraLanguageFor(locale, listed) : locale;
+    const source = laraLanguageFor(sourceLocale, listed);
+    const target = laraLanguageFor(locale, listed);
     if (!source || !target) return { cause: "model_language_unsupported" };
 
     let text: string;
