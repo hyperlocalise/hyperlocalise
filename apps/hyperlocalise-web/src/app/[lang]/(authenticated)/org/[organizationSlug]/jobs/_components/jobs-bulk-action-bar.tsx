@@ -85,6 +85,7 @@ const OWNER_FAILURES = new Set([
   "owner_not_found",
   "vendor_owner_not_allowed",
   "assignee_not_in_task_audience",
+  "assignee_same_as_previous_review",
   "assignee_not_assignable",
   "team_not_assignable",
 ]);

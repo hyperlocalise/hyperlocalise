@@ -532,6 +532,64 @@ func TestOrgJobsBulk(t *testing.T) {
 		}
 	})
 
+	t.Run("gives a task for one person to nobody left out of it, nor to whoever did an earlier step", func(t *testing.T) {
+		f := newTaskFixture(t, "admin")
+		other := f.mustOtherMember(t)
+		edit := f.mustTask(t, taskSeed{owner: &other})
+		proofread, unrelated := f.mustTask(t, taskSeed{}), f.mustTask(t, taskSeed{})
+		_, err := f.scope.Pool.Exec(t.Context(), `
+            update jobs set owner_user_id = null, assignee_type = null, after_job_id = $2, exclude_after_job_owner = true
+            where id = $1`, proofread, edit)
+		require.NoError(t, err)
+		give := func(userID string) []result {
+			t.Helper()
+			var workosUserID string
+			require.NoError(t, f.scope.Pool.QueryRow(t.Context(), `select workos_user_id from users where id = $1`, userID).Scan(&workosUserID))
+			return decode(t, bulk(f.jobs, f.scope, map[string]any{
+				"action": "update", "jobIds": []string{proofread, unrelated},
+				"changes": map[string]any{"ownerWorkosUserId": workosUserID},
+			}))
+		}
+		listed := func() []string {
+			t.Helper()
+			rec := projectRequest(f.jobs, f.scope, f.scope.OrgPath("/jobs/"+proofread+"/assignable-owners"))
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			var body struct {
+				Members []struct {
+					UserID string `json:"userId"`
+				} `json:"members"`
+			}
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+			ids := []string{}
+			for _, member := range body.Members {
+				ids = append(ids, member.UserID)
+			}
+			return ids
+		}
+		third := f.mustOtherMember(t)
+		refused := []result{
+			{ID: proofread, Outcome: "failed", Error: "assignee_same_as_previous_review"},
+			{ID: unrelated, Outcome: "updated"},
+		}
+		require.Equal(t, refused, give(other))
+		require.Nil(t, jobOwner(t, f.scope, proofread))
+
+		me := f.scope.UserID
+		// The seed stores a stand-in role; only a role that works on jobs may be given one.
+		_, err = f.scope.Pool.Exec(t.Context(), `update organization_memberships set role = 'admin' where user_id = $1`, me)
+		require.NoError(t, err)
+		_, err = f.scope.Pool.Exec(t.Context(), `update jobs set excluded_user_ids = array[$2::uuid] where id = $1`, proofread, me)
+		require.NoError(t, err)
+		require.Equal(t, refused, give(me))
+		require.Nil(t, jobOwner(t, f.scope, proofread))
+
+		// The people the task's page offers leave them out too, but keep whoever has it now.
+		require.Equal(t, []string{third}, listed())
+		_, err = f.scope.Pool.Exec(t.Context(), `update jobs set owner_user_id = $2, assignee_type = 'user' where id = $1`, proofread, other)
+		require.NoError(t, err)
+		require.ElementsMatch(t, []string{third, other}, listed())
+	})
+
 	t.Run("deletes what it can and says what it could not", func(t *testing.T) {
 		api, scope := adminAPI(t)
 		queued := mustProjectJob(t, scope, projectJobSeed{})
