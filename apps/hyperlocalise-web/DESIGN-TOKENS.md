@@ -73,17 +73,17 @@ Use those three levels only. Don't make text lighter with `opacity-*` or `text-f
 
 ### Interaction and lines
 
-| Token                                | Use for                                                             | Light                      | Dark                       |
-| ------------------------------------ | ------------------------------------------------------------------- | -------------------------- | -------------------------- |
-| `accent` / `accent-foreground`       | Selected or open fill, and the highlighted item in a menu           | gray-alpha-200 / gray-1000 | gray-alpha-200 / gray-1000 |
-| `secondary` / `secondary-foreground` | Resting fill of secondary buttons and segmented controls            | gray-100 / gray-1000       | gray-100 / gray-1000       |
-| `border`                             | Dividers, card and table borders                                    | gray-alpha-400             | gray-alpha-400             |
-| `border-faint`                       | Quieter dividers and cards inside an area that already has a border | `border` at 60%            | `border` at 60%            |
-| `input`                              | Form field borders (`border-input`)                                 | gray-alpha-500             | gray-alpha-500             |
-| `ring`                               | Focus ring, and only the focus ring                                 | blue-900                   | blue-900                   |
-| `accent-muted`                       | Hover on list rows, menu-like items and ghost buttons               | gray-alpha-100             | gray-alpha-100             |
-| `secondary-hover`                    | Hover on a `secondary` fill                                         | gray-100, 6% darker        | gray-100, 6% lighter       |
-| `skeleton`                           | Loading placeholders                                                | gray-200                   | gray-300                   |
+| Token                                | Use for                                                                                                                             | Light                      | Dark                       |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | -------------------------- |
+| `accent` / `accent-foreground`       | Selected or open fill, and the highlighted item in a menu                                                                           | gray-alpha-200 / gray-1000 | gray-alpha-200 / gray-1000 |
+| `secondary` / `secondary-foreground` | Resting fill of secondary buttons and segmented controls                                                                            | gray-100 / gray-1000       | gray-100 / gray-1000       |
+| `border`                             | Dividers, card and table borders                                                                                                    | gray-alpha-400             | gray-alpha-400             |
+| `border-faint`                       | Quieter dividers and cards inside an area that already has a border                                                                 | `border` at 60%            | `border` at 60%            |
+| `input`                              | Form field borders (`border-input`)                                                                                                 | gray-alpha-500             | gray-alpha-500             |
+| `ring`                               | Focus ring, and only the focus ring. On feature screens add `ring-inset`, or a negative outline offset when children cover the edge | blue-900                   | blue-900                   |
+| `accent-muted`                       | Hover on list rows, menu-like items and ghost buttons                                                                               | gray-alpha-100             | gray-alpha-100             |
+| `secondary-hover`                    | Hover on a `secondary` fill                                                                                                         | gray-100, 6% darker        | gray-100, 6% lighter       |
+| `skeleton`                           | Loading placeholders                                                                                                                | gray-200                   | gray-300                   |
 
 Every neutral hover is `hover:bg-accent-muted`. Don't write `hover:bg-muted/40` or `hover:bg-accent/50`: there is one hover
 shade, and it stays weaker than the `accent` of a selected row.

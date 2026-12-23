@@ -381,7 +381,7 @@ function LanguageRow({
               type="button"
               onClick={onToggleExpanded}
               aria-expanded={expanded}
-              className="min-w-0 truncate rounded-sm text-start font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="-mx-1 min-w-0 truncate rounded-sm px-1 text-start font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
               {model.label}
             </button>
@@ -420,7 +420,7 @@ function LanguageRow({
           <button
             type="button"
             onClick={() => onAction(action)}
-            className="group inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm font-medium whitespace-nowrap text-foreground outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring"
+            className="group inline-flex items-center gap-1.5 rounded-md px-1.5 py-1 text-sm font-medium whitespace-nowrap text-foreground outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
           >
             {actionLabel(action, mode, intl)}
             <CaretRightIcon className="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />

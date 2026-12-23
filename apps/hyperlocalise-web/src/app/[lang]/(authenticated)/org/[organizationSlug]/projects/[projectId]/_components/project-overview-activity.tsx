@@ -327,7 +327,7 @@ export function ProjectOverviewMobileActivity(props: ProjectOverviewActivityProp
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-3 rounded-xl border border-border px-3 py-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex w-full items-center gap-3 rounded-xl border border-border px-3 py-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <ActivityIcon tone={{ Icon: ClockIcon, className: "bg-muted text-muted-foreground" }} />
         <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">

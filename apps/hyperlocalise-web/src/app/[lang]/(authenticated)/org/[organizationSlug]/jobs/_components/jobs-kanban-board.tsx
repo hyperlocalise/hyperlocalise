@@ -390,7 +390,7 @@ function JobBoardCard({
             kind: "card",
             ariaLabel: intl.formatMessage(jobsKanbanBoardMessages.openJob, { name }),
             className:
-              "absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              "absolute inset-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
             children: null,
           })
         : null}
@@ -489,7 +489,7 @@ function CollapsedColumnRail({
       onClick={onExpand}
       aria-label={intl.formatMessage(jobsKanbanBoardMessages.expandColumn, { status: label })}
       className={cn(
-        "flex h-full w-11 shrink-0 flex-col items-center gap-3 rounded-xl border border-t-2 border-border py-3 transition-colors hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "flex h-full w-11 shrink-0 flex-col items-center gap-3 rounded-xl border border-t-2 border-border py-3 transition-colors hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
         style.accentClassName,
         style.surfaceClassName,
       )}

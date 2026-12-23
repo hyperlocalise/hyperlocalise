@@ -216,7 +216,7 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
             paddingBottom="2u"
           >
             <ActivityLogEventTypeFilter value={eventTypes} onChange={setEventTypes} />
-            <label className="inline-flex h-9 items-center gap-2 rounded-full border border-input bg-background px-3 text-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+            <label className="inline-flex h-9 items-center gap-2 rounded-full border border-input bg-background px-3 text-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-inset focus-within:ring-ring/50">
               <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage {...messages.actorLabel} />
               </Text>
@@ -243,7 +243,7 @@ export function ActivityLogsPageContent({ organizationSlug }: { organizationSlug
                 aria-hidden="true"
               />
             </label>
-            <label className="inline-flex h-9 items-center gap-2 rounded-full border border-input bg-background px-3 text-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50">
+            <label className="inline-flex h-9 items-center gap-2 rounded-full border border-input bg-background px-3 text-xs focus-within:border-ring focus-within:ring-[3px] focus-within:ring-inset focus-within:ring-ring/50">
               <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage {...messages.rangeLabel} />
               </Text>

@@ -134,7 +134,7 @@ export function ContentEditorPluralFormsCondensed({
                   placeholder={formatPluralFormExample(intl, form)}
                   onChange={(event) => state.setFormValue(form.key, event.target.value)}
                   className={cn(
-                    "block field-sizing-content min-h-(--editor-line-height) min-w-0 flex-1 resize-none rounded-xs bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-offset-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
+                    "block field-sizing-content min-h-(--editor-line-height) min-w-0 flex-1 resize-none rounded-xs bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
                     status === "error" && "outline-destructive",
                   )}
                 />

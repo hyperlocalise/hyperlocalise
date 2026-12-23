@@ -240,7 +240,7 @@ export function WorkflowTemplateCards({
                   type="button"
                   className={cn(
                     CARD_CLASS,
-                    "group w-full transition-colors outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
+                    "group w-full transition-colors outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-60",
                   )}
                   disabled={disabled}
                   aria-busy={creating}

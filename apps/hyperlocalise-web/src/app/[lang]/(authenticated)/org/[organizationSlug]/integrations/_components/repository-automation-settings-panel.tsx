@@ -691,7 +691,7 @@ export function RepositoryAutomationSettingsPanel({
                   placeholder={intl.formatMessage(
                     repositoryAutomationSettingsPanelMessages.branchPatternPlaceholder,
                   )}
-                  className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary/40 focus:ring-[3px] focus:ring-primary/20"
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary/40 focus:ring-[3px] focus:ring-inset focus:ring-primary/20"
                   onKeyDown={(event) => {
                     if (event.key === "Enter") {
                       event.preventDefault();

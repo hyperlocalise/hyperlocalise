@@ -50,7 +50,7 @@ export function DateRangeFilter({
   const label = formatDateRange(intl, value);
   return (
     <Popover presentation="auto">
-      <PopoverTrigger className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-medium outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring data-open:bg-muted">
+      <PopoverTrigger className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-medium outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-open:bg-muted">
         <CalendarBlankIcon aria-hidden className="size-3.5" />
         {label ?? <FormattedMessage {...messages.dateRange} />}
       </PopoverTrigger>

@@ -85,7 +85,7 @@ export function DictionaryWordPopover({
 
   return (
     <Popover>
-      <PopoverTrigger className="max-w-full cursor-pointer rounded-sm text-start wrap-break-word outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50">
+      <PopoverTrigger className="-mx-1 max-w-[calc(100%+0.5rem)] cursor-pointer rounded-sm px-1 text-start wrap-break-word outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50">
         {word.word}
         {isSpellcheckPhrase(word.word) ? (
           <Text tagName="span" weight="regular" tone="subtle" size="inherit">

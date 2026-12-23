@@ -281,7 +281,7 @@ function TabLink({
       scroll={false}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "-mb-px inline-flex shrink-0 items-center gap-1.5 border-b-2 pb-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "-mb-px inline-flex shrink-0 items-center gap-1.5 rounded-t-sm border-b-2 px-1 pb-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none",
         active
           ? "border-foreground font-semibold text-foreground"
           : "border-transparent font-medium text-muted-foreground hover:text-foreground",
@@ -903,7 +903,7 @@ const NativeGlossaryDetailView = observer(function NativeGlossaryDetailView({
           aria-label={intl.formatMessage(tableMessages.sectionNavLabel)}
           display="flex"
           alignY="center"
-          spacing="2.5u"
+          spacing="1.5u"
           overflow="scrollX"
           border="bottom"
           textSize="small"

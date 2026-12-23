@@ -220,7 +220,7 @@ export const ContentEditorKeyPluralTargetForms = observer(
                       }}
                       onChange={(event) => onFormChange(form.id, event.target.value)}
                       className={cn(
-                        "block field-sizing-content min-h-(--editor-line-height) w-full min-w-0 flex-1 resize-none rounded-xs bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-offset-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
+                        "block field-sizing-content min-h-(--editor-line-height) w-full min-w-0 flex-1 resize-none rounded-xs bg-background px-1 text-(length:--editor-font-size) leading-(--editor-line-height) [overflow-wrap:anywhere] outline-1 outline-ring/40 placeholder:text-muted-foreground focus:outline-ring disabled:cursor-not-allowed",
                         hasError && "outline-destructive",
                       )}
                     />
@@ -376,7 +376,7 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
       className={cn(
         "min-w-0 space-y-2 rounded-2xl border bg-background p-3 shadow-resting",
         hasError ? "border-destructive-border" : "border-border",
-        "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
+        "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-inset focus-within:ring-ring/50",
         disabled && "opacity-60",
       )}
     >

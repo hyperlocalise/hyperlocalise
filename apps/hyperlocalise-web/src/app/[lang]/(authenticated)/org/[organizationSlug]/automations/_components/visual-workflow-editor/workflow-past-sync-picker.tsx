@@ -187,7 +187,7 @@ export function WorkflowPastSyncPicker({
                         type="button"
                         disabled={use.isPending}
                         aria-label={intl.formatMessage(messages.useBatch, { source, files, when })}
-                        className="grid w-full gap-0.5 rounded-md px-2 py-1.5 text-start text-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
+                        className="grid w-full gap-0.5 rounded-md px-2 py-1.5 text-start text-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 disabled:opacity-50"
                         onClick={() => use.mutate(batch.id)}
                       >
                         <Row

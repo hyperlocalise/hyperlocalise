@@ -282,7 +282,7 @@ export function useContentEditorTagSearch({
               </Text>
               <button
                 type="button"
-                className="shrink-0 touch-manipulation rounded-sm opacity-70 transition-[opacity,transform] duration-feedback ease-out-quint focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-95 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100"
+                className="-m-1 shrink-0 touch-manipulation rounded-sm p-1 opacity-70 transition-[opacity,transform] duration-feedback ease-out-quint focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none motion-safe:active:scale-95 [@media(hover:hover)_and_(pointer:fine)]:hover:opacity-100"
                 aria-label={intl.formatMessage(messages.removeTag, { tag })}
                 onClick={() => onQueueAdvancedChange?.(withoutIncludedTag(queueAdvanced, tag))}
               >

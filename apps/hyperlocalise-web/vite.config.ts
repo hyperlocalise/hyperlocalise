@@ -191,6 +191,7 @@ export default defineConfig({
       ],
       "hyperlocalise/no-em-dash-copy": "error",
       "hyperlocalise/no-native-title-tooltip": "error",
+      "hyperlocalise/no-outset-state-indicators": "error",
       "hyperlocalise/no-sparkles-icon": "error",
       "hyperlocalise/require-centered-scroll-gutter": "error",
       "hyperlocalise/require-format-locale": "error",
@@ -211,6 +212,18 @@ export default defineConfig({
         // Tests, stories and sample data may borrow a page's sample data.
         files: ["**/*.{stories,test,fixture}.{ts,tsx}", "**/*-msw-handlers.ts", "src/test/**"],
         rules: { "hyperlocalise/no-page-imports": "off" },
+      },
+      {
+        files: [
+          "**/*.{stories,test,browser,fixture}.{ts,tsx}",
+          ".storybook/**",
+          // The components' focus ring sits outside them by design.
+          "src/components/ui/**",
+          // Pages with their own look.
+          "**/(marketing)/**",
+          "src/components/marketing/**",
+        ],
+        rules: { "hyperlocalise/no-outset-state-indicators": "off" },
       },
       {
         // Tables point at each other's columns, inside functions that run later.
