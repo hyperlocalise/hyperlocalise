@@ -64,6 +64,7 @@ import {
   uploadSourceFile,
   waitForStrings,
 } from "../helpers/public-api";
+import { readRunFindings, runScan } from "../helpers/qa-findings-fixture";
 import { uiPattern, uiText } from "../helpers/ui-text";
 
 const TEST_TIMEOUT_MS = 300_000;
@@ -312,40 +313,15 @@ async function downloadFile(
   return text;
 }
 
-/** Runs the project's QA scan from its QA page and waits for a finding of this type on a string. */
+/** Runs the project's QA scan, and checks that it has a finding of this type on a string. */
 async function runQaScan(
   page: Page,
-  project: Parameters<typeof openFilesPage>[1],
-  translationKeyId: string,
+  project: Parameters<typeof runScan>[1],
+  key: string,
   checkType: string,
 ) {
-  await page.goto(
-    e2eUrl(organizationPath(project.organizationSlug, `/projects/${project.projectId}/qa`)),
-    { waitUntil: "domcontentloaded", timeout: 60_000 },
-  );
-  await page
-    .getByRole("button", { name: uiText(qaProjectMessages.run) })
-    .first()
-    .click({ timeout: EDITOR_TIMEOUT_MS });
-  await vi.waitFor(async () => {
-    const findings = await db
-      .select({
-        checkType: schema.translationQaFindings.checkType,
-        runStatus: schema.translationQaRuns.status,
-      })
-      .from(schema.translationQaFindings)
-      .innerJoin(
-        schema.translationQaRuns,
-        eq(schema.translationQaRuns.id, schema.translationQaFindings.runId),
-      )
-      .where(
-        and(
-          eq(schema.translationQaFindings.projectId, project.projectId),
-          eq(schema.translationQaFindings.translationKeyId, translationKeyId),
-        ),
-      );
-    expect(findings).toContainEqual({ checkType, runStatus: "succeeded" });
-  }, BACKGROUND_WORK);
+  const run = await runScan(page, project);
+  expect(await readRunFindings(run.id)).toContainEqual(expect.objectContaining({ key, checkType }));
 }
 
 /**
@@ -475,7 +451,7 @@ describe("placeholders and tags in the editor", () => {
   it(
     "asks before saving a dropped placeholder, and keeps the finding after Save anyway",
     async () => {
-      const { page, project, sourcePath, keyIds } = await provisionUploadedFile({
+      const { page, project, sourcePath } = await provisionUploadedFile({
         welcome: WELCOME_SOURCE,
       });
       const dropped = "Bonjour, <b>bienvenue</b>";
@@ -497,7 +473,7 @@ describe("placeholders and tags in the editor", () => {
         });
       }, SAVED);
 
-      await runQaScan(page, project, keyIds.welcome!, "placeholder_mismatch");
+      await runQaScan(page, project, "welcome", "placeholder_mismatch");
       await openContentEditor(page, project, sourcePath);
       await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).waitFor({
         timeout: EDITOR_TIMEOUT_MS,
@@ -676,7 +652,7 @@ describe("whitespace and ending punctuation", () => {
         expect((await readTranslations(project.projectId)).welcome?.text).toBe(WELCOME_FR);
       }, SAVED);
 
-      await runQaScan(page, project, keyIds.back!, "whitespace_mismatch");
+      await runQaScan(page, project, "back", "whitespace_mismatch");
       const [finding] = await db
         .select({
           severity: schema.translationQaFindings.severity,
@@ -747,7 +723,7 @@ describe("placeholders used more or fewer times than in the source", () => {
   it(
     "asks before saving a repeated placeholder, and the QA scan lists it after Save anyway",
     async () => {
-      const { page, project, sourcePath, keyIds } = await provisionUploadedFile({
+      const { page, project, sourcePath } = await provisionUploadedFile({
         welcome: WELCOME_SOURCE,
       });
       await openContentEditor(page, project, sourcePath);
@@ -768,7 +744,7 @@ describe("placeholders used more or fewer times than in the source", () => {
         });
       }, SAVED);
 
-      await runQaScan(page, project, keyIds.welcome!, "placeholder_mismatch");
+      await runQaScan(page, project, "welcome", "placeholder_mismatch");
       await openContentEditor(page, project, sourcePath);
       await qaBadge(row, contentEditorSideBySidePanelMessages.formatCheckFail).waitFor({
         timeout: EDITOR_TIMEOUT_MS,
