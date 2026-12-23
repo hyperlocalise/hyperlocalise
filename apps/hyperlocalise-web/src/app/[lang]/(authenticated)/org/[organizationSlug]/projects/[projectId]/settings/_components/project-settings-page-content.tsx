@@ -30,6 +30,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Grid } from "@/components/ui/layout/grid";
 import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
@@ -829,7 +830,7 @@ export function ProjectSettingsPageContent({
                     />
                   </>
                 ) : (
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <Grid columns={{ base: 1, medium: 2 }} spacing="2u">
                     <DetailRow
                       label={intl.formatMessage(
                         projectSettingsPageContentMessages.sourceLocaleDetail,
@@ -844,20 +845,20 @@ export function ProjectSettingsPageContent({
                         project.targetLocales?.length > 0 ? project.targetLocales.join(", ") : null
                       }
                     />
-                  </div>
+                  </Grid>
                 )}
               </form>
             </Box>
           ) : null}
 
           {hasPersistedProjectRow ? (
-            <div hidden={activeNavItem !== "issue-templates"}>
+            <Box hidden={activeNavItem !== "issue-templates"}>
               <ProjectIssueTemplatesPanel
                 organizationSlug={organizationSlug}
                 projectId={projectId}
                 onDirtyChange={setIssueTemplatesDirty}
               />
-            </div>
+            </Box>
           ) : null}
 
           {activeNavItem === "issue-columns" ? (
@@ -890,18 +891,18 @@ export function ProjectSettingsPageContent({
           ) : null}
 
           {metadataEditable ? (
-            <div hidden={activeNavItem !== "repositories"}>
+            <Box hidden={activeNavItem !== "repositories"}>
               <ProjectRepositoriesPanel
                 organizationSlug={organizationSlug}
                 projectId={projectId}
                 canManage={canManageSync}
                 onDirtyChange={setRepositoriesDirty}
               />
-            </div>
+            </Box>
           ) : null}
 
           {metadataEditable ? (
-            <div hidden={activeNavItem !== "sync"}>
+            <Box hidden={activeNavItem !== "sync"}>
               <ProjectContentSyncPanel
                 organizationSlug={organizationSlug}
                 projectId={projectId}
@@ -909,7 +910,7 @@ export function ProjectSettingsPageContent({
                 active={activeNavItem === "sync"}
                 onDirtyChange={setSyncDirty}
               />
-            </div>
+            </Box>
           ) : null}
 
           {activeNavItem === "cli" ? (

@@ -455,10 +455,10 @@ export function ProjectIssueColumnsSettings({
             <TypographyP size="small" weight="medium" tone="content">
               <FormattedMessage {...messages.builtInTitle} />
             </TypographyP>
-            <div>{builtInColumns.map((column) => renderColumnRow(column, builtInColumns))}</div>
+            <Box>{builtInColumns.map((column) => renderColumnRow(column, builtInColumns))}</Box>
           </Rows>
 
-          <div>
+          <Box>
             <TypographyP size="small" weight="medium" tone="content">
               <FormattedMessage {...messages.customTitle} />
             </TypographyP>
@@ -467,11 +467,11 @@ export function ProjectIssueColumnsSettings({
                 <FormattedMessage {...messages.emptyCustom} />
               </TypographyP>
             ) : (
-              <div className="mt-1">
+              <Box paddingTop="0.5u">
                 {customColumns.map((column) => renderColumnRow(column, customColumns))}
-              </div>
+              </Box>
             )}
-          </div>
+          </Box>
         </Box>
       ) : null}
 

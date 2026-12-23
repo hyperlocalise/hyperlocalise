@@ -334,14 +334,14 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
         <Alert announce="static" className="border-warning-border bg-warning-muted">
           <ClockCounterClockwiseIcon />
           <AlertDescription className="flex flex-wrap items-center justify-between gap-3 text-foreground">
-            <span>
+            <Text tagName="span" size="inherit">
               {intl.formatMessage(messages.olderScanBanner, {
                 date: intl.formatDate(report.completedAt ?? report.createdAt, {
                   dateStyle: "medium",
                   timeStyle: "short",
                 }),
               })}
-            </span>
+            </Text>
             <Button variant="outline" size="sm" onClick={() => pageStore.selectLatestRun()}>
               {intl.formatMessage(m.latest)}
             </Button>

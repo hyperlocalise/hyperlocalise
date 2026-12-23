@@ -12,6 +12,7 @@
  */
 "use client";
 
+import { Grid } from "@/components/ui/layout/grid";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { type FormEvent, useEffect, useId, useMemo, useState } from "react";
@@ -332,10 +333,17 @@ export function ProjectPeoplePanel({
                     <UsersThreeIcon className="size-4" />
                     {data.owningTeam.name}
                   </Link>
-                  <div
+                  <Row
                     role="group"
                     aria-label={intl.formatMessage(messages.owningTeamLanguagesLabel)}
-                    className="ms-auto flex flex-wrap items-center gap-1 text-xs text-muted-foreground"
+                    spacing="0.5u"
+                    pushToEnd
+                    alignY="center"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    textSize="xsmall"
+                    textTone="subtle"
+                    width="auto"
                   >
                     <GrantLocales locales={data.owningTeamLocales} intl={intl} />
                     <Button
@@ -347,7 +355,7 @@ export function ProjectPeoplePanel({
                       <PencilSimpleIcon />
                       <FormattedMessage {...messages.changeLanguages} />
                     </Button>
-                  </div>
+                  </Row>
                 </Row>
                 <Text tagName="span" size="xsmall" tone="subtle">
                   <FormattedMessage {...messages.owningTeamHint} />
@@ -390,8 +398,12 @@ export function ProjectPeoplePanel({
                             textTone="subtle"
                             width="auto"
                           >
-                            <span>{intl.formatMessage(ROLE_LABELS[grant.role])}</span>
-                            <span aria-hidden>·</span>
+                            <Text tagName="span" size="inherit">
+                              {intl.formatMessage(ROLE_LABELS[grant.role])}
+                            </Text>
+                            <Text tagName="span" size="inherit" aria-hidden>
+                              ·
+                            </Text>
                             <GrantLocales locales={grant.locales} intl={intl} />
                           </Row>
                         </Box>
@@ -543,15 +555,15 @@ export function ProjectAccessPeopleSection({
             role="row"
             className="hidden gap-3 bg-muted px-3.5 py-2.5 text-xs text-muted-foreground md:grid md:grid-cols-[minmax(0,1fr)_200px_140px]"
           >
-            <div role="columnheader">
+            <Box role="columnheader">
               <FormattedMessage {...messages.columnPerson} />
-            </div>
-            <div role="columnheader">
+            </Box>
+            <Box role="columnheader">
               <FormattedMessage {...messages.columnAccessThrough} />
-            </div>
-            <div role="columnheader">
+            </Box>
+            <Box role="columnheader">
               <FormattedMessage {...messages.columnLanguages} />
-            </div>
+            </Box>
           </div>
           {people.map((person) => (
             <div
@@ -651,7 +663,7 @@ function OwningTeamLanguagesDialog({
               <FormattedMessage {...messages.languagesLabel} />
             </FieldLegend>
             <ScrollArea overscroll="contain" maxHeight="small">
-              <div className="grid grid-cols-2 gap-2">
+              <Grid columns={2} spacing="1u">
                 {localeChoices.map((locale) => (
                   <label key={locale} className="flex items-center gap-2 text-sm">
                     <Checkbox
@@ -670,7 +682,7 @@ function OwningTeamLanguagesDialog({
                     </Text>
                   </label>
                 ))}
-              </div>
+              </Grid>
             </ScrollArea>
             <FieldDescription>
               {locales.length === 0 ? intl.formatMessage(messages.allLanguages) : null}{" "}
@@ -698,7 +710,11 @@ function OwningTeamLanguagesDialog({
 
 function GrantLocales({ locales, intl }: { locales: string[]; intl: IntlShape }) {
   if (locales.length === 0) {
-    return <span>{intl.formatMessage(messages.allLanguages)}</span>;
+    return (
+      <Text tagName="span" size="inherit">
+        {intl.formatMessage(messages.allLanguages)}
+      </Text>
+    );
   }
   return (
     <>
@@ -875,7 +891,7 @@ function ProjectGrantDialog({
               <FormattedMessage {...messages.languagesLabel} />
             </FieldLegend>
             <ScrollArea overscroll="contain" maxHeight="small">
-              <div className="grid grid-cols-2 gap-2">
+              <Grid columns={2} spacing="1u">
                 {localeChoices.map((locale) => (
                   <label key={locale} className="flex items-center gap-2 text-sm">
                     <Checkbox
@@ -888,7 +904,7 @@ function ProjectGrantDialog({
                     </Text>
                   </label>
                 ))}
-              </div>
+              </Grid>
             </ScrollArea>
             <FieldDescription>
               {locales.length === 0 ? intl.formatMessage(messages.allLanguages) : null}{" "}

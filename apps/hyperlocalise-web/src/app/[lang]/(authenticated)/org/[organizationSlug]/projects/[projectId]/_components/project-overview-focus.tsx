@@ -304,7 +304,7 @@ export function AttentionList({
 }) {
   const intl = useIntl();
   return (
-    <ul className="flex flex-col">
+    <List spacing="0">
       {items.slice(0, PROJECT_OVERVIEW_ATTENTION_LIMIT).map((item) => {
         const copy = attentionCopy(item, viewOnly, intl);
         const { Icon, className } = ATTENTION_ICON[item.kind];
@@ -373,7 +373,7 @@ export function AttentionList({
           </li>
         );
       })}
-    </ul>
+    </List>
   );
 }
 
@@ -383,7 +383,7 @@ export type FileChip = { key: string; name: string; count?: number };
 function FileChips({ files }: { files: readonly FileChip[] }) {
   if (files.length === 0) return null;
   return (
-    <ul className="flex flex-wrap gap-2">
+    <List direction="row" spacing="1u">
       {files.map((file) => (
         <li
           key={file.key}
@@ -400,7 +400,7 @@ function FileChips({ files }: { files: readonly FileChip[] }) {
           ) : null}
         </li>
       ))}
-    </ul>
+    </List>
   );
 }
 

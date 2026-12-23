@@ -20,6 +20,7 @@ import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Grid } from "@/components/ui/layout/grid";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import {
@@ -131,7 +132,7 @@ function ProposalDiffRow({
               onChange={(event) => onToggle(item.itemId, event.currentTarget.checked)}
             />
           </label>
-          <div className="min-w-0 flex-1 space-y-3">
+          <Box display="flex" flexDirection="column" spacing="1.5u" flexSize="grow" minWidth="0">
             <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
               <Text font="mono" size="small" weight="medium" tone="content">
                 {item.key}
@@ -160,7 +161,7 @@ function ProposalDiffRow({
             <WarningBadges item={item} />
             <GlossaryMatchBadges matches={item.glossaryMatchesUsed ?? []} />
             <TranslationMemoryMatchBadges matches={item.translationMemoryMatchesUsed ?? []} />
-            <div className="grid gap-3 lg:grid-cols-3">
+            <Grid columns={{ base: 1, large: 3 }} spacing="1.5u">
               <Box
                 borderRadius="standard"
                 border="standard"
@@ -170,12 +171,12 @@ function ProposalDiffRow({
                 flexDirection="column"
                 spacing="0.5u"
               >
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <Text size="xsmall" weight="medium" tone="subtle" capitalization="label">
                   <FormattedMessage {...messages.source} />
-                </p>
-                <p className="text-sm whitespace-pre-wrap text-subtle-foreground">
+                </Text>
+                <Text size="small" preserveWhitespace tone="subtlest">
                   {item.sourceText}
-                </p>
+                </Text>
               </Box>
               <Box
                 borderRadius="standard"
@@ -186,20 +187,22 @@ function ProposalDiffRow({
                 flexDirection="column"
                 spacing="0.5u"
               >
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <Text size="xsmall" weight="medium" tone="subtle" capitalization="label">
                   <FormattedMessage {...messages.currentProviderTarget} />
-                </p>
-                <p className="text-sm whitespace-pre-wrap text-subtle-foreground">
+                </Text>
+                <Text size="small" preserveWhitespace tone="subtlest">
                   {item.from || intl.formatMessage(messages.emptyValue)}
-                </p>
+                </Text>
               </Box>
               <div className="space-y-1 rounded-md border border-destructive-border bg-destructive-muted p-3">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <Text size="xsmall" weight="medium" tone="subtle" capitalization="label">
                   <FormattedMessage {...messages.agentProposal} />
-                </p>
-                <p className="text-sm whitespace-pre-wrap text-foreground">{item.to}</p>
+                </Text>
+                <Text size="small" preserveWhitespace tone="content">
+                  {item.to}
+                </Text>
               </div>
-            </div>
+            </Grid>
             <GlossaryMatchesDetail matches={item.glossaryMatchesUsed ?? []} />
             <TranslationMemoryMatchesDetail matches={item.translationMemoryMatchesUsed ?? []} />
             <Row spacing="1u" wrap="wrap" constrainChildren={false}>
@@ -222,7 +225,7 @@ function ProposalDiffRow({
                 <FormattedMessage {...messages.reject} />
               </Button>
             </Row>
-          </div>
+          </Box>
         </Row>
       </Box>
     </ListItem>
@@ -426,9 +429,9 @@ export function JobAgentRunDiffReviewSection({
         </Row>
       </Row>
 
-      <p className="mt-2 text-sm text-muted-foreground">
+      <Box tagName="p" textSize="small" textTone="subtle" paddingTop="1u">
         <FormattedMessage {...messages.sectionDescription} />
-      </p>
+      </Box>
 
       {reviewableRuns.length > 1 ? (
         <div className="mt-4 max-w-sm">
@@ -456,7 +459,7 @@ export function JobAgentRunDiffReviewSection({
         </div>
       ) : null}
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <Box display="flex" flexWrap="wrap" spacing="1u" paddingTop="2u">
         <div className="min-w-[12rem] flex-1">
           <SearchField
             value={search}
@@ -532,9 +535,9 @@ export function JobAgentRunDiffReviewSection({
             </SelectItem>
           </SelectContent>
         </Select>
-      </div>
+      </Box>
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <Box display="flex" flexWrap="wrap" spacing="1u" paddingTop="2u">
         <Button
           size="sm"
           disabled={reviewMutation.isPending}
@@ -567,9 +570,18 @@ export function JobAgentRunDiffReviewSection({
         >
           <FormattedMessage {...messages.rejectSelected} />
         </Button>
-      </div>
+      </Box>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+      <Box
+        display="flex"
+        flexWrap="wrap"
+        alignY="center"
+        alignX="spaceBetween"
+        spacing="1u"
+        textSize="small"
+        textTone="subtle"
+        paddingTop="2u"
+      >
         <label className="flex items-center gap-2">
           <input
             type="checkbox"
@@ -582,7 +594,7 @@ export function JobAgentRunDiffReviewSection({
           />
           <FormattedMessage {...messages.selectPage} />
         </label>
-        <p>
+        <Text size="inherit">
           <FormattedMessage
             {...messages.showingFiltered}
             values={{
@@ -591,11 +603,11 @@ export function JobAgentRunDiffReviewSection({
               totalCount: allItems.length,
             }}
           />
-        </p>
-      </div>
+        </Text>
+      </Box>
 
       {pagination.pageItems.length > 0 ? (
-        <div className="mt-3">
+        <Box paddingTop="1.5u">
           <List spacing="1u">
             {pagination.pageItems.map((item) => (
               <ProposalDiffRow
@@ -609,15 +621,22 @@ export function JobAgentRunDiffReviewSection({
               />
             ))}
           </List>
-        </div>
+        </Box>
       ) : (
-        <p className="mt-4 text-sm text-muted-foreground">
+        <Box tagName="p" textSize="small" textTone="subtle" paddingTop="2u">
           <FormattedMessage {...messages.noProposalsMatchFilters} />
-        </p>
+        </Box>
       )}
 
       {pagination.totalPages > 1 ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <Box
+          display="flex"
+          flexWrap="wrap"
+          alignY="center"
+          alignX="spaceBetween"
+          spacing="1u"
+          paddingTop="2u"
+        >
           <Button
             size="sm"
             variant="outline"
@@ -643,7 +662,7 @@ export function JobAgentRunDiffReviewSection({
           >
             <FormattedMessage {...messages.next} />
           </Button>
-        </div>
+        </Box>
       ) : null}
     </Box>
   );

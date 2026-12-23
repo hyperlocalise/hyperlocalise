@@ -280,11 +280,11 @@ export function ProjectScreenshotsMatchDialog({
                       <Spinner />
                     </Box>
                   ) : results.length === 0 && picked.length === 0 ? (
-                    <li className="px-3 py-3">
+                    <Box tagName="li" paddingX="1.5u" paddingY="1.5u">
                       <TypographyP size="small" tone="subtle">
                         <FormattedMessage {...messages.scopeKeysNoResults} />
                       </TypographyP>
-                    </li>
+                    </Box>
                   ) : null}
                 </ul>
               </ScrollArea>

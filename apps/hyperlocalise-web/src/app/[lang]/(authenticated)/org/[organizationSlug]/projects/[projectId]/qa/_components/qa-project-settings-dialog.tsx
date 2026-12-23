@@ -467,7 +467,9 @@ export const QaProjectSettingsDialog = observer(function QaProjectSettingsDialog
           <Row spacing="1u" alignY="center" textSize="xsmall" textTone="subtle" width="auto">
             {changes > 0 ? (
               <>
-                <span>{intl.formatMessage(d.unsavedChanges, { count: changes })}</span>
+                <Text tagName="span" size="inherit">
+                  {intl.formatMessage(d.unsavedChanges, { count: changes })}
+                </Text>
                 <Button
                   type="button"
                   size="xs"
@@ -569,7 +571,14 @@ const QaCheckRow = observer(function QaCheckRow({
           onChange={(next) => store.setCheckLevel(policy, check, next)}
         />
       </Row>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
+      <Row
+        spacing="2u"
+        spacingY="1u"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+        textSize="xsmall"
+      >
         {blocksSomewhere ? (
           <label htmlFor={`${id}-dismiss`} className="flex items-center gap-2">
             <Checkbox
@@ -637,7 +646,7 @@ const QaCheckRow = observer(function QaCheckRow({
           disabled={disabled}
           store={store}
         />
-      </div>
+      </Row>
       {check === "quality_estimate" && enabledSomewhere ? (
         <QaEstimationThreshold scoring={scoring} disabled={disabled} store={store} />
       ) : null}
