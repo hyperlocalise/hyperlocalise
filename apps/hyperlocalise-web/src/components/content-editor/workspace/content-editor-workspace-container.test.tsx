@@ -593,7 +593,7 @@ describe("ContentEditorWorkspaceContainer UI", () => {
       expect(screen.getByRole("heading", { name: /Localised · vi/i })).toBeInTheDocument(),
     );
 
-    expect(screen.queryByRole("button", { name: "Filter queue" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Filter queue/ })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Show multi-select")).not.toBeInTheDocument();
     // The View menu stays: it arranges the docked panels.
     expect(screen.getByRole("button", { name: "View options" })).toBeInTheDocument();
