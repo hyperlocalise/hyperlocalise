@@ -450,7 +450,7 @@ function minutesOf(text: string | undefined) {
 export async function openReport(
   page: Page,
   organizationSlug: string,
-  tab: "activity" | "words" | "contributors" | "time",
+  tab: "activity" | "words" | "contributors" | "time" | "estimate",
   query: Record<string, string> = {},
 ) {
   await openPage(

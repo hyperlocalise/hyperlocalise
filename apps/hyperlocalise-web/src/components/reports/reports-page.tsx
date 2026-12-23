@@ -46,8 +46,10 @@ import {
   REPORTS_TABS,
   reportsGroupOf,
   visibleReportsGroups,
+  withProjectLanguage,
   type ReportsGroup,
   type ReportsTab,
+  type ReportsUrlState,
 } from "./reports-url-state";
 import { TimeTab } from "./time-tab";
 import { useReportsUrlState } from "./use-reports-url-state";
@@ -84,7 +86,7 @@ export function ReportsPage({
   projectId?: string;
 }) {
   const intl = useIntl();
-  const { state, update } = useReportsUrlState();
+  const { state, update: updateUrl } = useReportsUrlState();
   const settings = useReportSettings(organizationSlug);
   const [ratesOpen, setRatesOpen] = useState(false);
 
@@ -119,6 +121,8 @@ export function ReportsPage({
     today: data.today,
     startedDay: data.startedDay,
   };
+  const update = (change: Partial<ReportsUrlState>) =>
+    updateUrl(withProjectLanguage(effective, change, data.projects));
   const rateCardName = chosenRateCard(effective, data);
   const group = reportsGroupOf(tab);
   const groupTabs = groups.find((entry) => entry.group === group)?.tabs ?? [tab];

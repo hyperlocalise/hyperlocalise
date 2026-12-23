@@ -96,6 +96,12 @@ export const quoteDialogMessages = defineMessages({
     defaultMessage: "Valid until",
     description: "Printed quote: label before the last day it is valid",
   },
+  unitsLabel: {
+    id: "yeRN72drMy",
+    defaultMessage: "Units",
+    description:
+      "Printed quote: label before what the quantities count, such as Words or Characters with spaces",
+  },
   languageColumn: {
     id: "9kMg9gI45r",
     defaultMessage: "Language",
@@ -105,11 +111,6 @@ export const quoteDialogMessages = defineMessages({
     id: "YvGh+XqY1O",
     defaultMessage: "Step",
     description: "Printed quote column: translation or review",
-  },
-  unitsColumn: {
-    id: "f2kRPbwlhl",
-    defaultMessage: "Units",
-    description: "Printed quote column: how many units the line covers",
   },
   rateColumn: {
     id: "XX/HpfGaN5",

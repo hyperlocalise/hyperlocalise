@@ -68,6 +68,8 @@ const SERIAL_FLOWS = [
   "src/e2e/flows/report-numbers.e2e.ts",
   // Runs the same job.
   "src/e2e/flows/report-raw-data.e2e.ts",
+  // Runs the same job.
+  "src/e2e/flows/report-filters-quotes.e2e.ts",
   // Runs the same job, and pauses the file translation workers.
   "src/e2e/flows/translation-job-numbers.e2e.ts",
 ];
