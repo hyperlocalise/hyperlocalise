@@ -473,7 +473,7 @@ hyperlocalise:
   public_api_base_url: http://localhost:8081
 ```
 
-`hl sync push` uploads to `public_api_base_url`. Other sync requests go to `api_base_url`. Releases before 1.16.0 do not know `public_api_base_url`, so the helper leaves it out and they upload to the web app's older `/api/v1` routes. `cli-released.e2e.ts` pushes and pulls with two releases. Releases before 1.18.0 can pull flat JSON, HTML and whole documents only: they read any other string file as flat JSON and fail. The CLI sees only `PATH`, `HOME`, `NODE_ENV` and the API key, so it reads no `.env` file of yours.
+`hl sync push` uploads to `public_api_base_url`. Other sync requests go to `api_base_url`. Releases before 1.16.0 do not know `public_api_base_url`, so the helper leaves it out and they upload to the web app's older `/api/v1` routes. `cli-released.e2e.ts` pushes and pulls with two releases. Releases before 1.18.0 read every string file except HTML as flat JSON, so give them flat JSON, HTML or Markdown to pull. Nested JSON, YAML and other formats fail. The CLI sees only `PATH`, `HOME`, `NODE_ENV` and the API key, so it reads no `.env` file of yours.
 
 ## Settings
 
