@@ -230,6 +230,7 @@ export async function updateNativeJob(input: {
       inputPayload?: Record<string, unknown>;
       dueAt?: Date | null;
       status?: JobStatus;
+      workflowRunId?: string | null;
       outcomePayload?: unknown;
       lastError?: string | null;
       completedAt?: Date | null;
@@ -241,9 +242,9 @@ export async function updateNativeJob(input: {
     let teamAudience: string | null = null;
     if (input.body.transition !== undefined) {
       updates.status = input.body.transition;
-      updates.completedAt = ["succeeded", "failed", "cancelled"].includes(input.body.transition)
-        ? updates.updatedAt
-        : null;
+      const terminal = ["succeeded", "failed", "cancelled"].includes(input.body.transition);
+      updates.completedAt = terminal ? updates.updatedAt : null;
+      if (terminal) updates.workflowRunId = null;
     }
     if (input.body.outputs !== undefined) {
       updates.outcomePayload = input.body.outputs;
