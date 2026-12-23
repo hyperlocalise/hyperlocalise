@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { isDeepStrictEqual } from "node:util";
 import { and, asc, eq, type SQL } from "drizzle-orm";
 
 import { db, schema, type DatabaseClient } from "@/lib/database/client";
@@ -61,6 +62,7 @@ export type UpdateNativeJobError =
   | { code: "project_required"; message: string }
   | { code: "version_conflict"; message: string }
   | { code: "status_conflict"; message: string }
+  | { code: "task_lifecycle_required"; message: string }
   | { code: "invalid_transition"; message: string };
 
 export type UpdateNativeJobResult = {
@@ -149,6 +151,8 @@ export async function updateNativeJob(input: {
         version: schema.jobs.version,
         afterJobId: schema.jobs.afterJobId,
         inputPayload: schema.jobs.inputPayload,
+        outcomePayload: schema.jobs.outcomePayload,
+        lastError: schema.jobs.lastError,
         ownerUserId: schema.jobs.ownerUserId,
         assigneeType: schema.jobs.assigneeType,
         assignmentMode: schema.jobs.assignmentMode,
@@ -203,6 +207,18 @@ export async function updateNativeJob(input: {
       return err({
         code: "project_required" as const,
         message: "Job must belong to a project to update owner or metadata",
+      });
+    }
+
+    // Human tasks have lifecycle gates and completion side effects (QA, Reports and Master TM).
+    // A generic status write must never bypass the authoritative Mark done/reopen services.
+    if (
+      input.body.transition !== undefined &&
+      (existing.kind === "proofread" || readWorkflowTaskStep(existing.inputPayload) !== null)
+    ) {
+      return err({
+        code: "task_lifecycle_required" as const,
+        message: "Use the task lifecycle action to change this task's status",
       });
     }
 
@@ -451,16 +467,19 @@ export async function updateNativeJob(input: {
     }
 
     // Callers log job_updated after the transaction commits, so they need the job's kind.
-    const changedFields = [
-      input.body.transition !== undefined && "status",
-      ownerChanging && "ownerUserId",
-      input.body.ownerTeamId !== undefined && "ownerTeamId",
-      titleChanging && "title",
-      descriptionChanging && "description",
-      input.body.dueAt !== undefined && "dueAt",
-      input.body.outputs !== undefined && "outputs",
-      input.body.errors !== undefined && "errors",
-      input.body.auditNote !== undefined && "auditNote",
+    const resultChangedFields = [
+      updated.status !== existing.status && "status",
+      updates.ownerUserId !== undefined &&
+        updates.ownerUserId !== existing.ownerUserId &&
+        "ownerUserId",
+      teamAudience !== null && changedFields.includes("assignee") && "ownerTeamId",
+      changedFields.includes("title") && "title",
+      changedFields.includes("description") && "description",
+      changedFields.includes("due_date") && "dueAt",
+      input.body.outputs !== undefined &&
+        !isDeepStrictEqual(existing.outcomePayload, updates.outcomePayload) &&
+        "outputs",
+      input.body.errors !== undefined && existing.lastError !== updates.lastError && "errors",
     ].filter((field): field is string => Boolean(field));
 
     return ok({
@@ -469,7 +488,7 @@ export async function updateNativeJob(input: {
       projectId: existing.projectId,
       status: updated.status,
       version: updated.version,
-      changedFields,
+      changedFields: resultChangedFields,
       updatedAt: updated.updatedAt,
       dueAt: updated.dueAt,
     });

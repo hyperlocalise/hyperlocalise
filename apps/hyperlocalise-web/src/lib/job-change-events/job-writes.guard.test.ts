@@ -32,14 +32,17 @@ const DIRECT_WRITE_PATTERNS = [
   /\b(?:UPDATE|INSERT\s+INTO)\s+"?jobs"?\s/i,
 ];
 
-function listSourceFiles(dir: string): string[] {
+function listSourceFiles(dir: string, go = false): string[] {
   const results: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      results.push(...listSourceFiles(fullPath));
+      if (!["node_modules", ".git", "vendor", "dist", ".next"].includes(entry.name))
+        results.push(...listSourceFiles(fullPath, go));
     } else if (
-      /\.(?:ts|tsx)$/.test(entry.name) &&
+      (go
+        ? entry.name.endsWith(".go") && !entry.name.endsWith("_test.go")
+        : /\.(?:ts|tsx)$/.test(entry.name)) &&
       !SKIPPED_SUFFIXES.some((suffix) => entry.name.endsWith(suffix))
     ) {
       results.push(fullPath);
@@ -49,6 +52,27 @@ function listSourceFiles(dir: string): string[] {
 }
 
 describe("job writes", () => {
+  it("advances versions in every Go SQL job writer, including the shared worker writer", () => {
+    const root = path.resolve(SRC_ROOT, "../../..");
+    const files = ["internal", "apps"].flatMap((dir) =>
+      listSourceFiles(path.join(root, dir), true),
+    );
+    const offenders = files.flatMap((file) => {
+      const literals =
+        readFileSync(file, "utf8")
+          .replace(/^\s*\/\/.*$/gm, "")
+          .match(/`[^`]*`/g) ?? [];
+      return literals.flatMap((literal) => {
+        const write = /\bupdate\s+jobs\s+(?:j\s+)?set\s+/i.exec(literal);
+        if (!write) return [];
+        const assignments = literal.slice(write.index + write[0].length);
+        return /^version\s*=\s*(?:j\.)?version\s*\+\s*1\s*,/i.test(assignments)
+          ? []
+          : [path.relative(root, file)];
+      });
+    });
+    expect(offenders).toEqual([]);
+  });
   it("go through insertJobs and updateJobs", () => {
     const offenders = listSourceFiles(SRC_ROOT).flatMap((file) => {
       const relative = path.relative(SRC_ROOT, file);

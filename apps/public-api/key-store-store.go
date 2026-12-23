@@ -495,7 +495,7 @@ func (s *postgresStore) changeJobLocales(ctx context.Context, actor principal, j
 			return err
 		}
 		if !slices.Equal(next, scope.TargetLocales) {
-			if _, err := tx.Exec(ctx, `UPDATE jobs SET input_payload = jsonb_set(
+			if _, err := tx.Exec(ctx, `UPDATE jobs SET version = version + 1, input_payload = jsonb_set(
 					CASE WHEN jsonb_typeof(input_payload) = 'object' THEN input_payload ELSE '{}'::jsonb END,
 					'{targetLocales}', to_jsonb($2::text[])), updated_at = now()
 				WHERE id = $1`, scope.JobID, next); err != nil {
@@ -510,7 +510,7 @@ func (s *postgresStore) changeJobLocales(ctx context.Context, actor principal, j
 }
 
 func touchJob(ctx context.Context, tx pgx.Tx, jobID string) error {
-	if _, err := tx.Exec(ctx, `UPDATE jobs SET updated_at = now() WHERE id = $1`, jobID); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE jobs SET version = version + 1, updated_at = now() WHERE id = $1`, jobID); err != nil {
 		return fmt.Errorf("touch job: %w", err)
 	}
 	return nil

@@ -1,6 +1,6 @@
 {
-  "id": "ee67d034-77fe-47b5-a6a8-3df7dc15d27c",
-  "prevId": "07eac673-42f9-4e80-b14c-2fd93bb0288a",
+  "id": "767793d8-0a3f-42b0-9236-29a8069bf741",
+  "prevId": "06f89610-f735-467d-b54f-2f629f02ab0b",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -7828,21 +7828,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "idx_project_glossaries_glossary_id": {
-          "name": "idx_project_glossaries_glossary_id",
-          "columns": [
-            {
-              "expression": "glossary_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -7865,19 +7850,6 @@
           "tableTo": "projects",
           "columnsFrom": [
             "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "project_glossaries_glossary_id_glossaries_id_fk": {
-          "name": "project_glossaries_glossary_id_glossaries_id_fk",
-          "tableFrom": "project_glossaries",
-          "tableTo": "glossaries",
-          "columnsFrom": [
-            "glossary_id"
           ],
           "columnsTo": [
             "id"
@@ -8014,21 +7986,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "idx_project_memories_memory_id": {
-          "name": "idx_project_memories_memory_id",
-          "columns": [
-            {
-              "expression": "memory_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -8051,19 +8008,6 @@
           "tableTo": "projects",
           "columnsFrom": [
             "project_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "project_memories_memory_id_memories_id_fk": {
-          "name": "project_memories_memory_id_memories_id_fk",
-          "tableFrom": "project_memories",
-          "tableTo": "memories",
-          "columnsFrom": [
-            "memory_id"
           ],
           "columnsTo": [
             "id"
@@ -12452,12 +12396,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'mcp'"
-        },
-        "resource": {
-          "name": "resource",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         },
         "access_token_hash": {
           "name": "access_token_hash",
@@ -21547,6 +21485,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'queued'"
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
         },
         "input_payload": {
           "name": "input_payload",
@@ -46012,6 +45957,105 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.job_audit_notes": {
+      "name": "job_audit_notes",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "organization_id": {
+          "name": "organization_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "job_id": {
+          "name": "job_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "actor_user_id": {
+          "name": "actor_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "occurred_at": {
+          "name": "occurred_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "clock_timestamp()"
+        }
+      },
+      "indexes": {
+        "idx_job_audit_notes_org_job": {
+          "name": "idx_job_audit_notes_org_job",
+          "columns": [
+            {
+              "expression": "organization_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "job_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "occurred_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "job_audit_notes_organization_id_organizations_id_fk": {
+          "name": "job_audit_notes_organization_id_organizations_id_fk",
+          "tableFrom": "job_audit_notes",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "organization_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.job_change_events": {
       "name": "job_change_events",
       "schema": "",
@@ -46078,6 +46122,12 @@
         "actor_user_id": {
           "name": "actor_user_id",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "audit_note": {
+          "name": "audit_note",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },

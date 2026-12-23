@@ -3333,8 +3333,9 @@ export const visualWorkflowEditorMessages = defineMessages({
     description: "Structured job output on the update job step",
   },
   updateJobOutputsHint: {
-    defaultMessage: "Structured JSON saved as the job outcome.",
-    id: "t95qcsg9mj",
+    defaultMessage:
+      "Structured JSON saved as the job outcome. Leave blank to keep it unchanged; null clears it.",
+    id: "TNDOy6WoYQ",
     description: "Help text for job outputs on the update job step",
   },
   updateJobErrors: {
@@ -3343,8 +3344,9 @@ export const visualWorkflowEditorMessages = defineMessages({
     description: "Structured errors on the update job step",
   },
   updateJobErrorsHint: {
-    defaultMessage: "Structured JSON saved as bounded failure details.",
-    id: "YifK6a39mu",
+    defaultMessage:
+      "Structured JSON saved as bounded failure details. Leave blank to keep it unchanged; null clears it.",
+    id: "sO2moRLNh6",
     description: "Help text for job errors on the update job step",
   },
   updateJobAuditNote: {

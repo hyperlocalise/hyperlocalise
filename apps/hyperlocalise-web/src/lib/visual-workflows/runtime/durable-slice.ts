@@ -293,6 +293,7 @@ export async function executeDurableWorkflowSlice(input: {
         const inRetryBody = retryBodyNodeIds.has(args.node.id);
         const resolved = {
           ...args,
+          secrets,
           node: { ...args.node, config: config as typeof args.node.config },
           inputsResolved: true,
           visualWorkflowId: input.run.visualWorkflowId,

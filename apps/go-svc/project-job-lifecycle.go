@@ -38,6 +38,16 @@ const (
 type jobScope struct {
 	where string
 	args  []any
+	// Workflow preconditions and accompanying metadata run under the lifecycle's row lock.
+	prepare func(context.Context, pgx.Tx, actionJob) error
+	finish  func(context.Context, pgx.Tx, actionJob) error
+}
+
+func (s jobScope) finishWrite(ctx context.Context, tx pgx.Tx, job actionJob) error {
+	if s.finish != nil {
+		return s.finish(ctx, tx, job)
+	}
+	return nil
 }
 
 // orgJobScope is a job by its id, through the actor's projects. With withOwnTask, it is also an
@@ -73,6 +83,7 @@ func projectJobScope(actor projectActor, projectID, jobID string) jobScope {
 // actionJob is a locked job as its lifecycle actions see it.
 type actionJob struct {
 	ID            string
+	Version       int
 	ProjectID     *string
 	Kind          string
 	Status        string
@@ -148,7 +159,7 @@ func lockActionJob(ctx context.Context, tx pgx.Tx, scope jobScope) (actionJob, e
 	var locales []byte
 	var modelSource, modelProvider, modelID *string
 	err := tx.QueryRow(ctx, `
-        select j.id, j.project_id, j.kind::text, j.status::text, j.owner_user_id::text, j.assignee_type::text,
+        select j.id, j.version, j.project_id, j.kind::text, j.status::text, j.owner_user_id::text, j.assignee_type::text,
             j.created_by_user_id::text,
             exists (select 1 from external_job_details x where x.job_id = j.id),
             `+taskStepSQL+`, coalesce(`+fileTaskSQL(false)+`, false),
@@ -158,7 +169,7 @@ func lockActionJob(ctx context.Context, tx pgx.Tx, scope jobScope) (actionJob, e
             j.input_payload->'metadata'->>'modelId'
         from jobs j
         where `+scope.where+`
-        for update of j`, scope.args...).Scan(&job.ID, &job.ProjectID, &job.Kind, &job.Status, &job.OwnerUserID,
+        for update of j`, scope.args...).Scan(&job.ID, &job.Version, &job.ProjectID, &job.Kind, &job.Status, &job.OwnerUserID,
 		&job.AssigneeType, &job.CreatedBy, &job.External, &job.TaskStep, &job.OpenFileTask, &job.DetailsType, &locales,
 		&modelSource, &modelProvider, &modelID)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -171,6 +182,11 @@ func lockActionJob(ctx context.Context, tx pgx.Tx, scope jobScope) (actionJob, e
 	job.ModelSource = joblifecycle.ModelSourceFromMetadata(modelMetadata(map[string]*string{
 		"modelSource": modelSource, "modelProvider": modelProvider, "modelId": modelID,
 	}))
+	if scope.prepare != nil {
+		if err := scope.prepare(ctx, tx, job); err != nil {
+			return actionJob{}, err
+		}
+	}
 	return job, nil
 }
 
@@ -226,7 +242,7 @@ func insertJobEventWithPayload(ctx context.Context, tx pgx.Tx, actor projectActo
 		return fmt.Errorf("encode job event: %w", err)
 	}
 	if _, err := tx.Exec(ctx, `insert into job_events (job_id, organization_id, actor_user_id, type, payload)
-        values ($1, $2, $3, $4, $5::jsonb)`, jobID, actor.organizationID, actor.userID, eventType, string(encoded)); err != nil {
+        values ($1, $2, nullif($3, '')::uuid, $4, $5::jsonb)`, jobID, actor.organizationID, actor.userID, eventType, string(encoded)); err != nil {
 		return fmt.Errorf("record job event: %w", err)
 	}
 	return nil
@@ -235,7 +251,7 @@ func insertJobEventWithPayload(ctx context.Context, tx pgx.Tx, actor projectActo
 // insertJobEvent records what happened to a job for its history (recordJobEvents).
 func insertJobEvent(ctx context.Context, tx pgx.Tx, actor projectActor, jobID, eventType string) error {
 	if _, err := tx.Exec(ctx, `insert into job_events (job_id, organization_id, actor_user_id, type, payload)
-        values ($1, $2, $3, $4, '{}'::jsonb)`, jobID, actor.organizationID, actor.userID, eventType); err != nil {
+        values ($1, $2, nullif($3, '')::uuid, $4, '{}'::jsonb)`, jobID, actor.organizationID, actor.userID, eventType); err != nil {
 		return fmt.Errorf("record job event: %w", err)
 	}
 	return nil
@@ -314,6 +330,9 @@ func (api *projectAPI) cancelJob(ctx context.Context, actor projectActor, scope 
 			}
 			cancelled = append(cancelled, later...)
 		}
+	}
+	if err := scope.finishWrite(ctx, tx, job); err != nil {
+		return nil, err
 	}
 	if err := tx.Commit(ctx); err != nil {
 		return nil, fmt.Errorf("commit job cancel: %w", err)
@@ -467,6 +486,9 @@ func (api *projectAPI) markJobDone(ctx context.Context, actor projectActor, scop
 		eventPayload["untranslatedCount"] = untranslated
 	}
 	if err := insertJobEventWithPayload(ctx, tx, actor, job.ID, "job_marked_done", eventPayload); err != nil {
+		return err
+	}
+	if err := scope.finishWrite(ctx, tx, job); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -737,6 +759,9 @@ func (api *projectAPI) markJobFailed(ctx context.Context, actor projectActor, sc
 		}
 	}
 	if err := insertJobEvent(ctx, tx, actor, job.ID, "job_marked_failed"); err != nil {
+		return err
+	}
+	if err := scope.finishWrite(ctx, tx, job); err != nil {
 		return err
 	}
 	if err := tx.Commit(ctx); err != nil {

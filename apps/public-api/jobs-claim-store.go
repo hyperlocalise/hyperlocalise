@@ -26,7 +26,7 @@ func (s *postgresStore) claimJob(ctx context.Context, actor principal, jobID str
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
 		var projectID *string
 		var kind, status string
-		err := tx.QueryRow(ctx, `UPDATE jobs j SET owner_user_id = $2::uuid, assignee_type = 'user', updated_at = now()
+		err := tx.QueryRow(ctx, `UPDATE jobs j SET version = j.version + 1, owner_user_id = $2::uuid, assignee_type = 'user', updated_at = now()
 			WHERE j.id = $3 AND `+taskaudience.AvailableTaskSQL(1, 2)+`
 			RETURNING j.project_id, j.kind::text, j.status::text`,
 			actor.OrganizationID, actor.UserID, jobID).Scan(&projectID, &kind, &status)
@@ -59,7 +59,7 @@ func (s *postgresStore) releaseJob(ctx context.Context, actor principal, jobID s
 	err := s.inTx(ctx, func(tx pgx.Tx) error {
 		var projectID *string
 		var kind, status string
-		err := tx.QueryRow(ctx, `UPDATE jobs j SET owner_user_id = NULL, assignee_type = NULL, updated_at = now()
+		err := tx.QueryRow(ctx, `UPDATE jobs j SET version = j.version + 1, owner_user_id = NULL, assignee_type = NULL, updated_at = now()
 			WHERE j.organization_id = $1 AND j.id = $3 AND j.owner_user_id = $2::uuid
 				AND j.assignment_mode IN ('claim', 'auto') AND `+taskaudience.TaskSQL()+`
 			RETURNING j.project_id, j.kind::text, j.status::text`,

@@ -41,6 +41,7 @@ const jobDescription = sql<string | null>`${schema.jobs.inputPayload}->'metadata
 
 const trackedColumns = {
   __jobId: schema.jobs.id,
+  __version: schema.jobs.version,
   __organizationId: schema.jobs.organizationId,
   __projectId: schema.jobs.projectId,
   __kind: schema.jobs.kind,
@@ -123,6 +124,17 @@ async function recordChanges(
   if (events.length > 0) {
     await tx.insert(schema.jobChangeEvents).values(events);
   }
+  if (auditNote?.trim() && rows.length > 0) {
+    await tx.insert(schema.jobAuditNotes).values(
+      rows.map((row) => ({
+        organizationId: row.__organizationId,
+        jobId: row.__jobId,
+        version: row.__version,
+        actorUserId,
+        note: auditNote.trim().slice(0, 2_000),
+      })),
+    );
+  }
 }
 
 function splitRow<TFields extends SelectedFieldsFlat>(
@@ -174,7 +186,7 @@ export async function updateJobs<TFields extends SelectedFieldsFlat>(
 ): Promise<SelectResultFields<TFields>[] | void> {
   const fields = (input.returning ?? {}) as TFields;
 
-  if (!touchesTrackedColumns(input.set)) {
+  if (!touchesTrackedColumns(input.set) && !input.auditNote?.trim()) {
     const query = database.update(schema.jobs).set(withNextVersion(input.set)).where(input.where);
     if (!input.returning) {
       await query;

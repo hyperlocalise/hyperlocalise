@@ -21,7 +21,7 @@ import {
 } from "@/lib/activity-log/job-automation-events";
 import { db, schema } from "@/lib/database/client";
 import { getRepositorySourceFileVersionForStoredFile } from "@/lib/file-storage/records";
-import { isErr } from "@/lib/primitives/result/results";
+import { isErr, ok } from "@/lib/primitives/result/results";
 import type { TranslationQaQuality } from "@/lib/qa/qa-scoring";
 import { QA_DOMAIN_PROFILES, type QaDomain } from "@/lib/qa/quality-domains";
 import type {
@@ -724,6 +724,9 @@ export async function runListSourceFilesAction(
 
 export async function runUpdateJobAction(
   input: ActionInput & {
+    visualWorkflowRunId?: string;
+    nodeId?: string;
+    signal?: AbortSignal;
     jobId: string;
     expectedVersion?: number;
     expectedStatus?:
@@ -775,12 +778,57 @@ export async function runUpdateJobAction(
     ...(input.errors === undefined ? {} : { errors: input.errors }),
     ...(input.auditNote?.trim() ? { auditNote: input.auditNote.trim() } : {}),
   };
-  const result = await updateNativeJob({
+  let result = await updateNativeJob({
     organizationId: input.organizationId,
     jobId: input.jobId,
     body,
     accessWhere: eq(schema.jobs.organizationId, input.organizationId),
   });
+  if (isErr(result) && result.error.code === "task_lifecycle_required") {
+    if (!input.visualWorkflowRunId || !input.nodeId || !input.transition) {
+      return failure(
+        "permission_denied",
+        "An active workflow step is required to transition a task.",
+      );
+    }
+    // The local transaction has ended without writing. Go rechecks the version under its own
+    // lock and commits metadata with the lifecycle change, including QA gates and follow-ups.
+    const { createGoSvcServerClient } = await import("@/lib/go-svc/go-svc-server-client");
+    const { GoSvcClientError } = await import("@/lib/go-svc/go-svc-request");
+    try {
+      type Job = import("@/lib/projects/jobs/update-native-job").UpdateNativeJobResult;
+      const { job } = await createGoSvcServerClient().job.transitionWorkflow<
+        Omit<Job, "updatedAt" | "dueAt"> & { updatedAt: string; dueAt: string | null }
+      >(
+        {
+          ...body,
+          organizationId: input.organizationId,
+          runId: input.visualWorkflowRunId,
+          nodeId: input.nodeId,
+          jobId: input.jobId,
+          transition: input.transition,
+        },
+        { signal: input.signal },
+      );
+      result = ok({
+        ...job,
+        updatedAt: new Date(job.updatedAt),
+        dueAt: job.dueAt ? new Date(job.dueAt) : null,
+      });
+    } catch (error) {
+      if (
+        error instanceof GoSvcClientError &&
+        error.status !== null &&
+        error.status >= 400 &&
+        error.status < 500
+      ) {
+        return failure(error.code, error.message);
+      }
+      // A lost response can follow a committed write: durable recovery must require attention,
+      // never replay this action or report a definitive business failure.
+      throw error;
+    }
+  }
   if (isErr(result)) {
     const error = result.error;
     return failure(
@@ -793,7 +841,13 @@ export async function runUpdateJobAction(
     actorCredentialId: null,
     actorKind: "system",
     actorUserId: null,
-    changedFields: jobUpdatedFields(body),
+    changedFields: jobUpdatedFields({
+      ...(result.value.changedFields.includes("title") ? { title: true } : {}),
+      ...(result.value.changedFields.includes("description") ? { description: true } : {}),
+      ...(result.value.changedFields.includes("dueAt") ? { dueAt: true } : {}),
+      ...(result.value.changedFields.includes("ownerUserId") ? { ownerWorkosUserId: true } : {}),
+      ...(result.value.changedFields.includes("ownerTeamId") ? { ownerTeamId: true } : {}),
+    }),
     jobId: result.value.id,
     kind: result.value.kind,
     organizationId: input.organizationId,
@@ -808,8 +862,8 @@ export async function runUpdateJobAction(
       version: result.value.version,
       changedFields: result.value.changedFields,
       updatedAt: result.value.updatedAt.toISOString(),
-      assigned: Boolean(input.assigneeWorkosUserId),
-      renamed: Boolean(title),
+      assigned: result.value.changedFields.includes("ownerUserId"),
+      renamed: result.value.changedFields.includes("title"),
       dueAt: result.value.dueAt?.toISOString() ?? null,
     },
   };

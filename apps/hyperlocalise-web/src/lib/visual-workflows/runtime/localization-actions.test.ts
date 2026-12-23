@@ -11,6 +11,7 @@
  * Version 2.0 or later.
  */
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { GoSvcClientError } from "@/lib/go-svc/go-svc-request";
 
 // Activity events go to SQS; keep these tests off the network.
 vi.mock("@/lib/activity-log/job-automation-events", async (importOriginal) => ({
@@ -24,9 +25,14 @@ const mocks = vi.hoisted(() => ({
   enqueueStringTranslationJob: vi.fn(),
   createWorkflowTaskJob: vi.fn(),
   updateNativeJob: vi.fn(),
+  transitionWorkflow: vi.fn(),
   createTranslationJobEventQueue: vi.fn(() => ({ enqueue: vi.fn() })),
   runProjectTranslationQaScan: vi.fn(),
   getRepositorySourceFileVersionForStoredFile: vi.fn(),
+}));
+
+vi.mock("@/lib/go-svc/go-svc-server-client", () => ({
+  createGoSvcServerClient: () => ({ job: { transitionWorkflow: mocks.transitionWorkflow } }),
 }));
 
 vi.mock("@/lib/file-storage/records", () => ({
@@ -761,6 +767,92 @@ describe("parseWorkflowDueAt", () => {
 describe("runUpdateJobAction", () => {
   beforeEach(() => {
     mocks.updateNativeJob.mockReset();
+    mocks.transitionWorkflow.mockReset();
+  });
+
+  const taskInput = {
+    organizationId,
+    jobId: "task_1",
+    visualWorkflowRunId: "run_1",
+    nodeId: "update",
+    expectedVersion: 1,
+    expectedStatus: "waiting_for_review" as const,
+    transition: "succeeded" as const,
+    title: "Reviewed",
+    assigneeWorkosUserId: "",
+    auditNote: "Safe note",
+  };
+
+  it("routes human task transitions and metadata through the Go lifecycle", async () => {
+    mocks.updateNativeJob.mockResolvedValue(
+      err({ code: "task_lifecycle_required", message: "Lifecycle required" }),
+    );
+    mocks.transitionWorkflow.mockResolvedValue({
+      job: {
+        id: "task_1",
+        kind: "proofread",
+        projectId,
+        status: "succeeded",
+        version: 3,
+        changedFields: ["status", "title"],
+        updatedAt: "2026-12-23T00:00:00Z",
+        dueAt: null,
+      },
+    });
+    expect(await runUpdateJobAction(taskInput)).toMatchObject({
+      ok: true,
+      output: {
+        jobId: "task_1",
+        status: "succeeded",
+        version: 3,
+        changedFields: ["status", "title"],
+      },
+    });
+    expect(mocks.transitionWorkflow).toHaveBeenCalledWith(
+      expect.objectContaining({
+        runId: "run_1",
+        nodeId: "update",
+        expectedVersion: 1,
+        title: "Reviewed",
+        auditNote: "Safe note",
+      }),
+      expect.anything(),
+    );
+  });
+
+  it.each([
+    "qa_must_fix_findings",
+    "open_queries",
+    "untranslated_strings",
+    "version_conflict",
+    "permission_denied",
+  ])("preserves lifecycle rejection %s", async (code) => {
+    mocks.updateNativeJob.mockResolvedValue(
+      err({ code: "task_lifecycle_required", message: "Lifecycle required" }),
+    );
+    mocks.transitionWorkflow.mockRejectedValue(
+      new GoSvcClientError({ code, status: 409, message: "Rejected" }),
+    );
+    expect(await runUpdateJobAction(taskInput)).toMatchObject({ ok: false, error: { code } });
+  });
+
+  it("does not turn an uncertain lifecycle write into a definite business failure", async () => {
+    mocks.updateNativeJob.mockResolvedValue(
+      err({ code: "task_lifecycle_required", message: "Lifecycle required" }),
+    );
+    const failure = new GoSvcClientError({ code: "network_error", message: "Response lost" });
+    mocks.transitionWorkflow.mockRejectedValue(failure);
+    await expect(runUpdateJobAction(taskInput)).rejects.toBe(failure);
+  });
+
+  it("refuses a lifecycle call without a workflow run", async () => {
+    mocks.updateNativeJob.mockResolvedValue(
+      err({ code: "task_lifecycle_required", message: "Lifecycle required" }),
+    );
+    expect(
+      await runUpdateJobAction({ ...taskInput, visualWorkflowRunId: undefined }),
+    ).toMatchObject({ ok: false, error: { code: "permission_denied" } });
+    expect(mocks.transitionWorkflow).not.toHaveBeenCalled();
   });
 
   it("rejects an invalid due date and an empty update", async () => {

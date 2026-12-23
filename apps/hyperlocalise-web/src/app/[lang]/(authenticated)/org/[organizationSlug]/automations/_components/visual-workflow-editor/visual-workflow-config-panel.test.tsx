@@ -298,6 +298,53 @@ function callWorkflowNode(): VisualWorkflowRfNode {
 }
 
 describe("VisualWorkflowConfigPanel", () => {
+  it.each(["outputs", "errors"] as const)(
+    "can omit Update Job %s again without clearing stored job data",
+    async (field) => {
+      let saved: VisualNodeConfig = createDefaultConfig("action.update_job");
+      function Harness() {
+        const [config, setConfig] = useState<VisualNodeConfig>({
+          ...createDefaultConfig("action.update_job"),
+          [field]: { ready: true },
+        });
+        const node = triggerNode("action.update_job");
+        return (
+          <VisualWorkflowConfigPanel
+            node={{ ...node, data: { ...node.data, config } }}
+            issues={[]}
+            onBack={vi.fn()}
+            onChangeNodeType={vi.fn()}
+            onDeleteNode={vi.fn()}
+            onChangeConfig={(next) => {
+              saved = next;
+              setConfig(next);
+            }}
+          />
+        );
+      }
+      renderPanel(<Harness />);
+      const textbox = screen.getByRole("textbox", {
+        name: field === "outputs" ? "Outputs (optional)" : "Errors (optional)",
+      });
+      const editor = (textbox as HTMLElement & { editor: Editor }).editor;
+      act(() => {
+        editor.commands.clearContent();
+      });
+      await waitFor(() => expect(JSON.parse(JSON.stringify(saved))).not.toHaveProperty(field));
+      expect(textbox).not.toHaveAttribute("aria-invalid", "true");
+      replaceText(textbox, "null");
+      await waitFor(() => expect(saved).toHaveProperty(field, null));
+      replaceText(textbox, '{"ready":false}');
+      await waitFor(() => expect(saved).toHaveProperty(field, { ready: false }));
+      replaceText(textbox, "{");
+      expect(saved).toHaveProperty(field, { ready: false });
+      act(() => {
+        editor.commands.clearContent();
+      });
+      await waitFor(() => expect(JSON.parse(JSON.stringify(saved))).not.toHaveProperty(field));
+      cleanup();
+    },
+  );
   it("lets operators change the trigger type and delete the step", async () => {
     const user = userEvent.setup();
     const onChangeNodeType = vi.fn();

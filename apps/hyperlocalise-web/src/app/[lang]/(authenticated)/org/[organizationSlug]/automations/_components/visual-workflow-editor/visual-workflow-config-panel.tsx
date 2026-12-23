@@ -3617,7 +3617,8 @@ export function VisualWorkflowConfigPanel({
               id="vw-update-job-outputs"
               label={intl.formatMessage(messages.updateJobOutputs)}
               description={intl.formatMessage(messages.updateJobOutputsHint)}
-              value={config.outputs ?? null}
+              value={config.outputs}
+              allowOmit
               port={portFor("outputs")}
               onChange={(outputs) => onChangeConfig({ ...config, outputs })}
             />
@@ -3625,7 +3626,8 @@ export function VisualWorkflowConfigPanel({
               id="vw-update-job-errors"
               label={intl.formatMessage(messages.updateJobErrors)}
               description={intl.formatMessage(messages.updateJobErrorsHint)}
-              value={config.errors ?? null}
+              value={config.errors}
+              allowOmit
               port={portFor("errors")}
               onChange={(errors) => onChangeConfig({ ...config, errors })}
             />
@@ -7068,6 +7070,7 @@ function JsonBoundField({
   invalid = false,
   description,
   requireObject = false,
+  allowOmit = false,
 }: {
   id: string;
   label: string;
@@ -7077,15 +7080,20 @@ function JsonBoundField({
   invalid?: boolean;
   description?: string;
   requireObject?: boolean;
+  allowOmit?: boolean;
 }) {
-  const formatted = JSON.stringify(value, null, 2) ?? "null";
+  const formatted =
+    allowOmit && value === undefined ? "" : (JSON.stringify(value, null, 2) ?? "null");
   const [draft, setDraft] = useState<{ text: string; base: string } | null>(null);
   const display = draft?.base === formatted ? draft.text : formatted;
   const parsed = tryParseJson(display);
   const draftInvalid =
-    !parsed.ok ||
-    (requireObject &&
-      (parsed.value === null || typeof parsed.value !== "object" || Array.isArray(parsed.value)));
+    !(allowOmit && display.trim() === "") &&
+    (!parsed.ok ||
+      (requireObject &&
+        (parsed.value === null ||
+          typeof parsed.value !== "object" ||
+          Array.isArray(parsed.value))));
 
   return (
     <WorkflowBoundField
@@ -7097,6 +7105,11 @@ function JsonBoundField({
       invalid={invalid || draftInvalid}
       port={port}
       onChange={(text) => {
+        if (allowOmit && text.trim() === "") {
+          setDraft(null);
+          onChange(undefined);
+          return;
+        }
         const next = tryParseJson(text);
         if (
           !next.ok ||

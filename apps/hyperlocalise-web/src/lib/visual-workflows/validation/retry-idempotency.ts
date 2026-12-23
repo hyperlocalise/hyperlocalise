@@ -60,7 +60,7 @@ const REPEATABLE_ACTION_TYPES: ReadonlySet<VisualCatalogType> = new Set([
   "action.file_read",
   "action.file_write",
   "action.file_convert",
-  "action.update_job",
+  // Update Job advances its version and may transition state. An uncertain attempt needs review.
   "action.pick_assignee",
   "action.crowdin_check_progress",
   // Only reads its inputs and asks a decision model; a repeat bills the tokens again, nothing more.
