@@ -303,6 +303,16 @@ function AiUsageCards({ data, organizationSlug }: { data: AiUsageData; organizat
             other: formatCompact(intl, totals.cacheAndReasoningTokens),
           })}
         />
+        {totals.characters + previous.characters > 0 ? (
+          <Stat
+            label={intl.formatMessage(messages.characters)}
+            value={formatCompact(intl, totals.characters)}
+            {...change(totals.characters, previous.characters, (value) =>
+              formatCompact(intl, value),
+            )}
+            hint={intl.formatMessage(messages.charactersDetail)}
+          />
+        ) : null}
         <Stat
           label={intl.formatMessage(messages.images)}
           value={formatCount(intl, totals.images)}
@@ -334,11 +344,18 @@ function AiUsageCards({ data, organizationSlug }: { data: AiUsageData; organizat
   );
 }
 
-const MEASURE_FIELDS = { tokens: "tokens", calls: "calls", charge: "chargeUsd" } as const;
+const MEASURE_FIELDS = {
+  tokens: "tokens",
+  characters: "characters",
+  calls: "calls",
+  charge: "chargeUsd",
+} as const;
 
 function formatMeasure(intl: Intl, measure: Measure, value: number) {
   if (measure === "charge") return formatCredit(intl, value.toFixed(8));
-  return measure === "tokens" ? formatCompact(intl, value) : formatCount(intl, value);
+  return measure === "tokens" || measure === "characters"
+    ? formatCompact(intl, value)
+    : formatCount(intl, value);
 }
 
 function AiUsageChart({
@@ -351,7 +368,15 @@ function AiUsageChart({
   onChange: (change: Partial<ReportsUrlState>) => void;
 }) {
   const intl = useIntl();
-  const measure = input.state.aiMeasure;
+  // Lara has characters and no tokens, so a view of Lara alone starts on characters.
+  const hasCharacters = data.totals.characters > 0;
+  const measure =
+    input.state.aiMeasure === "tokens" && hasCharacters && tokenTotal(data.totals) === 0
+      ? "characters"
+      : input.state.aiMeasure;
+  const measures = AI_USAGE_MEASURES.filter(
+    (value) => value !== "characters" || hasCharacters || measure === "characters",
+  );
   const weekly = data.period.interval === "week";
   const { points } = data.series;
   const field = MEASURE_FIELDS[measure];
@@ -389,7 +414,7 @@ function AiUsageChart({
           <SegmentedSwitch<Measure>
             label={intl.formatMessage(messages.chartMeasure)}
             value={measure}
-            options={AI_USAGE_MEASURES.map((value) => ({
+            options={measures.map((value) => ({
               value,
               label: intl.formatMessage(messages[`measure_${value}`]),
             }))}
@@ -490,6 +515,7 @@ function AiUsageTable({
           if (data.totals.calls + data.totals.images + data.totals.videos === 0)
             return <ReportEmpty description={intl.formatMessage(messages.noAiUsage)} />;
           const media = data.totals.images + data.totals.videos > 0;
+          const characters = data.totals.characters > 0;
           const thenBy = data.thenBy;
           const cells = (totals: Totals) => (
             <>
@@ -497,6 +523,9 @@ function AiUsageTable({
               <TableCell numeric>{formatCompact(intl, totals.inputTokens)}</TableCell>
               <TableCell numeric>{formatCompact(intl, totals.outputTokens)}</TableCell>
               <TableCell numeric>{formatCompact(intl, totals.cacheAndReasoningTokens)}</TableCell>
+              {characters ? (
+                <TableCell numeric>{formatCompact(intl, totals.characters)}</TableCell>
+              ) : null}
               {media ? (
                 <>
                   <TableCell numeric>{formatCount(intl, totals.images)}</TableCell>
@@ -557,6 +586,9 @@ function AiUsageTable({
                     <TableHead numeric>
                       {intl.formatMessage(messages.cacheAndReasoningColumn)}
                     </TableHead>
+                    {characters ? (
+                      <TableHead numeric>{intl.formatMessage(messages.charactersColumn)}</TableHead>
+                    ) : null}
                     {media ? (
                       <>
                         <TableHead numeric>{intl.formatMessage(messages.imagesColumn)}</TableHead>

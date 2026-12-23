@@ -12,6 +12,8 @@
  */
 import { delay, http, HttpResponse } from "msw";
 
+import type { AiUsageReport } from "@/lib/go-svc/go-svc-reports-api";
+
 import {
   createReportsSettings,
   createReportsTaskWordCounts,
@@ -29,6 +31,7 @@ type ReportsHandlerOptions = {
   wait?: "infinite";
   /** Endpoints that fail with a server error. */
   failing?: ReportsEndpoint[];
+  aiUsage?: AiUsageReport;
 };
 
 const GET_ENDPOINTS: ReportsEndpoint[] = [
@@ -51,8 +54,12 @@ export function createReportsMswHandlers({
   settings = createReportsSettings(),
   wait,
   failing = [],
+  aiUsage,
 }: ReportsHandlerOptions = {}) {
-  const bodies = reportsResponseBodies(settings);
+  const bodies = {
+    ...reportsResponseBodies(settings),
+    ...(aiUsage ? { "ai-usage": { aiUsage } } : {}),
+  };
   return [
     ...GET_ENDPOINTS.map((endpoint) =>
       http.get(`*/v1/orgs/:organizationSlug/reports/${endpoint}`, async ({ request }) => {
