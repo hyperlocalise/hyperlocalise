@@ -214,7 +214,7 @@ export function useContentEditorTagSearch({
         }
       : {},
     suggestions: open ? (
-      <div className="absolute top-full start-0 z-50 mt-1 w-full min-w-48 overflow-hidden rounded-md border border-border bg-popover text-xs text-popover-foreground shadow-floating">
+      <div className="absolute top-full start-0 z-popover mt-1 w-full min-w-48 overflow-hidden rounded-md border border-border bg-popover text-xs text-popover-foreground shadow-floating">
         <ScrollArea overscroll="contain" tabStop={false} className="max-h-60">
           <Box padding="0.5u">
             {suggestions.length > 0 ? (

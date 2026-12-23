@@ -89,7 +89,7 @@ export function VisualWorkflowContextPicker({
       ref={panelRef}
       role="dialog"
       aria-label={intl.formatMessage(messages.addStepDialog)}
-      className="fixed z-50 flex max-h-[min(26rem,70vh)] w-80 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating"
+      className="fixed z-popover flex max-h-[min(26rem,70vh)] w-80 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating"
       style={{ left, top, width: PICKER_WIDTH, height: PICKER_HEIGHT }}
     >
       <VisualWorkflowNodePicker

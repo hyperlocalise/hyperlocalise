@@ -866,7 +866,7 @@ function UploadQueue({
   return (
     <section
       aria-label={intl.formatMessage(messages.uploadQueueTitle)}
-      className="overflow-hidden rounded-xl border bg-card text-card-foreground md:fixed md:end-6 md:bottom-6 md:z-20 md:w-96 md:shadow-raised"
+      className="overflow-hidden rounded-xl border bg-card text-card-foreground md:fixed md:end-6 md:bottom-6 md:z-notice md:w-96 md:shadow-raised"
     >
       <Box
         display="flex"

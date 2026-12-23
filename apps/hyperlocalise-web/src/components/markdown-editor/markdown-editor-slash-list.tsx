@@ -166,7 +166,7 @@ export function createMarkdownSlashCommandSuggestionRender(getEmptyLabel: () => 
     onStart: (props: SuggestionProps<MarkdownSlashCommandItem, MarkdownSlashCommandItem>) => {
       const element = document.createElement("div");
       element.dataset.markdownSlashMenu = "true";
-      element.style.zIndex = "100";
+      element.style.zIndex = "var(--layer-popover)";
       popupElement = element;
       root = createRoot(element);
       renderList({

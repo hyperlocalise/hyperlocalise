@@ -43,7 +43,7 @@ export function VisualWorkflowEditorPanel({
       {open ? (
         <button
           type="button"
-          className="absolute inset-0 z-20 bg-black/40 md:hidden"
+          className="absolute inset-0 z-20 bg-overlay md:hidden"
           aria-label={closeLabel}
           onClick={onClose}
         />

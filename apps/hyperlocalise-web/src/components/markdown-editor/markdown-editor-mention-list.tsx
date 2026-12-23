@@ -276,7 +276,7 @@ export function createMarkdownMentionSuggestionRender(
     onStart: (props: SuggestionProps<MarkdownMentionSuggestion, MarkdownMentionSuggestion>) => {
       const element = document.createElement("div");
       element.dataset.markdownMentionMenu = "true";
-      element.style.zIndex = "100";
+      element.style.zIndex = "var(--layer-popover)";
       popupElement = element;
       root = createRoot(element);
       renderList({

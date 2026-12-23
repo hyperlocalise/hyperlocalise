@@ -345,7 +345,7 @@ export function ContentEditorGlossaryGuidance({
       className={
         isDocked
           ? "flex h-full min-h-0 flex-col overflow-hidden bg-background"
-          : "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-50 flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating sm:inset-x-auto sm:right-3 sm:w-[38rem]"
+          : "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-panel flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating sm:inset-x-auto sm:right-3 sm:w-[38rem]"
       }
       data-glossary-guidance={variant}
       aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.glossaryGuidance)}

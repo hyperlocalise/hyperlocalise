@@ -120,7 +120,7 @@ export function resolveMenuStyle(
       position: "fixed",
       top: MENU_VIEWPORT_GAP_PX,
       left: MENU_VIEWPORT_GAP_PX,
-      zIndex: 50,
+      zIndex: "var(--layer-popover)",
     };
   }
 
@@ -138,7 +138,7 @@ export function resolveMenuStyle(
     position: "fixed",
     top: Math.max(MENU_VIEWPORT_GAP_PX, top),
     left,
-    zIndex: 50,
+    zIndex: "var(--layer-popover)",
     maxHeight: viewport.height - MENU_VIEWPORT_GAP_PX * 2,
   };
 }
@@ -240,7 +240,7 @@ export function ProjectFileTreeContextMenu({
     position: "fixed",
     top: 0,
     left: 0,
-    zIndex: 50,
+    zIndex: "var(--layer-popover)",
     visibility: "hidden",
   });
 
