@@ -539,6 +539,24 @@ describe("file translation pipeline", () => {
         });
 
         expect(await answersFor(strings.busy)).toEqual([...Array<number>(10).fill(429), 200]);
+        // The job page says what the job waited for.
+        const retries = await db
+          .select({ locale: schema.jobEvents.locale, payload: schema.jobEvents.payload })
+          .from(schema.jobEvents)
+          .where(
+            and(eq(schema.jobEvents.jobId, jobId), eq(schema.jobEvents.type, "locale_retrying")),
+          );
+        expect(retries).toEqual([
+          {
+            locale: "fr-FR",
+            payload: {
+              cause: "model_rate_limited",
+              attempt: 2,
+              maxAttempts: 3,
+              nextAttemptAt: expect.any(String),
+            },
+          },
+        ]);
         // Answered in the first delivery, so it is not paid for twice.
         expect(await answersFor(strings.fine)).toEqual([200]);
         expect(await readTranslations(file.projectId, "fr-FR")).toEqual(

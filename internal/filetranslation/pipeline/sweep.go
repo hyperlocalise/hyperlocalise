@@ -16,7 +16,7 @@ type DB interface {
 	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
 }
 
-// Sweep limits. A chunk's message gets 3 receives 12 minutes apart before the queue gives up,
+// Sweep limits. A chunk's message gets 3 receives at most 12 minutes apart before the queue gives up,
 // so a queued chunk last picked up, or sent and never picked up, ResendChunkAfter ago has lost
 // its message.
 const (

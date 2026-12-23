@@ -32,10 +32,10 @@ import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
-import type { JobActivityRun } from "./build-job-activity";
+import { isRetryWaiting, type JobActivityRun } from "./build-job-activity";
 import { jobActivityViewMessages as messages } from "./job-activity-view.messages";
 import { JobInspectorHost } from "./job-detail-view";
-import { jobFailureCodeMessage } from "./job-failure-code";
+import { jobFailureCodeMessage, jobRetryCauseMessage } from "./job-failure-code";
 
 function stepMessage(step: JobEventRecord): ReactNode | null {
   const locale = step.locale ?? "";
@@ -308,6 +308,41 @@ function FailedStringCount({ step }: { step: FailedStep }) {
   ) : null;
 }
 
+type RetryStep = Extract<JobEventRecord, { type: "locale_retrying" }>;
+
+/** When the retry began: a waiting locale starts at its due time, not when it was recorded. */
+export function retryStartedAt(step: RetryStep) {
+  return step.payload.nextAttemptAt ?? step.createdAt;
+}
+
+function retryTitle(step: RetryStep, state: "waiting" | "running" | "finished" | "skipped") {
+  const planned = step.payload.nextAttemptAt != null;
+  switch (state) {
+    case "waiting":
+      return messages.stepLocaleWaiting;
+    case "running":
+      return planned ? messages.stepLocaleNextAttempt : messages.stepLocaleRetrying;
+    case "finished":
+      return planned ? messages.stepLocaleRetried : messages.retryFinished;
+    case "skipped":
+      return messages.stepLocaleRetrySkipped;
+    default:
+      return assertNever(state);
+  }
+}
+
+/** Whether the run was over before the retry was due, such as a job cancelled while it waited. */
+function isRetrySkipped(run: JobActivityRun, step: JobEventRecord) {
+  const active = run.stage === "preparing" || run.stage === "translating";
+  const over = run.endedAt ?? run.stoppedAt ?? run.steps.at(-1)?.createdAt;
+  return (
+    !active &&
+    step.type === "locale_retrying" &&
+    over != null &&
+    isRetryWaiting(step.payload, Date.parse(over))
+  );
+}
+
 function stepDetail(step: JobEventRecord, run?: JobActivityRun) {
   switch (step.type) {
     case "job_started":
@@ -355,6 +390,16 @@ function stepDetail(step: JobEventRecord, run?: JobActivityRun) {
           values={{ translated: step.payload.reusedCount, total: step.payload.totalCount }}
         />
       );
+    case "locale_retrying": {
+      const { attempt, maxAttempts } = step.payload;
+      const cause = jobRetryCauseMessage(step.payload.cause);
+      return cause && attempt != null && maxAttempts != null ? (
+        <>
+          <FormattedMessage {...messages.retryAttempt} values={{ attempt, max: maxAttempts }} /> ·{" "}
+          <FormattedMessage {...cause} />
+        </>
+      ) : null;
+    }
     case "locale_failed": {
       const reason = jobFailureCodeMessage(step.payload.cause);
       return reason ? (
@@ -384,7 +429,7 @@ function diagnosticLocales(run: JobActivityRun, step: JobEventRecord) {
 function eventDiagnostics(run: JobActivityRun, step: JobEventRecord) {
   const failedLocales = diagnosticLocales(run, step);
   const lastProgress = new Map<string, JobEventRecord>();
-  const retries = new Map<string, JobEventRecord>();
+  const retries = new Map<string, RetryStep>();
 
   for (const event of run.steps) {
     if (event.locale && failedLocales.includes(event.locale)) {
@@ -420,7 +465,7 @@ type SelectedEvent = {
   context: JobEventRecord[];
   reuse: JobEventRecord[];
   progress: JobEventRecord[];
-  retries: JobEventRecord[];
+  retries: RetryStep[];
 };
 
 function EventInspector({
@@ -491,9 +536,14 @@ function EventInspector({
         {info(messages.eventId, step.id)}
         {step.locale && info(messages.locale, step.locale)}
         {step.type === "job_failed" && info(messages.code, step.payload.code)}
-        {(step.type === "job_failed" || step.type === "locale_failed") &&
+        {(step.type === "job_failed" ||
+          step.type === "locale_failed" ||
+          step.type === "locale_retrying") &&
           step.payload.cause &&
           info(messages.failureCause, step.payload.cause)}
+        {step.type === "locale_retrying" &&
+          step.payload.nextAttemptAt &&
+          info(messages.nextAttemptDue, utc(step.payload.nextAttemptAt))}
         {step.type === "guideline_context" &&
           step.payload.step === "result" &&
           step.payload.code &&
@@ -592,13 +642,14 @@ function EventInspector({
           ))}
           {retries.map((event) => (
             <Text key={event.id} size="xsmall">
-              <FormattedMessage {...messages.retryAt} /> · {event.locale} · {utc(event.createdAt)}
+              <FormattedMessage {...messages.retryAt} /> · {event.locale} ·{" "}
+              {utc(retryStartedAt(event))}
               {step.type === "job_failed" && (
                 <>
                   <br />
                   <FormattedMessage
                     {...messages.retryGap}
-                    values={{ duration: elapsed(event.createdAt, step.createdAt) }}
+                    values={{ duration: elapsed(retryStartedAt(event), step.createdAt) }}
                   />
                 </>
               )}
@@ -761,10 +812,17 @@ export function JobRunTimeline({
               !!selected &&
               [step, ...context, ...reuse].some((event) => event.id === selected.step.id);
             const error = failed(step);
-            const pending =
+            const waiting =
               running &&
-              (step.type === "locale_progress" || step.type === "locale_retrying") &&
-              run.steps.findLast((event) => event.locale === step.locale) === step;
+              step.type === "locale_retrying" &&
+              isRetryWaiting(step.payload, now) &&
+              run.locales.some((item) => item.locale === step.locale && item.status === "retrying");
+            const pending =
+              waiting ||
+              (running &&
+                (step.type === "locale_progress" || step.type === "locale_retrying") &&
+                run.steps.findLast((event) => event.locale === step.locale) === step);
+            const skipped = isRetrySkipped(run, step);
             const reuseCount = reuse.reduce(
               (sum, event) =>
                 event.type === "translations_reused" ? sum + event.payload.reusedCount : sum,
@@ -827,7 +885,9 @@ export function JobRunTimeline({
                           ? "text-destructive"
                           : pending || active
                             ? "text-primary"
-                            : "text-success",
+                            : skipped
+                              ? "text-muted-foreground"
+                              : "text-success",
                       )}
                     />
                   </span>
@@ -853,9 +913,18 @@ export function JobRunTimeline({
                             {...messages.reuseTotal}
                             values={{ count: reuseCount }}
                           />
-                        ) : step.type === "locale_retrying" && !pending ? (
+                        ) : step.type === "locale_retrying" ? (
                           <FormattedMessage
-                            {...messages.retryFinished}
+                            {...retryTitle(
+                              step,
+                              waiting
+                                ? "waiting"
+                                : pending
+                                  ? "running"
+                                  : skipped
+                                    ? "skipped"
+                                    : "finished",
+                            )}
                             values={{ locale: step.locale }}
                           />
                         ) : context.length > 1 ? (

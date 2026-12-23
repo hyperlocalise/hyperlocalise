@@ -190,3 +190,26 @@ export const jobFailureCodeMessages = defineMessages({
     description: "Job failure notice text when the failure has no recorded reason",
   },
 });
+
+export const jobRetryCauseMessages = defineMessages({
+  rateLimited: {
+    defaultMessage: "The AI provider is busy.",
+    id: "Wfbj0QNVXZ",
+    description: "Why a language waits for an automatic retry: the AI provider rate limited us",
+  },
+  timeout: {
+    defaultMessage: "The AI model took too long to answer.",
+    id: "Ud9L5Rg6ch",
+    description: "Why a language waits for an automatic retry: AI model calls timed out",
+  },
+  unavailable: {
+    defaultMessage: "The AI provider is unavailable.",
+    id: "pkE+tf+dkk",
+    description: "Why a language waits for an automatic retry: the AI provider has an outage",
+  },
+  other: {
+    defaultMessage: "Some strings couldn't be translated yet.",
+    id: "LMijlIQfza",
+    description: "Why a language waits for an automatic retry, when the cause has no own text",
+  },
+});

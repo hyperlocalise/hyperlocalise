@@ -12,7 +12,10 @@
  */
 import type { MessageDescriptor } from "react-intl";
 
-import { jobFailureCodeMessages as messages } from "./job-failure-code.messages";
+import {
+  jobFailureCodeMessages as messages,
+  jobRetryCauseMessages,
+} from "./job-failure-code.messages";
 
 const MESSAGE_BY_CODE: Record<string, MessageDescriptor> = {
   sandbox_timeout: messages.timedOut,
@@ -60,4 +63,18 @@ const MESSAGE_BY_CODE: Record<string, MessageDescriptor> = {
 /** Plain-language reason for a job failure code, or null when the code is unknown. */
 export function jobFailureCodeMessage(code: string | null | undefined): MessageDescriptor | null {
   return code ? (MESSAGE_BY_CODE[code] ?? null) : null;
+}
+
+const RETRY_MESSAGE_BY_CAUSE: Record<string, MessageDescriptor> = {
+  model_rate_limited: jobRetryCauseMessages.rateLimited,
+  model_timeout: jobRetryCauseMessages.timeout,
+  model_unavailable: jobRetryCauseMessages.unavailable,
+};
+
+/**
+ * Why a language is tried again, or null when no cause was recorded. Unlike a failure's reason, it
+ * asks nothing of the reader: the retry happens by itself.
+ */
+export function jobRetryCauseMessage(cause: string | null | undefined): MessageDescriptor | null {
+  return cause ? (RETRY_MESSAGE_BY_CAUSE[cause] ?? jobRetryCauseMessages.other) : null;
 }
