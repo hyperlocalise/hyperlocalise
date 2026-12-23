@@ -124,7 +124,7 @@ Do not put the API token in `i18n.yml`. Point `apiTokenEnv` at an environment va
 
 `keys list` filters are exact names, as Lokalise defines them. They are not substrings or globs. To search for filenames by substring, use `files list --filter-filename`. When a key has different names or filenames for its platforms, the line also shows each one, such as `key.ios=...`, and JSON output has `platform_key_names` and `platform_filenames`.
 
-`tasks create` assigns `--user-id` and `--group-id` to every locale. `translation` and `review` tasks need at least one. For machine translation, use `--type automatic_translation` with `--engine ai`, `deepl`, or `google`.
+`tasks create` assigns `--user-id` and `--group-id` to every locale. For machine translation, which has no assignees, use `--type automatic_translation` with `--engine ai`, `deepl`, or `google`.
 
 `screenshots upload` lets Lokalise find keys by the text in the image. Pass `--ocr=false` to turn that off. `tasks delete`, `screenshots delete`, and `comments delete` accept `--dry-run`, which checks that the item exists and does not delete it.
 
