@@ -127,6 +127,31 @@ export const InTruncatedText: Story = {
   },
 };
 
+/** Repeats a text only where it is cut off. */
+export const WhenTruncated: Story = {
+  render: () => (
+    <div className="grid w-40 gap-2 p-12">
+      {["checkout.summary.total_with_discount", "cart.title"].map((key) => (
+        <Tooltip key={key} whenTruncated>
+          <TooltipTrigger render={<span className="truncate" />}>{key}</TooltipTrigger>
+          <TooltipContent side="bottom">{key}</TooltipContent>
+        </Tooltip>
+      ))}
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const cut = canvas.getByText("checkout.summary.total_with_discount");
+    const whole = canvas.getByText("cart.title");
+
+    await userEvent.hover(whole);
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    await expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+    await userEvent.hover(cut);
+    await waitFor(() => expect(screen.getByRole("tooltip")).toBeVisible());
+  },
+};
+
 /** One button opens a menu and has a tooltip. */
 export const OnMenuTrigger: Story = {
   render: () => (

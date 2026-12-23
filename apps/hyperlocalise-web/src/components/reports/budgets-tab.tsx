@@ -29,6 +29,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Meter, type MeterTone } from "@/components/ui/meter";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { budgetsTabMessages as messages } from "./budgets-tab.messages";
 import { formatUsd } from "./report-format";
@@ -124,13 +125,19 @@ export function BudgetsTab({
                             ? intl.formatMessage(messages.notPriced)
                             : formatUsd(intl, row.stillToComeUsd)}
                           {row.incomplete ? (
-                            <span
-                              title={intl.formatMessage(messages.incomplete)}
-                              aria-label={intl.formatMessage(messages.incomplete)}
-                            >
-                              {" "}
-                              *
-                            </span>
+                            <Tooltip>
+                              <TooltipTrigger
+                                render={
+                                  <span aria-label={intl.formatMessage(messages.incomplete)} />
+                                }
+                              >
+                                {" "}
+                                *
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                {intl.formatMessage(messages.incomplete)}
+                              </TooltipContent>
+                            </Tooltip>
                           ) : null}
                         </TableCell>
                         <TableCell numeric>{formatUsd(intl, row.forecastUsd)}</TableCell>

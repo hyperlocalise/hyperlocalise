@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import {
   PROJECT_ICON_CATEGORIES,
@@ -208,26 +209,31 @@ export function ProjectIconPicker({
             {PROJECT_ICON_COLORS.map((color) => {
               const label = intl.formatMessage(COLOR_MESSAGES[color]);
               return (
-                <RadioGroupOption
-                  key={color}
-                  value={color}
-                  aria-label={label}
-                  render={
-                    <button
-                      title={label}
-                      style={projectIconSwatchStyle(color)}
-                      className={cn(
-                        "group flex size-6 items-center justify-center rounded-full ring-1 ring-black/5 outline-none transition-transform hover:scale-110 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-checked:ring-2 data-checked:ring-(--project-icon-fg) dark:ring-white/10 dark:data-checked:ring-(--project-icon-fg-dark)",
-                        PROJECT_ICON_TILE_CLASS,
-                      )}
-                    >
-                      <CheckIcon
-                        weight="bold"
-                        className="hidden size-3.5 group-data-checked:block"
+                <Tooltip key={color}>
+                  <TooltipTrigger
+                    render={
+                      <RadioGroupOption
+                        value={color}
+                        aria-label={label}
+                        render={
+                          <button
+                            style={projectIconSwatchStyle(color)}
+                            className={cn(
+                              "group flex size-6 items-center justify-center rounded-full ring-1 ring-black/5 outline-none transition-transform hover:scale-110 focus-visible:ring-[3px] focus-visible:ring-ring/50 data-checked:ring-2 data-checked:ring-(--project-icon-fg) dark:ring-white/10 dark:data-checked:ring-(--project-icon-fg-dark)",
+                              PROJECT_ICON_TILE_CLASS,
+                            )}
+                          >
+                            <CheckIcon
+                              weight="bold"
+                              className="hidden size-3.5 group-data-checked:block"
+                            />
+                          </button>
+                        }
                       />
-                    </button>
-                  }
-                />
+                    }
+                  />
+                  <TooltipContent>{label}</TooltipContent>
+                </Tooltip>
               );
             })}
           </RadioGroup>
@@ -265,28 +271,33 @@ export function ProjectIconPicker({
                             ]
                           : null;
                       return (
-                        <button
-                          key={cell.key}
-                          type="button"
-                          aria-label={cell.label}
-                          aria-pressed={selected}
-                          title={cell.label}
-                          onClick={() => onChange(cell.icon)}
-                          style={projectIconSwatchStyle(value.color)}
-                          className={cn(
-                            "flex aspect-square items-center justify-center rounded-lg text-(--project-icon-fg) outline-none transition-colors hover:bg-accent-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-(--project-icon-fg-dark)",
-                            selected &&
-                              "bg-(--project-icon-bg) hover:bg-(--project-icon-bg) dark:bg-(--project-icon-bg-dark) dark:hover:bg-(--project-icon-bg-dark)",
-                          )}
-                        >
-                          {Glyph ? (
-                            <Glyph weight="fill" className="size-5" aria-hidden />
-                          ) : (
-                            <Text tagName="span" aria-hidden size="large" lineHeight="none">
-                              {cell.key}
-                            </Text>
-                          )}
-                        </button>
+                        <Tooltip key={cell.key}>
+                          <TooltipTrigger
+                            render={
+                              <button
+                                type="button"
+                                aria-label={cell.label}
+                                aria-pressed={selected}
+                                onClick={() => onChange(cell.icon)}
+                                style={projectIconSwatchStyle(value.color)}
+                                className={cn(
+                                  "flex aspect-square items-center justify-center rounded-lg text-(--project-icon-fg) outline-none transition-colors hover:bg-accent-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 dark:text-(--project-icon-fg-dark)",
+                                  selected &&
+                                    "bg-(--project-icon-bg) hover:bg-(--project-icon-bg) dark:bg-(--project-icon-bg-dark) dark:hover:bg-(--project-icon-bg-dark)",
+                                )}
+                              />
+                            }
+                          >
+                            {Glyph ? (
+                              <Glyph weight="fill" className="size-5" aria-hidden />
+                            ) : (
+                              <Text tagName="span" aria-hidden size="large" lineHeight="none">
+                                {cell.key}
+                              </Text>
+                            )}
+                          </TooltipTrigger>
+                          <TooltipContent>{cell.label}</TooltipContent>
+                        </Tooltip>
                       );
                     })}
                   </div>

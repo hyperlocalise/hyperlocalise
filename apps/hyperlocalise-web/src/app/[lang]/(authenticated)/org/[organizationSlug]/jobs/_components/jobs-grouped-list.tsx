@@ -20,6 +20,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Box } from "@/components/ui/layout/box";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Text, TypographyP } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/primitives/cn";
 import {
   formatJobFailureReason,
@@ -214,15 +215,19 @@ function JobListItemTitle({ job }: { job: JobRow }) {
         {locales.length ? ` · ${locales.join(", ")}` : null}
       </span>
       {failureSummary ? (
-        <span
-          className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-normal text-destructive"
-          title={failureSummary}
-        >
-          <WarningIcon aria-hidden className="size-3.5 shrink-0" weight="fill" />
-          <Text tagName="span" lineClamp={1} size="inherit">
-            {failureSummary}
-          </Text>
-        </span>
+        <Tooltip whenTruncated>
+          <TooltipTrigger
+            render={
+              <span className="mt-0.5 flex min-w-0 items-center gap-1 text-xs font-normal text-destructive" />
+            }
+          >
+            <WarningIcon aria-hidden className="size-3.5 shrink-0" weight="fill" />
+            <Text tagName="span" lineClamp={1} size="inherit">
+              {failureSummary}
+            </Text>
+          </TooltipTrigger>
+          <TooltipContent>{failureSummary}</TooltipContent>
+        </Tooltip>
       ) : null}
     </Box>
   );
@@ -288,17 +293,21 @@ function JobListRow({
           </Box>
         )}
       </div>
-      <span
-        className="flex shrink-0 items-center gap-1.5 text-xs font-medium @2xl:w-36"
-        title={statusLabel}
-      >
-        {createElement(statusStyle.icon, {
-          "aria-hidden": true,
-          className: cn("size-4 shrink-0", statusStyle.iconClassName),
-          weight: statusStyle.iconWeight,
-        })}
-        <span className="sr-only @2xl:not-sr-only">{statusLabel}</span>
-      </span>
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium @2xl:w-36" />
+          }
+        >
+          {createElement(statusStyle.icon, {
+            "aria-hidden": true,
+            className: cn("size-4 shrink-0", statusStyle.iconClassName),
+            weight: statusStyle.iconWeight,
+          })}
+          <span className="sr-only @2xl:not-sr-only">{statusLabel}</span>
+        </TooltipTrigger>
+        <TooltipContent>{statusLabel}</TooltipContent>
+      </Tooltip>
       {showProject ? (
         <div className="hidden w-36 min-w-0 @5xl:block">
           <TypographyP lineClamp={1} size="small">
@@ -322,22 +331,24 @@ function JobListRow({
         {Number.isNaN(updated.getTime()) ? (
           "—"
         ) : (
-          <time
-            dateTime={job.updatedAt}
-            title={intl.formatDate(updated, { dateStyle: "medium", timeStyle: "short" })}
-          >
-            {showTime
-              ? intl.formatTime(updated)
-              : intl.formatDate(updated, {
-                  day: "numeric",
-                  month: "short",
-                  year:
-                    intl.formatDate(updated, { year: "numeric" }) ===
-                    intl.formatDate(now, { year: "numeric" })
-                      ? undefined
-                      : "numeric",
-                })}
-          </time>
+          <Tooltip>
+            <TooltipTrigger render={<time dateTime={job.updatedAt} />}>
+              {showTime
+                ? intl.formatTime(updated)
+                : intl.formatDate(updated, {
+                    day: "numeric",
+                    month: "short",
+                    year:
+                      intl.formatDate(updated, { year: "numeric" }) ===
+                      intl.formatDate(now, { year: "numeric" })
+                        ? undefined
+                        : "numeric",
+                  })}
+            </TooltipTrigger>
+            <TooltipContent>
+              {intl.formatDate(updated, { dateStyle: "medium", timeStyle: "short" })}
+            </TooltipContent>
+          </Tooltip>
         )}
       </span>
       <div className="ms-auto shrink-0">

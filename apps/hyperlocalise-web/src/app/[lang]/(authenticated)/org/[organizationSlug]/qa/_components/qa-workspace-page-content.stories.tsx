@@ -353,7 +353,7 @@ export const WhitespaceMismatch: Story = {
         name: "Open",
       }),
     ).toHaveAttribute("aria-pressed", "true");
-    await expect(canvas.getByTitle("Non-breaking space")).toBeInTheDocument();
+    await expect(canvas.getByLabelText("Non-breaking space")).toBeInTheDocument();
     await expect(canvas.getByText("Format, tags & ICU")).toBeInTheDocument();
     await expect(canvas.getByText("Error")).toBeInTheDocument();
   },

@@ -287,22 +287,27 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
           {systemViews.map((view) => {
             const active = view.id === selectedViewId;
             return (
-              <button
-                key={view.id}
-                type="button"
-                aria-pressed={active}
-                title={view.label}
-                onClick={() => onSelectView(view.id)}
-                className={cn(
-                  "inline-flex h-7 max-w-48 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap outline-none transition-[background-color,color,transform] duration-feedback ease-out-quint focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-safe:active:scale-[0.97]",
-                  active
-                    ? "bg-primary-muted text-primary"
-                    : "text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-muted [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
-                )}
-              >
-                {view.icon ? <span className="shrink-0">{view.icon}</span> : null}
-                <span className="truncate leading-5">{view.label}</span>
-              </button>
+              <Tooltip whenTruncated key={view.id}>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => onSelectView(view.id)}
+                      className={cn(
+                        "inline-flex h-7 max-w-48 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium whitespace-nowrap outline-none transition-[background-color,color,transform] duration-feedback ease-out-quint focus-visible:ring-[3px] focus-visible:ring-ring/50 motion-safe:active:scale-[0.97]",
+                        active
+                          ? "bg-primary-muted text-primary"
+                          : "text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-muted [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
+                      )}
+                    />
+                  }
+                >
+                  {view.icon ? <span className="shrink-0">{view.icon}</span> : null}
+                  <span className="truncate leading-5">{view.label}</span>
+                </TooltipTrigger>
+                <TooltipContent>{view.label}</TooltipContent>
+              </Tooltip>
             );
           })}
         </div>
@@ -358,34 +363,42 @@ export const ViewToolbarViews = observer(function ViewToolbarViews({
                     : "border-border bg-card text-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent-muted",
                 )}
               >
-                <button
-                  type="button"
-                  aria-pressed={active}
-                  title={view.label}
-                  onClick={() => onSelectView(view.id)}
-                  onDoubleClick={canRename ? () => ui.startRename(view.id, view.label) : undefined}
-                  onKeyDown={
-                    canRename
-                      ? (event) => {
-                          if (event.key === "F2") {
-                            event.preventDefault();
-                            ui.startRename(view.id, view.label);
-                          }
+                <Tooltip whenTruncated>
+                  <TooltipTrigger
+                    render={
+                      <button
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => onSelectView(view.id)}
+                        onDoubleClick={
+                          canRename ? () => ui.startRename(view.id, view.label) : undefined
                         }
-                      : undefined
-                  }
-                  className={cn(
-                    "inline-flex h-full min-w-0 items-center gap-1.5 rounded-full ps-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                    canDelete ? "pe-1" : "pe-2.5",
-                  )}
-                >
-                  <span className="shrink-0 text-primary">
-                    {view.icon ?? (
-                      <BookmarkSimpleIcon className="size-3.5" weight="duotone" aria-hidden />
-                    )}
-                  </span>
-                  <span className="truncate leading-5">{view.label}</span>
-                </button>
+                        onKeyDown={
+                          canRename
+                            ? (event) => {
+                                if (event.key === "F2") {
+                                  event.preventDefault();
+                                  ui.startRename(view.id, view.label);
+                                }
+                              }
+                            : undefined
+                        }
+                        className={cn(
+                          "inline-flex h-full min-w-0 items-center gap-1.5 rounded-full ps-2.5 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                          canDelete ? "pe-1" : "pe-2.5",
+                        )}
+                      />
+                    }
+                  >
+                    <span className="shrink-0 text-primary">
+                      {view.icon ?? (
+                        <BookmarkSimpleIcon className="size-3.5" weight="duotone" aria-hidden />
+                      )}
+                    </span>
+                    <span className="truncate leading-5">{view.label}</span>
+                  </TooltipTrigger>
+                  <TooltipContent>{view.label}</TooltipContent>
+                </Tooltip>
                 {onDeleteSavedView && canDelete ? (
                   <button
                     type="button"
@@ -559,36 +572,43 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
             {filteredOptions.map((opt) => {
               const checked = selectedForField.includes(opt.value);
               return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="menuitemcheckbox"
-                  aria-checked={checked}
-                  title={opt.label}
-                  onClick={() => onToggleValue(cat.id, opt.value)}
-                  className={cn(
-                    "flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-start text-xs transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent",
-                    checked && "bg-primary-muted/70 font-medium text-primary",
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "flex size-3.5 shrink-0 items-center justify-center rounded-sm border transition-colors duration-feedback",
-                      checked
-                        ? "border-primary-solid bg-primary-solid text-primary-foreground"
-                        : "border-border bg-background",
-                    )}
+                <Tooltip whenTruncated key={opt.value}>
+                  <TooltipTrigger
+                    render={
+                      <button
+                        type="button"
+                        role="menuitemcheckbox"
+                        aria-checked={checked}
+                        onClick={() => onToggleValue(cat.id, opt.value)}
+                        className={cn(
+                          "flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-start text-xs transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent",
+                          checked && "bg-primary-muted/70 font-medium text-primary",
+                        )}
+                      />
+                    }
                   >
-                    {checked ? <CheckIcon className="size-2.5" weight="bold" aria-hidden /> : null}
-                  </span>
-                  {opt.icon ? <span className="shrink-0">{opt.icon}</span> : null}
-                  <span className="min-w-0 flex-1 truncate">{opt.label}</span>
-                  {opt.badge ? (
-                    <span className="shrink-0 rounded-full border border-primary-border/60 bg-primary-muted px-1.5 py-0.5 text-2xs font-medium whitespace-nowrap text-primary">
-                      {opt.badge}
+                    <span
+                      className={cn(
+                        "flex size-3.5 shrink-0 items-center justify-center rounded-sm border transition-colors duration-feedback",
+                        checked
+                          ? "border-primary-solid bg-primary-solid text-primary-foreground"
+                          : "border-border bg-background",
+                      )}
+                    >
+                      {checked ? (
+                        <CheckIcon className="size-2.5" weight="bold" aria-hidden />
+                      ) : null}
                     </span>
-                  ) : null}
-                </button>
+                    {opt.icon ? <span className="shrink-0">{opt.icon}</span> : null}
+                    <span className="min-w-0 flex-1 truncate">{opt.label}</span>
+                    {opt.badge ? (
+                      <span className="shrink-0 rounded-full border border-primary-border/60 bg-primary-muted px-1.5 py-0.5 text-2xs font-medium whitespace-nowrap text-primary">
+                        {opt.badge}
+                      </span>
+                    ) : null}
+                  </TooltipTrigger>
+                  <TooltipContent>{opt.label}</TooltipContent>
+                </Tooltip>
               );
             })}
             {cat.loading ? (
@@ -902,27 +922,32 @@ export function ViewToolbarDisplayMenu<
                   {layouts.map((opt) => {
                     const active = layout === opt.id;
                     return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={active}
-                        title={opt.description ?? opt.label}
-                        onClick={() => onLayoutChange(opt.id)}
-                        className={cn(
-                          "flex h-7 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-[background-color,color] duration-feedback ease-out-quint",
-                          active
-                            ? "bg-card text-foreground shadow-resting"
-                            : "text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
-                        )}
-                      >
-                        {opt.icon ? (
-                          <span className={cn("shrink-0", active && "text-primary")}>
-                            {opt.icon}
-                          </span>
-                        ) : null}
-                        <span className="truncate">{opt.label}</span>
-                      </button>
+                      <Tooltip key={opt.id}>
+                        <TooltipTrigger
+                          render={
+                            <button
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              onClick={() => onLayoutChange(opt.id)}
+                              className={cn(
+                                "flex h-7 min-w-0 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-[background-color,color] duration-feedback ease-out-quint",
+                                active
+                                  ? "bg-card text-foreground shadow-resting"
+                                  : "text-muted-foreground [@media(hover:hover)_and_(pointer:fine)]:hover:text-foreground",
+                              )}
+                            />
+                          }
+                        >
+                          {opt.icon ? (
+                            <span className={cn("shrink-0", active && "text-primary")}>
+                              {opt.icon}
+                            </span>
+                          ) : null}
+                          <span className="truncate">{opt.label}</span>
+                        </TooltipTrigger>
+                        <TooltipContent>{opt.description ?? opt.label}</TooltipContent>
+                      </Tooltip>
                     );
                   })}
                 </div>
@@ -1128,26 +1153,29 @@ export function ViewToolbarActiveFilters<TField extends string = string>({
     >
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         {filters.map((filter) => (
-          <span
-            key={filter.id}
-            title={`${filter.fieldLabel}: ${filter.valueLabel}`}
-            className="inline-flex max-w-72 items-center gap-1 rounded-full bg-primary-muted ps-2.5 pe-1 py-0.5 text-xs text-primary"
-          >
-            <span className="max-w-28 shrink-0 truncate leading-5 opacity-75">
-              {filter.fieldLabel}
-            </span>
-            <span className="min-w-0 truncate leading-5 font-medium">{filter.valueLabel}</span>
-            <button
-              type="button"
-              aria-label={intl.formatMessage(viewToolbarMessages.removeFilter, {
-                field: filter.fieldLabel,
-              })}
-              onClick={() => onRemove(filter.field)}
-              className="inline-flex size-4 shrink-0 items-center justify-center rounded-full transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background/60"
+          <Tooltip whenTruncated key={filter.id}>
+            <TooltipTrigger
+              render={
+                <span className="inline-flex max-w-72 items-center gap-1 rounded-full bg-primary-muted ps-2.5 pe-1 py-0.5 text-xs text-primary" />
+              }
             >
-              <XIcon className="size-3" aria-hidden />
-            </button>
-          </span>
+              <span className="max-w-28 shrink-0 truncate leading-5 opacity-75">
+                {filter.fieldLabel}
+              </span>
+              <span className="min-w-0 truncate leading-5 font-medium">{filter.valueLabel}</span>
+              <button
+                type="button"
+                aria-label={intl.formatMessage(viewToolbarMessages.removeFilter, {
+                  field: filter.fieldLabel,
+                })}
+                onClick={() => onRemove(filter.field)}
+                className="inline-flex size-4 shrink-0 items-center justify-center rounded-full transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-background/60"
+              >
+                <XIcon className="size-3" aria-hidden />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>{`${filter.fieldLabel}: ${filter.valueLabel}`}</TooltipContent>
+          </Tooltip>
         ))}
         <button
           type="button"

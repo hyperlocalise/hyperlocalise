@@ -69,7 +69,7 @@ describe("QaText", () => {
       </IntlProvider>,
     );
 
-    expect(screen.getByTitle("Non-breaking space")).toHaveTextContent("·");
+    expect(screen.getByLabelText("Non-breaking space")).toHaveTextContent("·");
   });
 
   it("highlights non-breaking spaces without turning on space marks", () => {
@@ -79,7 +79,7 @@ describe("QaText", () => {
       </IntlProvider>,
     );
 
-    expect(screen.getByTitle("Non-breaking space").textContent).toBe("\u00a0");
+    expect(screen.getByLabelText("Non-breaking space").textContent).toBe("\u00a0");
     expect(screen.queryByText("·")).not.toBeInTheDocument();
   });
 

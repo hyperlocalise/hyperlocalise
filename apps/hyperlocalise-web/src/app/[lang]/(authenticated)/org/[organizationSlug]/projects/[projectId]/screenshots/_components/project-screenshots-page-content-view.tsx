@@ -96,6 +96,7 @@ import {
 import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { SearchField } from "@/components/ui/search-field";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { ProjectPageShell } from "../../_components/project-page-shell";
 import {
@@ -1242,24 +1243,30 @@ function ScreenshotCard({
             </Badge>
           ) : null}
           {matchStatus ? (
-            <Row
-              tagName="p"
-              spacing="0.75u"
-              pushToEnd
-              alignY="center"
-              textSize="xsmall"
-              textWeight="medium"
-              textTone="info"
-              width="auto"
-              minWidth="0"
-              role="status"
-              title={matchStatusLabel}
-            >
-              <Spinner size="xs" />
-              <Text tagName="span" lineClamp={1} size="inherit">
-                {matchStatusLabel}
-              </Text>
-            </Row>
+            <Tooltip whenTruncated>
+              <TooltipTrigger
+                render={
+                  <Row
+                    tagName="p"
+                    spacing="0.75u"
+                    pushToEnd
+                    alignY="center"
+                    textSize="xsmall"
+                    textWeight="medium"
+                    textTone="info"
+                    width="auto"
+                    minWidth="0"
+                    role="status"
+                  />
+                }
+              >
+                <Spinner size="xs" />
+                <Text tagName="span" lineClamp={1} size="inherit">
+                  {matchStatusLabel}
+                </Text>
+              </TooltipTrigger>
+              <TooltipContent>{matchStatusLabel}</TooltipContent>
+            </Tooltip>
           ) : null}
         </div>
         <div className={CARD_ORIGIN_ROW_CLASS}>

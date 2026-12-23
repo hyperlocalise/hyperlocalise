@@ -132,8 +132,12 @@ describe("GlossariesPageView", () => {
     });
 
     expect(screen.getByRole("status")).toHaveTextContent("3 of 9 glossaries");
-    expect(screen.getByTitle("Project: Mobile app")).toBeInTheDocument();
-    expect(screen.getByTitle("Source: Workspace")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Remove Project filter" }).parentElement,
+    ).toHaveTextContent("Mobile app");
+    expect(
+      screen.getByRole("button", { name: "Remove Source filter" }).parentElement,
+    ).toHaveTextContent("Workspace");
     screen.getByRole("button", { name: "Remove Language filter" }).click();
     expect(onFilterChange).toHaveBeenCalledWith("locale", null);
     screen.getByRole("button", { name: "Clear" }).click();

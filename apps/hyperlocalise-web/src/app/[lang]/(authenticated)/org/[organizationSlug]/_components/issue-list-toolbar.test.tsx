@@ -105,15 +105,15 @@ describe("IssueListToolbar", () => {
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /French \(France\)/i }));
     expect(onStateChange).toHaveBeenCalledWith({ locale: "fr-FR" });
 
-    expect(screen.getByTitle("Assignee: Unassigned")).toBeInTheDocument();
-    expect(screen.getByTitle("Locale: fr-FR")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove Assignee filter" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove Locale filter" })).toBeInTheDocument();
     expect(screen.getByText("2")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Remove Locale filter" }));
-    expect(screen.queryByTitle("Locale: fr-FR")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove Locale filter" })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Clear" }));
-    expect(screen.queryByTitle("Assignee: Unassigned")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove Assignee filter" })).toBeNull();
   });
 
   it("excludes search from filter count badge and clears search via chip removal", () => {
@@ -129,10 +129,10 @@ describe("IssueListToolbar", () => {
 
     const filterTrigger = screen.getByRole("button", { name: "Filter" });
     expect(filterTrigger).toHaveTextContent("1");
-    expect(screen.getByTitle("Search: checkout")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove Search filter" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Remove Search filter" }));
-    expect(screen.queryByTitle("Search: checkout")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Remove Search filter" })).toBeNull();
     expect(screen.queryByRole("searchbox", { name: "Search" })).toBeNull();
   });
 

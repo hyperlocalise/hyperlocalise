@@ -41,6 +41,7 @@ import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 import { List, ListItem } from "@/components/ui/list";
 import { RelativeTime } from "@/components/ui/relative-time";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { activityLogsPageContentMessages as messages } from "./activity-logs-page-content.messages";
 
@@ -448,9 +449,14 @@ function ActivityLogRow({
               </Text>
             ) : null}
             {modelId ? (
-              <span title={modelId}>
-                {intl.formatMessage(messages.translationModel, { model: formatModelName(modelId) })}
-              </span>
+              <Tooltip>
+                <TooltipTrigger render={<span />}>
+                  {intl.formatMessage(messages.translationModel, {
+                    model: formatModelName(modelId),
+                  })}
+                </TooltipTrigger>
+                <TooltipContent>{modelId}</TooltipContent>
+              </Tooltip>
             ) : null}
             {organizationSlug && projectId && jobId ? (
               <Link

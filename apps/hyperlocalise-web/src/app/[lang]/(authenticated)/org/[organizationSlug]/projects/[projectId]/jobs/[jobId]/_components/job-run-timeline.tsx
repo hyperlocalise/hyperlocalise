@@ -33,6 +33,7 @@ import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, Title } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { isRetryWaiting, type JobActivityRun } from "./build-job-activity";
 import { jobActivityViewMessages as messages } from "./job-activity-view.messages";
 import { JobInspectorHost } from "./job-detail-view";
@@ -884,14 +885,20 @@ export function JobRunTimeline({
                   }}
                   className="grid w-full grid-cols-[auto_1.75rem_minmax(0,1fr)] items-center rounded-lg text-start focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <time
-                    dateTime={step.createdAt}
-                    title={time(step.createdAt) + " UTC"}
-                    className="min-w-12 font-mono text-xs tabular-nums text-muted-foreground"
-                    dir="ltr"
-                  >
-                    {start ? elapsed(start, step.createdAt) : time(step.createdAt)}
-                  </time>
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <time
+                          dateTime={step.createdAt}
+                          className="min-w-12 font-mono text-xs tabular-nums text-muted-foreground"
+                          dir="ltr"
+                        />
+                      }
+                    >
+                      {start ? elapsed(start, step.createdAt) : time(step.createdAt)}
+                    </TooltipTrigger>
+                    <TooltipContent>{time(step.createdAt) + " UTC"}</TooltipContent>
+                  </Tooltip>
                   <span className="relative flex h-full items-center justify-center before:absolute before:inset-y-0 before:w-px before:bg-border group-first/step:before:top-1/2 group-last/step:before:bottom-1/2">
                     <Status
                       aria-hidden

@@ -42,6 +42,7 @@ import {
 import { cn } from "@/lib/primitives/cn";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { SimpleBrandIcon } from "../../integrations/_components/simple-brand-icon";
 
 type IconBucket =
@@ -284,24 +285,30 @@ export function AutomationTemplateFlow({
   const summary = steps.map((step) => step.label).join(" → ");
 
   return (
-    <div
-      className={cn("flex flex-wrap items-center gap-1.5 text-muted-foreground", className)}
-      title={summary}
-      aria-label={summary}
-    >
-      {steps.map((step, index) => (
-        <Fragment key={`${step.id}-${index}`}>
-          {index > 0 ? (
-            <Text tagName="span" aria-hidden size="xsmall">
-              →
-            </Text>
-          ) : null}
-          <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
-            <FlowIcon bucket={iconBucketForNode(step)} />
-            <span className="text-xs whitespace-nowrap">{step.label}</span>
-          </Row>
-        </Fragment>
-      ))}
-    </div>
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <div
+            className={cn("flex flex-wrap items-center gap-1.5 text-muted-foreground", className)}
+            aria-label={summary}
+          />
+        }
+      >
+        {steps.map((step, index) => (
+          <Fragment key={`${step.id}-${index}`}>
+            {index > 0 ? (
+              <Text tagName="span" aria-hidden size="xsmall">
+                →
+              </Text>
+            ) : null}
+            <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
+              <FlowIcon bucket={iconBucketForNode(step)} />
+              <span className="text-xs whitespace-nowrap">{step.label}</span>
+            </Row>
+          </Fragment>
+        ))}
+      </TooltipTrigger>
+      <TooltipContent>{summary}</TooltipContent>
+    </Tooltip>
   );
 }
