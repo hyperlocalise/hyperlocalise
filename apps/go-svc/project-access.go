@@ -70,16 +70,11 @@ func grantCoversEditorRequest(r *http.Request, rawBody []byte, scope *projectGra
 	return true
 }
 
-// grantReadsLocale reports whether the actor may read a language of the project: always, unless
-// they reach the project only through grants on other languages.
-func grantReadsLocale(actor editorCatActor, locale string) bool {
-	return actor.GrantScope == nil || actor.GrantScope.AllowsLocale(projectGrantRead, locale)
-}
-
-// grantReadsSource is grantReadsLocale for the source language a request names, which can also be
-// the project's own.
+// grantReadsSource reports whether the actor may read the source language a request names: always,
+// unless they reach the project only through grants, on neither that language nor a project with it
+// as its source.
 func grantReadsSource(actor editorCatActor, project editorCatProject, locale string) bool {
-	return locale == project.SourceLocale || grantReadsLocale(actor, locale)
+	return actor.GrantScope == nil || locale == project.SourceLocale || actor.GrantScope.AllowsLocale(projectGrantRead, locale)
 }
 
 // holdEditorRequestToGrantLocales refuses an editor request for a language outside the grants

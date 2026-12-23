@@ -172,8 +172,12 @@ func (api *glossaryAPI) getGlossaryImportReport(ctx context.Context, actor gloss
 		return nil, 0, err
 	}
 	entries := []map[string]any{}
-	// The preview and the messages quote terms in any language.
+	// The preview and the messages quote terms in any language, and so can the error of a file
+	// that could not be read. The error code stays.
 	limited := g.readLocales != nil
+	if limited {
+		errorMessage = nil
+	}
 	rows, err := api.pool.Query(ctx, `select id, severity, code, message, source_row, concept_id, term_id, field, created_at from glossary_import_report_entries where run_id=$1 and not $2::boolean order by created_at, id`, reportID, limited)
 	if err != nil {
 		return nil, 0, err

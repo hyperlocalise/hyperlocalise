@@ -72,6 +72,10 @@ func (api *glossaryAPI) listGlossaryInterchangeRunsHandler(r *http.Request, _ gl
 		if err := rows.Scan(&row.ID, &row.Operation, &row.Format, &row.Mode, &row.Status, &row.SourceFilename, &row.ResultFilename, &row.Counts, &row.ErrorCode, &row.ErrorMessage, &row.CreatedAt, &row.CompletedAt, &row.ProcessingStartedAt, &row.ResultObjectKey, &row.BackupObjectKey); err != nil {
 			return nil, 0, err
 		}
+		if g.readLocales != nil {
+			// The error of a file that could not be read can quote terms in any language.
+			row.ErrorMessage = nil
+		}
 		runs = append(runs, map[string]any{
 			"id":                  row.ID,
 			"operation":           row.Operation,

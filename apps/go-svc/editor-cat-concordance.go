@@ -95,14 +95,15 @@ func (api *editorCatAPI) searchConcordanceGlossary(r *http.Request, actor editor
         from project_glossaries pg
         join glossaries g on g.id = pg.glossary_id
         join glossary_terms st on st.glossary_id = g.id and st.locale=$3 and st.archived_at is null
-            and st.review_status='approved' and ($7::boolean or st.locale=g.source_locale)
+            and st.review_status='approved' and ($7::boolean or `+glossaryTermReadPredicate("g", "st", 1, 8, 9)+`)
         left join glossary_terms tt on tt.glossary_id = g.id and tt.concept_id = st.concept_id
             and tt.locale=$4 and tt.archived_at is null and tt.review_status='approved'
         where pg.project_id=$2 and g.organization_id=$1 and g.status='active' and g.source='native'
           and st.term <> ''
           and $5 ilike '%' || replace(replace(replace(st.term, E'\\', E'\\\\'), '%', E'\\%'), '_', E'\\_') || '%' escape '\'
         order by pg.priority, st.term
-        limit $6`, actor.OrganizationID, project.ID, sourceLocale, targetLocale, sourceText, editorCatGlossaryCandidateLimit, grantReadsSource(actor, project, sourceLocale))
+        limit $6`, actor.OrganizationID, project.ID, sourceLocale, targetLocale, sourceText, editorCatGlossaryCandidateLimit,
+		grantReadsSource(actor, project, sourceLocale), actor.UserID, false)
 	if err != nil {
 		return nil, err
 	}

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -99,6 +100,13 @@ func TestShareReviewsOnlyItsLanguagesOfAMemory(t *testing.T) {
 	rec = memoryRequest(api, scope, http.MethodPost, path, `{"reviewStatus":"approved","filters":{}}`)
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	require.Contains(t, rec.Body.String(), `"updated":1`)
+
+	// Nor does an old version show the entry as it is now.
+	for _, version := range []string{"1", "7"} {
+		rec = memoryRequest(api, scope, http.MethodPatch, scope.OrgPath("/translation-memories/"+memoryID+"/entries/"+germanID), `{"reviewStatus":"approved","expectedVersion":`+version+`}`)
+		require.Equal(t, http.StatusNotFound, rec.Code, rec.Body.String())
+		require.NotContains(t, rec.Body.String(), hiddenGermanText)
+	}
 
 	var status string
 	require.NoError(t, scope.Pool.QueryRow(t.Context(), `select review_status from memory_entries where id=$1`, germanID).Scan(&status))
@@ -311,6 +319,10 @@ func TestShareDoesNotOpenGlossaryImportFiles(t *testing.T) {
 	_, err := scope.Pool.Exec(t.Context(), `insert into glossary_import_report_entries (run_id, severity, code, message) values ($1,'warning','duplicate','Kasse is already there')`, importID)
 	require.NoError(t, err)
 
+	failedID := run("import")
+	_, err = scope.Pool.Exec(t.Context(), `update glossary_import_runs set status='failed', preview=null, error_code='glossary_import_failed', error_message='invalid character entity &Kasse;' where id=$1`, failedID)
+	require.NoError(t, err)
+
 	for _, path := range []string{reports + "/" + importID + "/backup", reports + "/" + exportID + "/download"} {
 		rec := glossaryRequest(api, scope, http.MethodGet, path, "")
 		require.Equal(t, http.StatusForbidden, rec.Code, rec.Body.String())
@@ -322,9 +334,14 @@ func TestShareDoesNotOpenGlossaryImportFiles(t *testing.T) {
 		require.NotContains(t, rec.Body.String(), hiddenGermanText)
 		require.Contains(t, rec.Body.String(), `"backupReady":false`)
 	}
+	failed := glossaryRequest(api, scope, http.MethodGet, reports+"/"+failedID, "")
+	require.NotContains(t, failed.Body.String(), hiddenGermanText)
+	require.Contains(t, failed.Body.String(), "glossary_import_failed")
 
 	setShareLocales(t, scope)
-	require.Contains(t, glossaryRequest(api, scope, http.MethodGet, reports+"/"+importID, "").Body.String(), hiddenGermanText)
+	for _, path := range []string{reports, reports + "/" + importID, reports + "/" + failedID} {
+		require.Contains(t, glossaryRequest(api, scope, http.MethodGet, path, "").Body.String(), hiddenGermanText)
+	}
 }
 
 func TestShareFindsOnlyItsLanguagesInIris(t *testing.T) {
@@ -413,4 +430,45 @@ func TestShareReadsOnlyItsLanguagesInTheEditorPanels(t *testing.T) {
 
 	setShareLocales(t, scope)
 	require.Contains(t, segment(frenchID).Body.String(), hiddenGermanText)
+}
+
+// The editor opens what the memory and glossary pages open: shares on two projects add up there too.
+func TestEditorPanelsFollowOtherWaysIntoALibrary(t *testing.T) {
+	_, scope := sharedProjectAPI(t, "translator", "translator", []string{"fr-FR"})
+	api := &editorCatAPI{editorCatCore: editorCatCore{Pool: scope.Pool}, membership: scope.Membership("translator")}
+	memoryID, frenchID, _ := seedMemoryInTwoLanguages(t, scope)
+	glossary := seedGlossaryInTwoLanguages(t, scope)
+	path := func(suffix string) string { return editorCatPathFor(scope, "/files/detail/cat/"+suffix) }
+	segmentPath, searchPath, concordancePath := path("tm-segments/"+frenchID), path("concordance-search"), path("concordance")
+	requireGerman := func(want bool) {
+		t.Helper()
+		for _, call := range []struct{ method, path, body, found string }{
+			{http.MethodGet, segmentPath, "", hiddenGermanText},
+			{http.MethodPost, searchPath, `{"sourceLocale":"de-DE","targetLocale":"fr-FR","query":"Kass"}`, sharedFrenchText},
+			{http.MethodPost, concordancePath, `{"sourceLocale":"de-DE","targetLocale":"fr-FR","sourceText":"Zur Kasse"}`, sharedFrenchText},
+		} {
+			rec := editorCatRequestScope(api, scope, call.method, call.path, call.body)
+			require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+			require.Equal(t, want, strings.Contains(rec.Body.String(), call.found), rec.Body.String())
+		}
+	}
+	requireGerman(false)
+
+	first := scope.ProjectID
+	second := scope.MustProject(t, "project_"+uuid.NewString(), "Second")
+	scope.ProjectID = first
+	mustSetProjectTeam(t, scope, second, scope.MustTeam(t, "others", "Others", ""))
+	for _, statement := range []string{
+		`insert into project_memories (organization_id, project_id, memory_id) values ($1,$2,$3)`,
+		`insert into project_glossaries (organization_id, project_id, glossary_id) values ($1,$2,$3)`,
+		`insert into project_access_grants (organization_id, project_id, user_id, role, locales) values ($1,$2,$3,'viewer','{de-DE}')`,
+	} {
+		id := map[bool]string{true: memoryID, false: glossary.id}[strings.Contains(statement, "project_memories")]
+		if strings.Contains(statement, "project_access_grants") {
+			id = scope.UserID
+		}
+		_, err := scope.Pool.Exec(t.Context(), statement, scope.OrganizationID, second, id)
+		require.NoError(t, err)
+	}
+	requireGerman(true)
 }
