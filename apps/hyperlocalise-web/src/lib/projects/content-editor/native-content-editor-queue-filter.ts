@@ -71,20 +71,33 @@ export function changedSinceSyncSql(input: {
       where r.status = 'succeeded'
       order by r.started_at desc
       limit 1
-    ), last_upload as (
+    ), uploads as (
       select v.id, v.workflow_run_id, v.created_at
       ${versions} and not exists (
         select 1 from last_sync s
         where v.created_at <= s.completed_at or v.workflow_run_id in (select id from sync_runs)
       )
-      order by v.created_at desc, v.id desc
+    ), last_upload as (
+      select id, workflow_run_id, created_at from uploads
+      order by created_at desc, id desc
       limit 1
+    ), unbatched as (
+      select id, created_at, created_at - lag(created_at) over (order by created_at) as gap
+      from uploads
+      where workflow_run_id is null
     )
     select v.id
     ${versions} and (
       exists (
         select 1 from last_upload u
         where v.id = u.id or v.workflow_run_id = u.workflow_run_id or v.created_at > u.created_at
+          or u.workflow_run_id is null and v.id in (
+            select b.id from unbatched b
+            where b.created_at >= (
+              select max(s.created_at) from unbatched s
+              where s.gap is null or s.gap > interval '1 minute'
+            )
+          )
       )
       or not exists (select 1 from last_upload) and exists (
         select 1 from last_sync s

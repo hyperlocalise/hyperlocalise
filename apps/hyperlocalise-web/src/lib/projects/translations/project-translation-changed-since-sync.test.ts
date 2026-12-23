@@ -66,6 +66,27 @@ describe("the changed_since_sync filter", () => {
     await expect(count({ branchName: "feature" })).resolves.toBe(0);
   });
 
+  it("counts files uploaded one by one within a minute of each other", async () => {
+    const { project, count } = await setup();
+    const now = Date.now();
+    for (const [name, secondsAgo] of [
+      ["old", 300],
+      ["a", 100],
+      ["b", 50],
+      ["c", 0],
+    ] as const) {
+      const file = await insertWorkFile(project, `${name}.json`);
+      await db
+        .update(schema.repositorySourceFileVersions)
+        .set({ createdAt: new Date(now - secondsAgo * 1_000), workflowRunId: null })
+        .where(eq(schema.repositorySourceFileVersions.id, file.sourceFileVersionId));
+      await insertWorkKey(project, file, "changed", {
+        sourceChangedVersionId: file.sourceFileVersionId,
+      });
+    }
+    await expect(count({ targetLocale: "fr-FR" })).resolves.toBe(3);
+  });
+
   it("starts from the last sync that succeeded", async () => {
     const { project, count } = await setup();
     const home = await insertWorkFile(project, "home.json");

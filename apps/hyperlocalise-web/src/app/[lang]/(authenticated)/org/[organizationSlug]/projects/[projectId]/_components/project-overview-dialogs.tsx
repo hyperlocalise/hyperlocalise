@@ -73,12 +73,19 @@ type JobUnit = { id: string; sourcePath: string; targetLocales: string[] } & (
   | { change: ProjectSourceChangesFile }
 );
 
+/**
+ * A file with more changed strings than this is translated whole. A key job holds 5,000 strings
+ * (`maxKeyJobStrings`), and also takes the plural forms that the changes do not count.
+ */
+const MAX_CHANGED_STRINGS_PER_JOB = 4_000;
+
+function isLargeChange(change: ProjectSourceChangesFile) {
+  return change.newStrings + change.changedStrings > MAX_CHANGED_STRINGS_PER_JOB;
+}
+
 /** The changed files the agent has something to translate in, in any of the languages. */
-function changedFileUnits(
-  changes: ProjectSourceChanges,
-  targetLocales: readonly string[],
-): JobUnit[] {
-  return changes.files
+function changedFileUnits(changes: ProjectSourceChanges | null, targetLocales: readonly string[]) {
+  return (changes?.files ?? [])
     .filter((change) => inferSupportedTranslationFileFormat(change.sourcePath))
     .map((change) => ({
       id: `changes:${change.sourcePath}`,
@@ -92,7 +99,8 @@ function changedFileUnits(
 /**
  * Confirms agent translation for one language, all of them, or a selection. One job per
  * source file covers every chosen language. Languages marked `changesOnly` get their own jobs, which
- * hold only the strings the last content sync or upload added or changed.
+ * hold only the strings the last content sync or upload added or changed. A file with too many of
+ * them for one job is translated whole.
  */
 export function TranslateConfirmDialog({
   open,
@@ -135,27 +143,46 @@ export function TranslateConfirmDialog({
     () => targets.filter((target) => !target.changesOnly).map((target) => target.locale),
     [targets],
   );
+  const changeUnits = useMemo(
+    () =>
+      changedFileUnits(
+        changes,
+        targets.filter((target) => target.changesOnly).map((target) => target.locale),
+      ),
+    [changes, targets],
+  );
+  const needsFiles =
+    wholeFileLocales.length > 0 || changeUnits.some((unit) => isLargeChange(unit.change));
   const filesQuery = useProjectFiles(organizationSlug, projectId, {
-    enabled: open && wholeFileLocales.length > 0,
+    enabled: open && needsFiles,
     branch,
   });
   const totalWords = targets.reduce((sum, target) => sum + target.words, 0);
-  const units = useMemo(() => {
-    const changeLocales = targets
-      .filter((target) => target.changesOnly)
-      .map((target) => target.locale);
-    const wholeFiles =
-      wholeFileLocales.length > 0 ? selectAgentTranslatableFiles(filesQuery.data ?? []) : [];
+  const units = useMemo((): JobUnit[] => {
+    const files = needsFiles ? selectAgentTranslatableFiles(filesQuery.data ?? []) : [];
+    const filePaths = new Set(files.map((file) => file.sourcePath));
+    // Large changes join the whole-file jobs, in the languages where the file has changes to do.
+    const largeUnits = new Map(
+      changeUnits
+        .filter((unit) => isLargeChange(unit.change) && filePaths.has(unit.sourcePath))
+        .map((unit) => [unit.sourcePath, unit]),
+    );
     return [
-      ...(changes ? changedFileUnits(changes, changeLocales) : []),
-      ...wholeFiles.map((file): JobUnit => ({
-        id: file.storedFileId,
-        sourcePath: file.sourcePath,
-        targetLocales: wholeFileLocales,
-        file,
-      })),
+      ...changeUnits.filter((unit) => !largeUnits.has(unit.sourcePath)),
+      ...files
+        .map((file) => ({
+          id: file.storedFileId,
+          sourcePath: file.sourcePath,
+          targetLocales: [
+            ...wholeFileLocales,
+            ...(largeUnits.get(file.sourcePath)?.targetLocales ?? []),
+          ],
+          file,
+        }))
+        .filter((unit) => unit.targetLocales.length > 0),
     ].filter((unit) => !startedUnitIds.has(unit.id));
-  }, [changes, filesQuery.data, startedUnitIds, targets, wholeFileLocales]);
+  }, [changeUnits, filesQuery.data, needsFiles, startedUnitIds, wholeFileLocales]);
+  const largeChangeCount = changeUnits.filter((unit) => isLargeChange(unit.change)).length;
   // A file can have a job for its changed strings and one for the rest of the languages.
   const fileCount = new Set(units.map((unit) => unit.sourcePath)).size;
   const failedMessage = intl.formatMessage(messages.translationFailed);
@@ -305,6 +332,14 @@ export function TranslateConfirmDialog({
               <FormattedMessage {...messages.noTranslatableFiles} />
             </Text>
           ) : null}
+          {largeChangeCount > 0 ? (
+            <Text size="small" tone="subtle">
+              <FormattedMessage
+                {...messages.largeChangesNote}
+                values={{ count: largeChangeCount }}
+              />
+            </Text>
+          ) : null}
           {units.length > 0 ? (
             <JobModelField
               organizationSlug={organizationSlug}
@@ -336,11 +371,9 @@ export function TranslateConfirmDialog({
             type="button"
             pending={startRun.isRunning}
             pendingLabel={<FormattedMessage {...messages.starting} />}
-            // Until the files load, Start would leave out the languages translated whole.
+            // Until the files load, Start would leave out what is translated whole.
             disabled={
-              units.length === 0 ||
-              targets.length === 0 ||
-              (wholeFileLocales.length > 0 && !filesQuery.data)
+              units.length === 0 || targets.length === 0 || (needsFiles && !filesQuery.data)
             }
             onClick={() => void start()}
           >

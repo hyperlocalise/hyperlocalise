@@ -206,4 +206,61 @@ describe("TranslateConfirmDialog", () => {
       ["home", ["fr-FR"]],
     ]);
   });
+
+  it("translates a file whole when too many of its strings changed for one job", async () => {
+    const user = userEvent.setup();
+    const onStarted = vi.fn();
+    const [cart, checkout] = projectOverviewSourceChangesFixture.files;
+    mocks.files.mockReset();
+    mocks.files.mockResolvedValue({
+      files: ["cart", "checkout", "home"].map((name) => ({
+        sourcePath: `locales/en/${name}.json`,
+        storedFileId: name,
+        provider: null,
+      })),
+    });
+    mocks.jobsPost.mockReset();
+    mocks.jobsPost.mockImplementation(
+      async () => new Response(JSON.stringify({ job: { id: "job" } }), { status: 201 }),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <IntlProvider locale="en" messages={{}}>
+          <TranslateConfirmDialog
+            open
+            onOpenChange={vi.fn()}
+            organizationSlug="acme"
+            projectId="project_1"
+            sourceLocale="en"
+            branch={null}
+            targets={[
+              { locale: "de-DE", words: 24, changesOnly: true },
+              { locale: "es-ES", words: 11, changesOnly: true },
+            ]}
+            fromSelection={false}
+            changes={{
+              ...projectOverviewSourceChangesFixture,
+              files: [cart!, { ...checkout!, newStrings: 6_000 }],
+            }}
+            onBack={vi.fn()}
+            onStarted={onStarted}
+          />
+        </IntlProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText(/1 file has too many changed strings/)).toBeInTheDocument();
+    const start = screen.getByRole("button", { name: "Start translation" });
+    await waitFor(() => expect(start).toBeEnabled());
+    await user.click(start);
+    await waitFor(() => expect(onStarted).toHaveBeenCalledTimes(1));
+    const inputs = mocks.jobsPost.mock.calls.map(
+      ([request]) => request.json.keysInput ?? request.json.fileInput,
+    );
+    // home.json did not change, so it has no job.
+    expect(inputs.map((input) => [input.sourceFileId ?? "changes", input.targetLocales])).toEqual([
+      ["changes", ["de-DE"]],
+      ["checkout", ["de-DE", "es-ES"]],
+    ]);
+  });
 });

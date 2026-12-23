@@ -485,6 +485,13 @@ export const projectOverviewPanelsMessages = defineMessages({
     id: "P7VvKOR++k",
     description: "Project overview dialog: loading files",
   },
+  largeChangesNote: {
+    defaultMessage:
+      "{count, plural, one {# file has too many changed strings for a job of its own, so all its untranslated text is translated.} other {# files have too many changed strings for a job of their own, so all their untranslated text is translated.}}",
+    id: "JEQ9WXr5Yy",
+    description:
+      "Project overview dialog: note that files with thousands of changed strings are translated in full, not only their changed strings",
+  },
   noTranslatableFiles: {
     defaultMessage: "No uploaded files can be translated by the agent.",
     id: "+5b0xZGoOb",

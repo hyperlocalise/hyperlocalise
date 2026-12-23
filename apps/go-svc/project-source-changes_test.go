@@ -231,6 +231,44 @@ func TestSourceChangesUploadAfterSync(t *testing.T) {
 	require.Empty(t, paths())
 }
 
+func TestSourceChangesUploadWithoutBatch(t *testing.T) {
+	api, scope := projectTestAPI(t)
+	keys := map[string]string{}
+	files := map[string]string{}
+	for _, name := range []string{"a.json", "b.json", "c.json", "old.json"} {
+		files[name] = mustEditorCatSourceFile(t, scope, name)
+		keys[name] = mustEditorCatKey(t, scope, files[name], name, "Text")
+	}
+	paths := func() []string {
+		paths := []string{}
+		for _, file := range mustSourceChanges(t, api, scope, "").Files {
+			paths = append(paths, file.SourcePath)
+		}
+		return paths
+	}
+	upload := func(name, batch string, after time.Duration) {
+		mustStoreChange(t, scope, files[name], name, keys[name], batch, sourceChangesTime.Add(after))
+	}
+
+	// The CLI sends one file at a time. The whole push may take longer than a minute.
+	upload("old.json", "", 0)
+	upload("a.json", "", 10*time.Minute)
+	upload("b.json", "", 10*time.Minute+50*time.Second)
+	upload("c.json", "", 11*time.Minute+40*time.Second)
+	require.Equal(t, []string{"a.json", "b.json", "c.json"}, paths())
+
+	// A sync in between ends the push, and an upload with a batch id stands on its own.
+	mustContentSyncRun(t, scope, "succeeded", sourceChangesTime.Add(12*time.Minute))
+	require.Empty(t, paths())
+	upload("a.json", "", 30*time.Minute)
+	upload("b.json", "batch-1", 30*time.Minute+10*time.Second)
+	require.Equal(t, []string{"b.json"}, paths())
+
+	// A later push that changes nothing empties the list.
+	mustSourceVersion(t, scope, files["c.json"], "c.json", "", sourceChangesTime.Add(40*time.Minute))
+	require.Empty(t, paths())
+}
+
 func TestSourceChangesOnBranch(t *testing.T) {
 	api, scope := projectTestAPI(t)
 	// Syncs write to the default branch, so a run says nothing about another branch.
