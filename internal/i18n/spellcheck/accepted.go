@@ -34,7 +34,7 @@ type AcceptedWords struct {
 	folded entrySet
 	exact  entrySet
 	// exactFolded holds the entries of exact in lower case.
-	exactFolded map[string]struct{}
+	exactFolded entrySet
 }
 
 // entrySet holds entries in the form text is compared in.
@@ -116,9 +116,9 @@ func NewPolicyWords(words, caseSensitive []string) AcceptedWords {
 func newAcceptedWords(folded, exact map[string]struct{}) AcceptedWords {
 	exactFolded := make(map[string]struct{}, len(exact))
 	for entry := range exact {
-		exactFolded[strings.ToLower(entry)] = struct{}{}
+		exactFolded[FoldWord(entry)] = struct{}{}
 	}
-	return AcceptedWords{folded: indexEntries(folded), exact: indexEntries(exact), exactFolded: exactFolded}
+	return AcceptedWords{folded: indexEntries(folded), exact: indexEntries(exact), exactFolded: indexEntries(exactFolded)}
 }
 
 func indexEntries(unique map[string]struct{}) entrySet {
@@ -161,10 +161,10 @@ func (a AcceptedWords) Accept(word string) bool {
 // requiresOtherCase reports whether a case-sensitive entry spells word with
 // other capitals, so only that spelling is right: "iPhone", not "iphone".
 func (a AcceptedWords) requiresOtherCase(word string) bool {
-	if len(a.exactFolded) == 0 {
+	if len(a.exactFolded.words) == 0 {
 		return false
 	}
-	if _, ok := a.exactFolded[FoldWord(word)]; !ok {
+	if _, ok := a.exactFolded.words[FoldWord(word)]; !ok {
 		return false
 	}
 	return !a.Accept(word)

@@ -180,8 +180,9 @@ func measureQuality(t *testing.T, checker *hunspellSpellChecker, locale string, 
 				flagged++
 				flaggedWords[word.Text]++
 				segmentFlagged = true
-				continue
 			}
+			// The typos do not depend on what is correct, so every run measures the
+			// same ones.
 			if typos == qualityMaxTypos || tried[word.Text] || utf8.RuneCountInString(word.Text) < qualityMinTypoLen {
 				continue
 			}

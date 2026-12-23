@@ -49,6 +49,7 @@ func TestIsCorrect(t *testing.T) {
 		{name: "source word in capitals", locale: "de-DE", target: "WORKFLOW", source: "Workflow"},
 		{name: "name with the wrong capitals", locale: "de-DE", target: "github", source: "GitHub", want: []string{"github"}},
 		{name: "capitals a dictionary requires", locale: "de-DE", target: "Iphone IPhone iPhone", source: "iPhone", accepted: NewAcceptedWordsWithCase(nil, []string{"iPhone"}), want: []string{"Iphone", "IPhone"}},
+		{name: "capitals a dictionary phrase requires", locale: "de-DE", target: "zorblax quuxware Zorblax Quuxware zorblax", source: "Zorblax Quuxware", accepted: NewAcceptedWordsWithCase(nil, []string{"Zorblax Quuxware"}), want: []string{"zorblax", "quuxware"}},
 		{name: "placeholder names are not source words", locale: "de-DE", target: "nmae", source: "{nmae}", want: []string{"nmae"}},
 		{name: "spelling of a regional variant", locale: "en-GB", target: "color Crowdin", source: "color Crowdin", lists: map[string][]string{"en-GB": {"colour"}, "en-US": {"color"}}, want: []string{"color"}},
 		{name: "Portuguese variant spelling", locale: "pt-PT", target: "registro API", source: "registro API", lists: map[string][]string{"pt-PT": {"registo"}, "pt-BR": {"registro", "API"}, "en-US": {"API"}}, want: []string{"registro"}},

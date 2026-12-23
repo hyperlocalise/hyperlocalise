@@ -45,14 +45,18 @@ func NewWords(texts ...string) []Word {
 // technical terms that a translation keeps ("Crowdin", "workflow") are in no
 // dictionary, but the source has them.
 func WordsToCheck(target, source string, accepted AcceptedWords) []Word {
-	texts := UnacceptedWords(target, accepted)
-	if len(texts) == 0 {
+	unaccepted := unacceptedWords(target, accepted)
+	if len(unaccepted) == 0 {
 		return nil
 	}
 	inSource := newSourceWords(source)
-	words := make([]Word, len(texts))
-	for i, text := range texts {
-		words[i] = Word{Text: text, sourceParts: inSource.covers(text, accepted)}
+	words := make([]Word, len(unaccepted))
+	for i, word := range unaccepted {
+		words[i].Text = word.text
+		// The source cannot excuse capitals that the dictionary rules out.
+		if !word.phraseCase {
+			words[i].sourceParts = inSource.covers(word.text, accepted)
+		}
 	}
 	return words
 }
