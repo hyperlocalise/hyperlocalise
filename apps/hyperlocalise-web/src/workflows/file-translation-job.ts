@@ -84,6 +84,8 @@ import {
   completeFileTranslationJobStep,
   convertXlsSourceForSandboxStep,
   ensureAiFeaturesAllowedStep,
+  holdLaraCreditStep,
+  releaseLaraCreditStep,
   failTranslationJobStep,
   getProjectOrganizationStep,
   getStoredFileContentStep,
@@ -118,6 +120,7 @@ import {
   FILE_TRANSLATION_MAX_TRANSLATIONS_PER_SESSION,
   calculateFileTranslationMaxPages,
   calculateFileTranslationSandboxTimeoutMs,
+  countPendingFileCharacters,
   countPendingFileTranslations,
   nextFileTranslationPageDecision,
 } from "./file-translation-pagination";
@@ -372,6 +375,12 @@ function isSandboxTimeoutError(error: unknown): boolean {
 
 type FileTranslationStage = "prepare" | "extract" | "translate" | "build_output" | "save_output";
 
+/** The job did not start, because the credit for it could not be held. */
+const CREDIT_REFUSALS: ReadonlySet<string> = new Set<FileTranslationWorkflowErrorCode>([
+  "ai_credit_too_low",
+  "ai_features_check_failed",
+]);
+
 /** Failures with a message of their own that says more than why their strings failed. */
 const SELF_EXPLAINED_FAILURES: ReadonlySet<string> = new Set<FileTranslationWorkflowErrorCode>([
   "excel_target_column_missing",
@@ -380,6 +389,8 @@ const SELF_EXPLAINED_FAILURES: ReadonlySet<string> = new Set<FileTranslationWork
   "provider_key_rejected",
   "translation_model_key_missing",
   "machine_translation_not_supported",
+  "ai_credit_too_low",
+  "ai_features_check_failed",
 ]);
 
 /** Why one language failed: its strings without a translation, by reason. */
@@ -457,7 +468,9 @@ function userFacingFailureReason(
 
   if (
     isFileTranslationWorkflowError(error) &&
-    (error.code === "excel_target_column_missing" || error.code === "provider_key_rejected")
+    (error.code === "excel_target_column_missing" ||
+      error.code === "provider_key_rejected" ||
+      CREDIT_REFUSALS.has(error.code))
   ) {
     return message;
   }
@@ -1461,6 +1474,9 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
   // Set once the provider refuses the workspace's own key, or Lara refuses ours. Every later
   // request would be refused too, so nothing more is sent, in this job or in a follow-up.
   let providerKeyRejected = false;
+  // Set when the workspace's credit does not cover the job. A follow-up would be refused too.
+  let creditRefused = false;
+  let creditHoldId: string | null = null;
   // Named on the job when something nobody expected stops the run.
   let stage: FileTranslationStage = "prepare";
   // Failures kept while the other languages finish, with the stage each one happened in.
@@ -1491,7 +1507,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     const locales = leftoverLocales.filter(
       (locale) => !onlyRejectedStringsLeft(locale) && !unsupportedLocales.includes(locale),
     );
-    if (providerKeyRejected || followUpJobId || locales.length === 0) {
+    if (providerKeyRejected || creditRefused || followUpJobId || locales.length === 0) {
       return;
     }
     try {
@@ -2117,6 +2133,23 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         sandboxId,
       });
     }
+
+    const credit = await holdLaraCreditStep({
+      organizationId,
+      jobId: claim.job.id,
+      workflowRunId: claim.job.workflowRunId,
+      model: jobModel.value,
+      characters: countPendingFileCharacters(
+        sourceEntries,
+        parsedInput.targetLocales.filter((locale) => !unsupportedLocales.includes(locale)),
+        prefilledByLocale,
+      ),
+    });
+    if (!credit.ok) {
+      creditRefused = true;
+      throw new FileTranslationWorkflowError(credit.error.code, credit.error.message);
+    }
+    creditHoldId = credit.holdId;
 
     const reusedEvents: JobEventInput[] = [];
     for (const locale of Object.keys(prefilledByLocale)) {
@@ -2890,8 +2923,9 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       projectId: claim.job.projectId,
       workflowRunId: claim.job.workflowRunId,
       code:
-        fileTranslationWorkflowErrorKind(error) === "provider_key_rejected"
-          ? "provider_key_rejected"
+        fileTranslationWorkflowErrorKind(error) === "provider_key_rejected" ||
+        CREDIT_REFUSALS.has(fileTranslationWorkflowErrorKind(error))
+          ? fileTranslationWorkflowErrorKind(error)
           : "file_translation_failed",
       message: reason,
       laraCharacters: keptLaraCharacters(),
@@ -2907,5 +2941,6 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     } catch {
       console.warn("[file-translation-workflow] sandbox cleanup failed", { jobId: claim.job.id });
     }
+    if (creditHoldId) await releaseLaraCreditStep({ organizationId, holdId: creditHoldId });
   }
 }

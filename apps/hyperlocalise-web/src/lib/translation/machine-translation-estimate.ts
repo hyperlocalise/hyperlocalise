@@ -17,7 +17,7 @@ import type {
   KeysTranslationJobInput,
 } from "@/api/routes/project/job.schema";
 import { db, schema } from "@/lib/database/client";
-import { env } from "@/lib/env";
+import { laraCustomerCostUsd } from "@/lib/billing/lara-customer-rate";
 import type { LaraEngineId } from "@/lib/providers/lara/lara-engines";
 import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import {
@@ -47,13 +47,6 @@ import { isWritable } from "./key-translation-job";
 /** Above this many strings times languages the memory is not searched, so the answer stays quick. */
 const MAX_MEMORY_CHECKED_TRANSLATIONS = 50_000;
 const MEMORY_LOOKUP_CONCURRENCY = 4;
-const CHARACTERS_PER_PRICED_UNIT = 1_000_000;
-
-/** The environment variable with each engine's customer rate. */
-const CUSTOMER_RATES = {
-  lara: "LARA_CUSTOMER_USD_PER_MILLION_CHARACTERS",
-  "lara-think-low": "LARA_THINK_LOW_CUSTOMER_USD_PER_MILLION_CHARACTERS",
-} as const satisfies Record<LaraEngineId, keyof typeof env>;
 
 export type MachineTranslationEstimate = {
   /** Source characters to translate as sent, tags and placeholders included, once per language. */
@@ -156,10 +149,9 @@ export async function estimateMachineTranslation(input: {
     );
   }
 
-  const rate = env[CUSTOMER_RATES[engineId]];
   return {
     ...totals,
-    costUsd: rate === undefined ? null : (totals.characters * rate) / CHARACTERS_PER_PRICED_UNIT,
+    costUsd: laraCustomerCostUsd(engineId, totals.characters),
     memory,
     uncountedFiles,
   };

@@ -32,6 +32,7 @@ const MESSAGE_BY_CODE: Record<string, MessageDescriptor> = {
   translation_project_not_found: messages.projectMissing,
   image_translation_failed: messages.imageFailed,
   ai_credit_exhausted: messages.creditsExhausted,
+  ai_credit_too_low: messages.creditTooLow,
   ai_features_required: messages.aiDisabled,
   ai_credit_pricing_not_configured: messages.aiCheckFailed,
   ai_features_check_failed: messages.aiCheckFailed,
