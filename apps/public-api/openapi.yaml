@@ -4930,10 +4930,14 @@ components:
       type: object
       required: [id, status, sourcePath, locale, importStatus]
       additionalProperties: true
-      description: An import of translated strings. Its state, such as counts and errors, is added once it runs.
+      description: An import of translated strings. `GET` adds its `state`, with counts once it has run.
       properties:
         id: { type: string }
-        status: { type: string, description: "`queued` when created, then the import's progress." }
+        status:
+          type: string
+          enum: [queued, running, imported, failed]
+          description: "`queued` when created. `imported` and `failed` are final."
+        error: { type: [string, "null"], description: Why a `failed` import failed. Only in `GET`. }
         sourcePath: { type: string }
         locale: { type: string }
         importStatus: { type: string, enum: [needs_review, approve_changed, approved], description: How imported translations are saved. }

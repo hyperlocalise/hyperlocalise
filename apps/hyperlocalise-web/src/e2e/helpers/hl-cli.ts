@@ -12,11 +12,13 @@
  */
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { access, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+
+import { expect } from "vite-plus/test";
 
 import { isReleaseVersionAtLeast } from "@/lib/translation/sandbox-cli-version";
 
@@ -32,6 +34,7 @@ const CACHE_DIR = join(WEB_DIR, ".cache/hl-e2e");
 const RELEASES_URL = "https://github.com/hyperlocalise/hyperlocalise/releases/download";
 /** The first release that knows `public_api_base_url`. Earlier ones refuse a config that has it. */
 const PUBLIC_API_BASE_URL_RELEASE = "1.16.0";
+const CONFIG_PATH = "i18n.yml";
 const CLI_TIMEOUT_MS = 60_000;
 
 /** Stands for the CLI built from this checkout, where a released version such as "1.15.1" can go. */
@@ -111,6 +114,10 @@ export type HlWorkspace = {
   run: (apiKey: string, args: string[]) => Promise<HlResult>;
   /** The bytes of a file in the workspace folder. */
   read: (path: string) => Promise<Buffer>;
+  /** Writes a file in the workspace folder, or replaces it. */
+  write: (path: string, content: string) => Promise<void>;
+  /** The text of every file in the workspace folder except `i18n.yml`, by path. */
+  readAll: () => Promise<Record<string, string>>;
   remove: () => Promise<void>;
 };
 
@@ -120,20 +127,21 @@ const DEFAULT_SYNCED_FILES: SyncedFile[] = [
 
 /**
  * Makes a temporary folder with these files and an `i18n.yml` that syncs `locales/en-US.json`, or
- * the files in `syncedFiles`, with the project on the e2e stack, for this version of `hl`. Call
- * `installHl` first, and `remove` when done.
+ * the files in `syncedFiles`, with the project on the e2e stack, for this version of `hl`. It asks
+ * for French, or for `targetLocales`. Call `installHl` first, and `remove` when done.
  */
 export async function createHlWorkspace(
   version: HlVersion,
   project: NativeProjectFixture,
   files: Record<string, string>,
   syncedFiles: SyncedFile[] = DEFAULT_SYNCED_FILES,
+  targetLocales: readonly string[] = ["fr-FR"],
 ): Promise<HlWorkspace> {
   const root = await mkdtemp(join(tmpdir(), "hl-cli-e2e-"));
   const hasPublicApiBaseUrl =
     version === CHECKOUT || isReleaseVersionAtLeast(version, PUBLIC_API_BASE_URL_RELEASE);
   const config = {
-    locales: { source: "en-US", targets: ["fr-FR"] },
+    locales: { source: "en-US", targets: targetLocales },
     buckets: { app: { files: syncedFiles } },
     // The CLI requires a profile. Sync commands do not call it.
     llm: { profiles: { default: { provider: "openai", model: "unused", prompt: "unused" } } },
@@ -144,10 +152,13 @@ export async function createHlWorkspace(
     },
   };
   // JSON is valid YAML.
-  const contents = { "i18n.yml": JSON.stringify(config, null, 2), ...files };
-  for (const [path, content] of Object.entries(contents)) {
+  const contents = { [CONFIG_PATH]: JSON.stringify(config, null, 2), ...files };
+  const write = async (path: string, content: string) => {
     await mkdir(dirname(join(root, path)), { recursive: true });
     await writeFile(join(root, path), content);
+  };
+  for (const [path, content] of Object.entries(contents)) {
+    await write(path, content);
   }
 
   return {
@@ -178,6 +189,28 @@ export async function createHlWorkspace(
         );
       }),
     read: (path) => readFile(join(root, path)),
+    write,
+    readAll: async () => {
+      const entries = await readdir(root, { recursive: true, withFileTypes: true });
+      const paths = entries
+        .filter((entry) => entry.isFile())
+        .map((entry) => relative(root, join(entry.parentPath, entry.name)))
+        .filter((path) => path !== CONFIG_PATH)
+        .toSorted();
+      return Object.fromEntries(
+        await Promise.all(
+          paths.map(async (path) => [path, await readFile(join(root, path), "utf8")] as const),
+        ),
+      );
+    },
     remove: () => rm(root, { recursive: true, force: true }),
   };
+}
+
+/** Runs a command with `--output json` that must work, and returns its report. */
+export async function runHlReport(workspace: HlWorkspace, apiKey: string, args: string[]) {
+  const result = await workspace.run(apiKey, args);
+  // Compared with stderr, so a failed run shows its reason.
+  expect(result).toMatchObject({ exitCode: 0, stderr: "" });
+  return JSON.parse(result.stdout) as Record<string, unknown>;
 }

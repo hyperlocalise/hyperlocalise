@@ -23,6 +23,7 @@ import { defaultApiKeyPermissions } from "@/api/routes/api-key/api-key.schema";
 import { db, schema } from "@/lib/database/client";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { createRepositorySourceFileVersion, createStoredFile } from "@/lib/file-storage/records";
+import { recordTranslationFileImportState } from "@/lib/projects/files/translation-file-import-state";
 import { runProjectTranslationBuild } from "@/lib/projects/translation-builds/project-translation-build-service";
 import { upsertProjectTranslationKeysFromEntries } from "@/lib/projects/translations/project-translation-service";
 import { ensureDefaultWorkspaceTeamMembership } from "@/lib/teams/default-workspace-team";
@@ -439,13 +440,34 @@ describe("public translation imports", () => {
       }),
     ]);
 
-    const status = await client.api.v1.projects[":projectId"].translations.imports[
-      ":importId"
-    ].$get(
-      { param: { projectId: project.id, importId: body.import.id } },
-      { headers: { "x-api-key": apiKey } },
-    );
-    expect(status.status).toBe(200);
+    const readImport = async () => {
+      const response = await client.api.v1.projects[":projectId"].translations.imports[
+        ":importId"
+      ].$get(
+        { param: { projectId: project.id, importId: body.import.id } },
+        { headers: { "x-api-key": apiKey } },
+      );
+      expect(response.status).toBe(200);
+      return ((await response.json()) as { import: Record<string, unknown> }).import;
+    };
+    expect(await readImport()).toMatchObject({ status: "queued", state: { status: "queued" } });
+
+    // `hl sync push --wait` reads `status`, and waits only while it is `queued` or `running`.
+    const imported = { status: "imported", imported: 1, empty: 0, unmatched: 0 } as const;
+    const failed = { status: "failed", error: "import_failed" } as const;
+    for (const [state, progress] of [
+      [{ status: "waiting_for_source" }, { status: "queued", error: null }],
+      [{ status: "importing" }, { status: "running", error: null }],
+      [imported, { status: "imported", error: null }],
+      [failed, { status: "failed", error: "import_failed" }],
+    ] as const) {
+      await recordTranslationFileImportState({
+        organizationId: project.organizationId,
+        storedFileId: body.import.id,
+        state,
+      });
+      expect(await readImport()).toMatchObject({ ...progress, state });
+    }
   });
 
   async function importWith(

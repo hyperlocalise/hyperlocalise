@@ -76,6 +76,7 @@ import {
   localeForbiddenResponse,
   localeNotInProjectResponse,
   projectNotFoundResponse,
+  publicTranslationImportProgress,
   createTranslationBuildErrorResponse,
   resolveExportBranch,
   sourceFileNotFoundResponse,
@@ -497,7 +498,10 @@ export function createPublicTranslationRoutes(
         if (!record) {
           return notFoundResponse(c, "translation_import_not_found", "Import not found.");
         }
-        return c.json({ import: record }, 200);
+        return c.json(
+          { import: { ...record, ...publicTranslationImportProgress(record.state) } },
+          200,
+        );
       },
     );
 }

@@ -402,6 +402,12 @@ func TestHyperlocalisePushUploadsExistingTranslations(t *testing.T) {
 
 	var mu sync.Mutex
 	var imports []map[string]string
+	// What the platform answers while an import runs, last one repeated.
+	importPolls := []string{
+		`{"import":{"id":"import-1","status":"queued","error":null,"state":{"status":"waiting_for_source"}}}`,
+		`{"import":{"id":"import-1","status":"running","error":null,"state":{"status":"importing"}}}`,
+		`{"import":{"id":"import-1","status":"imported","error":null,"state":{"status":"imported","imported":1}}}`,
+	}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
@@ -436,7 +442,13 @@ func TestHyperlocalisePushUploadsExistingTranslations(t *testing.T) {
 			w.WriteHeader(http.StatusAccepted)
 			_, _ = w.Write([]byte(`{"import":{"id":"import-1","status":"queued"}}`))
 		case r.Method == http.MethodGet && r.URL.Path == "/v1/projects/project-1/translations/imports/import-1":
-			_, _ = w.Write([]byte(`{"import":{"id":"import-1","status":"finished"}}`))
+			mu.Lock()
+			body := importPolls[0]
+			if len(importPolls) > 1 {
+				importPolls = importPolls[1:]
+			}
+			mu.Unlock()
+			_, _ = w.Write([]byte(body))
 		default:
 			t.Errorf("unexpected %s %s", r.Method, r.URL.Path)
 		}
@@ -466,7 +478,7 @@ func TestHyperlocalisePushUploadsExistingTranslations(t *testing.T) {
 			t.Errorf("import %s = %q, want %q", key, imports[0][key], value)
 		}
 	}
-	if len(report.Translations) != 1 || report.Translations[0].Status != "finished" || report.Translations[0].Path != "locales/pt_BR/app.json" {
+	if len(report.Translations) != 1 || report.Translations[0].Status != "imported" || report.Translations[0].Path != "locales/pt_BR/app.json" {
 		t.Fatalf("translations = %#v", report.Translations)
 	}
 }

@@ -32,6 +32,7 @@ import {
   grantScopeAllowsLocales,
   type ProjectGrantAction,
 } from "@/lib/projects/access/project-grant-policy";
+import type { TranslationFileImportState } from "@/lib/projects/files/translation-file-import-state-schema";
 import type {
   ProjectTranslationFileDownload,
   ProjectTranslationFileDownloadError,
@@ -231,5 +232,25 @@ export function translationBuildArchiveErrorResponse(
       return c.json({ error: "build_failed", message: "The build failed." }, 409);
     default:
       return assertNever(error);
+  }
+}
+
+/**
+ * The `status` and `error` of an import, beside its `state`. Released CLIs wait while `status` is
+ * `queued` or `running`, and take every other value, or a state's own such as `importing`, as the end.
+ */
+export function publicTranslationImportProgress(state: TranslationFileImportState) {
+  switch (state.status) {
+    case "queued":
+    case "waiting_for_source":
+      return { status: "queued" as const, error: null };
+    case "importing":
+      return { status: "running" as const, error: null };
+    case "imported":
+      return { status: "imported" as const, error: null };
+    case "failed":
+      return { status: "failed" as const, error: state.error };
+    default:
+      return assertNever(state);
   }
 }
