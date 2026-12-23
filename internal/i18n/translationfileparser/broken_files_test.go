@@ -66,18 +66,26 @@ func TestJSONWithOneInvalidMessageAlwaysReadsTheSame(t *testing.T) {
 	}
 }
 
-func TestJSONKeySpelledTwiceAlwaysReadsTheSame(t *testing.T) {
-	content := []byte(`{"home.title":"Dotted","home":{"title":"Nested"}}`)
-	for range 50 {
-		values, err := JSONParser{}.Parse(content)
-		require.NoError(t, err)
-		require.Equal(t, map[string]string{"home.title": "Dotted"}, values)
+func TestJSONKeySpelledTwiceReadsAndWritesTheSameString(t *testing.T) {
+	for source, want := range map[string]string{
+		`{"home.title":"Read","home":{"title":"Other"}}`:             `{"home.title":"Lu","home":{"title":"Other"}}`,
+		`{"a":{"b.c":"Other"},"a.b":{"c":"Read"}}`:                   `{"a":{"b.c":"Other"},"a.b":{"c":"Lu"}}`,
+		`{"a":{"b":{"c":"Other"},"b.c":"Other"},"a.b":{"c":"Read"}}`: `{"a":{"b":{"c":"Other"},"b.c":"Other"},"a.b":{"c":"Lu"}}`,
+		`{"":{"title":"Other"},"title":"Read"}`:                      `{"":{"title":"Other"},"title":"Lu"}`,
+	} {
+		for range 20 {
+			values, err := JSONParser{}.Parse([]byte(source))
+			require.NoError(t, err)
+			require.Len(t, values, 1, source)
+			for key, value := range values {
+				require.Equal(t, "Read", value, source)
+				values[key] = "Lu"
+			}
+			out, err := MarshalJSONTarget("en.json", []byte(source), values, nil)
+			require.NoError(t, err)
+			require.JSONEq(t, want, string(out))
+		}
 	}
-	out, err := MarshalJSONTarget("en.json", content, map[string]string{"home.title": "Pointé"}, nil)
-	require.NoError(t, err)
-	values, err := JSONParser{}.Parse(out)
-	require.NoError(t, err)
-	require.Equal(t, "Pointé", values["home.title"])
 }
 
 func TestJSONContextFieldsKeepOneOrder(t *testing.T) {
@@ -91,9 +99,12 @@ func TestJSONContextFieldsKeepOneOrder(t *testing.T) {
 
 func TestJSONEmptyKeysAreTranslated(t *testing.T) {
 	for source, want := range map[string]string{
-		`{"home":{"":"Hello"}}`:         `{"home":{"":"Bonjour"}}`,
-		`{"":{"title":"Hello"}}`:        `{"":{"title":"Bonjour"}}`,
-		`{"home":{"":{"cta":"Hello"}}}`: `{"home":{"":{"cta":"Bonjour"}}}`,
+		`{"home":{"":"Hello"}}`:             `{"home":{"":"Bonjour"}}`,
+		`{"":{"title":"Hello"}}`:            `{"":{"title":"Bonjour"}}`,
+		`{"home":{"":{"cta":"Hello"}}}`:     `{"home":{"":{"cta":"Bonjour"}}}`,
+		`{"":{"":{"title":"Hello"}}}`:       `{"":{"":{"title":"Bonjour"}}}`,
+		`{"":{"":{"":"Hello"}}}`:            `{"":{"":{"":"Bonjour"}}}`,
+		`{"":{".title":"Hello","title":1}}`: `{"":{".title":"Bonjour","title":1}}`,
 	} {
 		values, err := JSONParser{}.Parse([]byte(source))
 		require.NoError(t, err)

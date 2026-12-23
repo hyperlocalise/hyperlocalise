@@ -84,9 +84,8 @@ func FuzzPDFReadWrite(f *testing.F) {
 			values[entry.Key] = "Texte"
 		}
 		out, _, err := MarshalPDF(content, values)
-		if err == nil {
-			require.NotEmpty(t, out)
-		}
+		require.NoError(t, err)
+		require.NotEmpty(t, out)
 	})
 }
 

@@ -225,7 +225,7 @@ var jsonPieces = filePieces{
 	"file":   {`{«member»}`, `{«member»,«member»}`, `{«member»,«member»,«member»}`},
 	"member": {`"«key»":"«text»"`, `"«key»":{«member»}`, `"«key»":{«member»,«member»}`, `"«key»":[«value»,«value»]`, `"«key»":[]`, `"«key»":1`, `"«key»":{}`, `"«key»":{"defaultMessage":"«text»"}`},
 	"value":  {`"«text»"`, `null`, `{«member»}`, `[«value»]`, `1.50`, `[«value»,«value»]`},
-	"key":    {"a", "b", "a.b", "b.a", "c[0]", "c", ".", "[0]", "d]", "a[", "Ends with a dot.", "x..y", "\\u0061", "é", "a.b.c", "0", "defaultMessage"},
+	"key":    {"a", "b", "a.b", "b.a", "b.c", "", "c[0]", "c", ".", "[0]", "d]", "a[", "Ends with a dot.", "x..y", "\\u0061", "é", "a.b.c", "0", "defaultMessage"},
 	"text":   {"Hello", "", "<b>x</b> &", "a\\nb", "\\\"q\\\"", "\\u2028", "é", "/* no */", "// no", ",}"},
 }
 

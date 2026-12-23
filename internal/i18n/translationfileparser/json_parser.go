@@ -198,7 +198,7 @@ func flattenJSONWithOptions(state *jsonCollectState, prefix string, input map[st
 	siblingContext, siblingLimit := siblingJSONMetadata(input, state.contextFields, state.characterLimitFields)
 
 	// A file can spell one key twice, as "a.b" and as "b" inside "a". In sorted order the
-	// dotted spelling is read last and wins every time, and it is the one a writer sets.
+	// dotted spelling is read last and wins every time. setExistingKey picks the same one.
 	for _, key := range sortedEntryKeysMapAny(input) {
 		value := input[key]
 		if fieldNameInSet(key, state.contextFields) || fieldNameInSet(key, state.characterLimitFields) {
