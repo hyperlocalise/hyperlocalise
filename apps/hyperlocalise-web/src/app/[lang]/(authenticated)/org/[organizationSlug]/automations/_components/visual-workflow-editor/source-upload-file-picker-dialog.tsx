@@ -16,6 +16,7 @@ import { useMemo, useState } from "react";
 import { CaretDownIcon, CaretRightIcon, FileIcon, FolderIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { List } from "@/components/ui/list";
 import { LoadError } from "@/components/ui/load-error";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
@@ -231,7 +232,7 @@ function PickerBody({
       const isOpen = Boolean(query) || expanded.has(node.path);
       const checkboxId = `vw-source-pick-${node.kind}-${node.path}`;
       return (
-        <li key={`${node.kind}:${node.path}`} role="none">
+        <Box tagName="li" key={`${node.kind}:${node.path}`} role="none">
           <div
             className="flex min-h-8 items-center gap-1.5 rounded-md pe-2 hover:bg-accent-muted"
             style={{ paddingInlineStart: `${depth * 16 + 4}px` }}
@@ -287,7 +288,7 @@ function PickerBody({
           {node.kind === "folder" && isOpen ? (
             <ul role="group">{renderNodes(node.children, depth + 1)}</ul>
           ) : null}
-        </li>
+        </Box>
       );
     });
 
@@ -414,7 +415,7 @@ function PickerBody({
               <FormattedMessage {...messages.selectedLabel} values={{ count: picks.length }} />
             </Text>
             <ScrollArea overscroll="contain" className="max-h-24">
-              <ul className="flex flex-wrap gap-1.5">
+              <List direction="row" spacing="0.75u">
                 {picks.map((pick) => {
                   const label = pick.kind === "folder" ? `${pick.path}/` : pick.path;
                   const Icon = pick.kind === "folder" ? FolderIcon : FileIcon;
@@ -446,7 +447,7 @@ function PickerBody({
                     </li>
                   );
                 })}
-              </ul>
+              </List>
             </ScrollArea>
           </Box>
         ) : null}

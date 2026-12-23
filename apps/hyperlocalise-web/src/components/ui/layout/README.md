@@ -31,7 +31,7 @@ when both are supplied.
 ```
 
 Row, Rows, Grid, Column, Columns and Box take `textSize` (`small`, `xsmall`, `xxsmall`),
-`textTone` and `textAlign` for text styles that everything inside inherits, such as a status
+`textTone`, `textWeight` and `textAlign` for text styles that everything inside inherits, such as a status
 line with an icon. Style a single piece of text with `Text` instead. Box's
 `position="relative"` anchors an absolutely placed badge or overlay.
 
@@ -55,6 +55,7 @@ Use Rows for groups that are always vertical.
 Box's `borderRadius` is `none`, `standard` (6px), `medium` (8px), `panel` (`rounded-xl`),
 `large` (16px) or `full`. Its `border` is `standard` for all sides, or `top`, `bottom`, `start` or
 `end` for one. For quiet cards and dividers, use `background="faint"` and `borderTone="faint"`.
+`borderTone="critical"` marks a group with invalid input. `hideBelow` leaves a box out on narrow screens.
 
 Inside another flex group, give Row `width="auto"` so it takes only the space it needs.
 Set `minWidth="0"` on Row, Rows or Box when its content should truncate, and

@@ -145,9 +145,9 @@ export function EmailIntegrationRow({
 
         <InputGroup className="h-10 bg-background focus-within:border-primary/40 focus-within:ring-primary/20">
           {isLoading ? (
-            <div className="flex h-full w-full items-center px-3">
+            <Box display="flex" height="full" width="full" alignY="center" paddingX="1.5u">
               <Skeleton height={4} width="full" />
-            </div>
+            </Box>
           ) : (
             <InputGroupInput
               readOnly

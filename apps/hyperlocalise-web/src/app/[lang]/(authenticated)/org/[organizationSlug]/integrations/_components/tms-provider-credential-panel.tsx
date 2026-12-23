@@ -135,7 +135,15 @@ function CrowdinOAuthSetupFields({
         </InputGroup>
       </Field>
 
-      <div className="space-y-3 rounded-lg border border-border bg-muted-faint p-4">
+      <Box
+        borderRadius="medium"
+        border="standard"
+        background="faint"
+        padding="2u"
+        display="flex"
+        flexDirection="column"
+        spacing="1.5u"
+      >
         <Rows spacing="0.5u">
           <Text size="small" weight="medium" tone="content">
             <FormattedMessage {...tmsProviderCredentialPanelMessages.requiredOAuthScopesTitle} />
@@ -165,7 +173,7 @@ function CrowdinOAuthSetupFields({
             ))}
           </List>
         ) : null}
-      </div>
+      </Box>
 
       <Field className="gap-2">
         <FieldLabel htmlFor={oauthClientIdFieldId}>

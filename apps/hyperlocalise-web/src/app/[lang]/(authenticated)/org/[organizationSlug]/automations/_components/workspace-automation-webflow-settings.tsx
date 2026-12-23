@@ -19,7 +19,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { List } from "@/components/ui/list";
+import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
@@ -246,9 +246,9 @@ export function WorkspaceAutomationWebflowSettings({
           </Select>
         )}
         {errors.webflowConnectionId ? (
-          <p data-slot="field-error" className="text-sm text-destructive">
+          <Text data-slot="field-error" size="small" tone="critical">
             {errors.webflowConnectionId}
-          </p>
+          </Text>
         ) : null}
       </Rows>
 
@@ -278,7 +278,7 @@ export function WorkspaceAutomationWebflowSettings({
             {collections.map((collection) => {
               const checked = form.webflowCollectionIds.includes(collection.id);
               return (
-                <li key={collection.id}>
+                <ListItem key={collection.id}>
                   <label className="flex items-center gap-2 text-sm">
                     <Checkbox
                       checked={checked}
@@ -289,15 +289,15 @@ export function WorkspaceAutomationWebflowSettings({
                       {collection.displayName || collection.slug}
                     </Text>
                   </label>
-                </li>
+                </ListItem>
               );
             })}
           </List>
         )}
         {errors.webflowCollectionIds ? (
-          <p data-slot="field-error" className="text-sm text-destructive">
+          <Text data-slot="field-error" size="small" tone="critical">
             {errors.webflowCollectionIds}
-          </p>
+          </Text>
         ) : (
           <Text size="xsmall" tone="subtle">
             <FormattedMessage {...connectorSettingsMessages.webflowCollectionsHint} />
@@ -332,9 +332,9 @@ export function WorkspaceAutomationWebflowSettings({
           />
         )}
         {errors.webflowSourceLocale ? (
-          <p data-slot="field-error" className="text-sm text-destructive">
+          <Text data-slot="field-error" size="small" tone="critical">
             {errors.webflowSourceLocale}
-          </p>
+          </Text>
         ) : (
           <Text size="xsmall" tone="subtle">
             <FormattedMessage {...connectorSettingsMessages.webflowSourceLocaleHint} />
@@ -343,7 +343,7 @@ export function WorkspaceAutomationWebflowSettings({
         {localeMappingRows.length > 0 ? (
           <List size="xsmall" tone="subtle" spacing="0.5u">
             {localeMappingRows.map((row) => (
-              <li key={`${row.role}-${row.projectLocale}`}>
+              <ListItem key={`${row.role}-${row.projectLocale}`}>
                 {row.role === "source"
                   ? intl.formatMessage(connectorSettingsMessages.sourceLanguage, {
                       language: formatLocaleOptionLabel(intl, row.projectLocale),
@@ -353,7 +353,7 @@ export function WorkspaceAutomationWebflowSettings({
                 {row.webflowLocale
                   ? formatLocaleOptionLabel(intl, row.webflowLocale.tag)
                   : intl.formatMessage(connectorSettingsMessages.unmappedSkipped)}
-              </li>
+              </ListItem>
             ))}
           </List>
         ) : null}
@@ -397,7 +397,7 @@ export function WorkspaceAutomationWebflowSettings({
         </Text>
       </Rows>
 
-      <div className="space-y-2">
+      <Rows spacing="1u">
         <label className="flex items-center gap-2 text-sm">
           <Checkbox
             checked={form.webflowPublishOnPush}
@@ -406,14 +406,14 @@ export function WorkspaceAutomationWebflowSettings({
               onChange({ ...form, webflowPublishOnPush: checked === true })
             }
           />
-          <span>
+          <Text tagName="span" size="inherit">
             <FormattedMessage {...connectorSettingsMessages.publishPushedLocales} />
-          </span>
+          </Text>
         </label>
         <Text size="xsmall" tone="subtle">
           <FormattedMessage {...connectorSettingsMessages.publishPushedLocalesHint} />
         </Text>
-      </div>
+      </Rows>
     </Box>
   );
 }

@@ -18,7 +18,7 @@ import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
-import { List } from "@/components/ui/list";
+import { List, ListItem } from "@/components/ui/list";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
@@ -183,9 +183,9 @@ export function WorkspaceAutomationStoryblokSettings({
           </Select>
         )}
         {errors.storyblokConnectionId ? (
-          <p data-slot="field-error" className="text-sm text-destructive">
+          <Text data-slot="field-error" size="small" tone="critical">
             {errors.storyblokConnectionId}
-          </p>
+          </Text>
         ) : null}
       </Rows>
 
@@ -213,7 +213,7 @@ export function WorkspaceAutomationStoryblokSettings({
         ) : (
           <List spacing="0.75u">
             {folders.map((folder) => (
-              <li key={folder.id}>
+              <ListItem key={folder.id}>
                 <label className="flex items-center gap-2 text-sm">
                   <Checkbox
                     checked={form.storyblokFolderSlugs.includes(folder.fullSlug)}
@@ -227,7 +227,7 @@ export function WorkspaceAutomationStoryblokSettings({
                     </Text>
                   </Text>
                 </label>
-              </li>
+              </ListItem>
             ))}
           </List>
         )}
@@ -256,13 +256,13 @@ export function WorkspaceAutomationStoryblokSettings({
         ) : localeMappingRows.length > 0 ? (
           <List size="xsmall" tone="subtle" spacing="0.5u">
             {localeMappingRows.map((row) => (
-              <li key={row.projectLocale}>
+              <ListItem key={row.projectLocale}>
                 {formatLocaleOptionLabel(intl, row.projectLocale)}
                 {" → "}
                 {row.language
                   ? `${row.language.name || row.language.code} (${row.language.code})`
                   : intl.formatMessage(connectorSettingsMessages.noMatchingStoryblokLanguage)}
-              </li>
+              </ListItem>
             ))}
           </List>
         ) : (

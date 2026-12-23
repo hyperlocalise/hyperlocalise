@@ -24,6 +24,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 import { projectsTableMessages } from "./projects-table.messages";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -62,14 +63,14 @@ const EMPTY_PROJECTS: ProjectListRow[] = [];
 
 function ProjectsSectionHeader({ title, description }: { title: string; description: string }) {
   return (
-    <div className="space-y-1">
+    <Rows spacing="0.5u">
       <TypographyP size="small" weight="medium" tone="content">
         {title}
       </TypographyP>
-      <TypographyP className="leading-6" size="small" tone="subtle">
+      <TypographyP lineHeight="loose" size="small" tone="subtle">
         {description}
       </TypographyP>
-    </div>
+    </Rows>
   );
 }
 
@@ -89,7 +90,7 @@ function RecentProjectsStrip({
   }
 
   return (
-    <section className="space-y-2.5">
+    <Rows tagName="section" spacing="1.25u">
       <TypographyP
         className="tracking-[0.08em]"
         size="xsmall"
@@ -132,7 +133,7 @@ function RecentProjectsStrip({
           </Button>
         ))}
       </Row>
-    </section>
+    </Rows>
   );
 }
 
@@ -564,7 +565,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
       !hasFilteredResults &&
       !nativeProjectsQuery.isLoading &&
       !isTmsProjectsLoading ? (
-        <div className="border-t border-border px-1 py-8 text-sm text-muted-foreground">
+        <Box border="top" paddingX="0.5u" paddingY="4u" textSize="small" textTone="subtle">
           <FormattedMessage
             {...projectsPageContentMessages.noSearchResults}
             values={{
@@ -580,7 +581,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
               ),
             }}
           />
-        </div>
+        </Box>
       ) : null}
 
       {isFirstVisit ? (
