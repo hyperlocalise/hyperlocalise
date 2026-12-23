@@ -78,7 +78,7 @@ export type AutomationWorkflowAccess = "available" | "upgrade" | "restricted" | 
 const BUILD_CARD_CLASS =
   "flex h-full flex-col gap-3 rounded-xl border border-border bg-card px-5 py-5 text-start";
 const BUILD_CARD_INTERACTIVE_CLASS =
-  "transition-colors outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-ring";
+  "transition-colors outline-none hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring";
 
 function BuildCardBody({
   type,

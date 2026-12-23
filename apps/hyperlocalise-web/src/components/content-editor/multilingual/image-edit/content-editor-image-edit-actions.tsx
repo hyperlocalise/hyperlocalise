@@ -275,7 +275,7 @@ const DrawingBar = observer(function DrawingBar({
               tool === "erase" ? messages.eraseInstruction : messages.describeChange,
             )}
             className={cn(
-              "h-8 rounded-lg border bg-background px-2 text-xs outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring",
+              "h-8 rounded-lg border bg-background px-2 text-xs outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
               layout === "grid" ? "w-full" : "min-w-48 flex-1",
             )}
           />

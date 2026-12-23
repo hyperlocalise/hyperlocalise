@@ -252,7 +252,7 @@ function DestinationRow({
       <Row spacing="1.5u" alignY="center">
         <Box display="grid" minWidth="0" flexSize="grow" spacing="0.5u">
           <Link
-            className="text-sm font-medium break-words outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-ring/50"
+            className="text-sm font-medium break-words outline-none after:absolute after:inset-0 focus-visible:after:ring-[3px] focus-visible:after:ring-inset focus-visible:after:ring-ring/50"
             href={storageSettingsPath(organizationSlug, { destination: destination.id })}
           >
             {destination.name}

@@ -781,7 +781,7 @@ export function JobRunTimeline({
       id={inspectorId}
       ref={inspectorRef}
       tabIndex={-1}
-      className="my-2 rounded-lg focus-visible:ring-2 focus-visible:ring-ring xl:my-0"
+      className="my-2 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring xl:my-0"
     >
       <EventInspector
         selected={selected}
@@ -806,7 +806,7 @@ export function JobRunTimeline({
       }}
       className="mt-2"
     >
-      <CollapsibleTrigger className="flex w-full flex-wrap items-center gap-1 rounded-md text-start text-sm font-medium hover:text-primary focus-visible:ring-2 focus-visible:ring-ring">
+      <CollapsibleTrigger className="-mx-1 flex w-[calc(100%+0.5rem)] flex-wrap items-center gap-1 rounded-md px-1 text-start text-sm font-medium hover:text-primary focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
         <CaretRightIcon
           className={cn("size-4 rtl:-scale-x-100", open && "rotate-90")}
           aria-hidden
@@ -889,7 +889,7 @@ export function JobRunTimeline({
                       });
                     }
                   }}
-                  className="grid w-full grid-cols-[auto_1.75rem_minmax(0,1fr)] items-center rounded-lg text-start focus-visible:ring-2 focus-visible:ring-ring"
+                  className="grid w-full grid-cols-[auto_1.75rem_minmax(0,1fr)] items-center rounded-lg text-start focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   <Tooltip>
                     <TooltipTrigger

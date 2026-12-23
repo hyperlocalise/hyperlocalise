@@ -518,7 +518,8 @@ const HtmlPreviewFrame = forwardRef<
         onLoad={handleLoad}
         className={cn(
           "min-h-[32rem] w-full flex-1 rounded-xl border border-border bg-white",
-          editable && "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          editable &&
+            "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
         )}
       />
     </section>

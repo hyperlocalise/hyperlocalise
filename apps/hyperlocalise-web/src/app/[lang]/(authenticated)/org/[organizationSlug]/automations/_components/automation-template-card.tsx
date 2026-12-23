@@ -88,7 +88,8 @@ export function AutomationTemplateCard({
 
   return renderAutomationLink({
     href: `${automationsBasePath}/new?template=${template.id}`,
-    className: "rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    className:
+      "rounded-2xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
     children: card,
   });
 }

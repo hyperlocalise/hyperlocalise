@@ -200,7 +200,7 @@ export function ContentEditorFilesSidebar({
             type="button"
             aria-pressed={allFilesSelected}
             className={cn(
-              "flex h-7 w-full shrink-0 items-center gap-2 rounded-md px-2 text-start text-sm outline-none transition-colors focus-visible:ring-1 focus-visible:ring-ring",
+              "flex h-7 w-full shrink-0 items-center gap-2 rounded-md px-2 text-start text-sm outline-none transition-colors focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
               allFilesSelected
                 ? "bg-muted font-medium text-foreground"
                 : "text-muted-foreground hover:bg-accent-muted hover:text-foreground",

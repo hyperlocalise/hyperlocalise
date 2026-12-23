@@ -132,7 +132,7 @@ const HEADER_CLASS_NAME =
   "flex shrink-0 items-center gap-1 border-b border-border bg-background px-1 data-[tab-placement=left]:flex-col-reverse data-[tab-placement=left]:justify-end data-[tab-placement=left]:border-e data-[tab-placement=left]:border-b-0 data-[tab-placement=left]:bg-muted/40 data-[tab-placement=left]:px-0 data-[tab-placement=left]:py-1.5 data-[tab-placement=right]:flex-col-reverse data-[tab-placement=right]:justify-end data-[tab-placement=right]:border-s data-[tab-placement=right]:border-b-0 data-[tab-placement=right]:bg-muted/40 data-[tab-placement=right]:px-0 data-[tab-placement=right]:py-1.5";
 
 const RAIL_TAB_CLASS_NAME =
-  "in-data-[tab-placement=left]:size-9 in-data-[tab-placement=left]:justify-center in-data-[tab-placement=left]:rounded-lg in-data-[tab-placement=left]:px-0 in-data-[tab-placement=right]:size-9 in-data-[tab-placement=right]:justify-center in-data-[tab-placement=right]:rounded-lg in-data-[tab-placement=right]:px-0 in-data-[tab-placement=left]:data-tab-selected:bg-background in-data-[tab-placement=left]:data-tab-selected:shadow-resting in-data-[tab-placement=left]:data-tab-selected:ring-1 in-data-[tab-placement=left]:data-tab-selected:ring-border in-data-[tab-placement=right]:data-tab-selected:bg-background in-data-[tab-placement=right]:data-tab-selected:shadow-resting in-data-[tab-placement=right]:data-tab-selected:ring-1 in-data-[tab-placement=right]:data-tab-selected:ring-border";
+  "in-data-[tab-placement=left]:size-9 in-data-[tab-placement=left]:justify-center in-data-[tab-placement=left]:rounded-lg in-data-[tab-placement=left]:px-0 in-data-[tab-placement=right]:size-9 in-data-[tab-placement=right]:justify-center in-data-[tab-placement=right]:rounded-lg in-data-[tab-placement=right]:px-0 in-data-[tab-placement=left]:data-tab-selected:bg-background in-data-[tab-placement=left]:data-tab-selected:shadow-resting in-data-[tab-placement=left]:data-tab-selected:ring-1 in-data-[tab-placement=left]:data-tab-selected:ring-inset in-data-[tab-placement=left]:data-tab-selected:ring-border in-data-[tab-placement=right]:data-tab-selected:bg-background in-data-[tab-placement=right]:data-tab-selected:shadow-resting in-data-[tab-placement=right]:data-tab-selected:ring-1 in-data-[tab-placement=right]:data-tab-selected:ring-inset in-data-[tab-placement=right]:data-tab-selected:ring-border";
 
 function isOnlyEditorTabset(tabset: ContentEditorLayoutTabset) {
   return tabset.tabs.length === 1 && tabset.tabs[0]?.data?.view === "segment";
@@ -177,7 +177,7 @@ const CLASS_NAMES: WorkspaceClassNames<TabData, TabsetData> = {
   tabList:
     "flex min-w-0 items-center gap-0.5 py-1 data-[tab-placement=top]:flex-1 data-[tab-placement=top]:overflow-x-auto data-[tab-placement=top]:px-1 data-[tab-placement=top]:[scrollbar-width:none] data-[tab-placement=bottom]:flex-1 data-[tab-placement=bottom]:overflow-x-auto data-[tab-placement=bottom]:px-1 data-[tab-placement=bottom]:[scrollbar-width:none] data-[tab-placement=left]:min-h-0 data-[tab-placement=left]:w-11.25 data-[tab-placement=left]:flex-1 data-[tab-placement=left]:flex-col data-[tab-placement=left]:gap-1 data-[tab-placement=right]:min-h-0 data-[tab-placement=right]:w-11.25 data-[tab-placement=right]:flex-1 data-[tab-placement=right]:flex-col data-[tab-placement=right]:gap-1",
   tab: cn(
-    "relative flex h-(--editor-header-h,2rem) min-w-0 shrink-0 cursor-default items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground outline-none select-none hover:bg-accent-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-tab-selected:bg-muted data-tab-selected:text-foreground",
+    "relative flex h-(--editor-header-h,2rem) min-w-0 shrink-0 cursor-default items-center gap-1.5 rounded-md px-2 text-xs font-medium text-muted-foreground outline-none select-none hover:bg-accent-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-tab-selected:bg-muted data-tab-selected:text-foreground",
     RAIL_TAB_CLASS_NAME,
     TAB_DROP_MARK_CLASS_NAME,
   ),
@@ -291,7 +291,7 @@ const COLLAPSE_ICONS = {
 } as const;
 
 const HEADER_BUTTON_CLASS_NAME =
-  "inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden";
+  "inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-hidden";
 
 /** A sidebar panel's header: its name (the rail shows only icons), « / » and ⋯. */
 const ContentEditorWorkspaceSidebarHeader = observer(function ContentEditorWorkspaceSidebarHeader({

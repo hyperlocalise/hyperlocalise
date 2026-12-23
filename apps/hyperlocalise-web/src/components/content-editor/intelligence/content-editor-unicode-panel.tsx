@@ -78,7 +78,7 @@ function UnicodeCharacterButton({
             onClick={() => onInsert(character.char)}
             className={cn(
               "flex min-h-16 flex-col items-center justify-center gap-1 rounded-lg px-1 py-1.5 text-center transition-colors",
-              "hover:bg-accent-muted focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+              "hover:bg-accent-muted focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50 focus-visible:outline-none",
               "disabled:pointer-events-none disabled:opacity-50",
             )}
           />

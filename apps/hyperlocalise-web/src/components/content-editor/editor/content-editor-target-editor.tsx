@@ -1044,11 +1044,13 @@ export function ContentEditorTargetEditor({
         className={cn(
           bare
             ? // An outline, so marking the cell as being edited moves nothing.
+              // oxlint-disable-next-line hyperlocalise/no-outset-state-indicators -- It marks the open cell, and its text has no padding to hold a line.
               "rounded-xs bg-background outline-1 outline-offset-2 outline-ring/60 focus-within:outline-ring aria-invalid:outline-destructive"
             : compact
               ? "overflow-hidden rounded-lg border border-border bg-background transition-colors"
               : "rounded-2xl border border-border bg-background shadow-resting transition-colors",
-          !bare && "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50",
+          !bare &&
+            "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-inset focus-within:ring-ring/50",
           "[&_.cat-mf-token]:rounded-md [&_.cat-mf-token]:px-1 [&_.cat-mf-token]:py-0.5 [&_.cat-mf-token]:font-mono [&_.cat-mf-token]:text-[0.9em]",
           // Collapse raw HL*PH sentinel glyphs; ::before paints the short MD#n / HT#n / LQ#n chip.
           "[&_.cat-mf-token.cat-mf-markup-chip]:text-[0px] [&_.cat-mf-token.cat-mf-markup-chip]:leading-none",

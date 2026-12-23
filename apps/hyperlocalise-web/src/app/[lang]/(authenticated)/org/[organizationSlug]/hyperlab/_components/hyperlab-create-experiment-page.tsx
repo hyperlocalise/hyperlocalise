@@ -212,7 +212,7 @@ export const HyperlabCreateExperimentPage = observer(function HyperlabCreateExpe
                     aria-current={step === store.step ? "step" : undefined}
                     onClick={() => store.goTo(step)}
                     className={cn(
-                      "inline-flex h-8 items-center gap-2 rounded-full px-3 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                      "inline-flex h-8 items-center gap-2 rounded-full px-3 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50",
                       step === store.step
                         ? "bg-primary-muted text-primary"
                         : "text-muted-foreground hover:text-foreground",

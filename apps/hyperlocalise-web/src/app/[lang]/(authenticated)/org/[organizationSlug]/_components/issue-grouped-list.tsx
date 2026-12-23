@@ -150,7 +150,7 @@ export function IssueListRow({
       <div
         role="button"
         tabIndex={0}
-        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+        className="-mx-1 flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch rounded-sm px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
         onClick={() => onActivate(issue)}
         onKeyDown={(event) => onActivateKeyDown(event, issue)}
       >

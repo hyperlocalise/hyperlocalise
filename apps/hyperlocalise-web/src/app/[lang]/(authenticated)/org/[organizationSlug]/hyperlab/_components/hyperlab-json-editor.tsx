@@ -73,7 +73,7 @@ export function HyperlabJsonEditor({
       </Row>
       <div
         dir="ltr"
-        className="flex max-h-128 overflow-y-auto rounded-lg border border-input font-mono text-xs leading-5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
+        className="flex max-h-128 overflow-y-auto rounded-lg border border-input font-mono text-xs leading-5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-inset focus-within:ring-ring/50"
       >
         <div
           aria-hidden
