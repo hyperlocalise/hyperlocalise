@@ -612,12 +612,12 @@ export const ContentEditorMultilingualImageGallery = observer(
               <Button
                 size="sm"
                 variant="ghost"
-                disabled={isLoadingMore || isLoading}
+                pending={isLoadingMore}
+                pendingLabel={intl.formatMessage(multilingualMessages.loading)}
+                disabled={isLoading}
                 onClick={onLoadMore}
               >
-                {intl.formatMessage(
-                  isLoadingMore ? multilingualMessages.loading : multilingualMessages.more,
-                )}
+                {intl.formatMessage(multilingualMessages.more)}
               </Button>
             ) : null}
           </div>

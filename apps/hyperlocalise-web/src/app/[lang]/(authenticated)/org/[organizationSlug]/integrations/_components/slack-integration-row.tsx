@@ -224,21 +224,24 @@ export function SlackIntegrationRow({
             </Columns>
           </Box>
           <Row spacing="1u" wrap="wrap" constrainChildren={false}>
-            <Button size="sm" onClick={() => void handleConnect()} disabled={isCreatingInstallUrl}>
-              {isCreatingInstallUrl
-                ? intl.formatMessage(slackIntegrationRowMessages.openingSlack)
-                : viewModel.primaryActionLabel}
+            <Button
+              size="sm"
+              onClick={() => void handleConnect()}
+              pending={isCreatingInstallUrl}
+              pendingLabel={intl.formatMessage(slackIntegrationRowMessages.openingSlack)}
+            >
+              {viewModel.primaryActionLabel}
             </Button>
             {viewModel.connected ? (
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => updateSlackAgentState.mutate(false)}
-                disabled={!viewModel.enabled || updateSlackAgentState.isPending}
+                pending={updateSlackAgentState.isPending}
+                pendingLabel={intl.formatMessage(slackIntegrationRowMessages.updating)}
+                disabled={!viewModel.enabled}
               >
-                {updateSlackAgentState.isPending
-                  ? intl.formatMessage(slackIntegrationRowMessages.updating)
-                  : intl.formatMessage(slackIntegrationRowMessages.disable)}
+                {intl.formatMessage(slackIntegrationRowMessages.disable)}
               </Button>
             ) : null}
           </Row>

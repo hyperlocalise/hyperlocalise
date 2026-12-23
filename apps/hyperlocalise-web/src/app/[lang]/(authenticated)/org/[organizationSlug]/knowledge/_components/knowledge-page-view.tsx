@@ -35,12 +35,7 @@ export function KnowledgePageHeader({
       title={intl.formatMessage(knowledgePageViewMessages.title)}
       actions={
         addSourcesHref ? (
-          <Button
-            nativeButton={false}
-            size="sm"
-            width="full-on-mobile"
-            render={<Link href={addSourcesHref} />}
-          >
+          <Button size="sm" width="full-on-mobile" render={<Link href={addSourcesHref} />}>
             <PlusIcon data-icon="inline-start" />
             <FormattedMessage {...knowledgePageViewMessages.addSources} />
           </Button>

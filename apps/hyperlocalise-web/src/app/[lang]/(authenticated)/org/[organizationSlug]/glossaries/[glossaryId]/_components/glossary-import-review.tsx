@@ -93,11 +93,7 @@ export function GlossaryImportReview({
   const conceptCount = glossaryImportConceptCount(run);
   const busy = commit.isPending || commit.isSuccess;
   const chooseAnotherFile = (
-    <Button
-      variant="outline"
-      nativeButton={false}
-      render={<OrgNavLink href={`${importsHref}/new`} />}
-    >
+    <Button variant="outline" render={<OrgNavLink href={`${importsHref}/new`} />}>
       <FormattedMessage {...messages.chooseAnotherFile} />
     </Button>
   );
@@ -122,7 +118,6 @@ export function GlossaryImportReview({
         </Box>
         <Button
           variant="outline"
-          nativeButton={false}
           render={<OrgNavLink href={`/org/${organizationSlug}/glossaries/${glossaryId}`} />}
         >
           <FormattedMessage {...messages.backToGlossary} />

@@ -1004,15 +1004,15 @@ export function RepositoryAutomationSettingsPanel({
           </Button>
           <Button
             type="button"
+            pending={saveSettings.isPending}
+            pendingLabel={
+              <FormattedMessage {...repositoryAutomationSettingsPanelMessages.savingSettings} />
+            }
             disabled={formDisabled}
             onClick={handleSave}
             className="bg-primary-solid text-primary-foreground hover:bg-primary-solid/80"
           >
-            {saveSettings.isPending ? (
-              <FormattedMessage {...repositoryAutomationSettingsPanelMessages.savingSettings} />
-            ) : (
-              <FormattedMessage {...repositoryAutomationSettingsPanelMessages.saveSettings} />
-            )}
+            <FormattedMessage {...repositoryAutomationSettingsPanelMessages.saveSettings} />
           </Button>
         </Box>
       </Rows>

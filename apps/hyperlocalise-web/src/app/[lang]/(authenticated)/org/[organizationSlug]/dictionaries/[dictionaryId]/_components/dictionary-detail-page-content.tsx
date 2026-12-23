@@ -513,7 +513,6 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
     >
       <Rows tagName="section" spacing="1.5u">
         <Button
-          nativeButton={false}
           render={<OrgNavLink href={dictionariesHref} />}
           variant="ghost"
           size="sm"

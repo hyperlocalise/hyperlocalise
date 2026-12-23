@@ -251,8 +251,14 @@ function QaListFooter({
         {intl.formatMessage(m.shown, { shown: shownCount, total })}
       </Text>
       {hasMore ? (
-        <Button variant="ghost" size="xs" disabled={isLoadingMore} onClick={onLoadMore}>
-          {intl.formatMessage(isLoadingMore ? m.loading : m.more)}
+        <Button
+          variant="ghost"
+          size="xs"
+          pending={isLoadingMore}
+          pendingLabel={intl.formatMessage(m.loading)}
+          onClick={onLoadMore}
+        >
+          {intl.formatMessage(m.more)}
         </Button>
       ) : null}
     </Box>
@@ -947,12 +953,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                   </div>
                   <Rows spacing="0.5u">{rows.map((finding) => renderFinding(finding, rows))}</Rows>
                   <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
-                    <Button
-                      nativeButton={false}
-                      render={<Link href={first.editorHref} />}
-                      size="xs"
-                      variant="outline"
-                    >
+                    <Button render={<Link href={first.editorHref} />} size="xs" variant="outline">
                       {intl.formatMessage(m.review)}
                       <ArrowRightIcon data-icon="inline-end" />
                     </Button>

@@ -46,7 +46,6 @@ export function HyperlabPageShell({
             size="sm"
             width="content"
             className="px-0"
-            nativeButton={false}
             render={<Link href={backHref} />}
           >
             <ArrowLeftIcon data-icon="inline-start" />

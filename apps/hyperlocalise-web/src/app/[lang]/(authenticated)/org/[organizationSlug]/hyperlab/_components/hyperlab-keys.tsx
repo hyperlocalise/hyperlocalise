@@ -224,7 +224,6 @@ export function HyperlabKeysSection({
           <Button
             size="sm"
             variant="link"
-            nativeButton={false}
             render={<a href={HYPERLAB_KEY_GUIDE_URL} target="_blank" rel="noreferrer" />}
           >
             <FormattedMessage {...messages.guide} />
@@ -249,7 +248,6 @@ export function ViewHyperlabFlagsLink({ organizationSlug }: { organizationSlug: 
     <Button
       size="sm"
       variant="link"
-      nativeButton={false}
       render={<Link href={buildHyperlabPath(organizationSlug, "flags")} />}
     >
       <FormattedMessage {...messages.viewFlags} />

@@ -4217,7 +4217,6 @@ function ToolsSettings({
             </Text>
             <Button
               type="button"
-              nativeButton={false}
               variant="outline"
               size="sm"
               className="mt-3"

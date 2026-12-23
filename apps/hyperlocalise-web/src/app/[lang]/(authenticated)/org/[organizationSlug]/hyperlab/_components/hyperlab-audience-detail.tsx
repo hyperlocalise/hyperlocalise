@@ -269,7 +269,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
             ) : null}
             {canWrite && isReady ? (
               <>
-                <Button variant="outline" nativeButton={false} render={<Link href={paths.list} />}>
+                <Button variant="outline" render={<Link href={paths.list} />}>
                   <FormattedMessage {...messages.cancel} />
                 </Button>
                 <Button

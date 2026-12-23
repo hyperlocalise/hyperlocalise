@@ -541,7 +541,6 @@ function TranslationReadiness({
                     <Button
                       size="sm"
                       variant="outline"
-                      nativeButton={false}
                       aria-label={intl.formatMessage(messages.openEditorLabel, {
                         locale: locale.locale,
                       })}

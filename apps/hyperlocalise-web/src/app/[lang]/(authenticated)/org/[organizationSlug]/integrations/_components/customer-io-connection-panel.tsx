@@ -270,18 +270,20 @@ export function CustomerIoConnectionPanel({
               <Button
                 type="button"
                 variant="ghost"
-                disabled={disconnect.isPending || saveConnection.isPending}
+                pending={disconnect.isPending}
+                pendingLabel={
+                  <FormattedMessage {...customerIoConnectionPanelMessages.disconnecting} />
+                }
+                disabled={saveConnection.isPending}
                 onClick={() => disconnect.mutate()}
               >
-                {disconnect.isPending ? (
-                  <FormattedMessage {...customerIoConnectionPanelMessages.disconnecting} />
-                ) : (
-                  <FormattedMessage {...customerIoConnectionPanelMessages.disconnect} />
-                )}
+                <FormattedMessage {...customerIoConnectionPanelMessages.disconnect} />
               </Button>
             ) : null}
             <Button
               type="button"
+              pending={saveConnection.isPending}
+              pendingLabel={<FormattedMessage {...customerIoConnectionPanelMessages.saving} />}
               disabled={!canSave}
               onClick={() => {
                 if (!selectedRegion) {
@@ -293,12 +295,8 @@ export function CustomerIoConnectionPanel({
                 });
               }}
             >
-              <FloppyDiskIcon />
-              {saveConnection.isPending ? (
-                <FormattedMessage {...customerIoConnectionPanelMessages.saving} />
-              ) : (
-                <FormattedMessage {...customerIoConnectionPanelMessages.save} />
-              )}
+              <FloppyDiskIcon data-icon="inline-start" />
+              <FormattedMessage {...customerIoConnectionPanelMessages.save} />
             </Button>
           </Row>
         ) : null}

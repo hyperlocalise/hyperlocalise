@@ -198,18 +198,18 @@ export function LoopsConnectionPanel({
               <Button
                 type="button"
                 variant="ghost"
-                disabled={disconnect.isPending || saveConnection.isPending}
+                pending={disconnect.isPending}
+                pendingLabel={<FormattedMessage {...loopsConnectionPanelMessages.disconnecting} />}
+                disabled={saveConnection.isPending}
                 onClick={() => disconnect.mutate()}
               >
-                {disconnect.isPending ? (
-                  <FormattedMessage {...loopsConnectionPanelMessages.disconnecting} />
-                ) : (
-                  <FormattedMessage {...loopsConnectionPanelMessages.disconnect} />
-                )}
+                <FormattedMessage {...loopsConnectionPanelMessages.disconnect} />
               </Button>
             ) : null}
             <Button
               type="button"
+              pending={saveConnection.isPending}
+              pendingLabel={<FormattedMessage {...loopsConnectionPanelMessages.saving} />}
               disabled={!canSave}
               onClick={() => {
                 if (!trimmedApiKey) {
@@ -218,12 +218,8 @@ export function LoopsConnectionPanel({
                 saveConnection.mutate({ secret: trimmedApiKey });
               }}
             >
-              <FloppyDiskIcon />
-              {saveConnection.isPending ? (
-                <FormattedMessage {...loopsConnectionPanelMessages.saving} />
-              ) : (
-                <FormattedMessage {...loopsConnectionPanelMessages.save} />
-              )}
+              <FloppyDiskIcon data-icon="inline-start" />
+              <FormattedMessage {...loopsConnectionPanelMessages.save} />
             </Button>
           </Row>
         ) : null}

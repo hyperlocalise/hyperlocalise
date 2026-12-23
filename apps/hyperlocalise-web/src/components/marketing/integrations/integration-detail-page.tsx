@@ -282,7 +282,6 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
 
                 <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-4">
                   <Button
-                    nativeButton={false}
                     render={<a href={REQUEST_DEMO_URL} rel="noopener noreferrer" target="_blank" />}
                   >
                     {copy.requestDemoCta}

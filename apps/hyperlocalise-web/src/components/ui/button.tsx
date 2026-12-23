@@ -148,11 +148,6 @@ type ButtonProps = Omit<
      * also needs `OperationProgress` next to the button.
      */
     pendingLabel?: React.ReactNode;
-    /**
-     * Not needed: the button reads which element it renders, and a link keeps the link role.
-     * @deprecated
-     */
-    nativeButton?: boolean;
   };
 
 /** Runs an action. Pass a link to `render` to make a link that looks like a button. */
@@ -165,7 +160,6 @@ function Button({
   align,
   tone,
   underline,
-  nativeButton: _nativeButton,
   "data-slot": slot = "button",
   onClick,
   pending = false,

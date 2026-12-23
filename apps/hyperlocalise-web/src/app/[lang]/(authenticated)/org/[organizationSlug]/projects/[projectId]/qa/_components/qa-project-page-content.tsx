@@ -282,10 +282,11 @@ const QaProjectPageContentView = observer(function QaProjectPageContentView({
               {settings?.canRun ? (
                 <Button
                   size="sm"
-                  disabled={running || start.isPending}
+                  pending={running || start.isPending}
+                  pendingLabel={intl.formatMessage(messages.running)}
                   onClick={() => start.mutate()}
                 >
-                  {intl.formatMessage(running || start.isPending ? messages.running : messages.run)}
+                  {intl.formatMessage(messages.run)}
                 </Button>
               ) : null}
             </Row>

@@ -647,7 +647,6 @@ export function MembersPageView({
           <Columns spacing="1u" alignY="center" collapseBelow="small">
             <Column width="containedContent">
               <Button
-                nativeButton={false}
                 variant="ghost"
                 render={<Link href={`/org/${organizationSlug}/settings/members/permissions`} />}
                 width="full-on-mobile"

@@ -343,15 +343,12 @@ export function ReplyComposerView({
                   size="sm"
                   variant="outline"
                   shape="pill"
-                  disabled={turnControls.isStopping}
+                  pending={turnControls.isStopping}
+                  pendingLabel={<FormattedMessage {...replyComposerMessages.stopping} />}
                   onClick={turnControls.onStop}
                 >
                   <StopIcon data-icon="inline-start" weight="fill" />
-                  {turnControls.isStopping ? (
-                    <FormattedMessage {...replyComposerMessages.stopping} />
-                  ) : (
-                    <FormattedMessage {...replyComposerMessages.stop} />
-                  )}
+                  <FormattedMessage {...replyComposerMessages.stop} />
                 </Button>
               ) : null}
               <PromptInputSubmit

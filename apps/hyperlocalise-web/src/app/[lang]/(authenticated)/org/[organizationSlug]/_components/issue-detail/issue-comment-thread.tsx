@@ -728,16 +728,13 @@ export function IssueCommentThread({
             type="button"
             variant="outline"
             size="sm"
-            disabled={feedQuery.isFetchingNextPage}
+            pending={feedQuery.isFetchingNextPage}
+            pendingLabel={<FormattedMessage {...messages.loadingMore} />}
             onClick={() => {
               void feedQuery.fetchNextPage();
             }}
           >
-            {feedQuery.isFetchingNextPage ? (
-              <FormattedMessage {...messages.loadingMore} />
-            ) : (
-              <FormattedMessage {...messages.loadMore} />
-            )}
+            <FormattedMessage {...messages.loadMore} />
           </Button>
         </Row>
       ) : null}

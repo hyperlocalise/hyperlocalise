@@ -104,7 +104,6 @@ export function StorageIntegrationsSection({
                 <Skeleton height={8} width={23} aria-hidden />
               ) : (
                 <Button
-                  nativeButton={false}
                   size="sm"
                   variant={isConnect ? "default" : "outline"}
                   render={

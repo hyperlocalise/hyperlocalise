@@ -177,21 +177,17 @@ const WorkspaceForm = observer(function WorkspaceForm({ cancelHref }: { cancelHr
 
       <div className="flex flex-wrap items-center gap-2">
         {cancelHref ? (
-          <Button
-            size="lg"
-            variant="secondary"
-            nativeButton={false}
-            render={<Link href={cancelHref} />}
-          >
+          <Button size="lg" variant="secondary" render={<Link href={cancelHref} />}>
             <FormattedMessage {...onboardingWizardMessages.cancel} />
           </Button>
         ) : null}
-        <Button type="submit" size="lg" disabled={store.isCreating}>
-          <FormattedMessage
-            {...(store.isCreating
-              ? onboardingWizardMessages.creatingWorkspace
-              : onboardingWizardMessages.createWorkspace)}
-          />
+        <Button
+          type="submit"
+          size="lg"
+          pending={store.isCreating}
+          pendingLabel={<FormattedMessage {...onboardingWizardMessages.creatingWorkspace} />}
+        >
+          <FormattedMessage {...onboardingWizardMessages.createWorkspace} />
         </Button>
       </div>
     </form>

@@ -568,13 +568,11 @@ export function VisualWorkflowCanvas({
               <Button
                 type="button"
                 onClick={onTestWorkflow}
-                disabled={isRunning || nodes.length === 0}
+                pending={isRunning}
+                pendingLabel={<FormattedMessage {...messages.testingWorkflow} />}
+                disabled={nodes.length === 0}
               >
-                {isRunning ? (
-                  <FormattedMessage {...messages.testingWorkflow} />
-                ) : (
-                  <FormattedMessage {...messages.testWorkflow} />
-                )}
+                <FormattedMessage {...messages.testWorkflow} />
               </Button>
             </ShortcutHintAnchor>
             {testSettings}

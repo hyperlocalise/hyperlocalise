@@ -786,11 +786,14 @@ function CreateEndpointDialog({
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               <FormattedMessage {...messages.cancel} />
             </Button>
-            <Button type="submit" disabled={!url.trim() || createEndpoint.isPending}>
+            <Button
+              type="submit"
+              pending={createEndpoint.isPending}
+              pendingLabel={<FormattedMessage {...messages.creating} />}
+              disabled={!url.trim()}
+            >
               <PlusIcon data-icon="inline-start" />
-              <FormattedMessage
-                {...(createEndpoint.isPending ? messages.creating : messages.create)}
-              />
+              <FormattedMessage {...messages.create} />
             </Button>
           </DialogFooter>
         </form>

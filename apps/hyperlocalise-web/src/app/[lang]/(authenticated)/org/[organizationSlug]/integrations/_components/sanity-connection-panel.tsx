@@ -436,16 +436,16 @@ export function SanityConnectionPanel({
                     <Button
                       type="button"
                       onClick={() => oauthConnect.mutate()}
-                      disabled={oauthConnect.isPending || !pipesConnectable}
-                      width="content"
-                    >
-                      {oauthConnect.isPending ? (
+                      pending={oauthConnect.isPending}
+                      pendingLabel={
                         <FormattedMessage
                           {...sanityConnectionPanelMessages.oauthConnectingButton}
                         />
-                      ) : (
-                        <FormattedMessage {...sanityConnectionPanelMessages.oauthConnectButton} />
-                      )}
+                      }
+                      disabled={!pipesConnectable}
+                      width="content"
+                    >
+                      <FormattedMessage {...sanityConnectionPanelMessages.oauthConnectButton} />
                       <ArrowUpRightIcon className="size-3.5" />
                     </Button>
                   ) : null}
@@ -513,13 +513,11 @@ export function SanityConnectionPanel({
                 type="button"
                 variant="outline"
                 onClick={() => disconnect.mutate()}
-                disabled={disconnect.isPending || saveApiToken.isPending}
+                pending={disconnect.isPending}
+                pendingLabel={<FormattedMessage {...sanityConnectionPanelMessages.disconnecting} />}
+                disabled={saveApiToken.isPending}
               >
-                {disconnect.isPending ? (
-                  <FormattedMessage {...sanityConnectionPanelMessages.disconnecting} />
-                ) : (
-                  <FormattedMessage {...sanityConnectionPanelMessages.disconnect} />
-                )}
+                <FormattedMessage {...sanityConnectionPanelMessages.disconnect} />
               </Button>
             ) : (
               <div />
@@ -535,13 +533,16 @@ export function SanityConnectionPanel({
                 </Button>
               ) : null}
               {userCanManage && isApiTokenMode && apiKeySupported ? (
-                <Button type="submit" disabled={!canSaveApiToken}>
-                  <FloppyDiskIcon />
-                  {saveApiToken.isPending ? (
+                <Button
+                  type="submit"
+                  pending={saveApiToken.isPending}
+                  pendingLabel={
                     <FormattedMessage {...sanityConnectionPanelMessages.savingApiToken} />
-                  ) : (
-                    <FormattedMessage {...sanityConnectionPanelMessages.saveApiToken} />
-                  )}
+                  }
+                  disabled={!canSaveApiToken}
+                >
+                  <FloppyDiskIcon data-icon="inline-start" />
+                  <FormattedMessage {...sanityConnectionPanelMessages.saveApiToken} />
                 </Button>
               ) : null}
             </div>

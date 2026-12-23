@@ -150,21 +150,28 @@ export function EditTimeDialog({
         <DialogFooter align="spaceBetween">
           <Button
             variant="destructive"
+            pending={remove.isPending}
+            pendingLabel={intl.formatMessage(messages.deleting)}
             disabled={busy}
             onClick={() =>
               void run(() => remove.mutateAsync(entry.id), intl.formatMessage(messages.timeDeleted))
             }
           >
             <TrashIcon data-icon="inline-start" />
-            {intl.formatMessage(remove.isPending ? messages.deleting : messages.deleteTime)}
+            {intl.formatMessage(messages.deleteTime)}
           </Button>
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
             <Button variant="outline" disabled={busy} onClick={onClose}>
               {intl.formatMessage(messages.cancel)}
             </Button>
-            <Button disabled={busy} onClick={save}>
+            <Button
+              pending={edit.isPending}
+              pendingLabel={intl.formatMessage(messages.saving)}
+              disabled={busy}
+              onClick={save}
+            >
               <FloppyDiskIcon data-icon="inline-start" />
-              {intl.formatMessage(edit.isPending ? messages.saving : messages.saveTime)}
+              {intl.formatMessage(messages.saveTime)}
             </Button>
           </div>
         </DialogFooter>

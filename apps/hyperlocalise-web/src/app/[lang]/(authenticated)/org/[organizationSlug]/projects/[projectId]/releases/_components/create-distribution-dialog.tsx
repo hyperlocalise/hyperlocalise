@@ -488,7 +488,6 @@ export function CreateDistributionDialog({
                       </Button>
                       {/* A new tab, so the unfinished distribution stays open. */}
                       <Button
-                        nativeButton={false}
                         size="sm"
                         variant="link"
                         render={

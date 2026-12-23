@@ -267,18 +267,20 @@ export function IterableConnectionPanel({
               <Button
                 type="button"
                 variant="ghost"
-                disabled={disconnect.isPending || saveConnection.isPending}
+                pending={disconnect.isPending}
+                pendingLabel={
+                  <FormattedMessage {...iterableConnectionPanelMessages.disconnecting} />
+                }
+                disabled={saveConnection.isPending}
                 onClick={() => disconnect.mutate()}
               >
-                {disconnect.isPending ? (
-                  <FormattedMessage {...iterableConnectionPanelMessages.disconnecting} />
-                ) : (
-                  <FormattedMessage {...iterableConnectionPanelMessages.disconnect} />
-                )}
+                <FormattedMessage {...iterableConnectionPanelMessages.disconnect} />
               </Button>
             ) : null}
             <Button
               type="button"
+              pending={saveConnection.isPending}
+              pendingLabel={<FormattedMessage {...iterableConnectionPanelMessages.saving} />}
               disabled={!canSave}
               onClick={() => {
                 if (!selectedRegion) {
@@ -290,12 +292,8 @@ export function IterableConnectionPanel({
                 });
               }}
             >
-              <FloppyDiskIcon />
-              {saveConnection.isPending ? (
-                <FormattedMessage {...iterableConnectionPanelMessages.saving} />
-              ) : (
-                <FormattedMessage {...iterableConnectionPanelMessages.save} />
-              )}
+              <FloppyDiskIcon data-icon="inline-start" />
+              <FormattedMessage {...iterableConnectionPanelMessages.save} />
             </Button>
           </Row>
         ) : null}

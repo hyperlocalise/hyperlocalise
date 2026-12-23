@@ -391,7 +391,6 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
                         </Button>
                       ) : null}
                       <Button
-                        nativeButton={false}
                         render={
                           <Link href={buildProjectPath(organizationSlug, row.projectId, "qa")} />
                         }

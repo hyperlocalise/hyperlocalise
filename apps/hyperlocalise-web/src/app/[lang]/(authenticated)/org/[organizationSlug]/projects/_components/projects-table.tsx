@@ -213,7 +213,6 @@ function ProjectRow({
               <TooltipTrigger
                 render={
                   <Button
-                    nativeButton={false}
                     size="icon-xs"
                     variant="quiet"
                     render={

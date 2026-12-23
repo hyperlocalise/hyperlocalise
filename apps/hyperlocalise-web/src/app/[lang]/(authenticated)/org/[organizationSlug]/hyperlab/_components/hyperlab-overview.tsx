@@ -171,12 +171,7 @@ OpenFeature.setProvider(
                   ) : (
                     <span />
                   )}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    nativeButton={false}
-                    render={<Link href={card.href} />}
-                  >
+                  <Button variant="outline" size="sm" render={<Link href={card.href} />}>
                     <FormattedMessage {...messages.openHomeCard} />
                   </Button>
                 </CardContent>

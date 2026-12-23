@@ -192,7 +192,6 @@ function IntegrationSetup({
             <Button
               size="sm"
               variant="outline"
-              nativeButton={false}
               render={<a href={integration.manifestUrl} target="_blank" rel="noreferrer" />}
             >
               <FormattedMessage {...messages.openManifest} />
@@ -241,12 +240,7 @@ function IntegrationSetup({
 
 function DocsLink({ href, label }: { href: string; label: MessageDescriptor }) {
   return (
-    <Button
-      size="sm"
-      variant="ghost"
-      nativeButton={false}
-      render={<a href={href} target="_blank" rel="noreferrer" />}
-    >
+    <Button size="sm" variant="ghost" render={<a href={href} target="_blank" rel="noreferrer" />}>
       <BookOpenIcon data-icon="inline-start" />
       <FormattedMessage {...label} />
     </Button>
@@ -341,7 +335,6 @@ function SetupPanels({
           <Button
             size="sm"
             variant="outline"
-            nativeButton={false}
             render={<Link href={buildHyperlabKeysPath(organizationSlug)} />}
           >
             <FormattedMessage {...messages.manageKeys} />
@@ -349,7 +342,6 @@ function SetupPanels({
           <Button
             size="sm"
             variant="outline"
-            nativeButton={false}
             render={<Link href={buildHyperlabPath(organizationSlug, "flags")} />}
           >
             <FormattedMessage {...messages.openFlags} />
@@ -631,12 +623,7 @@ function AccessResult({
           />
         </span>
         {hosted ? null : (
-          <Button
-            size="sm"
-            variant="outline"
-            nativeButton={false}
-            render={<Link href={storageHref} />}
-          >
+          <Button size="sm" variant="outline" render={<Link href={storageHref} />}>
             <FormattedMessage {...messages.openStorage} />
           </Button>
         )}

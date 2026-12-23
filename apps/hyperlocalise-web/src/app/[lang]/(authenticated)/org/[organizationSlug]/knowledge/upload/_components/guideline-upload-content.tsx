@@ -152,7 +152,6 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
       <Rows tagName="header" spacing="1.5u">
         <Button
           type="button"
-          nativeButton={false}
           variant="quiet"
           size="sm"
           width="content"
@@ -203,12 +202,7 @@ const GuidelineUploadContentView = observer(function GuidelineUploadContentView(
             <FormattedMessage {...messages.chooseFileHint} />
           </p>
         )}
-        <Button
-          type="button"
-          nativeButton={false}
-          variant="outline"
-          render={<Link href={backHref} />}
-        >
+        <Button type="button" variant="outline" render={<Link href={backHref} />}>
           <FormattedMessage {...messages.cancel} />
         </Button>
         <Button

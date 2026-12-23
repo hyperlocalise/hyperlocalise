@@ -774,14 +774,13 @@ function AssistantToolPart({
               type="button"
               size="xs"
               variant="outline"
-              disabled={fullOutput.isLoading}
+              pending={fullOutput.isLoading}
+              pendingLabel={
+                <FormattedMessage {...conversationMessageListMessages.loadingFullOutput} />
+              }
               onClick={fullOutput.load}
             >
-              {fullOutput.isLoading ? (
-                <FormattedMessage {...conversationMessageListMessages.loadingFullOutput} />
-              ) : (
-                <FormattedMessage {...conversationMessageListMessages.showFullOutput} />
-              )}
+              <FormattedMessage {...conversationMessageListMessages.showFullOutput} />
             </Button>
             {fullOutput.failed ? (
               <TypographyMuted size="xsmall" tone="critical">

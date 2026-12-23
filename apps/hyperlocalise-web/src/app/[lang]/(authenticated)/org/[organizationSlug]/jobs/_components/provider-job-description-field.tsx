@@ -111,7 +111,9 @@ export function ProviderJobDescriptionFieldView({
       <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
         <Button
           size="sm"
-          disabled={!isDirty || savePending || !onSaveDescription}
+          pending={savePending}
+          pendingLabel={<FormattedMessage {...providerJobDescriptionFieldMessages.saving} />}
+          disabled={!isDirty || !onSaveDescription}
           onClick={async () => {
             if (!onSaveDescription) {
               return;
@@ -129,11 +131,7 @@ export function ProviderJobDescriptionFieldView({
             }
           }}
         >
-          {savePending ? (
-            <FormattedMessage {...providerJobDescriptionFieldMessages.saving} />
-          ) : (
-            <FormattedMessage {...providerJobDescriptionFieldMessages.saveDescription} />
-          )}
+          <FormattedMessage {...providerJobDescriptionFieldMessages.saveDescription} />
         </Button>
         <Button
           size="sm"

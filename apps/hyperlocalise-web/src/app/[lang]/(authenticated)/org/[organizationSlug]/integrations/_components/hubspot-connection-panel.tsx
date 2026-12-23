@@ -247,14 +247,11 @@ export function HubspotConnectionPanel({
               type="button"
               variant="outline"
               size="sm"
-              disabled={disconnect.isPending}
+              pending={disconnect.isPending}
+              pendingLabel={<FormattedMessage {...hubspotConnectionPanelMessages.disconnecting} />}
               onClick={() => disconnect.mutate()}
             >
-              {disconnect.isPending ? (
-                <FormattedMessage {...hubspotConnectionPanelMessages.disconnecting} />
-              ) : (
-                <FormattedMessage {...hubspotConnectionPanelMessages.disconnect} />
-              )}
+              <FormattedMessage {...hubspotConnectionPanelMessages.disconnect} />
             </Button>
           ) : null}
         </Rows>

@@ -588,7 +588,7 @@ export function GuidelineDocumentsSection({
         }
         actions={
           createGuidelineHref ? (
-            <Button nativeButton={false} size="sm" render={<Link href={createGuidelineHref} />}>
+            <Button size="sm" render={<Link href={createGuidelineHref} />}>
               <PlusIcon data-icon="inline-start" />
               <FormattedMessage {...knowledgePageViewMessages.addSources} />
             </Button>

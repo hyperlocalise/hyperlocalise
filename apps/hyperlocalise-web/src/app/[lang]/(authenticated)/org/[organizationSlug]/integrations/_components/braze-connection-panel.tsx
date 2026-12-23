@@ -266,18 +266,18 @@ export function BrazeConnectionPanel({
               <Button
                 type="button"
                 variant="ghost"
-                disabled={disconnect.isPending || saveConnection.isPending}
+                pending={disconnect.isPending}
+                pendingLabel={<FormattedMessage {...brazeConnectionPanelMessages.disconnecting} />}
+                disabled={saveConnection.isPending}
                 onClick={() => disconnect.mutate()}
               >
-                {disconnect.isPending ? (
-                  <FormattedMessage {...brazeConnectionPanelMessages.disconnecting} />
-                ) : (
-                  <FormattedMessage {...brazeConnectionPanelMessages.disconnect} />
-                )}
+                <FormattedMessage {...brazeConnectionPanelMessages.disconnect} />
               </Button>
             ) : null}
             <Button
               type="button"
+              pending={saveConnection.isPending}
+              pendingLabel={<FormattedMessage {...brazeConnectionPanelMessages.saving} />}
               disabled={!canSave}
               onClick={() => {
                 if (!selectedEndpoint) {
@@ -289,12 +289,8 @@ export function BrazeConnectionPanel({
                 });
               }}
             >
-              <FloppyDiskIcon />
-              {saveConnection.isPending ? (
-                <FormattedMessage {...brazeConnectionPanelMessages.saving} />
-              ) : (
-                <FormattedMessage {...brazeConnectionPanelMessages.save} />
-              )}
+              <FloppyDiskIcon data-icon="inline-start" />
+              <FormattedMessage {...brazeConnectionPanelMessages.save} />
             </Button>
           </Row>
         ) : null}

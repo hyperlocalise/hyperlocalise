@@ -151,9 +151,14 @@ export function SetBudgetDialog({
           <Button variant="outline" disabled={setBudget.isPending} onClick={onClose}>
             {intl.formatMessage(messages.cancel)}
           </Button>
-          <Button disabled={setBudget.isPending || !ready} onClick={() => void save()}>
+          <Button
+            pending={setBudget.isPending}
+            pendingLabel={intl.formatMessage(messages.saving)}
+            disabled={!ready}
+            onClick={() => void save()}
+          >
             <FloppyDiskIcon data-icon="inline-start" />
-            {intl.formatMessage(setBudget.isPending ? messages.saving : messages.save)}
+            {intl.formatMessage(messages.save)}
           </Button>
         </DialogFooter>
       </DialogContent>

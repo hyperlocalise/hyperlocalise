@@ -252,7 +252,6 @@ function ProjectSourceDetails({ project }: { project: ProjectListRow }) {
           variant="outline"
           size="sm"
           className="mt-4"
-          nativeButton={false}
           render={<a href={providerUrl} target="_blank" rel="noopener noreferrer" />}
         >
           <FormattedMessage {...projectSettingsPageContentMessages.openInProvider} />

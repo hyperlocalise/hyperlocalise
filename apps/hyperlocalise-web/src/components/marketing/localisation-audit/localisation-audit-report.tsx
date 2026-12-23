@@ -498,10 +498,11 @@ export function LocalisationAuditReportView({
                   variant="ghost"
                   size="sm"
                   onClick={actions.onRerun}
-                  disabled={actions.rerunPending}
+                  pending={actions.rerunPending}
+                  pendingLabel={copy.rerunning}
                 >
-                  <ArrowClockwiseIcon className="size-3.5" aria-hidden />
-                  {actions.rerunPending ? copy.rerunning : copy.rerun}
+                  <ArrowClockwiseIcon className="size-3.5" aria-hidden data-icon="inline-start" />
+                  {copy.rerun}
                 </Button>
               ) : null}
             </div>

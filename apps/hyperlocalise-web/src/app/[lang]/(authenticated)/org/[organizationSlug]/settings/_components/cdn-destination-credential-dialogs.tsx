@@ -121,13 +121,15 @@ export function ReplaceCredentialsDialog({
           <Button type="button" variant="outline" disabled={replace.isPending} onClick={onClose}>
             <FormattedMessage {...formMessages.cancel} />
           </Button>
-          <Button type="submit" form={formId} disabled={!canSubmit} aria-busy={replace.isPending}>
+          <Button
+            type="submit"
+            form={formId}
+            pending={replace.isPending}
+            pendingLabel={<FormattedMessage {...formMessages.verifying} />}
+            disabled={!canSubmit}
+          >
             <FormattedMessage
-              {...(replace.isPending
-                ? formMessages.verifying
-                : replace.isError
-                  ? formMessages.retry
-                  : formMessages.verifyAndReplace)}
+              {...(replace.isError ? formMessages.retry : formMessages.verifyAndReplace)}
             />
           </Button>
         </DialogFooter>

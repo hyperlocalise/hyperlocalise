@@ -186,14 +186,12 @@ export function CrowdinUserPatConnectDialog({
             onClick={() => {
               void handleConnect();
             }}
-            disabled={!personalAccessToken.trim() || isPending}
+            pending={isPending}
+            pendingLabel={<FormattedMessage {...crowdinUserPatConnectDialogMessages.connecting} />}
+            disabled={!personalAccessToken.trim()}
           >
             <PlugsConnectedIcon data-icon="inline-start" />
-            {isPending ? (
-              <FormattedMessage {...crowdinUserPatConnectDialogMessages.connecting} />
-            ) : (
-              <FormattedMessage {...crowdinUserPatConnectDialogMessages.connect} />
-            )}
+            <FormattedMessage {...crowdinUserPatConnectDialogMessages.connect} />
           </Button>
         </DialogFooter>
       </DialogContent>

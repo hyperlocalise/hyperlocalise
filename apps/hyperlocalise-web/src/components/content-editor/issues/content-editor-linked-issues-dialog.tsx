@@ -302,7 +302,6 @@ export function ContentEditorLinkedIssuesDialog({
                         type="button"
                         size="sm"
                         variant="ghost"
-                        nativeButton={false}
                         render={<a href={issueDetailHref(issue.id)} />}
                       >
                         <FormattedMessage {...messages.openIssue} />

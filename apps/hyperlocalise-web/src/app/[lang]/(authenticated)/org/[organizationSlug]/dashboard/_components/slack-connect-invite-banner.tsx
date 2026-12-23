@@ -92,12 +92,14 @@ export function SlackConnectInviteBannerView({
       </TypographyP>
       {canManage ? (
         <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
-          <Button type="button" disabled={isRequesting || isDismissing} onClick={onRequest}>
-            {isRequesting ? (
-              <FormattedMessage {...slackConnectInviteBannerMessages.requesting} />
-            ) : (
-              <FormattedMessage {...slackConnectInviteBannerMessages.requestInvite} />
-            )}
+          <Button
+            type="button"
+            pending={isRequesting}
+            pendingLabel={<FormattedMessage {...slackConnectInviteBannerMessages.requesting} />}
+            disabled={isDismissing}
+            onClick={onRequest}
+          >
+            <FormattedMessage {...slackConnectInviteBannerMessages.requestInvite} />
           </Button>
           <Button
             type="button"

@@ -99,10 +99,13 @@ export const ProjectStep = observer(function ProjectStep() {
           />
         </div>
         <div className="flex items-center gap-2">
-          <Button type="submit" size="lg" disabled={store.isCreatingProject}>
-            <FormattedMessage
-              {...(store.isCreatingProject ? messages.creatingProject : messages.createProject)}
-            />
+          <Button
+            type="submit"
+            size="lg"
+            pending={store.isCreatingProject}
+            pendingLabel={<FormattedMessage {...messages.creatingProject} />}
+          >
+            <FormattedMessage {...messages.createProject} />
           </Button>
         </div>
       </form>
