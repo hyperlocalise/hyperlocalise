@@ -1,5 +1,5 @@
 # Production-mode stack for browser e2e: web app (`next start`), go-svc, public-api, harmonia, the WorkOS
-# emulator, AI, Autumn, Vercel Blob, Crowdin, GitHub, GitLab, HubSpot, Linear, Resend, Slack and
+# emulator, AI, Autumn, Vercel Blob, Crowdin, GitHub, GitLab, HubSpot, Lara, Linear, Resend, Slack and
 # turbopuffer mocks, a webhook receiver, a gateway for services with a fixed HTTPS address, Postgres
 # behind PgBouncer, Valkey and Floci (local AWS: S3, SQS and the worker Lambdas).
 # Playwright runs on the host and drives http://localhost:3000.
@@ -7,7 +7,7 @@
 # memory. scripts/e2e.sh does all of this.
 # Guide: docs/contributing/e2e-testing.mdx.
 #
-#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock github-mock gitlab-mock hubspot-mock linear-mock resend-mock slack-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
+#   docker compose -f docker-compose.e2e.yml build workos-emulator ai-mock autumn-mock blob-mock crowdin-mock github-mock gitlab-mock hubspot-mock lara-mock linear-mock resend-mock slack-mock turbopuffer-mock webhook-receiver mock-gateway pgbouncer go-svc public-api harmonia workers
 #   docker compose -f docker-compose.e2e.yml build web
 #   docker compose -f docker-compose.e2e.yml up --detach --wait
 #   docker compose -p hyperlocalise-e2e down
@@ -70,6 +70,12 @@ x-slack-env: &slack-env
   SLACK_CONNECT_BOT_TOKEN: xoxb-e2e-slack-connect
   SLACK_CONNECT_HOST_USER_IDS: U0SUPPORT
 
+# Our Lara account, for web and lara-mock, which must agree on it. It is not real, and it wins over a real
+# key in .env.e2e.
+x-lara-env: &lara-env
+  LARA_ACCESS_KEY_ID: e2e-lara-key
+  LARA_ACCESS_KEY_SECRET: e2e-lara-secret
+
 # The GitHub App, for web and github-mock, which must agree on it. None of it is real, and it wins over
 # real keys in .env.e2e. The private key was made for this file and opens nothing: it is a PEM file in
 # base64.
@@ -125,6 +131,8 @@ x-app: &app
     gitlab-mock:
       condition: service_healthy
     hubspot-mock:
+      condition: service_healthy
+    lara-mock:
       condition: service_healthy
     linear-mock:
       condition: service_healthy
@@ -342,6 +350,23 @@ services:
       timeout: 5s
       retries: 30
 
+  # Stands in for Lara Translate, behind mock-gateway at https://api.laratranslate.com, for web and the
+  # `hl` in its sandboxes. docker/lara-mock-e2e/server.mjs says how it answers. Tests read the texts it
+  # received, and how they were sent, on the published control port.
+  lara-mock:
+    build:
+      context: .
+      dockerfile: docker/lara-mock-e2e/Dockerfile
+    init: true
+    environment: *lara-env
+    ports:
+      - "127.0.0.1:4160:4160"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:4160/health"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
   # Stands in for Linear, behind mock-gateway at https://api.linear.app. docker/linear-mock-e2e/server.mjs
   # keeps each connection's teams and issues in memory, by its token. Tests load the teams, make
   # Linear fail, and read the issues it received on the published control port.
@@ -474,6 +499,7 @@ services:
           - api.hubapi.com
           - e2e.turbopuffer.com
           - api.linear.app
+          - api.laratranslate.com
           - slack.com
           - api.github.com
           - github.com
@@ -669,7 +695,7 @@ services:
       dockerfile: Dockerfile.e2e
     env_file: *e2e-env-file
     environment:
-      <<: [*stack-env, *slack-env, *github-env]
+      <<: [*stack-env, *slack-env, *github-env, *lara-env]
       NODE_ENV: production
       PORT: "3000"
       DATABASE_POOLER_URL: postgresql://hyperlocalise:hyperlocalise@pgbouncer:6432/hyperlocalise?application_name=web
@@ -695,7 +721,7 @@ services:
       # Trusts mock-gateway and ai-mock, on top of Node's own CAs. The command below writes the file.
       NODE_EXTRA_CA_CERTS: /tmp/mock-cas.pem
       # The same for `hl`, which src/e2e/sandbox runs here.
-      SSL_CERT_DIR: /ai-mock-ca
+      SSL_CERT_DIR: /ai-mock-ca:/mock-gateway-ca
       # The same for `git`, which src/e2e/sandbox runs here too. It trusts only the gateway.
       GIT_SSL_CAINFO: /mock-gateway-ca/ca.pem
     volumes:
