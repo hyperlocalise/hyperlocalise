@@ -84,6 +84,23 @@ export const failedThenRetriedJobEvents = jobEventsFixture([
   },
 ]);
 
+/** de-DE waits for its second attempt, due 12 minutes after the first one began. */
+export const waitingToRetryJobEvents = jobEventsFixture([
+  ...preparation,
+  { type: "locale_progress", locale: "de-DE", payload: { translatedCount: 120, totalCount: 340 } },
+  {
+    type: "locale_retrying",
+    locale: "de-DE",
+    payload: {
+      cause: "model_rate_limited",
+      attempt: 2,
+      maxAttempts: 3,
+      nextAttemptAt: new Date(JOB_ACTIVITY_FIXTURE_START + 12 * 60_000).toISOString(),
+    },
+  },
+  { type: "locale_progress", locale: "de-DE", payload: { translatedCount: 200, totalCount: 340 } },
+]);
+
 export const timedOutJobEvents = jobEventsFixture([
   { type: "job_started", payload: { targetLocales: ["fr-FR", "de-DE"] } },
   { type: "context_ready", payload: { glossaryTermCount: 4 } },

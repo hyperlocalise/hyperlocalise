@@ -23,6 +23,8 @@ import {
   jobEventsFixture,
   timedOutJobEvents,
   failedThenRetriedJobEvents,
+  waitingToRetryJobEvents,
+  JOB_ACTIVITY_FIXTURE_START,
 } from "./job-activity.fixture";
 import { timelineEvents } from "./job-run-timeline";
 
@@ -135,6 +137,41 @@ describe("Agent timeline", () => {
     await user.click(details.getByRole("button", { name: "Copy diagnostics" }));
     const data = JSON.parse(await navigator.clipboard.readText());
     expect(data.retries).toMatchObject([{ type: "locale_retrying", locale: "fr-FR" }]);
+  });
+  it("shows why a language waits, when it goes on, and what became of the retry", async () => {
+    const user = userEvent.setup();
+    const at = (minutes: number, events = waitingToRetryJobEvents) => (
+      <IntlProvider locale="en">
+        <JobActivityView
+          items={buildJobActivity(events, { jobStatus: "running" })}
+          createdAt={events[0]!.createdAt}
+          createdByName="Alex"
+          resolveActorName={() => null}
+          buildJobHref={() => null}
+          loadFailed={false}
+          now={JOB_ACTIVITY_FIXTURE_START + minutes * 60_000}
+        />
+      </IntlProvider>
+    );
+    const { rerender } = render(at(3));
+    expect(
+      screen.getByText("The AI provider is busy. Attempt 2 of 3 starts in 9 minutes."),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Show timeline" }));
+    expect(await screen.findByText("Waiting to retry de-DE")).toBeVisible();
+    expect(screen.getByText("Attempt 2 of 3 · The AI provider is busy.")).toBeVisible();
+
+    rerender(at(13));
+    expect(screen.queryByText(/starts/)).toBeNull();
+
+    const progress = waitingToRetryJobEvents.at(-1)!;
+    const later = {
+      ...progress,
+      id: "event-later",
+      createdAt: new Date(JOB_ACTIVITY_FIXTURE_START + 13 * 60_000).toISOString(),
+    } as typeof progress;
+    rerender(at(14, [...waitingToRetryJobEvents, later]));
+    expect(screen.getByText("Retried de-DE")).toBeVisible();
   });
   it("says why a locale's strings failed", async () => {
     const user = userEvent.setup();

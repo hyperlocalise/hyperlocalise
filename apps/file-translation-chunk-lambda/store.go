@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
+	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/joblifecycle"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/pipeline"
 	"github.com/hyperlocalise/hyperlocalise/internal/filetranslation/promptctx"
 	"github.com/jackc/pgx/v5"
@@ -71,8 +73,20 @@ type chunkOutcome struct {
 	Unanswered    map[string]string
 	RetryFeedback []string
 	Final         bool
-	InputTokens   int
-	OutputTokens  int
+	// Retry is the attempt the chunk waits for; nil when the outcome is final.
+	Retry        *chunkRetry
+	InputTokens  int
+	OutputTokens int
+}
+
+// chunkRetry is the payload of a locale_retrying event (job-events-contract.ts).
+type chunkRetry struct {
+	// Cause is why most of the unanswered strings have no answer.
+	Cause string `json:"cause"`
+	// Attempt is the attempt that comes next: the first retry is attempt 2.
+	Attempt       int       `json:"attempt"`
+	MaxAttempts   int       `json:"maxAttempts"`
+	NextAttemptAt time.Time `json:"nextAttemptAt"`
 }
 
 // settleResult is what a settle wrote.
@@ -85,6 +99,7 @@ type settleResult struct {
 	ChunksSettled   int
 	ChunksTotal     int
 	ProgressEvents  int
+	RetryEvents     int
 	FinishRequested bool
 	OrganizationID  string
 }
@@ -272,7 +287,8 @@ where id = $1::uuid`, outcome.ChunkID, outcome.InputTokens, outcome.OutputTokens
 			return fmt.Errorf("count chunk tokens: %w", err)
 		}
 		if !outcome.Final {
-			return nil
+			result.RetryEvents, err = writeLocaleRetry(ctx, tx, outcome, organizationID)
+			return err
 		}
 
 		// Whatever is still pending on the last try fails: the model never answered it.
@@ -348,6 +364,36 @@ returning chunks_settled, chunks_total`, outcome.JobID, failedIncrement).Scan(&r
 		return nil
 	})
 	return result, err
+}
+
+// writeLocaleRetry records that a locale waits for another attempt, once per attempt: a large
+// job's chunks often fail together, and the job page reads a limited number of events. The first
+// chunk to wait is the first to be tried again, so its time stands for the locale. The caller
+// holds the run's row lock, so two chunks cannot both be first.
+func writeLocaleRetry(ctx context.Context, tx pgx.Tx, outcome chunkOutcome, organizationID string) (int, error) {
+	if outcome.Retry == nil {
+		return 0, nil
+	}
+	retry := *outcome.Retry
+	retry.NextAttemptAt = retry.NextAttemptAt.UTC().Truncate(time.Second)
+	payload, err := json.Marshal(retry)
+	if err != nil {
+		return 0, err
+	}
+	tag, err := tx.Exec(ctx, `
+insert into job_events (job_id, organization_id, workflow_run_id, type, locale, payload)
+select $1, $2::uuid, $3, $4, $5, $6::jsonb
+where exists (select 1 from file_translation_chunks where id = $7::uuid and status = 'queued')
+  and not exists (
+    select 1 from job_events
+    where job_id = $1 and workflow_run_id = $3 and type = $4 and locale = $5
+      and payload->'attempt' = $6::jsonb->'attempt'
+  )`,
+		outcome.JobID, organizationID, outcome.RunID, joblifecycle.EventLocaleRetrying, outcome.Locale, payload, outcome.ChunkID)
+	if err != nil {
+		return 0, fmt.Errorf("record locale retry: %w", err)
+	}
+	return int(tag.RowsAffected()), nil
 }
 
 type progressInput struct {

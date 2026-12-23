@@ -25,6 +25,7 @@ import {
   jobEventsFixture,
   JOB_ACTIVITY_FIXTURE_START,
   partialFailureJobEvents,
+  waitingToRetryJobEvents,
 } from "./job-activity.fixture";
 import { JobActivityView } from "./job-activity-view";
 
@@ -73,6 +74,17 @@ export const InProgress: Story = {
     await expect(canvas.getByText("80 reused")).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: /Show timeline/ }));
     await expect(canvas.getByText("Found 340 strings in the file")).toBeVisible();
+  },
+};
+
+export const WaitingToRetry: Story = {
+  args: {
+    items: buildJobActivity(waitingToRetryJobEvents, { jobStatus: "running" }),
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByText("The AI provider is busy. Attempt 2 of 3 starts in 7 minutes."),
+    ).toBeVisible();
   },
 };
 

@@ -36,20 +36,21 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
 import { Text, TypographyH4 } from "@/components/ui/typography";
 
-import type { JobDetailField } from "@/lib/job-events/job-events-contract";
+import type { JobDetailField, JobRetryPlan } from "@/lib/job-events/job-events-contract";
 import { assertNever } from "@/lib/primitives/assert-never/assert-never";
 import { RelativeTime } from "@/components/ui/relative-time";
 import { formatRelativeTimestamp } from "@/lib/time-zone/format-timestamp";
 
-import type {
-  JobActivityAction,
-  JobActivityItem,
-  JobActivityLocale,
-  JobActivityRun,
-  JobActivityRunStage,
+import {
+  isRetryWaiting,
+  type JobActivityAction,
+  type JobActivityItem,
+  type JobActivityLocale,
+  type JobActivityRun,
+  type JobActivityRunStage,
 } from "./build-job-activity";
 import { jobActivityViewMessages as messages } from "./job-activity-view.messages";
-import { jobFailureCodeMessage } from "./job-failure-code";
+import { jobFailureCodeMessage, jobRetryCauseMessage } from "./job-failure-code";
 import { JobRunTimeline } from "./job-run-timeline";
 
 export type JobActivityViewProps = {
@@ -297,7 +298,45 @@ function LocaleStatusIcon({
   }
 }
 
-function LocaleRow({ locale, runActive }: { locale: JobActivityLocale; runActive: boolean }) {
+/** Why a waiting locale has no progress, and when it goes on. */
+function LocaleRetryNote({ retry, now }: { retry: JobRetryPlan; now: number }) {
+  const intl = useIntl();
+  const cause = jobRetryCauseMessage(retry.cause);
+  if (!retry.nextAttemptAt || retry.attempt == null || retry.maxAttempts == null) return null;
+  return (
+    <Text
+      tagName="span"
+      className="col-span-3 col-start-2 -mt-1"
+      size="xsmall"
+      tone="subtle"
+      numeric="tabular"
+    >
+      {cause && (
+        <>
+          <FormattedMessage {...cause} />{" "}
+        </>
+      )}
+      <FormattedMessage
+        {...messages.nextAttempt}
+        values={{
+          attempt: retry.attempt,
+          max: retry.maxAttempts,
+          time: formatRelativeTimestamp(retry.nextAttemptAt, intl, now),
+        }}
+      />
+    </Text>
+  );
+}
+
+function LocaleRow({
+  locale,
+  runActive,
+  now,
+}: {
+  locale: JobActivityLocale;
+  runActive: boolean;
+  now: number;
+}) {
   const hasCounts = locale.totalCount != null && locale.totalCount > 0;
   const percent = hasCounts
     ? Math.min(100, Math.round(((locale.translatedCount ?? 0) / locale.totalCount!) * 100))
@@ -332,7 +371,9 @@ function LocaleRow({ locale, runActive }: { locale: JobActivityLocale; runActive
       )}
       <span className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
         {locale.status === "retrying" && runActive ? (
-          <FormattedMessage {...messages.localeStatusRetrying} />
+          <Text tagName="span" size="inherit" tone="subtle">
+            <FormattedMessage {...messages.localeStatusRetrying} />
+          </Text>
         ) : null}
         {hasCounts ? (
           <FormattedMessage
@@ -349,6 +390,12 @@ function LocaleRow({ locale, runActive }: { locale: JobActivityLocale; runActive
           </span>
         ) : null}
       </span>
+      {runActive &&
+      locale.status === "retrying" &&
+      locale.retry &&
+      isRetryWaiting(locale.retry, now) ? (
+        <LocaleRetryNote retry={locale.retry} now={now} />
+      ) : null}
     </li>
   );
 }
@@ -417,7 +464,7 @@ function RunCard({
         {run.locales.length > 0 ? (
           <ul className="space-y-2">
             {run.locales.map((locale) => (
-              <LocaleRow key={locale.locale} locale={locale} runActive={runActive} />
+              <LocaleRow key={locale.locale} locale={locale} runActive={runActive} now={now} />
             ))}
           </ul>
         ) : null}

@@ -30,6 +30,7 @@ import { jobActivityViewMessages as timeline } from "./job-activity-view.message
 import { jobFailureCodeMessage } from "./job-failure-code";
 import { jobFailureCodeMessages } from "./job-failure-code.messages";
 import { jobFailureNoticeMessages as messages } from "./job-failure-notice.messages";
+import { retryStartedAt } from "./job-run-timeline";
 
 /**
  * One place that says why a job failed and what to do next. A known cause comes first, then the
@@ -100,10 +101,10 @@ export function JobFailureNotice({
               </p>
               <Text size="xsmall" numeric="tabular">
                 <FormattedMessage {...timeline.lastCheckpoint} /> {utc(progress.createdAt)}
-                {retry && (
+                {retry?.type === "locale_retrying" && (
                   <>
                     {" "}
-                    · <FormattedMessage {...timeline.retryStarted} /> {utc(retry.createdAt)}
+                    · <FormattedMessage {...timeline.retryStarted} /> {utc(retryStartedAt(retry))}
                   </>
                 )}
               </Text>
