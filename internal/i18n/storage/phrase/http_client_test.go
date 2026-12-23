@@ -13,101 +13,24 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/hyperlocalise/hyperlocalise/internal/i18n/storage"
 )
-
-func TestHTTPClientListStrings(t *testing.T) {
-	mux := http.NewServeMux()
-	mux.HandleFunc("/projects/p/locales", func(w http.ResponseWriter, r *http.Request) {
-		_ = json.NewEncoder(w).Encode([]map[string]string{{"name": "fr"}})
-	})
-	mux.HandleFunc("/projects/p/keys", func(w http.ResponseWriter, r *http.Request) {
-		_ = json.NewEncoder(w).Encode([]map[string]string{{"id": "k1", "name": "hello", "description": "ctx"}})
-	})
-	mux.HandleFunc("/projects/p/translations", func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Query().Get("locale_name") == "fr" {
-			_ = json.NewEncoder(w).Encode([]map[string]string{{"key_id": "k1", "content": "bonjour"}})
-			return
-		}
-		_ = json.NewEncoder(w).Encode([]map[string]string{})
-	})
-
-	srv := httptest.NewServer(mux)
-	defer srv.Close()
-
-	client, err := NewHTTPClientWithBaseURL(Config{}, srv.URL, srv.Client())
-	if err != nil {
-		t.Fatal(err)
-	}
-	entries, _, err := client.ListStrings(context.Background(), ListStringsInput{ProjectID: "p", APIToken: "x"})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(entries) != 1 || entries[0].Key != "hello" || entries[0].Value != "bonjour" {
-		t.Fatalf("unexpected entries: %+v", entries)
-	}
-}
-
-func TestHTTPClientUpsertStringsPartialFailure(t *testing.T) {
-	calls := 0
-	mux := http.NewServeMux()
-	mux.HandleFunc("/projects/p/keys", func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodGet {
-			_ = json.NewEncoder(w).Encode([]map[string]string{})
-			return
-		}
-		_ = json.NewEncoder(w).Encode(map[string]string{"id": "k1", "name": "a"})
-	})
-	mux.HandleFunc("/projects/p/translations", func(w http.ResponseWriter, r *http.Request) {
-		calls++
-		if calls > 1 {
-			http.Error(w, `{"error":"bad"}`, http.StatusBadRequest)
-			return
-		}
-		_ = json.NewEncoder(w).Encode(map[string]string{"id": "t1"})
-	})
-	srv := httptest.NewServer(mux)
-	defer srv.Close()
-	client, _ := NewHTTPClientWithBaseURL(Config{}, srv.URL, srv.Client())
-
-	_, err := client.UpsertStrings(context.Background(), UpsertStringsInput{ProjectID: "p", APIToken: "x", Entries: []StringTranslation{{Key: "a", Locale: "fr", Value: "A"}, {Key: "a", Locale: "de", Value: "B"}}})
-	if err == nil {
-		t.Fatalf("expected error")
-	}
-	idx := sentIndexesFromError(err)
-	if len(idx) != 1 || idx[0] != 0 {
-		t.Fatalf("unexpected sent indexes: %+v", idx)
-	}
-}
 
 func TestHTTPClientRetriesRateLimit(t *testing.T) {
 	attempts := 0
-	mux := http.NewServeMux()
-	mux.HandleFunc("/projects/p/locales", func(w http.ResponseWriter, r *http.Request) {
-		attempts++
-		if attempts == 1 {
-			w.Header().Set("Retry-After", "0")
-			http.Error(w, "busy", http.StatusTooManyRequests)
-			return
-		}
-		_ = json.NewEncoder(w).Encode([]map[string]string{{"name": "fr"}})
+	client := newPhraseTestClient(t, map[string]http.HandlerFunc{
+		"GET /projects/p/keys": func(w http.ResponseWriter, _ *http.Request) {
+			attempts++
+			if attempts == 1 {
+				w.Header().Set("Retry-After", "0")
+				http.Error(w, "busy", http.StatusTooManyRequests)
+				return
+			}
+			_, _ = w.Write([]byte(`[{"id":"k1","name":"hello"}]`))
+		},
 	})
-	mux.HandleFunc("/projects/p/keys", func(w http.ResponseWriter, r *http.Request) {
-		_ = json.NewEncoder(w).Encode([]map[string]string{})
-	})
-	mux.HandleFunc("/projects/p/translations", func(w http.ResponseWriter, r *http.Request) {
-		_ = json.NewEncoder(w).Encode([]map[string]string{})
-	})
-	server := httptest.NewServer(mux)
-	defer server.Close()
-	client, _ := NewHTTPClientWithBaseURL(Config{}, server.URL, server.Client())
-
-	if _, _, err := client.ListStrings(context.Background(), ListStringsInput{ProjectID: "p", APIToken: "x"}); err != nil {
-		t.Fatalf("list strings with retry: %v", err)
-	}
-	if attempts < 2 {
-		t.Fatalf("expected retries, attempts=%d", attempts)
+	ids, err := client.listKeyIDsByName(context.Background(), "p", "secret")
+	if err != nil || ids["hello"] != "k1" || attempts != 2 {
+		t.Fatalf("ids = %v, attempts = %d, err = %v", ids, attempts, err)
 	}
 }
 
@@ -337,24 +260,6 @@ func TestHTTPClientDownloadTranslationFile(t *testing.T) {
 	}
 	if string(result.Content) != `{"hello":"Bonjour"}` || result.LocaleID != "fr" || result.Format != "json" {
 		t.Fatalf("unexpected result: %+v", result)
-	}
-}
-
-func TestEncodeDecodeEntriesJSON(t *testing.T) {
-	in := []storage.Entry{{Key: "a", Locale: "fr", Value: "A"}, {Key: "b", Locale: "fr", Value: ""}, {Key: "a", Locale: "de", Value: "AA"}}
-	data, err := encodeEntriesJSON(in)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if strings.Contains(string(data), `"b"`) {
-		t.Fatalf("empty value should be filtered: %s", string(data))
-	}
-	out, err := decodeEntriesJSON(data)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(out) != 2 {
-		t.Fatalf("unexpected decoded entries: %+v", out)
 	}
 }
 

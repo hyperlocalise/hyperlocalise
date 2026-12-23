@@ -434,7 +434,10 @@ export interface SmartlingFileSummary {
 export interface SmartlingFileLocaleStatus {
   localeId: string;
   completedStringCount?: number;
+  /** Strings authorized for translation and still in progress. Completed strings are not included. */
   authorizedStringCount?: number;
+  /** Strings of the file that this locale needs, which leaves out the excluded ones. */
+  totalStringCount?: number;
   lastCompleted?: string | null;
   lastAuthorized?: string | null;
 }
@@ -893,7 +896,10 @@ export class SmartlingApiClient {
   ): Promise<SmartlingFileLocaleStatus[]> {
     const token = await this.getAccessToken();
     const params = new URLSearchParams({ fileUri });
-    const data = await this.get<{ items?: SmartlingFileLocaleStatus[] }>(
+    const data = await this.get<{
+      totalStringCount?: number;
+      items?: Array<SmartlingFileLocaleStatus & { excludedStringCount?: number }>;
+    }>(
       `${this.filesBaseUrl}/projects/${encodeURIComponent(projectId)}/file/status?${params.toString()}`,
       token,
     );
@@ -902,6 +908,10 @@ export class SmartlingApiClient {
       localeId: item.localeId,
       completedStringCount: item.completedStringCount,
       authorizedStringCount: item.authorizedStringCount,
+      totalStringCount: Math.max(
+        (data.totalStringCount ?? 0) - (item.excludedStringCount ?? 0),
+        (item.completedStringCount ?? 0) + (item.authorizedStringCount ?? 0),
+      ),
       lastCompleted: item.lastCompleted ?? null,
       lastAuthorized: item.lastAuthorized ?? null,
     }));

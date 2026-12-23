@@ -184,8 +184,9 @@ func TestHTTPClientGetFileStatusZeroTotals(t *testing.T) {
 	if status.TotalStringCount != 0 || status.TotalWordCount != 0 {
 		t.Fatalf("unexpected file totals: %+v", status)
 	}
-	if status.Items[0].AuthorizedStringCount != 10 || LocaleStatusPercent(status.Items[0]) != 50 {
-		t.Fatalf("unexpected locale progress: %+v percent=%d", status.Items[0], LocaleStatusPercent(status.Items[0]))
+	want := LocaleProgress{LocaleID: "fr-FR", CompletedStrings: 5, TotalStrings: 15, CompletedWords: 8, TotalWords: 28, Percent: 33}
+	if got := status.LocaleProgress(); len(got) != 1 || got[0] != want {
+		t.Fatalf("locale progress = %+v, want %+v", got, want)
 	}
 }
 
@@ -501,9 +502,14 @@ func TestHTTPClientUploadSourceFileDirectives(t *testing.T) {
 func discoveryTestClient(srv *httptest.Server) *HTTPClient {
 	return &HTTPClient{
 		authBaseURL:     srv.URL,
+		stringsBaseURL:  srv.URL,
 		filesBaseURL:    srv.URL,
 		projectsBaseURL: srv.URL,
 		accountsBaseURL: srv.URL,
+		jobsBaseURL:     srv.URL,
+		issuesBaseURL:   srv.URL,
+		contextBaseURL:  srv.URL,
+		mtRouterBaseURL: srv.URL,
 		http:            srv.Client(),
 		userIdentifier:  "id",
 		userSecret:      "secret",

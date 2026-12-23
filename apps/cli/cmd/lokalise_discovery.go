@@ -180,21 +180,51 @@ func resolveLokaliseListConfig(configPath, projectID, tokenEnv, apiBaseURL strin
 			if cfg.ProjectID == "" {
 				cfg.ProjectID = loaded.ProjectID
 			}
-			if cfg.APITokenEnv == "" {
-				cfg.APITokenEnv = loaded.APITokenEnv
-			}
-			if cfg.APIBaseURL == "" {
-				cfg.APIBaseURL = loaded.APIBaseURL
-			}
-			if cfg.TimeoutSeconds <= 0 {
-				cfg.TimeoutSeconds = loaded.TimeoutSeconds
-			}
-			cfg.APIToken = loaded.APIToken
+			cfg = mergeLokaliseConnectionConfig(cfg, loaded)
 		}
 	}
 	if strings.TrimSpace(cfg.ProjectID) == "" {
 		return lokalise.Config{}, fmt.Errorf("%s: --project-id is required unless --config points to a Lokalise storage config", action)
 	}
+	return resolveLokaliseConnectionConfig(cfg, action)
+}
+
+// resolveLokaliseAccountConfig is resolveLokaliseListConfig for calls that need no project.
+// The default i18n config is used only when it configures Lokalise.
+func resolveLokaliseAccountConfig(configPath, tokenEnv, apiBaseURL string, timeoutSeconds int, action string) (lokalise.Config, error) {
+	cfg := lokalise.Config{
+		APITokenEnv:    strings.TrimSpace(tokenEnv),
+		APIBaseURL:     strings.TrimSpace(apiBaseURL),
+		TimeoutSeconds: timeoutSeconds,
+	}
+	explicit := strings.TrimSpace(configPath) != ""
+	if explicit || defaultI18NConfigExists() {
+		loaded, err := loadLokaliseStorageConfigForAction(configPath, action)
+		if err == nil {
+			cfg = mergeLokaliseConnectionConfig(cfg, loaded)
+		} else if explicit {
+			return lokalise.Config{}, err
+		}
+	}
+	return resolveLokaliseConnectionConfig(cfg, action)
+}
+
+// mergeLokaliseConnectionConfig fills the connection settings that the flags left empty.
+func mergeLokaliseConnectionConfig(cfg, loaded lokalise.Config) lokalise.Config {
+	if cfg.APITokenEnv == "" {
+		cfg.APITokenEnv = loaded.APITokenEnv
+	}
+	if cfg.APIBaseURL == "" {
+		cfg.APIBaseURL = loaded.APIBaseURL
+	}
+	if cfg.TimeoutSeconds <= 0 {
+		cfg.TimeoutSeconds = loaded.TimeoutSeconds
+	}
+	cfg.APIToken = loaded.APIToken
+	return cfg
+}
+
+func resolveLokaliseConnectionConfig(cfg lokalise.Config, action string) (lokalise.Config, error) {
 	if cfg.APITokenEnv == "" {
 		cfg.APITokenEnv = lokalise.DefaultTokenEnvName
 	}

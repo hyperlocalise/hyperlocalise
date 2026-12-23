@@ -9,12 +9,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"mime/multipart"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -32,6 +34,10 @@ const (
 	tmAPIBaseURL                   = "https://api.smartling.com/translation-memory-api/v2"
 	tmGraphQLAPIBaseURL            = "https://api.smartling.com/tm-graphql-api/v2"
 	tmxAPIBaseURL                  = "https://api.smartling.com/tm-tmx-api/v2"
+	jobsAPIBaseURL                 = "https://api.smartling.com/jobs-api/v3"
+	issuesAPIBaseURL               = "https://api.smartling.com/issues-api/v2"
+	contextAPIBaseURL              = "https://api.smartling.com/context-api/v2"
+	mtRouterAPIBaseURL             = "https://api.smartling.com/mt-router-api/v2"
 	translationsLimit              = 500
 	glossaryLimit                  = 500
 	maxDownloadBytes         int64 = 50 * 1024 * 1024 // 50 MB
@@ -50,6 +56,10 @@ type HTTPClient struct {
 	tmBaseURL         string
 	tmGraphQLBaseURL  string
 	tmxBaseURL        string
+	jobsBaseURL       string
+	issuesBaseURL     string
+	contextBaseURL    string
+	mtRouterBaseURL   string
 	http              *http.Client
 	timeout           time.Duration
 	userIdentifier    string
@@ -77,6 +87,10 @@ func NewHTTPClient(cfg Config) (*HTTPClient, error) {
 		tmBaseURL:         tmAPIBaseURL,
 		tmGraphQLBaseURL:  tmGraphQLAPIBaseURL,
 		tmxBaseURL:        tmxAPIBaseURL,
+		jobsBaseURL:       jobsAPIBaseURL,
+		issuesBaseURL:     issuesAPIBaseURL,
+		contextBaseURL:    contextAPIBaseURL,
+		mtRouterBaseURL:   mtRouterAPIBaseURL,
 		http:              &http.Client{Timeout: timeout},
 		timeout:           timeout,
 		userIdentifier:    cfg.UserIdentifier,
@@ -263,6 +277,8 @@ func (c *HTTPClient) postMultipart(ctx context.Context, endpoint string, token s
 	return errors.Join(httpErr, writeErr)
 }
 
+// ListTranslations returns the translations of one file, or of every file in the project when
+// FileURI is empty. Smartling returns nothing unless a file or hashcodes are given.
 func (c *HTTPClient) ListTranslations(ctx context.Context, in ListTranslationsInput) ([]StringTranslation, string, error) {
 	token, err := c.accessToken(ctx)
 	if err != nil {
@@ -272,6 +288,17 @@ func (c *HTTPClient) ListTranslations(ctx context.Context, in ListTranslationsIn
 	if len(in.Locales) == 0 {
 		return nil, revision, nil
 	}
+	fileURIs := []string{strings.TrimSpace(in.FileURI)}
+	if fileURIs[0] == "" {
+		files, err := c.ListFiles(ctx, FileListInput{ProjectID: in.ProjectID})
+		if err != nil {
+			return nil, "", err
+		}
+		fileURIs = fileURIs[:0]
+		for _, file := range files {
+			fileURIs = append(fileURIs, file.FileURI)
+		}
+	}
 
 	entries := make([]StringTranslation, 0)
 	errs := make([]error, 0)
@@ -280,59 +307,24 @@ func (c *HTTPClient) ListTranslations(ctx context.Context, in ListTranslationsIn
 		if trimmedLocale == "" {
 			continue
 		}
-		offset := 0
-		for {
-			batch, hasMore, err := c.listTranslationsPage(ctx, token, in.ProjectID, trimmedLocale, translationsLimit, offset)
-			if err != nil {
-				errs = append(errs, err)
-				break
+		for _, fileURI := range fileURIs {
+			for offset := 0; ; offset += translationsLimit {
+				batch, hasMore, err := c.listTranslationsPage(ctx, token, in.ProjectID, fileURI, trimmedLocale, translationsLimit, offset)
+				if err != nil {
+					errs = append(errs, err)
+					break
+				}
+				entries = append(entries, batch...)
+				if !hasMore {
+					break
+				}
 			}
-			entries = append(entries, batch...)
-			if !hasMore {
-				break
-			}
-			offset += translationsLimit
 		}
 	}
-
 	if len(errs) > 0 {
 		return entries, revision, errors.Join(errs...)
 	}
-
 	return entries, revision, nil
-}
-
-func (c *HTTPClient) UpsertTranslations(ctx context.Context, in UpsertTranslationsInput) (string, error) {
-	if len(in.Entries) == 0 {
-		return time.Now().UTC().Format(time.RFC3339Nano), nil
-	}
-
-	token, err := c.accessToken(ctx)
-	if err != nil {
-		return "", err
-	}
-
-	byLocale := make(map[string][]StringTranslation)
-	for _, entry := range in.Entries {
-		locale := strings.TrimSpace(entry.Locale)
-		if locale == "" {
-			continue
-		}
-		byLocale[locale] = append(byLocale[locale], entry)
-	}
-
-	errs := make([]error, 0)
-	for locale, entries := range byLocale {
-		if err := c.upsertLocaleTranslations(ctx, token, in.ProjectID, locale, entries); err != nil {
-			errs = append(errs, err)
-		}
-	}
-
-	if len(errs) > 0 {
-		return "", errors.Join(errs...)
-	}
-
-	return time.Now().UTC().Format(time.RFC3339Nano), nil
 }
 
 func (c *HTTPClient) ExportFile(ctx context.Context, in ExportFileInput) ([]storage.Entry, string, error) {
@@ -372,24 +364,44 @@ func (c *HTTPClient) ExportFile(ctx context.Context, in ExportFileInput) ([]stor
 	return entries, revision, nil
 }
 
+// ImportFile imports translations into an uploaded source file, one flat JSON file per locale. It
+// never changes the source file.
 func (c *HTTPClient) ImportFile(ctx context.Context, in ImportFileInput) (string, error) {
-	if len(in.Entries) == 0 {
-		return time.Now().UTC().Format(time.RFC3339Nano), nil
+	fileType := strings.TrimSpace(in.FileType)
+	if fileType != "" && !strings.EqualFold(fileType, "json") {
+		return "", fmt.Errorf("smartling import: unsupported file type %q; sync supports json", fileType)
 	}
-	token, err := c.accessToken(ctx)
-	if err != nil {
-		return "", err
+	byLocale := make(map[string]map[string]string)
+	for _, entry := range filterEntries(in.Entries) {
+		if byLocale[entry.Locale] == nil {
+			byLocale[entry.Locale] = map[string]string{}
+		}
+		byLocale[entry.Locale][entry.Key] = entry.Value
 	}
-
-	content, err := encodeFileContent(in.Entries)
-	if err != nil {
-		return "", err
-	}
-
-	if err := c.uploadFile(ctx, token, in.ProjectID, in.FileURI, in.FileType, content); err != nil {
-		return "", err
+	for _, locale := range slices.Sorted(maps.Keys(byLocale)) {
+		if err := c.importLocaleEntries(ctx, in.ProjectID, in.FileURI, locale, byLocale[locale]); err != nil {
+			return "", fmt.Errorf("import %s: %w", locale, err)
+		}
 	}
 	return time.Now().UTC().Format(time.RFC3339Nano), nil
+}
+
+func (c *HTTPClient) importLocaleEntries(ctx context.Context, projectID, fileURI, locale string, values map[string]string) error {
+	file, err := os.CreateTemp("", "hyperlocalise-smartling-*.json")
+	if err != nil {
+		return fmt.Errorf("create import file: %w", err)
+	}
+	defer func() {
+		_ = os.Remove(file.Name())
+	}()
+	if err := errors.Join(json.NewEncoder(file).Encode(values), file.Close()); err != nil {
+		return fmt.Errorf("write import file: %w", err)
+	}
+	_, err = c.ImportTranslationFile(ctx, TranslationImportInput{
+		ProjectID: projectID, FileURI: fileURI, FilePath: file.Name(), FileType: "json",
+		LocaleID: locale, TranslationState: TranslationStatePublished, Overwrite: true,
+	})
+	return err
 }
 
 func (c *HTTPClient) authenticate(ctx context.Context) (string, error) {
@@ -440,69 +452,67 @@ func (c *HTTPClient) accessToken(ctx context.Context) (string, error) {
 	return c.authenticate(ctx)
 }
 
-func (c *HTTPClient) listTranslationsPage(ctx context.Context, token string, projectID string, locale string, limit int, offset int) ([]StringTranslation, bool, error) {
-	endpoint := fmt.Sprintf("%s/projects/%s/translations", c.stringsBaseURL, url.PathEscape(projectID))
+func (c *HTTPClient) listTranslationsPage(ctx context.Context, token, projectID, fileURI, locale string, limit, offset int) ([]StringTranslation, bool, error) {
 	params := url.Values{}
+	params.Set("fileUri", fileURI)
 	params.Set("targetLocaleId", locale)
-	params.Set("limit", fmt.Sprintf("%d", limit))
-	params.Set("offset", fmt.Sprintf("%d", offset))
-	endpoint = endpoint + "?" + params.Encode()
+	params.Set("limit", strconv.Itoa(limit))
+	params.Set("offset", strconv.Itoa(offset))
+	endpoint := fmt.Sprintf("%s/projects/%s/translations?%s", c.stringsBaseURL, url.PathEscape(projectID), params.Encode())
 
-	var resp struct {
-		Response struct {
-			Code string `json:"code"`
-		} `json:"response"`
-		Data struct {
-			Items []struct {
-				StringText       string `json:"stringText"`
-				ParsedStringText string `json:"parsedStringText"`
-				Translation      string `json:"translation"`
-				Instruction      string `json:"instruction"`
-				FileURI          string `json:"fileUri"`
-				TargetLocaleID   string `json:"targetLocaleId"`
-			} `json:"items"`
-		} `json:"data"`
+	var envelope smartlingDataEnvelope
+	if err := c.getJSON(ctx, endpoint, token, &envelope); err != nil {
+		return nil, false, fmt.Errorf("list translations %s %q: %w", locale, fileURI, err)
+	}
+	var data struct {
+		Items []smartlingStringTranslation `json:"items"`
+	}
+	if err := decodeSmartlingData(envelope, fmt.Sprintf("list translations %s %q", locale, fileURI), &data); err != nil {
+		return nil, false, err
 	}
 
-	if err := c.getJSON(ctx, endpoint, token, &resp); err != nil {
-		return nil, false, fmt.Errorf("list translations %s: %w", locale, err)
-	}
-
-	out := make([]StringTranslation, 0, len(resp.Data.Items))
-	for _, item := range resp.Data.Items {
-		key := strings.TrimSpace(item.ParsedStringText)
-		if key == "" {
-			key = strings.TrimSpace(item.StringText)
-		}
-		if key == "" {
+	out := make([]StringTranslation, 0, len(data.Items))
+	for _, item := range data.Items {
+		key, value := item.key(fileURI), item.value()
+		if key == "" || value == "" {
 			continue
 		}
-		contextValue := strings.TrimSpace(item.Instruction)
-		if contextValue == "" {
-			contextValue = strings.TrimSpace(item.FileURI)
-		}
-		targetLocale := strings.TrimSpace(item.TargetLocaleID)
-		if targetLocale == "" {
-			targetLocale = locale
-		}
-		out = append(out, StringTranslation{
-			Key:     key,
-			Context: contextValue,
-			Locale:  targetLocale,
-			Value:   item.Translation,
-		})
+		out = append(out, StringTranslation{Key: key, Locale: locale, Value: value})
 	}
-
-	return out, len(resp.Data.Items) == limit, nil
+	return out, len(data.Items) == limit, nil
 }
 
-func (c *HTTPClient) upsertLocaleTranslations(ctx context.Context, token string, projectID string, locale string, entries []StringTranslation) error {
-	endpoint := fmt.Sprintf("%s/projects/%s/locales/%s/translations", c.stringsBaseURL, url.PathEscape(projectID), url.PathEscape(locale))
-	payload := map[string]any{"items": entries}
-	if err := c.putJSON(ctx, endpoint, token, payload, nil); err != nil {
-		return fmt.Errorf("upsert translations %s: %w", locale, err)
+type smartlingStringTranslation struct {
+	Keys []struct {
+		FileURI string `json:"fileUri"`
+		Key     string `json:"key"`
+	} `json:"keys"`
+	StringText       string `json:"stringText"`
+	ParsedStringText string `json:"parsedStringText"`
+	Translations     []struct {
+		Translation string `json:"translation"`
+		PluralForm  string `json:"pluralForm"`
+	} `json:"translations"`
+}
+
+// key returns the string's key in the file. Files without keys use the source text.
+func (t smartlingStringTranslation) key(fileURI string) string {
+	for _, key := range t.Keys {
+		if key.FileURI == fileURI && strings.TrimSpace(key.Key) != "" {
+			return strings.TrimSpace(key.Key)
+		}
 	}
-	return nil
+	return cmp.Or(strings.TrimSpace(t.ParsedStringText), strings.TrimSpace(t.StringText))
+}
+
+// value skips plural forms, because a sync entry holds one value per key.
+func (t smartlingStringTranslation) value() string {
+	for _, translation := range t.Translations {
+		if translation.PluralForm == "" {
+			return translation.Translation
+		}
+	}
+	return ""
 }
 
 func (c *HTTPClient) getJSON(ctx context.Context, endpoint string, token string, out any) error {
@@ -554,10 +564,6 @@ func (c *HTTPClient) postJSONDownload(ctx context.Context, endpoint string, toke
 		return nil, "", err
 	}
 	return content, contentType, nil
-}
-
-func (c *HTTPClient) putJSON(ctx context.Context, endpoint string, token string, payload any, out any) error {
-	return c.sendJSON(ctx, http.MethodPut, endpoint, token, payload, out)
 }
 
 func (c *HTTPClient) sendJSON(ctx context.Context, method string, endpoint string, token string, payload any, out any) error {
@@ -695,52 +701,6 @@ func (c *HTTPClient) downloadSourceFile(ctx context.Context, token string, proje
 		return nil, fmt.Errorf("download source file: status %d: %s", resp.StatusCode, strings.TrimSpace(string(body)))
 	}
 	return readLimitedResponseBody(resp.Body, maxDownloadBytes)
-}
-
-func (c *HTTPClient) uploadFile(ctx context.Context, token string, projectID string, fileURI string, fileType string, content []byte) error {
-	endpoint := fmt.Sprintf("%s/projects/%s/file", c.filesBaseURL, url.PathEscape(projectID))
-
-	var body bytes.Buffer
-	writer := multipart.NewWriter(&body)
-	if err := writer.WriteField("fileUri", fileURI); err != nil {
-		return fmt.Errorf("build upload: %w", err)
-	}
-	if err := writer.WriteField("fileType", fileType); err != nil {
-		return fmt.Errorf("build upload: %w", err)
-	}
-	part, err := writer.CreateFormFile("file", fileURI)
-	if err != nil {
-		return fmt.Errorf("build upload: %w", err)
-	}
-	if _, err := part.Write(content); err != nil {
-		return fmt.Errorf("build upload: %w", err)
-	}
-	if err := writer.Close(); err != nil {
-		return fmt.Errorf("build upload: %w", err)
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, &body)
-	if err != nil {
-		return fmt.Errorf("build upload request: %w", err)
-	}
-	req.Header.Set("Content-Type", writer.FormDataContentType())
-	if token != "" {
-		req.Header.Set("Authorization", "Bearer "+token)
-	}
-
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return fmt.Errorf("upload file: %w", err)
-	}
-	defer func() {
-		_ = resp.Body.Close()
-	}()
-
-	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		respBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		return fmt.Errorf("upload file: status %d: %s", resp.StatusCode, strings.TrimSpace(string(respBody)))
-	}
-	return nil
 }
 
 // TranslationDownloadInput contains the parameters for downloading a translated file from Smartling.
@@ -935,7 +895,7 @@ func decodeFileContent(content []byte, locale string, fileType string) ([]storag
 		return entries, nil
 	}
 
-	// Fall back to nested locale-keyed map (matches encodeFileContent output).
+	// Fall back to nested locale-keyed map.
 	var nested map[string]map[string]string
 	if err := json.Unmarshal(content, &nested); err != nil {
 		return nil, fmt.Errorf("decode file content for %s: %w", locale, err)
@@ -949,20 +909,6 @@ func decodeFileContent(content []byte, locale string, fileType string) ([]storag
 		entries = append(entries, storage.Entry{Key: key, Locale: locale, Value: value})
 	}
 	return entries, nil
-}
-
-func encodeFileContent(entries []storage.Entry) ([]byte, error) {
-	items := make(map[string]map[string]string)
-	for _, entry := range entries {
-		if strings.TrimSpace(entry.Key) == "" || strings.TrimSpace(entry.Locale) == "" || strings.TrimSpace(entry.Value) == "" {
-			continue
-		}
-		if _, ok := items[entry.Locale]; !ok {
-			items[entry.Locale] = map[string]string{}
-		}
-		items[entry.Locale][entry.Key] = entry.Value
-	}
-	return json.Marshal(items)
 }
 
 // GlossaryDownloadRequest identifies the Smartling glossary to export.

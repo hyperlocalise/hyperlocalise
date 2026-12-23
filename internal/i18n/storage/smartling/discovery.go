@@ -50,24 +50,63 @@ type FileStatus struct {
 	Items            []FileStatusLocale `json:"items"`
 }
 
-// FileStatusLocale is per-locale progress on a file.
-// Live Smartling status often leaves FileStatus.TotalStringCount at 0.
-// Per-locale work uses authorizedStringCount / authorizedWordCount as the denominator.
+// FileStatusLocale is per-locale progress on a file. Smartling moves a string from authorized
+// to completed when it is published, so the two counts do not overlap.
 type FileStatusLocale struct {
 	LocaleID              string `json:"localeId"`
 	CompletedStringCount  int    `json:"completedStringCount"`
 	CompletedWordCount    int    `json:"completedWordCount"`
 	AuthorizedStringCount int    `json:"authorizedStringCount,omitempty"`
 	AuthorizedWordCount   int    `json:"authorizedWordCount,omitempty"`
+	ExcludedStringCount   int    `json:"excludedStringCount,omitempty"`
+	ExcludedWordCount     int    `json:"excludedWordCount,omitempty"`
 }
 
-// LocaleStatusPercent is completed strings over authorized strings for one locale.
-// Zero authorized strings (or a missing field) returns 0 so callers never divide by zero.
-func LocaleStatusPercent(item FileStatusLocale) int {
-	if item.AuthorizedStringCount <= 0 {
-		return 0
+// LocaleProgress is how much of the translatable content is completed for one locale.
+type LocaleProgress struct {
+	LocaleID         string `json:"localeId"`
+	CompletedStrings int    `json:"completedStrings"`
+	TotalStrings     int    `json:"totalStrings"`
+	CompletedWords   int    `json:"completedWords"`
+	TotalWords       int    `json:"totalWords"`
+	Percent          int    `json:"percent"`
+}
+
+// Complete reports whether there is content and all of it is completed.
+func (p LocaleProgress) Complete() bool {
+	return p.TotalStrings > 0 && p.CompletedStrings >= p.TotalStrings
+}
+
+// LocaleProgress returns the progress of every locale on the file.
+func (s FileStatus) LocaleProgress() []LocaleProgress {
+	out := make([]LocaleProgress, 0, len(s.Items))
+	for _, item := range s.Items {
+		out = append(out, LocaleProgress{
+			LocaleID:         item.LocaleID,
+			CompletedStrings: item.CompletedStringCount,
+			TotalStrings:     localeTotal(s.TotalStringCount, item.CompletedStringCount, item.AuthorizedStringCount, item.ExcludedStringCount),
+			CompletedWords:   item.CompletedWordCount,
+			TotalWords:       localeTotal(s.TotalWordCount, item.CompletedWordCount, item.AuthorizedWordCount, item.ExcludedWordCount),
+		}.withPercent())
 	}
-	return (item.CompletedStringCount * 100) / item.AuthorizedStringCount
+	return out
+}
+
+func (p LocaleProgress) withPercent() LocaleProgress {
+	p.Percent = 0
+	if p.TotalStrings > 0 {
+		p.Percent = p.CompletedStrings * 100 / p.TotalStrings
+	}
+	return p
+}
+
+// localeTotal is the file total without excluded content. Smartling often leaves the file total
+// at 0, and then only the completed and authorized content is known.
+func localeTotal(fileTotal, completed, authorized, excluded int) int {
+	if fileTotal > 0 {
+		return max(fileTotal-excluded, completed)
+	}
+	return completed + authorized
 }
 
 // LocaleListInput lists source and target locales for a project.

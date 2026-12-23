@@ -769,6 +769,7 @@ func (c *HTTPClient) FindFile(ctx context.Context, projectID string, branchID, d
 	return file.ID, nil
 }
 
+// UploadTranslationFile imports a translated file and waits until Crowdin has processed it.
 func (c *HTTPClient) UploadTranslationFile(ctx context.Context, projectID, languageID string, fileID int, localPath string) error {
 	projectInt, err := parseProjectID(projectID)
 	if err != nil {
@@ -778,9 +779,26 @@ func (c *HTTPClient) UploadTranslationFile(ctx context.Context, projectID, langu
 	if err != nil {
 		return err
 	}
-	_, _, err = c.client.Translations.UploadTranslations(ctx, projectInt, languageID, &model.UploadTranslationsRequest{
-		StorageID: storageID,
-		FileID:    fileID,
+	started, _, err := c.client.Translations.ImportTranslations(ctx, projectInt, &model.TranslationImportRequest{
+		StorageID:   storageID,
+		FileID:      fileID,
+		LanguageIDs: []string{languageID},
+	})
+	if err != nil {
+		return fmt.Errorf("upload translations for %s: %w", languageID, err)
+	}
+	if started == nil || strings.TrimSpace(started.Identifier) == "" {
+		return fmt.Errorf("upload translations for %s: empty import identifier", languageID)
+	}
+	_, err = c.pollImport(ctx, started.Identifier, started.Status, started.Progress, func(ctx context.Context) (string, string, int, error) {
+		status, _, err := c.client.Translations.ImportTranslationsStatus(ctx, projectInt, started.Identifier)
+		if err != nil {
+			return "", "", 0, err
+		}
+		if status == nil {
+			return "", "", 0, fmt.Errorf("empty import status")
+		}
+		return status.Identifier, status.Status, status.Progress, nil
 	})
 	if err != nil {
 		return fmt.Errorf("upload translations for %s: %w", languageID, err)
