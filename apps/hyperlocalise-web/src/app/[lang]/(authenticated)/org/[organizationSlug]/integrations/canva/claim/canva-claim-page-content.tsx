@@ -14,6 +14,7 @@
  */
 import { FormattedMessage } from "react-intl";
 
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text, TypographyH1 } from "@/components/ui/typography";
 
@@ -30,7 +31,16 @@ export function CanvaClaimPageContent({
   userIsAdmin: boolean;
 }) {
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8">
+    <Box
+      centered
+      width="full"
+      maxWidth="article"
+      display="flex"
+      flexDirection="column"
+      spacing="3u"
+      paddingX="2u"
+      paddingY="4u"
+    >
       <Rows spacing="1u">
         <TypographyH1>
           <FormattedMessage {...canvaConnectionPanelMessages.claimPageTitle} />
@@ -49,6 +59,6 @@ export function CanvaClaimPageContent({
         claimId={claimId}
         isLast
       />
-    </div>
+    </Box>
   );
 }

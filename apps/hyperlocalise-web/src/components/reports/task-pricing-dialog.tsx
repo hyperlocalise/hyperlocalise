@@ -28,6 +28,7 @@ import {
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { isApiResponseErrorCode } from "@/lib/api-error";
+import { Grid } from "@/components/ui/layout/grid";
 import { Box } from "@/components/ui/layout/box";
 
 import { stepLabel } from "./report-format";
@@ -122,7 +123,7 @@ export function TaskPricingDialog({
               {intl.formatMessage(messages.rateCardHelp, { step })}
             </FieldDescription>
           </Box>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <Grid columns={{ small: 2, base: 1 }} spacing="2u">
             <Field>
               <FieldLabel htmlFor={ids.minutes}>
                 {intl.formatMessage(messages.estimateField)}
@@ -147,7 +148,7 @@ export function TaskPricingDialog({
               />
               <FieldDescription>{intl.formatMessage(messages.feeHelp, { step })}</FieldDescription>
             </Field>
-          </div>
+          </Grid>
           {error ? <FieldError data-slot="field-error">{error}</FieldError> : null}
         </Box>
         <DialogFooter>

@@ -911,12 +911,12 @@ function InboxListItemContent({
           </span>
         ) : null}
       </Row>
-      <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
+      <Box display="flex" minWidth="0" alignY="center" spacing="0.75u" paddingTop="0.25u">
         {chips}
         <TypographyMuted className={cn("min-w-0", subtitleClassName)} lineClamp={1}>
           {subtitle}
         </TypographyMuted>
-      </div>
+      </Box>
       {footer}
     </Box>
   );
@@ -1118,12 +1118,12 @@ const NotificationListItem = memo(function NotificationListItem({
         }
         footer={
           earlier.length > 0 ? (
-            <p className="mt-0.5 text-xs text-muted-foreground">
+            <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="0.25u">
               <FormattedMessage
                 {...inboxListMessages.earlierUpdates}
                 values={{ count: earlier.length }}
               />
-            </p>
+            </Box>
           ) : null
         }
         timestamp={<RelativeTime value={notification.createdAt} format="compact" />}

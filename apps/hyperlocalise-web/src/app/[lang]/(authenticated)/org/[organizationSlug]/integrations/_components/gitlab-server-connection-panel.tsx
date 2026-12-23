@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { List } from "@/components/ui/list";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -394,11 +395,17 @@ export function GitLabServerConnectionPanel({
             <FormattedMessage {...messages.intro} />
           </Text>
         ) : (
-          <ul className="grid gap-2">
+          <List spacing="1u">
             {connections.map((connection) => (
-              <li
+              <Box
+                tagName="li"
                 key={connection.id}
-                className="grid gap-1 rounded-md border border-border bg-background p-3"
+                display="grid"
+                spacing="0.5u"
+                borderRadius="standard"
+                border="standard"
+                background="canvas"
+                padding="1.5u"
                 aria-label={connection.name}
               >
                 <Row
@@ -522,9 +529,9 @@ export function GitLabServerConnectionPanel({
                     )}
                   </Row>
                 ) : null}
-              </li>
+              </Box>
             ))}
-          </ul>
+          </List>
         )}
         {canEdit && editing === null ? (
           <Box display="grid" spacing="1u">

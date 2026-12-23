@@ -16,6 +16,7 @@ import { useState } from "react";
 import { CaretDownIcon, CheckCircleIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { List } from "@/components/ui/list";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
@@ -181,15 +182,15 @@ export function DictionaryImportResult({
       </Box>
       {summary.skipped > 0 && expanded ? (
         <Box border="top" paddingBottom="1u">
-          <ul>
+          <List spacing="0">
             {shown.map((entry) => (
               <SkippedLineRow key={`${entry.locale}:${entry.line}`} entry={entry} />
             ))}
-          </ul>
+          </List>
           {hidden > 0 ? (
-            <p className="px-4 pt-1 text-xs text-muted-foreground">
+            <Box tagName="p" paddingX="2u" paddingTop="0.5u" textSize="xsmall" textTone="subtle">
               <FormattedMessage {...messages.moreInDownload} values={{ count: hidden }} />
-            </p>
+            </Box>
           ) : null}
         </Box>
       ) : null}

@@ -16,6 +16,7 @@ import { useState } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Text } from "@/components/ui/typography";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import {
@@ -122,7 +123,7 @@ export function TimeTab({
         {settings.canLogTime ? (
           <Button onClick={() => setLogging(true)}>{intl.formatMessage(messages.logTime)}</Button>
         ) : (
-          <span />
+          <Text tagName="span" size="inherit" />
         )}
         <DownloadCsvButton download={() => csv.section("time", loggedTimeQuery(input))} />
       </Row>

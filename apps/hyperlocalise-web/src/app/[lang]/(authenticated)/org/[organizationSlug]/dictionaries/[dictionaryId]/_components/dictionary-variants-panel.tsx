@@ -15,6 +15,7 @@
 import { useId } from "react";
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { List } from "@/components/ui/list";
 import { Label } from "@/components/ui/label";
 import { Box } from "@/components/ui/layout/box";
 import { Switch } from "@/components/ui/switch";
@@ -48,7 +49,7 @@ export function DictionaryVariantsPanel({
           <FormattedMessage {...messages.help} />
         </TypographyP>
       </Box>
-      <ul className="grid divide-y divide-border rounded-lg border border-border">
+      <List variant="divided" frame="outline">
         {groups.map((group) => (
           <Box
             tagName="li"
@@ -76,7 +77,7 @@ export function DictionaryVariantsPanel({
             />
           </Box>
         ))}
-      </ul>
+      </List>
     </section>
   );
 }
