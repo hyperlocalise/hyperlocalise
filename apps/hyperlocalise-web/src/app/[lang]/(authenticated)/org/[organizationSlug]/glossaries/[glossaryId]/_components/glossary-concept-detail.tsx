@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { SearchField } from "@/components/ui/search-field";
+import { StatusDot } from "@/components/ui/status-dot";
 import { Grid } from "@/components/ui/layout/grid";
 import { PageHeader } from "@/components/ui/page-header";
 import { LoadError } from "@/components/ui/load-error";
@@ -1199,13 +1200,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                     </TableCell>
                                     <TableCell align="end">
                                       <Row spacing="1u" alignX="end" alignY="center" width="auto">
-                                        <span
-                                          className={cn(
-                                            "size-2 shrink-0 rounded-full",
-                                            isTermDirty ? "bg-success-solid" : "bg-transparent",
-                                          )}
-                                          aria-hidden="true"
-                                        />
+                                        {isTermDirty ? <StatusDot tone="success" /> : null}
                                         <Button
                                           type="button"
                                           size="icon-xs"
@@ -1430,13 +1425,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                   </TableCell>
                                   <TableCell>
                                     <Row spacing="1u" alignX="end" alignY="center" width="auto">
-                                      <span
-                                        className={cn(
-                                          "size-2 shrink-0 rounded-full",
-                                          newTermIsDirty ? "bg-success-solid" : "bg-transparent",
-                                        )}
-                                        aria-hidden="true"
-                                      />
+                                      {newTermIsDirty ? <StatusDot tone="success" /> : null}
                                       <Button
                                         type="button"
                                         size="icon-xs"

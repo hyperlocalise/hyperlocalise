@@ -45,6 +45,8 @@ const legacyBadgeVariants = cva(
       size: {
         default: "",
         sm: "px-1.5 text-2xs",
+        /** 16px high, for a count or a tag inside a line of small text. */
+        xs: "h-4 px-1.5 py-0 text-2xs leading-none",
       },
       font: {
         sans: "",

@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusDot, type StatusDotTone } from "@/components/ui/status-dot";
 import { type ComponentProps, useMemo } from "react";
 import { useIntl } from "react-intl";
 
@@ -19,30 +20,20 @@ import { Badge } from "@/components/ui/badge";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
-import { cn } from "@/lib/primitives/cn";
 
 import { issueTypeLabel, issueTypeValues, type IssueTypeValue } from "./issue-detail-utils";
 
-const ISSUE_TYPE_DOT_CLASS_NAME: Record<IssueTypeValue, string> = {
-  general_question: "bg-category-1-solid",
-  translation_mistake: "bg-category-3-solid",
-  context_request: "bg-category-2-solid",
-  source_mistake: "bg-category-4-solid",
-  glossary_violation: "bg-category-5-solid",
-  qa_failure: "bg-category-7-solid",
+const ISSUE_TYPE_DOT_TONE: Record<IssueTypeValue, StatusDotTone> = {
+  general_question: "category-1",
+  translation_mistake: "category-3",
+  context_request: "category-2",
+  source_mistake: "category-4",
+  glossary_violation: "category-5",
+  qa_failure: "category-7",
 };
 
-export function IssueTypeDot({ type, className }: { type: string; className?: string }) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        "inline-block size-2 shrink-0 rounded-full",
-        ISSUE_TYPE_DOT_CLASS_NAME[type as IssueTypeValue] ?? "bg-muted-foreground",
-        className,
-      )}
-    />
-  );
+export function IssueTypeDot({ type, size }: { type: string; size?: "small" | "medium" }) {
+  return <StatusDot tone={ISSUE_TYPE_DOT_TONE[type as IssueTypeValue] ?? "neutral"} size={size} />;
 }
 
 export function IssueTypePicker({
@@ -99,7 +90,7 @@ export function IssueTypePicker({
           </Row>
         ) : (
           <Badge variant="outline">
-            <IssueTypeDot type={value} className="size-1.5" />
+            <IssueTypeDot type={value} size="small" />
             {issueTypeLabel(intl, value)}
           </Badge>
         )}

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import Link from "next/link";
 import { createElement, type ReactNode } from "react";
 import { ArrowRightIcon, ChatTextIcon } from "@phosphor-icons/react/ssr";
@@ -35,7 +36,11 @@ import { inboxNotificationsMessages as messages } from "./inbox-notifications.me
 import { getInboxJobDue } from "./inbox-job-due";
 import { InboxLocaleChip } from "./inbox-locale-chip";
 import { stripTitleLocaleSuffix } from "./inbox-list-grouping";
-import { getNotificationListItemVisual, INBOX_TONE_CLASS_NAMES } from "./inbox-list-item-visuals";
+import {
+  getNotificationListItemVisual,
+  INBOX_ICON_TILE_TONES,
+  INBOX_TONE_CLASS_NAMES,
+} from "./inbox-list-item-visuals";
 
 function PanelHeader({
   notification,
@@ -48,14 +53,9 @@ function PanelHeader({
   const visual = getNotificationListItemVisual(notification.type, intl);
   return (
     <Row spacing="1.5u" alignY="start" width="auto">
-      <span
-        className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-lg",
-          INBOX_TONE_CLASS_NAMES[visual.tone].tile,
-        )}
-      >
+      <IconTile tone={INBOX_ICON_TILE_TONES[visual.tone]} size="lg">
         {icon}
-      </span>
+      </IconTile>
       <Rows spacing="0.25u" minWidth="0">
         <Title
           tagName="h2"
@@ -178,14 +178,9 @@ export function InboxJobNotificationPanel({
     >
       <Box display="flex" maxWidth="form" flexDirection="column" spacing="2.5u">
         <Row spacing="1.5u" alignY="start">
-          <span
-            className={cn(
-              "flex size-10 shrink-0 items-center justify-center rounded-lg",
-              tone.tile,
-            )}
-          >
+          <IconTile tone={INBOX_ICON_TILE_TONES[visual.tone]} size="xl">
             {createElement(visual.typeIcon, { size: 20, weight: "bold" })}
-          </span>
+          </IconTile>
           <Rows spacing="0.75u" minWidth="0">
             <Title
               tagName="h2"

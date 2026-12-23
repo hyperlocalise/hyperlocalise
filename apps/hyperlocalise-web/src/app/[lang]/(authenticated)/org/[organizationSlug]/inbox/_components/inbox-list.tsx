@@ -12,6 +12,8 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
+import { StatusDot } from "@/components/ui/status-dot";
 import { createElement, memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChatCircleIcon, FunnelIcon } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
@@ -49,6 +51,7 @@ import { RelativeTime } from "@/components/ui/relative-time";
 import {
   getConversationListItemVisual,
   getNotificationListItemVisual,
+  INBOX_ICON_TILE_TONES,
   INBOX_TONE_CLASS_NAMES,
   type InboxListItemVisual,
 } from "./inbox-list-item-visuals";
@@ -826,16 +829,9 @@ function listItemClassName(isSelected: boolean, isUnread = false) {
 /** A tinted circle with the type icon, for notifications no person caused (deadlines, QA, automations). */
 function InboxListItemToneAvatar({ visual }: { visual: InboxListItemVisual }) {
   return (
-    <span
-      role="img"
-      aria-label={visual.typeIconLabel}
-      className={cn(
-        "flex size-8 shrink-0 items-center justify-center rounded-full",
-        INBOX_TONE_CLASS_NAMES[visual.tone].tile,
-      )}
-    >
+    <IconTile tone={INBOX_ICON_TILE_TONES[visual.tone]} shape="circle" label={visual.typeIconLabel}>
       {createElement(visual.typeIcon, { size: 16, weight: "bold", className: "shrink-0" })}
-    </span>
+    </IconTile>
   );
 }
 
@@ -902,10 +898,10 @@ function InboxListItemContent({
           <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
             {timestamp}
             {isUnread ? (
-              <span
-                role="img"
-                aria-label={intl.formatMessage(inboxListMessages.unreadLabel)}
-                className="size-1.5 rounded-full bg-primary-solid"
+              <StatusDot
+                tone="primary"
+                size="small"
+                label={intl.formatMessage(inboxListMessages.unreadLabel)}
               />
             ) : null}
           </span>

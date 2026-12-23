@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import { CheckIcon, XIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl } from "react-intl";
 
@@ -40,20 +41,13 @@ function StatusBadge({ state }: { state: FigmaOauthCallbackState }) {
   }
   const ok = state.kind === "connected";
   return (
-    <span
-      aria-hidden
-      className={
-        ok
-          ? "flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-solid text-primary-foreground"
-          : "flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
-      }
-    >
+    <IconTile tone={ok ? "primary" : "subtle"} appearance="solid" size="xs" shape="circle">
       {ok ? (
         <CheckIcon weight="bold" className="size-3.5" />
       ) : (
         <XIcon weight="bold" className="size-3.5" />
       )}
-    </span>
+    </IconTile>
   );
 }
 

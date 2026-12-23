@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusDot } from "@/components/ui/status-dot";
 import { useEffect, useId, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
@@ -243,7 +244,7 @@ function AddManyForm({
             {summary && !pending ? (
               <>
                 <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
-                  <span aria-hidden className="size-1.5 rounded-full bg-success" />
+                  <StatusDot tone="success" size="small" />
                   {intl.formatMessage(messages.newCount, { count: intl.formatNumber(addCount) })}
                 </Box>
                 <Box
@@ -253,7 +254,7 @@ function AddManyForm({
                   spacing="0.75u"
                   textTone="subtle"
                 >
-                  <span aria-hidden className="size-1.5 rounded-full bg-muted-foreground/60" />
+                  <StatusDot size="small" />
                   {intl.formatMessage(messages.alreadyCount, {
                     count: intl.formatNumber(alreadyCount),
                   })}
@@ -266,7 +267,7 @@ function AddManyForm({
                     spacing="0.75u"
                     textTone="critical"
                   >
-                    <span aria-hidden className="size-1.5 rounded-full bg-destructive" />
+                    <StatusDot tone="destructive" size="small" />
                     {intl.formatMessage(messages.invalidCount, {
                       count: intl.formatNumber(summary.invalid),
                     })}

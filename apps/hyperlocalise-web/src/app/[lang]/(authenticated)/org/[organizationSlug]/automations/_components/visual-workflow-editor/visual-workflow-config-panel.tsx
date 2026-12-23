@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import {
   normalizeDifferentReviewer,
   type DifferentReviewer,
@@ -533,12 +534,12 @@ export function VisualWorkflowConfigPanel({
         paddingX="2u"
         paddingY="1.5u"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted">
+        <IconTile tone="content">
           {createElement(catalogItemByType(node.data.catalogType).icon, {
             className: "size-4 text-foreground",
             "aria-hidden": true,
           })}
-        </span>
+        </IconTile>
         <Rows spacing="0" minWidth="0">
           <Title tagName="h2" lineClamp={1} size="xxsmall" weight="medium" tone="content">
             <FormattedMessage {...visualWorkflowNodeTitleMessage(node.data.catalogType)} />

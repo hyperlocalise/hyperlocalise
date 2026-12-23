@@ -61,6 +61,8 @@ describe("SegmentStatusBadge", () => {
 
     const badge = screen.getByText("Untranslated");
     expect(badge).toHaveClass("bg-muted", "text-muted-foreground");
-    expect(badge.querySelector("[aria-hidden]")).toHaveClass("border");
+    const dot = badge.querySelector("[data-slot=status-dot]");
+    expect(dot).toHaveAttribute("aria-hidden", "true");
+    expect(dot).toHaveClass("border-muted-foreground/60");
   });
 });

@@ -10,6 +10,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusDot } from "@/components/ui/status-dot";
 import { CaretLeftIcon, CaretRightIcon, CrosshairSimpleIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
@@ -351,10 +352,7 @@ export function VisualWorkflowSetupChecklist({
                   className="flex w-full items-start gap-2 rounded-lg border border-border px-3 py-2 text-start text-sm hover:bg-accent-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:outline-none"
                   onClick={() => onSelectNode(stop.node!.id)}
                 >
-                  <span
-                    aria-hidden
-                    className="mt-1.5 size-2 shrink-0 rounded-full border-2 border-destructive"
-                  />
+                  <StatusDot tone="destructive" appearance="ring" align="text" />
                   <Rows tagName="span" spacing="0" minWidth="0">
                     <Text tagName="span" weight="medium" size="inherit">
                       {intl.formatMessage(
@@ -378,10 +376,7 @@ export function VisualWorkflowSetupChecklist({
                   paddingY="1u"
                   textSize="small"
                 >
-                  <span
-                    aria-hidden
-                    className="mt-1.5 size-2 shrink-0 rounded-full border-2 border-destructive"
-                  />
+                  <StatusDot tone="destructive" appearance="ring" align="text" />
                   <Text tagName="span" size="xsmall" tone="subtle">
                     {lines}
                   </Text>

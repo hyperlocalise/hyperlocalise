@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { StatusDot } from "@/components/ui/status-dot";
 import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segment/content-editor-outside-task-badge";
 import { ContentEditorPresenceRowAvatars } from "@/components/content-editor/presence/content-editor-presence-avatars";
 import { useNearEndPagination } from "../project-file/content-editor-near-end-pagination";
@@ -229,10 +230,9 @@ export function ContentEditorQueueVirtualList({
                         targetLocale={segment.targetLocale}
                       />
                       {isDirty ? (
-                        <span
-                          role="img"
-                          className="size-2 rounded-full bg-category-3-solid"
-                          aria-label={intl.formatMessage(
+                        <StatusDot
+                          tone="category-3"
+                          label={intl.formatMessage(
                             contentEditorQueuePanelMessages.unsavedChangesAria,
                           )}
                         />

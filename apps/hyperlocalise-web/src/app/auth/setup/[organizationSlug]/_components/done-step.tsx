@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { observer } from "mobx-react-lite";
@@ -82,9 +83,7 @@ function NextStepLink({
         href={href}
         className="flex items-center gap-3 rounded-xl border border-border px-3.5 py-3 transition-colors hover:bg-accent-muted"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-foreground">
-          {icon}
-        </span>
+        <IconTile tone="content">{icon}</IconTile>
         <Box tagName="span" display="flex" flexDirection="column" spacing="0.25u" flexSize="fill">
           <Text tagName="span" size="small" weight="medium">
             {title}

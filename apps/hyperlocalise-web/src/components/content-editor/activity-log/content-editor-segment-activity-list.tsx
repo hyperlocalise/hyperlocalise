@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile, type IconTileTone } from "@/components/ui/icon-tile";
 import { createElement, useMemo } from "react";
 import {
   ArrowUUpLeftIcon,
@@ -62,7 +63,7 @@ import { contentEditorSegmentActivityListMessages as messages } from "./content-
 type KindVisual = {
   icon: Icon;
   /** Icon circle, built from the semantic colour tokens. */
-  iconClassName: string;
+  iconTone: IconTileTone;
   badgeClassName: string;
   label: MessageDescriptor;
 };
@@ -74,63 +75,63 @@ function kindVisual(kind: SegmentActivityKind): KindVisual {
     case "approval":
       return {
         icon: CheckCircleIcon,
-        iconClassName: "bg-success-muted text-success",
+        iconTone: "success",
         badgeClassName: "border-success-border bg-success-muted text-success",
         label: messages.kindApproval,
       };
     case "send_back":
       return {
         icon: ArrowUUpLeftIcon,
-        iconClassName: "bg-warning-muted text-warning",
+        iconTone: "warning",
         badgeClassName: "border-warning-border bg-warning-muted text-warning",
         label: messages.kindSendBack,
       };
     case "qa_override":
       return {
         icon: ShieldWarningIcon,
-        iconClassName: "bg-destructive-muted text-destructive",
+        iconTone: "destructive",
         badgeClassName: "border-destructive-border bg-destructive-muted text-destructive",
         label: messages.kindQaOverride,
       };
     case "lock":
       return {
         icon: LockSimpleIcon,
-        iconClassName: "bg-muted text-foreground",
+        iconTone: "content",
         badgeClassName: NEUTRAL_BADGE,
         label: messages.kindLock,
       };
     case "visibility":
       return {
         icon: EyeSlashIcon,
-        iconClassName: "bg-muted text-foreground",
+        iconTone: "content",
         badgeClassName: NEUTRAL_BADGE,
         label: messages.kindVisibility,
       };
     case "edit":
       return {
         icon: PencilSimpleIcon,
-        iconClassName: "bg-muted text-muted-foreground",
+        iconTone: "subtle",
         badgeClassName: NEUTRAL_BADGE,
         label: messages.kindEdit,
       };
     case "comment":
       return {
         icon: ChatCircleIcon,
-        iconClassName: "bg-info-muted text-info",
+        iconTone: "info",
         badgeClassName: "border-info-border bg-info-muted text-info",
         label: messages.kindComment,
       };
     case "qa":
       return {
         icon: WarningIcon,
-        iconClassName: "bg-muted text-muted-foreground",
+        iconTone: "subtle",
         badgeClassName: NEUTRAL_BADGE,
         label: messages.kindQa,
       };
     case "other":
       return {
         icon: TextTIcon,
-        iconClassName: "bg-muted text-muted-foreground",
+        iconTone: "subtle",
         badgeClassName: NEUTRAL_BADGE,
         label: messages.kindOther,
       };
@@ -211,18 +212,12 @@ function ActivityEntry({
     <Box tagName="li" paddingY="1.25u" data-activity-kind={kind}>
       <Columns spacing="1u" alignY="start">
         <Column width="content">
-          <div
-            className={cn(
-              "mt-0.5 grid size-6 place-content-center rounded-full",
-              visual.iconClassName,
-            )}
-            aria-hidden
-          >
+          <IconTile tone={visual.iconTone} size="xs" shape="circle" align="text">
             {createElement(visual.icon, {
               size: 13,
               weight: kind === "approval" ? "fill" : "regular",
             })}
-          </div>
+          </IconTile>
         </Column>
         <Column width="fluid">
           <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>

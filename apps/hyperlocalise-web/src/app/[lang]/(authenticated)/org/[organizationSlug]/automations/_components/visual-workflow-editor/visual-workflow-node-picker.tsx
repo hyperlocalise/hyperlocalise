@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { IconTile } from "@/components/ui/icon-tile";
 import { createElement, useMemo, useState } from "react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
@@ -149,9 +150,9 @@ function PickerRow({
           : null,
       )}
     >
-      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
+      <IconTile tone="content" align="text">
         {createElement(item.icon, { className: "size-4" })}
-      </span>
+      </IconTile>
       <Box tagName="span" minWidth="0">
         <Text tagName="span" display="block" size="small" weight="medium" tone="content">
           {intl.formatMessage(titleFor(item.type))}
