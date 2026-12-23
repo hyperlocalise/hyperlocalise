@@ -24,7 +24,6 @@ import {
   SquaresFourIcon,
 } from "@phosphor-icons/react";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
-import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import Image from "next/image";
 import { useId, useState } from "react";
 import { useIntl } from "react-intl";
@@ -33,6 +32,7 @@ import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
+import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
 import { Switch } from "@/components/ui/switch";
 import { SearchField } from "@/components/ui/search-field";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -142,29 +142,22 @@ export function PricingModelsBrowser({
     <Rows spacing="3u">
       <Rows spacing="2u">
         <Row spacing="1.5u" alignY="center" alignX="spaceBetween" collapseBelow="large">
-          <ToggleGroup
+          <SegmentedControl
+            variant="pill"
             aria-label={jobFilterLabel}
-            className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:mx-0 lg:overflow-visible lg:px-0 lg:pb-0"
-            onValueChange={(next) => {
-              const value = next[0];
-              if (value) setJob(value);
-            }}
-            value={[job]}
+            value={job}
+            onValueChange={setJob}
           >
             {jobs.map((option) => {
               const JobIcon = jobIcons[option.id] ?? UnicornIcon;
               return (
-                <Toggle
-                  className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-transparent px-3 text-sm text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-pressed:border-primary/25 data-pressed:bg-primary-solid/[0.07] data-pressed:text-primary"
-                  key={option.id}
-                  value={option.id}
-                >
-                  <JobIcon aria-hidden className="size-4" weight="duotone" />
+                <SegmentedControlItem key={option.id} value={option.id}>
+                  <JobIcon aria-hidden weight="duotone" />
                   {option.label}
-                </Toggle>
+                </SegmentedControlItem>
               );
             })}
-          </ToggleGroup>
+          </SegmentedControl>
 
           <SearchField
             width="medium"
@@ -176,30 +169,24 @@ export function PricingModelsBrowser({
         </Row>
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-y border-border py-3 text-sm">
-          <ToggleGroup
+          <SegmentedControl
+            variant="pill"
+            size="compact"
             aria-label={accessFilterLabel}
-            className="flex flex-wrap items-center gap-1"
-            onValueChange={(next) => {
-              const value = next[0];
-              if (value) setAccess(value);
-            }}
-            value={[access]}
+            value={access}
+            onValueChange={setAccess}
           >
             {accessOptions.map((option) => (
-              <Toggle
-                className="inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none data-pressed:bg-muted data-pressed:font-medium data-pressed:text-foreground"
-                key={option.id}
-                value={option.id}
-              >
+              <SegmentedControlItem key={option.id} value={option.id}>
                 {option.id === "included" ? (
-                  <UnicornIcon aria-hidden className="size-3.5 text-primary" weight="fill" />
+                  <UnicornIcon aria-hidden className="text-primary" weight="fill" />
                 ) : option.id === "byok" ? (
-                  <KeyIcon aria-hidden className="size-3.5" weight="duotone" />
+                  <KeyIcon aria-hidden weight="duotone" />
                 ) : null}
                 {option.label}
-              </Toggle>
+              </SegmentedControlItem>
             ))}
-          </ToggleGroup>
+          </SegmentedControl>
 
           <div className="ms-auto flex items-center gap-4">
             <label className="flex cursor-pointer items-center gap-2 text-muted-foreground">

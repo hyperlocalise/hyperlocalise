@@ -103,7 +103,7 @@ describe("Task report", () => {
       "/org/acme/projects/project_web/reports?tab=estimate&tasks=job_release",
     );
 
-    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Review" }));
     await waitFor(() =>
       expect(callsTo("task-report").at(-1)?.args.query).toMatchObject({ step: "review" }),
     );
@@ -191,7 +191,7 @@ describe("Task report", () => {
     expect(
       await screen.findByText(/Reports could not count this task's strings/),
     ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Review" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Review" }));
     expect(await screen.findByText(/Some strings have no match band/)).toBeInTheDocument();
   });
 
