@@ -48,7 +48,13 @@ const steps = vi.hoisted(() => ({
     sha256: "hash",
   })),
   getStoredFileContentStep: vi.fn(async () => Buffer.from(JSON.stringify(sandbox.source))),
-  getRepositorySourcePathForStoredFileStep: vi.fn(async () => null),
+  getRepositorySourcePathForStoredFileStep: vi.fn(async (): Promise<string | null> => null),
+  loadProjectTranslationsAsPrefilledEntriesStep: vi.fn(),
+  persistFileProjectTranslationsStep: vi.fn(),
+  applyProjectSourceTextStep: vi.fn(async ({ content }: { content: Buffer }) => content),
+  getPlaceholderPatternsForStoredFileStep: vi.fn(async () => []),
+  persistFileTranslationMemoryEntriesStep: vi.fn(),
+  captureFileAnalysisStep: vi.fn(),
   resolveFilePretranslationPolicyStep: vi.fn(async () => ({
     memoryThreshold: 100,
     confirmExactMatches: false,
@@ -539,5 +545,137 @@ describe("a file job on Lara", () => {
         laraCharacters: { "fr-FR": 10 },
       }),
     );
+  });
+});
+
+describe("what a file job tells Reports and its page", () => {
+  const REPOSITORY_PATH = "locales/app.json";
+
+  /** The project has the file, with these translations of it. */
+  function projectHas(prefilledByLocale: Record<string, Record<string, string>>) {
+    steps.getRepositorySourcePathForStoredFileStep.mockResolvedValueOnce(REPOSITORY_PATH);
+    steps.loadProjectTranslationsAsPrefilledEntriesStep.mockImplementation(
+      async ({ targetLocale }: { targetLocale: string }) => {
+        const prefilled = prefilledByLocale[targetLocale] ?? {};
+        return {
+          prefilled,
+          retryKeys: [],
+          approvedKeys: [],
+          truncated: false,
+          loadedKeyCount: Object.keys(prefilled).length,
+          maxKeyCount: 1_000,
+        };
+      },
+    );
+  }
+
+  /** The strings Reports counts as the job's finished work, as `locale:key`. */
+  const captured = () =>
+    steps.captureFileCompletionsStep.mock.calls
+      .flatMap(([input]) =>
+        Object.keys(input.targetEntries).map((key) => `${input.targetLocale}:${key}`),
+      )
+      .sort();
+  const events = (type: string) =>
+    steps.recordJobEventsStep.mock.calls
+      .flatMap(([input]) => input.events)
+      .filter((event) => event.type === type);
+
+  beforeEach(() => {
+    sandbox.refusedBy = null;
+    steps.persistFileProjectTranslationsStep.mockImplementation(
+      async ({ targetEntries }: { targetEntries: Record<string, string> }) => ({
+        matchedKeyCount: Object.keys(targetEntries).length,
+        unsavedKeys: [],
+      }),
+    );
+  });
+
+  it("counts neither the project's own translations nor strings the project kept", async () => {
+    projectHas({ "fr-FR": { welcome: "Bienvenue" } });
+    steps.persistFileProjectTranslationsStep.mockImplementation(
+      async ({ targetLocale }: { targetLocale: string }) => ({
+        matchedKeyCount: 2,
+        unsavedKeys: targetLocale === "de-DE" ? ["bye"] : [],
+      }),
+    );
+
+    await fileTranslationJobWorkflow(event);
+
+    const saved = steps.prepareFileLocaleMemoryStep.mock.calls.map(
+      ([{ targetLocale, savedKeys }]) => [targetLocale, savedKeys],
+    );
+    expect(Object.fromEntries(saved)).toEqual({ "fr-FR": ["welcome"], "de-DE": [] });
+    expect(captured()).toEqual(["de-DE:welcome", "fr-FR:bye"]);
+    expect(steps.captureFileAnalysisStep).not.toHaveBeenCalled();
+  });
+
+  it("counts every string of a file the project does not have", async () => {
+    await fileTranslationJobWorkflow(event);
+
+    expect(captured()).toEqual(["de-DE:bye", "de-DE:welcome", "fr-FR:bye", "fr-FR:welcome"]);
+  });
+
+  it("counts a project translation that broke the glossary as the job's work", async () => {
+    projectHas({ "fr-FR": { welcome: "Bienvenue", bye: "Adieu" } });
+    sandbox.answers = { bye: "Salut" };
+    steps.resolveFilePretranslationPolicyStep.mockResolvedValueOnce({
+      memoryThreshold: 100,
+      confirmExactMatches: false,
+      lockExactMatches: false,
+      aiFill: true,
+      strictTerminology: true,
+    });
+    vi.mocked(listGlossaryTermsForProject).mockResolvedValueOnce([
+      { sourceTerm: "Bye", targetTerm: "Salut", targetLocale: "fr-FR", forbidden: false },
+    ] as never);
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(steps.captureFileAnalysisStep).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ targetLocale: "fr-FR", sourceEntries: { bye: "Bye" } }),
+    );
+    expect(captured()).toEqual(["de-DE:bye", "de-DE:welcome", "fr-FR:bye"]);
+  });
+
+  it("says how many strings are left for people with AI fill off", async () => {
+    fillFromMemory({ "fr-FR": { welcome: "Bienvenue" } });
+    steps.resolveFilePretranslationPolicyStep.mockResolvedValueOnce({
+      memoryThreshold: 100,
+      confirmExactMatches: false,
+      lockExactMatches: false,
+      aiFill: false,
+      strictTerminology: false,
+    });
+
+    await fileTranslationJobWorkflow(event);
+
+    expect(sandbox.sent).toEqual([]);
+    expect(events("locale_completed")).toEqual([
+      expect.objectContaining({
+        locale: "fr-FR",
+        payload: expect.objectContaining({ heldCount: 1 }),
+      }),
+      expect.objectContaining({
+        locale: "de-DE",
+        payload: expect.objectContaining({ heldCount: 2 }),
+      }),
+    ]);
+    // French had its one translation when the job started, so only German's count is news.
+    expect(events("locale_progress")).toEqual([
+      expect.objectContaining({
+        locale: "de-DE",
+        payload: { translatedCount: 0, totalCount: 2, heldCount: 2 },
+      }),
+    ]);
+    expect(captured()).toEqual(["fr-FR:welcome"]);
+  });
+
+  it("leaves the count out when nothing is left for people", async () => {
+    await fileTranslationJobWorkflow(event);
+
+    const outcomes = [...events("locale_completed"), ...events("locale_progress")];
+    expect(outcomes.length).toBeGreaterThan(0);
+    for (const { payload } of outcomes) expect(payload).not.toHaveProperty("heldCount");
   });
 });

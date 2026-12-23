@@ -338,7 +338,7 @@ func TestCompleteKeepsFilesOfLanguagesEarlierRunsFinished(t *testing.T) {
 		return OutputFile{FileID: id.ID, Locale: locale, Filename: filename}
 	}
 	french, german := outputFor("run_1", "fr-FR"), outputFor("run_2", "de-DE")
-	require.NoError(t, store.RecordEvents(ctx, RecordEventsInput{JobID: jobID, Events: LocaleOutcomeEvents([]OutputFile{french}, nil, nil)}))
+	require.NoError(t, store.RecordEvents(ctx, RecordEventsInput{JobID: jobID, Events: LocaleOutcomeEvents([]OutputFile{french}, nil, nil, nil)}))
 
 	_, err := store.Claim(ctx, ClaimInput{JobID: jobID, ProjectID: f.projectID, RunID: "run_2"})
 	require.NoError(t, err)

@@ -74,10 +74,18 @@ export type JobEventPayloads = {
       };
   strings_extracted: { stringCount: number; localeCount: number };
   translations_reused: { reusedCount: number; totalCount: number };
-  locale_progress: { translatedCount: number; totalCount: number };
+  locale_progress: {
+    /** Strings with a translation, reused or new. */
+    translatedCount: number;
+    totalCount: number;
+    /** Strings left for people, which `translatedCount` leaves out. Missing when there are none. */
+    heldCount?: number;
+  };
   locale_retrying: JobRetryPlan;
   locale_completed: {
     fileId: string;
+    /** File jobs: strings left for people. Missing when there are none. */
+    heldCount?: number;
     /** Image jobs: glossary rules the localized image still broke after QA. */
     glossaryIssueCount?: number;
   };

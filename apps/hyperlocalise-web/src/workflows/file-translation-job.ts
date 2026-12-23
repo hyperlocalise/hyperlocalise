@@ -75,6 +75,7 @@ import { imageGlossaryRetryFeedback } from "@/lib/projects/files/image-translati
 import { hyperlocaliseImageModelId } from "@/lib/providers/managed-model-ids";
 import type { JobEventInput, JobFailureCause } from "@/lib/job-events/job-events-contract";
 import {
+  captureFileAnalysisStep,
   captureFileCompletionsStep,
   claimTranslationJobStep,
   completeFileTranslationJobStep,
@@ -508,16 +509,21 @@ function userFacingFailureReason(
   return "the translation failed before it could finish. This is usually temporary.";
 }
 
+function heldCountPayload(heldCount: number) {
+  return heldCount > 0 ? { heldCount } : {};
+}
+
 function localeOutcomeEvents(
   outputFiles: ReadonlyArray<{ fileId: string; locale: string }>,
   failedLocales: readonly string[],
   failureOf: (locale: string) => JobFailureCause,
+  heldCountOf: (locale: string) => number,
 ): JobEventInput[] {
   return [
     ...outputFiles.map((file): JobEventInput => ({
       type: "locale_completed",
       locale: file.locale,
-      payload: { fileId: file.fileId },
+      payload: { fileId: file.fileId, ...heldCountPayload(heldCountOf(file.locale)) },
     })),
     ...failedLocales.map((locale): JobEventInput => ({
       type: "locale_failed",
@@ -1458,6 +1464,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
   };
   // How many of a language's strings failed for each reason. Set once the strings are known.
   let localeFailureCounts = (_locale: string): FailureCounts => ({});
+  let localeHeldCount = (_locale: string): number => 0;
   const failureCountsOf = (locales: readonly string[]) =>
     sumFailureCounts(locales.map((locale) => localeFailureCounts(locale)));
   // Source characters of the Lara translations kept, by language.
@@ -1712,8 +1719,11 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         ...incompleteLocales,
       ]);
       await recordEvents(
-        localeOutcomeEvents(outputFiles, leftoverLocales, (locale) =>
-          localeFailureDetails(localeFailureCounts(locale), leftoverFailure),
+        localeOutcomeEvents(
+          outputFiles,
+          leftoverLocales,
+          (locale) => localeFailureDetails(localeFailureCounts(locale), leftoverFailure),
+          localeHeldCount,
         ),
       );
       await enqueueFollowUpForLocales(leftoverLocales);
@@ -1821,7 +1831,15 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
     // Strings filled from the project's saved translations. Reports counted them when they were
     // saved, so the job does not record them again as AI work.
     const projectKeysByLocale: Record<string, Set<string>> = {};
-    // Of those, the exact (100%) matches the job confirms, and the ones it also locks.
+    // Of those, the ones whose text failed a check since the last page, so they are work for the
+    // job after all.
+    const reopenedKeysByLocale: Record<string, Set<string>> = {};
+    const reopenProjectString = (locale: string, key: string) => {
+      if (projectKeysByLocale[locale]?.delete(key)) {
+        (reopenedKeysByLocale[locale] ??= new Set()).add(key);
+      }
+    };
+    // Of the memory's, the exact (100%) matches the job confirms, and the ones it also locks.
     const approvedKeysByLocale: Record<string, Set<string>> = {};
     const lockKeysByLocale: Record<string, Set<string>> = {};
     // With AI fill off, the strings left for people: the output file keeps their source text,
@@ -1849,6 +1867,8 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       translatableKeys.filter(
         (key) => !heldKeysByLocale[locale]?.has(key) && hasTranslation(locale, key),
       ).length;
+    localeHeldCount = (locale) =>
+      translatableKeys.filter((key) => heldKeysByLocale[locale]?.has(key)).length;
     localeFailureCounts = (locale) =>
       sumFailureCounts(
         translatableKeys
@@ -1864,14 +1884,10 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
       translatableKeys.every((key) => hasTranslation(locale, key));
     // Leaves a string for people: the output keeps its source text and nothing is saved.
     const holdString = (locale: string, key: string) => {
-      for (const keys of [
-        approvedKeysByLocale,
-        lockKeysByLocale,
-        memoryKeysByLocale,
-        projectKeysByLocale,
-      ]) {
+      for (const keys of [approvedKeysByLocale, lockKeysByLocale, memoryKeysByLocale]) {
         keys[locale]?.delete(key);
       }
+      reopenProjectString(locale, key);
       (heldKeysByLocale[locale] ??= new Set()).add(key);
       prefilledByLocale[locale] = { ...prefilledByLocale[locale], [key]: sourceEntries[key]! };
     };
@@ -1913,86 +1929,6 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         parsedInput.targetLocales
           .slice(offset, offset + preparationConcurrency)
           .map(async (targetLocale) => {
-            let tmPrefilled: Record<string, string> = {};
-            let tmScores: Record<string, number> = {};
-            if (sourceEntries) {
-              // A memory too large to match in one step is matched in parts first, a step each,
-              // so a long match is not cut off and a retry redoes only its own part.
-              const memoryPlan = await planFileLocaleMemoryStep({
-                projectId: claim.job.projectId,
-                sourceLocale: parsedInput.sourceLocale,
-                targetLocale,
-                textCount: new Set(Object.values(sourceEntries)).size,
-              });
-              let matchedChunks: number | undefined;
-              if (memoryPlan.chunks > 1) {
-                const chunks = fileLocaleMemoryChunks(sourceEntries, memoryPlan.chunks);
-                for (const [chunk, texts] of chunks.entries()) {
-                  await matchFileLocaleMemoryChunkStep({
-                    jobId: claim.job.id,
-                    organizationId,
-                    projectId: claim.job.projectId,
-                    sourceLocale: parsedInput.sourceLocale,
-                    targetLocale,
-                    chunk,
-                    chunkCount: chunks.length,
-                    texts,
-                  });
-                }
-                matchedChunks = chunks.length;
-              }
-              const tmReuse = await prepareFileLocaleMemoryStep({
-                organizationId,
-                projectId: claim.job.projectId,
-                jobId: claim.job.id,
-                sourceLocale: parsedInput.sourceLocale,
-                targetLocale,
-                sourceEntries,
-                reuseMemory: !parsedInput.ignoreTranslationMemory,
-                memoryThreshold: pretranslation.memoryThreshold,
-                matchedChunks,
-              });
-              if (!parsedInput.ignoreTranslationMemory) {
-                const tmChecked = partitionPrefillsByCustomPlaceholders({
-                  sourceEntries,
-                  prefills: tmReuse.prefilled,
-                  patterns: placeholderPatterns,
-                });
-                tmPrefilled = tmChecked.kept;
-                tmScores = tmReuse.scoresByKey;
-                if (tmChecked.rejectedKeys.length > 0) {
-                  console.info(
-                    "[file-translation-workflow] skipped memory matches that break placeholders",
-                    {
-                      jobId: claim.job.id,
-                      projectId: claim.job.projectId,
-                      targetLocale,
-                      skippedEntryCount: tmChecked.rejectedKeys.length,
-                    },
-                  );
-                }
-                if (Object.keys(tmPrefilled).length > 0) {
-                  console.info(
-                    "[file-translation-workflow] matched reusable translation memory entries",
-                    {
-                      jobId: claim.job.id,
-                      projectId: claim.job.projectId,
-                      targetLocale,
-                      reusedEntryCount: Object.keys(tmPrefilled).length,
-                      sourceEntryCount: Object.keys(sourceEntries).length,
-                    },
-                  );
-                }
-              } else {
-                console.info("[file-translation-workflow] skipping translation memory reuse", {
-                  jobId: claim.job.id,
-                  projectId: claim.job.projectId,
-                  targetLocale,
-                  sourceEntryCount: Object.keys(sourceEntries).length,
-                });
-              }
-            }
-
             let existingPrefilled: Record<string, string> = {};
             let retryKeys: string[] = [];
             if (repositorySourcePath) {
@@ -2034,6 +1970,91 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
                   projectId: claim.job.projectId,
                   targetLocale,
                   omittedKeyCount: retryKeys.length,
+                });
+              }
+            }
+
+            const retried = new Set(retryKeys);
+            const savedKeys = Object.keys(existingPrefilled).filter(
+              (key) => key in sourceEntries && !retried.has(key),
+            );
+            let tmPrefilled: Record<string, string> = {};
+            let tmScores: Record<string, number> = {};
+            if (sourceEntries) {
+              // A memory too large to match in one step is matched in parts first, a step each,
+              // so a long match is not cut off and a retry redoes only its own part.
+              const memoryPlan = await planFileLocaleMemoryStep({
+                projectId: claim.job.projectId,
+                sourceLocale: parsedInput.sourceLocale,
+                targetLocale,
+                textCount: new Set(Object.values(sourceEntries)).size,
+              });
+              let matchedChunks: number | undefined;
+              if (memoryPlan.chunks > 1) {
+                const chunks = fileLocaleMemoryChunks(sourceEntries, memoryPlan.chunks);
+                for (const [chunk, texts] of chunks.entries()) {
+                  await matchFileLocaleMemoryChunkStep({
+                    jobId: claim.job.id,
+                    organizationId,
+                    projectId: claim.job.projectId,
+                    sourceLocale: parsedInput.sourceLocale,
+                    targetLocale,
+                    chunk,
+                    chunkCount: chunks.length,
+                    texts,
+                  });
+                }
+                matchedChunks = chunks.length;
+              }
+              const tmReuse = await prepareFileLocaleMemoryStep({
+                organizationId,
+                projectId: claim.job.projectId,
+                jobId: claim.job.id,
+                sourceLocale: parsedInput.sourceLocale,
+                targetLocale,
+                sourceEntries,
+                reuseMemory: !parsedInput.ignoreTranslationMemory,
+                memoryThreshold: pretranslation.memoryThreshold,
+                matchedChunks,
+                savedKeys,
+              });
+              if (!parsedInput.ignoreTranslationMemory) {
+                const tmChecked = partitionPrefillsByCustomPlaceholders({
+                  sourceEntries,
+                  prefills: tmReuse.prefilled,
+                  patterns: placeholderPatterns,
+                });
+                tmPrefilled = tmChecked.kept;
+                tmScores = tmReuse.scoresByKey;
+                if (tmChecked.rejectedKeys.length > 0) {
+                  console.info(
+                    "[file-translation-workflow] skipped memory matches that break placeholders",
+                    {
+                      jobId: claim.job.id,
+                      projectId: claim.job.projectId,
+                      targetLocale,
+                      skippedEntryCount: tmChecked.rejectedKeys.length,
+                    },
+                  );
+                }
+                if (Object.keys(tmPrefilled).length > 0) {
+                  console.info(
+                    "[file-translation-workflow] matched reusable translation memory entries",
+                    {
+                      jobId: claim.job.id,
+                      projectId: claim.job.projectId,
+                      targetLocale,
+                      reusedEntryCount: Object.keys(tmPrefilled).length,
+                      sourceEntryCount: Object.keys(sourceEntries).length,
+                    },
+                  );
+                }
+              } else {
+                console.info("[file-translation-workflow] skipping translation memory reuse", {
+                  jobId: claim.job.id,
+                  projectId: claim.job.projectId,
+                  targetLocale,
+                  sourceEntryCount: Object.keys(sourceEntries).length,
                 });
               }
             }
@@ -2419,7 +2440,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               delete prefilledByLocale[targetLocale]?.[key];
               // The model translates it again, so it is no longer the memory's or project's text.
               memoryKeysByLocale[targetLocale]?.delete(key);
-              projectKeysByLocale[targetLocale]?.delete(key);
+              reopenProjectString(targetLocale, key);
               approvedKeysByLocale[targetLocale]?.delete(key);
               lockKeysByLocale[targetLocale]?.delete(key);
               feedback.push(...failures.map(glossaryFailureFeedback));
@@ -2440,6 +2461,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           const deltaSource = Object.fromEntries(
             Object.keys(accepted).map((key) => [key, sourceEntries[key]!]),
           );
+          const unsavedKeys = new Set<string>();
           if (repositorySourcePath) {
             const persisted = await persistFileProjectTranslationsStep({
               organizationId,
@@ -2457,6 +2479,7 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
             if (persisted) {
               projectAcceptedCount += Object.keys(accepted).length;
               projectMatchedKeyCount += persisted.matchedKeyCount;
+              for (const key of persisted.unsavedKeys) unsavedKeys.add(key);
             }
             // Strings the project file does not have (keys read differently from the
             // editor) stay out of translation memory.
@@ -2482,10 +2505,14 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               });
             }
           }
-          // The project's saved translations were counted when they were saved.
+          // Reports counts only what the job did: not the project's own translations, which were
+          // counted when they were saved, and not an answer the project did not take because a
+          // person had locked, approved or changed the string.
           const projectKeys = projectKeysByLocale[targetLocale];
           const capturedEntries = Object.fromEntries(
-            Object.entries(accepted).filter(([key]) => !projectKeys?.has(key)),
+            Object.entries(accepted).filter(
+              ([key]) => !projectKeys?.has(key) && !unsavedKeys.has(key),
+            ),
           );
           if (Object.keys(capturedEntries).length > 0) {
             await captureFileCompletionsStep({
@@ -2510,6 +2537,17 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
               (laraCharacters[targetLocale] ?? 0) + countRunes(sourceEntries[key]!);
           }
         }
+        for (const [targetLocale, keys] of Object.entries(reopenedKeysByLocale)) {
+          delete reopenedKeysByLocale[targetLocale];
+          await captureFileAnalysisStep({
+            organizationId,
+            projectId: claim.job.projectId,
+            jobId: claim.job.id,
+            sourceLocale: parsedInput.sourceLocale,
+            targetLocale,
+            sourceEntries: Object.fromEntries([...keys].map((key) => [key, sourceEntries[key]!])),
+          });
+        }
         const progressEvents: JobEventInput[] = [];
         for (const locale of locales) {
           const translatedCount = countTranslated(locale);
@@ -2518,7 +2556,11 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
           progressEvents.push({
             type: "locale_progress",
             locale,
-            payload: { translatedCount, totalCount: sourceEntryCount },
+            payload: {
+              translatedCount,
+              totalCount: sourceEntryCount,
+              ...heldCountPayload(localeHeldCount(locale)),
+            },
           });
         }
         await recordEvents(progressEvents);
@@ -2750,8 +2792,11 @@ export async function fileTranslationJobWorkflow(event: TranslationJobEventData)
         completedLocales: outputFiles.map((file) => file.locale),
       });
       await recordEvents(
-        localeOutcomeEvents(outputFiles, leftoverLocales, (locale) =>
-          localeFailureDetails(localeFailureCounts(locale), error),
+        localeOutcomeEvents(
+          outputFiles,
+          leftoverLocales,
+          (locale) => localeFailureDetails(localeFailureCounts(locale), error),
+          localeHeldCount,
         ),
       );
       await enqueueFollowUpForLocales(leftoverLocales);

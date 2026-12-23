@@ -23,6 +23,7 @@ import { wordCountsTabMessages } from "@/components/reports/word-counts-tab.mess
 import { parseCsvRows } from "@/lib/csv/parse-csv-rows";
 import { db, schema } from "@/lib/database/client";
 import { insertJobs } from "@/lib/job-change-events/job-writes";
+import type { CompletionSource } from "@/lib/reporting/report-units";
 import { MATCH_BUCKETS, type MatchBucket } from "@/lib/reporting/word-analysis";
 
 import { organizationPath } from "../constants";
@@ -81,6 +82,19 @@ export async function startReporting(organizationId: string) {
  */
 export async function readSavesAgain(organizationId: string) {
   await startReporting(organizationId);
+}
+
+/**
+ * Makes runs pass over what people have saved in the workspace so far. A run reads saves once they
+ * are two minutes old, so a slow test would otherwise count them and a fast one would not.
+ */
+export async function skipSavesSoFar(organizationId: string) {
+  const now = new Date();
+  const position = { lastEventCreatedAt: now, lastEventId: FIRST_EVENT_ID, startedAt: now };
+  await db
+    .insert(schema.reportingCaptureCursors)
+    .values({ organizationId, ...position })
+    .onConflictDoUpdate({ target: schema.reportingCaptureCursors.organizationId, set: position });
 }
 
 /** One save of a string by a person, as the editor records it. */
@@ -306,7 +320,15 @@ export type TimeLine = { task: string; locale: string; minutes: number; people: 
 
 type ApiAnswer = {
   activity: {
-    current: { source: number; arrived: number; finished: number; reviewed: number };
+    current: {
+      source: number;
+      arrived: number;
+      arrivedDone: number;
+      abandoned: number;
+      finished: number;
+      reviewed: number;
+      finishedBySource: Record<CompletionSource, number>;
+    };
   };
   wordCounts: {
     rows: {
