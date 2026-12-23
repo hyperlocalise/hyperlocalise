@@ -14,6 +14,7 @@
  */
 import { useIntl } from "react-intl";
 
+import { Rows } from "@/components/ui/layout/rows";
 import { Badge } from "@/components/ui/badge";
 import type { AgentRunTranslationMemoryMatchUsage } from "@/lib/translation/translation-memory-match";
 import {
@@ -105,13 +106,13 @@ export function TranslationMemoryMatchesDetail({
       flexDirection="column"
       spacing="1u"
     >
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <Text size="xsmall" weight="medium" tone="subtle" capitalization="label">
         {intl.formatMessage(messages.translationMemoryUsed)}
-      </p>
+      </Text>
       <List spacing="1u">
         {matches.map((match, index) => (
           <ListItem key={`${match.memoryId}:${match.targetLocale}:${index}`}>
-            <div className="space-y-1 text-sm text-subtle-foreground">
+            <Rows spacing="0.5u" textSize="small" textTone="subtlest">
               <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
                 <Text tagName="span" weight="medium" tone="content" size="inherit">
                   {match.memoryName}
@@ -130,13 +131,13 @@ export function TranslationMemoryMatchesDetail({
                   </Text>
                 ) : null}
               </Row>
-              <p className="text-xs whitespace-pre-wrap text-muted-foreground">
+              <Text size="xsmall" preserveWhitespace tone="subtle">
                 {intl.formatMessage(messages.tmTextPair, {
                   sourceText: match.sourceText,
                   targetText: match.targetText,
                 })}
-              </p>
-            </div>
+              </Text>
+            </Rows>
           </ListItem>
         ))}
       </List>

@@ -366,13 +366,19 @@ export function UseTranslationAsSourceDialog({
               </Text>
             ) : null}
             {replacing ? (
-              <p
+              <Box
+                tagName="p"
                 id={noticeId}
-                className="rounded-md border border-border bg-muted-faint px-3 py-2 text-sm"
+                borderRadius="standard"
+                border="standard"
+                background="faint"
+                paddingX="1.5u"
+                paddingY="1u"
+                textSize="small"
               >
                 {describeDestinationFile(intl, replacing, destination.name)}{" "}
                 <FormattedMessage {...messages.destinationReplaceConsequence} />
-              </p>
+              </Box>
             ) : destinationFileQuery.isError ? (
               <Text size="small" tone="critical" role="alert">
                 <FormattedMessage

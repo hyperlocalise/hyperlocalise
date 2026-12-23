@@ -549,7 +549,7 @@ export function IssueSheetImportDialog({
                 <Text weight="medium" size="inherit">
                   <FormattedMessage {...messages.warningsTitle} />
                 </Text>
-                <div>
+                <Box>
                   <List spacing="0.5u" tone="subtle">
                     {previewResult.warnings.slice(0, 8).map((warning, index) => (
                       <ListItem key={`${warning.row}-${index}`}>
@@ -562,7 +562,7 @@ export function IssueSheetImportDialog({
                       </ListItem>
                     ))}
                   </List>
-                </div>
+                </Box>
               </Box>
             ) : null}
             {previewResult.errors.length > 0 ? (
@@ -570,7 +570,7 @@ export function IssueSheetImportDialog({
                 <Text weight="medium" tone="critical" size="inherit">
                   <FormattedMessage {...messages.errorsTitle} />
                 </Text>
-                <div>
+                <Box>
                   <List spacing="0.5u" tone="subtle">
                     {previewResult.errors.slice(0, 8).map((error, index) => (
                       <ListItem key={`${error.row}-${index}`}>
@@ -581,7 +581,7 @@ export function IssueSheetImportDialog({
                       </ListItem>
                     ))}
                   </List>
-                </div>
+                </Box>
               </div>
             ) : null}
           </Rows>

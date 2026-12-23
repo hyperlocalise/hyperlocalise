@@ -445,7 +445,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
 
   const connectTmsSection =
     !hasTmsConnection && !isTmsProjectsLoading && activeTmsProviderQuery.isSuccess ? (
-      <section className="space-y-4">
+      <Rows tagName="section" spacing="2u">
         <ProjectsSectionHeader
           title={intl.formatMessage(projectsPageContentMessages.connectTmsTitle)}
           description={intl.formatMessage(projectsPageContentMessages.connectTmsDescription)}
@@ -453,7 +453,7 @@ export const ProjectsPageContent = observer(function ProjectsPageContent({
         <Box maxWidth="form" paddingY="2u">
           {connectProviderAction("sm")}
         </Box>
-      </section>
+      </Rows>
     ) : null;
 
   return (

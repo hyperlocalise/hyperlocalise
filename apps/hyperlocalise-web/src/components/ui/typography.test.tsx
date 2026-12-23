@@ -63,6 +63,19 @@ describe("typography components", () => {
     expect(markup).toMatch(/^<p /);
   });
 
+  it("spaces out group labels and keeps the line breaks of provided text", () => {
+    const markup = renderToStaticMarkup(
+      <>
+        <Text capitalization="label">Source</Text>
+        <Text preserveWhitespace>{"One\nTwo"}</Text>
+      </>,
+    );
+
+    expect(markup).toContain("tracking-wide uppercase");
+    expect(markup).toContain("whitespace-pre-wrap");
+    expect(markup).not.toContain("preserveWhitespace");
+  });
+
   it("renders Title with a heading tag inferred from size", () => {
     const markup = renderToStaticMarkup(
       React.createElement(Title, { size: "large", tone: "content" }, "Jobs"),
