@@ -234,7 +234,12 @@ function RawJsonBlock({ value }: { value: unknown }) {
 
   return (
     <Box position="relative">
-      <pre className="max-h-96 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5 text-foreground">
+      <pre
+        tabIndex={0}
+        role="region"
+        aria-label={intl.formatMessage(workspaceAutomationFormMessages.runSummaryJson)}
+        className="max-h-96 overflow-auto rounded-lg border border-border bg-background p-3 font-mono text-xs leading-5 text-foreground"
+      >
         {json}
       </pre>
       <div className="absolute end-2 top-2">

@@ -566,7 +566,7 @@ function BoardColumn({
         paddingBottom="1u"
       >
         <Icon className={cn("size-4 shrink-0", style.iconClassName)} weight={style.iconWeight} />
-        <Title tagName="h3" lineClamp={1} size="xxsmall" weight="medium" tone="content">
+        <Title tagName="h2" lineClamp={1} size="xxsmall" weight="medium" tone="content">
           {label}
         </Title>
         <span
@@ -701,6 +701,7 @@ function JobsKanbanBoardSkeleton() {
 
   return (
     <div
+      role="status"
       className={cn("overflow-x-auto pb-2", BOARD_HEIGHT_CLASS_NAME)}
       aria-busy="true"
       aria-label={intl.formatMessage(jobsKanbanBoardMessages.loadingBoardAriaLabel)}

@@ -165,6 +165,7 @@ export function RepositorySelector({
       <RepositorySelectorTrigger
         triggerStyle={triggerStyle}
         className={disabledTriggerClassName}
+        aria-label={intl.formatMessage(messages.repoSelectorAria)}
         disabled
       >
         <ProviderIcon provider={triggerProvider} className="size-4" />

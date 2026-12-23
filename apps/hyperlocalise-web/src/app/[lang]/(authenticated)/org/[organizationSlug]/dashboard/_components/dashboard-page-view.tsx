@@ -276,7 +276,7 @@ function OverviewFeed({
 
   if (isLoading) {
     return (
-      <Rows spacing="1.5u" aria-busy="true" aria-label={loadingLabel}>
+      <Rows role="status" spacing="1.5u" aria-busy="true" aria-label={loadingLabel}>
         <Skeleton height={14} width="full" />
         <Skeleton height={14} width="full" />
         <Skeleton height={14} width="full" />

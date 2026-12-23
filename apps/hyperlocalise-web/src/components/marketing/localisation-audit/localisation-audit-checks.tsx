@@ -501,9 +501,7 @@ export function LocalisationAuditChecks({
               className="gap-1.5 font-normal aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background"
             >
               {value === "all" ? copy.checksFilterAll : labels[value]}
-              <span className={cn("tabular-nums", active ? "opacity-70" : "opacity-60")}>
-                {count}
-              </span>
+              <span className="tabular-nums">{count}</span>
             </Button>
           );
         })}

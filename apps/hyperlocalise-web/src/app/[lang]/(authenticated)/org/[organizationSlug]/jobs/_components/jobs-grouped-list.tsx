@@ -399,6 +399,7 @@ export function JobsGroupedList({
   if (isLoading) {
     return (
       <Box
+        role="status"
         overflow="hidden"
         borderRadius="panel"
         border="standard"

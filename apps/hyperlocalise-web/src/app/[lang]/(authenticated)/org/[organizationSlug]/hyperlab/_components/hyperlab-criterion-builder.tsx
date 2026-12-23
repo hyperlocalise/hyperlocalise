@@ -86,7 +86,7 @@ export function HyperlabCriterionBuilder({
           }}
           disabled={disabled}
         >
-          <SelectTrigger width="sm">
+          <SelectTrigger aria-label={intl.formatMessage(messages.matchModeLabel)} width="sm">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

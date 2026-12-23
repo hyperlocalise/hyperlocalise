@@ -116,6 +116,7 @@ export function ContentEditorVisualEditorCanvas({
         <Box display="flex" minWidth="0" flexSize="grow" alignY="center" spacing="0.75u">
           <Input
             readOnly
+            aria-label={intl.formatMessage(contentEditorVisualEditorMessages.previewAddress)}
             value={previewUrl}
             font="mono"
             size="sm"

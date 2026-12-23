@@ -112,7 +112,11 @@ export function IssueRelationshipPicker({
             items={kindItems}
             onValueChange={(value) => setKind(value as IssueRelationshipRequestKind)}
           >
-            <SelectTrigger size="sm" width="full">
+            <SelectTrigger
+              aria-label={intl.formatMessage(messages.kindLabel)}
+              size="sm"
+              width="full"
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

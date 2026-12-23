@@ -852,6 +852,7 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                             }
                                           >
                                             <SelectTrigger
+                                              aria-label={intl.formatMessage(messages.statusLabel)}
                                               showIcon={false}
                                               variant="ghost"
                                               size="sm"
@@ -1173,7 +1174,12 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                             })
                                           }
                                         >
-                                          <SelectTrigger showIcon={false} variant="ghost" size="sm">
+                                          <SelectTrigger
+                                            aria-label={intl.formatMessage(messages.statusLabel)}
+                                            showIcon={false}
+                                            variant="ghost"
+                                            size="sm"
+                                          >
                                             <SelectValue>
                                               <StatusLabel status={draft.status} />
                                             </SelectValue>
@@ -1407,7 +1413,12 @@ const GlossaryConceptDetailView = observer(function GlossaryConceptDetailView({
                                         })
                                       }
                                     >
-                                      <SelectTrigger showIcon={false} variant="ghost" size="sm">
+                                      <SelectTrigger
+                                        aria-label={intl.formatMessage(messages.statusLabel)}
+                                        showIcon={false}
+                                        variant="ghost"
+                                        size="sm"
+                                      >
                                         <SelectValue>
                                           <StatusLabel status={store.newTermDraft.status} />
                                         </SelectValue>

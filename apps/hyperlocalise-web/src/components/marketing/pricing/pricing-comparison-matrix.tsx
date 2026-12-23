@@ -89,7 +89,7 @@ function MatrixCellValue({
 
   if (cell.kind === "dash") {
     return (
-      <span className="text-muted-foreground/60" aria-label={notIncludedAriaLabel}>
+      <span role="img" className="text-muted-foreground/60" aria-label={notIncludedAriaLabel}>
         —
       </span>
     );

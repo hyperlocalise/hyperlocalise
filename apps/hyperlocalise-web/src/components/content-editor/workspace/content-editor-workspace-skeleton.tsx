@@ -26,6 +26,7 @@ export function ContentEditorEditorPanelSkeleton() {
 
   return (
     <Box
+      role="status"
       display="flex"
       height="full"
       minHeight="0"
@@ -133,6 +134,7 @@ export function ContentEditorIntelligencePanelSkeleton() {
 
   return (
     <div
+      role="status"
       className="flex h-full min-h-0 flex-col bg-background lg:border-s lg:border-border"
       aria-busy="true"
       aria-label={intl.formatMessage(contentEditorWorkspaceSkeletonMessages.loadingIntelligence)}

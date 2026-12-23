@@ -18,7 +18,7 @@ import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 import type { ProjectFileRecord, ProjectFilesQuery } from "@/api/routes/project/project.schema";
 import { Badge } from "@/components/ui/badge";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
+import { Field, FieldLabel } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -251,11 +251,13 @@ function FilesFilterField({
   children: ReactNode;
 }) {
   return (
-    <div className={cn("grid min-w-0 gap-1.5", className)}>
-      <Text tagName="span" size="xsmall" weight="medium" tone="subtle">
-        {label}
-      </Text>
-      {children}
+    <div className={cn("min-w-0", className)}>
+      <Field density="compact">
+        <FieldLabel size="xsmall" tone="subtle">
+          {label}
+        </FieldLabel>
+        {children}
+      </Field>
     </div>
   );
 }

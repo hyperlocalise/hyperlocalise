@@ -2492,7 +2492,13 @@ export function ProjectFileContentEditorWorkspace({
                       });
                     }}
                   >
-                    <SelectTrigger width="full" textSize="xsmall">
+                    <SelectTrigger
+                      aria-label={intl.formatMessage(
+                        projectFileCatWorkspaceMessages.targetLocaleLabel,
+                      )}
+                      width="full"
+                      textSize="xsmall"
+                    >
                       <SelectValue
                         placeholder={intl.formatMessage(
                           projectFileCatWorkspaceMessages.selectLocalePlaceholder,

@@ -257,7 +257,7 @@ export function AutomationsCreatePageView({
           <Rows tagName="section" aria-labelledby="describe-automation-title" spacing="2u">
             <Rows spacing="0.5u">
               <Title
-                tagName="h3"
+                tagName="h2"
                 id="describe-automation-title"
                 typographyRole="card-title"
                 weight="medium"
@@ -283,7 +283,7 @@ export function AutomationsCreatePageView({
 
         <Rows tagName="section" aria-labelledby="build-automation-title" spacing="2u">
           <Title
-            tagName="h3"
+            tagName="h2"
             id="build-automation-title"
             typographyRole="card-title"
             weight="medium"
@@ -326,7 +326,7 @@ export function AutomationsCreatePageView({
           <Rows tagName="section" aria-labelledby="automation-templates-title" spacing="2u">
             <Rows spacing="0.5u">
               <Title
-                tagName="h3"
+                tagName="h2"
                 id="automation-templates-title"
                 typographyRole="card-title"
                 weight="medium"

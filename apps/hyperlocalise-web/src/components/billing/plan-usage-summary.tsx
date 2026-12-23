@@ -45,6 +45,7 @@ function PlanUsageSummarySkeleton() {
 
   return (
     <Box
+      role="status"
       display="flex"
       flexDirection="column"
       spacing="1.5u"

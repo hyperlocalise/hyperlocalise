@@ -265,7 +265,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
               </div>
             </div>
             <div className="grid min-h-56 grid-cols-[7.5rem_minmax(0,1fr)] sm:grid-cols-[9rem_minmax(0,1fr)]">
-              <aside className="space-y-2 border-e border-gray-200 bg-gray-50/90 p-3">
+              <div className="space-y-2 border-e border-gray-200 bg-gray-50/90 p-3">
                 <div className="h-2 w-14 rounded-sm bg-gray-200" />
                 <div className="mt-4 space-y-1.5">
                   <div className="h-7 rounded-md bg-success-muted ring-1 ring-success/15" />
@@ -273,7 +273,7 @@ function HomePageChrome({ renderNode }: { renderNode: RenderNode }) {
                   <div className="h-7 rounded-md bg-gray-200/70" />
                   <div className="h-7 rounded-md bg-gray-200/70" />
                 </div>
-              </aside>
+              </div>
               <div className="space-y-4 p-4 sm:p-5">
                 <Row spacing="1.5u" alignX="spaceBetween" alignY="center">
                   <Rows spacing="0.75u">
@@ -421,7 +421,7 @@ function HomePreview({
         )}
       </header>
 
-      <main>
+      <div>
         <section className="relative overflow-hidden border-b border-gray-200 bg-[radial-gradient(120%_80%_at_50%_-10%,#ecfdf3_0%,#ffffff_55%)] px-8 py-14 sm:px-12 sm:py-16">
           <div className="mx-auto flex max-w-2xl flex-col items-center gap-6 text-center">
             {renderNode(
@@ -457,7 +457,7 @@ function HomePreview({
             </Box>
           </div>
         </section>
-      </main>
+      </div>
 
       <HomePageChrome renderNode={renderNode} />
     </>
@@ -483,7 +483,7 @@ function PricingPreview({
   );
 
   return (
-    <main className="px-8 py-14 sm:px-12 sm:py-16">
+    <div className="px-8 py-14 sm:px-12 sm:py-16">
       <div className="mx-auto flex max-w-2xl flex-col items-center gap-6 text-center">
         {renderNode(
           "ve-seg-pricing-title",
@@ -503,7 +503,7 @@ function PricingPreview({
           "rounded-md bg-success-solid px-4 py-2 text-sm font-medium text-white",
         )}
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -529,7 +529,7 @@ function GenericPreview({
   const [title, ...rest] = segments;
 
   return (
-    <main className="space-y-5 px-8 py-14 sm:px-12 sm:py-16">
+    <div className="space-y-5 px-8 py-14 sm:px-12 sm:py-16">
       {title ? (
         <TranslatableNode
           segment={title}
@@ -559,7 +559,7 @@ function GenericPreview({
           </TranslatableNode>
         ))}
       </div>
-    </main>
+    </div>
   );
 }
 

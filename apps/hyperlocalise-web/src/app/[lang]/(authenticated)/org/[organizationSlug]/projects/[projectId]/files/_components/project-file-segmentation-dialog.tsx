@@ -303,7 +303,7 @@ export function ProjectFileSegmentationDialog({
                         )
                       }
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label={intl.formatMessage(messages.templateLabel)}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>

@@ -89,7 +89,7 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
             disabled={disabled}
             onValueChange={(value) => loadTemplate(value as SrxBuiltinTemplate)}
           >
-            <SelectTrigger width="md">
+            <SelectTrigger aria-label={intl.formatMessage(messages.loadTemplateLabel)} width="md">
               <SelectValue placeholder={intl.formatMessage(messages.templateDefault)} />
             </SelectTrigger>
             <SelectContent>

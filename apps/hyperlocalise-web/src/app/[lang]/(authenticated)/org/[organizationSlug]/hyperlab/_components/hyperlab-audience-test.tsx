@@ -78,7 +78,7 @@ export function HyperlabAudienceTest({ group }: { group: HyperlabRuleGroup }) {
   return (
     <Rows tagName="section" spacing="1.5u">
       <Rows spacing="0.5u">
-        <TypographyH4 className="pb-0">
+        <TypographyH4 tagName="h2" className="pb-0">
           <FormattedMessage {...messages.testTitle} />
         </TypographyH4>
         <TypographyP size="small" tone="subtle">

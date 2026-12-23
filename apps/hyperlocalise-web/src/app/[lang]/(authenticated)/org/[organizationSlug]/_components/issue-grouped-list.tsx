@@ -12,7 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createElement, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createElement, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
@@ -111,7 +111,6 @@ export function IssueListRow({
   showProject,
   detailScope = "project",
   onActivate,
-  onActivateKeyDown,
   selectionEnabled = false,
   selected = false,
   selectionDisabled = false,
@@ -123,7 +122,6 @@ export function IssueListRow({
   showProject?: boolean;
   detailScope?: IssueDetailHrefScope;
   onActivate: (issue: IssueGroupedListItem) => void;
-  onActivateKeyDown: (event: KeyboardEvent<HTMLDivElement>, issue: IssueGroupedListItem) => void;
   selectionEnabled?: boolean;
   selected?: boolean;
   selectionDisabled?: boolean;
@@ -148,11 +146,10 @@ export function IssueListRow({
         />
       ) : null}
       <div
-        role="button"
-        tabIndex={0}
-        className="-mx-1 flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch rounded-sm px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        // A bigger target for the pointer. The keyboard opens the issue with the link inside.
+        role="presentation"
+        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch"
         onClick={() => onActivate(issue)}
-        onKeyDown={(event) => onActivateKeyDown(event, issue)}
       >
         <IssuePriorityIcon priority={issue.priority} size="sm" className="shrink-0" />
         <Box minWidth="0" flexSize="grow" overflow="hidden">
@@ -260,16 +257,10 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
   // pagination may have loaded only one status so far while summary spans more.
   const hideHeaders = Boolean(activeStatus);
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>, issue: T) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      onIssueActivate(issue);
-    }
-  };
-
   if (isLoading) {
     return (
       <div
+        role="status"
         className={cn("overflow-hidden rounded-xl border bg-card", className)}
         aria-busy="true"
         aria-label={intl.formatMessage(messages.loadingAria)}
@@ -356,7 +347,6 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
                         onIssueSelectionChange?.(item as T, checked)
                       }
                       onActivate={(item) => onIssueActivate(item as T)}
-                      onActivateKeyDown={(event, item) => handleKeyDown(event, item as T)}
                     />
                   ))}
                 </div>

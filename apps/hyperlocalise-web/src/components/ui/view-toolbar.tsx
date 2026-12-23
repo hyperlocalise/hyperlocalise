@@ -568,62 +568,61 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
           />
         </div>
         <ScrollArea maxHeight="medium" overscroll="contain">
-          <div className="flex flex-col gap-0.5 pt-1">
-            {filteredOptions.map((opt) => {
-              const checked = selectedForField.includes(opt.value);
-              return (
-                <Tooltip whenTruncated key={opt.value}>
-                  <TooltipTrigger
-                    render={
-                      <button
-                        type="button"
-                        role="menuitemcheckbox"
-                        aria-checked={checked}
-                        onClick={() => onToggleValue(cat.id, opt.value)}
-                        className={cn(
-                          "flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-start text-xs transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent",
-                          checked && "bg-primary-muted/70 font-medium text-primary",
-                        )}
-                      />
-                    }
-                  >
-                    <span
-                      className={cn(
-                        "flex size-3.5 shrink-0 items-center justify-center rounded-sm border transition-colors duration-feedback",
-                        checked
-                          ? "border-primary-solid bg-primary-solid text-primary-foreground"
-                          : "border-border bg-background",
-                      )}
+          {filteredOptions.length > 0 ? (
+            <div role="menu" aria-label={cat.label} className="flex flex-col gap-0.5 pt-1">
+              {filteredOptions.map((opt) => {
+                const checked = selectedForField.includes(opt.value);
+                return (
+                  <Tooltip whenTruncated key={opt.value}>
+                    <TooltipTrigger
+                      render={
+                        <button
+                          type="button"
+                          role="menuitemcheckbox"
+                          aria-checked={checked}
+                          onClick={() => onToggleValue(cat.id, opt.value)}
+                          className={cn(
+                            "flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-start text-xs transition-colors duration-feedback ease-out-quint [@media(hover:hover)_and_(pointer:fine)]:hover:bg-accent",
+                            checked && "bg-primary-muted/70 font-medium text-primary",
+                          )}
+                        />
+                      }
                     >
-                      {checked ? (
-                        <CheckIcon className="size-2.5" weight="bold" aria-hidden />
-                      ) : null}
-                    </span>
-                    {opt.icon ? <span className="shrink-0">{opt.icon}</span> : null}
-                    <span className="min-w-0 flex-1 truncate">{opt.label}</span>
-                    {opt.badge ? (
-                      <span className="shrink-0 rounded-full border border-primary-border/60 bg-primary-muted px-1.5 py-0.5 text-2xs font-medium whitespace-nowrap text-primary">
-                        {opt.badge}
+                      <span
+                        className={cn(
+                          "flex size-3.5 shrink-0 items-center justify-center rounded-sm border transition-colors duration-feedback",
+                          checked
+                            ? "border-primary-solid bg-primary-solid text-primary-foreground"
+                            : "border-border bg-background",
+                        )}
+                      >
+                        {checked ? (
+                          <CheckIcon className="size-2.5" weight="bold" aria-hidden />
+                        ) : null}
                       </span>
-                    ) : null}
-                  </TooltipTrigger>
-                  <TooltipContent>{opt.label}</TooltipContent>
-                </Tooltip>
-              );
-            })}
-            {cat.loading ? (
-              <div
-                aria-busy="true"
-                className="px-2 py-4 text-center text-xs text-subtle-foreground"
-              >
-                {intl.formatMessage(viewToolbarMessages.loadingOptions)}
-              </div>
-            ) : filteredOptions.length === 0 ? (
-              <div className="px-2 py-4 text-center text-xs text-subtle-foreground">
-                {intl.formatMessage(viewToolbarMessages.noMatchingOptions)}
-              </div>
-            ) : null}
-          </div>
+                      {opt.icon ? <span className="shrink-0">{opt.icon}</span> : null}
+                      <span className="min-w-0 flex-1 truncate">{opt.label}</span>
+                      {opt.badge ? (
+                        <span className="shrink-0 rounded-full border border-primary-border/60 bg-primary-muted px-1.5 py-0.5 text-2xs font-medium whitespace-nowrap text-primary">
+                          {opt.badge}
+                        </span>
+                      ) : null}
+                    </TooltipTrigger>
+                    <TooltipContent>{opt.label}</TooltipContent>
+                  </Tooltip>
+                );
+              })}
+            </div>
+          ) : null}
+          {cat.loading ? (
+            <div aria-busy="true" className="px-2 py-4 text-center text-xs text-subtle-foreground">
+              {intl.formatMessage(viewToolbarMessages.loadingOptions)}
+            </div>
+          ) : filteredOptions.length === 0 ? (
+            <div className="px-2 py-4 text-center text-xs text-subtle-foreground">
+              {intl.formatMessage(viewToolbarMessages.noMatchingOptions)}
+            </div>
+          ) : null}
         </ScrollArea>
       </>
     );
@@ -678,7 +677,7 @@ function ViewToolbarFilterMenuImpl<TField extends string = string>({
         {/* Desktop cascading flyout to the inline-start side (logical end-full mirrors cleanly in RTL) */}
         {!isNarrow && activeCategoryDef ? (
           <div
-            role="menu"
+            role="group"
             aria-label={activeCategoryDef.label}
             className="absolute top-14 end-full me-2 z-10 w-60 origin-top-right rtl:origin-top-left rounded-2xl bg-popover/95 p-1.5 text-popover-foreground shadow-floating ring-1 ring-border backdrop-blur-xl backdrop-saturate-150 transition-[opacity,transform] duration-enter ease-out-quint starting:opacity-0 motion-safe:starting:scale-95 motion-reduce:transition-[opacity]"
           >

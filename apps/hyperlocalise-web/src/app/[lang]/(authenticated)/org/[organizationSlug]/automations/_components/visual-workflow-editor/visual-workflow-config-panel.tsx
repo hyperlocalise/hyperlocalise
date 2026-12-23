@@ -2742,7 +2742,7 @@ export function VisualWorkflowConfigPanel({
                   onChangeConfig({ ...config, provider: value });
                 }}
               >
-                <SelectTrigger width="full">
+                <SelectTrigger aria-label={intl.formatMessage(messages.emailProvider)} width="full">
                   <SelectValue>
                     {config.provider === "sendgrid"
                       ? intl.formatMessage(messages.emailProviderSendgrid)
