@@ -113,7 +113,7 @@ const LiveField = observer(function LiveField({
       {isFocused ? (
         <p
           role="status"
-          className={cn("text-xs text-pretty text-warning", editors.length > 0 && "mt-1.5")}
+          className={cn("text-xs text-pretty text-warning", editors.length > 0 && "mt-3")}
         >
           {editors.length > 0
             ? intl.formatMessage(messages.alsoEditing, {

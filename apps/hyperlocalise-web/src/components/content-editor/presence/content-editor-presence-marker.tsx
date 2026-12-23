@@ -23,20 +23,21 @@ import { contentEditorPresenceMessages as messages } from "./content-editor-pres
 import { usePresenceNames } from "./use-presence-names";
 
 /**
- * A border in the colour of the person who is on a string, with their name. It covers its nearest
- * positioned ancestor and takes no room, so nothing moves as people come and go. Text that someone
- * else has just replaced is tinted for a moment in the same way.
+ * Marks the string someone else is on: a bar like their caret at its start, a faint wash, and a flag
+ * with their name. It is quieter than the person's own focus ring, and does not look like an error.
+ * It covers its nearest positioned ancestor and takes no room, so nothing moves as people come and
+ * go. Text that someone else has just replaced is tinted for a moment.
  */
 export const ContentEditorPresenceMarker = observer(function ContentEditorPresenceMarker({
   segmentIds,
   targetLocale,
-  tag = "above",
+  tag = "below",
   className,
 }: {
   segmentIds: readonly string[];
   targetLocale: string;
-  /** Where the name sits: over the top edge of a field, or in the corner of a table cell. */
-  tag?: "above" | "corner";
+  /** Where the name sits: under the field's start, or in the corner of a cell that clips it. */
+  tag?: "below" | "corner";
   className?: string;
 }) {
   // Reads the store through a method: the React Compiler would cache its answer.
@@ -65,18 +66,20 @@ export const ContentEditorPresenceMarker = observer(function ContentEditorPresen
       <div
         data-slot="presence-marker"
         className={cn(
-          "pointer-events-none absolute z-20 rounded-lg border-2",
-          tag === "above" ? "-inset-0.5" : "inset-0",
-          tint.border,
+          "pointer-events-none absolute inset-0 z-20 animate-in rounded-e-sm border-s-2 duration-enter fade-in-0",
+          tint.mark,
           className,
         )}
       >
         <span
           aria-hidden
           className={cn(
-            "absolute flex h-4 max-w-[min(10rem,80%)] items-center gap-1 px-1.5 text-[0.625rem] leading-none font-medium",
-            tag === "above" ? "end-2 -top-2.5 rounded-sm" : "end-0 top-0 rounded-es-sm",
-            tint.fill,
+            "absolute flex h-3.5 max-w-[min(10rem,80%)] items-center gap-1 px-1 text-[0.625rem] leading-none font-medium",
+            // The flag hangs from the end of the bar, so a sticky header never covers the first row's.
+            tag === "below"
+              ? "-start-0.5 -bottom-3 rounded-sm rounded-ss-none"
+              : "end-0 top-0 rounded-es-sm",
+            tint.flag,
           )}
         >
           <Text tagName="span" dir="auto" lineClamp={1} size="inherit">

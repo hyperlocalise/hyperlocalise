@@ -1140,7 +1140,6 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
           <ContentEditorPresenceMarker
             segmentIds={pluralForms?.map((form) => form.id) ?? [segment.id]}
             targetLocale={segment.targetLocale}
-            tag="corner"
           />
         )}
         {/* In a narrow cell the editor keeps a readable width and its controls drop below it. */}
