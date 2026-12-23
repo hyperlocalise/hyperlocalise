@@ -35,6 +35,9 @@ import { Button } from "@/components/ui/button";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
 import type { AppLocale } from "@/lib/app-i18n/locales";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { GuidelinesBoardMock } from "./guidelines-board-mock";
 import { guidelinesPageMessages as messages } from "./guidelines-page.messages";
@@ -69,7 +72,11 @@ const sourceCopyKeys = {
 } as const;
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
-  return <p className="text-xs font-medium text-muted-foreground">{children}</p>;
+  return (
+    <Text size="xsmall" weight="medium" tone="subtle">
+      {children}
+    </Text>
+  );
 }
 
 function GuidelinesPreview() {
@@ -132,17 +139,17 @@ function SourcePreview({ source }: { source: SourceId }) {
     <div className="relative isolate flex min-h-80 flex-1 items-center overflow-hidden p-5 sm:p-8">
       <SectionMeshBackground src={SAGE_MESH_GRADIENT_SRC} className="opacity-80" />
       <div className="relative w-full overflow-hidden rounded-xl border border-[#d9d2c3] bg-[#f7f4ee] p-6 text-[#1d1a16] shadow-resting">
-        <div className="flex items-center gap-3">
+        <Row spacing="1.5u" alignY="center">
           <IntegrationLogoMark name="Google Drive" iconKey="googledrive" size="md" />
           <div>
-            <p className="text-sm font-semibold">
+            <Text size="small" weight="semibold">
               <FormattedMessage {...messages.sourceDriveFile} />
-            </p>
+            </Text>
             <p className="text-xs text-[#6f675c]">
               <FormattedMessage {...messages.sourceDriveDetail} />
             </p>
           </div>
-        </div>
+        </Row>
         <div className="mt-6 space-y-2">
           <div className="h-2 w-2/3 rounded bg-[#e4ddd0]" />
           <div className="h-2 w-full rounded bg-[#e4ddd0]" />
@@ -163,7 +170,7 @@ function GuidelineSources() {
 
   return (
     <section className="px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
-      <div className="mx-auto max-w-7xl">
+      <Box centered maxWidth="page">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div>
             <Eyebrow>
@@ -213,7 +220,7 @@ function GuidelineSources() {
           </div>
           <SourcePreview source={source} />
         </div>
-      </div>
+      </Box>
     </section>
   );
 }
@@ -270,22 +277,22 @@ function DailyAuditSection({ locale }: { locale: AppLocale }) {
               </span>
             </div>
             <div className="grid gap-2 pt-5 text-sm sm:grid-cols-[8rem_1fr]">
-              <span className="text-muted-foreground">
+              <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage {...messages.auditChecks} />
-              </span>
+              </Text>
               <span className="space-y-1">
-                <span className="block">
+                <Text tagName="span" display="block" size="inherit">
                   <FormattedMessage {...messages.auditCheckProduct} />
-                </span>
-                <span className="block">
+                </Text>
+                <Text tagName="span" display="block" size="inherit">
                   <FormattedMessage {...messages.auditCheckWebsite} />
-                </span>
+                </Text>
               </span>
             </div>
             <div className="grid gap-2 pt-5 text-sm sm:grid-cols-[8rem_1fr]">
-              <span className="text-muted-foreground">
+              <Text tagName="span" tone="subtle" size="inherit">
                 <FormattedMessage {...messages.auditAgainst} />
-              </span>
+              </Text>
               <span>
                 <FormattedMessage {...messages.auditAgainstFile} />
               </span>
@@ -343,7 +350,7 @@ export function GuidelinesPage() {
   }));
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <Box minHeight="screen" background="canvas" textColor="foreground">
       <div>
         <section className="relative isolate mx-auto w-full max-w-6xl overflow-hidden bg-background">
           <KnowledgeWaveGlobe />
@@ -433,9 +440,9 @@ export function GuidelinesPage() {
                 </div>
                 {attachedRows.map(([label, value]) => (
                   <div key={label} className="grid gap-2 pt-5 text-sm sm:grid-cols-[8rem_1fr]">
-                    <span className="text-muted-foreground">
+                    <Text tagName="span" tone="subtle" size="inherit">
                       <FormattedMessage {...messages[label]} />
-                    </span>
+                    </Text>
                     <span>
                       <FormattedMessage {...messages[value]} />
                     </span>
@@ -458,7 +465,7 @@ export function GuidelinesPage() {
                 <FormattedMessage {...messages.connectedBody} />
               </p>
             </div>
-            <div className="flex flex-wrap gap-6">
+            <Row spacing="3u" wrap="wrap" constrainChildren={false} width="auto">
               <Link
                 href={rewriteAppLocalePath("/product/multilingual-content-studio", locale)}
                 className="text-sm font-medium text-foreground underline-offset-4 hover:underline"
@@ -471,7 +478,7 @@ export function GuidelinesPage() {
               >
                 <FormattedMessage {...messages.automationWorkflow} /> ↗
               </Link>
-            </div>
+            </Row>
           </div>
         </section>
 
@@ -524,6 +531,6 @@ export function GuidelinesPage() {
           <MarketingFooter columns={footerColumns} />
         </section>
       </div>
-    </div>
+    </Box>
   );
 }

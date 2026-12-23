@@ -19,6 +19,8 @@ import { getAppLocale } from "@/lib/app-i18n/server-locale";
 import { getAppAuthContextAllowingNoWorkspace } from "@/lib/workos/app-auth";
 import { listPendingInvitations } from "@/lib/workos/pending-invitations";
 import { getAuthenticatedPageMetadata } from "@/lib/seo/authenticated-page-metadata";
+import { Box } from "@/components/ui/layout/box";
+import { Text, Title } from "@/components/ui/typography";
 
 import { AcceptInvitationForm } from "./_components/accept-invitation-form";
 
@@ -82,7 +84,7 @@ export default async function SelectOrganizationPage() {
             ) : null,
           )}
           {!sessionUser.emailVerified ? (
-            <p className="text-sm text-muted-foreground">
+            <Text size="small" tone="subtle">
               {intl.formatMessage({
                 defaultMessage:
                   "Verify your email address to see invitations to other workspaces, then reload this page.",
@@ -90,18 +92,24 @@ export default async function SelectOrganizationPage() {
                 description:
                   "Shown on the workspace picker to someone whose email address is not verified, since invitations are hidden",
               })}
-            </p>
+            </Text>
           ) : null}
           {pendingInvitations.length > 0 ? (
-            <section className="flex flex-col gap-2 pt-3">
-              <h2 className="text-sm font-medium text-muted-foreground">
+            <Box
+              tagName="section"
+              display="flex"
+              flexDirection="column"
+              spacing="1u"
+              paddingTop="1.5u"
+            >
+              <Title tagName="h2" size="xxsmall" weight="medium" tone="subtle">
                 {intl.formatMessage({
                   defaultMessage: "Invitations",
                   id: "klDfkrFdL9",
                   description:
                     "Heading above the workspaces the person has been invited to on the workspace picker",
                 })}
-              </h2>
+              </Title>
               {pendingInvitations.map((invitation) => (
                 <AcceptInvitationForm
                   key={invitation.organizationSlug}
@@ -109,7 +117,7 @@ export default async function SelectOrganizationPage() {
                   organizationSlug={invitation.organizationSlug}
                 />
               ))}
-            </section>
+            </Box>
           ) : null}
           <Button variant="ghost" align="start" render={<Link href="/auth/new-workspace" />}>
             {intl.formatMessage({

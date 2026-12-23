@@ -38,6 +38,9 @@ import type { AppLocale } from "@/lib/app-i18n/locales";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
 
 import { multilingualContentStudioPageMessages as messages } from "./multilingual-content-studio-page.messages";
 import { ProductHowItWorksNarrativeSection } from "./product-how-it-works-narrative-section";
@@ -76,7 +79,11 @@ const formatCopyKeys = {
 } as const;
 
 function Eyebrow({ children }: { children: React.ReactNode }) {
-  return <p className="text-xs font-medium text-muted-foreground">{children}</p>;
+  return (
+    <Text size="xsmall" weight="medium" tone="subtle">
+      {children}
+    </Text>
+  );
 }
 
 const PUBLISHED_PAGE_COPY = {
@@ -200,7 +207,15 @@ function WebPublishingSection() {
               </span>
             </div>
             <div className="p-5 sm:p-8 lg:px-12">
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-5">
+              <Box
+                display="flex"
+                flexWrap="wrap"
+                alignY="center"
+                alignX="spaceBetween"
+                spacing="2u"
+                border="bottom"
+                paddingBottom="2.5u"
+              >
                 <span className="font-heading text-xl">Daylight</span>
                 <label className="flex items-center gap-2 text-xs text-muted-foreground">
                   <FormattedMessage {...messages.languageLabel} />
@@ -223,7 +238,7 @@ function WebPublishingSection() {
                     ))}
                   </select>
                 </label>
-              </div>
+              </Box>
               <article
                 lang={language}
                 className="mx-auto max-w-3xl py-8 sm:py-12"
@@ -237,7 +252,9 @@ function WebPublishingSection() {
                   {article.introduction}
                 </p>
                 <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                  <span className="font-medium text-foreground">Alex Morgan</span>
+                  <Text tagName="span" weight="medium" tone="content" size="inherit">
+                    Alex Morgan
+                  </Text>
                   <span>{article.meta}</span>
                 </div>
                 <figure className="mt-6">
@@ -287,7 +304,7 @@ function FloatingWelcome({
     <div
       aria-hidden
       className={cn(
-        "absolute flex flex-col gap-2.5 text-left",
+        "absolute flex flex-col gap-2.5 text-start",
         colorClassName,
         positionClassName,
         hiddenOnMobile && "hidden sm:flex",
@@ -399,7 +416,7 @@ function FormatPreview({ format }: { format: FormatId }) {
   if (format === "video") {
     return (
       <div className="grid min-h-80 flex-1 bg-[#dfe7f2] p-4 lg:grid-cols-[1.15fr_.85fr] lg:p-6">
-        <div className="overflow-hidden rounded-md">
+        <Box overflow="hidden" borderRadius="standard">
           <CampaignArtwork />
           <div className="flex items-center gap-3 bg-white p-3 text-xs text-[#43556c]">
             <PlayIcon className="size-4 text-[#172541]" />
@@ -409,7 +426,7 @@ function FormatPreview({ format }: { format: FormatId }) {
             </div>
             <span className="text-[#006bff]">CC · FR</span>
           </div>
-        </div>
+        </Box>
         <div className="flex flex-col gap-4 rounded-md bg-white p-5 text-[#0b121b]">
           <div className="flex justify-between text-xs">
             <b>
@@ -436,9 +453,9 @@ function FormatPreview({ format }: { format: FormatId }) {
             <p className="mt-2 text-sm">Un peu plus loin. Un peu plus près.</p>
           </div>
           <div className="mt-auto flex justify-between text-xs">
-            <span className="text-success">
+            <Text tagName="span" tone="positive" size="inherit">
               ✓ <FormattedMessage {...messages.previewTimingPreserved} />
-            </span>
+            </Text>
             <span className="text-[#006bff]">
               <FormattedMessage {...messages.previewExportSubtitles} /> ↗
             </span>
@@ -488,7 +505,7 @@ function FormatPreview({ format }: { format: FormatId }) {
   if (format === "slides") {
     return (
       <div className="grid min-h-80 flex-1 bg-[#ddd9ec] p-5 sm:grid-cols-[5rem_1fr]">
-        <div className="hidden flex-col gap-3 pr-4 sm:flex">
+        <div className="hidden flex-col gap-3 pe-4 sm:flex">
           {["01 / Bonjour", "02 / Explorer", "03 / Ensemble"].map((slide, index) => (
             <div
               key={slide}
@@ -557,7 +574,7 @@ function ContentFormats() {
 
   return (
     <section className="px-5 py-20 sm:px-8 lg:px-10 lg:py-24">
-      <div className="mx-auto max-w-7xl">
+      <Box centered maxWidth="page">
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
           <div>
             <Eyebrow>
@@ -607,7 +624,7 @@ function ContentFormats() {
           </div>
           <FormatPreview format={format} />
         </div>
-      </div>
+      </Box>
     </section>
   );
 }
@@ -662,7 +679,7 @@ export function MultilingualContentStudioPage() {
   }));
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <Box minHeight="screen" background="canvas" textColor="foreground">
       <div>
         <section className="relative bg-background px-5 py-20 text-center text-foreground sm:px-8 sm:py-24 lg:px-10">
           {floatingWelcomes.map((welcome) => (
@@ -751,9 +768,9 @@ export function MultilingualContentStudioPage() {
                 </div>
                 {contextRows.map(([label, value]) => (
                   <div key={label} className="grid gap-2 pt-5 text-sm sm:grid-cols-[8rem_1fr]">
-                    <span className="text-muted-foreground">
+                    <Text tagName="span" tone="subtle" size="inherit">
                       <FormattedMessage {...messages[label]} />
-                    </span>
+                    </Text>
                     <span>
                       <FormattedMessage {...messages[value]} />
                     </span>
@@ -783,16 +800,18 @@ export function MultilingualContentStudioPage() {
                   <b>
                     <FormattedMessage {...messages.summerCampaign} />
                   </b>
-                  <span className="text-muted-foreground">
+                  <Text tagName="span" tone="subtle" size="inherit">
                     <FormattedMessage {...messages.languageReview} />
-                  </span>
+                  </Text>
                 </div>
                 {reviewRows.map((row) => (
                   <div
                     key={row.code}
                     className="grid grid-cols-[2rem_1fr_auto] items-center gap-4 border-t border-border p-5 text-sm sm:grid-cols-[2rem_1fr_7rem_8rem_auto]"
                   >
-                    <span className="text-xs text-muted-foreground">{row.code}</span>
+                    <Text tagName="span" size="xsmall" tone="subtle">
+                      {row.code}
+                    </Text>
                     <b>
                       <FormattedMessage {...messages[row.language]} />
                     </b>
@@ -836,7 +855,7 @@ export function MultilingualContentStudioPage() {
                 <FormattedMessage {...messages.connectedBody} />
               </p>
             </div>
-            <div className="flex flex-wrap gap-6">
+            <Row spacing="3u" wrap="wrap" constrainChildren={false} width="auto">
               <Link
                 href={rewriteAppLocalePath("/product/agents-automation", locale)}
                 className="text-sm font-medium text-foreground underline-offset-4 hover:underline"
@@ -861,7 +880,7 @@ export function MultilingualContentStudioPage() {
               >
                 <FormattedMessage {...messages.hyperlab} /> ↗
               </Link>
-            </div>
+            </Row>
           </div>
         </section>
 
@@ -914,6 +933,6 @@ export function MultilingualContentStudioPage() {
           <MarketingFooter columns={footerColumns} />
         </section>
       </div>
-    </div>
+    </Box>
   );
 }

@@ -41,6 +41,10 @@ import { appShellClientMessages } from "@/components/app-shell/app-shell-client.
 import { appShellFooterMessages } from "@/components/app-shell/app-shell-footer.messages";
 import { chatDockMessages } from "@/components/app-shell/chat-dock/chat-dock.messages";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
+import { Text } from "@/components/ui/typography";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/primitives/cn";
 
@@ -104,7 +108,7 @@ function MockNavButton({ item, active }: { item: MockNavItem; active: boolean })
       title={label}
     >
       {createElement(item.icon, { className: "size-4 shrink-0" })}
-      <span className="sr-only">{label}</span>
+      <VisuallyHidden>{label}</VisuallyHidden>
     </div>
   );
 }
@@ -136,7 +140,9 @@ function MockFloatingFooterPanel({
           <XIcon className="size-3.5" />
         </Button>
       </header>
-      <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+      <Box minHeight="0" flexSize="grow" overflow="scrollY">
+        {children}
+      </Box>
     </section>
   );
 }
@@ -175,14 +181,16 @@ function MockEditorGlossaryPanel({
             key={entry.term}
             className="rounded-lg border border-border/70 bg-muted/20 px-3 py-2.5"
           >
-            <div className="flex items-start justify-between gap-2">
-              <span className="text-sm font-medium text-foreground">{entry.term}</span>
+            <Row spacing="1u" alignX="spaceBetween" alignY="start">
+              <Text tagName="span" size="small" weight="medium" tone="content">
+                {entry.term}
+              </Text>
               {entry.tone === "preferred" ? (
                 <CheckCircleIcon className="size-4 shrink-0 text-success" aria-hidden />
               ) : (
                 <MinusCircleIcon className="size-4 shrink-0 text-destructive" aria-hidden />
               )}
-            </div>
+            </Row>
             <p className="mt-1 text-[11px] text-muted-foreground">{entry.note}</p>
           </li>
         ))}
@@ -226,14 +234,14 @@ function MockEditorIssuesPanel({
       <ul className="space-y-2 p-2">
         {issues.map((issue) => (
           <li key={issue.id} className="rounded-lg border border-border/70 bg-muted/20 px-3 py-2.5">
-            <div className="flex items-start justify-between gap-2">
+            <Row spacing="1u" alignX="spaceBetween" alignY="start">
               <span className="font-mono text-[10px] font-medium text-muted-foreground">
                 {issue.identifier}
               </span>
               <span className="shrink-0 rounded-full bg-warning-muted px-2 py-0.5 text-[10px] font-medium text-warning">
                 {issue.status}
               </span>
-            </div>
+            </Row>
             <p className="mt-1 text-xs font-medium text-foreground">{issue.title}</p>
             <p className="mt-0.5 text-[11px] text-muted-foreground">{issue.detail}</p>
           </li>
@@ -256,21 +264,21 @@ function MockEditorChatPanel({ onClose, closeLabel }: { onClose: () => void; clo
       closeLabel={closeLabel}
     >
       {started ? (
-        <div className="flex flex-col gap-3 p-3">
+        <Box display="flex" flexDirection="column" spacing="1.5u" padding="1.5u">
           <div className="ms-auto max-w-[92%] rounded-2xl bg-muted px-3 py-2 text-pretty text-xs leading-5 text-foreground">
             {suggestion}
           </div>
           <p className="text-pretty text-xs leading-5 text-foreground">{answer}</p>
-        </div>
+        </Box>
       ) : (
         <div className="flex flex-col items-center gap-3 px-4 py-6 text-center">
           <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-muted-foreground">
             <ChatCircleIcon className="size-4" />
           </div>
           <div className="max-w-xs space-y-1">
-            <p className="text-sm font-medium text-foreground">
+            <Text size="small" weight="medium" tone="content">
               <FormattedMessage {...chatDockMessages.emptyTitle} />
-            </p>
+            </Text>
             <p className="text-pretty text-xs leading-5 text-muted-foreground">
               <FormattedMessage {...chatDockMessages.emptySubtitle} />
             </p>
@@ -333,11 +341,15 @@ function MockEditorFooter() {
               <FormattedMessage {...appShellFooterMessages.glossaryGuidanceLabel} />
               <span className="inline-flex items-center gap-0.5 text-xs font-medium text-success">
                 <CheckCircleIcon className="size-4" aria-hidden="true" />
-                <span className="tabular-nums">{MOCK_EDITOR_GLOSSARY_PREFERRED}</span>
+                <Text tagName="span" numeric="tabular" size="inherit">
+                  {MOCK_EDITOR_GLOSSARY_PREFERRED}
+                </Text>
               </span>
               <span className="inline-flex items-center gap-0.5 text-xs font-medium text-destructive">
                 <MinusCircleIcon className="size-4" aria-hidden="true" />
-                <span className="tabular-nums">{MOCK_EDITOR_GLOSSARY_NOT_RECOMMENDED}</span>
+                <Text tagName="span" numeric="tabular" size="inherit">
+                  {MOCK_EDITOR_GLOSSARY_NOT_RECOMMENDED}
+                </Text>
               </span>
             </Button>
 
@@ -351,9 +363,9 @@ function MockEditorFooter() {
             >
               <CopyIcon className="size-3.5" />
               <FormattedMessage {...appShellFooterMessages.issueGuidanceLabel} />
-              <span className="tabular-nums text-xs font-medium text-destructive">
+              <Text tagName="span" numeric="tabular" size="xsmall" weight="medium" tone="critical">
                 {MOCK_EDITOR_OPEN_ISSUES}
-              </span>
+              </Text>
             </Button>
 
             <Button
@@ -420,9 +432,9 @@ export function ContentOpsMockAppShell({
       className={cn(CONTENT_OPS_MOCK_SHELL_SURFACE_CLASSNAME, heightClassName, className)}
       aria-hidden
     >
-      <div className="flex h-full min-h-0">
+      <Box display="flex" height="full" minHeight="0">
         <aside
-          className="hidden w-12 shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar sm:flex"
+          className="hidden w-12 shrink-0 flex-col overflow-hidden border-e border-sidebar-border bg-sidebar sm:flex"
           data-state="collapsed"
           data-collapsible="icon"
         >
@@ -437,11 +449,20 @@ export function ContentOpsMockAppShell({
             />
           </div>
 
-          <nav className="flex flex-1 flex-col items-center gap-1 px-2 py-3">
+          <Box
+            tagName="nav"
+            display="flex"
+            flexSize="grow"
+            flexDirection="column"
+            alignY="center"
+            spacing="0.5u"
+            paddingX="1u"
+            paddingY="1.5u"
+          >
             {NAV_ITEMS.map((item) => (
               <MockNavButton key={item.id} item={item} active={item.id === activeNavId} />
             ))}
-          </nav>
+          </Box>
 
           <div className="flex justify-center border-t border-sidebar-border px-0 py-3">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground">
@@ -452,14 +473,16 @@ export function ContentOpsMockAppShell({
 
         <div className="relative flex min-w-0 flex-1 flex-col bg-background">
           <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border px-4 sm:px-5">
-            <div className="flex min-w-0 items-center gap-2">
+            <Row spacing="1u" alignY="center" width="auto" minWidth="0">
               <span className="inline-flex size-8 items-center justify-center rounded-md text-muted-foreground sm:hidden">
                 <ListIcon className="size-4" />
               </span>
               <Separator orientation="vertical" className="hidden h-4 sm:block" />
-              <p className="truncate text-sm text-muted-foreground">{breadcrumb}</p>
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
+              <Text lineClamp={1} size="small" tone="subtle">
+                {breadcrumb}
+              </Text>
+            </Row>
+            <Box display="flex" flexSize="fixed" alignY="center" spacing="1u">
               {activeTab === "editor" ? (
                 <span className="hidden items-center gap-1.5 rounded-md border border-border/70 bg-muted/30 px-2 py-1 text-[10px] font-medium text-muted-foreground sm:inline-flex">
                   <FileIcon className="size-3" />
@@ -469,7 +492,7 @@ export function ContentOpsMockAppShell({
               <span className="flex size-8 items-center justify-center rounded-full bg-muted text-[11px] font-medium text-muted-foreground">
                 MC
               </span>
-            </div>
+            </Box>
           </header>
 
           <main
@@ -483,7 +506,7 @@ export function ContentOpsMockAppShell({
 
           {activeTab === "editor" ? <MockEditorFooter /> : <MockDefaultFooter />}
         </div>
-      </div>
+      </Box>
     </div>
   );
 }

@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/combobox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { InputGroupAddon } from "@/components/ui/input-group";
+import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
 import {
@@ -275,7 +276,7 @@ export function SetupTargetLocalesField({
       </Combobox>
       <FieldError>{error}</FieldError>
       {suggestions.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5">
+        <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
           <Text tagName="span" size="xsmall" tone="subtle" weight="medium" className="me-1">
             <FormattedMessage {...messages.popularNext} />
           </Text>
@@ -297,7 +298,7 @@ export function SetupTargetLocalesField({
               </Button>
             );
           })}
-        </div>
+        </Row>
       ) : null}
     </Field>
   );

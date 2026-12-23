@@ -22,7 +22,7 @@ import {
   TranslateIcon,
 } from "@phosphor-icons/react/ssr";
 
-import { TypographyH2, TypographyP } from "@/components/ui/typography";
+import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
 import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 
 import type { PricingAiFeature } from "./pricing-page-content";
@@ -82,7 +82,9 @@ export function PricingAiFeaturesSection({
                 <p className="text-sm font-semibold text-foreground sm:text-base">
                   {feature.title}
                 </p>
-                <p className="text-sm text-muted-foreground">{feature.description}</p>
+                <Text size="small" tone="subtle">
+                  {feature.description}
+                </Text>
               </div>
             </li>
           );

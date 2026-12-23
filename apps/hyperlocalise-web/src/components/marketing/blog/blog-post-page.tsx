@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Row } from "@/components/ui/layout/row";
 import {
   TypographyH1,
   TypographyH2,
@@ -76,7 +77,13 @@ export function BlogPostPage({
     <div className="mx-auto max-w-7xl px-5 text-foreground [overflow-wrap:anywhere] sm:px-8 lg:px-10">
       <article>
         <header className="flex flex-col gap-6 py-10 lg:pt-[62px] lg:pb-[54px]">
-          <div className="flex flex-wrap items-center justify-between gap-4">
+          <Row
+            spacing="2u"
+            alignX="spaceBetween"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+          >
             <Link className="font-medium text-primary hover:underline" href={indexHref}>
               <span aria-hidden className="inline-block rtl:rotate-180">
                 ←
@@ -84,7 +91,7 @@ export function BlogPostPage({
               {intl.formatMessage(blogMessages.allArticles)}
             </Link>
             <ArticleMeta post={post} />
-          </div>
+          </Row>
           <TypographyH1
             weight="medium"
             wrapStyle="unset"

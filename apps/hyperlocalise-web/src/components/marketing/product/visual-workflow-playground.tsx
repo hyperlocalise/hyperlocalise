@@ -16,6 +16,7 @@ import dynamic from "next/dynamic";
 import { FormattedMessage } from "react-intl";
 
 import { visualWorkflowCampaignPagesDraft } from "@/lib/visual-workflows/fixtures/campaign-pages-draft";
+import { Box } from "@/components/ui/layout/box";
 
 import { visualWorkflowPlaygroundMessages } from "./visual-workflow-playground.messages";
 
@@ -42,7 +43,7 @@ const VisualWorkflowEditor = dynamic(
 export function VisualWorkflowPlayground() {
   return (
     <div className="space-y-10">
-      <div className="max-w-xl">
+      <Box maxWidth="form">
         <p className="mb-2 text-xs font-semibold tracking-[0.18em] text-primary uppercase">
           <FormattedMessage {...visualWorkflowPlaygroundMessages.sectionEyebrow} />
         </p>
@@ -52,7 +53,7 @@ export function VisualWorkflowPlayground() {
         <p className="mt-6 text-lg leading-8 text-muted-foreground">
           <FormattedMessage {...visualWorkflowPlaygroundMessages.sectionDescription} />
         </p>
-      </div>
+      </Box>
 
       <div className="flex h-[min(36rem,70svh)] min-h-[28rem] min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-card shadow-floating">
         <VisualWorkflowEditor

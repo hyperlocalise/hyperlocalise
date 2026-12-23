@@ -30,6 +30,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { getRoleLabel } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/settings/_components/members-settings-view-model";
 import type { OrganizationMembershipRole } from "@/lib/database/types";
 import { formatLocaleDisplayName } from "@/lib/i18n/locale-display-names.messages";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text, Title } from "@/components/ui/typography";
 import { getLocaleFlagEmoji } from "@/lib/i18n/locales";
 import { identityInitials, identityTintClass } from "@/lib/primitives/identity-visuals";
@@ -87,14 +88,14 @@ function PreviewBody({ view }: { view: WorkspaceSetupPreviewView }) {
     case "project":
       return (
         <>
-          <div className="flex flex-col gap-0.5">
+          <Rows spacing="0.25u">
             <Text size="xsmall" tone="subtle">
               <FormattedMessage {...messages.previewProjectSection} />
             </Text>
             <Title tagName="p" typographyRole="page-title" lineClamp={1}>
               {view.name || <FormattedMessage {...messages.previewUntitledProject} />}
             </Title>
-          </div>
+          </Rows>
           <div className="flex w-56 flex-col gap-2.5 rounded-xl border border-border px-3.5 py-3">
             <Detail
               label={<FormattedMessage {...messages.previewSourceLocale} />}
@@ -255,7 +256,7 @@ export function WorkspaceSetupPreview({
           {initials}
         </Text>
       </div>
-      <div className="flex grow pr-2 pb-2">
+      <div className="flex grow pe-2 pb-2">
         <div className="flex w-11 shrink-0 flex-col items-center gap-1.5 pt-1">
           {RAIL_ICONS.map((Icon, index) => (
             <span

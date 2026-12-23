@@ -21,6 +21,7 @@ import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { footerColumns } from "@/components/marketing/marketing-page-content";
 import { DotGrid } from "@/components/marketing/use-case/use-case-backdrops";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 import type { AlternativeEntry } from "./alternative-content";
 import {
@@ -90,7 +91,7 @@ export function AlternativePage({
   const mesh = getAlternativeMesh(entry.slug);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <Box minHeight="screen" background="canvas" textColor="foreground">
       <AlternativeHero entry={entry} story={story} />
 
       <main>
@@ -146,12 +147,12 @@ export function AlternativePage({
           />
         </AlternativeBand>
 
-        <section className="border-t border-border">
+        <Box tagName="section" border="top">
           <div className={cn(ALTERNATIVE_SECTION_INNER_CLASS, "pt-16")}>
             <MarketingFooter columns={footerColumns} />
           </div>
-        </section>
+        </Box>
       </main>
-    </div>
+    </Box>
   );
 }
