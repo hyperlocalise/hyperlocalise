@@ -88,6 +88,49 @@ func TestEditorCatTmBestMatchesInContext(t *testing.T) {
 	}, body.Matches)
 }
 
+// The exact-match lookup finds a string's own unit however many contexts share its source, and
+// scores a source that differs only in spacing just below an exact match.
+func TestEditorCatTmBestMatchesExactLookup(t *testing.T) {
+	api, scope := editorCatTestAPI(t, "translator")
+	memoryID := scope.MustMemory(t, "", "Product TM")
+	mustAttachMemory(t, scope, scope.ProjectID, memoryID)
+	mustMemoryEntry(t, scope, memoryID, "en", "fr", "Save changes", "Enregistrer")
+	// The string's own unit is the oldest, so it is not among the most recent candidates.
+	_, err := scope.Pool.Exec(t.Context(), `
+        insert into memory_entries (
+            memory_id, source_locale, target_locale, source_text, normalized_source_text, target_text,
+            match_score, provenance, created_by_user_id, metadata, updated_at
+        )
+        select $1, 'en', 'fr', 'Close', 'Close', 'Fermer', 100, 'manual', $2,
+            jsonb_build_object('segmentKey', 'close.' || n), now() + n * interval '1 minute'
+        from generate_series(0, $3::int) as n`,
+		memoryID, scope.UserID, editorCatTmBestMatchCandidateLimit+10)
+	require.NoError(t, err)
+	keyID := uuid.NewString()
+	_, err = scope.Pool.Exec(t.Context(), `
+        insert into project_translation_keys (
+            id, organization_id, project_id, key, source_text, normalized_source_text
+        ) values ($1, $2, $3, 'close.0', 'Close', 'close')`,
+		keyID, scope.OrganizationID, scope.ProjectID)
+	require.NoError(t, err)
+
+	rec := editorCatRequestScope(api, scope, http.MethodPost, editorCatPathFor(scope, "/files/detail/cat/tm-best-matches"), `{
+		"sourceLocale":"en","targetLocale":"fr",
+		"segments":[
+			{"externalStringId":"`+keyID+`","sourceText":"Close"},
+			{"externalStringId":"spacing","sourceText":"Save  changes "}
+		]}`)
+	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+	var body struct {
+		Matches []editorCatTmBestMatch `json:"matches"`
+	}
+	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+	require.Equal(t, []editorCatTmBestMatch{
+		{ExternalStringID: keyID, MatchPercent: 101},
+		{ExternalStringID: "spacing", MatchPercent: 99},
+	}, body.Matches)
+}
+
 func TestEditorCatTmBestMatchesInvalid(t *testing.T) {
 	api, scope := editorCatTestAPI(t, "translator")
 	path := editorCatPathFor(scope, "/files/detail/cat/tm-best-matches")

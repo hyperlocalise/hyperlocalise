@@ -148,8 +148,19 @@ const (
 // Entries are then scored with memoryinterchange.MatchScore, never by a stored score.
 func editorCatMemoryCandidateSQL(normalized, sourceText, queryLength string) string {
 	return `(e.normalized_source_text = ` + normalized + `
-            or (char_length(e.source_text) between ceil(` + queryLength + `::int * 0.5) and floor(` + queryLength + `::int / 0.5)
-                and e.search_vector @@ ` + editorCatMemoryAnyWordQuerySQL(sourceText) + `))`
+            or ` + editorCatMemoryFuzzyCandidateSQL(sourceText, queryLength) + `)`
+}
+
+// editorCatMemoryFuzzyCandidateSQL is the part of editorCatMemoryCandidateSQL for entries whose
+// source is not the string's: those of a length that can reach the lowest band sharing a word.
+func editorCatMemoryFuzzyCandidateSQL(sourceText, queryLength string) string {
+	return `(char_length(e.source_text) between ceil(` + queryLength + `::int * 0.5) and floor(` + queryLength + `::int / 0.5)
+                and e.search_vector @@ ` + editorCatMemoryAnyWordQuerySQL(sourceText) + `)`
+}
+
+// editorCatMemoryWordRankSQL ranks an entry by how many of sourceText's words it shares.
+func editorCatMemoryWordRankSQL(sourceText string) string {
+	return `ts_rank(e.search_vector, ` + editorCatMemoryAnyWordQuerySQL(sourceText) + `)`
 }
 
 // editorCatMemoryAnyWordQuerySQL is the full-text query matching any word of sourceText.
@@ -167,7 +178,7 @@ func editorCatMemoryAnyWordQuerySQL(sourceText string) string {
 // such as "the". Recency only breaks ties.
 func editorCatMemoryCandidateOrderSQL(normalized, sourceText string) string {
 	return `(e.normalized_source_text = ` + normalized + `) desc,
-            ts_rank(e.search_vector, ` + editorCatMemoryAnyWordQuerySQL(sourceText) + `) desc`
+            ` + editorCatMemoryWordRankSQL(sourceText) + ` desc`
 }
 
 // editorCatMatchableReviewStatusSQL selects the memory entries the editor offers as matches:
