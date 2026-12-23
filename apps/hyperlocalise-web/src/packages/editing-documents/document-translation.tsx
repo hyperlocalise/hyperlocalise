@@ -38,21 +38,21 @@ import { aiCreditExhaustedMessages } from "@/components/billing/ai-credit-exhaus
 import { isAiCreditExhaustedError } from "@/lib/billing/ai-credit-refusal";
 import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 
-import type { DocumentAssistantServices } from "./document-editor-assistant.types";
-import { documentBlocksFromJson } from "./document-editor-blocks";
-import { serializeDocumentBlock } from "./document-editor-extensions";
+import type { DocumentAssistantServices } from "./document-assistant.types";
+import { documentBlocksFromJson } from "./document-blocks";
+import { serializeDocumentBlock } from "./document-syntax";
 import {
   acceptDocumentSuggestions,
   addDocumentSuggestions,
   getDocumentSuggestions,
   rejectDocumentSuggestions,
-} from "./document-editor-suggestions";
+} from "./document-suggestions";
 import {
   buildDocumentBlockSuggestion,
   locateTargetBlock,
   type DocumentTranslateScope,
   type DocumentTranslationTask,
-} from "./document-editor-translate";
+} from "./document-translation-plan";
 import { documentEditorMessages as messages } from "./document-editor.messages";
 
 const TRANSLATE_CONCURRENCY = 4;

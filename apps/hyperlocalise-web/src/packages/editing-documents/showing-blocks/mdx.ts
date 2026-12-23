@@ -19,7 +19,7 @@ import {
   indentLines,
   readBalancedBraces,
   readJsxOpenTag,
-} from "./document-editor-mdx-syntax";
+} from "./mdx-syntax";
 
 const ESM_PATTERN = /^(?:import|export)\b[^\n]*(?:\n(?![ \t]*\n)[^\n]*)*(?:\n|$)/;
 const LEAD_PATTERN = /^ {0,3}/;

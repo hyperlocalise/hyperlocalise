@@ -14,16 +14,13 @@
 import { Editor } from "@tiptap/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { documentBlocksFromJson } from "./document-editor-blocks";
-import {
-  createDocumentSchemaExtensions,
-  parseDocumentMarkdown,
-} from "./document-editor-extensions";
+import { documentBlocksFromJson } from "./document-blocks";
+import { createDocumentSchemaExtensions, parseDocumentMarkdown } from "./document-syntax";
 import {
   checkDocumentGlossary,
   glossaryEntryFromTargetSelection,
   glossarySourceTermFromBlock,
-} from "./document-editor-glossary";
+} from "./document-glossary";
 
 const term = (id: string, source: string, target: string, forbidden = false) => ({
   id,

@@ -19,7 +19,7 @@ import {
   isUntranslatedBlock,
   reliableDocumentBlockSource,
   type DocumentBlockSignature,
-} from "./document-editor-blocks";
+} from "./document-blocks";
 
 const h2 = (text: string): DocumentBlockSignature => ({ kind: "heading-2", text });
 const p = (text: string): DocumentBlockSignature => ({ kind: "paragraph", text });

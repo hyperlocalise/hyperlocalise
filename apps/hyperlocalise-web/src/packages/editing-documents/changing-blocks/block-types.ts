@@ -34,7 +34,7 @@ import {
   type MarkdownSlashCommandItem,
 } from "@/packages/editing-markdown/inserting-blocks/slash-menu-items";
 
-import { documentEditorMessages as messages } from "./document-editor.messages";
+import { documentEditorMessages as messages } from "../document-editor.messages";
 
 export type DocumentBlockType = {
   id: string;

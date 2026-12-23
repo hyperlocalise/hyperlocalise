@@ -19,7 +19,7 @@ import {
   indentLines,
   readBalancedBraces,
   readJsxOpenTag,
-} from "./document-editor-mdx-syntax";
+} from "./mdx-syntax";
 
 describe("readBalancedBraces", () => {
   it("returns the index past a nested object", () => {

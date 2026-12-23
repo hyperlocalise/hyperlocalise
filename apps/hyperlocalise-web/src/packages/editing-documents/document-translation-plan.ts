@@ -19,8 +19,8 @@ import {
   documentBlocksFromJson,
   isUntranslatedBlock,
   type DocumentBlockSignature,
-} from "./document-editor-blocks";
-import type { DocumentSuggestion } from "./document-editor-suggestions";
+} from "./document-blocks";
+import type { DocumentSuggestion } from "./document-suggestions";
 
 /** Blocks that carry code, markup, or media rather than prose. */
 const NON_TRANSLATABLE_BLOCK_TYPES = new Set(["mdxRaw", "codeBlock", "horizontalRule", "image"]);

@@ -12,9 +12,9 @@
  */
 import type { Editor } from "@tiptap/core";
 
-import type { DocumentGlossaryTerm } from "./document-editor-assistant.types";
-import { reliableDocumentBlockSource, type DocumentBlockSignature } from "./document-editor-blocks";
-import { documentBlocksFromNode } from "./document-editor-translate";
+import type { DocumentGlossaryTerm } from "./document-assistant.types";
+import { reliableDocumentBlockSource, type DocumentBlockSignature } from "./document-blocks";
+import { documentBlocksFromNode } from "./document-translation-plan";
 
 export type DocumentGlossaryFinding = {
   term: DocumentGlossaryTerm;

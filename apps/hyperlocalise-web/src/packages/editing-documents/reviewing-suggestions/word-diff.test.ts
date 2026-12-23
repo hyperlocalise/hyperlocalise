@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from "vite-plus/test";
 
-import { diffWords } from "./document-editor-word-diff";
+import { diffWords } from "./word-diff";
 
 describe("diffWords", () => {
   it("marks replaced words", () => {

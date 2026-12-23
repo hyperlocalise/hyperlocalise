@@ -19,7 +19,7 @@ import {
   peekDocumentAutosaveDraft,
   settleDocumentAutosave,
   useDocumentAutosave,
-} from "./document-editor-autosave";
+} from "./document-autosave";
 
 const DELAY = 1_000;
 

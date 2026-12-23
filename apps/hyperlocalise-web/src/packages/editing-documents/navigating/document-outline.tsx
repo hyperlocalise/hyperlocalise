@@ -25,7 +25,7 @@ import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { documentEditorMessages as messages } from "./document-editor.messages";
+import { documentEditorMessages as messages } from "../document-editor.messages";
 
 const ACTIVE_HEADING_OFFSET_PX = 120;
 const MIN_OUTLINE_HEADINGS = 2;
