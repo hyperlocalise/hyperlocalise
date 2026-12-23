@@ -648,6 +648,7 @@ go_integration_test(
         "job-events_test.go",
         "job-source-display_test.go",
         "large-project_test.go",
+        "library-share-access_test.go",
         "linked-domain-deep-audit_test.go",
         "linked-domain_activity_test.go",
         "linked-domain_test.go",
