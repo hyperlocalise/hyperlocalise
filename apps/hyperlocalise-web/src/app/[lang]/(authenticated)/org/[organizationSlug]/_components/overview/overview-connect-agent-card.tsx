@@ -26,6 +26,7 @@ import {
 } from "@/components/ai-elements/snippet";
 import { Card, CardContent } from "@/components/ui/card";
 import { Kbd } from "@/components/ui/kbd";
+import { Row } from "@/components/ui/layout/row";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TypographyP } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
@@ -158,7 +159,7 @@ export function OverviewConnectAgentCard({
           }}
           value={client}
         >
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Row spacing="1.5u" alignX="spaceBetween" alignY="center" collapseBelow="small">
             <h2
               className={cn(
                 "text-balance text-foreground",
@@ -179,11 +180,18 @@ export function OverviewConnectAgentCard({
                 </TabsTrigger>
               ))}
             </TabsList>
-          </div>
+          </Row>
         </Tabs>
 
         {compact ? null : (
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <Row
+            spacing="1u"
+            spacingY="0.5u"
+            alignY="center"
+            wrap="wrap"
+            constrainChildren={false}
+            width="auto"
+          >
             <TypographyP wrapStyle="pretty" size="small" tone="subtle">
               <FormattedMessage {...messages.description} />
             </TypographyP>
@@ -196,7 +204,7 @@ export function OverviewConnectAgentCard({
               <FormattedMessage {...messages.setupGuide} />
               <ArrowSquareOutIcon className="size-3.5" />
             </a>
-          </div>
+          </Row>
         )}
 
         <Snippet className={cn(client === "cursor" && "h-auto items-start")} code={snippet}>

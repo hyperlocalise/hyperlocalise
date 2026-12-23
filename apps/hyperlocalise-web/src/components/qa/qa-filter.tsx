@@ -241,7 +241,7 @@ export function QaFindingFilterBar({
             </SegmentedControlItem>
           ))}
         </SegmentedControl>
-        <div className="ms-auto flex items-center gap-3">
+        <Row spacing="1.5u" pushToEnd alignY="center" width="auto">
           {total !== undefined ? (
             <Text size="xsmall" tone="subtle" numeric="tabular" role="status">
               {intl.formatMessage(m.resultCount, { count: total })}
@@ -293,7 +293,7 @@ export function QaFindingFilterBar({
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
-        </div>
+        </Row>
       </Row>
       {chips.length || isFiltered ? (
         <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>

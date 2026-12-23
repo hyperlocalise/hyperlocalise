@@ -22,8 +22,8 @@ import {
   defineOnboardingFlow,
   onboardingAnchorSelector,
   type OnboardingStepContentProps,
-} from "@/components/onboarding/onboarding-flow";
-import { OnboardingFlowHost } from "@/components/onboarding/onboarding-flow-host";
+} from "@/packages/onboarding/onboarding-flow";
+import { OnboardingFlowHost } from "@/packages/onboarding/onboarding-flow-host";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 

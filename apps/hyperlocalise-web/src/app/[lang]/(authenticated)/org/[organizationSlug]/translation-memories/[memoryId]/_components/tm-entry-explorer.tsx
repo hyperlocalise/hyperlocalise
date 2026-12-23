@@ -691,6 +691,7 @@ export const TmEntryExplorer = observer(function TmEntryExplorer({
 
       {entriesQuery.isLoading ? (
         <Box
+          role="group"
           overflow="hidden"
           borderRadius="medium"
           border="standard"

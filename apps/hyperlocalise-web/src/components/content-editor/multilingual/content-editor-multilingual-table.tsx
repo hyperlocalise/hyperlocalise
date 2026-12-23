@@ -1046,7 +1046,6 @@ export const ContentEditorMultilingualTable = observer(function ContentEditorMul
                     <ContentEditorOccurrenceBadge
                       count={contentEditorRepeatCount(segment)}
                       divergent={Boolean(segment.divergentLocales?.length)}
-                      className="shrink-0"
                     />
                   ) : null}
                 </div>

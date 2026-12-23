@@ -184,7 +184,7 @@ function SideBySideFileToolbar({
         <TooltipContent>{filename}</TooltipContent>
       </Tooltip>
       {totalCount !== null ? (
-        <Badge variant="outline" font="mono" className="tabular-nums">
+        <Badge variant="outline" font="mono" numeric="tabular">
           <FormattedMessage
             {...contentEditorSideBySidePanelMessages.stringCount}
             values={{ count: totalCount }}

@@ -71,7 +71,7 @@ export function ContentEditorSideBySideTmSuggestion({
         </Column>
         {match.needsReview ? (
           <Column width="content">
-            <ContentEditorTmNeedsReviewBadge className="h-4 px-1.5 text-2xs" />
+            <ContentEditorTmNeedsReviewBadge size="sm" />
           </Column>
         ) : null}
         <Column width="fluid">

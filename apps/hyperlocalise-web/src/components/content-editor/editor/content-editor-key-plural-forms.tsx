@@ -237,7 +237,7 @@ export const ContentEditorKeyPluralTargetForms = observer(
                   </span>
                 )}
                 {editable && form.outsideTask && !form.isLocked ? (
-                  <ContentEditorOutsideTaskBadge className="h-5 shrink-0 self-center px-1.5 text-2xs" />
+                  <ContentEditorOutsideTaskBadge size="sm" />
                 ) : null}
                 <span
                   className="flex h-(--editor-line-height) w-3.5 shrink-0 items-center"
@@ -393,9 +393,7 @@ const KeyPluralStackedForm = observer(function KeyPluralStackedForm({
             </Text>
           ) : null}
         </label>
-        {form.outsideTask && !form.isLocked ? (
-          <ContentEditorOutsideTaskBadge className="h-5 shrink-0 px-1.5 text-2xs" />
-        ) : null}
+        {form.outsideTask && !form.isLocked ? <ContentEditorOutsideTaskBadge size="sm" /> : null}
       </Row>
       <Text size="small" wrapStyle="pretty" tone="subtle" breakBehavior="anywhere">
         {form.sourceText}

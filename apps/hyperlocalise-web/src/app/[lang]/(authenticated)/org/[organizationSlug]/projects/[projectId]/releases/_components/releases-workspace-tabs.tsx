@@ -342,19 +342,21 @@ export function ReleasesExperimentsTab({
       renderRow={(experiment) => (
         <HyperlabTableRow key={experiment.id}>
           <HyperlabTableCell>
-            <NameLink
-              href={buildHyperlabPath(
-                organizationSlug,
-                `experiments/${encodeURIComponent(experiment.id)}`,
-              )}
-            >
-              {experiment.name}
-            </NameLink>
-            {experimentUsesProject(experiment, projectId) ? (
-              <Badge variant="outline" className="ms-2">
-                <FormattedMessage {...messages.usesThisProject} />
-              </Badge>
-            ) : null}
+            <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
+              <NameLink
+                href={buildHyperlabPath(
+                  organizationSlug,
+                  `experiments/${encodeURIComponent(experiment.id)}`,
+                )}
+              >
+                {experiment.name}
+              </NameLink>
+              {experimentUsesProject(experiment, projectId) ? (
+                <Badge variant="outline">
+                  <FormattedMessage {...messages.usesThisProject} />
+                </Badge>
+              ) : null}
+            </Row>
             {experiment.projectIds.length > 1 ? (
               <TypographyP size="xsmall" tone="subtle">
                 <FormattedMessage

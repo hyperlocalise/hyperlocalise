@@ -28,8 +28,9 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
+import { Row } from "@/components/ui/layout/row";
 import { StatGroupSkeleton } from "@/components/ui/stat";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { cn } from "@/lib/primitives/cn";
 
 import { qaMessages } from "./qa.messages";
@@ -156,7 +157,17 @@ export function QaOverviewTray({
             </Text>
           ) : null}
           {actions ? (
-            <div className="ms-auto flex flex-wrap items-center gap-x-3 gap-y-1">{actions}</div>
+            <Row
+              spacing="1.5u"
+              spacingY="0.5u"
+              pushToEnd
+              alignY="center"
+              wrap="wrap"
+              constrainChildren={false}
+              width="auto"
+            >
+              {actions}
+            </Row>
           ) : null}
         </div>
       ) : null}
@@ -215,14 +226,23 @@ function QaChartCardFrame({
       aria-label={title}
       className="flex min-w-0 flex-col gap-3 border-s border-t border-border-faint p-4"
     >
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 className="text-xs leading-5 font-medium text-muted-foreground">{title}</h2>
+      <Row
+        spacing="1.5u"
+        spacingY="0.5u"
+        alignX="spaceBetween"
+        alignY="baseline"
+        wrap="wrap"
+        constrainChildren={false}
+      >
+        <Title typographyRole="label-title" tagName="h2" tone="subtle">
+          {title}
+        </Title>
         {note ? (
           <Text size="xsmall" tone="subtle" numeric="tabular">
             {note}
           </Text>
         ) : null}
-      </div>
+      </Row>
       {children}
     </section>
   );

@@ -17,6 +17,7 @@ import { CaretDownIcon } from "@phosphor-icons/react";
 import { useIntl, type MessageDescriptor } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import type { SemanticIntent } from "@/components/ui/semantic-intent";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -138,34 +139,18 @@ export function termTypeMark(value: string) {
 const termPropertyTriggerClassName =
   "h-8 w-[100px] shrink-0 border-transparent bg-transparent px-2.5 text-sm font-normal shadow-none hover:bg-accent-muted focus-visible:bg-accent-muted";
 
-function statusClass(status: GlossaryTermStatus) {
-  if (status === "preferred") {
-    return "!border-success-border !bg-success-muted !text-success";
-  }
-  if (status === "admitted") {
-    return "!border-info-border !bg-info-muted !text-info";
-  }
-  if (status === "draft") {
-    return "!border-warning-border !bg-warning-muted !text-warning";
-  }
-  if (status === "not_recommended") {
-    return "!border-destructive-border !bg-destructive-muted !text-destructive";
-  }
-  return "!border-neutral-border !bg-neutral-muted !text-neutral";
-}
-
-export function statusBadgeClass(status: GlossaryTermStatus) {
-  return cn(statusClass(status), "px-1.5 py-0 text-2xs leading-5");
-}
+/** The badge color of a term's status. */
+export const GLOSSARY_TERM_STATUS_INTENTS = {
+  preferred: "success",
+  admitted: "info",
+  draft: "warning",
+  not_recommended: "destructive",
+  obsolete: "neutral",
+} as const satisfies Record<GlossaryTermStatus, SemanticIntent>;
 
 function TermMark({ mark }: { mark: string }) {
   return (
-    <Badge
-      variant="outline"
-      size="sm"
-      className="min-w-7 justify-center rounded-md border-border-faint bg-muted-faint px-1 py-0 leading-4 text-foreground"
-      aria-hidden="true"
-    >
+    <Badge variant="outline" size="sm" aria-hidden="true">
       {mark}
     </Badge>
   );

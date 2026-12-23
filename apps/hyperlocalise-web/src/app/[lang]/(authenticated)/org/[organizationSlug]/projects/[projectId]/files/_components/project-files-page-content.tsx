@@ -1224,6 +1224,8 @@ export function ProjectFilesPageContentView({
           multiple
           accept={FILE_ACCEPT}
           className="sr-only"
+          tabIndex={-1}
+          aria-hidden
           onChange={(event) => {
             const nextFiles = Array.from(event.target.files ?? []);
             onAddSelectedFiles(nextFiles);

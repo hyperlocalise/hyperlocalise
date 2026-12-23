@@ -164,12 +164,13 @@ export const ScrollingBody: Story = {
   play: async () => {
     const last = await screen.findByText("Reviewed checkout.step_60");
     const download = screen.getByRole("button", { name: "Download" });
-    last.scrollIntoView();
-    await waitFor(() =>
-      expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    // Scrolls on every try, because one that lands while the panel is still opening can be lost.
+    await waitFor(async () => {
+      last.scrollIntoView();
+      await expect(last.getBoundingClientRect().bottom).toBeLessThanOrEqual(
         download.getBoundingClientRect().top,
-      ),
-    );
+      );
+    });
     await expect(download.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
   },
 };

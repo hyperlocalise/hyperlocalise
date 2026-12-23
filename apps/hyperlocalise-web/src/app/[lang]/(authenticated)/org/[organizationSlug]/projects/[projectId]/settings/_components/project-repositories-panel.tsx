@@ -365,7 +365,7 @@ export function ProjectRepositoriesPanel({
                     {repository.fullName}
                   </Text>
                   {index === 0 ? (
-                    <Badge variant="outline" className="font-normal">
+                    <Badge variant="outline" weight="regular">
                       <FormattedMessage {...messages.searchedFirst} />
                     </Badge>
                   ) : null}

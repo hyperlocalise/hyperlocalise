@@ -146,9 +146,9 @@ export function DomainKeywordAnalysis({
                     </Text>
                   </Box>
                   {result.isOwn ? (
-                    <Badge variant="outline" className="mt-2">
-                      {t(shared.ownResult)}
-                    </Badge>
+                    <Box paddingTop="1u">
+                      <Badge variant="outline">{t(shared.ownResult)}</Badge>
+                    </Box>
                   ) : null}
                   <Box paddingTop="1u">
                     <Text tagName="p" size="xsmall" tone="subtle" lineHeight="relaxed">

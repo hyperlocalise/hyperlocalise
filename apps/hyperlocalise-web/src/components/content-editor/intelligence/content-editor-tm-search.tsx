@@ -253,7 +253,11 @@ function SearchResults({
             onInsert={onInsert}
             meta={
               <>
-                {entry.needsReview ? <ContentEditorTmNeedsReviewBadge className="mb-1" /> : null}
+                {entry.needsReview ? (
+                  <Box paddingBottom="0.5u">
+                    <ContentEditorTmNeedsReviewBadge />
+                  </Box>
+                ) : null}
                 <Text lineClamp={1} size="inherit">
                   {entry.memoryName ? `${entry.memoryName} · ` : null}
                   <Text tagName="span" font="mono" size="inherit">

@@ -16,7 +16,6 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { cn } from "@/lib/primitives/cn";
 
 import { groupMessages as m } from "./content-editor-groups.messages";
 
@@ -24,12 +23,10 @@ import { groupMessages as m } from "./content-editor-groups.messages";
 export function ContentEditorOccurrenceBadge({
   count,
   divergent = false,
-  className,
 }: {
   count: number;
   /** The occurrences do not share one translation in the current locale. */
   divergent?: boolean;
-  className?: string;
 }) {
   const intl = useIntl();
   const label = intl.formatMessage(divergent ? m.occurrencesDivergent : m.occurrences, { count });
@@ -40,7 +37,9 @@ export function ContentEditorOccurrenceBadge({
           <Badge
             variant={divergent ? "warning" : "secondary"}
             aria-label={label}
-            className={cn("h-5 px-1.5 font-mono font-normal text-2xs", className)}
+            size="sm"
+            font="mono"
+            weight="regular"
           />
         }
       >

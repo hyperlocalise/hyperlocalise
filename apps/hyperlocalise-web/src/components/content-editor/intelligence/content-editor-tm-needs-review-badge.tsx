@@ -15,17 +15,15 @@
 import { useIntl } from "react-intl";
 
 import { contentEditorTmNeedsReviewBadgeMessages as messages } from "@/components/content-editor/intelligence/content-editor-tm-needs-review-badge.messages";
-import { Badge } from "@/components/ui/badge";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 /** Marks a translation memory match from an entry that is pending review. */
-export function ContentEditorTmNeedsReviewBadge({ className }: { className?: string }) {
+export function ContentEditorTmNeedsReviewBadge({ size }: { size?: BadgeProps["size"] }) {
   const intl = useIntl();
   return (
     <Tooltip>
-      <TooltipTrigger
-        render={<Badge variant="warning" className={className} data-tm-needs-review="" />}
-      >
+      <TooltipTrigger render={<Badge variant="warning" size={size} data-tm-needs-review="" />}>
         {intl.formatMessage(messages.needsReview)}
       </TooltipTrigger>
       <TooltipContent>{intl.formatMessage(messages.needsReviewHint)}</TooltipContent>

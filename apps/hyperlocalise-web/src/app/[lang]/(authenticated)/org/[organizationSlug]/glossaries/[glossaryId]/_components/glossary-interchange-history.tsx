@@ -190,7 +190,12 @@ export function GlossaryInterchangeHistory({
         }
       />
       {loading || query.isPending ? (
-        <Box display="grid" spacing="1.5u" aria-label={intl.formatMessage(messages.loading)}>
+        <Box
+          role="status"
+          display="grid"
+          spacing="1.5u"
+          aria-label={intl.formatMessage(messages.loading)}
+        >
           {[1, 2, 3].map((item) => (
             <Skeleton key={item} height={24} width="full" />
           ))}

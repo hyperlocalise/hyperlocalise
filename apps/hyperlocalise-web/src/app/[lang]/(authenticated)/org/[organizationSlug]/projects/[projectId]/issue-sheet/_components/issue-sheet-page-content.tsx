@@ -415,7 +415,10 @@ function CreateColumnDialog({
             required
           />
           <Select name="type" defaultValue="text" items={columnTypeItems}>
-            <SelectTrigger width="full">
+            <SelectTrigger
+              aria-label={intl.formatMessage(messages.columnTypePlaceholder)}
+              width="full"
+            >
               <SelectValue placeholder={intl.formatMessage(messages.columnTypePlaceholder)} />
             </SelectTrigger>
             <SelectContent>

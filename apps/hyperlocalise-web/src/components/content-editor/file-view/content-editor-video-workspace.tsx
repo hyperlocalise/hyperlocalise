@@ -311,6 +311,7 @@ export function ContentEditorVideoWorkspace(props: {
         </Box>
         {!source && props.isLoading ? (
           <Skeleton
+            role="status"
             width="full"
             aspectRatio="16/9"
             aria-label={intl.formatMessage(messages.loading)}

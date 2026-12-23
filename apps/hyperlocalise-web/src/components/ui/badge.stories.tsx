@@ -10,11 +10,16 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { WarningIcon, CheckCircleIcon, GitBranchIcon } from "@phosphor-icons/react/ssr";
+import { WarningIcon, CheckCircleIcon, GitBranchIcon, XIcon } from "@phosphor-icons/react/ssr";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
 import { expect } from "storybook/test";
 
 import { Badge } from "./badge";
+import { Button } from "./button";
+import { Box } from "./layout/box";
+import { Row } from "./layout/row";
+import { Rows } from "./layout/rows";
+import { Text } from "./typography";
 
 const badgeVariants = [
   "default",
@@ -25,6 +30,7 @@ const badgeVariants = [
   "success",
   "warning",
   "link",
+  "unsaved",
 ] as const;
 
 import { SEMANTIC_INTENTS } from "./semantic-intent";
@@ -82,7 +88,7 @@ export const Overview: Story = {
 function BadgeIntentMatrix() {
   return (
     <div className="flex flex-col gap-6 bg-background p-6 text-foreground">
-      {(["solid", "muted"] as const).map((appearance) => (
+      {(["solid", "muted", "outline"] as const).map((appearance) => (
         <section key={appearance} className="flex flex-col gap-3">
           <h2 className="text-sm font-medium">{appearance}</h2>
           <div className="flex flex-wrap gap-3">
@@ -107,7 +113,7 @@ export const LightIntentMatrix: Story = {
   render: () => <BadgeIntentMatrix />,
   play: async ({ canvas }) => {
     for (const intent of SEMANTIC_INTENTS) {
-      await expect(canvas.getAllByText(intent)).toHaveLength(2);
+      await expect(canvas.getAllByText(intent)).toHaveLength(3);
     }
     await expect(canvas.getByRole("link", { name: "View sync details" })).toHaveAttribute(
       "href",
@@ -152,5 +158,77 @@ export const SizeAndFont: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Default")).toHaveStyle({ fontSize: "12px" });
     await expect(canvas.getByText("Small")).toHaveStyle({ fontSize: "11px" });
+  },
+};
+
+export const TextStyles: Story = {
+  render: () => (
+    <Box padding="3u">
+      <Row spacing="1.5u" wrap="wrap" alignY="center">
+        <Badge variant="outline">Medium</Badge>
+        <Badge variant="outline" weight="regular">
+          Regular
+        </Badge>
+        <Badge intent="success" appearance="muted" capitalization="capitalize">
+          completed
+        </Badge>
+        <Badge variant="outline" capitalization="uppercase">
+          fr-ca
+        </Badge>
+        <Badge variant="secondary" size="sm" numeric="tabular">
+          128
+        </Badge>
+      </Row>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Regular")).toHaveStyle({ fontWeight: "400" });
+    await expect(canvas.getByText("completed")).toHaveStyle({ textTransform: "capitalize" });
+    await expect(canvas.getByText("fr-ca")).toHaveStyle({ textTransform: "uppercase" });
+  },
+};
+
+const LONG_LABEL =
+  "Inhaltsverwaltung und Übersetzungsautomatisierung für alle Projekte im Arbeitsbereich";
+
+/** `maxWidth="full"` cuts a long label off, `multiline` lets it wrap. */
+export const LongLabels: Story = {
+  render: () => (
+    <div className="w-80 p-6">
+      <Rows spacing="1.5u" align="start">
+        <Badge variant="secondary" maxWidth="full" data-testid="truncated">
+          <Text tagName="span" lineClamp={1} size="inherit">
+            {LONG_LABEL}
+          </Text>
+        </Badge>
+        <Badge variant="secondary" multiline maxWidth="full" data-testid="wrapped">
+          {LONG_LABEL}
+        </Badge>
+      </Rows>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const truncated = canvas.getByTestId("truncated");
+    const wrapped = canvas.getByTestId("wrapped");
+    await expect(truncated.clientWidth).toBeLessThanOrEqual(truncated.parentElement!.clientWidth);
+    await expect(truncated.offsetHeight).toBe(20);
+    await expect(wrapped.offsetHeight).toBeGreaterThan(20);
+  },
+};
+
+/** A chip with a remove button gets less padding at its end without a prop. */
+export const WithRemoveButton: Story = {
+  render: () => (
+    <Box padding="3u">
+      <Badge variant="secondary">
+        release/*
+        <Button variant="ghost" size="icon-xs" shape="pill" aria-label="Remove release/*">
+          <XIcon />
+        </Button>
+      </Badge>
+    </Box>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("release/*")).toHaveStyle({ paddingInlineEnd: "4px" });
   },
 };

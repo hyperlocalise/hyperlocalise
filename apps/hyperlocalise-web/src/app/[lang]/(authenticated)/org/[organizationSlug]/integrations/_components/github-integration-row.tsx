@@ -565,18 +565,12 @@ export function GitHubIntegrationRow({
                             {repository.fullName}
                           </Text>
                           {repository.private ? (
-                            <Badge
-                              variant="outline"
-                              className="border-border bg-secondary text-secondary-foreground"
-                            >
+                            <Badge variant="secondary">
                               <FormattedMessage {...githubIntegrationRowMessages.privateBadge} />
                             </Badge>
                           ) : null}
                           {repository.archived ? (
-                            <Badge
-                              variant="outline"
-                              className="border-border bg-accent text-accent-foreground"
-                            >
+                            <Badge variant="secondary">
                               <FormattedMessage {...githubIntegrationRowMessages.archivedBadge} />
                             </Badge>
                           ) : null}

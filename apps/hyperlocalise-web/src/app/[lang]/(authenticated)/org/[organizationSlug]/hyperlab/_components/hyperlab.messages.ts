@@ -20,6 +20,11 @@ export const hyperlabMessages = defineMessages({
     id: "F9TKZ7VAEV",
     description: "Hyperlab overview page title",
   },
+  actionsColumn: {
+    defaultMessage: "Actions",
+    id: "EWDNm0y6Mp",
+    description: "Hidden heading of the Hyperlab table column that holds the row actions",
+  },
   backToList: {
     defaultMessage: "Back",
     id: "VO5BaUGRxq",
@@ -644,6 +649,12 @@ export const hyperlabMessages = defineMessages({
     defaultMessage: "Match any rule",
     id: "MkqKhlkKrU",
     description: "OR combiner for audience rules",
+  },
+  matchModeLabel: {
+    defaultMessage: "How rules combine",
+    id: "CPPeiPgMQ5",
+    description:
+      "Accessible name of the select that chooses whether an audience needs all rules or any rule",
   },
   addRule: {
     defaultMessage: "Add rule",

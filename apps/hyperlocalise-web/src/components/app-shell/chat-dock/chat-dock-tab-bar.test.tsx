@@ -66,10 +66,10 @@ describe("ChatDockTabBar", () => {
       </IntlProvider>,
     );
 
-    expect(screen.getByRole("tab", { name: /Checkout copy/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Checkout copy/i })).toBeTruthy();
     expect(screen.getByLabelText("Generating response")).toBeTruthy();
 
-    await user.click(screen.getByRole("tab", { name: /Help docs/i }));
+    await user.click(screen.getByRole("button", { name: /Help docs/i }));
     expect(onSelectTab).toHaveBeenCalledWith("conv_2");
 
     await user.click(screen.getAllByLabelText("Close chat")[0]!);

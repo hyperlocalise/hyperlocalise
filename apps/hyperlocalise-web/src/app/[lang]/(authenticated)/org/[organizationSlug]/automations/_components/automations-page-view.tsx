@@ -147,6 +147,7 @@ function AutomationListSkeleton({ showProject }: { showProject: boolean }) {
 
   return (
     <Box
+      role="status"
       aria-busy="true"
       aria-label={intl.formatMessage(automationsPageViewMessages.loadingAutomations)}
     >
@@ -268,6 +269,7 @@ function AutomationProjectCell({
     case "unknown":
       return (
         <Text
+          role="img"
           tagName="span"
           size="small"
           tone="subtle"
@@ -331,6 +333,7 @@ function AutomationLastRun({ item, now }: { item: AutomationListItem; now?: numb
   // The workflow list does not carry runs yet; they are on the workflow's canvas.
   return (
     <Text
+      role="img"
       tagName="span"
       size="inherit"
       aria-label={intl.formatMessage(automationsPageViewMessages.lastRunUnavailable)}

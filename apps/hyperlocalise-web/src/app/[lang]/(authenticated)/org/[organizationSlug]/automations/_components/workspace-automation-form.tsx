@@ -1071,6 +1071,11 @@ function HeaderProjectSelector({
           <Button
             type="button"
             variant="quiet"
+            aria-label={
+              isLoading
+                ? intl.formatMessage(workspaceAutomationFormMessages.projectsMenu)
+                : undefined
+            }
             className="h-auto gap-1 px-0 py-0 font-normal hover:bg-transparent disabled:opacity-50"
           />
         }
@@ -2325,7 +2330,7 @@ function SkillsSettings({
                         return (
                           <Tooltip key={skill.id}>
                             {/* The wrapper takes the hover: a disabled item ignores the pointer. */}
-                            <TooltipTrigger render={<Box />}>
+                            <TooltipTrigger render={<Box role="group" />}>
                               <DropdownMenuItem
                                 disabled={
                                   availability !== "available" || missingIntegrations.length > 0
@@ -3038,7 +3043,12 @@ function ToolsSettings({
                     onChange({ ...form, emailProvider: value });
                   }}
                 >
-                  <SelectTrigger width="full">
+                  <SelectTrigger
+                    aria-label={intl.formatMessage(
+                      workspaceAutomationFormMessages.emailProviderLabel,
+                    )}
+                    width="full"
+                  >
                     <SelectValue>
                       {form.emailProvider === "sendgrid"
                         ? intl.formatMessage(workspaceAutomationFormMessages.emailProviderSendgrid)
@@ -3163,7 +3173,11 @@ function ToolsSettings({
                     });
                   }}
                 >
-                  <SelectTrigger size="sm" width="full">
+                  <SelectTrigger
+                    aria-label={intl.formatMessage(workspaceAutomationFormMessages.connectionLabel)}
+                    size="sm"
+                    width="full"
+                  >
                     <Text tagName="span" lineClamp={1} size="inherit">
                       {selectedContentfulConnectionLabel(
                         intl,
@@ -3796,7 +3810,10 @@ function ToolsSettings({
                   onChange({ ...form, crowdinProjectId: value });
                 }}
               >
-                <SelectTrigger width="full">
+                <SelectTrigger
+                  aria-label={intl.formatMessage(workspaceAutomationFormMessages.selectProject)}
+                  width="full"
+                >
                   <SelectValue
                     placeholder={intl.formatMessage(workspaceAutomationFormMessages.selectProject)}
                   >
@@ -3993,7 +4010,10 @@ function ToolsSettings({
                   onChange({ ...form, mcpConnectionId: value });
                 }}
               >
-                <SelectTrigger width="full">
+                <SelectTrigger
+                  aria-label={intl.formatMessage(workspaceAutomationFormMessages.selectConnection)}
+                  width="full"
+                >
                   <SelectValue
                     placeholder={intl.formatMessage(
                       workspaceAutomationFormMessages.selectConnection,
@@ -4060,7 +4080,10 @@ function ToolsSettings({
                   onChange({ ...form, semrushConnectionId: value });
                 }}
               >
-                <SelectTrigger width="full">
+                <SelectTrigger
+                  aria-label={intl.formatMessage(workspaceAutomationFormMessages.selectConnection)}
+                  width="full"
+                >
                   <SelectValue
                     placeholder={intl.formatMessage(
                       workspaceAutomationFormMessages.selectConnection,
@@ -4127,7 +4150,10 @@ function ToolsSettings({
                   onChange({ ...form, zernioConnectionId: value });
                 }}
               >
-                <SelectTrigger width="full">
+                <SelectTrigger
+                  aria-label={intl.formatMessage(workspaceAutomationFormMessages.selectConnection)}
+                  width="full"
+                >
                   <SelectValue
                     placeholder={intl.formatMessage(
                       workspaceAutomationFormMessages.selectConnection,
@@ -4218,7 +4244,10 @@ function ToolsSettings({
                   onChange({ ...form, webSearchProvider: value });
                 }}
               >
-                <SelectTrigger width="full">
+                <SelectTrigger
+                  aria-label={intl.formatMessage(workspaceAutomationFormMessages.webSearchProvider)}
+                  width="full"
+                >
                   <SelectValue>
                     {form.webSearchProvider === "perplexity"
                       ? intl.formatMessage(

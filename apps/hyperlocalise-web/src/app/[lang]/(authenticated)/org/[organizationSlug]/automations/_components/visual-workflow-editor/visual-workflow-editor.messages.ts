@@ -1294,6 +1294,11 @@ export const visualWorkflowEditorMessages = defineMessages({
     id: "H541+RZh2a",
     description: "Accessible label for the plus control that opens the node picker",
   },
+  stepPanel: {
+    defaultMessage: "Workflow steps",
+    id: "NUsQy/82EP",
+    description: "Accessible name of the side panel where people pick and set up workflow steps",
+  },
   addNodeFromHandle: {
     defaultMessage: "Add node from {handle}",
     id: "8UCB2eKoiL",

@@ -640,11 +640,10 @@ const DictionaryDetailPageView = observer(function DictionaryDetailPageView({
                     aria-pressed={entry.locale === locale}
                   />
                 }
+                font="mono"
                 variant="outline"
-                className={cn(
-                  "cursor-pointer font-mono",
-                  entry.locale === locale && "border-primary text-primary",
-                )}
+                intent={entry.locale === locale ? "primary" : undefined}
+                appearance={entry.locale === locale ? "muted" : undefined}
               >
                 {entry.locale} {intl.formatNumber(entry.count)}
               </Badge>

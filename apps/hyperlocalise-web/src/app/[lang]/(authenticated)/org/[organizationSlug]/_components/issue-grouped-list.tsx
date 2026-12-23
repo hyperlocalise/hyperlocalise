@@ -12,13 +12,14 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
-import { createElement, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createElement, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CaretDownIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -97,7 +98,9 @@ function StatusGroupHeader({
     >
       {createElement(chevron, { className: "size-3 text-muted-foreground" })}
       <IssueStatusIcon status={status} className="size-3.5" />
-      <span>{label}</span>
+      <Text tagName="span" size="inherit">
+        {label}
+      </Text>
       <Text tagName="span" weight="regular" tone="subtle" numeric="tabular" size="inherit">
         {count}
       </Text>
@@ -111,7 +114,6 @@ export function IssueListRow({
   showProject,
   detailScope = "project",
   onActivate,
-  onActivateKeyDown,
   selectionEnabled = false,
   selected = false,
   selectionDisabled = false,
@@ -123,7 +125,6 @@ export function IssueListRow({
   showProject?: boolean;
   detailScope?: IssueDetailHrefScope;
   onActivate: (issue: IssueGroupedListItem) => void;
-  onActivateKeyDown: (event: KeyboardEvent<HTMLDivElement>, issue: IssueGroupedListItem) => void;
   selectionEnabled?: boolean;
   selected?: boolean;
   selectionDisabled?: boolean;
@@ -148,11 +149,10 @@ export function IssueListRow({
         />
       ) : null}
       <div
-        role="button"
-        tabIndex={0}
-        className="-mx-1 flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch rounded-sm px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+        // A bigger target for the pointer. The keyboard opens the issue with the link inside.
+        role="presentation"
+        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch"
         onClick={() => onActivate(issue)}
-        onKeyDown={(event) => onActivateKeyDown(event, issue)}
       >
         <IssuePriorityIcon priority={issue.priority} size="sm" className="shrink-0" />
         <Box minWidth="0" flexSize="grow" overflow="hidden">
@@ -187,7 +187,7 @@ export function IssueListRow({
           <span className="hidden w-14 shrink-0 truncate text-muted-foreground sm:inline">
             {issue.targetLocale ?? emptyValue}
           </span>
-          <div onClick={stopPropagation} onKeyDown={stopPropagation}>
+          <Box onClick={stopPropagation} onKeyDown={stopPropagation}>
             <IssueAssigneeTableCell
               organizationSlug={organizationSlug}
               projectId={issue.projectId}
@@ -196,7 +196,7 @@ export function IssueListRow({
               assigneeLabel={issue.assignee}
               disabled={disableInlineEdits}
             />
-          </div>
+          </Box>
           <span className="min-w-[4.75rem] shrink-0 text-end text-muted-foreground tabular-nums">
             <RelativeTime value={issue.updatedAt} format="compact" />
           </span>
@@ -260,16 +260,10 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
   // pagination may have loaded only one status so far while summary spans more.
   const hideHeaders = Boolean(activeStatus);
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>, issue: T) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      onIssueActivate(issue);
-    }
-  };
-
   if (isLoading) {
     return (
       <div
+        role="status"
         className={cn("overflow-hidden rounded-xl border bg-card", className)}
         aria-busy="true"
         aria-label={intl.formatMessage(messages.loadingAria)}
@@ -314,16 +308,18 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
   }
 
   return (
-    <div className="space-y-4">
+    <Rows spacing="2u">
       <div className={cn("overflow-hidden rounded-xl border bg-card", className)}>
         {groups.map((group, groupIndex) => {
           // When headers are hidden there is no expand control, so never keep
           // a previously collapsed section empty.
           const isCollapsed = hideHeaders ? false : (collapsed[group.status] ?? false);
           return (
-            <section
+            <Box
               key={group.status}
-              className={cn(groupIndex > 0 && "border-t border-border-faint")}
+              tagName="section"
+              border={groupIndex > 0 ? "top" : undefined}
+              borderTone="faint"
               data-status-group={group.status}
             >
               {hideHeaders ? null : (
@@ -340,7 +336,7 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
                 />
               )}
               {isCollapsed ? null : (
-                <div className={cn(!hideHeaders && "border-t border-border-faint")}>
+                <Box border={hideHeaders ? undefined : "top"} borderTone="faint">
                   {group.issues.map((issue) => (
                     <IssueListRow
                       key={`${issue.projectId}:${issue.id}`}
@@ -356,12 +352,11 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
                         onIssueSelectionChange?.(item as T, checked)
                       }
                       onActivate={(item) => onIssueActivate(item as T)}
-                      onActivateKeyDown={(event, item) => handleKeyDown(event, item as T)}
                     />
                   ))}
-                </div>
+                </Box>
               )}
-            </section>
+            </Box>
           );
         })}
         {isFetchingMore
@@ -383,6 +378,6 @@ export function IssueGroupedList<T extends IssueGroupedListItem>({
           </Button>
         </Row>
       ) : null}
-    </div>
+    </Rows>
   );
 }

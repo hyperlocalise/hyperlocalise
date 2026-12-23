@@ -17,6 +17,7 @@ import { FormattedMessage } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 
@@ -80,7 +81,7 @@ export function HyperlabJsonEditor({
           className="shrink-0 border-e border-border px-3 py-2 text-end text-subtle-foreground select-none"
         >
           {Array.from({ length: lines }, (_, index) => (
-            <div key={index}>{index + 1}</div>
+            <Box key={index}>{index + 1}</Box>
           ))}
         </div>
         <textarea

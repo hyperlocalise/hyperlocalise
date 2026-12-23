@@ -174,6 +174,8 @@ export function WorkspaceAutomationKnowledgeFilesPanel({
         type="file"
         accept={KNOWLEDGE_FILE_ACCEPT}
         className="sr-only"
+        tabIndex={-1}
+        aria-hidden
         disabled={disabled || uploadMutation.isPending || atLimit}
         onChange={(event) => {
           const file = event.target.files?.[0];

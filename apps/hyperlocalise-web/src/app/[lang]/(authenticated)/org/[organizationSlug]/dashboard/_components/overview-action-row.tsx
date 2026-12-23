@@ -103,7 +103,7 @@ export function OverviewActionRow({
         </span>
         <Rows spacing="0.25u" minWidth="0">
           <Title
-            tagName="h3"
+            tagName="h2"
             id={titleId}
             size="xxsmall"
             weight="medium"

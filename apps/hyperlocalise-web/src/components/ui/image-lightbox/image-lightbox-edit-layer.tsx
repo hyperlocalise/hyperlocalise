@@ -412,6 +412,7 @@ export function ImageLightboxEditLayer({
       })}
       {edit.draft && !(preview && preview.id === null) ? (
         <div
+          role="img"
           data-testid="image-lightbox-draft-marker"
           aria-label={intl.formatMessage(imageLightboxMessages.draftMarker)}
           className="pointer-events-none absolute rounded-sm border-2 border-dashed border-info bg-info-muted"

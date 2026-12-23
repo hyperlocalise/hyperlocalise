@@ -425,7 +425,11 @@ export function ContentEditorAdvancedQueueFilterDialog({
                       }))
                     }
                   >
-                    <SelectTrigger size="sm" width="full">
+                    <SelectTrigger
+                      aria-label={intl.formatMessage(messages.includeModeLabel)}
+                      size="sm"
+                      width="full"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -461,7 +465,11 @@ export function ContentEditorAdvancedQueueFilterDialog({
                       }))
                     }
                   >
-                    <SelectTrigger size="sm" width="full">
+                    <SelectTrigger
+                      aria-label={intl.formatMessage(messages.excludeModeLabel)}
+                      size="sm"
+                      width="full"
+                    >
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

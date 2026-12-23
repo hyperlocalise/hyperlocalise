@@ -42,6 +42,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { Grid } from "@/components/ui/layout/grid";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
@@ -588,7 +589,15 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 {intl.formatMessage(m[finding.severity])}
               </span>
             )}
-            <span className="min-w-0 whitespace-pre-wrap break-words">{displayMessage}</span>
+            <Text
+              tagName="span"
+              minWidth="0"
+              preserveWhitespace
+              breakBehavior="word"
+              size="inherit"
+            >
+              {displayMessage}
+            </Text>
             {status !== "open" ? (
               <Badge variant={findingStatusVariant(status)}>{intl.formatMessage(m[status])}</Badge>
             ) : null}
@@ -673,7 +682,11 @@ export const QaFindingsTable = observer(function QaFindingsTable({
         {finding.message.trim() && displayMessage !== finding.message ? (
           <details className="ps-4.5 text-xs text-muted-foreground">
             <summary className="cursor-pointer">{intl.formatMessage(m.technicalDetails)}</summary>
-            <p className="mt-1 whitespace-pre-wrap break-words">{finding.message}</p>
+            <Box paddingTop="0.5u">
+              <Text tagName="p" size="inherit" preserveWhitespace breakBehavior="word">
+                {finding.message}
+              </Text>
+            </Box>
           </details>
         ) : null}
         {mqm && store.isClassifying(finding.id) ? (
@@ -952,8 +965,17 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                 </Box>
               </div>
               {expanded ? (
-                <div id={detailsId} className="flex flex-col gap-3 pt-1 pe-3 pb-3 ps-10">
-                  <div className="grid gap-3 md:grid-cols-2">
+                <Box
+                  id={detailsId}
+                  display="flex"
+                  flexDirection="column"
+                  spacing="1.5u"
+                  paddingTop="0.5u"
+                  paddingEnd="1.5u"
+                  paddingBottom="1.5u"
+                  paddingStart="5u"
+                >
+                  <Grid columns={{ medium: 2, base: 1 }} spacing="1.5u">
                     <Rows spacing="0.5u" minWidth="0">
                       <Text size="xsmall" tone="subtle">
                         {intl.formatMessage(m.source)}
@@ -965,9 +987,9 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                       />
                     </Rows>
                     <Box minWidth="0">
-                      <p className="mb-1 text-xs text-muted-foreground">
+                      <Box tagName="p" textSize="xsmall" textTone="subtle" paddingBottom="0.5u">
                         {intl.formatMessage(m.target)}
-                      </p>
+                      </Box>
                       {annotating ? (
                         <QaMqmSelectableText
                           text={first.targetText}
@@ -982,7 +1004,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                         />
                       )}
                     </Box>
-                  </div>
+                  </Grid>
                   <Rows spacing="0.5u">{rows.map((finding) => renderFinding(finding, rows))}</Rows>
                   <Row spacing="0.75u" alignY="center" wrap="wrap" constrainChildren={false}>
                     <Button render={<Link href={first.editorHref} />} size="xs" variant="outline">
@@ -1024,8 +1046,23 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                         {intl.formatMessage(mqmMessages.markErrorNeedsScoring)}
                       </Text>
                     ) : null}
-                    <div className="ms-auto flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                      {first.projectName ? <span>{first.projectName}</span> : null}
+                    <Row
+                      width="auto"
+                      minWidth="0"
+                      pushToEnd
+                      wrap="wrap"
+                      constrainChildren={false}
+                      alignY="center"
+                      spacing="1u"
+                      spacingY="0"
+                      textSize="xsmall"
+                      textTone="subtle"
+                    >
+                      {first.projectName ? (
+                        <Text tagName="span" size="inherit">
+                          {first.projectName}
+                        </Text>
+                      ) : null}
                       {completedAt ? (
                         <Text tagName="span" numeric="tabular" size="inherit">
                           {intl.formatMessage(m.completedScanAt, {
@@ -1036,7 +1073,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                           })}
                         </Text>
                       ) : null}
-                    </div>
+                    </Row>
                   </Row>
                   {anchor && annotating ? (
                     <QaMqmErrorForm
@@ -1059,7 +1096,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
                       }
                     />
                   ) : null}
-                </div>
+                </Box>
               ) : null}
             </div>
           );
@@ -1217,7 +1254,9 @@ export function QaText({
               {renderQaChars(chunk.text, visibleWhitespace, nbspLabel)}
             </mark>
           ) : (
-            <span key={index}>{renderQaChars(chunk.text, visibleWhitespace, nbspLabel)}</span>
+            <Text tagName="span" size="inherit" key={index}>
+              {renderQaChars(chunk.text, visibleWhitespace, nbspLabel)}
+            </Text>
           ),
         )
       ) : (

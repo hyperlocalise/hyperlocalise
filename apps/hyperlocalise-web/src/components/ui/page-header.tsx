@@ -181,11 +181,7 @@ export function PageHeaderDescription({ children }: { children: ReactNode }) {
 
 export function PageHeaderStatus({ children }: { children: ReactNode }) {
   return (
-    <Badge
-      data-slot="page-header-status"
-      variant="outline"
-      className="h-8 rounded-lg border-border bg-muted text-subtle-foreground"
-    >
+    <Badge data-slot="page-header-status" intent="neutral" appearance="muted">
       {children}
     </Badge>
   );

@@ -275,7 +275,12 @@ const QaWorkspacePageContentView = observer(function QaWorkspacePageContentView(
             </Text>
           ) : null}
           {findingsQuery.isPending && reportsQuery.isSuccess ? (
-            <Skeleton height={40} width="full" aria-label={intl.formatMessage(m.loading)} />
+            <Skeleton
+              role="status"
+              height={40}
+              width="full"
+              aria-label={intl.formatMessage(m.loading)}
+            />
           ) : null}
           {findingsQuery.isError ? (
             <LoadError

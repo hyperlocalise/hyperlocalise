@@ -210,7 +210,7 @@ const HyperlabFlagDetailConnected = observer(function HyperlabFlagDetailConnecte
             </Box>
             {flag.kind === "config" ? (
               <Rows tagName="section" spacing="1.5u">
-                <TypographyH4 id="hyperlab-flag-config-label" className="pb-0">
+                <TypographyH4 tagName="h2" id="hyperlab-flag-config-label" className="pb-0">
                   <FormattedMessage {...messages.jsonTitle} />
                 </TypographyH4>
                 <Alert intent="warning" announce="static">

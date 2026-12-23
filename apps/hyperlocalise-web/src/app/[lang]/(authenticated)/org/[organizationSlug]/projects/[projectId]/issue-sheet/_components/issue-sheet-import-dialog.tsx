@@ -430,7 +430,12 @@ export function IssueSheetImportDialog({
                             }
                             onValueChange={(value) => updateMapping(columnIndex, value ?? "skip")}
                           >
-                            <SelectTrigger width="sm">
+                            <SelectTrigger
+                              aria-label={intl.formatMessage(messages.mappingFor, {
+                                column: entry.csvHeader,
+                              })}
+                              width="sm"
+                            >
                               <SelectValue
                                 placeholder={intl.formatMessage(messages.chooseMapping)}
                               />
@@ -466,7 +471,12 @@ export function IssueSheetImportDialog({
                                 )
                               }
                             >
-                              <SelectTrigger width="sm">
+                              <SelectTrigger
+                                aria-label={intl.formatMessage(messages.columnTypeFor, {
+                                  column: entry.csvHeader,
+                                })}
+                                width="sm"
+                              >
                                 <SelectValue
                                   placeholder={intl.formatMessage(messages.columnTypePlaceholder)}
                                 />

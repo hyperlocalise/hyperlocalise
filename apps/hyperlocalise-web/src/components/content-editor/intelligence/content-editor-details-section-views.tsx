@@ -214,7 +214,7 @@ export function ContentEditorDetailsTmSection(props: ContentEditorDetailsSection
                     <Badge
                       variant="success"
                       size="sm"
-                      className="min-w-5 justify-center tabular-nums"
+                      numeric="tabular"
                       aria-label={tmMatchCountLabel}
                     />
                   }

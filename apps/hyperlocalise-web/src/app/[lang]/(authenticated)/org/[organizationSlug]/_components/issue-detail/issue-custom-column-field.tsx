@@ -105,6 +105,7 @@ export function IssueCustomColumnField({
         disabled={disabled}
       >
         <SelectTrigger
+          aria-label={column.label}
           {...(variant === "sidebar"
             ? ({ variant: "ghost", size: "sm", width: "full" } as const)
             : ({ width: "xl" } as const))}

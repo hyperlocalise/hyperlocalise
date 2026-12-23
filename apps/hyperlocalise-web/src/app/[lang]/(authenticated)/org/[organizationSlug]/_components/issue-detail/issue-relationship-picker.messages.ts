@@ -20,6 +20,11 @@ export const issueRelationshipPickerMessages = defineMessages({
     id: "s1stMk8yBo",
     description: "Button that opens the relationship picker popover",
   },
+  kindLabel: {
+    defaultMessage: "Relationship type",
+    id: "vP4rdTjj3J",
+    description: "Accessible name of the select that chooses how two issues relate",
+  },
   searchPlaceholder: {
     defaultMessage: "Search issues…",
     id: "7Hd4+o+eaU",

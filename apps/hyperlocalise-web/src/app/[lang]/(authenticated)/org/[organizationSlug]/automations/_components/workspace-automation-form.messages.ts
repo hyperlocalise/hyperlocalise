@@ -1468,6 +1468,11 @@ export const workspaceAutomationFormMessages = defineMessages({
     id: "FqcQ3Q8Id9",
     description: "Accessible label for the button that copies a run's raw JSON result",
   },
+  runSummaryJson: {
+    defaultMessage: "Run details as JSON",
+    id: "T2CHXHmeo+",
+    description: "Accessible name of the scrollable block that shows an automation run as JSON",
+  },
   runSummaryNoHeadline: {
     defaultMessage: "View details",
     id: "AcKddeQtF1",
