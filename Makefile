@@ -189,7 +189,7 @@ bench-public-api: ## run focused public-api request-path benchmarks
 
 
 .PHONY: bench-go-svc
-bench-go-svc: ## run go-svc benchmarks (none need Postgres or Valkey)
+bench-go-svc: ## run go-svc benchmarks (set DATABASE_URL to include those that need Postgres)
 	go test -run '^$$' -bench . -benchmem -benchtime=20x ./apps/go-svc/...
 
 

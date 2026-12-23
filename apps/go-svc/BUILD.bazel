@@ -671,6 +671,7 @@ go_integration_test(
         "organization-actor_test.go",
         "organization-membership-cache_test.go",
         "overview-adaptive_test.go",
+        "overview-metrics_benchmark_test.go",
         "overview-query_test.go",
         "overview_test.go",
         "pat-audit_test.go",
