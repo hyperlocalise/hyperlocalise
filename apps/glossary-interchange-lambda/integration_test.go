@@ -43,7 +43,7 @@ type glossaryTermRow struct {
 	ID, ConceptID, Locale, Term, Description string
 }
 
-func newGlossaryFixture(t *testing.T) glossaryFixture {
+func newGlossaryFixture(t testing.TB) glossaryFixture {
 	t.Helper()
 	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
 	if url == "" {
@@ -80,13 +80,13 @@ func newGlossaryFixture(t *testing.T) glossaryFixture {
 	return f
 }
 
-func (f glossaryFixture) exec(t *testing.T, sql string, args ...any) {
+func (f glossaryFixture) exec(t testing.TB, sql string, args ...any) {
 	t.Helper()
 	_, err := f.pool.Exec(t.Context(), sql, args...)
 	require.NoError(t, err)
 }
 
-func (f glossaryFixture) queueRun(t *testing.T, operation, format, mode, key, options string) string {
+func (f glossaryFixture) queueRun(t testing.TB, operation, format, mode, key, options string) string {
 	t.Helper()
 	id := uuid.NewString()
 	f.exec(t, `insert into glossary_import_runs (id, organization_id, glossary_id, created_by_user_id, operation, format, mode, status, source_object_location, source_object_key, options)
@@ -95,7 +95,7 @@ func (f glossaryFixture) queueRun(t *testing.T, operation, format, mode, key, op
 	return id
 }
 
-func (f glossaryFixture) importRun(t *testing.T, format, mode string, body []byte, options string) string {
+func (f glossaryFixture) importRun(t testing.TB, format, mode string, body []byte, options string) string {
 	t.Helper()
 	key := "glossary-interchange/" + uuid.NewString() + "." + format
 	_, err := f.store.Put(t.Context(), objectstore.PutInput{Key: key, Body: bytes.NewReader(body), Size: int64(len(body)), ContentType: "text/plain"})
@@ -103,13 +103,13 @@ func (f glossaryFixture) importRun(t *testing.T, format, mode string, body []byt
 	return f.queueRun(t, "import", format, mode, key, options)
 }
 
-func (f glossaryFixture) process(t *testing.T, runID, operation string) error {
+func (f glossaryFixture) process(t testing.TB, runID, operation string) error {
 	t.Helper()
 	_, err := processRun(t.Context(), f.pool, f.objects, interchangeMessage{SchemaVersion: 1, RunID: runID, Operation: operation})
 	return err
 }
 
-func (f glossaryFixture) state(t *testing.T, runID string) runState {
+func (f glossaryFixture) state(t testing.TB, runID string) runState {
 	t.Helper()
 	var state runState
 	var counts []byte
@@ -134,7 +134,7 @@ func (f glossaryFixture) terms(t *testing.T) []glossaryTermRow {
 	return terms
 }
 
-func (f glossaryFixture) conceptCount(t *testing.T) int {
+func (f glossaryFixture) conceptCount(t testing.TB) int {
 	t.Helper()
 	var count int
 	require.NoError(t, f.pool.QueryRow(t.Context(), `select count(*) from glossary_concepts where glossary_id=$1`, f.glossaryID).Scan(&count))

@@ -30,7 +30,7 @@ type memoryFixture struct {
 	memoryID       string
 }
 
-func newMemoryFixture(t *testing.T) memoryFixture {
+func newMemoryFixture(t testing.TB) memoryFixture {
 	t.Helper()
 	url := strings.TrimSpace(os.Getenv("DATABASE_URL"))
 	if url == "" {
@@ -67,19 +67,19 @@ func newMemoryFixture(t *testing.T) memoryFixture {
 	return f
 }
 
-func (f memoryFixture) exec(t *testing.T, sql string, args ...any) {
+func (f memoryFixture) exec(t testing.TB, sql string, args ...any) {
 	t.Helper()
 	_, err := f.pool.Exec(t.Context(), sql, args...)
 	require.NoError(t, err)
 }
 
-func (f memoryFixture) putObject(t *testing.T, key string, body []byte) {
+func (f memoryFixture) putObject(t testing.TB, key string, body []byte) {
 	t.Helper()
 	_, err := f.store.Put(t.Context(), objectstore.PutInput{Key: key, Body: bytes.NewReader(body), Size: int64(len(body)), ContentType: "text/plain"})
 	require.NoError(t, err)
 }
 
-func (f memoryFixture) attempt(t *testing.T, operation, mode, format, key, options string) string {
+func (f memoryFixture) attempt(t testing.TB, operation, mode, format, key, options string) string {
 	t.Helper()
 	id := uuid.NewString()
 	f.exec(t, `insert into memory_import_attempts (id, organization_id, memory_id, created_by_user_id, operation, status, mode, format, options, source_object_location, source_object_key)
@@ -88,14 +88,14 @@ func (f memoryFixture) attempt(t *testing.T, operation, mode, format, key, optio
 	return id
 }
 
-func (f memoryFixture) importFile(t *testing.T, mode, format string, body []byte, options string) string {
+func (f memoryFixture) importFile(t testing.TB, mode, format string, body []byte, options string) string {
 	t.Helper()
 	key := "memory-interchange/" + uuid.NewString() + "." + format
 	f.putObject(t, key, body)
 	return f.attempt(t, "import", mode, format, key, options)
 }
 
-func (f memoryFixture) run(t *testing.T, attemptID, operation string) error {
+func (f memoryFixture) run(t testing.TB, attemptID, operation string) error {
 	t.Helper()
 	_, err := processMemoryInterchangeRun(t.Context(), f.pool, f.objects, memoryInterchangeMessage{SchemaVersion: 1, AttemptID: attemptID, Operation: operation})
 	return err
@@ -112,7 +112,7 @@ type attemptState struct {
 	ResultType  *string
 }
 
-func (f memoryFixture) state(t *testing.T, attemptID string) attemptState {
+func (f memoryFixture) state(t testing.TB, attemptID string) attemptState {
 	t.Helper()
 	var state attemptState
 	var counts []byte
@@ -124,7 +124,7 @@ func (f memoryFixture) state(t *testing.T, attemptID string) attemptState {
 	return state
 }
 
-func (f memoryFixture) entryCount(t *testing.T) int {
+func (f memoryFixture) entryCount(t testing.TB) int {
 	t.Helper()
 	var count int
 	require.NoError(t, f.pool.QueryRow(t.Context(), `select count(*) from memory_entries where memory_id=$1`, f.memoryID).Scan(&count))
