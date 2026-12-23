@@ -250,9 +250,14 @@ export function GrowthStackOverview() {
         </div>
         <ol className="grid gap-4 md:grid-cols-3">
           {columns.map((column, index) => (
-            <li
+            <Box
+              tagName="li"
               key={column.label.id}
-              className="flex flex-col overflow-hidden rounded-xl border border-border"
+              display="flex"
+              flexDirection="column"
+              overflow="hidden"
+              borderRadius="panel"
+              border="standard"
             >
               <div className="relative isolate flex h-36 items-end overflow-hidden px-6 pb-5 text-white">
                 <Image
@@ -282,7 +287,7 @@ export function GrowthStackOverview() {
                   <FormattedMessage {...column.body} />
                 </p>
               </Box>
-            </li>
+            </Box>
           ))}
         </ol>
       </div>
@@ -353,13 +358,13 @@ function TranslationPipelinePanel({ step }: { step: number }) {
             <FormattedMessage {...m.tmsPanelMemoryValue} values={{ percent: 64 }} />
           </div>
         </div>
-        <Box paddingX="2u" paddingY="1.5u">
+        <Box display="flex" flexDirection="column" spacing="0.5u" paddingX="2u" paddingY="1.5u">
           <div className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
             <FormattedMessage {...m.tmsPanelGlossary} />
           </div>
-          <div className="mt-1 font-medium text-foreground">
+          <Text tagName="div" weight="medium" tone="content" size="inherit">
             <FormattedMessage {...m.tmsPanelGlossaryValue} values={{ count: 12 }} />
-          </div>
+          </Text>
         </Box>
       </div>
     </div>
@@ -711,14 +716,14 @@ export function LocalisationAuditCta() {
         </div>
         <ul className="grid gap-x-8 gap-y-6 border-t border-white/20 pt-8 sm:grid-cols-2 lg:grid-cols-4">
           {AUDIT_CHECKS.map((check) => (
-            <li key={check.title.id} className="flex flex-col gap-1">
+            <Rows tagName="li" key={check.title.id} spacing="0.5u">
               <span className="text-sm font-semibold text-white">
                 <FormattedMessage {...check.title} />
               </span>
               <span className="text-sm leading-6 text-pretty text-white/75">
                 <FormattedMessage {...check.body} />
               </span>
-            </li>
+            </Rows>
           ))}
         </ul>
       </div>

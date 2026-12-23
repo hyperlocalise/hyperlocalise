@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import {
@@ -260,14 +261,14 @@ export function IssueSheetPageContent({
             );
           }}
           empty={
-            <div>
+            <Rows spacing="0.5u">
               <TypographyP size="small" weight="medium">
                 <FormattedMessage {...messages.emptyTitle} />
               </TypographyP>
-              <TypographyP className="mt-1" size="small" tone="subtle">
+              <TypographyP size="small" tone="subtle">
                 <FormattedMessage {...messages.emptyDescription} />
               </TypographyP>
-            </div>
+            </Rows>
           }
           error={<FormattedMessage {...messages.loadIssuesError} />}
         />

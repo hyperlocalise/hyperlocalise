@@ -30,14 +30,14 @@ export function ProductHowItWorksNarrativeSection({
       aria-labelledby="product-how-it-works-narrative"
       className="border-t border-border bg-muted/30 px-5 py-20 sm:px-8 lg:px-10 lg:py-24"
     >
-      <Box centered maxWidth="article">
+      <Box display="flex" flexDirection="column" spacing="3u" centered maxWidth="article">
         <p
           id="product-how-it-works-narrative"
           className="text-xs font-semibold tracking-[0.18em] text-primary uppercase"
         >
           <FormattedMessage {...productHowItWorksNarrativeSectionMessages.eyebrow} />
         </p>
-        <div className="mt-6 space-y-6 text-lg leading-8 text-pretty text-muted-foreground sm:text-xl sm:leading-9">
+        <div className="space-y-6 text-lg leading-8 text-pretty text-muted-foreground sm:text-xl sm:leading-9">
           <p className="whitespace-pre-line">
             <FormattedMessage {...narrative} />
           </p>

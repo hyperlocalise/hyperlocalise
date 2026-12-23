@@ -22,6 +22,7 @@ import { ContentEditorOutsideTaskBadge } from "@/components/content-editor/segme
 import { isContentEditorSegmentReadOnly } from "@/components/content-editor/shared/content-editor-segment-read-only";
 import type { ContentEditorSegment } from "@/components/content-editor/shared/types";
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text, Title } from "@/components/ui/typography";
 import { Textarea } from "@/components/ui/textarea";
@@ -161,7 +162,7 @@ export function ContentEditorOfficeSegmentFieldsPane({
       <Box minHeight="0" flexSize="grow" overflow="scrollY" padding="1.5u">
         <ol className="flex flex-col gap-4">
           {groupOfficeSegments(segments).map((run, runIndex) => (
-            <li key={`${run.group.id}:${runIndex}`} className="flex flex-col gap-2">
+            <Rows tagName="li" key={`${run.group.id}:${runIndex}`} spacing="1u">
               <h3 className="text-xs font-medium text-muted-foreground">
                 {groupHeading(intl, run.group)}
               </h3>
@@ -171,7 +172,7 @@ export function ContentEditorOfficeSegmentFieldsPane({
                   const label = fieldLabel(intl, segment.key);
                   const sourceText = officeFieldText(segment.sourceText);
                   return (
-                    <li key={segment.id} className="flex flex-col gap-1">
+                    <Rows tagName="li" key={segment.id} spacing="0.5u">
                       <span className="flex items-center gap-1.5 text-2xs font-medium text-muted-foreground tabular-nums">
                         {label}
                         {/* Grouped, this field saves to every identical paragraph. */}
@@ -211,11 +212,11 @@ export function ContentEditorOfficeSegmentFieldsPane({
                           }
                         />
                       </ContentEditorPresenceField>
-                    </li>
+                    </Rows>
                   );
                 })}
               </ol>
-            </li>
+            </Rows>
           ))}
         </ol>
         {hasMore && onLoadMore ? (

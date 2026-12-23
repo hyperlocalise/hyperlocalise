@@ -133,7 +133,7 @@ export function ContentEditorQueueVirtualList({
               key={virtualRow.key}
               ref={virtualizer.measureElement}
               data-index={virtualRow.index}
-              className="absolute top-0 left-0 w-full"
+              className="absolute top-0 start-0 w-full"
               style={{ transform: `translateY(${virtualRow.start}px)` }}
             >
               <ContentEditorSectionErrorBoundary
@@ -163,7 +163,7 @@ export function ContentEditorQueueVirtualList({
                   <button
                     type="button"
                     onClick={() => onSelectSegment(segment.id)}
-                    className="flex min-w-0 flex-1 items-start gap-3 text-left"
+                    className="flex min-w-0 flex-1 items-start gap-3 text-start"
                   >
                     <span className="mt-0.5 w-5 shrink-0 font-mono text-xs text-muted-foreground">
                       {String(segment.index).padStart(2, "0")}
@@ -187,7 +187,13 @@ export function ContentEditorQueueVirtualList({
                           segment.isLocked ||
                           segment.outsideTask ||
                           contentEditorRepeatCount(segment) > 0 ? (
-                            <span className="flex shrink-0 items-center gap-1">
+                            <Box
+                              tagName="span"
+                              display="flex"
+                              flexSize="fixed"
+                              alignY="center"
+                              spacing="0.5u"
+                            >
                               {contentEditorRepeatCount(segment) > 0 ? (
                                 <ContentEditorOccurrenceBadge
                                   count={contentEditorRepeatCount(segment)}
@@ -205,7 +211,7 @@ export function ContentEditorQueueVirtualList({
                               ) : segment.outsideTask ? (
                                 <ContentEditorOutsideTaskBadge className="h-5 px-1.5 text-2xs" />
                               ) : null}
-                            </span>
+                            </Box>
                           ) : null
                         }
                       />

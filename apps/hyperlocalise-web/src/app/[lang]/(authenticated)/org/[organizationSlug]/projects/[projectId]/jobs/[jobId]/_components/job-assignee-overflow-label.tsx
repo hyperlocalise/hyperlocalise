@@ -13,6 +13,7 @@
  * Version 2.0 or later.
  */
 import { useIntl } from "react-intl";
+import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
 import { jobDetailAssigneeFieldMessages as messages } from "./job-detail-assignee-field.messages";
@@ -33,7 +34,7 @@ export function JobAssigneeOverflowLabel({
   }
 
   return (
-    <span className="flex min-w-0 items-center gap-1" title={fullLabel}>
+    <Row tagName="span" spacing="0.5u" alignY="center" width="auto" minWidth="0" title={fullLabel}>
       <Text tagName="span" minWidth="0" lineClamp={1} size="inherit">
         {firstLabel}
       </Text>
@@ -42,6 +43,6 @@ export function JobAssigneeOverflowLabel({
           {intl.formatMessage(messages.overflowCount, { count: remainingCount })}
         </Text>
       ) : null}
-    </span>
+    </Row>
   );
 }

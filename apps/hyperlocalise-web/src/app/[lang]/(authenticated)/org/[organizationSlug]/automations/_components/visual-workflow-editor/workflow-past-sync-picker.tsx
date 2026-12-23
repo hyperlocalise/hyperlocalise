@@ -17,6 +17,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
+import { Row } from "@/components/ui/layout/row";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
@@ -188,7 +189,13 @@ export function WorkflowPastSyncPicker({
                         className="grid w-full gap-0.5 rounded-md px-2 py-1.5 text-start text-sm outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:opacity-50"
                         onClick={() => use.mutate(batch.id)}
                       >
-                        <span className="flex min-w-0 items-center gap-1.5">
+                        <Row
+                          tagName="span"
+                          spacing="0.75u"
+                          alignY="center"
+                          width="auto"
+                          minWidth="0"
+                        >
                           <Text tagName="span" lineClamp={1} weight="medium" size="inherit">
                             {source}
                           </Text>
@@ -203,7 +210,7 @@ export function WorkflowPastSyncPicker({
                               </Text>
                             ) : null}
                           </span>
-                        </span>
+                        </Row>
                         <Text tagName="span" size="xsmall" tone="subtle">
                           {files} · {when}
                         </Text>

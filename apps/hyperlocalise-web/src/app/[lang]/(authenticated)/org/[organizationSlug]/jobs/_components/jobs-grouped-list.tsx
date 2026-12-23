@@ -190,7 +190,7 @@ function JobListItemTitle({ job }: { job: JobRow }) {
   const failureSummary = jobFailureSummary(job, intl);
 
   return (
-    <span className="min-w-0">
+    <Box tagName="span" minWidth="0">
       <Text
         tagName="span"
         display="block"
@@ -222,7 +222,7 @@ function JobListItemTitle({ job }: { job: JobRow }) {
           </Text>
         </span>
       ) : null}
-    </span>
+    </Box>
   );
 }
 

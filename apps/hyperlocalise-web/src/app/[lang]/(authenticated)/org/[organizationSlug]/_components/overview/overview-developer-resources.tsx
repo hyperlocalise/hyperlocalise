@@ -82,12 +82,12 @@ export function OverviewDeveloperResources({ className }: { className?: string }
               rel="noopener noreferrer"
               target="_blank"
             >
-              <span className="inline-flex items-center gap-2">
+              <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
                 {createElement(item.icon, { className: "size-4 shrink-0 text-muted-foreground" })}
                 <span className="text-sm font-medium text-foreground underline-offset-4 group-hover:underline">
                   {intl.formatMessage(item.title)}
                 </span>
-              </span>
+              </Box>
               <span className="text-sm leading-5 text-muted-foreground">
                 {intl.formatMessage(item.description)}
               </span>

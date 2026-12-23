@@ -509,7 +509,7 @@ function TaskDetails({
   const intl = useIntl();
   const project = settings?.projects.find((candidate) => candidate.id === task.projectId);
   return (
-    <span className="flex min-w-0 flex-col">
+    <Rows tagName="span" spacing="0" minWidth="0">
       <Text tagName="span" lineClamp={1} size="inherit">
         {task.title}
       </Text>
@@ -522,7 +522,7 @@ function TaskDetails({
           .filter(Boolean)
           .join(" · ")}
       </Text>
-    </span>
+    </Rows>
   );
 }
 

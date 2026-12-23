@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+import { Rows } from "@/components/ui/layout/rows";
 import { LoadError } from "@/components/ui/load-error";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { createElement, type FormEvent, useMemo, useState } from "react";
@@ -276,7 +277,7 @@ export function ProjectIssueColumnsSettings({
         key={column.id}
         className="flex flex-wrap items-center gap-2 border-b border-border py-3 last:border-b-0"
       >
-        <Box minWidth="0" flexSize="grow">
+        <Box display="flex" flexDirection="column" spacing="0.25u" minWidth="0" flexSize="grow">
           <Row spacing="1u" alignY="center" wrap="wrap" constrainChildren={false}>
             {deletable ? (
               <IssueColumnIconPicker
@@ -309,7 +310,7 @@ export function ProjectIssueColumnsSettings({
               </Badge>
             ) : null}
           </Row>
-          <TypographyP className="mt-0.5" lineClamp={1} size="xsmall" tone="subtle">
+          <TypographyP lineClamp={1} size="xsmall" tone="subtle">
             {column.key}
           </TypographyP>
         </Box>
@@ -448,14 +449,12 @@ export function ProjectIssueColumnsSettings({
             </div>
           </div>
 
-          <div>
+          <Rows spacing="0.5u">
             <TypographyP size="small" weight="medium" tone="content">
               <FormattedMessage {...messages.builtInTitle} />
             </TypographyP>
-            <div className="mt-1">
-              {builtInColumns.map((column) => renderColumnRow(column, builtInColumns))}
-            </div>
-          </div>
+            <div>{builtInColumns.map((column) => renderColumnRow(column, builtInColumns))}</div>
+          </Rows>
 
           <div>
             <TypographyP size="small" weight="medium" tone="content">

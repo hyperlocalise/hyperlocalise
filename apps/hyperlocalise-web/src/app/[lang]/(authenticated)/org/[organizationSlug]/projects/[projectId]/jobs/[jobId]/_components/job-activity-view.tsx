@@ -29,6 +29,7 @@ import {
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { Badge } from "@/components/ui/badge";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -77,11 +78,11 @@ function TimelineRow({
   return (
     <li className="relative flex items-center gap-3 text-sm text-muted-foreground">
       <span className="flex size-5 shrink-0 items-center justify-center bg-background">{icon}</span>
-      <span className="min-w-0">
+      <Box tagName="span" minWidth="0">
         {children}
         <span aria-hidden> · </span>
         <RelativeTime value={date} now={now} />
-      </span>
+      </Box>
     </li>
   );
 }

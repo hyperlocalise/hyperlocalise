@@ -168,7 +168,7 @@ function GithubAutoReviewSettingsForm({
             {selectableRepositories.map((repository) => {
               const checkboxId = `github-auto-review-repo-${repository.id}`;
               return (
-                <li key={repository.id} className="flex items-center gap-2">
+                <Row tagName="li" key={repository.id} spacing="1u" alignY="center" width="auto">
                   <Checkbox
                     id={checkboxId}
                     checked={selectedIds.includes(repository.id)}
@@ -178,7 +178,7 @@ function GithubAutoReviewSettingsForm({
                   <Label htmlFor={checkboxId} className="text-sm font-normal">
                     {repository.fullName}
                   </Label>
-                </li>
+                </Row>
               );
             })}
           </ul>

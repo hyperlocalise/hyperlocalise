@@ -897,12 +897,18 @@ const IssueDetailPanelView = observer(
                           aria-label={intl.formatMessage(messages.fieldStatus)}
                           className={issuePropertyControlClassName}
                         >
-                          <span className="flex min-w-0 items-center gap-2">
+                          <Row
+                            tagName="span"
+                            spacing="1u"
+                            alignY="center"
+                            width="auto"
+                            minWidth="0"
+                          >
                             <IssueStatusIcon status={issue.status} className="size-3.5" />
                             <Text tagName="span" lineClamp={1} size="inherit">
                               {issueStatusLabel(intl, issue.status)}
                             </Text>
-                          </span>
+                          </Row>
                         </SelectTrigger>
                         <SelectContent className="min-w-44">
                           {statusItems.map((status) => (
@@ -912,10 +918,10 @@ const IssueDetailPanelView = observer(
                               label={status.label}
                               className="rounded-lg px-2 py-1.5 focus:bg-muted! focus:text-foreground! data-highlighted:bg-muted! data-highlighted:text-foreground!"
                             >
-                              <span className="flex items-center gap-2">
+                              <Row tagName="span" spacing="1u" alignY="center" width="auto">
                                 <IssueStatusIcon status={status.value} className="size-3.5" />
                                 {status.label}
-                              </span>
+                              </Row>
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -971,13 +977,19 @@ const IssueDetailPanelView = observer(
                             className={issuePropertyControlClassName}
                           >
                             {priority ? (
-                              <span className="flex min-w-0 items-center gap-2">
+                              <Row
+                                tagName="span"
+                                spacing="1u"
+                                alignY="center"
+                                width="auto"
+                                minWidth="0"
+                              >
                                 <IssuePriorityIcon priority={priority} size="sm" />
                                 <Text tagName="span" lineClamp={1} size="inherit">
                                   {priorityItems.find((item) => item.value === priority)?.label ??
                                     priority}
                                 </Text>
-                              </span>
+                              </Row>
                             ) : (
                               <SelectValue placeholder={emptyValue} />
                             )}
@@ -985,10 +997,10 @@ const IssueDetailPanelView = observer(
                           <SelectContent>
                             {priorityItems.map((item) => (
                               <SelectItem key={item.value} value={item.value} label={item.label}>
-                                <span className="flex items-center gap-2">
+                                <Row tagName="span" spacing="1u" alignY="center" width="auto">
                                   <IssuePriorityIcon priority={item.value} size="sm" />
                                   {item.label}
-                                </span>
+                                </Row>
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -1197,10 +1209,10 @@ const IssueDetailPanelView = observer(
                               label={status.label}
                               className="rounded-lg px-2 py-1.5 focus:bg-muted! focus:text-foreground! data-highlighted:bg-muted! data-highlighted:text-foreground!"
                             >
-                              <span className="flex items-center gap-2">
+                              <Row tagName="span" spacing="1u" alignY="center" width="auto">
                                 <IssueStatusIcon status={status.value} className="size-3.5" />
                                 {status.label}
-                              </span>
+                              </Row>
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -1259,10 +1271,10 @@ const IssueDetailPanelView = observer(
                           <SelectContent align="end">
                             {priorityItems.map((item) => (
                               <SelectItem key={item.value} value={item.value} label={item.label}>
-                                <span className="flex items-center gap-2">
+                                <Row tagName="span" spacing="1u" alignY="center" width="auto">
                                   <IssuePriorityIcon priority={item.value} size="sm" />
                                   {item.label}
-                                </span>
+                                </Row>
                               </SelectItem>
                             ))}
                           </SelectContent>

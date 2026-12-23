@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { MarkdownContent } from "@/components/markdown-editor/markdown-editor";
 import { Badge } from "@/components/ui/badge";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -122,7 +123,14 @@ export function ContentEditorGroupCopyNotes({
             {group.copies.map((copy) => {
               const limit = copyCharacterLimit(copy);
               return (
-                <li key={copy.id} className="flex min-w-0 items-center gap-1.5">
+                <Row
+                  tagName="li"
+                  key={copy.id}
+                  spacing="0.75u"
+                  alignY="center"
+                  width="auto"
+                  minWidth="0"
+                >
                   <Text tagName="span" lineClamp={1} font="mono" tone="subtle" size="inherit">
                     {copy.key}
                   </Text>
@@ -134,7 +142,7 @@ export function ContentEditorGroupCopyNotes({
                       <FormattedMessage {...m.copyLimit} values={{ count: limit }} />
                     </Badge>
                   ) : null}
-                </li>
+                </Row>
               );
             })}
           </ul>

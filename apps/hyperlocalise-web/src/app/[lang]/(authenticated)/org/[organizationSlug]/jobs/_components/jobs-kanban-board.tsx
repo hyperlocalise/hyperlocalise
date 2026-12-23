@@ -242,8 +242,13 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
   const hiddenCount = localeIds.length - visible.length;
 
   return (
-    <span
-      className="flex min-w-0 items-center gap-1 overflow-hidden"
+    <Box
+      tagName="span"
+      display="flex"
+      minWidth="0"
+      alignY="center"
+      spacing="0.5u"
+      overflow="hidden"
       title={formatLocaleList(localeIds)}
     >
       {visible.map((localeId) => (
@@ -259,7 +264,7 @@ function LocaleChips({ localeIds }: { localeIds: string[] }) {
           {intl.formatMessage(jobsKanbanBoardMessages.moreLocales, { count: hiddenCount })}
         </span>
       ) : null}
-    </span>
+    </Box>
   );
 }
 
@@ -385,13 +390,13 @@ function JobBoardCard({
         : null}
 
       <Row spacing="0.75u" alignY="center" width="auto">
-        <span title={providerName} className="shrink-0">
+        <Box tagName="span" title={providerName} flexSize="fixed">
           <TmsProviderBrandMark
             providerKind={job.externalProviderKind}
             compact
             className="size-5 rounded-md p-0.5"
           />
-        </span>
+        </Box>
         <Text tagName="span" minWidth="0" flexSize="grow" lineClamp={1} size="xsmall" tone="subtle">
           <FormattedMessage
             {...jobsKanbanBoardMessages.kindWithTaskId}
@@ -442,7 +447,7 @@ function JobBoardCard({
                 intl.formatMessage(jobsKanbanBoardMessages.workspaceFallback)}
             </Text>
           ) : null}
-          <span className="flex-1" />
+          <Box tagName="span" flexSize="grow" />
           <DueChip job={job} now={now} />
           <JobAssignees job={job} />
         </div>

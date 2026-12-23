@@ -17,6 +17,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Meter } from "@/components/ui/meter";
 
@@ -116,12 +117,12 @@ export function ContentEditorPushLocaleProgressRows({
               approvalProgress={row.approvalProgress}
             />
           </span>
-          <span className="shrink-0">
+          <Box tagName="span" flexSize="fixed">
             <ContentEditorPushProgressPercents
               translationProgress={row.translationProgress}
               approvalProgress={row.approvalProgress}
             />
-          </span>
+          </Box>
         </span>
       ))}
     </span>

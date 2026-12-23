@@ -292,7 +292,7 @@ function QaRunningStatus({
   return (
     <Alert announce="polite">
       <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-        <span className="flex flex-col gap-1">
+        <Rows tagName="span" spacing="0.5u">
           <span>{intl.formatMessage(m.running)}</span>
           <Text tagName="span" size="xsmall" tone="subtle">
             <FormattedMessage
@@ -300,7 +300,7 @@ function QaRunningStatus({
               values={{ time: <RelativeTime value={startedAt} now={now} /> }}
             />
           </Text>
-        </span>
+        </Rows>
         {stopAction}
       </AlertDescription>
     </Alert>

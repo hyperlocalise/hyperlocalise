@@ -294,7 +294,13 @@ function GroupsBody({
                             {group.locales.join(", ")}
                           </Text>
                         </Box>
-                        <span className="flex shrink-0 items-center gap-1">
+                        <Box
+                          tagName="span"
+                          display="flex"
+                          flexSize="fixed"
+                          alignY="center"
+                          spacing="0.5u"
+                        >
                           <Button
                             type="button"
                             variant="ghost"
@@ -324,7 +330,7 @@ function GroupsBody({
                           >
                             <TrashIcon aria-hidden />
                           </Button>
-                        </span>
+                        </Box>
                       </Row>
                       {deletingId === group.id ? (
                         <Box display="grid" spacing="1u">

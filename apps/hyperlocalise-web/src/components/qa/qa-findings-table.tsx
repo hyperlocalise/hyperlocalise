@@ -933,16 +933,16 @@ export const QaFindingsTable = observer(function QaFindingsTable({
               {expanded ? (
                 <div id={detailsId} className="flex flex-col gap-3 pt-1 pe-3 pb-3 ps-10">
                   <div className="grid gap-3 md:grid-cols-2">
-                    <Box minWidth="0">
-                      <p className="mb-1 text-xs text-muted-foreground">
+                    <Rows spacing="0.5u" minWidth="0">
+                      <Text size="xsmall" tone="subtle">
                         {intl.formatMessage(m.source)}
-                      </p>
+                      </Text>
                       <QaText
                         text={qaDisplayText(first.sourceText, first.targetText)}
                         tokens={tokens}
                         visibleWhitespace={showWhitespace}
                       />
-                    </Box>
+                    </Rows>
                     <Box minWidth="0">
                       <p className="mb-1 text-xs text-muted-foreground">
                         {intl.formatMessage(m.target)}

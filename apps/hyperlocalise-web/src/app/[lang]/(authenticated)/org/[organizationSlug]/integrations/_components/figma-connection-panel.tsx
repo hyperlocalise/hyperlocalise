@@ -269,9 +269,18 @@ export function FigmaConnectionPanel({
           {connections.length > 0 ? (
             <ul className="flex flex-col gap-2">
               {connections.map((connection) => (
-                <li
+                <Box
+                  tagName="li"
                   key={connection.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2"
+                  display="flex"
+                  flexWrap="wrap"
+                  alignY="center"
+                  alignX="spaceBetween"
+                  spacing="1u"
+                  borderRadius="medium"
+                  border="standard"
+                  paddingX="1.5u"
+                  paddingY="1u"
                 >
                   <Box minWidth="0">
                     <Text tagName="div" lineClamp={1} size="small" tone="content">
@@ -313,7 +322,7 @@ export function FigmaConnectionPanel({
                       <TrashIcon />
                     </Button>
                   </Row>
-                </li>
+                </Box>
               ))}
             </ul>
           ) : null}

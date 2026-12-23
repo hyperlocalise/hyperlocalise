@@ -337,7 +337,15 @@ export function ProjectRepositoriesPanel({
         <List ordered spacing="1u">
           {rows.map((repository, index) => (
             <ListItem key={draftKey(repository)}>
-              <Box borderRadius="medium" border="standard" background="canvas" padding="1.5u">
+              <Box
+                display="flex"
+                flexDirection="column"
+                spacing="1u"
+                borderRadius="medium"
+                border="standard"
+                background="canvas"
+                padding="1.5u"
+              >
                 <Row spacing="1u" alignY="center">
                   <span className="w-5 shrink-0 text-center text-xs tabular-nums text-muted-foreground">
                     {index + 1}
@@ -401,7 +409,7 @@ export function ProjectRepositoriesPanel({
                     </Box>
                   ) : null}
                 </Row>
-                <div className="mt-2 grid gap-2 ps-7 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
+                <div className="grid gap-2 ps-7 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)]">
                   <Input
                     value={repository.label}
                     maxLength={40}

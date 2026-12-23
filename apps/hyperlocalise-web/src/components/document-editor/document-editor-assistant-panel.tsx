@@ -18,6 +18,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Column } from "@/components/ui/layout/column";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { Spinner } from "@/components/ui/spinner";
@@ -365,7 +366,7 @@ export function DocumentEditorAssistantPanel({
                   <ul className="flex flex-col gap-1.5">
                     {glossary.map(({ term, status }) => (
                       <li key={term.id} className="flex items-start gap-2 text-sm">
-                        <span className="min-w-0 flex-1">
+                        <Column tagName="span" alignY="start">
                           <Text tagName="span" tone="subtle" size="inherit">
                             {term.source}
                           </Text>
@@ -373,7 +374,7 @@ export function DocumentEditorAssistantPanel({
                           <span className={cn(term.forbidden && "line-through")}>
                             {term.target}
                           </span>
-                        </span>
+                        </Column>
                         {status === "forbidden" ? (
                           <span className="inline-flex shrink-0 items-center gap-1 text-xs text-destructive">
                             <ProhibitIcon className="size-3.5" />

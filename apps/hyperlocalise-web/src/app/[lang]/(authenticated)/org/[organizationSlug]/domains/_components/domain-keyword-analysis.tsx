@@ -117,7 +117,7 @@ export function DomainKeywordAnalysis({
         ) : results.length ? (
           <ol className="divide-y divide-border px-4">
             {results.map((result) => (
-              <li key={result.url} className="flex gap-3 py-4">
+              <Box tagName="li" key={result.url} display="flex" spacing="1.5u" paddingY="2u">
                 <span className="pt-0.5 text-xs tabular-nums text-muted-foreground">
                   {result.position}
                 </span>
@@ -142,7 +142,7 @@ export function DomainKeywordAnalysis({
                     {result.snippet}
                   </p>
                 </Box>
-              </li>
+              </Box>
             ))}
           </ol>
         ) : (

@@ -14,6 +14,7 @@
  */
 import { FormattedMessage, useIntl } from "react-intl";
 
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import {
@@ -114,14 +115,14 @@ export function MemoryRoleSelect({
                   (item.role === "working" && workingDisabled))
               }
             >
-              <span className="flex flex-col gap-0.5">
+              <Rows tagName="span" spacing="0.25u">
                 <Text tagName="span" size="small" tone="content">
                   <FormattedMessage {...item.label} />
                 </Text>
                 <Text tagName="span" size="xsmall" tone="subtle">
                   <FormattedMessage {...item.description} />
                 </Text>
-              </span>
+              </Rows>
             </SelectItem>
           ))}
         </SelectContent>

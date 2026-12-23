@@ -28,6 +28,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 
 import { AppWindow, MockWindow } from "@/components/marketing/use-case/use-case-mock-kit";
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { Grid } from "@/components/ui/layout/grid";
 import { Text } from "@/components/ui/typography";
@@ -233,14 +234,14 @@ export function AlternativeSwitchVisual({
                       animate={isIn ? { opacity: 1, x: 0 } : { opacity: 0, x: -14 }}
                       transition={{ duration: 0.5, ease: EASE_OUT }}
                     >
-                      <span className="flex min-w-0 items-center gap-2">
+                      <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
                         <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-success-solid text-white">
                           <CheckIcon weight="bold" className="size-2.5" />
                         </span>
                         <Text tagName="span" lineClamp={1} size="inherit">
                           <FormattedMessage {...asset.label} />
                         </Text>
-                      </span>
+                      </Row>
                       <Text
                         tagName="span"
                         flexSize="fixed"

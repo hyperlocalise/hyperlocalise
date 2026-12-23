@@ -37,6 +37,8 @@ import {
   VISUAL_WORKFLOW_TEMPLATE_IDS,
   type VisualWorkflowTemplateId,
 } from "@/lib/visual-workflows/templates/visual-workflow-templates";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 
@@ -108,13 +110,13 @@ function FlowStrip({ steps }: { steps: readonly FlowStep[] }) {
       {steps.map((step, index) => {
         const StepIcon = step.icon;
         return (
-          <span key={index} className="inline-flex items-center gap-1">
+          <Box tagName="span" key={index} display="inline-flex" alignY="center" spacing="0.5u">
             {index > 0 ? <CaretRightIcon className="size-3 text-subtle-foreground" /> : null}
             <span className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-1.5 py-0.5 text-xs text-foreground">
               <StepIcon className="size-3.5 text-primary" />
               <FormattedMessage {...step.label} />
             </span>
-          </span>
+          </Box>
         );
       })}
     </span>
@@ -132,7 +134,14 @@ function WorkflowTemplateCardBody({
   const recommended = templateId === RECOMMENDED_VISUAL_WORKFLOW_TEMPLATE_ID;
   return (
     <>
-      <span className="flex flex-wrap items-center gap-2">
+      <Row
+        tagName="span"
+        spacing="1u"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+        width="auto"
+      >
         <span
           id={`workflow-template-${templateId}-title`}
           className="font-sans text-base font-medium text-balance text-foreground"
@@ -144,7 +153,7 @@ function WorkflowTemplateCardBody({
             <FormattedMessage {...messages.workflowTemplateRecommended} />
           </span>
         ) : null}
-      </span>
+      </Row>
       <Text
         tagName="span"
         id={`workflow-template-${templateId}-description`}

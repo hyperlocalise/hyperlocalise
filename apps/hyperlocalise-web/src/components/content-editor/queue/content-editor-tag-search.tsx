@@ -260,8 +260,12 @@ export function useContentEditorTagSearch({
     ) : null,
     chips:
       active && chosenTags.length > 0 ? (
-        <span
-          className="flex shrink-0 items-center gap-1"
+        <Box
+          tagName="span"
+          display="flex"
+          flexSize="fixed"
+          alignY="center"
+          spacing="0.5u"
           role="group"
           aria-label={intl.formatMessage(messages.chipsLabel)}
         >
@@ -286,7 +290,7 @@ export function useContentEditorTagSearch({
               </button>
             </span>
           ))}
-        </span>
+        </Box>
       ) : null,
   };
 }

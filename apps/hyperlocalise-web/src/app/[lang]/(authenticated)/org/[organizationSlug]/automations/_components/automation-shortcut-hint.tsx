@@ -17,6 +17,7 @@ import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
+import { Box } from "@/components/ui/layout/box";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useIsMac } from "@/hooks/use-is-mac";
@@ -154,10 +155,10 @@ export function VisualWorkflowCanvasShortcutHints() {
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-full border border-border bg-popover/95 px-3 py-1.5 text-xs text-muted-foreground shadow-resting">
         {hints.map(({ shortcut, label }) => (
-          <span key={shortcut} className="inline-flex items-center gap-1.5">
+          <Box tagName="span" key={shortcut} display="inline-flex" alignY="center" spacing="0.75u">
             <ShortcutKeys keys={getAutomationShortcutKeys(isMac, shortcut)} />
             <span>{label}</span>
-          </span>
+          </Box>
         ))}
       </div>
     </div>

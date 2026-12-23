@@ -313,6 +313,27 @@ export const WrapWithoutConstrainingChildren: Story = {
   },
 };
 
+export const InsideButton: Story = {
+  render: () => (
+    <Rows tagName="section" spacing="1u">
+      <ul>
+        <Row tagName="li" spacing="1u" alignY="center">
+          <button type="button">
+            <Rows tagName="span" spacing="0.5u">
+              <Text tagName="span" size="small" weight="medium">
+                Homepage
+              </Text>
+              <Text tagName="span" size="xsmall" tone="subtle">
+                12 strings left
+              </Text>
+            </Rows>
+          </button>
+        </Row>
+      </ul>
+    </Rows>
+  ),
+};
+
 export const SingleSideBordersAndPanels: Story = {
   render: () => (
     <Box border="standard" borderRadius="panel" overflow="hidden">

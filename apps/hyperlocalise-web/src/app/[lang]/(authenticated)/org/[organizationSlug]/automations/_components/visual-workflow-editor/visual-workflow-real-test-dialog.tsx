@@ -23,6 +23,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
 import { visualWorkflowEditorMessages as messages } from "./visual-workflow-editor.messages";
@@ -56,7 +57,7 @@ export function VisualWorkflowRealTestDialog({
         </AlertDialogHeader>
         <ul className="grid gap-2 text-sm" data-slot="real-test-steps">
           {steps.map((step) => (
-            <li key={step.nodeId} className="flex items-start gap-2">
+            <Row tagName="li" key={step.nodeId} spacing="1u" alignY="start" width="auto">
               <BroadcastIcon weight="bold" className="mt-0.5 size-3.5 shrink-0 text-warning" />
               <span className="grid gap-0.5">
                 <span>
@@ -75,7 +76,7 @@ export function VisualWorkflowRealTestDialog({
                   </Text>
                 ) : null}
               </span>
-            </li>
+            </Row>
           ))}
         </ul>
         <AlertDialogFooter>

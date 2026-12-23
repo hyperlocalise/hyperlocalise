@@ -17,6 +17,7 @@ import { useQuery } from "@tanstack/react-query";
 import { FormattedMessage, useIntl } from "react-intl";
 import { toast } from "sonner";
 
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
@@ -317,7 +318,7 @@ function IterablePushItemRow({
         disabled={disabled}
         onCheckedChange={(nextChecked) => onCheckedChange(nextChecked === true)}
       />
-      <span className="min-w-0 flex-1">
+      <Box tagName="span" minWidth="0" flexSize="grow">
         <Text tagName="span" display="block" lineClamp={1} weight="medium" size="inherit">
           {item.name}
         </Text>
@@ -331,7 +332,7 @@ function IterablePushItemRow({
             {item.lastError ? ` · ${item.lastError}` : null}
           </span>
         ) : null}
-      </span>
+      </Box>
     </label>
   );
 }

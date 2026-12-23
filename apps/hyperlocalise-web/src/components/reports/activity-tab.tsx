@@ -21,6 +21,7 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart";
+import { Box } from "@/components/ui/layout/box";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import {
@@ -209,14 +210,14 @@ function FinishedWordsChart({
         <>
           <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
             {shown.map((key) => (
-              <span key={key} className="inline-flex items-center gap-1.5">
+              <Box tagName="span" key={key} display="inline-flex" alignY="center" spacing="0.75u">
                 <span
                   aria-hidden
                   className="size-2.5 rounded-xs"
                   style={{ background: config[key].color }}
                 />
                 {config[key].label}
-              </span>
+              </Box>
             ))}
           </div>
           {/* The step the chart and the list by language show; the cards are about translation. */}

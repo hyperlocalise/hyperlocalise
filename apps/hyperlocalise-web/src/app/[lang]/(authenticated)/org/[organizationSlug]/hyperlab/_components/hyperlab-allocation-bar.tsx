@@ -15,6 +15,7 @@
 import { FormattedMessage, useIntl } from "react-intl";
 
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 
@@ -67,7 +68,7 @@ export function HyperlabAllocationBar({
         aria-label={intl.formatMessage(messages.allocationLabel)}
       >
         {parts.map((part) => (
-          <li key={part.key} className="flex items-center gap-1.5">
+          <Row tagName="li" key={part.key} spacing="0.75u" alignY="center" width="auto">
             <span className={cn("size-2 rounded-full", part.tint)} aria-hidden />
             <span>{part.label ?? <FormattedMessage {...messages.notOnTraffic} />}</span>
             <Text tagName="span" numeric="tabular" size="inherit">
@@ -76,7 +77,7 @@ export function HyperlabAllocationBar({
                 values={{ value: rolloutToPercent(part.share) }}
               />
             </Text>
-          </li>
+          </Row>
         ))}
       </ul>
     </Rows>

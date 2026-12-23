@@ -527,12 +527,12 @@ function ImportFileRowItem({
     <ListItem>
       <Rows spacing="1u">
         <Row spacing="1u" alignX="spaceBetween" alignY="center">
-          <span className="flex min-w-0 items-center gap-2">
+          <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
             <FileTextIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <Text tagName="span" lineClamp={1} font="mono" size="xsmall" tone="content">
               {row.file.name}
             </Text>
-          </span>
+          </Row>
           <Button
             type="button"
             variant="ghost"

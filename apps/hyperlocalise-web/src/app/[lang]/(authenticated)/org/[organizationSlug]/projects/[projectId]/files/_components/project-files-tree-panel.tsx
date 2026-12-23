@@ -24,6 +24,7 @@ import type {
 } from "@/api/routes/project/project.schema";
 import { Button } from "@/components/ui/button";
 import { apiClient } from "@/lib/api-client-instance";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 import { TypographyP } from "@/components/ui/typography";
@@ -506,11 +507,11 @@ export function ProjectFilesTreePanel({
         paddingX="2u"
         paddingY="1.25u"
       >
-        <Box minWidth="0">
+        <Rows spacing="0.25u" minWidth="0">
           <ProjectSectionTitle>
             <FormattedMessage {...messages.projectFilesTitle} />
           </ProjectSectionTitle>
-          <TypographyP className="mt-0.5" size="small" tone="subtle">
+          <TypographyP size="small" tone="subtle">
             {filesQuery.isLoading ? (
               <FormattedMessage {...messages.loading} />
             ) : filesQuery.isError ? (
@@ -521,7 +522,7 @@ export function ProjectFilesTreePanel({
               <FormattedMessage {...messages.fileCount} values={{ count: files.length }} />
             )}
           </TypographyP>
-        </Box>
+        </Rows>
         {headerActions ? (
           <Box
             display="flex"

@@ -149,7 +149,7 @@ function ActivityRow({
         }}
       >
         <ActivityIcon tone={tone} />
-        <span className="flex min-w-0 flex-1 flex-col">
+        <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
           <Text tagName="span" size="small" weight="medium" lineClamp={1} title={title}>
             {title}
           </Text>
@@ -158,7 +158,7 @@ function ActivityRow({
               {subtitle}
             </Text>
           ) : null}
-        </span>
+        </Box>
         {trailing ? (
           <Text
             tagName="span"
@@ -329,7 +329,7 @@ export function ProjectOverviewMobileActivity(props: ProjectOverviewActivityProp
         className="flex w-full items-center gap-3 rounded-xl border border-border px-3 py-3 text-start outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <ActivityIcon tone={{ Icon: ClockIcon, className: "bg-muted text-muted-foreground" }} />
-        <span className="flex min-w-0 flex-1 flex-col">
+        <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
           <Text tagName="span" weight="medium">
             {title}
           </Text>
@@ -346,7 +346,7 @@ export function ProjectOverviewMobileActivity(props: ProjectOverviewActivityProp
               <FormattedMessage {...pageMessages.triageEmptyTitle} />
             )}
           </Text>
-        </span>
+        </Box>
         <CaretRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>
       <Sheet side="bottom" open={open} onOpenChange={setOpen}>

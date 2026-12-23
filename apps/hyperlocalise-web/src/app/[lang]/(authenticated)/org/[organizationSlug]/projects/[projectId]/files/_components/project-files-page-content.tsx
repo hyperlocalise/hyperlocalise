@@ -41,6 +41,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty";
 import { toastBulkResult } from "@/components/ui/bulk-result-toast";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";
 import { OperationProgress } from "@/components/ui/operation-progress";
@@ -1239,17 +1240,17 @@ export function ProjectFilesPageContentView({
           padding="2u"
         >
           <Row spacing="1.5u" alignY="center" alignX="spaceBetween" collapseBelow="small">
-            <div>
+            <Rows spacing="0.5u">
               <ProjectSectionTitle>
                 <FormattedMessage {...messages.readyToUpload} />
               </ProjectSectionTitle>
-              <TypographyP className="mt-1" size="small" tone="subtle">
+              <TypographyP size="small" tone="subtle">
                 <FormattedMessage
                   {...messages.filesSelected}
                   values={{ count: selectedFiles.length, max: MAX_UPLOAD_FILES }}
                 />
               </TypographyP>
-            </div>
+            </Rows>
             <Button
               type="button"
               pending={isUploading}
@@ -1427,11 +1428,11 @@ export function ProjectFilesPageContentView({
               paddingX="2u"
               paddingY="1.5u"
             >
-              <div>
+              <Rows spacing="0.25u">
                 <ProjectSectionTitle>
                   <FormattedMessage {...messages.projectFilesTitle} />
                 </ProjectSectionTitle>
-                <TypographyP className="mt-0.5" size="small" tone="subtle">
+                <TypographyP size="small" tone="subtle">
                   {isFilesLoading ? (
                     <FormattedMessage {...messages.loading} />
                   ) : filesError ? (
@@ -1440,7 +1441,7 @@ export function ProjectFilesPageContentView({
                     <FormattedMessage {...messages.fileCount} values={{ count: files.length }} />
                   )}
                 </TypographyP>
-              </div>
+              </Rows>
               {isFilesFetching && !isFilesLoading ? <Spinner /> : null}
             </Box>
 

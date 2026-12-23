@@ -39,6 +39,9 @@ import { toast } from "sonner";
 import type { ProjectFileRecord } from "@/api/routes/project/project.schema";
 import { useJobTemplateAssigneeOptions } from "@/components/job-templates/job-template-assignment-fields";
 import { MarkdownEditor } from "@/components/markdown-editor/markdown-editor";
+import { Column } from "@/components/ui/layout/column";
+import { Row } from "@/components/ui/layout/row";
+import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
 import { DatePickerButton } from "@/components/ui/date-input";
@@ -1337,11 +1340,11 @@ export function CreateJobDialog({
                   className="flex items-center gap-2 rounded-md border border-warning-border bg-warning-muted px-2.5 py-1.5 text-xs text-warning"
                 >
                   <WarningIcon className="size-3.5 shrink-0" weight="fill" />
-                  <span className="min-w-0 flex-1">
+                  <Column tagName="span" alignY="center">
                     {intl.formatMessage(createJobDialogMessages.openJobsWarning, {
                       count: selectedOpenJobFileIds.length,
                     })}
-                  </span>
+                  </Column>
                   <Button
                     type="button"
                     variant="ghost"
@@ -1375,7 +1378,7 @@ export function CreateJobDialog({
                     showIcon={false}
                     className={cn(propertyTriggerClassName, kindTriggerClassName[kind])}
                   >
-                    <span className="flex items-center gap-1.5">
+                    <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
                       {createElement(kind === "proofread" ? ListChecksIcon : TranslateIcon, {
                         className: "size-3.5",
                       })}
@@ -1384,19 +1387,19 @@ export function CreateJobDialog({
                           ? createJobDialogMessages.taskTypeProofread
                           : createJobDialogMessages.taskTypeTranslation,
                       )}
-                    </span>
+                    </Row>
                   </SelectTrigger>
                   <SelectContent>
                     <SelectGroup>
                       {kindItems.map((item) => (
                         <SelectItem key={item.value} value={item.value} label={item.label}>
-                          <span className="flex items-center gap-2">
+                          <Row tagName="span" spacing="1u" alignY="center" width="auto">
                             {createElement(
                               item.value === "proofread" ? ListChecksIcon : TranslateIcon,
                               {},
                             )}
                             {item.label}
-                          </span>
+                          </Row>
                         </SelectItem>
                       ))}
                     </SelectGroup>
@@ -1419,21 +1422,21 @@ export function CreateJobDialog({
                       showIcon={false}
                       className={cn(propertyTriggerClassName, scope !== "all" && "text-foreground")}
                     >
-                      <span className="flex items-center gap-1.5">
+                      <Row tagName="span" spacing="0.75u" alignY="center" width="auto">
                         <FunnelSimpleIcon className="size-3.5" />
                         {scopeItems.find((item) => item.value === scope)?.label}
-                      </span>
+                      </Row>
                     </SelectTrigger>
                     <SelectContent>
                       <SelectGroup>
                         {scopeItems.map((item) => (
                           <SelectItem key={item.value} value={item.value} label={item.label}>
-                            <span className="flex flex-col">
+                            <Rows tagName="span" spacing="0">
                               <span>{item.label}</span>
                               <Text tagName="span" size="xsmall" tone="subtle">
                                 {item.hint}
                               </Text>
-                            </span>
+                            </Rows>
                           </SelectItem>
                         ))}
                       </SelectGroup>

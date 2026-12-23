@@ -165,11 +165,11 @@ export function MockWindow({
           tone === "dark" ? "border-white/10" : "border-border/80 bg-muted/40",
         )}
       >
-        <span aria-hidden className="flex gap-1.5">
+        <Row tagName="span" aria-hidden spacing="0.75u" width="auto">
           <span className="size-2.5 rounded-full bg-[#ff5f57]" />
           <span className="size-2.5 rounded-full bg-[#febc2e]" />
           <span className="size-2.5 rounded-full bg-[#28c840]" />
-        </span>
+        </Row>
         <span
           className={cn(
             "flex min-w-0 items-center gap-1.5 truncate text-xs font-medium",
@@ -432,14 +432,14 @@ function LocalesMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "l
               className="flex flex-col gap-2 rounded-xl border border-border bg-background px-3 py-2.5"
             >
               <Row spacing="1u" alignX="spaceBetween" alignY="center" width="auto">
-                <span className="flex min-w-0 items-center gap-2">
+                <Row tagName="span" spacing="1u" alignY="center" width="auto" minWidth="0">
                   <code className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[0.65rem] font-semibold text-muted-foreground">
                     {locale.code}
                   </code>
                   <span className="truncate text-[0.78rem] font-medium">
                     {localeName(locale.code)}
                   </span>
-                </span>
+                </Row>
                 <StatusChip status={locale.status} compact />
               </Row>
               <div className="h-1.5 overflow-hidden rounded-full bg-muted">
@@ -608,10 +608,10 @@ function PullRequestMock({
                       </Text>
                     </td>
                     <td className="py-1.5">
-                      <span className="inline-flex items-center gap-1.5">
+                      <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
                         <StatusChip status={row.status} compact />
                         <FormattedMessage {...row.label} />
-                      </span>
+                      </Box>
                     </td>
                   </motion.tr>
                 ))}

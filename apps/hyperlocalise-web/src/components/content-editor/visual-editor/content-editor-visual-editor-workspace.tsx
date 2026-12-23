@@ -20,6 +20,7 @@ import { useContentEditorEditorHotkeys } from "@/components/content-editor/edito
 import type { ContentEditorSegmentStatus } from "@/components/content-editor/shared/types";
 import { Kbd, KbdGroup } from "@/components/ui/kbd";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 
 import { contentEditorVisualEditorMessages } from "./content-editor-visual-editor.messages";
@@ -411,21 +412,21 @@ export function ContentEditorVisualEditorWorkspace({
           </span>
         </Row>
         <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-          <span className="inline-flex items-center gap-1.5">
+          <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
             <KbdGroup>
               <Kbd>↑</Kbd>
               <Kbd>↓</Kbd>
             </KbdGroup>
             <FormattedMessage {...contentEditorVisualEditorMessages.navigateHint} />
-          </span>
-          <span className="inline-flex items-center gap-1.5">
+          </Box>
+          <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
             <Kbd>tab</Kbd>
             <FormattedMessage {...contentEditorVisualEditorMessages.nextOpenHint} />
-          </span>
-          <span className="inline-flex items-center gap-1.5">
+          </Box>
+          <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
             <Kbd>esc</Kbd>
             <FormattedMessage {...contentEditorVisualEditorMessages.deselectHint} />
-          </span>
+          </Box>
         </Row>
       </footer>
     </div>

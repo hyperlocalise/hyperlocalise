@@ -19,6 +19,7 @@ import { useIntl } from "react-intl";
 
 import { preferredScrollBehavior } from "@/lib/primitives/scroll-behavior";
 import { cn } from "@/lib/primitives/cn";
+import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
 import { documentEditorMessages as messages } from "./document-editor.messages";
@@ -167,7 +168,7 @@ export function DocumentEditorOutline({
         {outline.map((entry) => {
           const active = entry.pos === activePos;
           return (
-            <li key={entry.pos} className="flex">
+            <Row tagName="li" key={entry.pos} spacing="0" width="auto">
               <button
                 type="button"
                 aria-label={entry.text}
@@ -189,7 +190,7 @@ export function DocumentEditorOutline({
                   )}
                 />
               </button>
-            </li>
+            </Row>
           );
         })}
       </ol>

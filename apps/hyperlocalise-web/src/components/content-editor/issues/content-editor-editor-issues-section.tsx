@@ -60,7 +60,7 @@ const SEGMENT_ISSUE_PAGE_SIZE = 100;
 /** Bounds the paging loop; one string in one locale never gets close to this. */
 const SEGMENT_ISSUE_MAX_PAGES = 5;
 const ISSUE_PANEL_FRAME_CLASSNAME =
-  "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-50 flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating sm:inset-x-auto sm:right-3 sm:w-[38rem]";
+  "fixed inset-x-2 bottom-[calc(var(--app-shell-plan-footer-height)+0.5rem)] z-50 flex h-[min(44rem,calc(100svh-var(--app-shell-plan-footer-height)-1rem))] flex-col overflow-hidden rounded-xl border border-border bg-background shadow-floating sm:inset-x-auto sm:end-3 sm:w-[38rem]";
 
 function cellString(value: unknown) {
   if (value == null) {
@@ -301,7 +301,7 @@ function IssuesEmptyState({ sourceText }: { sourceText?: string }) {
   const source = emptyStateSourceLabel(sourceText);
 
   return (
-    <Box paddingX="0.5u" paddingY="1u">
+    <Box display="flex" flexDirection="column" spacing="0.5u" paddingX="0.5u" paddingY="1u">
       <Text size="small" weight="medium" tone="content">
         {source ? (
           <FormattedMessage {...messages.emptyTitle} values={{ source }} />
@@ -309,13 +309,13 @@ function IssuesEmptyState({ sourceText }: { sourceText?: string }) {
           <FormattedMessage {...messages.emptyTitleUnnamed} />
         )}
       </Text>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <Text size="small" tone="subtle">
         {source ? (
           <FormattedMessage {...messages.emptyDescription} values={{ source }} />
         ) : (
           <FormattedMessage {...messages.emptyDescriptionUnnamed} />
         )}
-      </p>
+      </Text>
     </Box>
   );
 }

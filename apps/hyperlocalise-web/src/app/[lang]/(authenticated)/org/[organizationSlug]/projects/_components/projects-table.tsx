@@ -420,15 +420,15 @@ export function ProjectsTable({
                 error={projectsQuery.error}
               />
             ) : (
-              <div role="alert">
+              <Rows spacing="0.5u" role="alert">
                 <TypographyP tone="critical" size="small" weight="medium">
                   <FormattedMessage {...projectsTableMessages.loadFailedTitle} />
                 </TypographyP>
-                <TypographyP className="mt-1" size="xsmall" tone="subtle">
+                <TypographyP size="xsmall" tone="subtle">
                   {projectsQuery.error.message ||
                     intl.formatMessage(projectsTableMessages.loadFailedFallback)}
                 </TypographyP>
-              </div>
+              </Rows>
             )}
           </TableCell>
         </TableRow>

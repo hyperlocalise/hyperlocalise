@@ -101,6 +101,8 @@ import {
 import { reportsQueryKey } from "@/components/reports/reports-queries";
 import { isWaitingTask, taskStepOfJob } from "@/lib/projects/jobs/person-task";
 import { readJobTargetLocales } from "@/lib/projects/jobs/job-target-locales";
+import { Box } from "@/components/ui/layout/box";
+import { Row } from "@/components/ui/layout/row";
 import { JobOpenQueriesNotice } from "./job-open-queries-notice";
 import { TaskAudienceDialog } from "./task-audience-dialog";
 import { nativeJobDetailContentMessages as messages } from "./native-job-detail-content.messages";
@@ -674,7 +676,14 @@ export function NativeJobDetailContent({
             id: "audience",
             label: intl.formatMessage(messages.taskAudienceLabel),
             value: (
-              <span className="flex flex-wrap items-center gap-2">
+              <Row
+                tagName="span"
+                spacing="1u"
+                alignY="center"
+                wrap="wrap"
+                constrainChildren={false}
+                width="auto"
+              >
                 <span>{audienceText ?? intl.formatMessage(messages.taskAudienceOnePerson)}</span>
                 {canEditAudience ? (
                   <Button
@@ -686,7 +695,7 @@ export function NativeJobDetailContent({
                     <FormattedMessage {...messages.editTaskAudience} />
                   </Button>
                 ) : null}
-              </span>
+              </Row>
             ),
           },
         ]
@@ -703,10 +712,10 @@ export function NativeJobDetailContent({
           id: "model",
           label: intl.formatMessage(modelMessages.model),
           value: (
-            <span className="inline-flex items-center gap-2">
+            <Box tagName="span" display="inline-flex" alignY="center" spacing="1u">
               <ProviderLogo provider={chosen.data.provider} />
               {formatModelName(chosen.data.id)}
-            </span>
+            </Box>
           ),
         },
         {

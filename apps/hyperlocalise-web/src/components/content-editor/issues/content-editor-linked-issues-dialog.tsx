@@ -302,9 +302,16 @@ export function ContentEditorLinkedIssuesDialog({
               ) : (
                 <ul className="space-y-2">
                   {linkedIssuesQuery.data?.map((issue) => (
-                    <li
+                    <Box
+                      tagName="li"
                       key={issue.id}
-                      className="flex items-start gap-2 rounded-md border border-border px-3 py-2"
+                      display="flex"
+                      alignY="start"
+                      spacing="1u"
+                      borderRadius="standard"
+                      border="standard"
+                      paddingX="1.5u"
+                      paddingY="1u"
                     >
                       <Column alignY="start">
                         <Text lineClamp={1} size="small" weight="medium">
@@ -331,7 +338,7 @@ export function ContentEditorLinkedIssuesDialog({
                       >
                         <FormattedMessage {...messages.unlink} />
                       </Button>
-                    </li>
+                    </Box>
                   ))}
                 </ul>
               )}

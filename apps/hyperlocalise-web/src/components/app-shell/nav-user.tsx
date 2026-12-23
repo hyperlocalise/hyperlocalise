@@ -35,6 +35,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -139,9 +140,9 @@ export function NavUser({
           <ThemeToggle variant="segmented" />
           <DropdownMenuItem onClick={() => setLanguageDialogOpen(true)}>
             <GlobeIcon className="size-4" />
-            <span className="flex-1">
+            <Box tagName="span" flexSize="grow">
               <FormattedMessage {...localeDialogMessages.menuItem} />
-            </span>
+            </Box>
             <span className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
               <span aria-hidden="true">{getAppLocaleFlagEmoji(activeLocale)}</span>
               <Text tagName="span" lineClamp={1} size="inherit" lang={activeLocale}>

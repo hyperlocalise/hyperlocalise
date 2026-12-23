@@ -430,7 +430,7 @@ export function IntegrationDetailPage({ integration, locale }: IntegrationDetail
                     {index < integration.setupSteps.length - 1 ? (
                       <span
                         aria-hidden
-                        className="absolute left-12 right-0 top-[1.1875rem] hidden h-px bg-border md:block"
+                        className="absolute start-12 end-0 top-[1.1875rem] hidden h-px bg-border md:block"
                       />
                     ) : null}
                     <span className="relative flex size-[2.375rem] items-center justify-center rounded-full bg-foreground text-sm font-semibold text-background tabular-nums">

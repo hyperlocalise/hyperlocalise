@@ -26,6 +26,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text, TypographyH2, TypographyP } from "@/components/ui/typography";
@@ -272,7 +273,7 @@ function SectionNav({
     >
       <ul className="flex gap-1 overflow-x-auto px-5 py-2 text-sm sm:px-8 lg:px-10">
         {links.map((link) => (
-          <li key={link.id} className="shrink-0">
+          <Box tagName="li" key={link.id} flexSize="fixed">
             <a
               href={`#${link.id}`}
               aria-current={active === link.id ? "location" : undefined}
@@ -294,7 +295,7 @@ function SectionNav({
               ) : null}
               <span className="relative">{link.label}</span>
             </a>
-          </li>
+          </Box>
         ))}
       </ul>
     </nav>
@@ -671,9 +672,14 @@ export function LocalisationAuditReportView({
               {fixFirst.map(({ criterion, gain }, index) => {
                 const lead = criterion.findings[0];
                 return (
-                  <li
+                  <Box
+                    tagName="li"
                     key={criterion.id}
-                    className="flex flex-col rounded-2xl border border-border p-5"
+                    display="flex"
+                    flexDirection="column"
+                    borderRadius="large"
+                    border="standard"
+                    padding="2.5u"
                   >
                     <Row spacing="1.5u" alignX="spaceBetween" alignY="start">
                       <span className="font-sans text-2xl leading-none font-semibold text-muted-foreground tabular-nums">
@@ -707,14 +713,14 @@ export function LocalisationAuditReportView({
                       {copy.fixFirstViewCheck}
                       <ArrowRightIcon className="size-3.5 rtl:rotate-180" aria-hidden />
                     </a>
-                  </li>
+                  </Box>
                 );
               })}
             </ol>
           ) : fallbackFindings.length > 0 ? (
             <ol className="mt-8 space-y-4">
               {fallbackFindings.map((finding, index) => (
-                <li key={finding.id} className="flex min-w-0 gap-4">
+                <Row tagName="li" key={finding.id} spacing="2u" width="auto" minWidth="0">
                   <span className="font-sans text-2xl leading-none font-semibold text-muted-foreground tabular-nums">
                     {index + 1}
                   </span>
@@ -741,7 +747,7 @@ export function LocalisationAuditReportView({
                       {copy.fixFirstSeeDetails}
                     </a>
                   </Box>
-                </li>
+                </Row>
               ))}
             </ol>
           ) : (
@@ -767,19 +773,19 @@ export function LocalisationAuditReportView({
                 <div className="space-y-4">
                   <ol className="space-y-3">
                     {scoringSteps.map((step, index) => (
-                      <li key={step.title} className="flex gap-3">
+                      <Row tagName="li" key={step.title} spacing="1.5u" width="auto">
                         <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-medium text-background tabular-nums">
                           {index + 1}
                         </span>
-                        <Box minWidth="0">
+                        <Rows spacing="0.25u" minWidth="0">
                           <Text size="small" weight="medium">
                             {step.title}
                           </Text>
-                          <p className="mt-0.5 text-pretty text-sm text-muted-foreground">
+                          <Text wrapStyle="pretty" size="small" tone="subtle">
                             {step.body}
-                          </p>
-                        </Box>
-                      </li>
+                          </Text>
+                        </Rows>
+                      </Row>
                     ))}
                   </ol>
                   <Link
@@ -916,7 +922,7 @@ export function LocalisationAuditReportView({
                         companyName={entry.companyName}
                         logoUrl={entry.logoUrl}
                       />
-                      <span className="min-w-0 flex-1">
+                      <Box tagName="span" minWidth="0" flexSize="grow">
                         <Text
                           tagName="span"
                           display="block"
@@ -937,7 +943,7 @@ export function LocalisationAuditReportView({
                             {entry.domainKey}
                           </Text>
                         ) : null}
-                      </span>
+                      </Box>
                       <span
                         className={cn(
                           "text-sm font-semibold tabular-nums",
@@ -1080,7 +1086,7 @@ function SampledPages({
                 key={page.url}
                 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3"
               >
-                <span className="min-w-0 flex-1">
+                <Box tagName="span" minWidth="0" flexSize="grow">
                   <Text
                     tagName="span"
                     display="block"
@@ -1110,7 +1116,7 @@ function SampledPages({
                       {path}
                     </Text>
                   )}
-                </span>
+                </Box>
                 {page.htmlLang ? (
                   <Text tagName="span" font="mono" size="xsmall" tone="subtle">
                     {page.htmlLang}

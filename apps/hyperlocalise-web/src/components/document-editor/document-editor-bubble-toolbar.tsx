@@ -39,6 +39,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 
 import { activeDocumentBlockType, DOCUMENT_BLOCK_TYPES } from "./document-editor-block-types";
 import { documentEditorMessages as messages } from "./document-editor.messages";
@@ -166,7 +167,9 @@ export function DocumentEditorBubbleToolbar({
             {DOCUMENT_BLOCK_TYPES.map((type) => (
               <DropdownMenuItem key={type.id} onClick={() => type.apply(editor)}>
                 {createElement(type.icon, { className: "size-4" })}
-                <span className="flex-1">{intl.formatMessage(type.label)}</span>
+                <Box tagName="span" flexSize="grow">
+                  {intl.formatMessage(type.label)}
+                </Box>
                 {type.id === activeType.id ? <CheckIcon className="size-3.5" /> : null}
               </DropdownMenuItem>
             ))}

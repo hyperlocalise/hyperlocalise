@@ -358,7 +358,7 @@ function HubspotPushItemRow({
         disabled={disabled}
         onCheckedChange={(nextChecked) => onCheckedChange(nextChecked === true)}
       />
-      <span className="min-w-0 flex-1">
+      <Box tagName="span" minWidth="0" flexSize="grow">
         <Text tagName="span" display="block" lineClamp={1} weight="medium" size="inherit">
           {item.name}
         </Text>
@@ -372,7 +372,7 @@ function HubspotPushItemRow({
             {item.lastError ? ` · ${item.lastError}` : null}
           </span>
         ) : null}
-      </span>
+      </Box>
     </label>
   );
 }

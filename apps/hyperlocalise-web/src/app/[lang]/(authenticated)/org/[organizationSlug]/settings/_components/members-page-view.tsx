@@ -682,11 +682,11 @@ export function MembersPageView({
             <FormattedMessage {...membersPageContentMessages.loading} />
           </Text>
         ) : loadError ? (
-          <Box paddingY="4u">
+          <Box display="flex" flexDirection="column" spacing="0.5u" paddingY="4u">
             <Text tone="critical" size="small" weight="medium">
               <FormattedMessage {...membersPageContentMessages.loadErrorTitle} />
             </Text>
-            <Text className="mt-1" size="xsmall" tone="subtle">
+            <Text size="xsmall" tone="subtle">
               {loadError}
             </Text>
           </Box>

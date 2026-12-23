@@ -71,11 +71,18 @@ export function VisualWorkflowNodePicker({
 
   return (
     <Box display="flex" height="full" minHeight="0" flexSize="grow" flexDirection="column">
-      <Box border="bottom" paddingX="2u" paddingY="1.5u">
+      <Box
+        display="flex"
+        flexDirection="column"
+        spacing="1.5u"
+        border="bottom"
+        paddingX="2u"
+        paddingY="1.5u"
+      >
         <Title tagName="h2" size="xxsmall" weight="medium" tone="content">
           <FormattedMessage {...(heading ?? messages.pickerTitle)} />
         </Title>
-        <div className="mt-3">
+        <div>
           <SearchField
             value={query}
             onValueChange={setQuery}
@@ -145,7 +152,7 @@ function PickerRow({
       <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
         {createElement(item.icon, { className: "size-4" })}
       </span>
-      <span className="min-w-0">
+      <Box tagName="span" minWidth="0">
         <Text tagName="span" display="block" size="small" weight="medium" tone="content">
           {intl.formatMessage(titleFor(item.type))}
         </Text>
@@ -154,7 +161,7 @@ function PickerRow({
             ? intl.formatMessage(messages.comingSoon)
             : intl.formatMessage(hintFor(item.type))}
         </Text>
-      </span>
+      </Box>
     </button>
   );
 }

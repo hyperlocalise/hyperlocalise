@@ -326,7 +326,7 @@ export function DictionaryActivitySheet({
                         const actorName = text(item.actor.displayName);
                         const imported = item.eventType === "dictionary_imported";
                         return (
-                          <li key={item.id} className="flex gap-3">
+                          <Row tagName="li" key={item.id} spacing="1.5u" width="auto">
                             <span
                               aria-hidden
                               className={cn(
@@ -368,7 +368,7 @@ export function DictionaryActivitySheet({
                                 {when(item.createdAt)}
                               </Text>
                             </Box>
-                          </li>
+                          </Row>
                         );
                       })}
                     </ol>

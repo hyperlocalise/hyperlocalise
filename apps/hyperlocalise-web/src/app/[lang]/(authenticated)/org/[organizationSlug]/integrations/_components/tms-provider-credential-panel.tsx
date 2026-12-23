@@ -37,6 +37,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Rows } from "@/components/ui/layout/rows";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import {
@@ -133,18 +134,18 @@ function CrowdinOAuthSetupFields({
       </Field>
 
       <div className="space-y-3 rounded-lg border border-border bg-muted/30 p-4">
-        <div>
+        <Rows spacing="0.5u">
           <Text size="small" weight="medium" tone="content">
             <FormattedMessage {...tmsProviderCredentialPanelMessages.requiredOAuthScopesTitle} />
           </Text>
-          <p className="mt-1 text-sm leading-6 text-muted-foreground">
+          <p className="text-sm leading-6 text-muted-foreground">
             <FormattedMessage
               {...(providerKind === "crowdin"
                 ? tmsProviderCredentialPanelMessages.crowdinOAuthScopesDescription
                 : tmsProviderCredentialPanelMessages.phraseOAuthScopesDescription)}
             />
           </p>
-        </div>
+        </Rows>
         {providerKind === "crowdin" || providerKind === "phrase" ? (
           <ul className="space-y-2">
             {(providerKind === "crowdin"

@@ -182,7 +182,7 @@ function CoverageScorecard({ page, copy }: { page: ComparePage; copy: CompareDet
                 <SupportBar supports={product.supports} />
                 <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                   {SUPPORT_ORDER.filter((support) => counts[support] > 0).map((support) => (
-                    <li key={support} className="flex items-center gap-1.5">
+                    <Row tagName="li" key={support} spacing="0.75u" alignY="center" width="auto">
                       <SupportIcon className="size-3.5" support={support} />
                       <Text
                         tagName="span"
@@ -194,7 +194,7 @@ function CoverageScorecard({ page, copy }: { page: ComparePage; copy: CompareDet
                         {counts[support]}
                       </Text>
                       {copy.supportLabels[support]}
-                    </li>
+                    </Row>
                   ))}
                 </ul>
               </div>
@@ -212,13 +212,20 @@ function CoverageScorecard({ page, copy }: { page: ComparePage; copy: CompareDet
                   href={`#pillar-${pillar.key}`}
                 >
                   <span className="w-24 shrink-0 font-medium sm:w-28">{pillar.title}</span>
-                  <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <Box
+                    tagName="span"
+                    display="flex"
+                    minWidth="0"
+                    flexSize="grow"
+                    flexDirection="column"
+                    spacing="0.75u"
+                  >
                     <SupportBar
                       className="h-1.5"
                       supports={pillar.rows.map(() => "yes" as const)}
                     />
                     <SupportBar className="h-1.5" supports={pillarCompetitor} />
-                  </span>
+                  </Box>
                   <ArrowRightIcon
                     aria-hidden
                     className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-primary"
@@ -574,7 +581,7 @@ function TitledItems({ items, icon }: { items: CompareTitledText[]; icon: "check
   return (
     <ul className="flex flex-col gap-5">
       {items.map((item) => (
-        <li key={item.title} className="flex gap-3">
+        <Row tagName="li" key={item.title} spacing="1.5u" width="auto">
           {icon === "check" ? (
             <span className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-full bg-success-solid text-white">
               <CheckIcon aria-hidden className="size-3.5" weight="bold" />
@@ -588,7 +595,7 @@ function TitledItems({ items, icon }: { items: CompareTitledText[]; icon: "check
             <p className="font-semibold tracking-[-0.01em]">{item.title}</p>
             <p className="text-sm leading-6 text-muted-foreground">{item.description}</p>
           </Rows>
-        </li>
+        </Row>
       ))}
     </ul>
   );

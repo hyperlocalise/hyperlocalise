@@ -252,7 +252,9 @@ export function GlossaryLanguagesMenu({
               closeOnSelect={false}
               onCheckedChange={() => onToggle(language.locale)}
             >
-              <span className="flex-1">{language.name}</span>
+              <Box tagName="span" flexSize="grow">
+                {language.name}
+              </Box>
               <Text tagName="span" size="xsmall" tone="subtle">
                 {language.locale}
               </Text>
@@ -528,14 +530,14 @@ export function GlossaryConceptTableFooter({
         {total > 0 ? intl.formatMessage(messages.pageRange, { from, to, total }) : null}
       </Text>
       <Row spacing="1.5u" alignY="center" wrap="wrap" constrainChildren={false} width="auto">
-        <span className="inline-flex items-center gap-1.5">
+        <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
           <TermUsageDot status="preferred" />
           <FormattedMessage {...messages.statusPreferred} />
-        </span>
-        <span className="inline-flex items-center gap-1.5">
+        </Box>
+        <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
           <TermUsageDot status="admitted" />
           <FormattedMessage {...messages.statusAdmitted} />
-        </span>
+        </Box>
         <span>
           <FormattedMessage {...messages.legendQa} />
         </span>
@@ -597,7 +599,9 @@ export function GlossaryConceptBulkBar({
             {languages.map((language) => (
               <DropdownMenuSub key={language.locale}>
                 <DropdownMenuSubTrigger>
-                  <span className="flex-1">{language.name}</span>
+                  <Box tagName="span" flexSize="grow">
+                    {language.name}
+                  </Box>
                   <Text tagName="span" size="xsmall" tone="subtle">
                     {language.locale}
                   </Text>

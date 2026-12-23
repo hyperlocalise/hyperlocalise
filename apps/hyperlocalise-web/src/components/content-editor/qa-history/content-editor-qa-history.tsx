@@ -137,7 +137,15 @@ function RunEntry({ entry }: { entry: Extract<QaHistoryEntry, { kind: "run" }> }
       {run.findings.length > 0 ? (
         <ul className="flex flex-col gap-1">
           {run.findings.map((finding) => (
-            <li key={finding.id} className="flex flex-wrap items-center gap-1.5">
+            <Row
+              tagName="li"
+              key={finding.id}
+              spacing="0.75u"
+              alignY="center"
+              wrap="wrap"
+              constrainChildren={false}
+              width="auto"
+            >
               <Text
                 size="xsmall"
                 tone={finding.status === "open" ? "content" : "subtle"}
@@ -157,7 +165,7 @@ function RunEntry({ entry }: { entry: Extract<QaHistoryEntry, { kind: "run" }> }
               <Text size="xsmall" tone="subtle" lineClamp={2} className="w-full">
                 {finding.message}
               </Text>
-            </li>
+            </Row>
           ))}
         </ul>
       ) : null}

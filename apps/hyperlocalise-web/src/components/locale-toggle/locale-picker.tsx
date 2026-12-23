@@ -153,12 +153,12 @@ function LocaleOptionButton({
       <span aria-hidden="true" className="text-base leading-5">
         {entry.flag}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col">
+      <Box tagName="span" display="flex" minWidth="0" flexSize="grow" flexDirection="column">
         <span className="truncate text-sm leading-5 font-medium">{entry.nativeCountry}</span>
         <span className="truncate text-xs leading-4 text-muted-foreground">
           {entry.nativeLanguage}
         </span>
-      </span>
+      </Box>
       {isActive ? (
         <>
           <CheckIcon className="mt-0.5 size-4 shrink-0 text-foreground" aria-hidden="true" />

@@ -74,6 +74,23 @@ describe("layout components", () => {
     expect(markup).toContain("gap-4");
   });
 
+  it("lays out list items and phrasing content without changing the element", () => {
+    const markup = renderToStaticMarkup(
+      <ul>
+        <Row tagName="li" spacing="1u" value={2} ref={React.createRef<HTMLLIElement>()}>
+          <button type="button">
+            <Rows tagName="span" spacing="0.5u" ref={React.createRef<HTMLSpanElement>()}>
+              Label
+            </Rows>
+          </button>
+        </Row>
+      </ul>,
+    );
+    expect(markup).toMatch(/<li [^>]*value="2"/);
+    expect(markup).toMatch(/<span [^>]*flex-col[^"]*">Label<\/span>/);
+    expect(markup).not.toContain("<div");
+  });
+
   it("wraps a Row without restyling its children when they are not constrained", () => {
     const constrained = renderToStaticMarkup(<Row spacing="1u" wrap="wrap" />);
     const plain = renderToStaticMarkup(<Row spacing="1u" wrap="wrap" constrainChildren={false} />);

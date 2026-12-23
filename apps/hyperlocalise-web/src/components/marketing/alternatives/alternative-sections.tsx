@@ -458,10 +458,10 @@ export function AlternativeComparisonSection({
                 <FormattedMessage {...shared.compareCapability} />
               </th>
               <th scope="col" className="px-4 py-4 text-start sm:px-6">
-                <span className="flex items-center gap-2">
+                <Row tagName="span" spacing="1u" alignY="center" width="auto">
                   <CompetitorLogo entry={entry} className="size-5 rounded-md" />
                   {entry.competitorName}
-                </span>
+                </Row>
               </th>
               <th
                 scope="col"
@@ -484,19 +484,19 @@ export function AlternativeComparisonSection({
                   <span className="mb-1.5 block text-xs font-semibold text-foreground sm:hidden">
                     <FormattedMessage {...row.label} />
                   </span>
-                  <span className="flex gap-2.5">
+                  <Row tagName="span" spacing="1.25u" width="auto">
                     <SupportMark support={row.competitorSupport} />
                     <FormattedMessage {...row.competitor} />
-                  </span>
+                  </Row>
                 </td>
                 <td className="bg-primary-solid/[0.06] px-4 py-4 align-top font-medium sm:px-6">
                   <span className="mb-1.5 block text-xs font-semibold text-transparent select-none sm:hidden">
                     <FormattedMessage {...row.label} />
                   </span>
-                  <span className="flex gap-2.5">
+                  <Row tagName="span" spacing="1.25u" width="auto">
                     <SupportMark support={row.hyperlocaliseSupport ?? "yes"} />
                     <FormattedMessage {...row.hyperlocalise} />
-                  </span>
+                  </Row>
                 </td>
               </tr>
             ))}
@@ -602,7 +602,14 @@ export function AlternativeMigrationSection({
                   >
                     {index + 1}
                   </span>
-                  <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  <Box
+                    tagName="span"
+                    display="flex"
+                    minWidth="0"
+                    flexSize="grow"
+                    flexDirection="column"
+                    spacing="0.75u"
+                  >
                     <VisuallyHidden>
                       <FormattedMessage
                         {...shared.migrationStepLabel}
@@ -632,7 +639,7 @@ export function AlternativeMigrationSection({
                         <FormattedMessage {...step.body} />
                       </span>
                     </span>
-                  </span>
+                  </Box>
                   {isActive && running ? (
                     <motion.span
                       key={`progress-${active}`}
@@ -960,8 +967,8 @@ export function AlternativeCard({
           <Image src={mesh.hero} alt="" fill unoptimized sizes="400px" className="object-cover" />
           <span className="absolute inset-0 bg-black/45" />
         </span>
-        <span className="flex items-center justify-between gap-3">
-          <span className="flex items-center gap-3">
+        <Row tagName="span" spacing="1.5u" alignX="spaceBetween" alignY="center" width="auto">
+          <Row tagName="span" spacing="1.5u" alignY="center" width="auto">
             <CompetitorLogo entry={entry} className="size-10" />
             <span className="text-lg font-semibold tracking-[-0.02em] transition-colors duration-500 group-hover:text-white">
               <FormattedMessage
@@ -969,11 +976,11 @@ export function AlternativeCard({
                 values={{ competitor: entry.competitorName }}
               />
             </span>
-          </span>
+          </Row>
           <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-[rotate,color,background-color,border-color] duration-500 motion-safe:group-hover:rotate-45 group-hover:border-white/40 group-hover:bg-white/15 group-hover:text-white">
             <ArrowUpRightIcon aria-hidden weight="bold" className="size-3.5" />
           </span>
-        </span>
+        </Row>
         <span className="text-sm leading-6 text-muted-foreground transition-colors duration-500 group-hover:text-white/85">
           {summary}
         </span>
@@ -1257,14 +1264,14 @@ export function AlternativeProofSection({ entry }: { entry: AlternativeEntry }) 
           “<FormattedMessage {...tourfinder.quote} values={quoteRichText} />”
         </blockquote>
         <figcaption className="flex flex-wrap items-center justify-between gap-4">
-          <span className="flex flex-col">
+          <Rows tagName="span" spacing="0">
             <cite className="text-sm font-semibold not-italic">
               <FormattedMessage {...tourfinder.authorName} />
             </cite>
             <Text tagName="span" size="xsmall" tone="subtle">
               <FormattedMessage {...shared.proofCaseStudy} />
             </Text>
-          </span>
+          </Rows>
           <Image
             src="/images/customers/tourfinder-logo.png"
             alt={intl.formatMessage(tourfinder.logoAlt)}

@@ -231,10 +231,10 @@ function AddManyForm({
           <div className="flex flex-wrap items-center gap-4 bg-muted px-4 py-2 text-xs font-semibold">
             {summary && !pending ? (
               <>
-                <span className="inline-flex items-center gap-1.5">
+                <Box tagName="span" display="inline-flex" alignY="center" spacing="0.75u">
                   <span aria-hidden className="size-1.5 rounded-full bg-success" />
                   {intl.formatMessage(messages.newCount, { count: intl.formatNumber(addCount) })}
-                </span>
+                </Box>
                 <span className="inline-flex items-center gap-1.5 text-muted-foreground">
                   <span aria-hidden className="size-1.5 rounded-full bg-muted-foreground/60" />
                   {intl.formatMessage(messages.alreadyCount, {

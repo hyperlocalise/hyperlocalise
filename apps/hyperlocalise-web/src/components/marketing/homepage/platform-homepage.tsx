@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
-import { Text } from "@/components/ui/typography";
+import { Text, Title } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppLocale } from "@/lib/app-i18n/use-app-locale";
 import { rewriteAppLocalePath } from "@/lib/app-i18n/rewrite-app-locale-path";
@@ -224,10 +224,10 @@ function AgentsSection() {
         </div>
         <div className="mt-12 flex flex-col gap-5 rounded-xl border border-border bg-background p-6 sm:flex-row sm:items-center sm:gap-8 sm:p-8">
           <McpClientLogos />
-          <Box minWidth="0" flexSize="grow">
-            <h3 className="mb-2 text-lg font-medium">
+          <Box display="flex" flexDirection="column" spacing="1u" minWidth="0" flexSize="grow">
+            <Title tagName="h3" typographyRole="section-title" weight="medium">
               <FormattedMessage {...m.mcpTitle} />
-            </h3>
+            </Title>
             <p className="text-sm leading-6 text-pretty text-muted-foreground">
               <FormattedMessage {...m.mcpBody} />
             </p>

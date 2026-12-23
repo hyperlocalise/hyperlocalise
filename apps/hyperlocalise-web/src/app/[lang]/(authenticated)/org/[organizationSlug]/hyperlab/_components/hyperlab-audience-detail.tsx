@@ -34,6 +34,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Text, TypographyH4, TypographyP } from "@/components/ui/typography";
@@ -321,7 +322,13 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                       }}
                     />
                   </span>
-                  <span className="flex flex-wrap gap-2">
+                  <Row
+                    tagName="span"
+                    spacing="1u"
+                    wrap="wrap"
+                    constrainChildren={false}
+                    width="auto"
+                  >
                     <Button
                       type="button"
                       size="sm"
@@ -338,7 +345,7 @@ const HyperlabAudienceEditor = observer(function HyperlabAudienceEditor({
                     >
                       <FormattedMessage {...messages.conflictKeepMine} />
                     </Button>
-                  </span>
+                  </Row>
                 </AlertDescription>
               </Alert>
             ) : saveMutation.error && !isReviewing && saveCode !== "audience_changed" ? (

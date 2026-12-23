@@ -145,7 +145,16 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
       ) : data ? (
         <ul className="divide-y divide-border rounded-lg border border-border">
           {data.members.map((member) => (
-            <li key={member.workosUserId} className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <Box
+              tagName="li"
+              key={member.workosUserId}
+              display="flex"
+              flexWrap="wrap"
+              alignY="center"
+              spacing="1.5u"
+              paddingX="2u"
+              paddingY="1.5u"
+            >
               <Box display="grid" minWidth="0" flexSize="grow" spacing="0.25u">
                 <Row
                   spacing="1u"
@@ -183,7 +192,7 @@ export function VendorTeamPageContent({ organizationSlug }: { organizationSlug: 
                   <FormattedMessage {...messages.remove} />
                 </Button>
               ) : null}
-            </li>
+            </Box>
           ))}
           {others.length === 0 ? (
             <li className="px-4 py-6 text-sm text-muted-foreground">

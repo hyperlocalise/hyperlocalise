@@ -399,7 +399,7 @@ const SegmentImageGallery = observer(function SegmentImageGallery({
         <ContentEditorSegmentKeyMeta segmentKey={segment.key} sourcePath={segment.sourcePath} />
       ) : null}
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-4">
-        <li className="min-w-0">
+        <Box tagName="li" minWidth="0">
           <GalleryCard
             locale={config.sourceLocale}
             badge={
@@ -422,9 +422,9 @@ const SegmentImageGallery = observer(function SegmentImageGallery({
               </ImageFrame>
             )}
           </GalleryCard>
-        </li>
+        </Box>
         {locales.map((locale) => (
-          <li key={locale} className="min-w-0">
+          <Box tagName="li" key={locale} minWidth="0">
             <LocaleImageCard
               config={config}
               segment={segment}
@@ -448,7 +448,7 @@ const SegmentImageGallery = observer(function SegmentImageGallery({
                 onOpenTranslation ? () => onOpenTranslation(segment, locale) : undefined
               }
             />
-          </li>
+          </Box>
         ))}
       </ul>
     </Rows>

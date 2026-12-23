@@ -760,14 +760,14 @@ function StringSearch({
                     isBound ? "opacity-60" : "cursor-grab active:cursor-grabbing",
                   )}
                 >
-                  <span className="min-w-0 flex-1">
+                  <Box tagName="span" minWidth="0" flexSize="grow">
                     <Text tagName="span" display="block" lineClamp={1} font="mono" size="xsmall">
                       {option.key}
                     </Text>
                     <Text tagName="span" lineClamp={2} size="small">
                       {option.sourceText}
                     </Text>
-                  </span>
+                  </Box>
                   {isBound ? (
                     <Badge variant="outline">
                       <FormattedMessage {...messages.tagged} />
