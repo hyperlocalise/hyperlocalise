@@ -448,7 +448,7 @@ export function ContentEditorGlossaryGuidance({
               {isLoading ? (
                 <GlossaryGuidanceSkeleton />
               ) : showGlobalEmpty ? (
-                <div className="flex min-h-56 flex-col items-center justify-center rounded-xl bg-muted/30 px-6 text-center">
+                <div className="flex min-h-56 flex-col items-center justify-center rounded-xl bg-muted-faint px-6 text-center">
                   <BookOpenTextIcon className="size-7 text-muted-foreground" aria-hidden="true" />
                   <GlossaryGuidanceEmptyState sourceText={sourceText} />
                 </div>
@@ -523,7 +523,7 @@ export function ContentEditorGlossaryGuidance({
                                 ))}
                               </Rows>
                             ) : (
-                              <p className="rounded-xl border border-border bg-muted/20 px-3 py-2.5 text-sm text-muted-foreground">
+                              <p className="rounded-xl border border-border bg-muted-faint px-3 py-2.5 text-sm text-muted-foreground">
                                 <FormattedMessage
                                   {...contentEditorIntelligencePanelMessages.addToGlossaryTeamEmpty}
                                   values={{ teamName: team.name }}

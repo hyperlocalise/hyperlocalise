@@ -103,7 +103,7 @@ function SideBySideColumnHeader({
           index: showSegmentNumbers,
           match: showTmMatch,
         }),
-        "shrink-0 border-b border-border bg-muted/30 px-(--editor-cell-px) py-(--editor-header-py) text-xs font-medium tracking-wide text-muted-foreground uppercase",
+        "shrink-0 border-b border-border bg-muted-faint px-(--editor-cell-px) py-(--editor-header-py) text-xs font-medium tracking-wide text-muted-foreground uppercase",
       )}
     >
       {showSelection ? <span className={SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME} /> : null}

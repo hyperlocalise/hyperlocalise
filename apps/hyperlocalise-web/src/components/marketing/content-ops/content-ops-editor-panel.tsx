@@ -100,7 +100,10 @@ function EditorIssuesOverlay() {
       </header>
       <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
         {issues.map((issue) => (
-          <li key={issue.id} className="rounded-lg border border-border/70 bg-muted/20 px-3 py-2.5">
+          <li
+            key={issue.id}
+            className="rounded-lg border border-border-faint bg-muted-faint px-3 py-2.5"
+          >
             <Row spacing="1u" alignX="spaceBetween" alignY="start">
               <span className="font-mono text-[10px] font-medium text-muted-foreground">
                 {issue.identifier}

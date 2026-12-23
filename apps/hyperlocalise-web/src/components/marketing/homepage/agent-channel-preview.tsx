@@ -72,7 +72,7 @@ function Conversation({ channel }: { channel: ChannelId }) {
           <div
             className={cn(
               "my-4 rounded-lg border p-4",
-              isGitHub ? "border-[#30363d] bg-[#161b22]" : "border-border bg-muted/40",
+              isGitHub ? "border-[#30363d] bg-[#161b22]" : "border-border bg-muted-faint",
             )}
           >
             <p className="mb-2 text-xs font-semibold">

@@ -29,6 +29,7 @@ import {
 } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorTranslationMemoryMatch } from "@/components/content-editor/shared/types";
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
 import { Columns } from "@/components/ui/layout/columns";
 import { Text } from "@/components/ui/typography";
@@ -49,8 +50,11 @@ export function ContentEditorSideBySideTmSuggestion({
 }) {
   const intl = useIntl();
   return (
-    <div
-      className="rounded-lg bg-muted/50 px-2.5 py-2"
+    <Box
+      borderRadius="medium"
+      background="faint"
+      paddingX="1.25u"
+      paddingY="1u"
       role="group"
       aria-label={intl.formatMessage(contentEditorIntelligencePanelMessages.bestTmMatchLabel)}
       data-side-by-side-tm-suggestion=""
@@ -88,6 +92,6 @@ export function ContentEditorSideBySideTmSuggestion({
           </Button>
         </Column>
       </Columns>
-    </div>
+    </Box>
   );
 }

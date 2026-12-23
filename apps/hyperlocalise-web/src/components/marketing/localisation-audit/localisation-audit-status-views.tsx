@@ -274,7 +274,14 @@ function LiveFeed({
   });
 
   return (
-    <div className="min-w-0 rounded-xl border border-border bg-muted/30 p-5" aria-live="polite">
+    <Box
+      minWidth="0"
+      borderRadius="panel"
+      border="standard"
+      background="faint"
+      padding="2.5u"
+      aria-live="polite"
+    >
       <p className="flex items-center gap-2 text-sm font-medium">
         <GlobeIcon className="size-4 text-muted-foreground" aria-hidden />
         {copy.liveHeading}
@@ -351,7 +358,7 @@ function LiveFeed({
           ) : null}
         </>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -588,7 +595,7 @@ export function LocalisationAuditFailedView({
       <TypographyP className="mt-3" tone="subtle">
         {copy.failedBody}
       </TypographyP>
-      <p className="mt-3 rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
+      <p className="mt-3 rounded-lg bg-muted-faint p-3 text-sm text-muted-foreground">
         {errorMessage ?? copy.failedFallback}
       </p>
       {error ? <p className="mt-4 text-sm text-destructive">{error}</p> : null}

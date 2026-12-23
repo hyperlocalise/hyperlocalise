@@ -92,7 +92,7 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconWeight: "bold",
     iconClassName: "text-neutral",
     accentClassName: "border-t-neutral",
-    surfaceClassName: "bg-muted/50",
+    surfaceClassName: "bg-muted-faint",
     countClassName: "bg-neutral-muted text-neutral",
   },
   running: {
@@ -100,7 +100,7 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconWeight: "fill",
     iconClassName: "text-info",
     accentClassName: "border-t-info",
-    surfaceClassName: "bg-muted/50",
+    surfaceClassName: "bg-muted-faint",
     countClassName: "bg-info-muted text-info",
   },
   waiting_for_review: {
@@ -124,7 +124,7 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconWeight: "fill",
     iconClassName: "text-success",
     accentClassName: "border-t-success",
-    surfaceClassName: "bg-muted/50",
+    surfaceClassName: "bg-muted-faint",
     countClassName: "bg-success-muted text-success",
   },
   cancelled: {
@@ -132,7 +132,7 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconWeight: "bold",
     iconClassName: "text-subtle-foreground",
     accentClassName: "border-t-neutral-border",
-    surfaceClassName: "bg-muted/50",
+    surfaceClassName: "bg-muted-faint",
     countClassName: "bg-neutral-muted text-neutral",
   },
   other: {
@@ -140,7 +140,7 @@ export const columnStyles: Record<ColumnKey, ColumnStyle> = {
     iconWeight: "bold",
     iconClassName: "text-subtle-foreground",
     accentClassName: "border-t-neutral-border",
-    surfaceClassName: "bg-muted/50",
+    surfaceClassName: "bg-muted-faint",
     countClassName: "bg-neutral-muted text-neutral",
   },
 };

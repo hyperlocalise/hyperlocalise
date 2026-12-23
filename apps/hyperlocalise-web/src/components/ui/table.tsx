@@ -284,7 +284,7 @@ function TableHeader({
       role={role}
       {...props}
       data-slot="table-header"
-      className={cn(background === "muted" && "bg-muted/50")}
+      className={cn(background === "muted" && "bg-muted-faint")}
     />
   );
 }
@@ -309,7 +309,7 @@ function TableBody({
 
 const ROW_BACKGROUND_CLASS_NAMES = {
   none: "hover:bg-(--table-row-hover)",
-  muted: "bg-muted/40",
+  muted: "bg-muted-faint",
   warning: "bg-warning-muted/40",
   positive: "bg-success-muted",
 } as const;
@@ -343,7 +343,7 @@ function TableRow({
       className={cn(
         // Lines sit above body rows, so there is none under the last row or above a first row
         // that has no header.
-        "[tbody>&]:border-t [tbody>&]:border-border/60 [table>tbody:first-child>&:first-child]:border-t-0",
+        "[tbody>&]:border-t [tbody>&]:border-border-faint [table>tbody:first-child>&:first-child]:border-t-0",
         selected ? "bg-primary-muted/40" : ROW_BACKGROUND_CLASS_NAMES[background],
         props.onClick && "cursor-pointer",
         flash && "animate-suggestion-flash motion-reduce:animate-none",

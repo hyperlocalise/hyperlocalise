@@ -356,7 +356,7 @@ export function ReportsFilterBar({
           {chips.map((chip) => (
             <span
               key={chip.key}
-              className="inline-flex h-6 max-w-72 items-center gap-1 rounded-full border border-border/60 bg-muted/60 ps-2.5 pe-0.5 text-xs"
+              className="inline-flex h-6 max-w-72 items-center gap-1 rounded-full border border-border-faint bg-muted-faint ps-2.5 pe-0.5 text-xs"
             >
               {intl.formatMessage(messages.activeFilter, {
                 filter: chip.filter,

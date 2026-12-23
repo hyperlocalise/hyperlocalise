@@ -290,7 +290,7 @@ function VerticalStepper({
 
       {isLastStep && (
         <div className="mt-4">
-          <div className="border-t border-border/60" />
+          <Box border="top" borderTone="faint" />
           <Button
             type="button"
             variant="quiet"
@@ -404,11 +404,11 @@ export function AutomationEditorMock() {
         entranceAnimation="none"
         contentClassName="p-3 sm:p-5 lg:p-8"
       >
-        <div className="overflow-hidden rounded-xl border border-border/80 bg-background/95 shadow-raised">
+        <div className="overflow-hidden rounded-xl border border-border-faint bg-background/95 shadow-raised">
           <div className="grid md:grid-cols-[1.4fr_1fr]">
-            <div className="border-b border-border/60 bg-background/80 md:border-b-0 md:border-e">
+            <div className="border-b border-border-faint bg-background/80 md:border-b-0 md:border-e">
               <MockEditorPreview highlight={steps[currentStep]!.highlightSection} isDone={isDone} />
-              <div className="border-t border-border/60 px-4 py-3">
+              <Box border="top" borderTone="faint" paddingX="2u" paddingY="1.5u">
                 <div className="h-0.5 w-full overflow-hidden rounded-full bg-border/40">
                   <motion.div
                     className="h-full rounded-full bg-foreground/60"
@@ -416,7 +416,7 @@ export function AutomationEditorMock() {
                     transition={{ duration: reduceMotion ? 0 : 0.5, ease: "easeOut" }}
                   />
                 </div>
-              </div>
+              </Box>
             </div>
 
             <div className="bg-background/90 p-6">

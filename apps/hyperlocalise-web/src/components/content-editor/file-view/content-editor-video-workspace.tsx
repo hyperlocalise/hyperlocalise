@@ -277,7 +277,7 @@ export function ContentEditorVideoWorkspace(props: {
     return (
       <section
         className={cn(
-          "min-w-0 overflow-hidden border border-border/60 bg-card",
+          "min-w-0 overflow-hidden border border-border-faint bg-card",
           !comparison && !active && "hidden",
         )}
         aria-label={intl.formatMessage(source ? messages.original : messages.translated)}
@@ -325,7 +325,7 @@ export function ContentEditorVideoWorkspace(props: {
               preload="metadata"
               muted={!active}
               aria-label={intl.formatMessage(source ? messages.original : messages.translated)}
-              className="aspect-video max-h-[32rem] w-full bg-muted/50 object-contain"
+              className="aspect-video max-h-[32rem] w-full bg-muted-faint object-contain"
               onLoadedMetadata={(event) => {
                 const video = event.currentTarget;
                 if (source && Number.isFinite(video.duration)) setDuration(video.duration);
@@ -375,7 +375,7 @@ export function ContentEditorVideoWorkspace(props: {
     );
   }
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto bg-muted/30 scrollbar-gutter-both p-3 sm:p-6">
+    <div className="min-h-0 flex-1 overflow-y-auto bg-muted-faint scrollbar-gutter-both p-3 sm:p-6">
       <div className="@container mx-auto flex max-w-[96rem] flex-col gap-5">
         <div className="grid items-start gap-5 @6xl:grid-cols-[minmax(0,1fr)_22rem]">
           <Rows spacing="2u" minWidth="0">
@@ -431,8 +431,15 @@ export function ContentEditorVideoWorkspace(props: {
               {renderVideo("source")}
               {renderVideo("target")}
             </div>
-            <section
-              className="flex flex-col gap-4 border border-border/60 bg-card p-4"
+            <Box
+              tagName="section"
+              display="flex"
+              flexDirection="column"
+              spacing="2u"
+              border="standard"
+              borderTone="faint"
+              background="surface"
+              padding="2u"
               aria-label={intl.formatMessage(messages.timeline)}
             >
               <Row spacing="2u" alignX="spaceBetween" alignY="center">
@@ -490,12 +497,12 @@ export function ContentEditorVideoWorkspace(props: {
               <Text wrapStyle="pretty" size="xsmall" tone="subtle">
                 {intl.formatMessage(messages.timelineHint)}
               </Text>
-            </section>
+            </Box>
             <Text wrapStyle="pretty" size="xsmall" tone="subtle">
               {intl.formatMessage(messages.listenHint)}
             </Text>
           </Rows>
-          <aside className="flex min-w-0 flex-col border border-border/60 bg-card @6xl:sticky @6xl:top-0 @6xl:max-h-[calc(100dvh-14rem)]">
+          <aside className="flex min-w-0 flex-col border border-border-faint bg-card @6xl:sticky @6xl:top-0 @6xl:max-h-[calc(100dvh-14rem)]">
             <ContentEditorVideoInspector
               draft={draft}
               onChange={setDraft}

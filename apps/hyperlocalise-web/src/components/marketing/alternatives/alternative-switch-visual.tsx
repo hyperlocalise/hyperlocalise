@@ -230,7 +230,7 @@ export function AlternativeSwitchVisual({
                   return (
                     <motion.li
                       key={index}
-                      className="flex items-center justify-between gap-3 rounded-lg bg-muted/50 px-2.5 py-2 text-xs"
+                      className="flex items-center justify-between gap-3 rounded-lg bg-muted-faint px-2.5 py-2 text-xs"
                       initial={false}
                       animate={isIn ? { opacity: 1, x: 0 } : { opacity: 0, x: -14 }}
                       transition={{ duration: 0.5, ease: EASE_OUT }}
@@ -258,7 +258,15 @@ export function AlternativeSwitchVisual({
                 })}
               </List>
 
-              <div className="flex flex-col gap-2 border-t border-border/70 px-1 pt-3">
+              <Box
+                display="flex"
+                flexDirection="column"
+                spacing="1u"
+                border="top"
+                borderTone="faint"
+                paddingX="0.5u"
+                paddingTop="1.5u"
+              >
                 <span className="text-[0.6875rem] font-semibold tracking-[0.12em] text-primary uppercase">
                   <FormattedMessage {...shared.switchUnlocked} />
                 </span>
@@ -290,7 +298,7 @@ export function AlternativeSwitchVisual({
                     );
                   })}
                 </Grid>
-              </div>
+              </Box>
             </Box>
           </AppWindow>
         </div>

@@ -76,7 +76,7 @@ function FloatingCard({
   return (
     <motion.div
       className={cn(
-        "absolute flex items-center gap-2.5 rounded-2xl border border-border/60 bg-background/80 px-3 py-2.5 shadow-floating backdrop-blur-sm",
+        "absolute flex items-center gap-2.5 rounded-2xl border border-border-faint bg-background/80 px-3 py-2.5 shadow-floating backdrop-blur-sm",
         card.position,
       )}
       initial={{ opacity: 0, scale: 0.85 }}
@@ -96,7 +96,7 @@ function FloatingCard({
         },
       }}
     >
-      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-muted/40 p-1.5">
+      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border-faint bg-muted-faint p-1.5">
         {card.type === "simple-icon" && card.icon ? (
           <svg role="img" viewBox="0 0 24 24" className="size-full fill-foreground">
             <path d={card.icon.path} />

@@ -1044,7 +1044,7 @@ function ValueCell({ label, value }: { label: MessageDescriptor; value: string |
         // dir="auto" keeps right-to-left copy readable; pre-wrap shows the copy's own spaces.
         <span
           dir="auto"
-          className="rounded-md bg-muted/50 px-2 py-1 text-sm break-words whitespace-pre-wrap"
+          className="rounded-md bg-muted-faint px-2 py-1 text-sm break-words whitespace-pre-wrap"
         >
           {value}
         </span>

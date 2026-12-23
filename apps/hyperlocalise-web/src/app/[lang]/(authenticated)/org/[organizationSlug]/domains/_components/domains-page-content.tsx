@@ -117,7 +117,7 @@ const DomainsPageView = observer(function DomainsPageView({
           <div
             className={cn(
               LIST_GRID_CLASS,
-              "hidden border-b border-border bg-muted/40 text-xs font-medium text-muted-foreground md:grid",
+              "hidden border-b border-border bg-muted-faint text-xs font-medium text-muted-foreground md:grid",
             )}
           >
             <span>

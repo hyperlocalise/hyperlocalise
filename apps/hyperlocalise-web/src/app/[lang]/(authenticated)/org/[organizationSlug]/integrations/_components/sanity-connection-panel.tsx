@@ -331,7 +331,7 @@ export function SanityConnectionPanel({
           }}
         >
           {isOAuthConnected ? (
-            <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-4 text-sm">
+            <div className="space-y-2 rounded-lg border border-border bg-muted-faint p-4 text-sm">
               <Text weight="medium" tone="content" size="inherit">
                 <FormattedMessage {...sanityConnectionPanelMessages.oauthConnectedTitle} />
               </Text>
@@ -342,7 +342,7 @@ export function SanityConnectionPanel({
           ) : null}
 
           {isApiTokenConnected ? (
-            <div className="space-y-2 rounded-lg border border-border bg-muted/30 p-4 text-sm">
+            <div className="space-y-2 rounded-lg border border-border bg-muted-faint p-4 text-sm">
               <Text weight="medium" tone="content" size="inherit">
                 <FormattedMessage {...sanityConnectionPanelMessages.apiTokenConnectedTitle} />
               </Text>

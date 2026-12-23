@@ -1010,7 +1010,15 @@ function WorkWhatCount({
         ]),
   ];
   return (
-    <div className="grid gap-0.5 rounded-md bg-muted/60 px-3 py-2" aria-live="polite">
+    <Box
+      display="grid"
+      spacing="0.25u"
+      borderRadius="standard"
+      background="faint"
+      paddingX="1.5u"
+      paddingY="1u"
+      aria-live="polite"
+    >
       <p
         data-testid="vw-what-count"
         className={cn("font-mono text-xs text-foreground", count.stale && "opacity-60")}
@@ -1022,7 +1030,7 @@ function WorkWhatCount({
           <FormattedMessage {...messages.countTriggerNote} />
         </Text>
       ) : null}
-    </div>
+    </Box>
   );
 }
 

@@ -120,7 +120,7 @@ function Band({
     <section
       className={cn(
         "relative isolate overflow-hidden border-t border-border py-20 lg:py-24",
-        tinted && "bg-muted/30",
+        tinted && "bg-muted-faint",
         className,
       )}
     >

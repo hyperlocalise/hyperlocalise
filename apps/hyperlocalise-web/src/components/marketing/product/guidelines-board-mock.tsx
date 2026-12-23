@@ -100,7 +100,7 @@ function SourceFileButton({
         "flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-start transition-colors",
         selected
           ? "border-primary-border bg-primary-muted"
-          : "border-border/70 bg-background hover:border-border hover:bg-muted/40",
+          : "border-border-faint bg-background hover:border-border hover:bg-muted/40",
       )}
     >
       <IntegrationLogoMark
@@ -130,7 +130,7 @@ function SourceFileButton({
 
 function ClaimsPdf({ highlightedClause }: { highlightedClause: ClauseId | null }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-border/70 bg-[#f7f4ee] text-[#1d1a16] shadow-resting">
+    <div className="overflow-hidden rounded-lg border border-border-faint bg-[#f7f4ee] text-[#1d1a16] shadow-resting">
       <div className="flex items-center justify-between border-b border-[#d9d2c3] px-4 py-2.5">
         <Row spacing="1u" alignY="center" width="auto">
           <FileIcon className="size-4 text-[#8a3b2a]" />
@@ -180,14 +180,23 @@ function PagePreview({
   bodyKey: "notionPreviewBody" | "sharepointPreviewBody";
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border/70 bg-background p-4">
+    <Box
+      display="flex"
+      flexDirection="column"
+      spacing="1.5u"
+      borderRadius="medium"
+      border="standard"
+      borderTone="faint"
+      background="canvas"
+      padding="2u"
+    >
       <p className="text-[10px] font-semibold tracking-wide uppercase text-muted-foreground">
         <FormattedMessage {...messages[labelKey]} />
       </p>
       <Text lineHeight="loose" size="small" tone="content">
         <FormattedMessage {...messages[bodyKey]} />
       </Text>
-    </div>
+    </Box>
   );
 }
 
@@ -323,7 +332,7 @@ function GuidelinesChat({
                         duration: shouldReduceMotion ? 0 : 0.28,
                         ease: EASE_OUT,
                       }}
-                      className="rounded-lg border border-border/70 bg-muted/20 px-3 py-2"
+                      className="rounded-lg border border-border-faint bg-muted-faint px-3 py-2"
                     >
                       <Tool defaultOpen={toolResolved}>
                         <ToolHeader
@@ -360,7 +369,7 @@ function GuidelinesChat({
                               "w-full rounded-lg border px-3 py-2.5 text-start transition-colors",
                               selected
                                 ? "border-destructive-border bg-destructive-muted"
-                                : "border-border/70 bg-background hover:bg-muted/40",
+                                : "border-border-faint bg-background hover:bg-muted/40",
                             )}
                           >
                             <Text
@@ -397,7 +406,13 @@ function GuidelinesChat({
             onStart();
           }}
         >
-          <div className="overflow-hidden rounded-xl border border-border bg-muted/30 shadow-resting">
+          <Box
+            overflow="hidden"
+            borderRadius="panel"
+            border="standard"
+            background="faint"
+            shadow="resting"
+          >
             <Box display="flex" flexWrap="wrap" spacing="0.75u" paddingX="1.5u" paddingTop="1.5u">
               <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-[0.7rem] text-muted-foreground">
                 {MENTION_GLYPH}
@@ -435,7 +450,7 @@ function GuidelinesChat({
                 </Button>
               )}
             </Box>
-          </div>
+          </Box>
         </form>
       </div>
     </div>
@@ -528,15 +543,23 @@ export function GuidelinesBoardMock({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-background lg:grid lg:grid-cols-[1.05fr_0.95fr]">
-      <div className="flex min-h-0 max-h-80 flex-col overflow-y-auto border-b border-border/50 lg:max-h-none lg:border-b-0 lg:border-e">
-        <div className="flex flex-col gap-1 border-b border-border/50 px-5 py-4">
+      <div className="flex min-h-0 max-h-80 flex-col overflow-y-auto border-b border-border-faint lg:max-h-none lg:border-b-0 lg:border-e">
+        <Box
+          display="flex"
+          flexDirection="column"
+          spacing="0.5u"
+          border="bottom"
+          borderTone="faint"
+          paddingX="2.5u"
+          paddingY="2u"
+        >
           <p className="text-base font-semibold text-foreground">
             <FormattedMessage {...messages.boardTitle} />
           </p>
           <Text wrapStyle="pretty" size="xsmall" tone="subtle">
             <FormattedMessage {...messages.boardSubtitle} />
           </Text>
-        </div>
+        </Box>
         <div className="space-y-4 p-4">
           <div
             className="space-y-2"

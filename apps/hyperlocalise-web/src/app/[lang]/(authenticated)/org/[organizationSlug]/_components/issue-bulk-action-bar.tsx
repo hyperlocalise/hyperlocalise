@@ -90,7 +90,7 @@ export function IssueBulkActionBar({
   return (
     <div
       className={cn(
-        "flex flex-wrap items-center gap-3 rounded-xl border bg-muted/40 px-3 py-2",
+        "flex flex-wrap items-center gap-3 rounded-xl border bg-muted-faint px-3 py-2",
         isPending && "opacity-80",
       )}
       aria-busy={isPending}

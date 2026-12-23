@@ -953,7 +953,7 @@ export function RepositoryAutomationSettingsPanel({
         </Box>
 
         {(metadata.configVersion > 0 || formattedNextRun) && (
-          <div className="rounded-lg border border-dashed border-border bg-muted/30 px-4 py-3 text-xs text-muted-foreground">
+          <div className="rounded-lg border border-dashed border-border bg-muted-faint px-4 py-3 text-xs text-muted-foreground">
             {metadata.configVersion > 0 ? (
               <p>
                 <FormattedMessage

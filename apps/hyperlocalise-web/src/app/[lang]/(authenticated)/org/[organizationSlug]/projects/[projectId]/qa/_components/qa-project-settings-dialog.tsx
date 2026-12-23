@@ -770,7 +770,7 @@ const QaEstimationThreshold = observer(function QaEstimationThreshold({
   const intl = useIntl();
   const domainFloor = QA_DOMAIN_PROFILES[scoring.domain].minEstimationThreshold;
   return (
-    <Field orientation="horizontal" className="rounded-lg bg-muted/40 p-3">
+    <Field orientation="horizontal" className="rounded-lg bg-muted-faint p-3">
       <FieldContent>
         <FieldLabel htmlFor="qa-estimation-threshold">
           {intl.formatMessage(messages.estimationThreshold)}

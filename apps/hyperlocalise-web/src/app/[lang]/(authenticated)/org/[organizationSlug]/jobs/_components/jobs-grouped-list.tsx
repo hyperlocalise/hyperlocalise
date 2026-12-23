@@ -437,7 +437,7 @@ export function JobsGroupedList({
             className={cn(groupIndex > 0 && "border-t")}
             data-date-group={group.date}
           >
-            <div className="flex items-center bg-muted/50">
+            <Box display="flex" alignY="center" background="faint">
               {selection ? (
                 <GroupSelectCheckbox jobs={group.jobs} label={label} selection={selection} />
               ) : null}
@@ -449,9 +449,9 @@ export function JobsGroupedList({
                   setCollapsed((current) => ({ ...current, [group.date]: !isCollapsed }))
                 }
               />
-            </div>
+            </Box>
             {isCollapsed ? null : (
-              <div className="divide-y divide-border/60 border-t border-border/60">
+              <div className="divide-y divide-border-faint border-t border-border-faint">
                 {group.jobs.map((job) => (
                   <JobListRow
                     key={job.id}

@@ -72,7 +72,7 @@ export function ContentEditorVisualEditorCanvas({
 
   return (
     <section
-      className={cn("flex h-full min-h-0 flex-col bg-muted/40", className)}
+      className={cn("flex h-full min-h-0 flex-col bg-muted-faint", className)}
       aria-label={intl.formatMessage(contentEditorVisualEditorMessages.previewAria)}
     >
       <Box
@@ -119,7 +119,7 @@ export function ContentEditorVisualEditorCanvas({
             value={previewUrl}
             font="mono"
             size="sm"
-            className="min-w-0 flex-1 bg-muted/50"
+            className="min-w-0 flex-1 bg-muted-faint"
           />
           <Button
             size="icon-sm"

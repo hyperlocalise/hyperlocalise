@@ -142,7 +142,7 @@ function PropertyRow({ label, children }: { label: ReactNode; children: ReactNod
 }
 
 const chipClassName =
-  "inline-flex h-6 max-w-full items-center gap-1 rounded-md border border-border bg-muted/40 px-2 text-xs font-medium text-foreground";
+  "inline-flex h-6 max-w-full items-center gap-1 rounded-md border border-border bg-muted-faint px-2 text-xs font-medium text-foreground";
 
 function KeyTags({
   segmentId,

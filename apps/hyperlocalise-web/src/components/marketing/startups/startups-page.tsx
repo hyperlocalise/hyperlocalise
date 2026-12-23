@@ -273,7 +273,7 @@ export function StartupsPage({ locale }: StartupsPageProps) {
                 </Button>
               </Box>
             </Rows>
-            <div className="flex flex-col gap-6 rounded-2xl border border-border bg-muted/40 px-6 py-8 sm:px-8">
+            <div className="flex flex-col gap-6 rounded-2xl border border-border bg-muted-faint px-6 py-8 sm:px-8">
               <h3 className="font-heading text-lg font-semibold tracking-tight text-foreground sm:text-xl">
                 {copy.eligibilityHeading}
               </h3>

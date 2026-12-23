@@ -205,7 +205,7 @@ function CommandGroup({
 }
 
 function CommandSeparator({ className, ...props }: SlotProps<typeof SDK.CommandSeparator>) {
-  return <SDK.CommandSeparator className={cn("my-1 h-px bg-border/50", className)} {...props} />;
+  return <SDK.CommandSeparator className={cn("my-1 h-px bg-border-faint", className)} {...props} />;
 }
 
 /**

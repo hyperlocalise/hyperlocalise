@@ -121,7 +121,7 @@ function ProductHero({ content }: ProductPageProps) {
         {isAutomation && <GlobeHeroVisual />}
       </div>
       {isAutomation && (
-        <div className="mx-auto w-full max-w-6xl border-t border-border/60 pt-10">
+        <div className="mx-auto w-full max-w-6xl border-t border-border-faint pt-10">
           <IntegrationStripSection />
         </div>
       )}
@@ -196,7 +196,7 @@ function ProductDetailsSection({ content }: ProductPageProps) {
         </p>
       </div>
 
-      <div className="divide-y divide-border/70 border-y border-border">
+      <div className="divide-y divide-border-faint border-y border-border">
         {content.proofPoints.map((point) => (
           <div key={point.titleKey} className="grid gap-3 py-8 sm:grid-cols-[12rem_minmax(0,1fr)]">
             <div className="text-base font-semibold leading-7">

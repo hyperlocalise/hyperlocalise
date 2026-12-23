@@ -26,7 +26,7 @@ export function VisualWorkflowPlaygroundLoadingShell() {
   return (
     <div
       aria-hidden
-      className="h-[min(36rem,70svh)] min-h-[28rem] min-w-0 overflow-hidden rounded-xl border border-border bg-muted/20"
+      className="h-[min(36rem,70svh)] min-h-[28rem] min-w-0 overflow-hidden rounded-xl border border-border bg-muted-faint"
     />
   );
 }

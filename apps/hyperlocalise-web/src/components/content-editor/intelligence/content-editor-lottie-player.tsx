@@ -70,7 +70,7 @@ export function ContentEditorLottiePlayer({
     return (
       <div
         className={cn(
-          "flex aspect-square w-full max-w-sm items-center justify-center rounded-xl border border-dashed border-border bg-muted/30 px-4 text-center text-sm text-muted-foreground",
+          "flex aspect-square w-full max-w-sm items-center justify-center rounded-xl border border-dashed border-border bg-muted-faint px-4 text-center text-sm text-muted-foreground",
           className,
         )}
       >
@@ -83,7 +83,7 @@ export function ContentEditorLottiePlayer({
     <div
       ref={containerRef}
       className={cn(
-        "mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-xl border border-border bg-muted/20",
+        "mx-auto aspect-square w-full max-w-sm overflow-hidden rounded-xl border border-border bg-muted-faint",
         className,
       )}
     />

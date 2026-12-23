@@ -786,7 +786,7 @@ export const QaFindingsTable = observer(function QaFindingsTable({
       <div
         role="list"
         aria-label={intl.formatMessage(originalMessages.listLabel)}
-        className="flex flex-col divide-y divide-border/60 overflow-hidden rounded-lg border border-border/60"
+        className="flex flex-col divide-y divide-border-faint overflow-hidden rounded-lg border border-border-faint"
       >
         {segments.map((rows) => {
           const first = rows[0]!;

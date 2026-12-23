@@ -175,7 +175,7 @@ function CompareCard({
             {page.cardSummary}
           </Text>
         </Rows>
-        <div className="mt-auto grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 rounded-2xl border border-border bg-muted/30 p-4 text-xs">
+        <div className="mt-auto grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 rounded-2xl border border-border bg-muted-faint p-4 text-xs">
           <Text tagName="span" weight="semibold" size="inherit">
             {COMPARE_BRAND_NAME}
           </Text>
@@ -299,7 +299,7 @@ export function CompareIndexPage({ pages, locale }: CompareIndexPageProps) {
       {groups.map((group, index) => (
         <CompareBand
           key={group.category}
-          className={index % 2 === 0 ? "bg-muted/30" : undefined}
+          className={index % 2 === 0 ? "bg-muted-faint" : undefined}
           dots={index % 2 === 0}
         >
           <Rows spacing="6u">

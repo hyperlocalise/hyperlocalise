@@ -315,7 +315,17 @@ export function CreateJobFileTree({
   const filesLabel = intl.formatMessage(createJobDialogMessages.filesLabel);
 
   return (
-    <div className="flex shrink-0 flex-col gap-1.5 rounded-lg border border-border/80 bg-muted/20 p-2">
+    <Box
+      display="flex"
+      flexSize="fixed"
+      flexDirection="column"
+      spacing="0.75u"
+      borderRadius="medium"
+      border="standard"
+      borderTone="faint"
+      background="faint"
+      padding="1u"
+    >
       <Box display="flex" alignY="center" alignX="spaceBetween" spacing="1u" paddingX="0.25u">
         <Row spacing="1u" alignY="center" width="auto" minWidth="0">
           <Text size="xsmall" weight="medium" tone="subtle">
@@ -411,6 +421,6 @@ export function CreateJobFileTree({
           )}
         </>
       )}
-    </div>
+    </Box>
   );
 }

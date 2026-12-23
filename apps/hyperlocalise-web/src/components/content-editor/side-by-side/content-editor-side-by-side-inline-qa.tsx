@@ -160,15 +160,19 @@ export function ContentEditorSideBySideInlineQa({
     // Re-checking keeps the box exactly as tall as the issue it replaces, so the rows
     // below do not move on every check. The stale issue and its Fix are hidden.
     return (
-      <div
+      <Box
         data-testid="content-editor-inline-qa"
-        className="relative rounded-md bg-muted/50 px-2.5 py-2"
+        position="relative"
+        borderRadius="standard"
+        background="faint"
+        paddingX="1.25u"
+        paddingY="1u"
       >
         <div className="invisible" aria-hidden inert>
           {issue}
         </div>
         <ContentEditorSideBySideQaChecking className="absolute inset-0 px-2.5" />
-      </div>
+      </Box>
     );
   }
 

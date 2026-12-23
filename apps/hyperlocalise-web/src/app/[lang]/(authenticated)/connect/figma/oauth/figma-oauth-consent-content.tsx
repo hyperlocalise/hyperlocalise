@@ -55,7 +55,16 @@ function sortWorkspaces(
 
 function PermissionList() {
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/40 p-3 text-start">
+    <Box
+      display="flex"
+      flexDirection="column"
+      spacing="1.5u"
+      borderRadius="medium"
+      border="standard"
+      background="faint"
+      padding="1.5u"
+      textAlign="start"
+    >
       <Rows spacing="1u">
         <Text size="xsmall" weight="medium" tone="subtle">
           <FormattedMessage {...figmaOauthConsentMessages.permissionsTitle} />
@@ -84,7 +93,7 @@ function PermissionList() {
       <Text size="xsmall" tone="subtle">
         <FormattedMessage {...figmaOauthConsentMessages.roleNote} />
       </Text>
-    </div>
+    </Box>
   );
 }
 

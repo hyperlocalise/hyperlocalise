@@ -197,7 +197,7 @@ function BranchSwitcher({
             ) : null}
           </ul>
         </ScrollArea>
-        <div className="mt-1 border-t border-border/60 pt-1">
+        <div className="mt-1 border-t border-border-faint pt-1">
           <Link
             href={buildProjectPath(organizationSlug, projectId, "branches")}
             className="inline-flex w-full items-center gap-1 rounded-xl px-2.5 py-2 text-sm font-medium text-primary hover:bg-accent"
@@ -388,7 +388,7 @@ export function ProjectOverviewHeader({
   return (
     <Rows spacing="1.5u" tagName="header">
       {/* Narrow screens: a compact bar with every project action in one sheet. */}
-      <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-3 sm:hidden">
+      <div className="flex items-center justify-between gap-2 border-b border-border-faint pb-3 sm:hidden">
         <Row spacing="1u" alignY="center" width="content">
           <SidebarSimpleIcon className="size-4 text-muted-foreground" aria-hidden />
           <Text tagName="span" size="small" weight="medium">

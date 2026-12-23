@@ -423,7 +423,7 @@ const GroupVariantsAiSuggestion = observer(function GroupVariantsAiSuggestion({
     <aside
       aria-label={intl.formatMessage(contentEditorEditorPanelMessages.aiRecommendation)}
       aria-busy={ai.isLoading}
-      className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-muted/50 px-2.5 py-1.5"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-muted-faint px-2.5 py-1.5"
     >
       <div className="flex min-w-24 flex-1 items-start gap-2">
         {ai.isLoading && !suggestion ? (

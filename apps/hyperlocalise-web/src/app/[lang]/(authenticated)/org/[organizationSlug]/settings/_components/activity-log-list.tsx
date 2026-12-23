@@ -498,7 +498,7 @@ function ActivityLogRow({
           {detailsOpen ? (
             <dl
               id={detailsId}
-              className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md bg-muted/50 p-3 text-xs"
+              className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md bg-muted-faint p-3 text-xs"
               aria-label={intl.formatMessage(messages.detailsLabel)}
             >
               <DetailRow

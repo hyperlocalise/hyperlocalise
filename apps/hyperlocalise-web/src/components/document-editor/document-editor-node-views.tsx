@@ -222,7 +222,7 @@ function MdxRawView({ node, editor, updateAttributes, selected }: NodeViewProps)
   return (
     <NodeViewWrapper
       className={cn(
-        "group/mdx-raw my-3 rounded-lg border border-dashed border-border bg-muted/40 px-3 py-2",
+        "group/mdx-raw my-3 rounded-lg border border-dashed border-border bg-muted-faint px-3 py-2",
         selected && "ring-2 ring-ring/40",
       )}
     >
@@ -262,9 +262,15 @@ function MdxComponentView({ node, editor, updateAttributes }: NodeViewProps) {
       data-mdx-component={node.attrs.name}
       className="group/mdx my-4 rounded-xl border border-border bg-card shadow-resting"
     >
-      <div
+      <Box
         contentEditable={false}
-        className="flex items-center gap-2 border-b border-border/60 px-3 py-1.5"
+        display="flex"
+        alignY="center"
+        spacing="1u"
+        border="bottom"
+        borderTone="faint"
+        paddingX="1.5u"
+        paddingY="0.75u"
       >
         <BracketsAngleIcon className="size-3.5 text-muted-foreground" aria-hidden />
         <Text tagName="span" font="mono" size="xsmall" weight="medium" tone="subtle">
@@ -310,7 +316,7 @@ function MdxComponentView({ node, editor, updateAttributes }: NodeViewProps) {
             </PopoverContent>
           </Popover>
         </div>
-      </div>
+      </Box>
       <NodeViewContent className="px-4 py-1 [&>*:first-child]:mt-2 [&>*:last-child]:mb-2" />
     </NodeViewWrapper>
   );
@@ -319,7 +325,7 @@ function MdxComponentView({ node, editor, updateAttributes }: NodeViewProps) {
 function MdxInlineView({ node, editor, updateAttributes }: NodeViewProps) {
   const value = String(node.attrs.value ?? "");
   const chip = (
-    <code className="mx-0.5 inline-block max-w-[18rem] truncate rounded-md border border-dashed border-border bg-muted/50 px-1.5 align-baseline font-mono text-[0.8em] text-muted-foreground">
+    <code className="mx-0.5 inline-block max-w-[18rem] truncate rounded-md border border-dashed border-border bg-muted-faint px-1.5 align-baseline font-mono text-[0.8em] text-muted-foreground">
       {value}
     </code>
   );

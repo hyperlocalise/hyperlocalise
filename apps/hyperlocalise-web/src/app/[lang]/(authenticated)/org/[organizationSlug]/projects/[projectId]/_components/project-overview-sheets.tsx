@@ -344,7 +344,7 @@ function TextBlock({
       <div
         className={cn(
           "rounded-lg border border-border px-3 py-2",
-          muted ? "bg-muted/40" : "bg-primary-muted/40",
+          muted ? "bg-muted-faint" : "bg-primary-muted/40",
         )}
       >
         <Text

@@ -72,7 +72,7 @@ export function AgentTodoProgress({ items }: { items: AgentTodoItem[] }) {
     <section
       aria-live="polite"
       aria-relevant="text"
-      className="flex flex-col gap-2 mb-3 rounded-lg border border-border bg-muted/30 p-3"
+      className="flex flex-col gap-2 mb-3 rounded-lg border border-border bg-muted-faint p-3"
       role="status"
     >
       <Text weight="medium" size="small" tone="content">

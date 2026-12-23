@@ -120,7 +120,7 @@ function QaFailureStatus({
       role={stopped ? "status" : "alert"}
       className={
         stopped
-          ? "flex flex-col gap-4 rounded-lg border border-border bg-muted/30 p-4 sm:p-5"
+          ? "flex flex-col gap-4 rounded-lg border border-border bg-muted-faint p-4 sm:p-5"
           : "flex flex-col gap-4 rounded-lg border border-destructive-border bg-destructive-muted p-4 sm:p-5"
       }
     >

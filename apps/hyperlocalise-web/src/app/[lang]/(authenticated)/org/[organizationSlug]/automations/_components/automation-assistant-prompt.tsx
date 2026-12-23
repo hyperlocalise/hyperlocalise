@@ -98,7 +98,7 @@ export function AutomationAssistantPrompt({
           setPrompt("");
         }
       }}
-      className="overflow-hidden rounded-xl border border-border bg-muted/30 text-foreground shadow-resting [&_[data-slot=input-group]]:h-auto [&_[data-slot=input-group]]:rounded-xl [&_[data-slot=input-group]]:border-0 [&_[data-slot=input-group]]:bg-transparent"
+      className="overflow-hidden rounded-xl border border-border bg-muted-faint text-foreground shadow-resting [&_[data-slot=input-group]]:h-auto [&_[data-slot=input-group]]:rounded-xl [&_[data-slot=input-group]]:border-0 [&_[data-slot=input-group]]:bg-transparent"
     >
       <PromptInputBody>
         <PromptInputTextarea

@@ -316,7 +316,7 @@ export function UseCaseGuideSection({ story }: { story: UseCaseStory }) {
 
   return (
     <section>
-      <div className="border-y bg-muted/60">
+      <div className="border-y bg-muted-faint">
         <div className="mx-auto max-w-7xl px-5 py-14 sm:px-8 lg:px-10 lg:pt-[84px] lg:pb-24">
           <SectionIntro
             eyebrow={<FormattedMessage {...shared.guideSectionLabel} />}
@@ -520,7 +520,7 @@ export function UseCaseIntegrationsRow({ story }: { story: UseCaseStory }) {
               paddingX="2u"
               paddingY="1u"
             >
-              <span className="flex size-7 items-center justify-center rounded-full bg-muted/70">
+              <span className="flex size-7 items-center justify-center rounded-full bg-muted-faint">
                 <Image
                   src={integration.logo}
                   alt=""

@@ -63,7 +63,7 @@ export function ContentEditorEditorAiRecommendation({
   return (
     <aside
       className={cn(
-        "overflow-hidden rounded-2xl bg-muted/50 px-3.5 py-3 ring-1 ring-inset ring-border/50",
+        "overflow-hidden rounded-2xl bg-muted-faint px-3.5 py-3 ring-1 ring-inset ring-border-faint",
         isLoading && "opacity-80",
         className,
       )}
@@ -114,7 +114,7 @@ export function ContentEditorEditorAiRecommendation({
       </div>
 
       {showActions ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border/50 pt-3">
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border-faint pt-3">
           {!hasSuggestion ? null : useActions !== undefined ? (
             useActions
           ) : (

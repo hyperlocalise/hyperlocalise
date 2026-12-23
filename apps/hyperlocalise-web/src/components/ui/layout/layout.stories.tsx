@@ -370,3 +370,21 @@ export const SingleSideBordersAndPanels: Story = {
     });
   },
 };
+
+export const FaintLinesAndFills: Story = {
+  render: () => (
+    <Box border="standard" borderRadius="large" padding="2u">
+      <Rows spacing="2u">
+        <Box border="bottom" borderTone="faint" paddingBottom="1u">
+          Quiet divider
+        </Box>
+        <Box background="faint" borderRadius="panel" padding="2u">
+          Quiet card
+        </Box>
+        <Box border="start" borderTone="faint" paddingStart="2u">
+          Quiet line at the start
+        </Box>
+      </Rows>
+    </Box>
+  ),
+};

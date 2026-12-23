@@ -207,12 +207,23 @@ export function WorkflowTemplateCards({
   return (
     <Rows spacing="2u">
       {access === "upgrade" ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-4 py-3">
+        <Box
+          display="flex"
+          flexWrap="wrap"
+          alignY="center"
+          alignX="spaceBetween"
+          spacing="1u"
+          borderRadius="medium"
+          border="standard"
+          background="faint"
+          paddingX="2u"
+          paddingY="1.5u"
+        >
           <Text tagName="span" size="small" tone="subtle">
             <FormattedMessage {...messages.workflowUpgradeNote} />
           </Text>
           <UpgradePlanButton organizationSlug={organizationSlug} />
-        </div>
+        </Box>
       ) : access === "restricted" ? (
         <Text tagName="span" size="small" tone="subtle">
           <FormattedMessage {...messages.workflowRestrictedNote} />

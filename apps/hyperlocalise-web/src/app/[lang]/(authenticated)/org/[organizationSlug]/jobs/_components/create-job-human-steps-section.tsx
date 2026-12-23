@@ -241,10 +241,16 @@ export function CreateJobHumanStepsSection({
             />
           ))}
 
-          <div
+          <Box
             role="status"
             aria-label={intl.formatMessage(messages.previewLabel)}
-            className="grid gap-1 rounded-md bg-muted/50 px-2.5 py-2 text-xs"
+            display="grid"
+            spacing="0.5u"
+            borderRadius="standard"
+            background="faint"
+            paddingX="1.25u"
+            paddingY="1u"
+            textSize="xsmall"
           >
             {!overrides?.ok ? (
               <Text tagName="span" tone="subtle" size="inherit">
@@ -286,7 +292,7 @@ export function CreateJobHumanStepsSection({
                 </Text>
               </>
             )}
-          </div>
+          </Box>
         </>
       ) : null}
     </Box>

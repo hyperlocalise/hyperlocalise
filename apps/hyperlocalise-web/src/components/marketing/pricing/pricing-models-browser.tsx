@@ -388,7 +388,7 @@ function ModelDetail({
           {model.providerName}
         </Text>
         <p className="mt-4 text-pretty text-sm leading-relaxed text-foreground">{model.story}</p>
-        <div className="flex flex-col gap-1 mt-5 rounded-lg bg-muted/50 p-3">
+        <div className="flex flex-col gap-1 mt-5 rounded-lg bg-muted-faint p-3">
           <Text size="xsmall" weight="medium" tone="subtle">
             {useWhenLabel}
           </Text>

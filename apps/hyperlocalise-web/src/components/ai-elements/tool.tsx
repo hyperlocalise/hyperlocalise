@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ImageLightbox } from "@/components/ui/image-lightbox/image-lightbox";
 import { cn } from "@/lib/primitives/cn";
+import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import type { DynamicToolUIPart, ToolUIPart } from "ai";
 import {
@@ -249,11 +250,11 @@ function ToolJsonSection({
         </span>
       </CollapsibleTrigger>
       <CollapsibleContent className="pt-2">
-        <div className="rounded-md bg-muted/50">
+        <Box borderRadius="standard" background="faint">
           <AiElementErrorBoundary scope="code-block" resetKeys={[code]}>
             <CodeBlock code={code} language="json" />
           </AiElementErrorBoundary>
-        </div>
+        </Box>
       </CollapsibleContent>
     </Collapsible>
   );
@@ -377,9 +378,15 @@ export const ToolOutput = ({
       ) : null}
 
       {output && !serializedOutput && !imageOutput ? (
-        <div className="overflow-x-auto rounded-md bg-muted/50 text-foreground text-xs">
+        <Box
+          overflow="scrollX"
+          borderRadius="standard"
+          background="faint"
+          textTone="content"
+          textSize="xsmall"
+        >
           <div>{output as ReactNode}</div>
-        </div>
+        </Box>
       ) : null}
     </div>
   );

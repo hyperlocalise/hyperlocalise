@@ -129,7 +129,7 @@ export function HyperlabCriterionBuilder({
             const problem = showProblems ? ruleProblem(rule) : null;
             const matchOption = HYPERLAB_MATCH_OPTIONS.find((item) => item.value === rule.match);
             return (
-              <div key={index} className="rounded-xl bg-muted/40 p-4 ring-1 ring-border">
+              <div key={index} className="rounded-xl bg-muted-faint p-4 ring-1 ring-border">
                 <FieldGroup>
                   <Columns spacing="1.5u" collapseBelow="small">
                     <Column width="1/3">

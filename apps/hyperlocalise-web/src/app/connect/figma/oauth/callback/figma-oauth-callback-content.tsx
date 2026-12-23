@@ -81,7 +81,7 @@ export function FigmaOauthCallbackContent({ state }: { state: FigmaOauthCallback
         {intl.formatMessage(copy.title)}
       </VisuallyHidden>
       {state.kind === "failed" && state.detail ? (
-        <p className="mt-4 rounded-lg border border-border bg-muted/40 px-3 py-2 text-start text-xs break-words text-muted-foreground">
+        <p className="mt-4 rounded-lg border border-border bg-muted-faint px-3 py-2 text-start text-xs break-words text-muted-foreground">
           <FormattedMessage {...messages.errorDetail} values={{ detail: state.detail }} />
         </p>
       ) : null}

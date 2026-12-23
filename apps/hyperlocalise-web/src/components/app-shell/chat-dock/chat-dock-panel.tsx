@@ -451,7 +451,7 @@ export const ChatDockPanel = observer(function ChatDockPanel({
         ) : (
           // Match the empty composer (textarea, tools, padding and borders) while access resolves.
           <Box aria-hidden flexSize="fixed" border="top" padding="1.5u">
-            <div className="h-[calc(5.5rem+2px)] rounded-xl border border-border bg-muted/30" />
+            <div className="h-[calc(5.5rem+2px)] rounded-xl border border-border bg-muted-faint" />
           </Box>
         )}
       </Box>

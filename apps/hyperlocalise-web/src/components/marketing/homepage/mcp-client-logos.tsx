@@ -46,7 +46,7 @@ export function McpClientLogos() {
         <span
           key={client.name}
           title={client.name}
-          className="flex size-11 items-center justify-center rounded-xl border border-border/70 bg-muted/40"
+          className="flex size-11 items-center justify-center rounded-xl border border-border-faint bg-muted-faint"
         >
           {client.icon}
           <VisuallyHidden>{client.name}</VisuallyHidden>

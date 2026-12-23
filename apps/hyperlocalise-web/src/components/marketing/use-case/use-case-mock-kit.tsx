@@ -163,7 +163,7 @@ export function MockWindow({
       <div
         className={cn(
           "flex items-center gap-3 border-b px-4 py-2.5",
-          tone === "dark" ? "border-white/10" : "border-border/80 bg-muted/40",
+          tone === "dark" ? "border-white/10" : "border-border-faint bg-muted-faint",
         )}
       >
         <Row tagName="span" aria-hidden spacing="0.75u" width="auto">
@@ -276,7 +276,7 @@ function ChatMock({ visual }: { visual: Extract<UseCaseMockVisual, { kind: "chat
           return (
             <motion.div key={index} {...rowMotion(index * 2)} className="flex flex-col gap-2">
               {showTools ? (
-                <div className="flex flex-col gap-1.5 rounded-xl border border-dashed border-border bg-muted/40 p-2.5">
+                <div className="flex flex-col gap-1.5 rounded-xl border border-dashed border-border bg-muted-faint p-2.5">
                   {visual.tools?.map((tool) => (
                     <Row key={tool.name} spacing="1u" alignY="center" textSize="xsmall">
                       <WrenchIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
@@ -568,7 +568,7 @@ function PullRequestMock({
         </Rows>
 
         <Box overflow="hidden" borderRadius="panel" border="standard">
-          <div className="flex items-center gap-2 border-b border-border bg-muted/50 px-3.5 py-2 text-[0.72rem]">
+          <div className="flex items-center gap-2 border-b border-border bg-muted-faint px-3.5 py-2 text-[0.72rem]">
             <span
               aria-hidden
               className="flex size-5 items-center justify-center rounded-full bg-primary-solid text-primary-foreground"

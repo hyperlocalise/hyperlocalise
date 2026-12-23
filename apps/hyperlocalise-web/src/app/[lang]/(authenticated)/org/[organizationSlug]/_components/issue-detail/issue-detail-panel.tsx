@@ -205,7 +205,7 @@ function IssueDetailSkeleton() {
         <Skeleton height={40} width="full" />
         <Skeleton height={24} width="full" />
       </Box>
-      <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto border-t border-border bg-muted/20 px-4 py-5 md:border-t-0 md:border-s">
+      <aside className="flex min-h-0 flex-col gap-3 overflow-y-auto border-t border-border bg-muted-faint px-4 py-5 md:border-t-0 md:border-s">
         <Skeleton height={8} width="full" />
         <Skeleton height={7} width={24} align="end" />
         <Skeleton height={7} width={20} align="end" />
@@ -772,7 +772,7 @@ const IssueDetailPanelView = observer(
           <Collapsible
             open={sidebarOpen}
             onOpenChange={setSidebarOpen}
-            className="flex min-h-0 flex-col overflow-hidden border-t border-border bg-muted/20 md:border-t-0 md:border-s"
+            className="flex min-h-0 flex-col overflow-hidden border-t border-border bg-muted-faint md:border-t-0 md:border-s"
           >
             {/* oxlint-disable-next-line hyperlocalise/require-centered-scroll-gutter -- only the collapsed 3rem rail is centred, and it holds a few buttons that do not scroll */}
             <aside

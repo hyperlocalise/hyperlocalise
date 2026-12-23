@@ -162,7 +162,7 @@ export const CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE = "data-row-preview";
 const ROW_PREVIEW_PROPS = { [CONTENT_EDITOR_ROW_PREVIEW_ATTRIBUTE]: "" };
 
 const CELL_FOOTER_CLASS_NAME =
-  "flex min-h-7 items-center gap-2 border-t border-border/70 px-2.5 py-0.5";
+  "flex min-h-7 items-center gap-2 border-t border-border-faint px-2.5 py-0.5";
 /**
  * Marks source and target text. With One line per segment on, the workspace root's
  * `data-one-line` clips it to one line on every row but the focused one (`globals.css`);
@@ -883,7 +883,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
     ) : null;
   const lockedTextTarget = (
     <Rows spacing="1.5u">
-      <div className={cn(cellBoxClassName, !isCompact && "bg-muted/40")}>
+      <div className={cn(cellBoxClassName, !isCompact && "bg-muted-faint")}>
         {segment.targetText.trim() ? (
           <Text size="small" wrapStyle="pretty" className={CELL_TEXT_CLASS_NAME}>
             <ContentEditorMessagePreview
@@ -1133,7 +1133,7 @@ export const ContentEditorSideBySideRow = observer(function ContentEditorSideByS
         className={cn(
           SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME,
           "relative",
-          isCompact && "border-s border-border/70 ps-(--editor-cell-px)",
+          isCompact && "border-s border-border-faint ps-(--editor-cell-px)",
         )}
       >
         {isFocused && canEdit && (!isAssetSegment || isImageSegment || isVideoSegment) ? null : (

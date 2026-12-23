@@ -207,7 +207,18 @@ function WebPublishingSection() {
             <FormattedMessage {...messages.publishedPreviewCaption} />
           </figcaption>
           <div className="relative mx-auto max-w-5xl overflow-hidden rounded-xl border border-border bg-card text-card-foreground">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/50 px-5 py-4 text-xs">
+            <Box
+              display="flex"
+              flexWrap="wrap"
+              alignY="center"
+              alignX="spaceBetween"
+              spacing="1.5u"
+              border="bottom"
+              background="faint"
+              paddingX="2.5u"
+              paddingY="2u"
+              textSize="xsmall"
+            >
               <Text tagName="span" minWidth="0" breakBehavior="all" tone="subtle" size="inherit">
                 daylight.example.com/{language}/journal/a-different-light
               </Text>
@@ -215,7 +226,7 @@ function WebPublishingSection() {
                 <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
                 <FormattedMessage {...messages.publishedStatus} />
               </span>
-            </div>
+            </Box>
             <div className="p-5 sm:p-8 lg:px-12">
               <Box
                 display="flex"
@@ -842,14 +853,20 @@ export function MultilingualContentStudioPage() {
                 border="standard"
                 background="surface"
               >
-                <div className="flex justify-between bg-muted/60 p-5 text-sm">
+                <Box
+                  display="flex"
+                  alignX="spaceBetween"
+                  background="faint"
+                  padding="2.5u"
+                  textSize="small"
+                >
                   <b>
                     <FormattedMessage {...messages.summerCampaign} />
                   </b>
                   <Text tagName="span" tone="subtle" size="inherit">
                     <FormattedMessage {...messages.languageReview} />
                   </Text>
-                </div>
+                </Box>
                 {reviewRows.map((row) => (
                   <div
                     key={row.code}

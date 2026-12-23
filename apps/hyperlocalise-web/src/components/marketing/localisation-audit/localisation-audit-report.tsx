@@ -803,7 +803,7 @@ export function LocalisationAuditReportView({
                 </div>
               </div>
             ) : (
-              <p className="mt-6 max-w-2xl rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">
+              <p className="mt-6 max-w-2xl rounded-xl bg-muted-faint p-4 text-sm text-muted-foreground">
                 {copy.breakdownMismatch}
               </p>
             )}
@@ -978,7 +978,7 @@ export function LocalisationAuditReportView({
       {isWorkspace ? null : (
         <IsolatedReportSection section="audit-yours">
           <section id="audit-yours" className={sectionClassName}>
-            <div className="flex flex-col gap-6 rounded-3xl bg-muted/40 p-6 sm:p-10">
+            <div className="flex flex-col gap-6 rounded-3xl bg-muted-faint p-6 sm:p-10">
               <SectionHeading
                 title={copy.auditYoursHeading}
                 subcopy={copy.auditYoursBody({ domain: audit.domainKey })}
@@ -997,7 +997,7 @@ export function LocalisationAuditReportView({
           resetKeys={[audit.rerunnable, audit.rerunAvailableAt, showSignInCtas]}
         >
           <section id="next-step" className={cn(sectionClassName, "pb-20")}>
-            <div className="grid gap-8 rounded-3xl bg-muted/40 p-6 sm:p-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+            <div className="grid gap-8 rounded-3xl bg-muted-faint p-6 sm:p-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
               <Rows spacing="3u">
                 <SectionHeading title={copy.reauditHeading} subcopy={ctaBody} />
                 <Rows spacing="2u">

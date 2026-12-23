@@ -273,7 +273,9 @@ function DropdownMenuRadioItem({
 }
 
 function DropdownMenuSeparator({ className, ...props }: SlotProps<typeof SDK.MenuSeparator>) {
-  return <SDK.MenuSeparator className={cn("-mx-1 my-1 h-px bg-border/50", className)} {...props} />;
+  return (
+    <SDK.MenuSeparator className={cn("-mx-1 my-1 h-px bg-border-faint", className)} {...props} />
+  );
 }
 
 function ComingSoonBadge({ className }: { className?: string }) {

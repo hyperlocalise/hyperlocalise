@@ -282,7 +282,7 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
   };
 
   return (
-    <div className="rounded-xl border border-border bg-muted/20 p-3">
+    <Box borderRadius="panel" border="standard" background="faint" padding="1.5u">
       {showTitle ? (
         <Title tagName="h3" size="xxsmall" weight="medium" tone="content">
           <FormattedMessage {...contentEditorIntelligencePanelMessages.addToGlossaryTitle} />
@@ -511,6 +511,6 @@ export const ContentEditorAddToGlossary = observer(function ContentEditorAddToGl
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Box>
   );
 });

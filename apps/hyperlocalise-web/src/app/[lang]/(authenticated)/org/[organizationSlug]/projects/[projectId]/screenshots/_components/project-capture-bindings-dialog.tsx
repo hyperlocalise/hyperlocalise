@@ -272,7 +272,14 @@ export function ProjectCaptureStringSearch({
   }, [search, onSearchKeys]);
 
   return (
-    <div className="flex flex-col gap-1.5 rounded-lg bg-muted/50 p-2">
+    <Box
+      display="flex"
+      flexDirection="column"
+      spacing="0.75u"
+      borderRadius="medium"
+      background="faint"
+      padding="1u"
+    >
       <SearchField
         value={search}
         onValueChange={setSearch}
@@ -311,6 +318,6 @@ export function ProjectCaptureStringSearch({
           ))}
         </List>
       )}
-    </div>
+    </Box>
   );
 }

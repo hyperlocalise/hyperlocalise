@@ -29,6 +29,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Rows } from "@/components/ui/layout/rows";
 import {
@@ -535,7 +536,16 @@ export function IssueSheetImportDialog({
               </TypographyP>
             ) : null}
             {previewResult.warnings.length > 0 ? (
-              <div className="flex flex-col gap-2 rounded-xl border bg-muted/20 p-3 text-sm">
+              <Box
+                display="flex"
+                flexDirection="column"
+                spacing="1u"
+                borderRadius="panel"
+                border="standard"
+                background="faint"
+                padding="1.5u"
+                textSize="small"
+              >
                 <Text weight="medium" size="inherit">
                   <FormattedMessage {...messages.warningsTitle} />
                 </Text>
@@ -553,7 +563,7 @@ export function IssueSheetImportDialog({
                     ))}
                   </List>
                 </div>
-              </div>
+              </Box>
             ) : null}
             {previewResult.errors.length > 0 ? (
               <div className="flex flex-col gap-2 rounded-xl border border-destructive-border bg-destructive-muted p-3 text-sm">

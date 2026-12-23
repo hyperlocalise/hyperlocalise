@@ -1051,9 +1051,16 @@ export function ContentEditorTargetEditor({
           />
         )}
         {compact && characterCountLabel ? (
-          <div className="flex justify-end border-t border-border/70 px-2.5 py-1">
+          <Box
+            display="flex"
+            alignX="end"
+            border="top"
+            borderTone="faint"
+            paddingX="1.25u"
+            paddingY="0.5u"
+          >
             {characterCountLabel}
-          </div>
+          </Box>
         ) : null}
       </div>
 

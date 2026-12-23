@@ -350,13 +350,13 @@ function MessageAttachments({
   const fileAttachments = attachments.filter((attachment) => !isImageAttachment(attachment));
   const tileClassName = inverted
     ? "border-primary-foreground/20 bg-primary-foreground/10"
-    : "border-border bg-muted/35";
+    : "border-border bg-muted-faint";
   const filenameClassName = inverted
     ? "border-primary-foreground/20 text-primary-foreground/80 group-hover:text-primary-foreground"
     : "border-border text-muted-foreground group-hover:text-foreground";
   const fileLinkClassName = inverted
     ? "border-primary-foreground/20 bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/15"
-    : "border-border bg-muted/35 text-foreground hover:bg-muted";
+    : "border-border bg-muted-faint text-foreground hover:bg-muted";
   const iconClassName = inverted ? "text-primary-foreground/80" : "text-muted-foreground";
 
   return (

@@ -496,7 +496,7 @@ export function GitHubIntegrationRow({
               </Button>
             </Row>
             <Box overflow="hidden" borderRadius="medium" border="standard" background="surface">
-              <div className="grid grid-cols-[48px_minmax(0,1fr)_120px_260px] border-b border-border bg-muted/40 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              <div className="grid grid-cols-[48px_minmax(0,1fr)_120px_260px] border-b border-border bg-muted-faint text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 <Box paddingX="2u" paddingY="1.5u">
                   <VisuallyHidden>
                     <FormattedMessage {...githubIntegrationRowMessages.enabledColumnSrOnly} />

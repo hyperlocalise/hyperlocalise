@@ -57,7 +57,7 @@ export const ContentEditorDensityPrompt = observer(function ContentEditorDensity
     <section
       aria-label={title}
       className={cn(
-        "flex shrink-0 flex-wrap items-center gap-3 border-b border-border bg-muted/30 px-4 py-2.5",
+        "flex shrink-0 flex-wrap items-center gap-3 border-b border-border bg-muted-faint px-4 py-2.5",
         className,
       )}
     >
@@ -120,7 +120,7 @@ function DensityThumbnail({
             key={index}
             className={cn(
               "flex flex-1 gap-1",
-              isCompact ? "items-center" : "rounded-sm border border-border/70 p-0.5",
+              isCompact ? "items-center" : "rounded-sm border border-border-faint p-0.5",
             )}
           >
             <span className="h-1 flex-1 rounded-full bg-muted-foreground/40" />

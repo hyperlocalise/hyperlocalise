@@ -158,7 +158,7 @@ function RevisionChange({ before, after }: { before: string; after: string }) {
   }
   return (
     <p
-      className="mt-1.5 line-clamp-4 rounded-md bg-muted/50 px-2 py-1.5 text-xs leading-relaxed text-foreground"
+      className="mt-1.5 line-clamp-4 rounded-md bg-muted-faint px-2 py-1.5 text-xs leading-relaxed text-foreground"
       aria-label={intl.formatMessage(messages.changeLabel)}
     >
       {parts.map((part, index) =>

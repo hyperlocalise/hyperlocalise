@@ -546,7 +546,7 @@ export function ContentfulConnectionPanel({
           <p className="mt-1 text-xs text-muted-foreground">
             <FormattedMessage {...contentfulConnectionPanelMessages.webhookDescription} />
           </p>
-          <div className="mt-3 grid gap-2 rounded-lg bg-muted/50 p-3 text-xs">
+          <div className="mt-3 grid gap-2 rounded-lg bg-muted-faint p-3 text-xs">
             <span>
               {intl.formatMessage(contentfulConnectionPanelMessages.registrationStatus, {
                 status: intl.formatMessage(
