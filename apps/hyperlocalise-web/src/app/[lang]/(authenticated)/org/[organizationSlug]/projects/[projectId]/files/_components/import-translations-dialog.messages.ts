@@ -25,6 +25,12 @@ export const importTranslationsDialogMessages = defineMessages({
     id: "K1BSw5q5xo",
     description: "Description of the import translations dialog",
   },
+  chooseFolder: {
+    defaultMessage: "Choose folder",
+    id: "ZdhBQgO2pT",
+    description:
+      "Button in the import translations dialog that picks a folder of translated files, such as values-fr",
+  },
   noTargetLocales: {
     defaultMessage: "Add target locales in project settings before importing translations.",
     id: "qGyBLDEXmx",

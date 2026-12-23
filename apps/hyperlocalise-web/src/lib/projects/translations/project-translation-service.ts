@@ -1592,6 +1592,8 @@ export class ProjectTranslationService extends ProjectServiceBase {
     lockKeys?: readonly string[];
     /** Keys holding the translation memory's text, saved with the `memory` origin. */
     memoryKeys?: readonly string[];
+    /** The job's key for each stored key spelled otherwise in the file (`fileKeysByStoredKey`). */
+    fileKeyByStoredKey?: Readonly<Record<string, string>>;
   }): Promise<{
     matchedKeyCount: number;
     /**
@@ -1612,10 +1614,16 @@ export class ProjectTranslationService extends ProjectServiceBase {
 
     const keys: Array<{
       id: string;
+      /** As the job names it, which may have edge spaces the stored key lacks. */
       key: string;
       isHidden: boolean | null;
     }> = [];
-    for (const keyBatch of chunkItems(targetKeys, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
+    const fileKeyByStoredKey = new Map(Object.entries(input.fileKeyByStoredKey ?? {}));
+    const storedKeyByFileKey = new Map(
+      [...fileKeyByStoredKey].map(([storedKey, fileKey]) => [fileKey, storedKey]),
+    );
+    const storedKeys = targetKeys.map((key) => storedKeyByFileKey.get(key) ?? key);
+    for (const keyBatch of chunkItems(storedKeys, PROJECT_TRANSLATION_WRITE_BATCH_SIZE)) {
       const rows = await this.database
         .select({
           id: schema.projectTranslationKeys.id,
@@ -1630,7 +1638,9 @@ export class ProjectTranslationService extends ProjectServiceBase {
             inArray(schema.projectTranslationKeys.key, keyBatch),
           ),
         );
-      keys.push(...rows);
+      keys.push(
+        ...rows.map((row) => ({ ...row, key: fileKeyByStoredKey.get(row.key) ?? row.key })),
+      );
     }
 
     // A segment someone locked in the content editor keeps its text, as key jobs leave it. Each

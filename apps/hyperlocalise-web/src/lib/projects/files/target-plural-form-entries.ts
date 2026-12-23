@@ -16,7 +16,7 @@ import type { ProjectSourceStringEntry } from "@/api/routes/project/project.sche
 import type { DatabaseClient } from "@/lib/database/client";
 
 /** CLDR plural categories in the order forms are listed. */
-const PLURAL_CATEGORIES = ["zero", "one", "two", "few", "many", "other"] as const;
+export const PLURAL_CATEGORIES = ["zero", "one", "two", "few", "many", "other"] as const;
 
 /**
  * Adds, for each plural message in entries, the forms its target locales use and the source

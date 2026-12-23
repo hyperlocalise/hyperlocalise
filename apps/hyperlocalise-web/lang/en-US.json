@@ -46043,6 +46043,10 @@
     "defaultMessage": "Regional marketers review in context, next to the original, and approve or comment in one place.",
     "description": "marketing-localisation use case page: guide › steps › #3 › body"
   },
+  "ZdhBQgO2pT": {
+    "defaultMessage": "Choose folder",
+    "description": "Button in the import translations dialog that picks a folder of translated files, such as values-fr"
+  },
   "ZdtDJMNEWA": {
     "defaultMessage": "Automation Deleted",
     "description": "Activity log event type label for deleting automations"
