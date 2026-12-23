@@ -453,13 +453,15 @@ export function SrxEditor({ model, onChange, disabled }: SrxEditorProps) {
           }
         />
         <CollapsibleContent>
-          <Textarea
-            readOnly
-            font="mono"
-            className="mt-2 min-h-40"
-            value={serializeSrxXml(model)}
-            spellCheck={false}
-          />
+          <Box paddingTop="1u">
+            <Textarea
+              readOnly
+              font="mono"
+              minHeight="large"
+              value={serializeSrxXml(model)}
+              spellCheck={false}
+            />
+          </Box>
         </CollapsibleContent>
       </Collapsible>
     </Rows>

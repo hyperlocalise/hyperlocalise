@@ -173,7 +173,8 @@ export function IssueCustomColumnField({
         disabled={disabled}
         placeholder={placeholder}
         rows={3}
-        className="min-h-20 border-transparent bg-transparent px-2 shadow-none hover:bg-accent-muted focus-visible:border-ring focus-visible:bg-accent-muted"
+        variant="inline"
+        minHeight="medium"
       />
     );
   }

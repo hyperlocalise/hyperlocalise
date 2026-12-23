@@ -135,7 +135,7 @@ export function ContentEditorFileGenerateDialog({
             )}
             rows={5}
             disabled={isSubmitting}
-            className="resize-y"
+            resize="vertical"
           />
         </Rows>
         {failed ? (

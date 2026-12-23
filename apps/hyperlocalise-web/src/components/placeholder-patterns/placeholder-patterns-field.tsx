@@ -105,7 +105,7 @@ export function PlaceholderPatternsField({
         aria-invalid={draft.invalid || undefined}
         aria-describedby={`${fieldId}-hint`}
         font="mono"
-        className="max-h-48"
+        maxHeight="medium"
         spellCheck={false}
         autoCapitalize="off"
         autoCorrect="off"
