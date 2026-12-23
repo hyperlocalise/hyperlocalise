@@ -311,7 +311,7 @@ function FailedStringCount({ step }: { step: FailedStep }) {
 type RetryStep = Extract<JobEventRecord, { type: "locale_retrying" }>;
 
 /** When the retry began: a waiting locale starts at its due time, not when it was recorded. */
-export function retryStartedAt(step: RetryStep) {
+function retryStartedAt(step: RetryStep) {
   return step.payload.nextAttemptAt ?? step.createdAt;
 }
 
@@ -435,7 +435,12 @@ function eventDiagnostics(run: JobActivityRun, step: JobEventRecord) {
     if (event.locale && failedLocales.includes(event.locale)) {
       if (event.type === "locale_progress" || event.type === "translations_reused")
         lastProgress.set(event.locale, event);
-      if (event.type === "locale_retrying") retries.set(event.locale, event);
+      // A job can fail while a locale still waits for a retry, which then never began.
+      if (
+        event.type === "locale_retrying" &&
+        !isRetryWaiting(event.payload, Date.parse(step.createdAt))
+      )
+        retries.set(event.locale, event);
     }
     if (event.id === step.id) break;
   }

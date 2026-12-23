@@ -207,6 +207,33 @@ describe("Agent timeline", () => {
     await user.click(screen.getByRole("button", { name: "Show timeline" }));
     expect(await screen.findByText(scenario.title)).toBeVisible();
   });
+  it.each([
+    { failedAt: 5, retries: 0 },
+    { failedAt: 13, retries: 1 },
+  ])("lists $retries retries for a job that failed after $failedAt minutes", async (scenario) => {
+    const user = userEvent.setup();
+    const [failure] = jobEventsFixture([
+      {
+        type: "job_failed",
+        payload: { code: "timeout", failedLocales: ["de-DE"], followUpJobId: null },
+      },
+    ]);
+    const events = [
+      ...waitingToRetryJobEvents,
+      {
+        ...failure!,
+        id: "event-failed",
+        createdAt: new Date(JOB_ACTIVITY_FIXTURE_START + scenario.failedAt * 60_000).toISOString(),
+      },
+    ];
+    render(activity(events));
+    await user.click(screen.getByRole("button", { name: "Show timeline" }));
+    await user.click(await screen.findByRole("button", { name: /The run failed/ }));
+    const details = within(screen.getByRole("region", { name: "Failure details" }));
+    // The last progress stays either way.
+    expect(details.getByText(/200 of 340/)).toBeVisible();
+    expect(details.queryAllByText(/Last retry/)).toHaveLength(scenario.retries);
+  });
   it("says why a locale's strings failed", async () => {
     const user = userEvent.setup();
     const failure = {
