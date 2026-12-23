@@ -48,7 +48,7 @@ import { useGoSvcClient } from "@/lib/go-svc/use-go-svc-client";
 
 import { figmaConnectionPanelMessages } from "./figma-connection-panel.messages";
 import { CollapsibleIntegrationRow } from "./integration-row";
-import { IntegrationLogo } from "./integration-logo";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 
 const REQUIRED_API_KEY_PERMISSIONS = ["files:read", "files:write", "jobs:read", "jobs:write"];
 

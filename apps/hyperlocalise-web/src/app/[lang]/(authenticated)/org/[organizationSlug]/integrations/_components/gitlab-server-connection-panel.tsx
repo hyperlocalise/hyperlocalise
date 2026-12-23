@@ -39,7 +39,7 @@ import { readApiError } from "@/lib/api-error";
 import { gitlabServerConnectionPanelMessages as messages } from "./gitlab-server-connection-panel.messages";
 import { GitLabEgressAddresses } from "./gitlab-egress-addresses";
 import { CollapsibleIntegrationRow } from "./integration-row";
-import { SimpleBrandIcon } from "./simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { gitlabConnectionsQueryKey, useGitLabConnections } from "./use-gitlab-server-connection";
 
 const api = createApiClient();

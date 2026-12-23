@@ -136,7 +136,7 @@ function RunEntry({ entry }: { entry: Extract<QaHistoryEntry, { kind: "run" }> }
   return (
     <TimelineItem tone={runTone(run)} title={title} at={run.startedAt}>
       {run.findings.length > 0 ? (
-        <ul className="flex flex-col gap-1">
+        <List spacing="0.5u">
           {run.findings.map((finding) => (
             <Row
               tagName="li"
@@ -168,7 +168,7 @@ function RunEntry({ entry }: { entry: Extract<QaHistoryEntry, { kind: "run" }> }
               </Text>
             </Row>
           ))}
-        </ul>
+        </List>
       ) : null}
       {oldest ? (
         <Text size="xsmall" tone="subtle">

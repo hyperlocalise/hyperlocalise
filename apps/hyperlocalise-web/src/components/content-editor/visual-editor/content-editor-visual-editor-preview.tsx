@@ -12,6 +12,7 @@
  * of this software will be governed by the GNU General Public License
  * Version 2.0 or later.
  */
+/* oxlint-disable hyperlocalise/no-raw-html -- this draws a sample customer page, not our own interface */
 import type { ReactNode } from "react";
 import { FormattedMessage } from "react-intl";
 

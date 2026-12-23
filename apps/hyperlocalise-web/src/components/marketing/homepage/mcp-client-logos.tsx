@@ -14,7 +14,7 @@
  */
 import { siClaude, siCursor } from "simple-icons";
 
-import { SimpleBrandIcon } from "@/app/[lang]/(authenticated)/org/[organizationSlug]/integrations/_components/simple-brand-icon";
+import { SimpleBrandIcon } from "@/components/integration-logo/simple-brand-icon";
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";

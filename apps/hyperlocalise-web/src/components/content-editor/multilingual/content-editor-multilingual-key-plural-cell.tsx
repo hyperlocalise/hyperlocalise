@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { useIntl } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -291,9 +292,9 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
             }}
           />
           {errors.length > 0 ? (
-            <p role="alert" className="py-1 text-xs text-destructive">
+            <Box tagName="p" role="alert" paddingY="0.5u" textSize="xsmall" textTone="critical">
               {errors[0]}
-            </p>
+            </Box>
           ) : null}
           {cells.some((draft) => draft?.saving) ? (
             <Text role="status" size="xsmall" tone="subtle">

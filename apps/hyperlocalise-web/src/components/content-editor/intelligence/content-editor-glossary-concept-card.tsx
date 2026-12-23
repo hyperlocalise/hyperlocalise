@@ -329,7 +329,13 @@ export function ContentEditorGlossaryConceptCard({
       </button>
 
       {!expanded ? (
-        <div className="space-y-1 px-3 pb-2">
+        <Box
+          paddingX="1.5u"
+          paddingBottom="1u"
+          display="flex"
+          flexDirection="column"
+          spacing="0.5u"
+        >
           {collapsedTerms.map((term) => (
             <CollapsedTermRow
               key={term.id}
@@ -337,7 +343,7 @@ export function ContentEditorGlossaryConceptCard({
               showUntranslatableBadge={isUntranslatable}
             />
           ))}
-        </div>
+        </Box>
       ) : null}
 
       <div id={contentId} className={cn("px-3 pb-2.5", !expanded && "hidden")}>
@@ -349,7 +355,9 @@ export function ContentEditorGlossaryConceptCard({
               </Text>
             ) : null}
             {concept.subject ? (
-              <p className="mt-0.5 text-xs text-muted-foreground">{concept.subject}</p>
+              <Box tagName="p" textSize="xsmall" textTone="subtle" paddingTop="0.25u">
+                {concept.subject}
+              </Box>
             ) : null}
           </div>
         ) : null}

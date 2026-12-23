@@ -18,6 +18,7 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Text } from "@/components/ui/typography";
 import { Box } from "@/components/ui/layout/box";
 import { Column } from "@/components/ui/layout/column";
@@ -110,7 +111,7 @@ export const ContentEditorHtmlPreview = observer(function ContentEditorHtmlPrevi
   };
 
   return (
-    <div className="space-y-2" data-testid="content-editor-html-preview">
+    <Rows spacing="1u" data-testid="content-editor-html-preview">
       {screens.length > 1 ? (
         <ChoiceRow label={messages.screenLabel}>
           <Select
@@ -206,7 +207,7 @@ export const ContentEditorHtmlPreview = observer(function ContentEditorHtmlPrevi
           lookupString={props.lookupString}
         />
       </figure>
-    </div>
+    </Rows>
   );
 });
 
@@ -380,7 +381,7 @@ const HtmlPreviewFrame = observer(function HtmlPreviewFrame(props: {
   const showFallback = failed || fit !== "live";
 
   return (
-    <div>
+    <Box>
       {load.status === "loading" ? (
         <Box padding="1.5u" role="status">
           <VisuallyHidden>
@@ -443,7 +444,7 @@ const HtmlPreviewFrame = observer(function HtmlPreviewFrame(props: {
           onRetry={failed ? () => setAttempt((value) => value + 1) : undefined}
         />
       ) : null}
-    </div>
+    </Box>
   );
 });
 
@@ -482,7 +483,7 @@ function LayoutCheckNotice({
   }
 
   return (
-    <div role="status" data-testid="content-editor-html-preview-layout">
+    <Box role="status" data-testid="content-editor-html-preview-layout">
       {report === null ? (
         // Keeps the line's place while typing. Hidden, so it is not announced on every edit.
         <p
@@ -497,12 +498,12 @@ function LayoutCheckNotice({
           <WarningIcon className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
           <Column alignY="start">
             {warnings.map((line) => (
-              <p key={line.message.id}>
+              <Text size="inherit" key={line.message.id}>
                 <FormattedMessage
                   {...line.message}
                   values={{ title, viewport, count: line.count }}
                 />
-              </p>
+              </Text>
             ))}
           </Column>
         </div>
@@ -510,13 +511,13 @@ function LayoutCheckNotice({
       {notes.length > 0 ? (
         <div className="border-t border-border px-3 py-2 text-xs leading-relaxed text-muted-foreground">
           {notes.map((line) => (
-            <p key={line.message.id}>
+            <Text size="inherit" key={line.message.id}>
               <FormattedMessage {...line.message} values={{ title, viewport, count: line.count }} />
-            </p>
+            </Text>
           ))}
         </div>
       ) : null}
-    </div>
+    </Box>
   );
 }
 
@@ -595,7 +596,7 @@ function FallbackNotice({
 }) {
   const intl = useIntl();
   return (
-    <div className="space-y-2 p-3">
+    <Box padding="1.5u" display="flex" flexDirection="column" spacing="1u" alignY="start">
       <Text size="xsmall" lineHeight="relaxed" tone="subtle" role="status">
         <FormattedMessage {...reason} />
         {screenshot ? (
@@ -619,6 +620,6 @@ function FallbackNotice({
           decoding="async"
         />
       ) : null}
-    </div>
+    </Box>
   );
 }

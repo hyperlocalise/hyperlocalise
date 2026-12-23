@@ -18,6 +18,7 @@ import { useQuery } from "@tanstack/react-query";
 import { BookOpenTextIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Text } from "@/components/ui/typography";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
@@ -161,7 +162,7 @@ function GuidelineError({
 function GuidelineLoading() {
   return (
     <GuidelinePanel>
-      <div className="space-y-3 p-5" aria-busy="true">
+      <Box padding="2.5u" display="flex" flexDirection="column" spacing="1.5u" aria-busy="true">
         <VisuallyHidden>
           <FormattedMessage {...messages.loading} />
         </VisuallyHidden>
@@ -169,7 +170,7 @@ function GuidelineLoading() {
         <Skeleton height={4} width="full" />
         <Skeleton height={4} width="11/12" />
         <Skeleton height={4} width="3/4" />
-      </div>
+      </Box>
     </GuidelinePanel>
   );
 }
@@ -230,7 +231,7 @@ function GuidelineDocumentRow({
   );
 
   return (
-    <li>
+    <Box tagName="li">
       <Collapsible open={open} onOpenChange={setOpen}>
         <Box display="flex" alignY="start" spacing="0.5u" paddingX="1.5u" paddingY="1.25u">
           <CollapsibleTrigger
@@ -273,7 +274,7 @@ function GuidelineDocumentRow({
                 {document.title}
               </Text>
             )}
-            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+            <Box display="flex" flexWrap="wrap" alignY="center" spacing="0.75u" paddingTop="0.5u">
               <LocaleNameList
                 locales={locales}
                 className="text-xs text-muted-foreground"
@@ -289,20 +290,20 @@ function GuidelineDocumentRow({
                 </Badge>
               ) : null}
               <GuidelineStatusBadge status={document.status} />
-            </div>
+            </Box>
           </Box>
         </Box>
         <CollapsibleContent>
           <Box paddingX="2.5u" paddingBottom="2.5u" paddingStart="6u">
             {contentQuery.isPending ? (
-              <div className="space-y-3" aria-busy="true">
+              <Rows spacing="1.5u" aria-busy="true">
                 <VisuallyHidden>
                   <FormattedMessage {...messages.loading} />
                 </VisuallyHidden>
                 <Skeleton height={4} width="2/5" />
                 <Skeleton height={4} width="full" />
                 <Skeleton height={4} width="11/12" />
-              </div>
+              </Rows>
             ) : null}
             {contentQuery.isError ? (
               <LoadError
@@ -326,7 +327,7 @@ function GuidelineDocumentRow({
           </Box>
         </CollapsibleContent>
       </Collapsible>
-    </li>
+    </Box>
   );
 }
 

@@ -73,7 +73,11 @@ function LocaleTag({ locale }: { locale?: string }) {
   const flag = getLocaleFlagEmoji(locale);
   return (
     <span className="inline-flex items-center gap-1 rounded-sm bg-muted px-1 py-px font-mono text-2xs font-normal tracking-normal normal-case">
-      {flag ? <span aria-hidden="true">{flag}</span> : null}
+      {flag ? (
+        <Text tagName="span" size="inherit" aria-hidden="true">
+          {flag}
+        </Text>
+      ) : null}
       {locale}
     </span>
   );
@@ -109,7 +113,9 @@ function SideBySideColumnHeader({
       {showSelection ? <span className={SIDE_BY_SIDE_CHECK_AREA_CLASS_NAME} /> : null}
       {showSegmentNumbers ? (
         <p className={cn(SIDE_BY_SIDE_INDEX_AREA_CLASS_NAME, "text-end")}>
-          <span aria-hidden="true">#</span>
+          <Text tagName="span" size="inherit" aria-hidden="true">
+            #
+          </Text>
           <VisuallyHidden>
             <FormattedMessage {...contentEditorSideBySidePanelMessages.segmentNumberColumn} />
           </VisuallyHidden>
@@ -130,15 +136,15 @@ function SideBySideColumnHeader({
         </p>
       ) : null}
       <p className={cn(SIDE_BY_SIDE_SOURCE_AREA_CLASS_NAME, "flex items-center gap-1.5")}>
-        <span>
+        <Text tagName="span" size="inherit">
           <FormattedMessage {...contentEditorSideBySidePanelMessages.sourceColumn} />
-        </span>
+        </Text>
         <LocaleTag locale={sourceLocale} />
       </p>
       <p className={cn(SIDE_BY_SIDE_TARGET_AREA_CLASS_NAME, "flex items-center gap-1.5")}>
-        <span>
+        <Text tagName="span" size="inherit">
           <FormattedMessage {...contentEditorSideBySidePanelMessages.translationColumn} />
-        </span>
+        </Text>
         <LocaleTag locale={targetLocale} />
       </p>
     </div>
@@ -181,7 +187,7 @@ function SideBySideFileToolbar({
           />
         </Badge>
       ) : null}
-      <div className="ms-auto flex shrink-0 items-center gap-1">
+      <Box pushToEnd display="flex" flexSize="fixed" alignY="center" spacing="0.5u">
         <ContentEditorRowSizeMenu className="me-1" />
         <Button
           type="button"
@@ -211,7 +217,7 @@ function SideBySideFileToolbar({
         >
           <ArrowRightIcon className="size-3.5" />
         </Button>
-      </div>
+      </Box>
     </Box>
   );
 }
@@ -521,7 +527,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
           textSize="xsmall"
           textTone="subtle"
         >
-          <p>
+          <Text size="inherit">
             <FormattedMessage
               {...contentEditorQueuePanelMessages.paginationSummary}
               values={{
@@ -529,7 +535,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
                 more: hasMoreQueue ? "+" : "",
               }}
             />
-          </p>
+          </Text>
           {hasMoreQueue && onLoadMoreQueue ? (
             <Button
               variant="ghost"
@@ -541,7 +547,7 @@ export const ContentEditorSideBySidePanel = observer(function ContentEditorSideB
               <FormattedMessage {...contentEditorQueuePanelMessages.loadMore} />
             </Button>
           ) : (
-            <span />
+            <Text tagName="span" size="inherit" />
           )}
         </Box>
       </Box>

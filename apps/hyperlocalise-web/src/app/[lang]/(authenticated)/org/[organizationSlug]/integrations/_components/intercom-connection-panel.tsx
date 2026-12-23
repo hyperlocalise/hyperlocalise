@@ -33,7 +33,7 @@ import {
   isIntercomRestEndpoint,
 } from "@/lib/intercom/constants";
 
-import { IntegrationLogo } from "./integration-logo";
+import { IntegrationLogo } from "@/components/integration-logo/integration-logo";
 import { IntegrationRow } from "./integration-row";
 import { intercomConnectionPanelMessages } from "./intercom-connection-panel.messages";
 import { pipesConnectionPanelMessages } from "./pipes-connection-panel.messages";

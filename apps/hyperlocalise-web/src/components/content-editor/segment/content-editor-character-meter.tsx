@@ -23,6 +23,7 @@ import { FormattedMessage, useIntl } from "react-intl";
 import { cn } from "@/lib/primitives/cn";
 
 import { contentEditorTargetEditorMessages } from "@/components/content-editor/shared/content-editor.messages";
+import { Row } from "@/components/ui/layout/row";
 import { Meter, type MeterTone } from "@/components/ui/meter";
 import { Text } from "@/components/ui/typography";
 import { createElement } from "react";
@@ -245,7 +246,16 @@ export function ContentEditorCharacterMeter({
       ) : (
         <div className="h-1.5 rounded-full border border-dashed border-border" />
       )}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
+      <Row
+        spacing="1.5u"
+        spacingY="0.5u"
+        alignX="spaceBetween"
+        alignY="center"
+        wrap="wrap"
+        constrainChildren={false}
+        textSize="small"
+        width="auto"
+      >
         <span
           className={cn(
             "tabular-nums",
@@ -255,7 +265,7 @@ export function ContentEditorCharacterMeter({
           {countLabel}
         </span>
         <CharacterMeterStatus state={state} count={count} maxLength={maxLength} />
-      </div>
+      </Row>
     </div>
   );
 }

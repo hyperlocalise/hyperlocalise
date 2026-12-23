@@ -28,6 +28,8 @@ import { cn } from "@/lib/primitives/cn";
 import { contentEditorEditorPanelMessages } from "@/components/content-editor/shared/content-editor.messages";
 import type { ContentEditorSegmentIntelligence } from "@/components/content-editor/shared/types";
 import { useAiFeaturesUpgradeHref } from "@/lib/billing/ai-features-upgrade-href";
+import { Rows } from "@/components/ui/layout/rows";
+import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
 
@@ -76,13 +78,13 @@ export function ContentEditorEditorAiRecommendation({
         </Text>
       </Row>
 
-      <div className="mt-2.5">
+      <Box paddingTop="1.25u">
         {error ? (
           <Text size="small" lineHeight="relaxed" tone="critical">
             {error}
           </Text>
         ) : hasSuggestion ? (
-          <div className="space-y-2">
+          <Rows spacing="1u">
             <Text size="small" lineHeight="relaxed" tone="content">
               {intelligence.aiSuggestion}
             </Text>
@@ -105,13 +107,13 @@ export function ContentEditorEditorAiRecommendation({
                 />
               </Text>
             ) : null}
-          </div>
+          </Rows>
         ) : (
           <Text size="small" lineHeight="relaxed" tone="subtle">
             <FormattedMessage {...contentEditorEditorPanelMessages.aiSuggestionEmpty} />
           </Text>
         )}
-      </div>
+      </Box>
 
       {showActions ? (
         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-border-faint pt-3">

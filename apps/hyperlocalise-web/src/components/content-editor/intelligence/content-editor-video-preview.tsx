@@ -15,6 +15,7 @@ import { observer } from "mobx-react-lite";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { Button } from "@/components/ui/button";
+import { Rows } from "@/components/ui/layout/rows";
 import { Box } from "@/components/ui/layout/box";
 import { Row } from "@/components/ui/layout/row";
 import { Text } from "@/components/ui/typography";
@@ -83,7 +84,7 @@ export const ContentEditorVideoPreview = observer(function ContentEditorVideoPre
   if (capture.captureId !== chosen) setChosen(capture.captureId);
 
   return (
-    <div className="space-y-2" data-testid="content-editor-video-preview">
+    <Rows spacing="1u" data-testid="content-editor-video-preview">
       {captures.length > 1 ? (
         <Row spacing="1u" alignY="center">
           <RowLabel label={messages.videoLabel} />
@@ -117,7 +118,7 @@ export const ContentEditorVideoPreview = observer(function ContentEditorVideoPre
         mode={mode}
         onModeChange={setMode}
       />
-    </div>
+    </Rows>
   );
 });
 
@@ -224,7 +225,7 @@ const VideoCapture = observer(function VideoCapture(
             : null;
 
   return (
-    <div className="space-y-2">
+    <Rows spacing="1u">
       {cues.length > 0 ? (
         <Row spacing="1u" alignY="center">
           <RowLabel label={messages.captionsLabel} />
@@ -307,7 +308,7 @@ const VideoCapture = observer(function VideoCapture(
           </div>
         ) : null}
         {load.status === "failed" ? (
-          <div className="space-y-2 p-3">
+          <Box padding="1.5u" display="flex" flexDirection="column" spacing="1u" alignY="start">
             <Text size="xsmall" lineHeight="relaxed" tone="subtle" role="status">
               <FormattedMessage {...messages.unavailable} />
             </Text>
@@ -328,12 +329,12 @@ const VideoCapture = observer(function VideoCapture(
                 className="block h-auto w-full rounded-lg border border-border"
               />
             ) : null}
-          </div>
+          </Box>
         ) : null}
       </figure>
 
       {recorded.length > 0 ? (
-        <div className="space-y-1">
+        <Rows spacing="0.5u">
           <TimeRow
             label={messages.recordedLabel}
             ranges={recorded}
@@ -343,7 +344,7 @@ const VideoCapture = observer(function VideoCapture(
           <Text size="xsmall" tone="subtle">
             <FormattedMessage {...messages.recordedHelp} />
           </Text>
-        </div>
+        </Rows>
       ) : null}
       {activeCue ? (
         <TimeRow
@@ -358,7 +359,7 @@ const VideoCapture = observer(function VideoCapture(
           <FormattedMessage {...notice} />
         </Text>
       ) : null}
-    </div>
+    </Rows>
   );
 });
 

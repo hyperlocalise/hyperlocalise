@@ -66,7 +66,9 @@ export const ContentEditorDensityPrompt = observer(function ContentEditorDensity
           density="comfortable"
           caption={intl.formatMessage(messages.promptBefore)}
         />
-        <span className="pb-4 text-xs text-muted-foreground">→</span>
+        <Box tagName="span" paddingBottom="2u" textSize="xsmall" textTone="subtle">
+          →
+        </Box>
         <DensityThumbnail density="compact" caption={intl.formatMessage(messages.promptAfter)} />
       </Box>
       <div className="min-w-48 flex-1">
