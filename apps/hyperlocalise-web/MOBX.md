@@ -45,6 +45,10 @@ dictionaries/                            the list page
   in one.
 - **A controller sits beside the store it drives**, in the same `store/` folder. The content editor
   and the two auth flows keep the older separate `controllers/` folder; don't add new ones.
+- **A store that the app creates is public.** In `src/packages`, folders are private to the package, so
+  a store the app creates and passes in sits at the top of the package, such as
+  [`onboarding-store.ts`](src/packages/onboarding/onboarding-store.ts). Use `store/` for a store that
+  only the package knows about.
 - **A single request needs no controller.** Use `useMutation` in the component, and call a store
   action when it succeeds. Write a controller when the work has several steps, can be cancelled or
   overtaken by a newer run, or needs a timer.

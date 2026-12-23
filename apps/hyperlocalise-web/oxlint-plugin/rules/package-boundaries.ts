@@ -22,12 +22,12 @@ const PACKAGES = "src/packages/";
 /** Starts with an "-ing" verb, such as `editing-markdown` or `linking`. */
 const FEATURE_NAME = /^[a-z]+ing(-[a-z0-9]+)*$/;
 
-/** App code that a package may use. It has no data or navigation, so it can move out with it. */
-const DESIGN_SYSTEM = [
+/** App code that a package may use: the design system and small helpers, which import no app code. */
+const FOUNDATION = [
   /^src\/components\/ui\//,
   /^src\/components\/unicorn-icon\//,
   /^src\/hooks\/use-(is-mac|mobile)$/,
-  /^src\/lib\/primitives\/cn$/,
+  /^src\/lib\/primitives\//,
 ];
 
 /** npm packages that fetch or navigate, which is the app's job. */
@@ -83,8 +83,8 @@ export default defineRule({
       }
       if (!own) return null;
       if (imported.startsWith(SOURCE)) {
-        if (DESIGN_SYSTEM.some((pattern) => pattern.test(imported))) return null;
-        return "A package can only use its own files, other packages and the design system. Let the app pass this in as a prop.";
+        if (FOUNDATION.some((pattern) => pattern.test(imported))) return null;
+        return "A package can only use its own files, other packages, the design system and src/lib/primitives. Let the app pass this in as a prop.";
       }
       if (!APP_LIBRARIES.test(imported)) return null;
       return "A package doesn't fetch or navigate. Let the app pass this in as a prop.";

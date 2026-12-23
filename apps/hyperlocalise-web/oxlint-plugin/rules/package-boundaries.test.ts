@@ -34,7 +34,8 @@ describe("hyperlocalise/package-boundaries", () => {
          import { c } from "@/packages/onboarding/tip";
          import { d } from "@/components/ui/button";
          import { e } from "@/lib/primitives/cn";
-         import { f } from "react";`,
+         import { f } from "@/lib/primitives/browser-local-storage/browser-local-storage";
+         import { g } from "react";`,
         inPackage,
       ),
     ).toEqual([]);

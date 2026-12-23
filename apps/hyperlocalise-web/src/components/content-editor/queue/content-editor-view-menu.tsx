@@ -26,7 +26,7 @@ import {
   ContentEditorLayoutDisplayExtension,
 } from "@/components/content-editor/workspace/content-editor-layout-menu";
 import { useOptionalCatWorkspace } from "@/components/content-editor/workspace/content-editor-workspace-context";
-import { onboardingAnchorProps } from "@/components/onboarding/onboarding-flow";
+import { onboardingAnchorProps } from "@/packages/onboarding/onboarding-flow";
 import {
   useViewToolbarExtension,
   ViewToolbarExtensionDisplayMenu,
