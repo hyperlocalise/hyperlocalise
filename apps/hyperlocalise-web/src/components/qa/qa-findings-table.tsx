@@ -25,10 +25,10 @@ import {
   DotsThreeIcon,
   HighlighterIcon,
   MinusCircleIcon,
-  SparkleIcon,
   WarningCircleIcon,
   WarningIcon,
 } from "@phosphor-icons/react";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -180,7 +180,7 @@ function rowPoints(rows: readonly QaFindingRow[]) {
   }, 0);
 }
 
-/** A finding's state at a glance: fixed, ignored, an AI finding, an error or a warning. */
+/** A finding's state at a glance: fixed, ignored, an error or a warning, with the unicorn if AI found it. */
 function FindingIcon({ finding }: { finding: QaFindingRow }) {
   const status = finding.status ?? "open";
   const className = "size-4 shrink-0";
@@ -195,13 +195,13 @@ function FindingIcon({ finding }: { finding: QaFindingRow }) {
     : finding.mqm?.scored && finding.mqm.severity === "neutral"
       ? "text-muted-foreground"
       : "text-warning";
-  if (finding.mqm?.origin === "ai" || finding.checkType === "quality_estimate") {
-    return <SparkleIcon aria-hidden className={cn(className, tone)} />;
-  }
-  return isErrorFinding(finding) ? (
-    <WarningCircleIcon aria-hidden className={cn(className, tone)} />
-  ) : (
-    <WarningIcon aria-hidden className={cn(className, tone)} />
+  const isAiFinding = finding.mqm?.origin === "ai" || finding.checkType === "quality_estimate";
+  const SeverityIcon = isErrorFinding(finding) ? WarningCircleIcon : WarningIcon;
+  return (
+    <>
+      <SeverityIcon aria-hidden className={cn(className, tone)} />
+      {isAiFinding ? <UnicornIcon className={className} /> : null}
+    </>
   );
 }
 

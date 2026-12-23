@@ -23,12 +23,12 @@ import {
   EyeIcon,
   FunnelSimpleIcon,
   MagnifyingGlassIcon,
-  SparkleIcon,
   GitBranchIcon,
   ImagesIcon,
   UploadSimpleIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl, type IntlShape } from "react-intl";
 
 import {
@@ -456,7 +456,7 @@ export function ProjectScreenshotsPageContentView(props: ProjectScreenshotsPageC
                         disabled={bulkRun !== null}
                         onClick={() => setMatchTarget([...selectedIds])}
                       >
-                        <SparkleIcon />
+                        <UnicornIcon />
                         <FormattedMessage {...messages.matchSelected} />
                       </Button>
                     ) : null}

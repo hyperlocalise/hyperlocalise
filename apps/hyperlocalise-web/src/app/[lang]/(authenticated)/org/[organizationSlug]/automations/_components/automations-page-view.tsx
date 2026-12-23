@@ -26,11 +26,11 @@ import {
   LightningIcon,
   MagnifyingGlassIcon,
   PlusIcon,
-  SparkleIcon,
   UploadSimpleIcon,
   WebhooksLogoIcon,
   type Icon,
 } from "@phosphor-icons/react";
+import { UnicornIcon } from "@/components/unicorn-icon/unicorn-icon";
 import { FormattedMessage, useIntl, type MessageDescriptor } from "react-intl";
 
 import { buildAutomationsPath } from "@/components/app-shell/navigation-config";
@@ -138,7 +138,7 @@ const WORKFLOW_TRIGGER_ICONS: Record<VisualWorkflowTriggerKind, Icon> = {
 };
 
 export const AUTOMATION_TYPE_ICONS: Record<AutomationListType, Icon> = {
-  agent: SparkleIcon,
+  agent: UnicornIcon,
   workflow: FlowArrowIcon,
 };
 
