@@ -2198,6 +2198,8 @@ export function createProjectRoutes(options: CreateProjectRoutesOptions = {}) {
             context: body.context ?? null,
             agentContext: body.agentContext ?? null,
             maxLength: body.maxLength,
+            acceptsMachineTranslation: body.acceptsMachineTranslation,
+            actorUserId: c.var.auth.user.localUserId,
             glossaryTerms: body.glossaryTerms,
             translationMemoryMatches: body.translationMemoryMatches,
           },

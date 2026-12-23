@@ -606,6 +606,10 @@ describe("ContentEditorReviewController", () => {
 
       await controller.runReview("seg-02", { includeAi: true });
 
+      // A string only needs translating, so a workspace on Lara gets Lara's suggestion.
+      expect(generateAiRecommendation.mock.calls[0]?.[3]).toEqual({
+        acceptsMachineTranslation: true,
+      });
       expect(workspace.intelligenceState.segmentFormatChecks["seg-02"]?.[0]).toMatchObject({
         id: "ai-recommendation-failed-seg-02",
         status: "fail",

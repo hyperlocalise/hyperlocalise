@@ -27,6 +27,7 @@ func reportingLaraUsageSQL(organizationParam string) string {
             0::numeric as quantity, l.characters,
             case when l.job_id is not null then 'translation_job_create'
                 when starts_with(l.work, 'translate_string:') then 'chat_translate_string'
+                when starts_with(l.work, 'editor-suggestion:') then 'content_editor_ai_suggestion'
                 when starts_with(l.work, 'contentful-run:') then 'contentful_field_translation'
                 else '` + reportingLaraSource + `' end as source
         from (

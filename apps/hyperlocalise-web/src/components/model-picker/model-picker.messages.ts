@@ -366,6 +366,13 @@ export const modelMessages = defineMessages({
     description:
       "Shown beside the model picker when Lara, a machine translation engine, is chosen: how it is charged and what it ignores",
   },
+  laraEditorSuggestions: {
+    defaultMessage:
+      "Suggestions for strings in the Content Editor use it too, without an explanation.",
+    id: "sBQ/56HEnS",
+    description:
+      "Follows the note about Lara on the AI engine page when Lara is the translation default: AI suggestions in the Content Editor also come from Lara, which gives no reason for its choices",
+  },
   laraThinkNote: {
     defaultMessage: "Lara Think is slower than Lara and costs more per character.",
     id: "IPG3O3LrRa",

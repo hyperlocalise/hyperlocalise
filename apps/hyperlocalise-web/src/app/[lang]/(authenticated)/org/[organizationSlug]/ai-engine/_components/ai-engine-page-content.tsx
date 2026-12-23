@@ -112,7 +112,7 @@ export function AiEnginePageContent({
                 description={
                   capability === "translation" &&
                   isMachineTranslationChoice(settings.preferences.translation)
-                    ? `${t(m.translationHint)} ${engineNote(t, [settings.preferences.translation.id])}`
+                    ? `${t(m.translationHint)} ${engineNote(t, [settings.preferences.translation.id])} ${t(m.laraEditorSuggestions)}`
                     : t(m[`${capability}Hint`])
                 }
                 className="max-sm:flex-col max-sm:items-stretch max-sm:gap-3"
