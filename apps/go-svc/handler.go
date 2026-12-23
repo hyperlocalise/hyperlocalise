@@ -405,8 +405,8 @@ func registerRoutes(mux *http.ServeMux, h *handler, verifier SessionVerifier) {
 	}
 }
 
-func (h *handler) checkSpelling(ctx context.Context, locale, text string, accepted spellcheck.AcceptedWords) ([]SpellingIssue, error) {
-	words := uniqueWords(spellcheck.UnacceptedWords(text, accepted))
+func (h *handler) checkSpelling(ctx context.Context, locale, text, source string, accepted spellcheck.AcceptedWords) ([]SpellingIssue, error) {
+	words := uniqueWords(spellcheck.WordsToCheck(text, source, accepted))
 	words = dropOverlongWords(words)
 	if len(words) == 0 {
 		return nil, nil
@@ -417,10 +417,10 @@ func (h *handler) checkSpelling(ctx context.Context, locale, text string, accept
 // dropOverlongWords removes tokens longer than any dictionary word (encoded
 // blobs, run-together strings). Hunspell suggestion time grows sharply with
 // word length, and such tokens are never useful spelling warnings.
-func dropOverlongWords(words []string) []string {
-	out := make([]string, 0, len(words))
+func dropOverlongWords(words []spellcheck.Word) []spellcheck.Word {
+	out := make([]spellcheck.Word, 0, len(words))
 	for _, word := range words {
-		if utf8.RuneCountInString(word) > spellcheck.MaxWordLength {
+		if utf8.RuneCountInString(word.Text) > spellcheck.MaxWordLength {
 			continue
 		}
 		out = append(out, word)

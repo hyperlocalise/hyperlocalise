@@ -39,7 +39,14 @@ type tmsTranslationFailure struct {
 func (api *projectAPI) registerInternal(mux *http.ServeMux) {
 	api.registerInternalTMSStrings(mux)
 	api.registerInternalTMSJobs(mux)
-	mux.HandleFunc("POST /internal/tms/translations", func(w http.ResponseWriter, r *http.Request) {
+	api.registerInternalTMSMatches(mux)
+	mux.HandleFunc("POST /internal/tms/translations", internalTMSRoute("tms_translations", api.saveTMSTranslations))
+}
+
+// internalTMSRoute serves the web app's server only: it needs the service token,
+// and the web app has checked access.
+func internalTMSRoute(operation string, run func(*http.Request) (any, error)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
 		if os.Getenv("WORKOS_COOKIE_PASSWORD") == "" {
 			writeUnauthorized(w, "service authentication unavailable")
 			return
@@ -49,13 +56,13 @@ func (api *projectAPI) registerInternal(mux *http.ServeMux) {
 		}
 		w.Header().Set("Cache-Control", "no-store")
 		r.Body = http.MaxBytesReader(w, r.Body, tmsTranslationsBodyLimit)
-		result, err := api.saveTMSTranslations(r)
+		result, err := run(r)
 		if err != nil {
-			writeProjectError(w, r, "tms_translations", err)
+			writeProjectError(w, r, operation, err)
 			return
 		}
 		projectJSON(r.Context(), w, http.StatusOK, result)
-	})
+	}
 }
 
 func (api *projectAPI) saveTMSTranslations(r *http.Request) (any, error) {

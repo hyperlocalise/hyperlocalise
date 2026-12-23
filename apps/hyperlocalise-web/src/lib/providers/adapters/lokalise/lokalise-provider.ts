@@ -23,30 +23,18 @@ import {
   providerFilename,
   providerSourcePath,
 } from "@/lib/providers/adapters/source-file-upload-shared";
-import type { ExternalTmsGlossaryMatcherInput } from "@/lib/providers/contracts/glossary-matcher";
-import { normalizeProviderGlossaryMatch } from "@/lib/providers/contracts/glossary-match";
-import type { NormalizedGlossaryMatch } from "@/lib/providers/contracts/glossary-match";
-import type { ExternalTmsTranslationMemoryMatcherInput } from "@/lib/providers/contracts/translation-memory-matcher";
-import { normalizeProviderTranslationMemoryMatch } from "@/lib/providers/contracts/translation-memory-match";
 import {
   TmsProvider,
   type TmsProviderCommentPushScope,
   type TmsProviderContext,
   type TmsProviderFeature,
   type TmsProviderFeatureId,
-  type TmsProviderJobScope,
   type TmsProviderProjectScope,
   type TmsProviderPullReviewScope,
-  type TmsProviderPushTranslationsScope,
   type TmsProviderSourceFileUploadScope,
 } from "@/lib/providers/contracts/tms-provider";
-import type {
-  ExternalTmsApprovedTranslationUpload,
-  ExternalTmsContentPuller,
-  ExternalTmsFileKeyFetcher,
-} from "@/lib/providers/jobs/tms-provider-types";
+import type { ExternalTmsFileKeyFetcher } from "@/lib/providers/jobs/tms-provider-types";
 import type { ExternalTmsCommentPusher } from "@/lib/providers/shared/provider-feedback-types";
-import { TmsProviderLiveError } from "@/lib/providers/jobs/tms-provider-live-error";
 import { buildFindingId } from "@/lib/providers/provider-job-qa/build-finding-id";
 import type { ProviderQaFinding } from "@/lib/providers/provider-job-qa/types";
 import { buildProviderReviewReport } from "@/lib/providers/provider-job-review/normalize-provider-review";
@@ -64,21 +52,16 @@ import {
   buildLokaliseKeyCommentProviderUrl,
   buildLokaliseProjectUrl,
   collectLokaliseTaskKeyIds,
-  collectLokaliseTaskTargetLocales,
   extractLokaliseKeyName,
   inferFormatFromFilename,
   listLokaliseFilenameEntries,
   LOKALISE_DEFAULT_BASE_URL,
   LOKALISE_DEFAULT_BUNDLE_STRUCTURE,
-  LOKALISE_TM_SYNC_MAX_KEYS,
   LokaliseApiClient,
   LokaliseApiError,
   partitionLokaliseLocales,
   parseLokaliseExternalJobId,
-  summarizeLokaliseBulkUpdateChunkResult,
-  type LokaliseBulkUpdateKey,
   type LokaliseComment,
-  type LokaliseGlossaryTerm,
   type LokaliseKey,
   type LokaliseTranslation,
 } from "./lokalise-api";
@@ -108,9 +91,6 @@ const implemented = { state: "implemented" } as const satisfies TmsProviderFeatu
 const unsupported = { state: "unsupported" } as const satisfies TmsProviderFeature;
 
 const LOCALE_FETCH_CONCURRENCY = 15;
-const KEY_ID_CHUNK_SIZE = 100;
-const LOKALISE_EXPORT_ARTIFACT_METADATA_MAX_BYTES = 5 * 1024 * 1024;
-const BULK_UPDATE_CHUNK_SIZE = 50;
 const lokaliseScreenshotDetailConcurrency = 5;
 
 /** Typed error surfaced by live CAT operations when Lokalise auth or input validation fails. */
@@ -414,141 +394,6 @@ export class LokaliseTmsProvider extends TmsProvider {
   }
 
   /**
-   * Pulls task-scoped keys, translations, and optional bundle export metadata.
-   *
-   * When the task lists explicit key ids, only those keys are fetched; otherwise all project
-   * keys are loaded.
-   */
-  async pullTaskContent(scope: TmsProviderJobScope) {
-    const client = this.createClient(scope);
-
-    const projectId = scope.externalProjectId.trim();
-    if (!projectId) {
-      throw new Error("invalid_lokalise_project_id");
-    }
-
-    const parsedJobId = parseLokaliseExternalJobId(scope.externalJobId);
-    if (!parsedJobId) {
-      throw new Error("invalid_lokalise_job_id");
-    }
-    let task;
-    try {
-      task = await client.getTask(projectId, parsedJobId.taskId);
-    } catch (error) {
-      throw mapLokaliseFetcherError(error);
-    }
-
-    const sourceLocale =
-      task.sourceLanguageIso?.trim() || scope.project.sourceLocale?.trim() || null;
-    const targetLocales = collectLokaliseTaskTargetLocales(task);
-    if (targetLocales.length === 0) {
-      throw new Error("lokalise_task_missing_target_language");
-    }
-
-    const taskKeyIds = collectLokaliseTaskKeyIds(task);
-    let keys: LokaliseKey[];
-    try {
-      keys =
-        taskKeyIds.length > 0
-          ? await listKeysByIds(client, projectId, taskKeyIds)
-          : await client.listKeys(projectId, { includeTranslations: true });
-    } catch (error) {
-      throw mapLokaliseFetcherError(error);
-    }
-
-    const units: Awaited<ReturnType<ExternalTmsContentPuller>>["units"] = keys.map((key) => {
-      const keyName = extractLokaliseKeyName(key.keyName);
-      const translationsByLocale = new Map(
-        key.translations.map((translation) => [translation.languageIso, translation]),
-      );
-      const sourceTranslation = sourceLocale ? translationsByLocale.get(sourceLocale) : null;
-      const sourceText = sourceTranslation?.translation?.trim() || keyName;
-      const primaryFilename = pickPrimaryFilename(key);
-
-      const targetEntries = targetLocales.flatMap((locale) => {
-        const translation = translationsByLocale.get(locale);
-        if (!translation?.translation?.trim()) {
-          return [];
-        }
-
-        const readiness = mapLokaliseTranslationReadiness({
-          content: translation.translation,
-          isUnverified: translation.isUnverified,
-          isReviewed: translation.isReviewed,
-          isArchived: key.isArchived,
-          isHidden: key.isHidden,
-        });
-
-        return [
-          {
-            locale,
-            text: translation.translation.trim(),
-            externalTranslationId: String(translation.translationId),
-            isApproved: readiness === "ready",
-          },
-        ];
-      });
-
-      return {
-        externalStringId: String(key.keyId),
-        key: keyName,
-        sourceText,
-        context: key.context ?? key.description,
-        fileId: primaryFilename,
-        translations: targetEntries,
-        providerPayload: {
-          tags: key.tags,
-          platforms: key.platforms,
-          filenames: buildNonEmptyFilenamesPayload(key.filenames),
-          isPlural: key.isPlural,
-          isHidden: key.isHidden,
-          isArchived: key.isArchived,
-        },
-      };
-    });
-
-    let exportArtifact: Awaited<ReturnType<ExternalTmsContentPuller>>["exportArtifact"] = null;
-    try {
-      const format = inferPrimaryFormat(keys) ?? "json";
-      const download = await client.requestFileDownload(projectId, {
-        format,
-        originalFilenames: false,
-        bundleStructure: LOKALISE_DEFAULT_BUNDLE_STRUCTURE,
-        filterLangs: [...new Set([...(sourceLocale ? [sourceLocale] : []), ...targetLocales])],
-      });
-      const byteLength = await client.getDownloadByteLength(
-        download.bundleUrl,
-        LOKALISE_EXPORT_ARTIFACT_METADATA_MAX_BYTES,
-      );
-      exportArtifact = {
-        url: download.bundleUrl,
-        format,
-        byteLength,
-      };
-    } catch {
-      // File export is best-effort for agent workflows.
-    }
-
-    return {
-      externalJobId: scope.externalJobId,
-      externalTaskId: String(task.taskId),
-      sourceLocale,
-      targetLocales,
-      units,
-      exportArtifact,
-      providerPayload: {
-        taskId: task.taskId,
-        status: task.status,
-        title: task.title,
-        taskType: task.taskType,
-        keysCount: task.keysCount,
-        wordsCount: task.wordsCount,
-        keyIds: taskKeyIds,
-      },
-    };
-  }
-
-  /**
    * Uploads a source file to Lokalise and returns the async process id.
    *
    * Requires explicit file format and resolvable source locale.
@@ -607,228 +452,6 @@ export class LokaliseTmsProvider extends TmsProvider {
     });
   }
 
-  /**
-   * Writes approved translations via Lokalise bulk key update API.
-   *
-   * Batches updates in chunks of {@link BULK_UPDATE_CHUNK_SIZE}. Resolves default target
-   * locale from the linked task when translations omit locale.
-   */
-  async pushTranslations(scope: TmsProviderPushTranslationsScope) {
-    const client = this.createClient(scope);
-
-    const projectId = scope.externalProjectId.trim();
-    if (!projectId) {
-      throw new Error("invalid_lokalise_project_id");
-    }
-
-    const parsedJobId = parseLokaliseExternalJobId(scope.externalJobId);
-    if (!parsedJobId) {
-      throw new Error("invalid_lokalise_job_id");
-    }
-    let defaultTargetLocale: string | null = null;
-    let taskTargetLocales: string[] = [];
-    try {
-      const task = await client.getTask(projectId, parsedJobId.taskId);
-      taskTargetLocales = collectLokaliseTaskTargetLocales(task);
-      defaultTargetLocale = taskTargetLocales[0] ?? null;
-    } catch (error) {
-      throw mapLokaliseFetcherError(error);
-    }
-
-    const { batches, failures: payloadFailures } = buildLokaliseTranslationWriteBackBatches({
-      translations: scope.translations,
-      defaultTargetLocale,
-      taskTargetLocales,
-    });
-
-    let uploaded = 0;
-    let failed = payloadFailures.length;
-    const failures = [...payloadFailures];
-    const asyncOperations: Array<Record<string, unknown>> = [];
-
-    for (let index = 0; index < batches.length; index += BULK_UPDATE_CHUNK_SIZE) {
-      const chunk = batches.slice(index, index + BULK_UPDATE_CHUNK_SIZE);
-      try {
-        const response = await client.bulkUpdateKeys(projectId, chunk);
-        const chunkResult = summarizeLokaliseBulkUpdateChunkResult(chunk, response);
-        uploaded += chunkResult.uploaded;
-        failed += chunkResult.failed;
-        failures.push(...chunkResult.failures);
-
-        asyncOperations.push({
-          type: "lokalise_bulk_update_keys",
-          keysRequested: chunk.length,
-          keysUpdated: response.keys?.length ?? 0,
-          keysFailed: chunkResult.failedKeyCount,
-          status:
-            chunkResult.failed > 0
-              ? chunkResult.uploaded > 0
-                ? "partial"
-                : "failed"
-              : "succeeded",
-        });
-      } catch (error) {
-        failed += chunk.reduce((count, batch) => count + batch.translations.length, 0);
-        const message =
-          error instanceof Error ? error.message : "lokalise_translation_upload_failed";
-        for (const batch of chunk) {
-          for (const translation of batch.translations) {
-            failures.push({
-              locale: translation.languageIso,
-              fileId: null,
-              message,
-            });
-          }
-        }
-        asyncOperations.push({
-          type: "lokalise_bulk_update_keys",
-          keysRequested: chunk.length,
-          status: "failed",
-          error: message,
-        });
-      }
-    }
-
-    return { uploaded, failed, failures, asyncOperations };
-  }
-
-  /** Live glossary matching against project glossary terms already known to Hyperlocalise. */
-  async searchGlossaryMatches(input: ExternalTmsGlossaryMatcherInput) {
-    const client = this.createClient({
-      credential: input.credential,
-      secretMaterial: input.secretMaterial,
-    });
-
-    const projectId = input.externalProjectId.trim();
-    if (!projectId) {
-      return [];
-    }
-
-    const expectedExternalGlossaryId = buildLokaliseProjectGlossaryExternalId(projectId);
-    const normalizedTargetLocale = input.targetLocale.trim().toLowerCase();
-    const glossary = input.glossaries.find((candidate) => {
-      if (candidate.externalGlossaryId !== expectedExternalGlossaryId) {
-        return false;
-      }
-
-      const candidateTargetLocale = candidate.targetLocale?.trim().toLowerCase();
-      return !candidateTargetLocale || candidateTargetLocale === normalizedTargetLocale;
-    });
-    if (!glossary) {
-      return [];
-    }
-
-    let terms;
-    let languages;
-    try {
-      [terms, languages] = await Promise.all([
-        client.listGlossaryTerms(projectId),
-        client.listProjectLanguages(projectId),
-      ]);
-    } catch (error) {
-      if (error instanceof LokaliseApiError && error.status === 401) {
-        throw new Error("lokalise_auth_invalid");
-      }
-      throw error;
-    }
-
-    const languageIsoById = new Map(
-      languages
-        .filter((language) => language.langId > 0 && language.langIso.trim())
-        .map((language) => [language.langId, language.langIso.trim()] as const),
-    );
-
-    const liveMatches = [];
-
-    for (const [index, term] of terms.entries()) {
-      if (!matchesLokaliseGlossaryTerm(input.sourceText, term)) {
-        continue;
-      }
-
-      const sourceTerm = term.term.trim();
-      const targetTerm = pickLokaliseGlossaryTranslation(term, input.targetLocale, languageIsoById);
-      if (!sourceTerm || !targetTerm) {
-        continue;
-      }
-
-      liveMatches.push(
-        normalizeProviderGlossaryMatch({
-          sourceTerm,
-          targetTerm,
-          sourceLocale: input.sourceLocale,
-          targetLocale: input.targetLocale,
-          description: term.description,
-          caseSensitive: term.caseSensitive,
-          providerKind: "lokalise",
-          resourceId: glossary.id,
-          externalResourceId: expectedExternalGlossaryId,
-          externalTermId: String(term.id),
-          glossaryName: glossary.name,
-          rank: Math.max(0, 1 - index * 0.01),
-          status: {
-            forbidden: term.forbidden,
-          },
-        }),
-      );
-    }
-
-    return liveMatches.toSorted((left, right) => right.rank - left.rank).slice(0, input.limit);
-  }
-
-  /** Live TM matching using fuzzy text scoring over project key translation pairs. */
-  async searchTranslationMemoryMatches(input: ExternalTmsTranslationMemoryMatcherInput) {
-    const client = this.createClient({
-      credential: input.credential,
-      secretMaterial: input.secretMaterial,
-    });
-
-    const projectId = input.externalProjectId.trim();
-    if (!projectId) {
-      return [];
-    }
-
-    const expectedExternalMemoryId = buildLokaliseProjectTranslationMemoryExternalId(projectId);
-    if (
-      !input.memory.externalMemoryId ||
-      input.memory.externalMemoryId !== expectedExternalMemoryId
-    ) {
-      return [];
-    }
-
-    let allKeys;
-    try {
-      allKeys = await client.listKeys(projectId, { includeTranslations: true });
-    } catch (error) {
-      if (error instanceof LokaliseApiError && error.status === 401) {
-        throw new Error("lokalise_auth_invalid");
-      }
-      throw error;
-    }
-
-    const keys = allKeys.slice(0, LOKALISE_TM_SYNC_MAX_KEYS);
-    const candidates = buildLokaliseTranslationMemorySegmentCandidates(keys, {
-      sourceLocale: input.sourceLocale,
-      targetLocale: input.targetLocale,
-      sourceText: input.sourceText,
-      limit: input.limit,
-    });
-
-    return candidates.map((candidate, index) =>
-      normalizeProviderTranslationMemoryMatch({
-        sourceText: candidate.sourceText,
-        targetText: candidate.targetText,
-        sourceLocale: input.sourceLocale,
-        targetLocale: input.targetLocale,
-        matchScore: candidate.matchScore,
-        providerKind: "lokalise",
-        resourceId: input.memory.id,
-        externalResourceId: expectedExternalMemoryId,
-        externalSegmentId: String(candidate.keyId),
-        memoryName: input.memory.name,
-        rank: Math.max(0, 1 - index * 0.01),
-      }),
-    );
-  }
   /**
    * Pulls key comments for task-scoped keys into a normalized provider review report.
    *
@@ -1047,119 +670,6 @@ export class LokaliseTmsProvider extends TmsProvider {
     };
   }
 
-  /**
-   * Live CAT concordance: glossary term scan plus fuzzy TM candidate search.
-   *
-   * Throws {@link TmsProviderLiveError} on auth or fetch failures.
-   */
-  async searchCatConcordance(input: {
-    client: LokaliseApiClient;
-    externalProjectId: string;
-    sourceLocale: string;
-    targetLocale: string;
-    sourceText: string;
-    glossaryLimit?: number;
-    translationMemoryLimit?: number;
-  }) {
-    const projectId = input.externalProjectId.trim();
-    if (!projectId) {
-      return { glossaryTerms: [], translationMemoryMatches: [] };
-    }
-
-    const glossaryLimit = input.glossaryLimit ?? 20;
-    const translationMemoryLimit = input.translationMemoryLimit ?? 10;
-    const externalGlossaryId = buildLokaliseProjectGlossaryExternalId(projectId);
-    const externalMemoryId = buildLokaliseProjectTranslationMemoryExternalId(projectId);
-    const glossaryName = `Lokalise glossary (${projectId})`;
-    const memoryName = `Lokalise translation memory (${projectId})`;
-
-    let terms: Awaited<ReturnType<LokaliseApiClient["listGlossaryTerms"]>>;
-    let languages: Awaited<ReturnType<LokaliseApiClient["listProjectLanguages"]>>;
-    let keys: Awaited<ReturnType<LokaliseApiClient["listKeys"]>>;
-
-    try {
-      [terms, languages, keys] = await Promise.all([
-        input.client.listGlossaryTerms(projectId),
-        input.client.listProjectLanguages(projectId),
-        input.client.listKeys(projectId, { includeTranslations: true }),
-      ]);
-    } catch (error) {
-      rethrowLokaliseConcordanceApiError(error);
-    }
-
-    const languageIsoById = new Map(
-      languages
-        .filter((language) => language.langId > 0 && language.langIso.trim())
-        .map((language) => [language.langId, language.langIso.trim()] as const),
-    );
-
-    const glossaryTerms: NormalizedGlossaryMatch[] = [];
-    for (const [index, term] of terms.entries()) {
-      if (!matchesLokaliseGlossaryTerm(input.sourceText, term)) {
-        continue;
-      }
-
-      const sourceTerm = term.term.trim();
-      const targetTerm = pickLokaliseGlossaryTranslation(term, input.targetLocale, languageIsoById);
-      if (!sourceTerm || !targetTerm) {
-        continue;
-      }
-
-      glossaryTerms.push(
-        normalizeProviderGlossaryMatch({
-          sourceTerm,
-          targetTerm,
-          sourceLocale: input.sourceLocale,
-          targetLocale: input.targetLocale,
-          description: term.description,
-          caseSensitive: term.caseSensitive,
-          providerKind: "lokalise",
-          resourceId: externalGlossaryId,
-          externalResourceId: externalGlossaryId,
-          externalTermId: String(term.id),
-          glossaryName,
-          rank: 1 - index * 0.01,
-          status: {
-            forbidden: term.forbidden,
-          },
-        }),
-      );
-    }
-
-    const tmCandidates = buildLokaliseTranslationMemorySegmentCandidates(
-      keys.slice(0, LOKALISE_TM_SYNC_MAX_KEYS),
-      {
-        sourceLocale: input.sourceLocale,
-        targetLocale: input.targetLocale,
-        sourceText: input.sourceText,
-        limit: translationMemoryLimit,
-      },
-    );
-
-    const translationMemoryMatches = tmCandidates.map((candidate, index) =>
-      normalizeProviderTranslationMemoryMatch({
-        sourceText: candidate.sourceText,
-        targetText: candidate.targetText,
-        sourceLocale: input.sourceLocale,
-        targetLocale: input.targetLocale,
-        matchScore: candidate.matchScore,
-        providerKind: "lokalise",
-        resourceId: externalMemoryId,
-        externalResourceId: externalMemoryId,
-        externalSegmentId: String(candidate.keyId),
-        memoryName,
-        rank: 1 - index * 0.01,
-      }),
-    );
-
-    return {
-      glossaryTerms: glossaryTerms
-        .toSorted((left, right) => right.rank - left.rank)
-        .slice(0, glossaryLimit),
-      translationMemoryMatches,
-    };
-  }
-
   /** Loads screenshot visual context for a Lokalise key, enriching marker geometry when needed. */
   async loadCatVisualContext(input: {
     client: LokaliseApiClient;
@@ -1328,115 +838,6 @@ export class LokaliseTmsProvider extends TmsProvider {
 /** Shared Lokalise TMS provider instance registered in the provider registry. */
 export const lokaliseTmsProvider = new LokaliseTmsProvider();
 
-const LOKALISE_PROJECT_GLOSSARY_EXTERNAL_ID_SUFFIX = ":glossary";
-const LOKALISE_PROJECT_TM_EXTERNAL_ID_SUFFIX = ":translation-memory";
-
-function buildLokaliseProjectGlossaryExternalId(projectId: string) {
-  return `${projectId.trim()}${LOKALISE_PROJECT_GLOSSARY_EXTERNAL_ID_SUFFIX}`;
-}
-
-function buildLokaliseProjectTranslationMemoryExternalId(projectId: string) {
-  return `${projectId.trim()}${LOKALISE_PROJECT_TM_EXTERNAL_ID_SUFFIX}`;
-}
-
-function scoreLokaliseTextMatch(sourceText: string, candidateText: string) {
-  const source = sourceText.trim();
-  const candidate = candidateText.trim();
-  if (!source || !candidate) {
-    return 0;
-  }
-
-  if (source === candidate) {
-    return 100;
-  }
-
-  const sourceLower = source.toLowerCase();
-  const candidateLower = candidate.toLowerCase();
-  if (sourceLower === candidateLower) {
-    return 98;
-  }
-
-  if (candidateLower.includes(sourceLower) || sourceLower.includes(candidateLower)) {
-    const ratio =
-      Math.min(source.length, candidate.length) / Math.max(source.length, candidate.length);
-    return Math.round(70 + ratio * 25);
-  }
-
-  const sourceTokens = tokenizeLokaliseText(sourceLower);
-  const candidateTokens = tokenizeLokaliseText(candidateLower);
-  if (sourceTokens.length === 0 || candidateTokens.length === 0) {
-    return 0;
-  }
-
-  const overlap = sourceTokens.filter((token) => candidateTokens.includes(token)).length;
-  if (overlap === 0) {
-    return 0;
-  }
-
-  const coverage = overlap / Math.max(sourceTokens.length, candidateTokens.length);
-  return Math.round(50 + coverage * 40);
-}
-
-function matchesLokaliseGlossaryTerm(
-  sourceText: string,
-  term: Pick<LokaliseGlossaryTerm, "term" | "caseSensitive">,
-) {
-  const score = scoreLokaliseTextMatch(sourceText, term.term);
-  if (score < 55) {
-    return false;
-  }
-
-  if (!term.caseSensitive) {
-    return true;
-  }
-
-  const trimmedTerm = term.term.trim();
-  const trimmedSource = sourceText.trim();
-  return trimmedSource === trimmedTerm || trimmedSource.includes(trimmedTerm);
-}
-
-function pickLokaliseGlossaryTranslation(
-  term: LokaliseGlossaryTerm,
-  targetLocale: string,
-  languageIsoById: Map<number, string>,
-) {
-  const normalizedTarget = targetLocale.trim().toLowerCase();
-  for (const translation of term.translations) {
-    const locale = resolveLokaliseGlossaryTranslationLocale(translation, languageIsoById);
-    if (!locale || locale.toLowerCase() !== normalizedTarget) {
-      continue;
-    }
-
-    const targetTerm = translation.translation.trim();
-    if (targetTerm) {
-      return targetTerm;
-    }
-  }
-
-  return null;
-}
-
-function resolveLokaliseGlossaryTranslationLocale(
-  translation: LokaliseGlossaryTerm["translations"][number],
-  languageIsoById: Map<number, string>,
-) {
-  const direct =
-    translation.languageIso?.trim() ||
-    translation.langIso?.trim() ||
-    translation.languageIsoSnake?.trim() ||
-    translation.langIsoSnake?.trim();
-  if (direct) {
-    return direct;
-  }
-
-  const languageId = translation.languageId || translation.languageIdSnake;
-  if (languageId != null && languageId > 0) {
-    return languageIsoById.get(languageId) ?? null;
-  }
-
-  return null;
-}
-
 function pickLokaliseKeyTranslation(key: LokaliseKey, locale: string): LokaliseTranslation | null {
   const normalizedLocale = locale.trim().toLowerCase();
   return (
@@ -1444,58 +845,6 @@ function pickLokaliseKeyTranslation(key: LokaliseKey, locale: string): LokaliseT
       (translation) => translation.languageIso.trim().toLowerCase() === normalizedLocale,
     ) ?? null
   );
-}
-
-function buildLokaliseTranslationMemorySegmentCandidates(
-  keys: LokaliseKey[],
-  input: {
-    sourceLocale: string;
-    targetLocale: string;
-    sourceText: string;
-    limit: number;
-  },
-) {
-  const scored: Array<{
-    keyId: number;
-    sourceText: string;
-    targetText: string;
-    matchScore: number;
-  }> = [];
-
-  for (const key of keys) {
-    const sourceTranslation = pickLokaliseKeyTranslation(key, input.sourceLocale);
-    const targetTranslation = pickLokaliseKeyTranslation(key, input.targetLocale);
-    if (!sourceTranslation || !targetTranslation) {
-      continue;
-    }
-
-    const sourceSegment = sourceTranslation.translation.trim();
-    const targetSegment = targetTranslation.translation.trim();
-    if (!sourceSegment || !targetSegment) {
-      continue;
-    }
-
-    const matchScore = scoreLokaliseTextMatch(input.sourceText, sourceSegment);
-    if (matchScore < 55) {
-      continue;
-    }
-
-    scored.push({
-      keyId: key.keyId,
-      sourceText: sourceSegment,
-      targetText: targetSegment,
-      matchScore,
-    });
-  }
-
-  return scored.toSorted((left, right) => right.matchScore - left.matchScore).slice(0, input.limit);
-}
-
-function tokenizeLokaliseText(value: string) {
-  return value
-    .split(/[^\p{L}\p{N}]+/u)
-    .map((token) => token.trim())
-    .filter((token) => token.length > 1);
 }
 
 type LokaliseLocaleReadinessStatus = "ready" | "missing" | "unverified" | "excluded";
@@ -1558,103 +907,6 @@ function buildLokaliseFileSourcePath(
   }
 
   return `files/${trimmedPlatform}/${trimmedFilename}`;
-}
-
-type LokaliseTranslationWriteBackEntry = {
-  keyId: number;
-  keyName: string | null;
-  locale: string;
-  text: string;
-};
-
-function buildLokaliseTranslationWriteBackBatches(input: {
-  translations: ExternalTmsApprovedTranslationUpload[];
-  defaultTargetLocale: string | null;
-  taskTargetLocales?: string[];
-}): {
-  batches: LokaliseBulkUpdateKey[];
-  failures: Array<{ locale: string; message: string; fileId?: string | null }>;
-} {
-  const entriesByKeyId = new Map<number, LokaliseTranslationWriteBackEntry[]>();
-  const translationLocalesByKeyId = new Map<number, Map<string, string>>();
-  const failures: Array<{ locale: string; message: string; fileId?: string | null }> = [];
-  const taskTargetLocales = (input.taskTargetLocales ?? [])
-    .map((locale) => locale.trim())
-    .filter(Boolean);
-  const allowDefaultTargetLocale = taskTargetLocales.length <= 1;
-
-  for (const translation of input.translations) {
-    const requestedLocale = translation.locale.trim();
-    const locale =
-      requestedLocale || (allowDefaultTargetLocale ? input.defaultTargetLocale?.trim() || "" : "");
-    const text = translation.text.trim();
-    const keyId = parseLokaliseKeyId(translation.externalStringId);
-    const keyName = translation.key?.trim() || null;
-
-    if (!locale) {
-      failures.push({
-        locale: translation.locale,
-        fileId: translation.fileId ?? null,
-        message:
-          requestedLocale || allowDefaultTargetLocale
-            ? "lokalise_translation_missing_locale"
-            : "lokalise_translation_ambiguous_locale",
-      });
-      continue;
-    }
-
-    if (keyId == null) {
-      failures.push({
-        locale,
-        fileId: translation.fileId ?? null,
-        message: "lokalise_translation_missing_key_id",
-      });
-      continue;
-    }
-
-    if (!text) {
-      failures.push({
-        locale,
-        fileId: translation.fileId ?? null,
-        message: "lokalise_translation_missing_text",
-      });
-      continue;
-    }
-
-    const localesForKey = translationLocalesByKeyId.get(keyId) ?? new Map<string, string>();
-    const previousText = localesForKey.get(locale);
-    if (previousText !== undefined && previousText !== text) {
-      failures.push({
-        locale,
-        fileId: translation.fileId ?? null,
-        message: "lokalise_translation_duplicate_locale",
-      });
-      continue;
-    }
-    localesForKey.set(locale, text);
-    translationLocalesByKeyId.set(keyId, localesForKey);
-
-    const existing = entriesByKeyId.get(keyId) ?? [];
-    if (!previousText) {
-      existing.push({ keyId, keyName, locale, text });
-      entriesByKeyId.set(keyId, existing);
-    }
-  }
-
-  const batches: LokaliseBulkUpdateKey[] = [];
-  for (const entries of entriesByKeyId.values()) {
-    batches.push({
-      keyId: entries[0]!.keyId,
-      translations: entries.map((entry) => ({
-        languageIso: entry.locale,
-        translation: entry.text,
-        isUnverified: false,
-        isReviewed: true,
-      })),
-    });
-  }
-
-  return { batches, failures };
 }
 
 function parseLokaliseKeyId(externalStringId: string | null | undefined) {
@@ -1936,22 +1188,6 @@ function countTranslationState(keys: LokaliseKey[], locale: string): LocaleProgr
   return { total, translated, approved };
 }
 
-async function listKeysByIds(client: LokaliseApiClient, projectId: string, keyIds: number[]) {
-  const keysById = new Map<number, LokaliseKey>();
-  for (let index = 0; index < keyIds.length; index += KEY_ID_CHUNK_SIZE) {
-    const chunk = keyIds.slice(index, index + KEY_ID_CHUNK_SIZE);
-    const page = await client.listKeys(projectId, {
-      includeTranslations: true,
-      filterKeyIds: chunk,
-    });
-    for (const key of page) {
-      keysById.set(key.keyId, key);
-    }
-  }
-
-  return [...keysById.values()];
-}
-
 function pickPrimaryFilename(key: LokaliseKey) {
   for (const platform of key.platforms) {
     const normalizedPlatform = platform.trim().toLowerCase();
@@ -1978,22 +1214,6 @@ function buildNonEmptyFilenamesPayload(filenames: LokaliseKey["filenames"]) {
   );
 }
 
-function inferPrimaryFormat(keys: LokaliseKey[]) {
-  for (const key of keys) {
-    const filename = pickPrimaryFilename(key);
-    if (!filename) {
-      continue;
-    }
-
-    const format = inferFormatFromFilename(filename);
-    if (format) {
-      return format;
-    }
-  }
-
-  return null;
-}
-
 function mapLokaliseFetcherError(error: unknown) {
   if (error instanceof LokaliseApiError && (error.status === 401 || error.status === 403)) {
     return new Error("lokalise_auth_invalid");
@@ -2012,31 +1232,6 @@ function chunkArray<T>(items: T[], size: number): T[][] {
 function rethrowLokaliseAuthError(error: unknown): never {
   if (error instanceof LokaliseApiError && error.status === 401) {
     throw new Error("lokalise_auth_invalid");
-  }
-  throw error;
-}
-
-function rethrowLokaliseConcordanceApiError(error: unknown): never {
-  if (error instanceof LokaliseApiError) {
-    if (error.status === 401 || error.status === 403) {
-      throw new TmsProviderLiveError(
-        "lokalise_auth_invalid",
-        "Lokalise credentials are invalid or lack permission for this project.",
-      );
-    }
-    if (error.status === 404) {
-      throw new TmsProviderLiveError(
-        "invalid_lokalise_project_id",
-        "The Lokalise project could not be found.",
-      );
-    }
-    throw new TmsProviderLiveError(
-      "provider_fetch_failed",
-      "Failed to fetch glossary and translation memory from Lokalise.",
-    );
-  }
-  if (error instanceof Error && error.message === "lokalise_auth_invalid") {
-    throw new TmsProviderLiveError("lokalise_auth_invalid", "Lokalise credentials are invalid.");
   }
   throw error;
 }

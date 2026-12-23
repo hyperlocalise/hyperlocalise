@@ -15,20 +15,17 @@ import {
   type CrowdinGlossaryConcept,
   type CrowdinGlossaryTermInput,
 } from "@/lib/providers/adapters/crowdin/crowdin-provider";
-import type {
-  CrowdinGlossary as CrowdinGlossaryRecord,
-  CrowdinGlossaryConcordanceSearchResult,
-} from "@/lib/providers/adapters/crowdin/crowdin-api";
-import { CrowdinApiClient } from "@/lib/providers/adapters/crowdin/crowdin-api";
+import type { CrowdinGlossary as CrowdinGlossaryRecord } from "@/lib/providers/adapters/crowdin/crowdin-api";
 import {
-  loadCrowdinConcordanceTranslatableByConceptId,
-  mapCrowdinGlossaryConcordanceSearchResult,
-  resolveCrowdinConcordanceTranslatableFromResult,
   sortCrowdinConcordanceMatches,
+  toNormalizedCrowdinGlossaryMatch,
 } from "@/lib/providers/adapters/crowdin/crowdin-glossary-concordance";
 import { and, eq } from "drizzle-orm";
 
 import { db, schema } from "@/lib/database/client";
+import { createLogger } from "@/lib/log";
+import { isErr } from "@/lib/primitives/result/results";
+import { searchTmsGlossary } from "@/lib/providers/capabilities/tms-match-search";
 import type { NormalizedGlossaryMatch } from "@/lib/providers/contracts/glossary-match";
 import { sanitizeExternalUrl } from "@/lib/security/safe-external-url";
 
@@ -57,8 +54,15 @@ import {
 
 import type { Glossary as GlossaryRecord } from "@/lib/database/types";
 
-import { parseId, resolveCrowdinContext, toCrowdinContext } from "./glossary-provider-context";
+import {
+  parseId,
+  resolveCrowdinContext,
+  resolveCrowdinCredential,
+  toCrowdinContext,
+} from "./glossary-provider-context";
 import type { GlossaryProviderContext } from "./glossary-provider-context";
+
+const logger = createLogger("crowdin-glossary");
 
 function supportsCrowdinConcordanceSearch(glossary: GlossaryProviderContext["glossary"]): boolean {
   const termCapabilities = glossary.termCapabilities as Record<string, unknown>;
@@ -584,71 +588,52 @@ export async function searchAttachedCrowdinGlossaryConcordance(input: {
     return [];
   }
 
-  const glossariesByCrowdinId = new Map<number, GlossaryRecord>();
-  for (const glossary of searchableGlossaries) {
-    glossariesByCrowdinId.set(parseId(glossary.externalGlossaryId!, "glossary_id"), glossary);
-  }
+  const glossariesByCrowdinId = new Map(
+    searchableGlossaries.map((glossary) => [
+      String(parseId(glossary.externalGlossaryId!, "glossary_id")),
+      glossary,
+    ]),
+  );
 
-  const context = await resolveCrowdinContext(input.providerContext);
-  const client = new CrowdinApiClient({
-    token: context.secretMaterial,
-    baseUrl: context.credential.baseUrl ?? undefined,
-    signal: context.signal,
-  });
-  const projectId = Number(context.externalProjectId);
-  if (Number.isNaN(projectId)) {
-    return [];
-  }
-
+  const context = await resolveCrowdinCredential(input.providerContext);
   const limit = input.query.limit ?? 20;
-  const sourceLanguageId = toCrowdinGlossaryLanguageId(input.query.sourceLocale);
   const matches: NormalizedGlossaryMatch[] = [];
-  const resultsByTargetLocale = new Map<string, CrowdinGlossaryConcordanceSearchResult[]>();
 
   for (const targetLocale of input.query.targetLocales) {
-    const targetLanguageId = toCrowdinGlossaryLanguageId(targetLocale);
-    let results: CrowdinGlossaryConcordanceSearchResult[];
-    try {
-      results = await client.glossaryConcordanceSearch(projectId, {
-        sourceLanguageId,
-        targetLanguageId,
-        expressions: [input.query.sourceText],
-      });
-    } catch {
+    const found = await searchTmsGlossary({
+      organizationId: context.organizationId,
+      credential: context.credential,
+      actorUserId: context.actorUserId,
+      externalProjectId: context.externalProjectId,
+      sourceLocale: input.query.sourceLocale,
+      targetLocale,
+      expressions: [input.query.sourceText],
+      checkTranslatable: true,
+      signal: context.signal,
+    });
+    if (isErr(found)) {
+      logger.warn(
+        { code: found.error.code, organizationId: context.organizationId, targetLocale },
+        "crowdin glossary search failed for a target locale",
+      );
       continue;
     }
 
-    resultsByTargetLocale.set(targetLocale, results);
-  }
-
-  const allResults = [...resultsByTargetLocale.values()].flat();
-  const translatableByConceptId = await loadCrowdinConcordanceTranslatableByConceptId({
-    client,
-    results: allResults,
-  });
-
-  for (const [targetLocale, results] of resultsByTargetLocale) {
-    for (const [index, result] of results.entries()) {
-      const glossary = glossariesByCrowdinId.get(result.glossary.id);
+    for (const [index, match] of found.value.entries()) {
+      const glossary = glossariesByCrowdinId.get(match.externalGlossaryId);
       if (!glossary) {
         continue;
       }
-
-      const match = mapCrowdinGlossaryConcordanceSearchResult({
-        result,
+      const normalized = toNormalizedCrowdinGlossaryMatch({
+        match,
         index,
         resourceId: glossary.id,
         glossaryName: glossary.name,
         sourceLocale: input.query.sourceLocale,
         targetLocale,
-        stableTermIdGlossaryKey: glossary.id,
-        translatable: resolveCrowdinConcordanceTranslatableFromResult(
-          result,
-          translatableByConceptId,
-        ),
       });
-      if (match) {
-        matches.push(match);
+      if (normalized) {
+        matches.push(normalized);
       }
     }
   }

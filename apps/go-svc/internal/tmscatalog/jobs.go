@@ -95,6 +95,7 @@ type LocaleReadiness struct {
 // provider supports beyond listing and reading.
 type JobOperator interface {
 	ProjectReader
+	JobContentStore
 	ListTasks(ctx context.Context, projectID string, options TaskListOptions) ([]Task, error)
 	ListUserTasks(ctx context.Context, projectID string, options TaskListOptions) ([]Task, error)
 	GetTask(ctx context.Context, projectID, taskID string) (*Task, error)

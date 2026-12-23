@@ -381,7 +381,7 @@ export function WorkflowTemplateEditor({
         .slice(0, MENU_LIMIT),
     open: (props) => {
       const element = document.createElement("div");
-      element.style.zIndex = "100";
+      element.style.zIndex = "var(--layer-popover)";
       const unmount = props.mount(element);
       setActive(0);
       setMenu({ items: props.items, command: props.command, element, unmount });

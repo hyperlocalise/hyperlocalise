@@ -47,8 +47,8 @@ const spellingObservabilityLogMessage = "spellcheck: request completed"
 func TestComposeSegmentValidationLogsSpellingObservabilityOnSuccess(t *testing.T) {
 	buf := captureSlog(t)
 	fake := &fakeSpellChecker{issues: []SpellingIssue{
-		{Word: "recieve", Suggestions: []string{"receive"}},
-		{Word: "wierd", Suggestions: []string{"weird"}},
+		{Word: spellcheck.Word{Text: "recieve"}, Suggestions: []string{"receive"}},
+		{Word: spellcheck.Word{Text: "wierd"}, Suggestions: []string{"weird"}},
 	}}
 	h := &handler{validate: segmentvalidate.ValidateSegment, spellChecker: fake}
 
@@ -144,7 +144,7 @@ func TestComposeSegmentValidationDoesNotLogSpellingObservabilityOnCancellation(t
 func TestComposeSegmentValidationSpellingObservabilityNeverLogsSegmentText(t *testing.T) {
 	buf := captureSlog(t)
 	const canary = "CANARY-SECRET-do-not-log-this-9f2c"
-	fake := &fakeSpellChecker{issues: []SpellingIssue{{Word: "recieve", Suggestions: []string{"receive"}}}}
+	fake := &fakeSpellChecker{issues: []SpellingIssue{{Word: spellcheck.Word{Text: "recieve"}, Suggestions: []string{"receive"}}}}
 	h := &handler{validate: segmentvalidate.ValidateSegment, spellChecker: fake}
 
 	req := validateSegmentRequest{

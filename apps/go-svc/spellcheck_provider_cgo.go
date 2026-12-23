@@ -24,6 +24,8 @@ type localeHandle struct {
 
 type hunspellSpellChecker struct {
 	handles map[string]*localeHandle
+	// siblings holds the loaded regional variants of each locale.
+	siblings map[string][]string
 }
 
 var _ SpellChecker = (*hunspellSpellChecker)(nil)
@@ -70,7 +72,16 @@ func newHunspellSpellChecker(dictDir string, registry *spellcheck.Registry) *hun
 		slog.Info("spellcheck: dictionaries loaded", "loaded", len(handles))
 	}
 
-	return &hunspellSpellChecker{handles: handles}
+	siblings := make(map[string][]string, len(handles))
+	for locale := range handles {
+		for _, sibling := range registry.Siblings(locale) {
+			if _, ok := handles[sibling]; ok {
+				siblings[locale] = append(siblings[locale], sibling)
+			}
+		}
+	}
+
+	return &hunspellSpellChecker{handles: handles, siblings: siblings}
 }
 
 func closeHandles(handles map[string]*localeHandle) error {
@@ -86,7 +97,7 @@ func closeHandles(handles map[string]*localeHandle) error {
 	return errors.Join(errs...)
 }
 
-func (c *hunspellSpellChecker) Check(ctx context.Context, locale string, words []string) ([]SpellingIssue, error) {
+func (c *hunspellSpellChecker) Check(ctx context.Context, locale string, words []spellcheck.Word) ([]SpellingIssue, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -108,15 +119,23 @@ func (c *hunspellSpellChecker) Check(ctx context.Context, locale string, words [
 			return issues, err
 		}
 
+		correct, err := spellcheck.IsCorrect(locale, c.siblings[locale], word, c.lookup)
+		if err != nil {
+			return nil, fmt.Errorf("spellcheck: locale %q: check: %w", locale, err)
+		}
+		if correct {
+			continue
+		}
+
+		issue := SpellingIssue{Word: word}
 		// Suggest is by far the most expensive Hunspell call, so only the first
 		// issues get suggestions. Every misspelled word is still reported: words
 		// can come from many segments, and each one shows its own warnings.
-		issue, misspelled, err := handle.check(word, len(issues) < maxSpellingIssues)
-		if err != nil {
-			return nil, fmt.Errorf("spellcheck: locale %q: %w", locale, err)
-		}
-		if !misspelled {
-			continue
+		if len(issues) < maxSpellingIssues {
+			issue.Suggestions, err = handle.suggest(word.Text)
+			if err != nil {
+				return nil, fmt.Errorf("spellcheck: locale %q: suggest: %w", locale, err)
+			}
 		}
 		issues = append(issues, issue)
 	}
@@ -124,35 +143,28 @@ func (c *hunspellSpellChecker) Check(ctx context.Context, locale string, words [
 	return issues, nil
 }
 
-// check spells one word, and looks up suggestions for a misspelled one when
-// suggest is set. The lock is held per word rather than per request so
-// a long segment cannot block other requests for the same locale.
-func (h *localeHandle) check(word string, suggest bool) (SpellingIssue, bool, error) {
-	// Hunspell dictionaries are NFC; decomposed input would be flagged.
-	query := word
-	if !norm.NFC.IsNormalString(query) {
-		query = norm.NFC.String(query)
+func (c *hunspellSpellChecker) lookup(locale, word string) (bool, error) {
+	handle, ok := c.handles[locale]
+	if !ok {
+		return false, nil
 	}
+	return handle.spell(word)
+}
 
+// spell and suggest hold the lock per call rather than per request, so a long
+// segment cannot block other requests for the same locale.
+func (h *localeHandle) spell(word string) (bool, error) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	return h.dict.Spell(word)
+}
 
-	correct, err := h.dict.Spell(query)
-	if err != nil {
-		return SpellingIssue{}, false, fmt.Errorf("check: %w", err)
-	}
-	if correct {
-		return SpellingIssue{}, false, nil
-	}
-	if !suggest {
-		return SpellingIssue{Word: word}, true, nil
-	}
-
-	suggestions, err := h.dict.Suggest(query)
-	if err != nil {
-		return SpellingIssue{}, false, fmt.Errorf("suggest: %w", err)
-	}
-	return SpellingIssue{Word: word, Suggestions: suggestions}, true, nil
+func (h *localeHandle) suggest(word string) ([]string, error) {
+	// Hunspell dictionaries are NFC; decomposed input would get no suggestions.
+	word = norm.NFC.String(word)
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.dict.Suggest(word)
 }
 
 func (c *hunspellSpellChecker) Close() error {

@@ -12,6 +12,9 @@ import (
 // ErrStringNotFound means the TMS no longer has the string.
 var ErrStringNotFound = errors.New("tmscatalog: the string was not found")
 
+// ErrJobNotFound means the TMS no longer has the job.
+var ErrJobNotFound = errors.New("tmscatalog: the job was not found")
+
 // ErrFileNotFound means no file of the project has the path asked for.
 var ErrFileNotFound = errors.New("tmscatalog: the file was not found")
 

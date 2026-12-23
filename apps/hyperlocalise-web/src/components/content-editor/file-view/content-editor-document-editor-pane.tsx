@@ -814,11 +814,11 @@ export function ContentEditorDocumentEditorPane({
         <>
           <button
             type="button"
-            className="fixed inset-0 z-40 bg-black/50 md:hidden"
+            className="fixed inset-0 z-panel bg-overlay md:hidden"
             aria-label={intl.formatMessage(messages.assistantClose)}
             onClick={() => setAssistantOpen(false)}
           />
-          <aside className="fixed inset-y-0 end-0 z-50 flex w-[min(22rem,100%)] flex-col border-s border-border bg-background md:static md:z-auto md:w-[22rem] md:shrink-0">
+          <aside className="fixed inset-y-0 end-0 z-panel flex w-[min(22rem,100%)] flex-col border-s border-border bg-background md:static md:z-auto md:w-[22rem] md:shrink-0">
             <DocumentEditorAssistantPanel
               services={assistant}
               focus={assistantFocus}

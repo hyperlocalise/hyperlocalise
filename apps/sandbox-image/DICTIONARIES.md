@@ -25,7 +25,7 @@ that mapping is trusted (source, pinned version, licence, evidence).
   **empty** word list when it cannot parse one, which silently reports every
   word in that locale as misspelled. `fetch-dictionaries.sh` and the CGO
   loader both strip a leading `#` and surrounding whitespace from that line
-  (`ms_MY` ships `#30975`) and rewrite it to a bare integer. A header with
+  (some dictionaries ship `#30975`) and rewrite it to a bare integer. A header with
   no digits fails staging and, at runtime, fails `hunspell.New` so the
   locale is skipped instead of flagging every word. The word list itself is
   never modified.
@@ -50,7 +50,7 @@ commit `32b006a2c22a4ac7e8ed3f03346f7b3d85a970a4`.
 | `id-ID` | `id_ID.aff` | `id_ID.dic` | [LibreOffice/dictionaries `id/`](https://github.com/LibreOffice/dictionaries/tree/32b006a2c22a4ac7e8ed3f03346f7b3d85a970a4/id) | `32b006a2c22a4ac7e8ed3f03346f7b3d85a970a4` | LGPL-3.0-only (hunspell-id, shuLhan) | `id/README-dict.adoc` |
 | `it-IT` | `it_IT.aff` | `it_IT.dic` | [LibreOffice/dictionaries `it_IT/`](https://github.com/LibreOffice/dictionaries/tree/32b006a2c22a4ac7e8ed3f03346f7b3d85a970a4/it_IT) | `32b006a2c22a4ac7e8ed3f03346f7b3d85a970a4` | GPLv3 (LibreItalia, v5.1.1) | `it_IT/README_it_IT.txt` |
 | `ko-KR` | `ko_KR.aff` | `ko_KR.dic` | [LibreOffice/dictionaries `ko_KR/`](https://github.com/LibreOffice/dictionaries/tree/32b006a2c22a4ac7e8ed3f03346f7b3d85a970a4/ko_KR) | `32b006a2c22a4ac7e8ed3f03346f7b3d85a970a4` | GPL-3.0 (upstream: [spellcheck-ko/hunspell-dict-ko](https://github.com/spellcheck-ko/hunspell-dict-ko)) | `ko_KR/README_ko_KR.txt` |
-| `ms-MY` | `ms_MY.aff` | `ms_MY.dic` | [syafiqhadzir/hunspell-ms](https://github.com/syafiqhadzir/hunspell-ms) | tag `v2.01e`, commit `d8b98cfc76ff54d620d5acd068704f86d8314208` | LGPL-3.0-only | `LICENSE-dict` (manually verified per HL-596) |
+| `ms-MY` | `ms_MY.aff` | `ms_MY.dic` | MIMOS Malay dictionary (2004), from the copy in [titoBouzout/Dictionaries](https://github.com/titoBouzout/Dictionaries) (`Malays.*`) | `65e552e7216cecab2b497c898a9a7ee1e2e2de11` | GPL (affix file), GFDL (word list) | `Malays.txt` |
 | `nl-NL` | `nl_NL.aff` | `nl_NL.dic` | [LibreOffice/dictionaries `nl_NL/`](https://github.com/LibreOffice/dictionaries/tree/32b006a2c22a4ac7e8ed3f03346f7b3d85a970a4/nl_NL) (upstream: [OpenTaal/opentaal-hunspell](https://github.com/OpenTaal/opentaal-hunspell)) | `32b006a2c22a4ac7e8ed3f03346f7b3d85a970a4` | Revised BSD (3-clause) and/or CC BY 3.0, user's choice | `nl_NL/LICENSE.txt` |
 | `pl-PL` | `pl_PL.aff` | `pl_PL.dic` | [LibreOffice/dictionaries `pl_PL/`](https://github.com/LibreOffice/dictionaries/tree/32b006a2c22a4ac7e8ed3f03346f7b3d85a970a4/pl_PL) | `32b006a2c22a4ac7e8ed3f03346f7b3d85a970a4` | GPL2 / LGPL2.1 / MPL1.1 / Apache2.0 / CC BY 4.0 (multi-licensed, sjp.pl) | `pl_PL/README_pl_PL.txt` |
 | `pt-BR` | `pt_BR.aff` | `pt_BR.dic` | [LibreOffice/dictionaries `pt_BR/`](https://github.com/LibreOffice/dictionaries/tree/32b006a2c22a4ac7e8ed3f03346f7b3d85a970a4/pt_BR) | `32b006a2c22a4ac7e8ed3f03346f7b3d85a970a4` | LGPLv3 + MPL (VERO project, Raimundo Moura) | `pt_BR/README_pt_BR.txt` |
@@ -70,6 +70,19 @@ pattern; verify against this table:
 - `sv-SE` → `sv_SE.aff` / `sv_SE.dic` are also nested, under
   `sv_SE/dictionaries/`, alongside an unrelated `sv_FI.aff`/`sv_FI.dic` pair
   that is not part of this manifest.
+
+### Why Malay uses the 2004 dictionary
+
+`ms-MY` used [syafiqhadzir/hunspell-ms](https://github.com/syafiqhadzir/hunspell-ms)
+before. Its word list is Indonesian: it has "karena" and "nomor", and lacks
+"kerana", "nombor", "laman" and "emel", so it flagged common Malay words. The
+MIMOS list is smaller but Malay.
+
+### Words we add
+
+The dictionaries for `hi-IN`, `ko-KR` and `ms-MY` lack many software and
+business words. We list those in [`words/`](words/README.md) and compile them
+into the services and the CLI. The dictionary files are not changed.
 
 ## Unsupported for the initial release (7)
 

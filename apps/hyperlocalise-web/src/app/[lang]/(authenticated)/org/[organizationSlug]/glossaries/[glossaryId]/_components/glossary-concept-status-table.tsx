@@ -590,7 +590,7 @@ export function GlossaryConceptBulkBar({
         <button
           type="button"
           disabled={busy}
-          className="rounded-sm px-1 text-sm text-neutral-foreground/70 hover:text-neutral-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+          className="rounded-sm px-1 text-sm text-neutral-foreground underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
           onClick={onClear}
         >
           <FormattedMessage {...messages.clearSelection} />

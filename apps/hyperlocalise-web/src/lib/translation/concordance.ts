@@ -18,12 +18,8 @@ import {
   searchGlossaryConcordance,
   shouldIncludeAttachedGlossary,
 } from "@/lib/glossary/glossary-concordance";
-import {
-  decryptProviderCredential,
-  unwrapProviderCredentialCrypto,
-} from "@/lib/security/provider-credential-crypto";
+import {} from "@/lib/security/provider-credential-crypto";
 import type { ExternalTmsProviderKind } from "@/lib/providers/contracts/external-tms-provider-kind";
-import type { GlossaryMatchResolution } from "@/lib/providers/contracts/glossary-matcher";
 import type { TranslationMemoryMatchResolution } from "@/lib/providers/contracts/translation-memory-matcher";
 import {
   toAgentRunGlossaryMatchUsage,
@@ -219,26 +215,6 @@ async function loadExternalTmsProject(input: {
     .limit(1);
 
   return project ?? null;
-}
-
-async function loadProviderCredential(input: {
-  organizationId: string;
-  providerKind: ExternalTmsProviderKind;
-  credentialId: string;
-}) {
-  const [credential] = await db
-    .select()
-    .from(schema.organizationExternalTmsProviderCredentials)
-    .where(
-      and(
-        eq(schema.organizationExternalTmsProviderCredentials.organizationId, input.organizationId),
-        eq(schema.organizationExternalTmsProviderCredentials.providerKind, input.providerKind),
-        eq(schema.organizationExternalTmsProviderCredentials.id, input.credentialId),
-      ),
-    )
-    .limit(1);
-
-  return credential ?? null;
 }
 
 type AttachedMemoryRecord = {
@@ -460,13 +436,10 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
     organizationId: string;
     providerKind: ExternalTmsProviderKind;
     resolution: unknown;
+    actorUserId?: string | null;
     externalJobUid?: string | null;
   }) {
     const resolution = input.resolution as TranslationMemoryMatchResolution;
-    const matcher = resolution.getProviderTranslationMemoryMatcher(input.providerKind);
-    if (!matcher) {
-      return [];
-    }
 
     const project = await loadExternalTmsProject({
       organizationId: input.organizationId,
@@ -482,25 +455,6 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
       return [];
     }
 
-    const credential = await loadProviderCredential({
-      organizationId: input.organizationId,
-      providerKind: input.providerKind,
-      credentialId,
-    });
-    if (!credential) {
-      return [];
-    }
-
-    const secretMaterial = unwrapProviderCredentialCrypto(
-      decryptProviderCredential({
-        algorithm: credential.encryptionAlgorithm,
-        keyVersion: credential.keyVersion,
-        ciphertext: credential.ciphertext,
-        iv: credential.iv,
-        authTag: credential.authTag,
-      }),
-    );
-
     const limit = input.limit ?? 10;
     const liveMatches: NormalizedTranslationMemoryMatch[] = [];
 
@@ -514,30 +468,22 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
           continue;
         }
 
-        const matches = await matcher({
+        const matches = await resolution.searchProviderMemory({
           organizationId: input.organizationId,
-          projectId: input.projectId,
-          providerKind: input.providerKind,
+          credential: { id: credentialId, providerKind: input.providerKind },
+          actorUserId: input.actorUserId,
           externalProjectId,
-          credential,
-          secretMaterial,
           memory: {
             id: memory.id,
             name: memory.name,
             externalMemoryId: memory.externalMemoryId,
-            capabilityMode: memory.capabilityMode,
           },
           sourceLocale: input.sourceLocale,
           targetLocale,
           sourceText: input.sourceText,
           limit,
           externalJobUid: input.externalJobUid,
-          project: project?.providerMetadata
-            ? {
-                providerMetadata: project.providerMetadata,
-                externalProjectId,
-              }
-            : undefined,
+          providerMetadata: project?.providerMetadata,
         });
 
         liveMatches.push(...matches.filter((match) => match.targetLocale === targetLocale));
@@ -553,11 +499,11 @@ class TranslationMemoryConcordancePipeline extends ConcordancePipeline<
 }
 
 type GlossaryConcordanceQuery = ConcordanceQuery & {
-  glossaryMatchResolution?: GlossaryMatchResolution;
   actorUserId?: string | null;
 };
 
 type MemoryConcordanceQuery = ConcordanceQuery & {
+  actorUserId?: string | null;
   externalJobUid?: string | null;
   translationMemoryMatchResolution?: TranslationMemoryMatchResolution;
 };
@@ -575,7 +521,6 @@ export class GlossaryConcordanceService {
     targetLocales: string[];
     units: Array<{ externalStringId: string; key: string; sourceText: string }>;
     maxUnits?: number;
-    glossaryMatchResolution?: GlossaryMatchResolution;
     actorUserId?: string | null;
   }) {
     const sample = input.units
@@ -596,7 +541,6 @@ export class GlossaryConcordanceService {
         sourceLocale: input.sourceLocale,
         targetLocales: input.targetLocales,
         sourceText: unit.sourceText,
-        glossaryMatchResolution: input.glossaryMatchResolution,
         actorUserId: input.actorUserId,
       });
 
@@ -634,6 +578,7 @@ export class TranslationMemoryConcordanceService {
     units: Array<{ externalStringId: string; key: string; sourceText: string }>;
     maxUnits?: number;
     translationMemoryMatchResolution?: TranslationMemoryMatchResolution;
+    actorUserId?: string | null;
   }) {
     const sample = input.units
       .filter((unit) => unit.sourceText.trim().length > 0)
@@ -654,6 +599,7 @@ export class TranslationMemoryConcordanceService {
         targetLocales: input.targetLocales,
         sourceText: unit.sourceText,
         translationMemoryMatchResolution: input.translationMemoryMatchResolution,
+        actorUserId: input.actorUserId,
       });
 
       if (matches.length === 0) {

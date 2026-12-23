@@ -250,7 +250,7 @@ export const ContentEditorMultilingualKeyPluralCell = observer(
       const errors = cells.map((draft) => draft?.error).filter(Boolean);
       return (
         <div
-          className="absolute inset-x-1 top-1 z-40 min-h-[calc(100%-0.5rem)] rounded-md bg-background px-3 py-2 shadow-floating ring-2 ring-ring"
+          className="absolute inset-x-1 top-1 z-30 min-h-[calc(100%-0.5rem)] rounded-md bg-background px-3 py-2 shadow-floating ring-2 ring-ring"
           onBlur={(event) => {
             if (event.currentTarget.contains(event.relatedTarget as Node | null)) return;
             if (!cancelled.current) save();

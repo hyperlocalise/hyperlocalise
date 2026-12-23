@@ -20,7 +20,6 @@
 
 import {} from "@/lib/projects/content-editor/content-editor-advanced-queue-filter";
 import { createLogger } from "@/lib/log";
-import { mapWithConcurrency } from "@/lib/primitives/map-with-concurrency/map-with-concurrency";
 import {
   normalizeProviderBaseUrl,
   normalizeProviderDownloadUrl,
@@ -317,14 +316,6 @@ export interface CrowdinProjectMember {
   role?: string | null;
 }
 
-export interface CrowdinLanguageTranslation {
-  stringId: number;
-  contentType: string;
-  translationId: number | null;
-  text: string | null;
-  createdAt: string | null;
-}
-
 export interface CrowdinStringTranslation {
   id: number;
   text: string;
@@ -385,23 +376,6 @@ export interface CrowdinTaskComment {
 export interface CrowdinStorage {
   id: number;
   fileName: string;
-}
-
-export interface CrowdinUploadTranslationsResult {
-  projectId: number;
-  storageId: number;
-  languageId: string;
-  fileId: number;
-}
-
-export interface CrowdinTranslationBuild {
-  id: number;
-  projectId: number;
-  status: string;
-  progress: number;
-  createdAt: string;
-  updatedAt: string;
-  finishedAt: string | null;
 }
 
 export interface CrowdinDownloadLink {
@@ -593,27 +567,6 @@ export function crowdinTmSegmentRemoveRecordOperation(recordId: number): Crowdin
   return { op: "remove", path: `/records/${recordId}` };
 }
 
-export interface CrowdinTmConcordanceSearchRequest {
-  sourceLanguageId: string;
-  targetLanguageId: string;
-  autoSubstitution: boolean;
-  minRelevant: number;
-  expressions: string[];
-}
-
-export interface CrowdinTmConcordanceSearchResult {
-  tm: {
-    id: number;
-    name: string;
-  };
-  recordId: number;
-  source: string;
-  target: string;
-  relevant: number;
-  substituted: string;
-  updatedAt: string;
-}
-
 export type CrowdinAiPromptAction = "pre_translate" | "assist";
 
 export interface CrowdinAiPromptConfig {
@@ -631,43 +584,6 @@ export interface CrowdinAiPrompt {
   isEnabled: boolean;
   enabledProjectIds?: number[] | null;
   config?: CrowdinAiPromptConfig | null;
-}
-
-export interface CrowdinGlossaryConcordanceSearchRequest {
-  sourceLanguageId: string;
-  targetLanguageId: string;
-  expressions: string[];
-  /** Owner whose glossaries to search for org-level concordance. Defaults to the authenticated account. */
-  userId?: number | null;
-}
-
-export interface CrowdinGlossaryConcordanceTerm {
-  id: number;
-  languageId: string;
-  text: string;
-  description?: string | null;
-  status?: string | null;
-  partOfSpeech?: string | null;
-  type?: string | null;
-  gender?: string | null;
-  conceptId?: number | null;
-}
-
-export interface CrowdinGlossaryConcordanceSearchResult {
-  glossary: {
-    id: number;
-    name: string;
-    webUrl?: string | null;
-  };
-  sourceTerms: CrowdinGlossaryConcordanceTerm[];
-  targetTerms: CrowdinGlossaryConcordanceTerm[];
-  concept?: {
-    id: number;
-    subject?: string | null;
-    definition?: string | null;
-    url?: string | null;
-    translatable?: boolean;
-  } | null;
 }
 
 interface CrowdinListResponse<T> {
@@ -1169,22 +1085,6 @@ export class CrowdinApiClient {
     return updated;
   }
 
-  async getSourceStringsByIds(
-    projectId: number,
-    stringIds: number[],
-  ): Promise<CrowdinSourceString[]> {
-    const uniqueIds = [...new Set(stringIds)];
-    if (uniqueIds.length === 0) {
-      return [];
-    }
-
-    const results = await mapWithConcurrency(uniqueIds, 10, async (stringId) =>
-      this.getSourceString(projectId, stringId),
-    );
-
-    return results.filter((string): string is CrowdinSourceString => string !== null);
-  }
-
   async listSourceStringsPage(
     projectId: number,
     options: {
@@ -1304,38 +1204,6 @@ export class CrowdinApiClient {
   }
 
   /**
-   * List tasks assigned to the authenticated user, optionally scoped to a project.
-   */
-  async listUserTasks(
-    options?: { projectId?: number } & ListCrowdinTasksOptions,
-  ): Promise<CrowdinTask[]> {
-    const fetchAll = options?.fetchAll ?? false;
-    const limit =
-      options?.limit ?? (fetchAll ? CROWDIN_SYNC_TASK_PAGE_LIMIT : CROWDIN_LIVE_TASK_LIST_LIMIT);
-    const orderBy = options?.orderBy ?? (fetchAll ? undefined : CROWDIN_LIVE_TASK_LIST_ORDER_BY);
-    const tasks: CrowdinTask[] = [];
-    let offset = options?.offset ?? 0;
-    const projectParam = options?.projectId !== undefined ? `&projectId=${options.projectId}` : "";
-
-    while (true) {
-      const orderParam = orderBy ? `&orderBy=${encodeURIComponent(orderBy)}` : "";
-      const response = await this.get<CrowdinListResponse<CrowdinTask>>(
-        `/user/tasks?limit=${limit}&offset=${offset}${projectParam}${orderParam}`,
-      );
-      const page = response.data.map((item) => item.data);
-      tasks.push(...page);
-
-      if (!fetchAll || page.length < limit) {
-        break;
-      }
-
-      offset += limit;
-    }
-
-    return tasks;
-  }
-
-  /**
    * Get a single task by identifier.
    */
   async getTask(projectId: number, taskId: number): Promise<CrowdinTaskDetails> {
@@ -1409,107 +1277,6 @@ export class CrowdinApiClient {
       request,
     );
     return response.data;
-  }
-
-  /**
-   * Search translation memory concordance for source expressions.
-   */
-  async concordanceSearch(
-    projectId: number,
-    input: CrowdinTmConcordanceSearchRequest,
-  ): Promise<CrowdinTmConcordanceSearchResult[]> {
-    const response = await this.post<CrowdinListResponse<CrowdinTmConcordanceSearchResult>>(
-      `/projects/${projectId}/tms/concordance`,
-      {
-        sourceLanguageId: input.sourceLanguageId,
-        targetLanguageId: input.targetLanguageId,
-        autoSubstitution: input.autoSubstitution,
-        minRelevant: input.minRelevant,
-        expressions: input.expressions,
-      },
-    );
-
-    return response.data.map((item) => item.data);
-  }
-
-  /**
-   * Search glossary concordance for source expressions within a Crowdin project.
-   */
-  async glossaryConcordanceSearch(
-    projectId: number,
-    input: CrowdinGlossaryConcordanceSearchRequest,
-  ): Promise<CrowdinGlossaryConcordanceSearchResult[]> {
-    const response = await this.post<CrowdinListResponse<CrowdinGlossaryConcordanceSearchResult>>(
-      `/projects/${projectId}/glossaries/concordance`,
-      {
-        sourceLanguageId: input.sourceLanguageId,
-        targetLanguageId: input.targetLanguageId,
-        expressions: input.expressions,
-      },
-    );
-
-    return response.data.map((item) => item.data);
-  }
-
-  /**
-   * Search glossary concordance across organization glossaries (not project-scoped).
-   *
-   * @see https://support.crowdin.com/developer/api/v2/#operation/api.glossaries.concordance.post
-   */
-  async organizationGlossaryConcordanceSearch(
-    input: CrowdinGlossaryConcordanceSearchRequest,
-  ): Promise<CrowdinGlossaryConcordanceSearchResult[]> {
-    const response = await this.post<CrowdinListResponse<CrowdinGlossaryConcordanceSearchResult>>(
-      `/glossaries/concordance`,
-      {
-        sourceLanguageId: input.sourceLanguageId,
-        targetLanguageId: input.targetLanguageId,
-        expressions: input.expressions,
-        ...(input.userId !== undefined ? { userId: input.userId } : {}),
-      },
-    );
-
-    return response.data.map((item) => item.data);
-  }
-
-  /**
-   * List language-scoped translations for a project.
-   */
-  async listLanguageTranslations(
-    projectId: number,
-    languageId: string,
-    options?: { fileId?: number; stringIds?: number[] },
-  ): Promise<CrowdinLanguageTranslation[]> {
-    const translations: CrowdinLanguageTranslation[] = [];
-    let offset = 0;
-    const limit = 500;
-
-    while (true) {
-      const params = new URLSearchParams({
-        limit: String(limit),
-        offset: String(offset),
-      });
-      if (options?.fileId !== undefined) {
-        params.append("fileId", String(options.fileId));
-      }
-      if (options?.stringIds?.length) {
-        params.append("stringIds", options.stringIds.join(","));
-      }
-
-      const response = await this.get<CrowdinListResponse<CrowdinLanguageTranslation>>(
-        `/projects/${projectId}/languages/${languageId}/translations?${params.toString()}`,
-      );
-      const page = response.data.map((item) => item.data);
-      translations.push(...page);
-
-      if (page.length < limit) {
-        break;
-      }
-
-      offset += limit;
-    }
-
-    return translations;
   }
 
   /**
@@ -1600,48 +1367,6 @@ export class CrowdinApiClient {
   }
 
   /**
-   * List approvals for task/file strings, scoping requests by file or string identifiers.
-   */
-  async listTranslationApprovalsForSourceStrings(
-    projectId: number,
-    languageId: string,
-    sourceStrings: Array<Pick<CrowdinSourceString, "id" | "fileId">>,
-  ): Promise<CrowdinTranslationApproval[]> {
-    if (sourceStrings.length === 0) {
-      return [];
-    }
-
-    const fileIds = [
-      ...new Set(
-        sourceStrings
-          .map((sourceString) => sourceString.fileId)
-          .filter((fileId): fileId is number => fileId != null),
-      ),
-    ];
-
-    if (fileIds.length > 0) {
-      const approvals: CrowdinTranslationApproval[] = [];
-      for (const fileId of fileIds) {
-        approvals.push(...(await this.listTranslationApprovals(projectId, languageId, { fileId })));
-      }
-      return approvals;
-    }
-
-    const stringIds = sourceStrings.map((sourceString) => sourceString.id);
-    const approvals: CrowdinTranslationApproval[] = [];
-    for (let index = 0; index < stringIds.length; index += 25) {
-      const chunk = stringIds.slice(index, index + 25);
-      const chunkResults = await Promise.all(
-        chunk.map((stringId) => this.listTranslationApprovals(projectId, languageId, { stringId })),
-      );
-      for (const page of chunkResults) {
-        approvals.push(...page);
-      }
-    }
-    return approvals;
-  }
-
-  /**
    * Upload file bytes to Crowdin storage.
    */
   async addStorage(input: { fileName: string; content: Uint8Array; contentType?: string }) {
@@ -1680,48 +1405,6 @@ export class CrowdinApiClient {
   }
 
   /**
-   * Import uploaded storage content as translations for a language.
-   */
-  async uploadTranslations(
-    projectId: number,
-    languageId: string,
-    input: {
-      storageId: number;
-      fileId: number;
-      autoApproveImported?: boolean;
-    },
-  ): Promise<CrowdinUploadTranslationsResult> {
-    const response = await this.post<CrowdinGetResponse<CrowdinUploadTranslationsResult>>(
-      `/projects/${projectId}/translations/${languageId}`,
-      {
-        storageId: input.storageId,
-        fileId: input.fileId,
-        autoApproveImported: input.autoApproveImported ?? true,
-      },
-    );
-    return response.data;
-  }
-
-  /**
-   * Start an async project translation build.
-   */
-  async buildProjectTranslation(
-    projectId: number,
-    input?: { targetLanguageIds?: string[]; exportApprovedOnly?: boolean },
-  ): Promise<CrowdinTranslationBuild> {
-    const response = await this.post<CrowdinGetResponse<CrowdinTranslationBuild>>(
-      `/projects/${projectId}/translations/builds`,
-      {
-        skipUntranslatedStrings: false,
-        skipUntranslatedFiles: false,
-        exportApprovedOnly: input?.exportApprovedOnly ?? false,
-        targetLanguageIds: input?.targetLanguageIds,
-      },
-    );
-    return response.data;
-  }
-
-  /**
    * Start an async pre-translation of files with translation memory, a machine translation
    * engine, or an AI prompt.
    */
@@ -1747,29 +1430,6 @@ export class CrowdinApiClient {
   }
 
   /**
-   * Check status of an async translation build.
-   */
-  async getTranslationBuildStatus(
-    projectId: number,
-    buildId: number,
-  ): Promise<CrowdinTranslationBuild> {
-    const response = await this.get<CrowdinGetResponse<CrowdinTranslationBuild>>(
-      `/projects/${projectId}/translations/builds/${buildId}`,
-    );
-    return response.data;
-  }
-
-  /**
-   * Get a download link for a completed translation build.
-   */
-  async downloadTranslationBuild(projectId: number, buildId: number): Promise<CrowdinDownloadLink> {
-    const response = await this.get<CrowdinGetResponse<CrowdinDownloadLink>>(
-      `/projects/${projectId}/translations/builds/${buildId}/download`,
-    );
-    return response.data;
-  }
-
-  /**
    * Get a temporary download link for a source file.
    */
   async downloadFile(projectId: number, fileId: number): Promise<CrowdinDownloadLink> {
@@ -1777,47 +1437,6 @@ export class CrowdinApiClient {
       `/projects/${projectId}/files/${fileId}/download`,
     );
     return response.data;
-  }
-
-  /**
-   * Export strings for a task and return a download link when available.
-   */
-  async exportTaskStrings(projectId: number, taskId: number): Promise<CrowdinDownloadLink | null> {
-    const url = `${this.baseUrl}/projects/${projectId}/tasks/${taskId}/exports`;
-    this.logRequest("POST", url);
-    const response = await this.fetchFn(
-      url,
-      this.fetchInit({
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${this.token}`,
-          "Content-Type": "application/json",
-        },
-        body: "",
-      }),
-    );
-
-    if (response.status === 204) {
-      return null;
-    }
-
-    if (!response.ok) {
-      let body: unknown;
-      try {
-        body = await response.json();
-      } catch {
-        body = await response.text().catch(() => null);
-      }
-
-      throw new CrowdinApiError(
-        `Crowdin API returned HTTP ${response.status} for /projects/${projectId}/tasks/${taskId}/exports`,
-        response.status,
-        body,
-      );
-    }
-
-    const payload = (await response.json()) as CrowdinGetResponse<CrowdinDownloadLink>;
-    return payload.data;
   }
 
   /**
@@ -1841,39 +1460,6 @@ export class CrowdinApiClient {
 
     const buffer = await response.arrayBuffer();
     return new Uint8Array(buffer);
-  }
-
-  /**
-   * Poll a translation build until it finishes or fails.
-   */
-  async waitForTranslationBuild(
-    projectId: number,
-    buildId: number,
-    options?: { maxAttempts?: number; delayMs?: number },
-  ): Promise<CrowdinTranslationBuild> {
-    const maxAttempts = options?.maxAttempts ?? 90;
-    const delayMs = options?.delayMs ?? 2000;
-
-    for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
-      const build = await this.getTranslationBuildStatus(projectId, buildId);
-      if (build.status === "finished") {
-        return build;
-      }
-      if (build.status === "failed" || build.status === "canceled") {
-        throw new CrowdinApiError(
-          `Crowdin translation build ${buildId} finished with status ${build.status}`,
-          500,
-          build,
-        );
-      }
-
-      await new Promise((resolve) => setTimeout(resolve, delayMs));
-    }
-
-    throw new CrowdinApiError(`Crowdin translation build ${buildId} timed out`, 504, {
-      buildId,
-      projectId,
-    });
   }
 
   /**
@@ -2017,13 +1603,6 @@ export class CrowdinApiClient {
 
   async listGlossaryConcepts(glossaryId: number): Promise<CrowdinGlossaryConcept[]> {
     return this.listPaginated<CrowdinGlossaryConcept>(`/glossaries/${glossaryId}/concepts`);
-  }
-
-  async getGlossaryConcept(glossaryId: number, conceptId: number): Promise<CrowdinGlossaryConcept> {
-    const response = await this.get<CrowdinGetResponse<CrowdinGlossaryConcept>>(
-      `/glossaries/${glossaryId}/concepts/${conceptId}`,
-    );
-    return response.data;
   }
 
   async updateGlossaryConcept(

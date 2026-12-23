@@ -231,55 +231,11 @@ export type ExternalTmsTranslationUnit = {
 
 export type ExternalTmsTaskContent = {
   externalJobId: string;
-  externalTaskId?: string | null;
   sourceLocale?: string | null;
   targetLocales: string[];
   units: ExternalTmsTranslationUnit[];
-  exportArtifact?: {
-    url: string;
-    format?: string | null;
-    byteLength?: number | null;
-  } | null;
   providerPayload?: Record<string, unknown>;
 };
-
-export type ExternalTmsApprovedTranslationUpload = {
-  externalStringId?: string | null;
-  key?: string | null;
-  locale: string;
-  text: string;
-  fileId?: string | null;
-  fileName?: string | null;
-  format?: string | null;
-};
-
-export type ExternalTmsContentPuller = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  externalJobId: string;
-  credential: ExternalTmsCredential;
-  project: ExternalTmsProject;
-  secretMaterial: string;
-}) => Promise<ExternalTmsTaskContent>;
-
-export type ExternalTmsTranslationPusher = (input: {
-  organizationId: string;
-  projectId: string;
-  providerKind: ExternalTmsProviderKind;
-  externalProjectId: string;
-  externalJobId: string;
-  credential: ExternalTmsCredential;
-  project: ExternalTmsProject;
-  secretMaterial: string;
-  translations: ExternalTmsApprovedTranslationUpload[];
-}) => Promise<{
-  uploaded: number;
-  failed: number;
-  asyncOperations: Array<Record<string, unknown>>;
-  failures: Array<{ locale: string; message: string; fileId?: string | null }>;
-}>;
 
 export type ExternalTmsReviewPuller = (input: {
   organizationId: string;

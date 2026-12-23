@@ -6,10 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/hyperlocalise/hyperlocalise/internal/glossarymatch"
@@ -232,10 +233,10 @@ func ValidateBatch(ctx context.Context, segments []Segment, policy Policy) (Repo
 			if skipped[segment.TargetLocale] {
 				result.SkippedChecks = []string{"spelling"}
 			} else {
-				seen := map[string]bool{}
+				seen := map[spellcheck.Word]bool{}
 				spellingCount := 0
-				for _, word := range spellcheck.UnacceptedWords(segment.TargetText, accepted[acceptedLocaleKey(segment.TargetLocale)]) {
-					key := spellcheck.FoldWord(word)
+				for _, found := range spellcheck.WordsToCheck(segment.TargetText, segment.SourceText, accepted[acceptedLocaleKey(segment.TargetLocale)]) {
+					word, key := found.Text, spellingKey(found)
 					if seen[key] {
 						continue
 					}
@@ -439,20 +440,29 @@ func acceptedWordsByLocale(policy Policy) map[string]spellcheck.AcceptedWords {
 	return accepted
 }
 
-func collectSpelling(ctx context.Context, segments []Segment, policy Policy, accepted map[string]spellcheck.AcceptedWords) (map[string]map[string][]string, map[string]bool, error) {
-	issues := map[string]map[string][]string{}
+// spellingIssues holds the suggestions for each misspelled word, by locale and spellingKey.
+type spellingIssues map[string]map[spellcheck.Word][]string
+
+// spellingKey is the word in the form findings are deduplicated by.
+func spellingKey(word spellcheck.Word) spellcheck.Word {
+	word.Text = spellcheck.FoldWord(word.Text)
+	return word
+}
+
+func collectSpelling(ctx context.Context, segments []Segment, policy Policy, accepted map[string]spellcheck.AcceptedWords) (spellingIssues, map[string]bool, error) {
+	issues := spellingIssues{}
 	skipped := map[string]bool{}
 	if !policy.Checks["spelling"].Enabled {
 		return issues, skipped, nil
 	}
-	wordsByLocale := map[string]map[string]string{}
+	wordsByLocale := map[string]map[spellcheck.Word]spellcheck.Word{}
 	for _, segment := range segments {
 		locale := segment.TargetLocale
 		if wordsByLocale[locale] == nil {
-			wordsByLocale[locale] = map[string]string{}
+			wordsByLocale[locale] = map[spellcheck.Word]spellcheck.Word{}
 		}
-		for _, word := range spellcheck.UnacceptedWords(segment.TargetText, accepted[acceptedLocaleKey(locale)]) {
-			key := spellcheck.FoldWord(word)
+		for _, word := range spellcheck.WordsToCheck(segment.TargetText, segment.SourceText, accepted[acceptedLocaleKey(locale)]) {
+			key := spellingKey(word)
 			if _, exists := wordsByLocale[locale][key]; !exists {
 				wordsByLocale[locale][key] = word
 			}
@@ -461,50 +471,144 @@ func collectSpelling(ctx context.Context, segments []Segment, policy Policy, acc
 	binary, binaryErr := exec.LookPath("hunspell")
 	registry := spellcheck.LoadRegistry()
 	for locale, words := range wordsByLocale {
-		files, err := registry.Resolve(locale)
-		if binaryErr != nil || err != nil {
+		dictionary, ok := hunspellDictionary(registry, locale)
+		if binaryErr != nil || !ok {
 			skipped[locale] = true
 			continue
 		}
-		dictionaryDir := os.Getenv("DICPATH")
-		if dictionaryDir == "" {
-			dictionaryDir = "/usr/share/hunspell"
-		}
-		base := strings.TrimSuffix(files.AffFile, filepath.Ext(files.AffFile))
-		dictionary := filepath.Join(dictionaryDir, base)
-		if _, err := os.Stat(dictionary + ".aff"); err != nil {
-			skipped[locale] = true
+		if len(words) == 0 {
 			continue
 		}
-		ordered := make([]string, 0, len(words))
-		for _, word := range words {
-			ordered = append(ordered, word)
+		misspelled, err := misspelledWords(ctx, binary, registry, locale, words)
+		if err == nil && len(misspelled) > 0 {
+			issues[locale], err = suggestSpellings(ctx, binary, dictionary, misspelled)
 		}
-		sort.Strings(ordered)
-		if len(ordered) == 0 {
-			continue
-		}
-		output, err := runHunspell(ctx, binary, dictionary, ordered)
 		if err != nil {
 			if ctx.Err() != nil {
 				return nil, nil, ctx.Err()
 			}
 			skipped[locale] = true
-			continue
 		}
-		normalized := map[string][]string{}
-		for word, suggestions := range output {
-			normalized[spellcheck.FoldWord(word)] = suggestions
-		}
-		issues[locale] = normalized
 	}
 	return issues, skipped, nil
 }
 
+// hunspellDictionary returns the path of a locale's dictionary without its
+// extension. It reports false when the locale has none, or it is not installed.
+func hunspellDictionary(registry *spellcheck.Registry, locale string) (string, bool) {
+	files, err := registry.Resolve(locale)
+	if err != nil {
+		return "", false
+	}
+	dictionaryDir := os.Getenv("DICPATH")
+	if dictionaryDir == "" {
+		dictionaryDir = "/usr/share/hunspell"
+	}
+	dictionary := filepath.Join(dictionaryDir, strings.TrimSuffix(files.AffFile, filepath.Ext(files.AffFile)))
+	if _, err := os.Stat(dictionary + ".aff"); err != nil {
+		return "", false
+	}
+	return dictionary, true
+}
+
+// misspelledWords returns the words that spellcheck.IsCorrect refuses. It
+// collects everything IsCorrect looks up first, so Hunspell runs once for each
+// dictionary.
+func misspelledWords(ctx context.Context, binary string, registry *spellcheck.Registry, locale string, words map[spellcheck.Word]spellcheck.Word) (map[spellcheck.Word]spellcheck.Word, error) {
+	var siblings []string
+	for _, sibling := range registry.Siblings(locale) {
+		if _, ok := hunspellDictionary(registry, sibling); ok {
+			siblings = append(siblings, sibling)
+		}
+	}
+
+	lookups := map[string]map[string]struct{}{}
+	for _, word := range words {
+		_, err := spellcheck.IsCorrect(locale, siblings, word, func(dictionary, text string) (bool, error) {
+			if lookups[dictionary] == nil {
+				lookups[dictionary] = map[string]struct{}{}
+			}
+			lookups[dictionary][text] = struct{}{}
+			return false, nil
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	unknown := make(map[string]map[string]struct{}, len(lookups))
+	for lookupLocale, texts := range lookups {
+		dictionary, ok := hunspellDictionary(registry, lookupLocale)
+		if !ok {
+			unknown[lookupLocale] = texts
+			continue
+		}
+		found, err := listUnknownWords(ctx, binary, dictionary, slices.Sorted(maps.Keys(texts)))
+		if err != nil {
+			return nil, err
+		}
+		unknown[lookupLocale] = found
+	}
+
+	misspelled := map[spellcheck.Word]spellcheck.Word{}
+	for key, word := range words {
+		correct, err := spellcheck.IsCorrect(locale, siblings, word, func(dictionary, text string) (bool, error) {
+			_, isUnknown := unknown[dictionary][text]
+			return !isUnknown, nil
+		})
+		if err != nil {
+			return nil, err
+		}
+		if !correct {
+			misspelled[key] = word
+		}
+	}
+	return misspelled, nil
+}
+
+// listUnknownWords returns the words Hunspell does not have. It makes no
+// suggestions, which take most of Hunspell's time.
+func listUnknownWords(ctx context.Context, binary, dictionary string, words []string) (map[string]struct{}, error) {
+	output, err := hunspellCommand(ctx, binary, "-l", dictionary, words).Output()
+	if err != nil {
+		return nil, err
+	}
+	unknown := map[string]struct{}{}
+	for line := range strings.Lines(string(output)) {
+		unknown[strings.TrimSpace(line)] = struct{}{}
+	}
+	return unknown, nil
+}
+
+// hunspellCommand checks each word whole. By default Hunspell splits words at
+// characters the dictionary does not list, so Italian "dell'area" would be
+// "dell" and "area". With -1 it takes the text before the first tab as one word.
+func hunspellCommand(ctx context.Context, binary, mode, dictionary string, words []string) *exec.Cmd {
+	command := exec.CommandContext(ctx, binary, mode, "-1", "-i", "UTF-8", "-d", dictionary)
+	command.Stdin = strings.NewReader(strings.Join(words, "\t\n") + "\t\n")
+	return command
+}
+
+func suggestSpellings(ctx context.Context, binary, dictionary string, misspelled map[spellcheck.Word]spellcheck.Word) (map[spellcheck.Word][]string, error) {
+	unique := make(map[string]struct{}, len(misspelled))
+	for _, word := range misspelled {
+		unique[word.Text] = struct{}{}
+	}
+	output, err := runHunspell(ctx, binary, dictionary, slices.Sorted(maps.Keys(unique)))
+	if err != nil {
+		return nil, err
+	}
+	issues := make(map[spellcheck.Word][]string, len(misspelled))
+	for key, word := range misspelled {
+		if suggestions, ok := output[word.Text]; ok {
+			issues[key] = suggestions
+		}
+	}
+	return issues, nil
+}
+
 func runHunspell(ctx context.Context, binary, dictionary string, words []string) (map[string][]string, error) {
-	command := exec.CommandContext(ctx, binary, "-a", "-i", "UTF-8", "-d", dictionary)
-	command.Stdin = strings.NewReader(strings.Join(words, "\n") + "\n")
-	output, err := command.Output()
+	output, err := hunspellCommand(ctx, binary, "-a", dictionary, words).Output()
 	if err != nil {
 		return nil, err
 	}

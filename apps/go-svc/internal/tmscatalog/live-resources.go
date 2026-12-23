@@ -320,11 +320,16 @@ func (l *lokalise) ListProjectGlossaries(ctx context.Context, project Project) (
 }
 
 func (l *lokalise) glossaryTermCount(ctx context.Context, projectID string) (int, error) {
+	terms, err := lokaliseGlossaryTerms[struct{}](ctx, l, projectID)
+	return len(terms), err
+}
+
+func lokaliseGlossaryTerms[T any](ctx context.Context, l *lokalise, projectID string) ([]T, error) {
 	type cursors struct {
 		NextCursor      json.RawMessage `json:"nextCursor"`
 		NextCursorSnake json.RawMessage `json:"next_cursor"`
 	}
-	count := 0
+	terms := []T{}
 	cursor := ""
 	seen := map[string]bool{}
 	for {
@@ -334,21 +339,24 @@ func (l *lokalise) glossaryTermCount(ctx context.Context, projectID string) (int
 		}
 		var page struct {
 			cursors
-			Items []struct{} `json:"items"`
-			Data  []struct{} `json:"data"`
-			Meta  cursors    `json:"meta"`
+			Items []T     `json:"items"`
+			Data  []T     `json:"data"`
+			Meta  cursors `json:"meta"`
 		}
 		next, err := l.get(ctx, "/projects/"+url.PathEscape(projectID)+"/glossary-terms?"+params.Encode(), &page)
 		if err != nil {
-			return 0, err
+			return nil, err
 		}
-		size := max(len(page.Items), len(page.Data))
-		count += size
+		items := page.Items
+		if len(items) == 0 {
+			items = page.Data
+		}
+		terms = append(terms, items...)
 		for _, raw := range []json.RawMessage{page.NextCursor, page.NextCursorSnake, page.Meta.NextCursor, page.Meta.NextCursorSnake} {
 			next = firstNonBlank(next, lokaliseCursor(raw))
 		}
-		if size == 0 || next == "" || seen[next] {
-			return count, nil
+		if len(items) == 0 || next == "" || seen[next] {
+			return terms, nil
 		}
 		seen[next] = true
 		cursor = next
@@ -374,7 +382,7 @@ func (l *lokalise) ListProjectMemories(ctx context.Context, project Project) ([]
 	for _, key := range keys {
 		translated := map[string]bool{}
 		for _, translation := range key.Translations {
-			if strings.TrimSpace(translation.Translation) != "" {
+			if strings.TrimSpace(string(translation.Translation)) != "" {
 				translated[strings.ToLower(strings.TrimSpace(translation.LanguageISO))] = true
 			}
 		}
