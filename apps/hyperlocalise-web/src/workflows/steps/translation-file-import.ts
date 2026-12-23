@@ -20,6 +20,8 @@ export async function extractTranslationImportEntriesStep(input: {
   sourceLocale?: string | null;
   /** Sandbox path of the source's import settings; omitted when the format has none. */
   importSettingsPath?: string | null;
+  /** The file is not UTF-8: refuse it when a translation lost letters, instead of saving it. */
+  unreadableText?: boolean;
 }) {
   "use step";
   const { extractSandboxEntries } = await import("@/lib/translation/sandbox");
@@ -30,6 +32,11 @@ export async function extractTranslationImportEntriesStep(input: {
     ...sandboxEntriesLocaleOptions(input.filePath, input.sourceLocale, input.targetLocale),
     ...(importSettingsPath ? { importSettingsPath } : {}),
   });
+  const { hasLostCharacters, NOT_UTF8_REASON } =
+    await import("@/lib/projects/files/text-file-encoding");
+  if (input.unreadableText && (!result.ok || hasLostCharacters(result.entries))) {
+    throw new Error(`failed to extract entries for ${input.filePath}: ${NOT_UTF8_REASON}`);
+  }
   if (!result.ok) {
     throw new Error(`failed to extract entries for ${input.filePath}: exitCode=${result.exitCode}`);
   }

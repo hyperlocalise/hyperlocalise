@@ -60,7 +60,14 @@ func resetUnmarshalTarget(out any) {
 // the template has them; a key the template spells with dots stays flat. A Lottie
 // template is written as Lottie. With pruneKeys, string fields outside it are dropped.
 // Comments and trailing commas of JSONC are not kept.
+// The template's byte order mark and Windows line endings are kept.
 func MarshalJSONTarget(path string, template []byte, values map[string]string, pruneKeys map[string]struct{}) ([]byte, error) {
+	return keepTextLayout(template, func(plain []byte) ([]byte, error) {
+		return marshalJSONTarget(path, plain, values, pruneKeys)
+	})
+}
+
+func marshalJSONTarget(path string, template []byte, values map[string]string, pruneKeys map[string]struct{}) ([]byte, error) {
 	var payload map[string]any
 	if err := unmarshalJSONForPath(path, template, &payload); err != nil {
 		return nil, fmt.Errorf("decode template %q: %w", path, err)

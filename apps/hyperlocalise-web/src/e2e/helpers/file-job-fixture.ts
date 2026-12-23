@@ -155,7 +155,7 @@ export async function addSourceFile(
   input: {
     strings: Record<string, string>;
     /** The file as uploaded. The strings as JSON by default. */
-    content?: string;
+    content?: string | Uint8Array<ArrayBuffer>;
     filename?: string;
     fileFormat?: string;
     sourceLocale?: string;

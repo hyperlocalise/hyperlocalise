@@ -46,6 +46,8 @@ vi.mock("@/lib/translation/sandbox-cli-version", async (importOriginal) => ({
   sandboxCliParsesOffice: () => cliRelease.parsesOffice,
 }));
 
+import { NOT_UTF8_REASON } from "@/lib/projects/files/text-file-encoding";
+
 import { translationFileImportWorkflow } from "./translation-file-import";
 
 const event = {
@@ -80,6 +82,26 @@ beforeEach(() => {
   importSteps.getSourceIngestReadinessStep.mockResolvedValue("ready");
   importSteps.recordTranslationFileImportStateStep.mockResolvedValue(undefined);
   workflowRuntime.sleep.mockResolvedValue(undefined);
+});
+
+describe("translationFileImportWorkflow for a file that is not UTF-8", () => {
+  it("says so, and imports nothing", async () => {
+    ingestSteps.writeSourceIngestFileStep.mockResolvedValue({ unreadableText: true });
+    importSteps.extractTranslationImportEntriesStep.mockRejectedValue(
+      new Error(`failed to extract entries for prices.csv: ${NOT_UTF8_REASON}`),
+    );
+
+    await expect(
+      translationFileImportWorkflow({ ...event, sourcePath: "copy/prices.csv" }),
+    ).rejects.toThrow(NOT_UTF8_REASON);
+    expect(importSteps.extractTranslationImportEntriesStep).toHaveBeenCalledWith(
+      expect.objectContaining({ unreadableText: true }),
+    );
+    expect(importSteps.importTranslationsFromEntriesStep).not.toHaveBeenCalled();
+    expect(importSteps.recordTranslationFileImportStateStep).toHaveBeenLastCalledWith(
+      expect.objectContaining({ state: { status: "failed", error: "file_not_utf8" } }),
+    );
+  });
 });
 
 describe("translationFileImportWorkflow workbooks", () => {

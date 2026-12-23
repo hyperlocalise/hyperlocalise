@@ -314,7 +314,7 @@ func walkPOCatalog(content []byte, visit func(entry poBuiltEntry, meta poHeaderM
 		state.reset()
 	}
 
-	s := string(content)
+	s := string(trimUTF8BOM(content))
 	lineNumber := 1
 	for {
 		var raw string
@@ -596,7 +596,16 @@ func MarshalPOFile(template []byte, values map[string]string) ([]byte, error) {
 // MarshalPOFileForLocale writes translations into a gettext catalog.
 // A non-empty targetLocale updates the header Language and Plural-Forms fields
 // and expands plural entries to that locale's gettext plural slots.
+// The template's byte order mark is kept.
 func MarshalPOFileForLocale(template []byte, values map[string]string, targetLocale string) ([]byte, error) {
+	out, err := marshalPOFileForLocale(trimUTF8BOM(template), values, targetLocale)
+	if err != nil {
+		return nil, err
+	}
+	return keepUTF8BOM(template, out), nil
+}
+
+func marshalPOFileForLocale(template []byte, values map[string]string, targetLocale string) ([]byte, error) {
 	values = expandPOUnrealRichTextValues(values)
 	targetLocale = strings.TrimSpace(targetLocale)
 

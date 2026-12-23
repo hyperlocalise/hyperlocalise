@@ -18,6 +18,7 @@ import {
 } from "@/lib/translation/file-formats";
 import { sandboxCliParsesOffice } from "@/lib/translation/sandbox-cli-version";
 import { isXliffFilename } from "@/lib/projects/files/bilingual-file-inspection";
+import { NOT_UTF8_REASON } from "@/lib/projects/files/text-file-encoding";
 import { isYamlFilename, yamlLocaleRootAliases } from "@/lib/projects/files/yaml-locale-root";
 import type { TranslationFileImportState } from "@/lib/projects/files/translation-file-import-state";
 import type { TranslationFileImportEventData } from "@/lib/workflow/types";
@@ -73,7 +74,11 @@ export async function translationFileImportWorkflow(event: TranslationFileImport
     await recordState(event, { status: "importing" });
     return await extractAndImport(event);
   } catch (error) {
-    await recordState(event, { status: "failed", error: "import_failed" }).catch(() => undefined);
+    const notUtf8 = error instanceof Error && error.message.includes(NOT_UTF8_REASON);
+    await recordState(event, {
+      status: "failed",
+      error: notUtf8 ? "file_not_utf8" : "import_failed",
+    }).catch(() => undefined);
     throw error;
   }
 }
@@ -139,7 +144,7 @@ async function extractAndImport(event: TranslationFileImportEventData) {
     ({ sandboxId } = await createSourceIngestSandboxStep());
 
     await prepareSourceIngestSandboxStep(sandboxId);
-    await writeSourceIngestFileStep(sandboxId, inputFilename, content);
+    const written = await writeSourceIngestFileStep(sandboxId, inputFilename, content);
 
     const sourceLocale = isSpreadsheet
       ? await getProjectSourceLocaleStep({
@@ -166,6 +171,7 @@ async function extractAndImport(event: TranslationFileImportEventData) {
       targetLocale: event.targetLocale,
       sourceLocale,
       ...(importSettingsPath ? { importSettingsPath } : {}),
+      ...(written?.unreadableText ? { unreadableText: true } : {}),
     });
     const { entriesByStoredKey, hlEntriesPayloadToStringMap } =
       await import("@/lib/projects/files/hl-entries");
