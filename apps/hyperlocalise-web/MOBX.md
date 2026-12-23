@@ -3,10 +3,10 @@
 How client state is structured in this app. There are two tiers. Start with the
 smallest one that fits, and move up only when the rules below stop holding.
 
-| Tier       | Use when                                                                 | Reference                                                                                                                       |
-| ---------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| Page store | One screen of UI state: filters, dialogs, form drafts, selection         | [`glossaries-page-store.ts`](<src/app/[lang]/(authenticated)/org/[organizationSlug]/glossaries/store/glossaries-page-store.ts>) |
-| Workspace  | Several domains, async workflows, scoped lifecycles (the content editor) | [`content-editor/workspace/`](src/components/content-editor/workspace)                                                          |
+| Tier       | Use when                                                                 | Reference                                                                                                                                            |
+| ---------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Page store | One screen of UI state: filters, dialogs, form drafts, selection         | [`dictionary-detail-store.ts`](<src/app/[lang]/(authenticated)/org/[organizationSlug]/dictionaries/[dictionaryId]/store/dictionary-detail-store.ts>) |
+| Workspace  | Several domains, async workflows, scoped lifecycles (the content editor) | [`content-editor/workspace/`](src/components/content-editor/workspace)                                                                               |
 
 Server data belongs to TanStack Query, not MobX. Stores hold UI state, local
 drafts, and whatever must survive while a request is in flight. When a store
@@ -14,27 +14,77 @@ needs cached server data, read it through an adapter (see
 [Reading server data](#reading-server-data)). Never copy whole query results
 into observables.
 
-## Tier 1: page store
+## Where files go
+
+A folder is named after what people do (`editing-markdown/`, `linking/`), and a component after what
+it is (`MarkdownEditor`). `store/` is the one folder that is named after code. It sits inside the
+page or package it belongs to:
 
 ```text
-<feature>/store/
-  <feature>-page-store.ts          class + pure helpers
-  <feature>-page-store.test.ts     plain unit tests, no React
-  <feature>-store-context.tsx      Provider + use<Feature>PageStore()
+dictionaries/                            the list page
+  store/
+    dictionaries-page-store.ts           DictionariesPageStore
+    dictionaries-page-store.test.ts
+    dictionaries-store-context.tsx       DictionariesPageStoreProvider, useDictionariesPageStore()
+  [dictionaryId]/                        one dictionary's page
+    store/
+      dictionary-detail-store.ts         DictionaryDetailStore
+      dictionary-detail-store.test.ts
+      dictionary-detail-store-context.tsx
 ```
+
+| File                       | Name                            | What it holds                                                   |
+| -------------------------- | ------------------------------- | --------------------------------------------------------------- |
+| `<noun>-store.ts`          | `DictionaryDetailStore`         | State, and the synchronous actions that change it               |
+| `<noun>-controller.ts`     | `ReviewController`              | Work that waits: requests in steps, timers, retries, cancelling |
+| `<noun>-store-context.tsx` | `DictionaryDetailStoreProvider` | The Provider and the hook. The only file here that knows React  |
+| `<name>.test.ts`           | The file it tests               | Every store and controller has one                              |
+
+- **One store per screen or per job.** The dictionary list and a dictionary's page share nothing, so
+  they have a store each. A field prefix such as `detailLocale` is a sign that two stores are living
+  in one.
+- **A controller sits beside the store it drives**, in the same `store/` folder. The content editor
+  and the two auth flows keep the older separate `controllers/` folder; don't add new ones.
+- **A single request needs no controller.** Use `useMutation` in the component, and call a store
+  action when it succeeds. Write a controller when the work has several steps, can be cancelled or
+  overtaken by a newer run, or needs a timer.
+
+### What a store may import
+
+| Allowed                                          | Not allowed                                                 |
+| ------------------------------------------------ | ----------------------------------------------------------- |
+| `mobx`, and other files in its `store/` folder   | React, Next.js, TanStack Query                              |
+| Pure functions, and types, from `src/lib`        | API clients, routes and URL builders                        |
+| A store or a source passed in when it is created | Page and component files, including types                   |
+|                                                  | The app shell store, or any store kept in a module variable |
+
+- The store owns the types of its state, and components import them from the store. When a store
+  needs a type from a component, move the type into the store.
+- A controller follows the same rules. The requests it makes are passed in as functions, so a test
+  can pass its own.
+- In `src/packages`, a store may not import from `src/lib` either. Then the folder can be moved out
+  of the app without changes.
+
+## Tier 1: page store
 
 - Use one class per screen, built with
   `makeAutoObservable(this, {}, { autoBind: true })`.
-- Constructor arguments are the route identity (`organizationSlug`,
-  `projectId`) and are `readonly`.
-- The provider creates the store with `useMemo(() => new Store(id), [id])`, so a
-  new route identity gets a fresh store. The hook throws outside the provider.
+- The constructor takes nothing, or one options object with what the store's own rules need, such as
+  storage or an id. Don't keep `organizationSlug` in a store only so that components can read it;
+  pass it to them as a prop.
+- The provider creates the store with `useState(() => givenStore ?? new Store())`. The optional
+  `store` prop lets a story or test start from any state.
+- When the provider shows another item, its parent gives it a new `key`, so everything starts
+  fresh: `<DictionaryDetailStoreProvider key={dictionaryId}>`.
+- The hook throws outside the provider.
 - Components that read the store are wrapped in `observer`.
 - Every mutation is a method on the store. Components never assign fields.
 - Derived values are getters (`get hasActiveFilters()`), not fields kept in sync
   by hand.
-- Name intent-level actions after what they do: `resetCreateDialog()`, not
-  three `set*` calls from the component.
+- Name intent-level actions after what they do: `finishImport(summary, fileName)`, not
+  two `set*` calls from the component.
+- Dialogs that can't be open together are one field (`dialog: "edit" | "import" | null`), not a
+  boolean each.
 
 ## Tier 2: workspace
 
@@ -240,6 +290,7 @@ passed inline to `observer(...)`.
 
 ## Review checklist
 
+- [ ] The store imports no React, routing, API or component file, and has a test.
 - [ ] No component assigns a store field. All writes are actions.
 - [ ] No new forwarding setter on the orchestrator.
 - [ ] New async work lives in a controller, with a stale-async guard.

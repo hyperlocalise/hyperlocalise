@@ -17,6 +17,11 @@ import {
   spellcheckEntryText,
 } from "@/lib/spellcheck-dictionary/normalize-word";
 
+import type {
+  DictionaryImportSummary,
+  DictionarySkipReason,
+} from "../store/dictionary-detail-store";
+
 /** go-svc caps one import request at 1,000,000 UTF-16 code units; stay below it. */
 export const DICTIONARY_IMPORT_CHUNK_CHARS = 900_000;
 /** Add many takes this many entries at a time. */
@@ -243,13 +248,6 @@ export function countEntriesByLocale(
     .sort((a, b) => b.count - a.count || a.locale.localeCompare(b.locale));
 }
 
-export type DictionarySkipReason =
-  | "already_in_dictionary"
-  | "duplicate_in_file"
-  | "invalid_characters"
-  | "too_long"
-  | "limit_reached";
-
 /** What one import request returned (go-svc `import`). */
 export type DictionaryImportChunkResult = {
   imported: number;
@@ -257,23 +255,6 @@ export type DictionaryImportChunkResult = {
   duplicates: number;
   invalid: number;
   skippedLines: { line: number; word: string; reason: DictionarySkipReason }[];
-};
-
-/** A skipped line, numbered as in the person's file or paste. */
-export type DictionarySkippedLine = {
-  line: number;
-  locale: string;
-  word: string;
-  reason: DictionarySkipReason;
-};
-
-export type DictionaryImportSummary = {
-  imported: number;
-  skipped: number;
-  duplicates: number;
-  invalid: number;
-  locales: string[];
-  skippedLines: DictionarySkippedLine[];
 };
 
 /** Adds up the results of every request and numbers skipped lines as in the source. */
