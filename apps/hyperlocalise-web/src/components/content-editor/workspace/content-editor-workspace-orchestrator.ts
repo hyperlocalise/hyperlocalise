@@ -89,7 +89,7 @@ import {
 } from "./views/content-editor-workspace-layout-model";
 
 import { strictestMaxLength } from "../groups/content-editor-group-copies";
-import { ContentEditorGroupVariantsRegistry } from "../groups/content-editor-group-variants-store";
+import { ContentEditorGroupVariantsRegistry } from "../groups/store/content-editor-group-variants-registry";
 import { ContentEditorImageGenerationStore } from "../multilingual/content-editor-image-generation-store";
 import { MultilingualDrafts } from "../multilingual/content-editor-multilingual-drafts";
 import { ContentEditorPanelLocaleStore } from "./store/content-editor-panel-locale-store";
