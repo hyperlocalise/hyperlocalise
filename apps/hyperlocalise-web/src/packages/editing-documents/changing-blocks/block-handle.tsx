@@ -32,8 +32,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 
-import { DOCUMENT_BLOCK_TYPES } from "./document-editor-block-types";
-import { documentEditorMessages as messages } from "./document-editor.messages";
+import { DOCUMENT_BLOCK_TYPES } from "./block-types";
+import { documentEditorMessages as messages } from "../document-editor.messages";
 
 const HANDLE_HEIGHT_PX = 24;
 const CONTENT_PROBE_OFFSET_PX = 24;

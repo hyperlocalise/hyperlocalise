@@ -14,16 +14,13 @@
 import { Editor } from "@tiptap/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { documentBlocksFromJson } from "./document-editor-blocks";
-import {
-  createDocumentSchemaExtensions,
-  parseDocumentMarkdown,
-} from "./document-editor-extensions";
+import { documentBlocksFromJson } from "./document-blocks";
+import { createDocumentSchemaExtensions, parseDocumentMarkdown } from "./document-syntax";
 import {
   buildDocumentBlockSuggestion,
   planDocumentTranslation,
   untranslatedDocumentBlocks,
-} from "./document-editor-translate";
+} from "./document-translation-plan";
 
 const SOURCE = [
   "# Getting started",

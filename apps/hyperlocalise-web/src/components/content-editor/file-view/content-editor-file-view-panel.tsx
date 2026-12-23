@@ -18,7 +18,7 @@ import { imageViewerMessages } from "./content-editor-image-viewer.messages";
 import { ContentEditorImageWorkspace } from "./content-editor-image-workspace";
 
 import type { MarkdownSelectionAiConfig } from "@/packages/editing-markdown/markdown-editor.types";
-import type { DocumentAssistantServices } from "@/components/document-editor/document-editor-assistant.types";
+import type { DocumentAssistantServices } from "@/packages/editing-documents/document-assistant.types";
 import { useCallback, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { observer } from "mobx-react-lite";

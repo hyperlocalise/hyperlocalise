@@ -14,7 +14,7 @@
 import { Editor } from "@tiptap/core";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { createDocumentSchemaExtensions } from "./document-editor-extensions";
+import { createDocumentSchemaExtensions } from "./document-syntax";
 import {
   DocumentSuggestions,
   acceptDocumentSuggestions,
@@ -22,7 +22,7 @@ import {
   getDocumentSuggestions,
   rejectDocumentSuggestions,
   type DocumentSuggestion,
-} from "./document-editor-suggestions";
+} from "./document-suggestions";
 
 let editor: Editor;
 afterEach(() => editor?.destroy());

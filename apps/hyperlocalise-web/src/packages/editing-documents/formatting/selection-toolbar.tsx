@@ -45,8 +45,8 @@ import {
 import { cn } from "@/lib/primitives/cn";
 import { Box } from "@/components/ui/layout/box";
 
-import { activeDocumentBlockType, DOCUMENT_BLOCK_TYPES } from "./document-editor-block-types";
-import { documentEditorMessages as messages } from "./document-editor.messages";
+import { activeDocumentBlockType, DOCUMENT_BLOCK_TYPES } from "../changing-blocks/block-types";
+import { documentEditorMessages as messages } from "../document-editor.messages";
 
 function keepSelection(event: React.MouseEvent) {
   event.preventDefault();

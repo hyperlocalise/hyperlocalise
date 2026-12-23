@@ -48,14 +48,10 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/compone
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/primitives/cn";
 
-import {
-  DocumentCallout,
-  DOCUMENT_CALLOUT_KINDS,
-  type DocumentCalloutKind,
-} from "./document-editor-callout";
-import { MdxComponent, MdxInline, MdxRaw } from "./document-editor-mdx";
-import { readJsxStringProps, writeJsxStringProp } from "./document-editor-mdx-syntax";
-import { documentEditorMessages as messages } from "./document-editor.messages";
+import { DocumentCallout, DOCUMENT_CALLOUT_KINDS, type DocumentCalloutKind } from "./callout";
+import { MdxComponent, MdxInline, MdxRaw } from "./mdx";
+import { readJsxStringProps, writeJsxStringProp } from "./mdx-syntax";
+import { documentEditorMessages as messages } from "../document-editor.messages";
 
 const CALLOUT_STYLES: Record<
   DocumentCalloutKind,

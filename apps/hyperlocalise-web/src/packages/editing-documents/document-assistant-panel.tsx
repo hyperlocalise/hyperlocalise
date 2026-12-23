@@ -32,8 +32,8 @@ import {
   documentAssistantAiCacheKey,
   type DocumentAssistantServices,
   type DocumentConcordance,
-} from "./document-editor-assistant.types";
-import { checkDocumentGlossary } from "./document-editor-glossary";
+} from "./document-assistant.types";
+import { checkDocumentGlossary } from "./document-glossary";
 import { documentEditorMessages as messages } from "./document-editor.messages";
 
 const LOOKUP_DEBOUNCE_MS = 300;

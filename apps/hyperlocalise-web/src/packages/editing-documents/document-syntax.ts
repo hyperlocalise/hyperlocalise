@@ -19,9 +19,9 @@ import { Markdown, MarkdownManager } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
 import { Marked } from "marked";
 
-import { DocumentCallout } from "./document-editor-callout";
-import { DocumentHeading } from "./document-editor-heading";
-import { MdxComponent, MdxInline, MdxRaw } from "./document-editor-mdx";
+import { DocumentCallout } from "./showing-blocks/callout";
+import { DocumentHeading } from "./document-heading";
+import { MdxComponent, MdxInline, MdxRaw } from "./showing-blocks/mdx";
 
 export type DocumentEditorSyntax = "markdown" | "mdx";
 

@@ -15,7 +15,7 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 
-import { diffWords } from "./document-editor-word-diff";
+import { diffWords } from "./reviewing-suggestions/word-diff";
 
 export type DocumentSuggestionStatus = "pending" | "outdated";
 

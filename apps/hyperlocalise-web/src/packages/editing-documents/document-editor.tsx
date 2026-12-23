@@ -23,22 +23,22 @@ import { filterMarkdownSlashCommandItems } from "@/packages/editing-markdown/ins
 import type { MarkdownSelectionAiConfig } from "@/packages/editing-markdown/markdown-editor.types";
 import { cn } from "@/lib/primitives/cn";
 
-import { DocumentEditorBlockHandle } from "./document-editor-block-handle";
-import { buildDocumentSlashCommandItems } from "./document-editor-block-types";
-import { DocumentEditorBubbleToolbar } from "./document-editor-bubble-toolbar";
+import { DocumentEditorBlockHandle } from "./changing-blocks/block-handle";
+import { buildDocumentSlashCommandItems } from "./changing-blocks/block-types";
+import { DocumentEditorBubbleToolbar } from "./formatting/selection-toolbar";
 import {
   createDocumentSchemaExtensions,
   normalizeDocumentMarkdown,
   type DocumentEditorSyntax,
-} from "./document-editor-extensions";
+} from "./document-syntax";
 import {
   DocumentCalloutWithView,
   MdxComponentWithView,
   MdxInlineWithView,
   MdxRawWithView,
-} from "./document-editor-node-views";
-import { DocumentEditorOutline } from "./document-editor-outline";
-import { DocumentSuggestions } from "./document-editor-suggestions";
+} from "./showing-blocks/block-views";
+import { DocumentEditorOutline } from "./navigating/document-outline";
+import { DocumentSuggestions } from "./document-suggestions";
 import { documentEditorMessages as messages } from "./document-editor.messages";
 
 const HEADING_PLACEHOLDERS = [

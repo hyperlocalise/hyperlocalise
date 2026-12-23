@@ -32,9 +32,9 @@ import {
 import {
   peekDocumentAutosaveDraft,
   useDocumentAutosave,
-} from "@/components/document-editor/document-editor-autosave";
-import { DocumentSaveStatus } from "@/components/document-editor/document-editor-save-status";
-import { documentEditorMessages as messages } from "@/components/document-editor/document-editor.messages";
+} from "@/packages/editing-documents/document-autosave";
+import { DocumentSaveStatus } from "@/packages/editing-documents/document-save-status";
+import { documentEditorMessages as messages } from "@/packages/editing-documents/document-editor.messages";
 import { Button } from "@/components/ui/button";
 import { Row } from "@/components/ui/layout/row";
 import { Box } from "@/components/ui/layout/box";

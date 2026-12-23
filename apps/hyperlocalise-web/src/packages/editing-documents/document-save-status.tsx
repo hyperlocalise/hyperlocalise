@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Box } from "@/components/ui/layout/box";
 import { Spinner } from "@/components/ui/spinner";
 
-import type { DocumentAutosaveStatus } from "./document-editor-autosave";
+import type { DocumentAutosaveStatus } from "./document-autosave";
 import { documentEditorMessages as messages } from "./document-editor.messages";
 
 export function DocumentSaveStatus({

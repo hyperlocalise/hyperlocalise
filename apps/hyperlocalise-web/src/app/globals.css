@@ -1027,7 +1027,7 @@ html {
   }
 }
 
-/* Document editor canvas (components/document-editor). */
+/* Document editor canvas (packages/editing-documents). */
 .document-editor-content {
   font-size: 1rem;
   line-height: 1.7;

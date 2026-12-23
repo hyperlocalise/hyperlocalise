@@ -34,7 +34,7 @@ import {
 import { FileViewPaneState } from "@/components/content-editor/file-view/content-editor-file-view-layout";
 import { contentEditorFileViewMessages } from "@/components/content-editor/file-view/content-editor-file-view.messages";
 import { ContentEditorAddToGlossary } from "@/components/content-editor/intelligence/content-editor-add-to-glossary";
-import { DocumentEditor } from "@/components/document-editor/document-editor";
+import { DocumentEditor } from "@/packages/editing-documents/document-editor";
 import {
   readPreviewBlockClick,
   type PreviewBlockClick,
@@ -42,17 +42,17 @@ import {
 import {
   DocumentEditorAssistantPanel,
   type DocumentAssistantFocus,
-} from "@/components/document-editor/document-editor-assistant-panel";
-import type { DocumentAssistantServices } from "@/components/document-editor/document-editor-assistant.types";
-import { glossaryEntryFromTargetSelection } from "@/components/document-editor/document-editor-glossary";
+} from "@/packages/editing-documents/document-assistant-panel";
+import type { DocumentAssistantServices } from "@/packages/editing-documents/document-assistant.types";
+import { glossaryEntryFromTargetSelection } from "@/packages/editing-documents/document-glossary";
 import {
   peekDocumentAutosaveDraft,
   useDocumentAutosave,
-} from "@/components/document-editor/document-editor-autosave";
+} from "@/packages/editing-documents/document-autosave";
 import {
   alignDocumentBlocks,
   documentBlocksFromJson,
-} from "@/components/document-editor/document-editor-blocks";
+} from "@/packages/editing-documents/document-blocks";
 import {
   createDocumentMarkdownManager,
   isLossyDocumentRoundTrip,
@@ -60,22 +60,22 @@ import {
   isMdxFilename,
   isPlainTextFilename,
   serializeDocumentBlock,
-} from "@/components/document-editor/document-editor-extensions";
-import { getDocumentSuggestions } from "@/components/document-editor/document-editor-suggestions";
-import { DocumentSaveStatus } from "@/components/document-editor/document-editor-save-status";
+} from "@/packages/editing-documents/document-syntax";
+import { getDocumentSuggestions } from "@/packages/editing-documents/document-suggestions";
+import { DocumentSaveStatus } from "@/packages/editing-documents/document-save-status";
 import {
   documentBlockRange,
   documentBlocksFromNode,
   planDocumentTranslation,
   untranslatedDocumentBlocks,
   type DocumentTranslateScope,
-} from "@/components/document-editor/document-editor-translate";
+} from "@/packages/editing-documents/document-translation-plan";
 import {
   DocumentSuggestionBar,
   DocumentTranslateDialog,
   useDocumentTranslation,
-} from "@/components/document-editor/document-editor-translation";
-import { documentEditorMessages as messages } from "@/components/document-editor/document-editor.messages";
+} from "@/packages/editing-documents/document-translation";
+import { documentEditorMessages as messages } from "@/packages/editing-documents/document-editor.messages";
 import type { MarkdownSelectionAiConfig } from "@/packages/editing-markdown/markdown-editor.types";
 import { Button } from "@/components/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
